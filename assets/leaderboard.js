@@ -1,0 +1,281 @@
+/* 焗米遊戲公司共用全球排行榜元件（自包含，零依賴）
+ *
+ * 用法（各遊戲結算畫面只需兩行，放在 </body> 前）：
+ *   <script src="../../assets/leaderboard.js"></script>
+ *   <script>JumiBoard.init({ game: 'catch', scoreEl: '#score' });</script>
+ *
+ * 選項：
+ *   game     必填，排行榜 game id（須在 functions/_lib/validate.js 白名單內，
+ *            每日挑戰用 'daily-YYYY-MM-DD'）
+ *   mount    結算畫面容器 selector，預設 '#end-screen'
+ *            （dance3d 用 '#endOverlay'、run3d 用 '#overScreen'）
+ *   scoreEl  結算分數元素 selector（純數字文字），如 '#final-score' / '#score'
+ *   score    或傳函數 () => number，優先於 scoreEl
+ *   before   插入位置 selector（在該元素之前），預設自動找 mount 內的
+ *            restart/again 按鈕，找不到就 append 到 mount
+ *   listOnly true 時只顯示 top10 清單、不顯示上傳區（每日挑戰開始畫面用），
+ *            載入後立即抓榜
+ *
+ * 行為：
+ *   - 監看 mount 顯示/隱藏（MutationObserver）：結算畫面一出現就快照當局分數、
+ *     重置上傳狀態（一局只能上傳一次）、帶入共用暱稱、載入 top10。
+ *   - 暱稱共用 localStorage 'jumi-nick'，跟已接榜的 hook/peace/cocoa 同一把。
+ *   - API 失敗一律優雅降級：顯示中文訊息，不擋遊戲、不丟例外。
+ *   - 所有榜單文字用 textContent 渲染，暱稱不會變成 HTML。
+ */
+(function () {
+  'use strict';
+  if (window.JumiBoard) return;
+
+  var CSS = [
+    '.jumi-board{flex:none;box-sizing:border-box;width:min(92vw,340px);max-height:42vh;overflow-y:auto;',
+    'margin:10px auto;padding:10px 12px;border-radius:14px;text-align:center;',
+    'background:rgba(255,255,255,.92);color:#3a2a1a;border:2px solid #ffb347;',
+    'font-family:inherit;font-size:15px;line-height:1.5;box-shadow:0 4px 14px rgba(0,0,0,.18)}',
+    '.jumi-board *{box-sizing:border-box}',
+    '.jumi-board-title{font-weight:900;font-size:17px;margin:0 0 4px}',
+    '.jumi-board-msg{margin:4px 0;font-size:14px;min-height:1.4em}',
+    '.jumi-board-row{display:flex;gap:8px;justify-content:center;margin:6px 0}',
+    '.jumi-board input{flex:1;min-width:0;min-height:44px;padding:8px 10px;border-radius:10px;',
+    'border:2px solid #ffb347;font-size:16px;font-family:inherit;text-align:center;background:#fff;color:#3a2a1a}',
+    '.jumi-board button{min-height:44px;padding:8px 16px;border:0;border-radius:10px;cursor:pointer;',
+    'background:#ff8c1a;color:#fff;font-weight:900;font-size:15px;font-family:inherit;white-space:nowrap}',
+    '.jumi-board button:disabled{background:#c9b8a3;cursor:default}',
+    '.jumi-board-list{text-align:left;margin:6px auto 2px;max-width:300px}',
+    '.jumi-board-item{display:flex;justify-content:space-between;gap:10px;padding:3px 8px;border-radius:8px}',
+    '.jumi-board-item.me{background:#ffe3b3;font-weight:900}',
+    '.jumi-board-item .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.jumi-board-empty{text-align:center;color:#8a7358;padding:6px 0}'
+  ].join('');
+
+  function injectStyle() {
+    if (document.getElementById('jumi-board-style')) return;
+    var st = document.createElement('style');
+    st.id = 'jumi-board-style';
+    st.textContent = CSS;
+    document.head.appendChild(st);
+  }
+
+  function parseScore(raw) {
+    if (typeof raw === 'number') return isFinite(raw) ? Math.max(0, Math.round(raw)) : null;
+    if (raw == null) return null;
+    var m = String(raw).replace(/,/g, '').match(/-?\d+(\.\d+)?/);
+    if (!m) return null;
+    var n = Math.round(parseFloat(m[0]));
+    return isFinite(n) ? Math.max(0, n) : null;
+  }
+
+  function savedNick() {
+    try { return localStorage.getItem('jumi-nick') || ''; } catch (e) { return ''; }
+  }
+  function saveNick(name) {
+    try { localStorage.setItem('jumi-nick', name); } catch (e) { /* 隱私模式就算了 */ }
+  }
+
+  function renderList(listEl, scores, myName, myScore) {
+    listEl.innerHTML = '';
+    if (!scores || !scores.length) {
+      var empty = document.createElement('div');
+      empty.className = 'jumi-board-empty';
+      empty.textContent = '還沒有人上榜，第一名等你，喵！';
+      listEl.appendChild(empty);
+      return;
+    }
+    var marked = false;
+    scores.slice(0, 10).forEach(function (s, i) {
+      var row = document.createElement('div');
+      row.className = 'jumi-board-item';
+      // 自己那列：暱稱相同（且分數相同優先），只標第一列符合的
+      if (!marked && myName && s.name === myName &&
+          (myScore == null || s.score === myScore)) {
+        row.className += ' me';
+        marked = true;
+      }
+      var left = document.createElement('span');
+      left.className = 'nm';
+      left.textContent = (s.rank || i + 1) + '. ' + s.name;
+      var right = document.createElement('span');
+      right.textContent = s.score + ' 分';
+      row.appendChild(left);
+      row.appendChild(right);
+      listEl.appendChild(row);
+    });
+  }
+
+  function fetchBoard(game) {
+    return fetch('/api/scores?game=' + encodeURIComponent(game))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d || !d.ok) throw new Error((d && d.message) || '排行榜連不上，喵。');
+        return d.scores || [];
+      });
+  }
+
+  function init(opts) {
+    opts = opts || {};
+    if (!opts.game) return null;
+    injectStyle();
+
+    var mount = document.querySelector(opts.mount || '#end-screen');
+    if (!mount) return null;
+
+    var board = document.createElement('div');
+    board.className = 'jumi-board';
+    board.setAttribute('data-jumi-board', opts.game);
+
+    var title = document.createElement('p');
+    title.className = 'jumi-board-title';
+    title.textContent = opts.title || '🏆 全球排行榜';
+    board.appendChild(title);
+
+    var msg = document.createElement('p');
+    msg.className = 'jumi-board-msg';
+    board.appendChild(msg);
+
+    var input = null, btn = null;
+    if (!opts.listOnly) {
+      var row = document.createElement('div');
+      row.className = 'jumi-board-row';
+      input = document.createElement('input');
+      input.maxLength = 12;
+      input.placeholder = '你的暱稱';
+      input.setAttribute('aria-label', '排行榜暱稱');
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = '上傳分數';
+      row.appendChild(input);
+      row.appendChild(btn);
+      board.appendChild(row);
+    }
+
+    var list = document.createElement('div');
+    list.className = 'jumi-board-list';
+    board.appendChild(list);
+
+    // 插入結算畫面：優先 before，其次 restart/again 按鈕之前，否則 append
+    var anchor = opts.before ? mount.querySelector(opts.before) : null;
+    if (!anchor) {
+      anchor = mount.querySelector(
+        'button[id*="restart"],button[id*="again"],a[id*="restart"],a[id*="again"]');
+    }
+    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(board, anchor);
+    else mount.appendChild(board);
+
+    var uploaded = false;
+    var uploading = false;
+    var roundScore = null;
+
+    function readScore() {
+      try {
+        if (typeof opts.score === 'function') return parseScore(opts.score());
+      } catch (e) { /* 落到 scoreEl 備援 */ }
+      if (opts.scoreEl) {
+        var el = document.querySelector(opts.scoreEl);
+        if (el) return parseScore(el.textContent);
+      }
+      return null;
+    }
+
+    function loadBoard(myName, myScore) {
+      list.innerHTML = '';
+      var loading = document.createElement('div');
+      loading.className = 'jumi-board-empty';
+      loading.textContent = '排行榜載入中…喵';
+      list.appendChild(loading);
+      fetchBoard(opts.game).then(function (scores) {
+        renderList(list, scores, myName != null ? myName : savedNick(), myScore);
+      }).catch(function () {
+        list.innerHTML = '';
+        var fail = document.createElement('div');
+        fail.className = 'jumi-board-empty';
+        fail.textContent = '排行榜連不上，本地最高分還在，喵。';
+        list.appendChild(fail);
+      });
+    }
+
+    // 結算畫面出現：快照分數、重置一局一次、帶暱稱、抓榜
+    function onShow() {
+      // 有些遊戲先顯示結算畫面、下一幀才寫 final 分數，延一小拍再快照
+      setTimeout(function () {
+        roundScore = readScore();
+        uploaded = false;
+        uploading = false;
+        if (btn) {
+          btn.disabled = roundScore == null;
+          btn.textContent = '上傳分數';
+        }
+        if (input && !input.value) input.value = savedNick();
+        if (!opts.listOnly) {
+          msg.textContent = roundScore == null
+            ? '這局分數讀不到，先不傳了，喵。'
+            : '這局 ' + roundScore + ' 分，上傳全球排行榜，喵！';
+        }
+        loadBoard(savedNick(), null);
+      }, 60);
+    }
+
+    if (btn) {
+      btn.addEventListener('click', function () {
+        if (uploaded || uploading) return;
+        var name = (input.value || '').trim();
+        if (!name) { msg.textContent = '先填暱稱，喵！'; input.focus(); return; }
+        if (roundScore == null) roundScore = readScore();
+        if (roundScore == null) { msg.textContent = '這局分數讀不到，先不傳了，喵。'; return; }
+        uploading = true;
+        btn.disabled = true;
+        btn.textContent = '上傳中…';
+        fetch('/api/scores', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ game: opts.game, name: name, score: roundScore })
+        }).then(function (r) { return r.json(); }).then(function (d) {
+          uploading = false;
+          if (!d || !d.ok) throw new Error((d && d.message) || '上傳失敗，喵。');
+          uploaded = true;
+          saveNick(name);
+          btn.textContent = '已上傳 ✓';
+          msg.textContent = '上傳成功！全球第 ' + d.rank + ' 名，喵！';
+          renderList(list, d.scores || [], name, roundScore);
+        }).catch(function (e) {
+          uploading = false;
+          btn.disabled = false;
+          btn.textContent = '上傳分數';
+          msg.textContent = (e && e.message) || '排行榜連不上，等等再試，喵。';
+        });
+      });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') btn.click();
+        e.stopPropagation(); // 打暱稱不要觸發遊戲快捷鍵
+      });
+    }
+
+    function isVisible(el) {
+      if (el.classList && el.classList.contains('hidden')) return false;
+      var cs = window.getComputedStyle(el);
+      return cs.display !== 'none' && cs.visibility !== 'hidden';
+    }
+
+    var wasVisible = isVisible(mount);
+    if (opts.listOnly) {
+      msg.textContent = '';
+      loadBoard(savedNick(), null);
+    } else if (wasVisible) {
+      onShow();
+    }
+    if (window.MutationObserver) {
+      new MutationObserver(function () {
+        var vis = isVisible(mount);
+        if (vis && !wasVisible && !opts.listOnly) onShow();
+        wasVisible = vis;
+      }).observe(mount, { attributes: true, attributeFilter: ['class', 'style'] });
+    }
+
+    return {
+      el: board,
+      refresh: function () { loadBoard(savedNick(), null); },
+      _test: { readScore: readScore, getRoundScore: function () { return roundScore; } }
+    };
+  }
+
+  window.JumiBoard = { init: init };
+})();

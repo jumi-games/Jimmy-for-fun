@@ -29,7 +29,35 @@ export const GAMES = {
   'peace': 5000,       // 焗米和平而來（大概）75 秒，罐頭 +100
   'phaser-adventure': 5000, // 2.5D 客廳大冒險 60 秒（罐頭 +10/+30，理論上限約 600）
   'cocoa': 5000,       // 焗米的被爐罐頭湯 75 秒（食材 +80、罐頭 +100、可可 +150）
+  'spot-diff': 7000,   // 找不同 5 關（25 處×100＋過關 200＋時間獎勵≤450，理論約 3150）
+  'dance-battle': 60000, // 跳舞對決 3 回合×20 秒（Perfect 100+連擊×5，同 dance 量級）
 };
+
+// 每日挑戰：game id 形如 daily-2026-12-11（台北日期），每天一張獨立榜。
+// 不用固定 id + 日期欄位：沿用既有 scores 表與 API，零 schema 變更，
+// 舊日期的榜自然封存、新日期自動開新榜。日期必須是真的曆日，
+// 且不接受未來日期（台北時間）——防先佔明天的榜；過去日期放行（補傳昨天的成績無害，
+// 榜已封存不影響今天）。60 秒接罐頭玩法理論上限約 4000，上限取 10000。
+export const DAILY_CAP = 10000;
+const DAILY_RE = /^daily-(\d{4})-(\d{2})-(\d{2})$/;
+
+export function validateDailyGame(game, now = new Date()) {
+  const m = typeof game === 'string' && game.match(DAILY_RE);
+  if (!m) return null;
+  const [, y, mo, d] = m;
+  const date = new Date(Date.UTC(+y, +mo - 1, +d));
+  // 回讀比對，擋 2026-02-30 這種假日期
+  if (date.getUTCFullYear() !== +y || date.getUTCMonth() !== +mo - 1 || date.getUTCDate() !== +d) {
+    return { ok: false, error: 'unknown_game', message: '這個日期不存在，喵。' };
+  }
+  // 台北今天（UTC+8，無日光節約）：把 now 平移 8 小時後取 UTC 日期
+  const taipei = new Date(now.getTime() + 8 * 3600 * 1000);
+  const today = taipei.toISOString().slice(0, 10);
+  if (`${y}-${mo}-${d}` > today) {
+    return { ok: false, error: 'unknown_game', message: '明天的挑戰還沒開始，急什麼，喵。' };
+  }
+  return { ok: true, game, cap: DAILY_CAP };
+}
 
 // 暱稱黑名單（小寫比對，含子字串即擋）。只擋明顯髒話/廣告/冒充官方。
 const NAME_BLOCKLIST = [
@@ -44,10 +72,12 @@ export const NAME_MAX = 12;      // 暱稱最多 12 個字（Unicode code point�
 export const RATE_LIMIT = { max: 5, windowSeconds: 60 }; // 同 IP 每分鐘最多 5 次提交
 
 export function validateGame(game) {
-  if (typeof game !== 'string' || !(game in GAMES)) {
-    return { ok: false, error: 'unknown_game', message: '不認識的遊戲，喵。' };
+  if (typeof game === 'string' && game in GAMES) {
+    return { ok: true, game, cap: GAMES[game] };
   }
-  return { ok: true, game, cap: GAMES[game] };
+  const daily = validateDailyGame(game);
+  if (daily) return daily;
+  return { ok: false, error: 'unknown_game', message: '不認識的遊戲，喵。' };
 }
 
 export function validateName(raw) {

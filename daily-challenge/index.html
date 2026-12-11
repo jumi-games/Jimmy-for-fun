@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>焗米每日挑戰｜今天的罐頭雨</title>
+<meta name="description" content="焗米每日挑戰：同一天所有人同一種子、同一場罐頭雨。60 秒接罐頭、躲水槍，上傳今日全球排行榜，喵！">
+<link rel="icon" href="../assets/favicon.png">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    background:linear-gradient(180deg,#fff3d6,#ffe0b3);color:#3a2a1a;text-align:center;
+    min-height:100vh;padding:10px 8px 24px}
+  .top{max-width:560px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .top a{color:#b35c00;font-weight:700;text-decoration:none}
+  .hud{display:flex;gap:12px;font-weight:800;font-size:16px;flex-wrap:wrap;justify-content:center}
+  #mute-btn{border:0;background:#fff;border-radius:10px;min-width:44px;min-height:44px;font-size:20px;cursor:pointer}
+  #wrap{position:relative;width:min(94vw,560px);margin:8px auto}
+  canvas{width:100%;height:auto;display:block;border-radius:18px;background:linear-gradient(180deg,#bfe8ff,#fff6e0);
+    border:3px solid #ffb347;touch-action:none}
+  #speech{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#fff;color:#3a2a1a;
+    font-weight:900;font-size:20px;padding:6px 16px;border-radius:999px;border:2px solid #ffb347;display:none;white-space:nowrap}
+  .overlay{position:fixed;inset:0;background:rgba(255,250,235,.97);display:flex;flex-direction:column;
+    align-items:center;justify-content:flex-start;text-align:center;padding:22px 14px 30px;z-index:10;
+    overflow-y:auto}
+  .hidden{display:none!important}
+  h1{font-size:clamp(26px,6vw,38px);margin:6px 0;line-height:1.25}
+  p{margin:6px 0;line-height:1.65}
+  .seed-line{font-weight:800;color:#b35c00}
+  .big-btn{margin-top:12px;border:0;border-radius:14px;background:#ff8c1a;color:#fff;font-weight:900;
+    font-size:20px;padding:14px 34px;min-height:52px;cursor:pointer;font-family:inherit;
+    box-shadow:0 4px 0 #c96a00}
+  .big-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #c96a00}
+  .hint{color:#8a7358;font-size:14px}
+  #final-score{font-size:30px;color:#e07b00}
+</style>
+</head>
+<body>
+<div class="top">
+  <a href="../">← 回首頁</a>
+  <div class="hud">
+    <span>⭐ <b id="score">0</b></span>
+    <span>⏱ <b id="time">60</b>s</span>
+    <span id="lives">❤️❤️❤️</span>
+  </div>
+  <button id="mute-btn" type="button" aria-label="靜音">🔊</button>
+</div>
+
+<div id="wrap">
+  <canvas id="cv" width="560" height="560"></canvas>
+  <div id="speech"></div>
+
+  <div class="overlay" id="start-screen">
+    <h1>🥫 焗米每日挑戰<br>今天的罐頭雨</h1>
+    <p class="seed-line">📅 <span id="today-label"></span>・種子 <span id="seed-label"></span></p>
+    <p>同一天，所有人同一場罐頭雨：掉落全一樣，<br>拚手速不拚運氣，喵！<br>
+    🥫 +100　🐟 +50　👑 金罐頭 +300<br>
+    🔫 水槍別接！扣愛心再扣 50 分<br>
+    🔥 連續接住有連擊加分，漏接歸零<br>
+    ⏱ 60 秒・愛心 3 顆・方向鍵/拖曳移動</p>
+    <button class="big-btn" id="start-btn" type="button">開接！飯呢？</button>
+    <p class="hint">重玩也是同一種子，今天練到爽，明天換新雨。</p>
+  </div>
+
+  <div class="overlay hidden" id="end-screen">
+    <h1 id="end-title">時間到！</h1>
+    <p id="end-msg"></p>
+    <p>⭐ 今日分數 <b id="final-score">0</b> 分<br>
+    🥫 接住 <b id="final-caught">0</b> 個・最高連擊 <b id="final-combo">0</b></p>
+    <button class="big-btn" id="restart-btn" type="button">再接一次（同種子）</button>
+  </div>
+</div>
+<p class="hint">焗米很餓。罐頭呢？罐頭呢？喵——</p>
+
+<script>
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+var cv = $('cv'), ctx = cv.getContext('2d');
+var W = 560, H = 560;
+
+/* ===== 每日種子：台北日期 YYYY-MM-DD → seeded RNG =====
+   同一天所有人算出同一條掉落排程（時間/位置/種類/速度全固定），
+   明天台北 00:00 自動換新種子。排行榜 game id = daily-YYYY-MM-DD，
+   每天一張獨立榜（validate.js 正則放行、擋未來日期）。 */
+function taipeiToday() {
+  return new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+}
+var TODAY = taipeiToday();
+var GAME_ID = 'daily-' + TODAY;
+
+function xmur3(str) {
+  var h = 1779033703 ^ str.length;
+  for (var i = 0; i < str.length; i++) {
+    h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  return function () {
+    h = Math.imul(h ^ (h >>> 16), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return (h ^= h >>> 16) >>> 0;
+  };
+}
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+var seedFn = xmur3('jumi-daily-' + TODAY);
+var SEED = seedFn();
+$('today-label').textContent = TODAY;
+$('seed-label').textContent = '#' + SEED.toString(16).toUpperCase().slice(0, 6);
+
+/* 當天排程：預先全部算好，玩的時候只照表掉 */
+function buildSchedule() {
+  var rng = mulberry32(SEED);
+  var list = [], t = 0.6;
+  while (t < 59) {
+    var roll = rng();
+    var kind = roll < 0.12 ? 'gun' : roll < 0.17 ? 'gold' : roll < 0.42 ? 'fish' : 'can';
+    list.push({
+      at: t,
+      x: 40 + rng() * (W - 80),
+      kind: kind,
+      speed: 190 + rng() * 150 + t * 2.2 /* 越後面掉越快 */
+    });
+    t += 0.55 + rng() * 0.35;
+  }
+  return list;
+}
+var SCHEDULE = buildSchedule();
+
+/* ===== 遊戲狀態 ===== */
+var state = 'ready', score = 0, timeLeft = 60, hearts = 3;
+var combo = 0, maxCombo = 0, caught = 0, elapsed = 0, spawnIdx = 0;
+var items = [], keys = {}, pointerX = null, lastT = 0, raf = 0, speechT = 0, shake = 0;
+var cat = { x: W / 2, y: H - 78, r: 44 };
+var POINTS = { can: 100, fish: 50, gold: 300 };
+var SHOUTS = ['飯呢？', '罐頭呢？', '快點快點，喵！', '那個那個！', '我很餓——'];
+
+var muted = false;
+try { muted = localStorage.getItem('jumi-muted') === '1'; } catch (e) {}
+$('mute-btn').textContent = muted ? '🔇' : '🔊';
+$('mute-btn').onclick = function () {
+  muted = !muted;
+  try { localStorage.setItem('jumi-muted', muted ? '1' : '0'); } catch (e) {}
+  $('mute-btn').textContent = muted ? '🔇' : '🔊';
+};
+var AC = null;
+function beep(f, d, type, g) {
+  if (muted) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    var o = AC.createOscillator(), gn = AC.createGain();
+    o.type = type || 'sine'; o.frequency.value = f;
+    gn.gain.setValueAtTime(g || 0.12, AC.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + d);
+    o.connect(gn); gn.connect(AC.destination);
+    o.start(); o.stop(AC.currentTime + d);
+  } catch (e) {}
+}
+function meow(big) {
+  beep(big ? 520 : 720, big ? 0.45 : 0.2, 'sawtooth', big ? 0.16 : 0.07);
+  if (big) setTimeout(function () { beep(380, 0.55, 'sawtooth', 0.16); }, 170);
+}
+function say(t, ms) {
+  var s = $('speech');
+  s.textContent = t; s.style.display = 'block';
+  speechT = (ms || 1400) / 1000;
+}
+function syncHud() {
+  $('score').textContent = score;
+  $('time').textContent = Math.max(0, Math.ceil(timeLeft));
+  $('lives').textContent = '❤️'.repeat(Math.max(0, hearts)) || '💔';
+}
+
+/* 焗米：橘白貓、不穿衣服、歪頭、一隻深色眼＋一隻霧霧的淺藍白內障眼 */
+function drawCat() {
+  ctx.save();
+  ctx.translate(cat.x, cat.y);
+  if (shake > 0) ctx.translate((Math.random() - 0.5) * 10, 0);
+  /* 身體（橘白，翻肚子接罐頭） */
+  ctx.fillStyle = '#f59a3c';
+  ctx.beginPath(); ctx.ellipse(0, 26, 46, 30, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff7ec';
+  ctx.beginPath(); ctx.ellipse(0, 32, 28, 20, 0, 0, Math.PI * 2); ctx.fill();
+  /* 爪子張牙舞爪舉高高 */
+  ctx.strokeStyle = '#f59a3c'; ctx.lineWidth = 13; ctx.lineCap = 'round';
+  var wave = Math.sin(elapsed * 10) * 8;
+  ctx.beginPath(); ctx.moveTo(-34, 14); ctx.lineTo(-56, -26 + wave); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(34, 14); ctx.lineTo(56, -26 - wave); ctx.stroke();
+  ctx.fillStyle = '#fff7ec';
+  ctx.beginPath(); ctx.arc(-56, -28 + wave, 11, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(56, -28 - wave, 11, 0, Math.PI * 2); ctx.fill();
+  /* 頭：歪頭看清楚 */
+  ctx.save();
+  ctx.translate(0, -18); ctx.rotate(-0.16);
+  ctx.fillStyle = '#f59a3c';
+  ctx.beginPath(); /* 耳朵 */
+  ctx.moveTo(-34, -18); ctx.lineTo(-40, -48); ctx.lineTo(-12, -32); ctx.closePath();
+  ctx.moveTo(34, -18); ctx.lineTo(40, -48); ctx.lineTo(12, -32); ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#ffb3c1';
+  ctx.beginPath();
+  ctx.moveTo(-33, -24); ctx.lineTo(-36, -42); ctx.lineTo(-18, -31); ctx.closePath();
+  ctx.moveTo(33, -24); ctx.lineTo(36, -42); ctx.lineTo(18, -31); ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#f59a3c';
+  ctx.beginPath(); ctx.arc(0, 0, 40, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff7ec'; /* 白口鼻 */
+  ctx.beginPath(); ctx.ellipse(0, 16, 24, 17, 0, 0, Math.PI * 2); ctx.fill();
+  /* 左眼深色、右眼霧霧的淺藍白內障（不准修好） */
+  ctx.fillStyle = '#2b1a10';
+  ctx.beginPath(); ctx.arc(-15, -6, 5.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#bcd9ea';
+  ctx.beginPath(); ctx.arc(15, -6, 6.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.75)'; /* 霧 */
+  ctx.beginPath(); ctx.arc(13.5, -8, 4.2, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(17, -3.5, 3, 0, Math.PI * 2); ctx.fill();
+  /* 鼻子嘴巴大叫 */
+  ctx.fillStyle = '#e56b8c';
+  ctx.beginPath(); ctx.moveTo(-4, 8); ctx.lineTo(4, 8); ctx.lineTo(0, 13); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#7a2e1d';
+  ctx.beginPath(); ctx.ellipse(0, 22, 7, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+  /* 鬍鬚 */
+  ctx.strokeStyle = 'rgba(90,60,30,.6)'; ctx.lineWidth = 1.6;
+  [-1, 1].forEach(function (s) {
+    for (var i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(s * 18, 12 + i * 3);
+      ctx.lineTo(s * 44, 8 + i * 7);
+      ctx.stroke();
+    }
+  });
+  ctx.restore();
+  ctx.restore();
+}
+
+var ICONS = { can: '🥫', fish: '🐟', gold: '👑', gun: '🔫' };
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  var g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#bfe8ff'); g.addColorStop(1, '#fff6e0');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#ffd9a0'; ctx.fillRect(0, H - 34, W, 34); /* 地板 */
+  ctx.font = '34px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  items.forEach(function (it) {
+    if (it.kind === 'gold') { /* 金罐頭光暈 */
+      ctx.fillStyle = 'rgba(255,210,60,.45)';
+      ctx.beginPath(); ctx.arc(it.x, it.y, 30, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillText(ICONS[it.kind], it.x, it.y);
+    if (it.kind === 'gold') ctx.fillText('🥫', it.x, it.y + 4);
+  });
+  drawCat();
+  if (combo >= 3 && state === 'playing') {
+    ctx.fillStyle = '#e07b00'; ctx.font = '900 26px sans-serif';
+    ctx.fillText('🔥 連擊 x' + combo, W / 2, 44);
+  }
+}
+
+function reset() {
+  score = 0; timeLeft = 60; hearts = 3; combo = 0; maxCombo = 0;
+  caught = 0; elapsed = 0; spawnIdx = 0; items = []; cat.x = W / 2; shake = 0;
+  syncHud();
+}
+function endGame(reason) {
+  state = 'over';
+  cancelAnimationFrame(raf);
+  $('end-title').textContent = hearts <= 0 ? '被水槍打跑了！' : '時間到！';
+  $('end-msg').textContent = reason;
+  $('final-score').textContent = score;
+  $('final-caught').textContent = caught;
+  $('final-combo').textContent = maxCombo;
+  $('end-screen').classList.remove('hidden');
+  meow(true);
+  draw();
+}
+function loop(now) {
+  if (state !== 'playing') return;
+  var dt = Math.min(0.05, (now - lastT) / 1000 || 0.016);
+  lastT = now;
+  elapsed += dt; timeLeft -= dt;
+  if (speechT > 0) { speechT -= dt; if (speechT <= 0) $('speech').style.display = 'none'; }
+  if (shake > 0) shake -= dt;
+
+  /* 移動 */
+  var speed = 460;
+  if (keys.left) cat.x -= speed * dt;
+  if (keys.right) cat.x += speed * dt;
+  if (pointerX != null) {
+    var diff = pointerX - cat.x;
+    cat.x += Math.max(-speed * 1.6 * dt, Math.min(speed * 1.6 * dt, diff));
+  }
+  cat.x = Math.max(50, Math.min(W - 50, cat.x));
+
+  /* 照種子排程掉落 */
+  while (spawnIdx < SCHEDULE.length && SCHEDULE[spawnIdx].at <= elapsed) {
+    var s = SCHEDULE[spawnIdx++];
+    items.push({ x: s.x, y: -30, kind: s.kind, speed: s.speed });
+  }
+  items = items.filter(function (it) {
+    it.y += it.speed * dt;
+    var caughtIt = Math.abs(it.x - cat.x) < 52 && it.y > cat.y - 66 && it.y < cat.y + 6;
+    if (caughtIt) {
+      if (it.kind === 'gun') {
+        hearts--; combo = 0; score = Math.max(0, score - 50); shake = 0.35;
+        say('喵——！水槍！', 1100); beep(160, 0.3, 'sawtooth', 0.16);
+        if (hearts <= 0) { syncHud(); endGame('愛心被水槍打光了，焗米全身濕答答逃走，喵！'); }
+      } else {
+        combo++; maxCombo = Math.max(maxCombo, combo); caught++;
+        var bonus = Math.min(combo - 1, 10) * 5;
+        score += POINTS[it.kind] + bonus;
+        beep(it.kind === 'gold' ? 1180 : it.kind === 'fish' ? 760 : 620, 0.12, 'sine', 0.12);
+        if (it.kind === 'gold') say('金罐頭！我的！', 1200);
+        else if (combo > 0 && combo % 8 === 0) say(SHOUTS[combo / 8 % SHOUTS.length | 0], 1000);
+      }
+      syncHud();
+      return false;
+    }
+    if (it.y > H - 30) {
+      if (it.kind !== 'gun' && combo > 0) { combo = 0; } /* 漏接斷連擊 */
+      return false;
+    }
+    return true;
+  });
+
+  syncHud(); draw();
+  if (state !== 'playing') return;
+  if (timeLeft <= 0) { timeLeft = 0; syncHud(); endGame('60 秒到！今天的罐頭雨接完了，上傳今日榜，喵！'); return; }
+  raf = requestAnimationFrame(loop);
+}
+function startGame() {
+  reset();
+  state = 'playing';
+  $('start-screen').classList.add('hidden');
+  $('end-screen').classList.add('hidden');
+  say('罐頭雨來了！飯呢？', 1600); meow(false);
+  lastT = performance.now();
+  raf = requestAnimationFrame(loop);
+}
+$('start-btn').onclick = startGame;
+$('restart-btn').onclick = startGame;
+
+addEventListener('keydown', function (e) {
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { keys.left = true; e.preventDefault(); }
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { keys.right = true; e.preventDefault(); }
+});
+addEventListener('keyup', function (e) {
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+});
+function setPointer(e) {
+  var r = cv.getBoundingClientRect();
+  pointerX = (e.clientX - r.left) * W / r.width;
+}
+cv.addEventListener('pointerdown', setPointer);
+cv.addEventListener('pointermove', function (e) { if (pointerX != null) setPointer(e); });
+addEventListener('pointerup', function () { pointerX = null; });
+
+reset(); draw();
+
+/* QA / 除錯用：種子與排程可驗證同一天所有人一致 */
+window.__daily = {
+  today: TODAY, gameId: GAME_ID, seed: SEED,
+  schedule: SCHEDULE,
+  state: function () {
+    return { state: state, score: score, hearts: hearts, caught: caught,
+             combo: combo, maxCombo: maxCombo, elapsed: elapsed, catX: cat.x };
+  }
+};
+</script>
+<script src="../assets/leaderboard.js"></script>
+<script>
+  /* 開始畫面：今日 top10（只看榜）；結算畫面：上傳＋今日榜 */
+  JumiBoard.init({ game: window.__daily.gameId, mount: '#start-screen',
+                   listOnly: true, title: '🏆 今日排行榜 Top 10' });
+  JumiBoard.init({ game: window.__daily.gameId, mount: '#end-screen',
+                   scoreEl: '#final-score', title: '🏆 今日排行榜' });
+</script>
+</body>
+</html>
