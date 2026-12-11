@@ -39,16 +39,15 @@
   #final-score{font-size:30px;color:#ffd27a}
 </style>
 <link rel="stylesheet" href="../../assets/motion.css"></head>
-<link rel="stylesheet" href="../../assets/jumi-ui.css"><!--jumi-design-v1--></head>
-<body class="jumi-scene--night">
+<link rel="stylesheet" href="../../assets/jumi-ui.css"><!--jumi-design-v1-->
 <link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#f59e0b"><link rel="apple-touch-icon" href="../../assets/icon-192.png"><link rel="stylesheet" href="../../assets/mobile.css"></head>
-<body>
+<body class="jumi-scene--night">
 <div class="top">
   <a href="../../">← 回首頁</a>
   <div class="hud">
     <span>🐭 <b id="caught">0</b></span>
     <span>⭐ <b id="score">0</b></span>
-    <span>⏱ <b id="time">90</b>s</span>
+    <span>⏱ <b id="time">90</b>s</span><span>🏠 <b id="room">1</b></span><span id="combo"></span>
   </div>
   <button id="mute-btn" type="button" aria-label="靜音">🔊</button>
 </div>
@@ -57,7 +56,11 @@
   <canvas id="cv" width="560" height="560"></canvas>
   <div id="speech"></div>
   <div id="mode">🐾 蹲伏中…安靜</div>
-  <button id="pounce-btn" type="button">🐱 撲！</button>
+  <div style="display:flex;gap:8px;justify-content:center;align-items:stretch">
+  <button id="bait-btn" type="button" style="border:0;border-radius:16px;background:#2e7d4f;color:#fff;font-weight:900;font-size:17px;padding:10px 14px;min-height:60px;cursor:pointer;font-family:inherit">🌿 誘餌×<b id="bait-n">2</b></button>
+  <button id="pounce-btn" type="button" style="margin:0">🐱 撲！</button>
+  <button id="box-btn" type="button" style="border:0;border-radius:16px;background:#8c5a2b;color:#fff;font-weight:900;font-size:17px;padding:10px 14px;min-height:60px;cursor:pointer;font-family:inherit">📦 紙箱</button>
+  </div>
 
   <div class="overlay" id="start-screen">
     <h1>🐭 焗米抓老鼠</h1>
@@ -68,7 +71,7 @@
     🛋️ 躲家具後面，老鼠看不到也聽不清<br>
     🐱 靠近了按「撲！」：越沒被發現，分數越高<br>
     ❌ 撲空嚇到老鼠・警覺滿的老鼠逃走扣 150<br>
-    ⏱ 90 秒，場上隨時 3 隻</p>
+    ⏱ 90 秒，場上隨時 3 隻<br>🌿 誘餌引老鼠來吃、📦 紙箱當掩體<br>🏠 每抓 4 隻換房間 +15 秒，老鼠越來越精<br>👑 金老鼠稀有高分、💨 快老鼠跑得快、😤 膽大鼠不怕人</p>
     <button class="big-btn" id="start-btn" type="button">開始潛行</button>
     <p class="hint">大元素、強對比。焗米看不清楚，老鼠看得很清楚。</p>
   </div>
@@ -88,7 +91,7 @@ const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const W=560,H=560;
 const $=id=>document.getElementById(id);
 // 家具：擋移動、擋視線、擋噪音
-const FURN=[
+let FURN=[
  {x:40,y:60,w:170,h:64,label:'🛋️ 沙發',c:'#7a4a8c'},
  {x:360,y:50,w:150,h:56,label:'📚 書架',c:'#8c5a2b'},
  {x:60,y:300,w:120,h:110,label:'🍲 被爐',c:'#b3541e'},
@@ -96,10 +99,31 @@ const FURN=[
  {x:235,y:180,w:90,h:90,label:'🪴 盆栽',c:'#2e7d4f'},
  {x:210,y:450,w:150,h:52,label:'🧺 洗衣籃',c:'#546e7a'},
 ];
-const HOLES=[{x:14,y:14},{x:W-14,y:14},{x:14,y:H-14},{x:W-14,y:H-14},{x:W/2,y:12}];
-let state='start',score=0,caught=0,escaped=0,timeLeft=90,lastT=0,combo=0;
+let HOLES=[{x:14,y:14},{x:W-14,y:14},{x:14,y:H-14},{x:W-14,y:H-14},{x:W/2,y:12}];
+let state='start',score=0,caught=0,escaped=0,timeLeft=90,lastT=0,combo=0,comboT=0,room=1,baitN=2,boxCd=0,baits=[],covers=[];
+const ROOMS=[
+ null,
+ {name:'客廳',furn:null},
+ {name:'廚房',furn:[
+  {x:30,y:70,w:200,h:56,label:'🍳 流理台',c:'#546e7a'},
+  {x:370,y:60,w:160,h:110,label:'🧊 冰箱',c:'#7fb6e8'},
+  {x:70,y:280,w:130,h:90,label:'🍽️ 餐桌',c:'#8c5a2b'},
+  {x:350,y:320,w:170,h:60,label:'🗄️ 櫥櫃',c:'#6d4c41'},
+  {x:240,y:180,w:80,h:80,label:'🪴 盆栽',c:'#2e7d4f'},
+  {x:190,y:460,w:180,h:50,label:'🧺 菜籃',c:'#b3541e'}]},
+ {name:'儲藏室',furn:[
+  {x:50,y:50,w:110,h:160,label:'📦 紙箱山',c:'#8c5a2b'},
+  {x:400,y:50,w:110,h:160,label:'📦 紙箱山',c:'#a06a35'},
+  {x:50,y:350,w:110,h:160,label:'🧳 行李箱',c:'#7a4a8c'},
+  {x:400,y:350,w:110,h:160,label:'🛋️ 舊沙發',c:'#5d566b'},
+  {x:235,y:235,w:90,h:90,label:'🪣 水桶',c:'#33566b'}]},
+];
+const FURN1=FURN.slice();
+function diff(){return{alert:1+(room-1)*.22,speed:1+(room-1)*.13,vision:185+(room-1)*14};}
+function freeSpot(){for(let i=0;i<40;i++){const x=50+Math.random()*460,y=50+Math.random()*460;
+  if(!inFurn(x,y,26))return{x,y};}return{x:W/2,y:H/2};}
 let cat,mice=[],keys={},pointer=null,muted=false,speechT=0;
-const SPR={};['mouse','star','heart','paw','box','yarn-green'].forEach(n=>{const i=new Image();i.src='../../assets/sprites/'+n+'.png';SPR[n]=i;});
+const SPR={};['mouse','star','heart','paw','box','yarn-green','catgrass','can-gold'].forEach(n=>{const i=new Image();i.src='../../assets/sprites/'+n+'.png';SPR[n]=i;});
 function spr(name,x,y,sz,rot,alpha){const i=SPR[name];if(!i||!i.complete||!i.naturalWidth)return false;
  ctx.save();ctx.translate(x,y);if(rot)ctx.rotate(rot);if(alpha!==undefined)ctx.globalAlpha=alpha;
  ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=8;ctx.shadowOffsetY=4;
@@ -113,11 +137,21 @@ function drawParticles(){for(const p of particles)spr(p.name,p.x,p.y,p.sz,p.rot,
 function newCat(){return{x:W/2,y:H-70,face:-Math.PI/2,speed:0,crouch:true,pounce:0,pounceCd:0,px:0,py:0,stepT:0};}
 function spawnMouse(){
   const h=HOLES[Math.floor(Math.random()*HOLES.length)];
-  return{x:h.x,y:h.y,face:Math.random()*6.28,alert:0,mode:'wander',tx:80+Math.random()*400,ty:80+Math.random()*400,
-    pause:0,speed:55+Math.random()*30,hole:h,squeakT:2+Math.random()*4};
+  const r=Math.random(),type=r<.07?'gold':r<.3?'fast':r<.48?'bold':'normal';
+  const t=freeSpot();
+  return{x:h.x,y:h.y,face:Math.random()*6.28,alert:0,mode:'wander',type,tx:t.x,ty:t.y,
+    pause:0,speed:(type==='fast'?95:type==='gold'?85:55+Math.random()*30)*diff().speed,hole:h,
+    squeakT:2+Math.random()*4,zig:Math.random()*6.28,invest:null,eatT:0};
 }
-function reset(){score=0;caught=0;escaped=0;timeLeft=90;combo=0;cat=newCat();mice=[spawnMouse(),spawnMouse(),spawnMouse()];updateHud();}
-function updateHud(){$('caught').textContent=caught;$('score').textContent=score;$('time').textContent=Math.ceil(timeLeft);}
+const TYPE_PTS={normal:300,fast:450,bold:400,gold:900};
+function reset(){score=0;caught=0;escaped=0;timeLeft=90;combo=0;comboT=0;room=1;baitN=2;boxCd=0;baits=[];covers=[];
+  FURN=FURN1;cat=newCat();mice=[spawnMouse(),spawnMouse(),spawnMouse()];updateHud();}
+function nextRoom(){room++;const R=ROOMS[((room-1)%3)+1];FURN=R.furn||FURN1;timeLeft+=15;baits=[];covers=[];
+  cat.x=W/2;cat.y=H-70;mice=[spawnMouse(),spawnMouse(),spawnMouse()];
+  say('🏠 '+R.name+'！+15秒');sfx.catch();burst(W/2,H/2,['star','paw'],20);updateHud();}
+function updateHud(){$('caught').textContent=caught;$('score').textContent=score;$('time').textContent=Math.ceil(timeLeft);
+  $('room').textContent=room;$('bait-n').textContent=baitN;
+  $('combo').textContent=combo>=2?'🔥連擊×'+combo+' ('+Math.ceil(comboT)+'s)':'';}
 function say(t){const s=$('speech');s.textContent=t;s.style.display='block';speechT=1.6;}
 // ---- 音效合成 ----
 let AC=null;
@@ -148,7 +182,7 @@ function segRect(x1,y1,x2,y2,f){
     if(x>f.x&&x<f.x+f.w&&y>f.y&&y<f.y+f.h)return true;}
   return false;
 }
-function losBlocked(x1,y1,x2,y2){return FURN.some(f=>segRect(x1,y1,x2,y2,f));}
+function losBlocked(x1,y1,x2,y2){return FURN.some(f=>segRect(x1,y1,x2,y2,f))||covers.some(c=>segRect(x1,y1,x2,y2,c));}
 function angDiff(a,b){let d=a-b;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;return Math.abs(d);}
 function collide(e,r){
   e.x=Math.max(r,Math.min(W-r,e.x));e.y=Math.max(r,Math.min(H-r,e.y));
@@ -171,13 +205,14 @@ function pounce(){
   }
   if(best){
     const stealth=Math.round((100-best.alert)*2);
-    combo++;const pts=300+stealth+(combo-1)*50;
+    combo++;comboT=12;const pts=TYPE_PTS[best.type]+stealth+(combo-1)*60;
     score+=pts;caught++;sfx.catch();if(window.JumiJuice){var _r=cv.getBoundingClientRect();JumiJuice.hit(_r.left+best.x/560*_r.width,_r.top+best.y/560*_r.height,{text:'+'+pts,power:best.alert<25?2:1.2,sfx:null,vibrate:true});}
     say(best.alert<25?'完美潛行！+'+pts:'抓到了！+'+pts);
     burst(best.x,best.y,['star','heart','paw'],16);
-    mice.splice(mice.indexOf(best),1);mice.push(spawnMouse());
+    mice.splice(mice.indexOf(best),1);
+    if(caught>0&&caught%4===0)nextRoom();else mice.push(spawnMouse());
   }else{
-    combo=0;sfx.miss();say('撲空！老鼠呢？');if(window.JumiJuice)JumiJuice.shake(1.2);
+    combo=0;comboT=0;sfx.miss();say('撲空！老鼠呢？');if(window.JumiJuice)JumiJuice.shake(1.2);
     for(const m of mice){const d=Math.hypot(m.x-cat.x,m.y-cat.y);
       if(d<230&&!losBlocked(cat.x,cat.y,m.x,m.y))m.alert=Math.min(100,m.alert+45);}
   }
@@ -188,6 +223,11 @@ function update(dt){
   if(speechT>0){speechT-=dt;if(speechT<=0)$('speech').style.display='none';}
   if(state!=='play')return;
   timeLeft-=dt;if(timeLeft<=0){timeLeft=0;finish();}
+  if(comboT>0){comboT-=dt;if(comboT<=0)combo=0;}
+  if(boxCd>0)boxCd-=dt;
+  baits=baits.filter(b=>(b.t-=dt)>0);covers=covers.filter(c=>(c.t-=dt)>0);
+  $('box-btn').textContent=boxCd>0?'📦 '+Math.ceil(boxCd)+'s':'📦 紙箱';
+  $('box-btn').style.opacity=boxCd>0?.55:1;$('bait-btn').style.opacity=baitN>0?1:.55;
   // 貓移動：鍵盤 or 拖曳（拖曳距離決定速度＝噪音）
   let mx=0,my=0,wantSpeed=0;
   if(keys.ArrowLeft||keys.KeyA)mx-=1;if(keys.ArrowRight||keys.KeyD)mx+=1;
@@ -212,31 +252,55 @@ function update(dt){
     cat.speed===0?'🐾 靜止…盯著牠':
     cat.crouch?'🐾 蹲伏中…安靜':'🔊 跑步中！有噪音！';
   const noiseR=cat.speed>150?190:cat.speed>0?46:0;
-  // 老鼠 AI
+  // 老鼠 AI 狀態機：wander/forage(吃誘餌)/suspicious(查噪音)/flee
+  const D=diff();
   for(let i=mice.length-1;i>=0;i--){
     const m=mice[i],dx=cat.x-m.x,dy=cat.y-m.y,d=Math.hypot(dx,dy);
     const blocked=losBlocked(m.x,m.y,cat.x,cat.y);
+    const alertMul=(m.type==='bold'?.55:m.type==='gold'?1.25:1)*D.alert;
     let seen=false;
-    if(!blocked&&d<185&&angDiff(Math.atan2(dy,dx),m.face)<.95)seen=true;
+    if(!blocked&&d<D.vision&&angDiff(Math.atan2(dy,dx),m.face)<.95)seen=true;
     if(m.mode!=='flee'){
-      if(seen)m.alert+=(d<80?95:d<130?55:32)*(cat.crouch?.55:1)*dt;
-      else if(noiseR>0&&d<noiseR&&!blocked)m.alert+=(cat.speed>150?38:10)*dt;
-      else if(d<52&&!blocked)m.alert+=70*dt; // 貼身必察覺
-      else m.alert-=16*dt;
+      if(seen)m.alert+=(d<80?95:d<130?55:32)*(cat.crouch?.55:1)*alertMul*dt;
+      else if(noiseR>0&&d<noiseR&&!blocked){m.alert+=(cat.speed>150?38:10)*alertMul*dt;
+        if(m.mode==='wander'&&cat.speed>150){m.mode='suspicious';m.invest={x:cat.x,y:cat.y};}}
+      else if(d<52&&!blocked)m.alert+=70*alertMul*dt;
+      else m.alert-=(m.mode==='suspicious'?7:16)*dt;
       m.alert=Math.max(0,Math.min(100,m.alert));
-      if(m.alert>=100){m.mode='flee';sfx.alarm();say('被發現了！');}
-      else if(m.alert>55){m.face=Math.atan2(dy,dx);} // 警戒盯貓
+      if(m.alert>=100){m.mode='flee';sfx.alarm();say('被發現了！');
+        // 逃向最近的洞
+        m.hole=HOLES.reduce((a,h)=>Math.hypot(h.x-m.x,h.y-m.y)<Math.hypot(a.x-m.x,a.y-m.y)?h:a,HOLES[0]);}
     }
     if(m.mode==='flee'){
       const hx=m.hole.x-m.x,hy=m.hole.y-m.y,hd=Math.hypot(hx,hy);
-      m.face=Math.atan2(hy,hx);m.x+=Math.cos(m.face)*265*dt;m.y+=Math.sin(m.face)*265*dt;
-      if(hd<20){mice.splice(i,1);escaped++;combo=0;score=Math.max(0,score-150);
+      m.zig+=dt*9;const base=Math.atan2(hy,hx),wob=Math.sin(m.zig)*.45;
+      m.face=base+wob;const sp=265*(m.type==='fast'?1.25:1)*D.speed;
+      m.x+=Math.cos(m.face)*sp*dt;m.y+=Math.sin(m.face)*sp*dt;
+      if(hd<22){mice.splice(i,1);escaped++;combo=0;comboT=0;score=Math.max(0,score-150);
         sfx.escape();say('跑了！-150');mice.push(spawnMouse());updateHud();continue;}
-    }else if(m.alert<=55){
-      if(m.pause>0){m.pause-=dt;m.face+=Math.sin(performance.now()/400+m.x)*.9*dt;}
+    }else{
+      // 誘餌優先：附近有貓草就去吃（警覺低時）
+      let target=null;
+      if(m.alert<45)for(const b of baits){if(Math.hypot(b.x-m.x,b.y-m.y)<260)target=b;}
+      if(target){
+        const td=Math.hypot(target.x-m.x,target.y-m.y);
+        if(td<24){m.face+=Math.sin(performance.now()/150+m.x)*2.2*dt;m.eatT+=dt;
+          if(m.eatT>2.4){baits.splice(baits.indexOf(target),1);m.eatT=0;}}
+        else{m.face=Math.atan2(target.y-m.y,target.x-m.x);
+          m.x+=Math.cos(m.face)*m.speed*1.15*dt;m.y+=Math.sin(m.face)*m.speed*1.15*dt;}
+      }else if(m.mode==='suspicious'&&m.invest){
+        const td=Math.hypot(m.invest.x-m.x,m.invest.y-m.y);
+        if(td<30||m.alert<12){m.mode='wander';m.pause=1.2;const t=freeSpot();m.tx=t.x;m.ty=t.y;}
+        else{m.face=Math.atan2(m.invest.y-m.y,m.invest.x-m.x);
+          m.x+=Math.cos(m.face)*m.speed*.7*dt;m.y+=Math.sin(m.face)*m.speed*.7*dt;}
+      }else if(m.alert>55){
+        // 警戒：盯貓並緩慢後退（不再凍結送頭）
+        m.face=Math.atan2(dy,dx);
+        m.x-=Math.cos(m.face)*34*dt;m.y-=Math.sin(m.face)*34*dt;
+      }else if(m.pause>0){m.pause-=dt;m.face+=Math.sin(performance.now()/400+m.x)*.9*dt;}
       else{
         const tx=m.tx-m.x,ty=m.ty-m.y,td=Math.hypot(tx,ty);
-        if(td<16){m.pause=1+Math.random()*2.2;m.tx=60+Math.random()*440;m.ty=60+Math.random()*440;}
+        if(td<16){m.pause=1+Math.random()*2.2;const t=freeSpot();m.tx=t.x;m.ty=t.y;}
         else{m.face=Math.atan2(ty,tx);const sp=m.speed*(m.alert>30?.45:1);
           m.x+=Math.cos(m.face)*sp*dt;m.y+=Math.sin(m.face)*sp*dt;}
       }
@@ -250,7 +314,7 @@ function finish(){
   state='end';
   $('end-line').textContent=caught>=8?'老鼠全家都怕我。':caught>=5?'不錯。飯呢？':caught>=2?'抓太少了，我餓。':caught>=1?'才一隻？塞牙縫都不夠。':'一隻都沒有？罐頭呢？';
   $('final-score').textContent=score;
-  $('end-detail').textContent='抓到 '+caught+' 隻・逃走 '+escaped+' 隻';
+  $('end-detail').textContent='抓到 '+caught+' 隻・逃走 '+escaped+' 隻・到第 '+room+' 房';
   $('end-screen').classList.remove('hidden');
 }
 // ---- 繪圖 ----
@@ -285,6 +349,8 @@ function drawCat(){
   ctx.restore();
   if(cat.pounceCd<=0&&state==='play'){ // 撲擊範圍提示
     ctx.save();ctx.strokeStyle='rgba(255,210,122,.55)';ctx.lineWidth=3;ctx.setLineDash([8,8]);
+    ctx.fillStyle='rgba(255,210,122,.10)';ctx.beginPath();ctx.moveTo(x,y);
+    ctx.arc(x,y,155,cat.face-.9,cat.face+.9);ctx.closePath();ctx.fill();
     ctx.beginPath();ctx.moveTo(x,y);
     ctx.lineTo(x+Math.cos(cat.face)*155,y+Math.sin(cat.face)*155);ctx.stroke();ctx.restore();
   }
@@ -293,23 +359,31 @@ function drawMouse(m){
   // 視野錐
   const a=m.alert/100;
   ctx.save();
-  const cg=ctx.createRadialGradient(m.x,m.y,10,m.x,m.y,185);
+  const cg=ctx.createRadialGradient(m.x,m.y,10,m.x,m.y,diff().vision);
   const cc=m.mode==='flee'?'255,60,60':'255,'+Math.round(220-160*a)+',60';
   cg.addColorStop(0,'rgba('+cc+','+(.34+.25*a)+')');
   cg.addColorStop(1,'rgba('+cc+',0)');
   ctx.fillStyle=cg;
   ctx.beginPath();ctx.moveTo(m.x,m.y);
-  ctx.arc(m.x,m.y,185,m.face-.95,m.face+.95);ctx.closePath();ctx.fill();
+  ctx.arc(m.x,m.y,diff().vision,m.face-.95,m.face+.95);ctx.closePath();ctx.fill();
   ctx.strokeStyle='rgba('+cc+',.35)';ctx.lineWidth=2;ctx.stroke();
   ctx.restore();
   // 接觸陰影 + sprite 老鼠（sprite 朝右，轉向 face）
   ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(m.x,m.y+14,24,8,0,0,6.29);ctx.fill();
-  if(!spr('mouse',m.x,m.y,76,m.face)){
+  if(m.type==='gold')spr('can-gold',m.x,m.y-34,30,Math.sin(performance.now()/200)*.3);
+  ctx.save();if(m.type==='gold')ctx.filter='sepia(1) saturate(3) hue-rotate(5deg) brightness(1.25)';
+  else if(m.type==='fast')ctx.filter='brightness(1.3)';
+  else if(m.type==='bold')ctx.filter='contrast(1.2) brightness(.85)';
+  const _sz=m.type==='fast'?62:m.type==='bold'?88:76;
+  if(!spr('mouse',m.x,m.y,_sz,m.face)){ctx.restore();
     ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.face+Math.PI/2);
     ctx.fillStyle='#9e9eab';ctx.beginPath();ctx.ellipse(0,2,15,20,0,0,6.29);ctx.fill();
     ctx.fillStyle='#263238';ctx.beginPath();ctx.arc(-6,-14,3,0,6.29);ctx.arc(6,-14,3,0,6.29);ctx.fill();
     ctx.restore();
-  }
+  }else ctx.restore();
+  if(m.type!=='normal'){ctx.font='900 15px sans-serif';ctx.textAlign='center';
+    ctx.fillStyle=m.type==='gold'?'#ffd700':m.type==='fast'?'#9be7ff':'#ffab91';
+    ctx.fillText(m.type==='gold'?'👑金':m.type==='fast'?'💨快':'😤膽大',m.x,m.y+42);}
   // 警覺條
   if(m.alert>2||m.mode==='flee'){
     ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(m.x-26,m.y-48,52,10);
@@ -371,6 +445,10 @@ function draw(){
     ctx.strokeStyle='rgba(160,140,205,.65)';ctx.lineWidth=3;
     ctx.beginPath();ctx.arc(h.x,h.y,15,Math.PI*.15,Math.PI*.9);ctx.stroke();
   }
+  for(const b of baits){ctx.fillStyle='rgba(120,255,150,.18)';ctx.beginPath();ctx.arc(b.x,b.y,34+Math.sin(t*4)*5,0,6.29);ctx.fill();
+    spr('catgrass',b.x,b.y,54,Math.sin(t*3+b.x)*.15);}
+  for(const c of covers){ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.roundRect(c.x+4,c.y+8,c.w,c.h,10);ctx.fill();
+    spr('box',c.x+c.w/2,c.y+c.h/2,86,0,Math.min(1,c.t));}
   for(const m of mice)drawMouse(m);
   // 家具：漸層 + 頂光 + 細節
   FURN.forEach((f,fi)=>{
@@ -382,28 +460,28 @@ function draw(){
     ctx.fillStyle='rgba(255,255,255,.16)';
     ctx.beginPath();ctx.roundRect(f.x+5,f.y+4,f.w-10,Math.min(16,f.h*.3),10);ctx.fill();
     ctx.save();ctx.beginPath();ctx.roundRect(f.x,f.y,f.w,f.h,14);ctx.clip();
-    if(fi===0){ // 沙發坐墊
+    if(/沙發/.test(f.label)){ // 沙發坐墊
       ctx.strokeStyle='rgba(0,0,0,.3)';ctx.lineWidth=3;
       for(let i=1;i<3;i++){ctx.beginPath();ctx.moveTo(f.x+f.w*i/3,f.y+8);ctx.lineTo(f.x+f.w*i/3,f.y+f.h-8);ctx.stroke();}
       ctx.fillStyle='rgba(255,210,122,.75)';
       ctx.beginPath();ctx.roundRect(f.x+14,f.y+14,34,30,8);ctx.fill();
       ctx.beginPath();ctx.roundRect(f.x+f.w-48,f.y+14,34,30,8);ctx.fill();
-    }else if(fi===1){ // 書脊
+    }else if(/書架/.test(f.label)){ // 書脊
       const cols=['#e63946','#4361ee','#ffb703','#2a9d8f','#c77dff','#ff8c1a'];
       for(let i=0;i<9;i++){ctx.fillStyle=cols[i%6];
         ctx.fillRect(f.x+10+i*((f.w-20)/9),f.y+10,(f.w-20)/9-3,f.h-20);}
-    }else if(fi===2){ // 被爐毯 + 桌面
+    }else if(/被爐/.test(f.label)){ // 被爐毯 + 桌面
       ctx.fillStyle='rgba(255,240,214,.28)';
       for(let i=0;i<4;i++)ctx.fillRect(f.x+8,f.y+12+i*24,f.w-16,9);
       ctx.fillStyle='#7a4a21';ctx.beginPath();ctx.roundRect(f.x+22,f.y+24,f.w-44,f.h-48,10);ctx.fill();
       ctx.fillStyle='#ffb347';ctx.beginPath();ctx.arc(f.x+f.w/2,f.y+f.h/2,13,0,6.29);ctx.fill();
-    }else if(fi===3){ // 電視螢幕光
+    }else if(/電視/.test(f.label)){ // 電視螢幕光
       const tg=ctx.createLinearGradient(f.x,f.y,f.x+f.w,f.y+f.h);
       tg.addColorStop(0,'#9be7ff');tg.addColorStop(.6,'#3a7bd5');tg.addColorStop(1,'#1d3a6e');
       ctx.fillStyle=tg;ctx.beginPath();ctx.roundRect(f.x+12,f.y+10,f.w-24,f.h-30,8);ctx.fill();
       ctx.fillStyle='rgba(255,255,255,.35)';
       ctx.beginPath();ctx.moveTo(f.x+24,f.y+f.h-22);ctx.lineTo(f.x+64,f.y+12);ctx.lineTo(f.x+92,f.y+12);ctx.lineTo(f.x+52,f.y+f.h-22);ctx.fill();
-    }else if(fi===4){ // 盆栽葉
+    }else if(/盆栽/.test(f.label)){ // 盆栽葉
       ctx.fillStyle='#b3541e';ctx.beginPath();
       ctx.moveTo(f.x+26,f.y+f.h-8);ctx.lineTo(f.x+f.w-26,f.y+f.h-8);
       ctx.lineTo(f.x+f.w-36,f.y+f.h-38);ctx.lineTo(f.x+36,f.y+f.h-38);ctx.closePath();ctx.fill();
@@ -447,10 +525,18 @@ cv.addEventListener('pointermove',e=>{if(pointer)pointer=toGame(e);});
 cv.addEventListener('pointerup',()=>pointer=null);
 cv.addEventListener('pointercancel',()=>pointer=null);
 addEventListener('keydown',e=>{keys[e.code]=true;
-  if(e.code==='Space'){e.preventDefault();pounce();}
+  if(e.code==='Space'){e.preventDefault();pounce();} if(e.code==='KeyE')dropBait(); if(e.code==='KeyQ')dropBox();
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
 addEventListener('keyup',e=>keys[e.code]=false);
 $('pounce-btn').addEventListener('pointerdown',e=>{e.preventDefault();pounce();});
+function dropBait(){if(state!=='play'||baitN<=0)return;baitN--;
+  baits.push({x:cat.x+Math.cos(cat.face)*70,y:cat.y+Math.sin(cat.face)*70,t:14});
+  say('🌿 貓草誘餌！');tone(600,900,.15,'triangle',.15);updateHud();}
+function dropBox(){if(state!=='play'||boxCd>0)return;boxCd=18;
+  covers.push({x:cat.x-38,y:cat.y-38,w:76,h:76,t:16});
+  say('📦 躲紙箱！');noise(.15,.2,400);updateHud();}
+$('bait-btn').addEventListener('pointerdown',e=>{e.preventDefault();dropBait();});
+$('box-btn').addEventListener('pointerdown',e=>{e.preventDefault();dropBox();});
 $('mute-btn').addEventListener('click',()=>{muted=!muted;$('mute-btn').textContent=muted?'🔇':'🔊';});
 function start(){reset();state='play';$('start-screen').classList.add('hidden');
   $('end-screen').classList.add('hidden');say('老鼠呢？');}
@@ -460,14 +546,13 @@ $('restart-btn').addEventListener('click',start);
 window.__hunt={start,finish,pounce,
   get state(){return{state,score,caught,escaped,timeLeft,
     cat:{x:cat.x,y:cat.y,face:cat.face,speed:cat.speed},
-    mice:mice.map(m=>({x:m.x,y:m.y,alert:m.alert,mode:m.mode}))};},
+    room,baitN,combo,mice:mice.map(m=>({x:m.x,y:m.y,alert:m.alert,mode:m.mode,type:m.type}))};},
   setCat(x,y,face){cat.x=x;cat.y=y;if(face!==undefined)cat.face=face;},
-  setTime(s){timeLeft=s;}};
+  setTime(s){timeLeft=s;},dropBait,dropBox,nextRoom};
 </script>
 <script src="../../assets/leaderboard.js"></script>
 <script>JumiBoard.init({game:'mouse-hunt',scoreEl:'#final-score'});</script>
 <script src="../../assets/motion.js" defer></script>
-<!--jumi-design-v1--><script src="../../assets/jumi-juice.js"></script><script>JumiJuice.tutorial({"id": "mouse-hunt", "title": "焗米抓老鼠", "steps": ["拖近蹲伏安靜、拖遠跑步有噪音", "黃色扇形是老鼠視野錐，躲家具後面", "靠近按「撲！」越沒被發現分越高；撲空嚇到老鼠"]});</script></body>
-<script src="../../assets/motion.js" defer></script></body>
+<!--jumi-design-v1--><script src="../../assets/jumi-juice.js"></script><script>JumiJuice.tutorial({"id": "mouse-hunt", "title": "焗米抓老鼠", "steps": ["拖近蹲伏安靜、拖遠跑步有噪音", "黃色扇形是老鼠視野錐，躲家具後面", "靠近按「撲！」越沒被發現分越高；撲空嚇到老鼠","🌿誘餌引老鼠、📦紙箱當掩體，每抓4隻換房間"]});</script></body>
 <script src="../../assets/mobile.js" defer></script></body>
 </html>
