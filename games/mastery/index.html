@@ -33,6 +33,11 @@
   #hook-btn { position: absolute; right: 14px; bottom: 24px; width: 96px; height: 96px; border-radius: 50%; background: #ff7b2f; color: #fff; font-size: 22px; font-weight: bold; border: 4px solid #fff; z-index: 4; display: none; box-shadow: 0 4px 0 rgba(0,0,0,.2); }
   #hook-btn:active { transform: scale(.93); }
   @media (pointer: coarse) { #joystick, #hook-btn { display: block; } }
+
+  /* 手機版修復（S4/S5）：浮層改全螢幕獨立捲動，不再被矮競技場裁切；專精改單欄 */
+  body.mobile-arena .overlay { position: fixed; inset: 0; z-index: 60; overflow-y: auto; justify-content: flex-start; padding: 24px 16px calc(28px + env(safe-area-inset-bottom)); background: #fff7e6; }
+  body.mobile-arena #mastery-grid { grid-template-columns: 1fr; max-width: 420px; }
+  body.mobile-arena .overlay .bigbtn { flex-shrink: 0; }
   a.home { margin: 4px 0 16px; color: #a08050; font-size: 15px; }
   /* 專精選擇 */
   #mastery-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 620px; width: 100%; }
@@ -109,6 +114,40 @@ const W = 960, H = 600;
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 const $ = id => document.getElementById(id);
+// ---------- 手機版放大鏡頭（S4 修復） ----------
+// 邏輯世界仍是 960x600，完全不動；手機只看 480x300 的視窗跟著玩家走，
+// 在 390px 螢幕上畫面約放大 2.1 倍，標籤與目標才看得清、點得到。
+// 桌面版 VW=W、VH=H、鏡頭固定在 (0,0)，行為完全不變。
+const IS_MOBILE = window.matchMedia('(max-width: 700px), (pointer: coarse)').matches;
+if (IS_MOBILE) document.body.classList.add('mobile-arena');
+const VW = IS_MOBILE ? 480 : W, VH = IS_MOBILE ? 300 : H;
+if (IS_MOBILE) { cv.width = VW * 2; cv.height = VH * 2; } // 2x 背板，手機上字才利
+const SC = cv.width / VW; // 世界座標 → canvas 畫素
+let camX = 0, camY = 0;
+function updateCamera() {
+  if (!IS_MOBILE || !player) { camX = 0; camY = 0; return; }
+  camX = Math.max(0, Math.min(W - VW, player.x - VW / 2));
+  camY = Math.max(0, Math.min(H - VH, player.y - VH / 2));
+}
+// 小地圖（手機版）：整場縮影，橘框是現在鏡頭看到的範圍
+function drawMinimap() {
+  if (!IS_MOBILE) return;
+  const mw = 96, mh = 60, mx = VW - mw - 8, my = 8;
+  ctx.fillStyle = 'rgba(255,255,255,.88)';
+  ctx.beginPath(); ctx.roundRect(mx, my, mw, mh, 8); ctx.fill();
+  ctx.strokeStyle = '#f0a832'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(mx, my, mw, mh, 8); ctx.stroke();
+  const px = x => mx + x / W * mw, py = y => my + y / H * mh;
+  ctx.fillStyle = '#e8a812';
+  for (const it of items) { ctx.beginPath(); ctx.arc(px(it.x), py(it.y), 1.8, 0, Math.PI * 2); ctx.fill(); }
+  if (vacuum) { ctx.fillStyle = '#5b6b7a'; ctx.beginPath(); ctx.arc(px(vacuum.x), py(vacuum.y), 3.5, 0, Math.PI * 2); ctx.fill(); }
+  for (const b of bots) { ctx.fillStyle = b.color; ctx.beginPath(); ctx.arc(px(b.x), py(b.y), 3, 0, Math.PI * 2); ctx.fill(); }
+  ctx.strokeStyle = '#ff7b2f'; ctx.lineWidth = 2;
+  ctx.strokeRect(mx + camX / W * mw, my + camY / H * mh, VW / W * mw, VH / H * mh);
+  ctx.fillStyle = '#ff7b2f'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(px(player.x), py(player.y), 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+}
+
 
 const GAME_TIME = 180;
 const HOOK_ROT = 1.8;        // 鉤子轉速 rad/s
@@ -645,10 +684,16 @@ function drawCat(c) {
     ctx.beginPath(); ctx.arc(0, 0, c.r + 16, 0, Math.PI * 2); ctx.stroke();
   }
   ctx.restore();
-  // 名字 + 分數 + 等級
-  ctx.fillStyle = '#5b3a1e'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
-  const tag = c.isPlayer ? c.name + ' ' + c.score + '  Lv' + c.level : c.name + ' ' + c.score;
-  ctx.fillText(tag, c.x, c.y - c.r - 12);
+  // 名字 + 分數 + 等級：白底標籤防重疊，相鄰的貓上下錯開，手機放大後才讀得到
+  ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+  const label = c.isPlayer ? c.name + ' ' + c.score + '  Lv' + c.level : c.name + ' ' + c.score;
+  const li = allCats().indexOf(c);
+  const ly = c.y - c.r - (li % 2 ? 30 : 12);
+  const lw = ctx.measureText(label).width;
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.fillRect(c.x - lw / 2 - 4, ly - 13, lw + 8, 17);
+  ctx.fillStyle = '#5b3a1e';
+  ctx.fillText(label, c.x, ly);
 }
 function drawHook(c, h) {
   const tip = hookTip(c, h);
@@ -692,11 +737,20 @@ function drawVacuum() {
   ctx.beginPath(); ctx.arc(-24, -12, 5, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.arc(-24, 12, 5, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
-  ctx.fillStyle = '#5b3a1e'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('🧹 吸塵器', v.x, v.y - 42);
+  ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+  const vlabel = '🧹 吸塵器';
+  const vwl = ctx.measureText(vlabel).width;
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.fillRect(v.x - vwl / 2 - 4, v.y - 55, vwl + 8, 17);
+  ctx.fillStyle = '#5b3a1e';
+  ctx.fillText(vlabel, v.x, v.y - 42);
 }
 function render() {
-  ctx.clearRect(0, 0, W, H);
+  // 先用單位變換清掉整塊 canvas，再切到「鏡頭」變換畫世界
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  updateCamera();
+  ctx.setTransform(SC, 0, 0, SC, -camX * SC, -camY * SC);
   ctx.fillStyle = '#ffe9b8'; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = 'rgba(240,168,50,.25)'; ctx.lineWidth = 2;
   for (let x = 0; x <= W; x += 80) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
@@ -711,14 +765,17 @@ function render() {
   drawVacuum();
   for (const c of allCats()) for (const h of c.hooks) drawHook(c, h);
   for (const c of allCats()) drawCat(c);
+  // ---- 以下畫在螢幕座標（不受鏡頭影響）：爆發提示、專精標籤、小地圖 ----
+  ctx.setTransform(SC, 0, 0, SC, 0, 0);
   if (player.over > 0) {
     ctx.fillStyle = '#ff7b2f'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('🔥 OVERDRIVE 爆發中！' + Math.ceil(player.over) + ' 秒', W / 2, 34);
+    ctx.fillText('🔥 OVERDRIVE 爆發中！' + Math.ceil(player.over) + ' 秒', VW / 2, 30);
   }
   if (player.mastery) {
     ctx.fillStyle = MASTERIES[player.mastery].color; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'left';
-    ctx.fillText(MASTERIES[player.mastery].icon + ' ' + MASTERIES[player.mastery].name + '專精', 12, H - 14);
+    ctx.fillText(MASTERIES[player.mastery].icon + ' ' + MASTERIES[player.mastery].name + '專精', 12, VH - 14);
   }
+  drawMinimap();
 }
 
 // ---------- 主迴圈 ----------
