@@ -65,8 +65,17 @@ export const CAN_DAILY_CAP = 3000;
 export const FATE_DAILY_CAP = 1500;
 // street-YYYY-MM-DD = 《焗米大街》每日3關連擊,每關1000x倍率最高1.4,理論約3400,上限5000。
 export const STREET_DAILY_CAP = 5000;
+// street-week-YYYY-Www = 《焗米大街》週賽季,7天每日總分加總,理論約23800,上限25000。
+export const STREET_WEEK_CAP = 25000;
+const STREET_WEEK_RE = /^street-week-(\d{4})-W(\d{2})$/;
 
 export function validateDailyGame(game, now = new Date()) {
+  const wm = typeof game === 'string' && game.match(STREET_WEEK_RE);
+  if (wm) {
+    const wk = +wm[2];
+    if (wk < 1 || wk > 53) return { ok: false, error: 'unknown_game', message: '這個週不存在，喵。' };
+    return { ok: true, game, cap: STREET_WEEK_CAP };
+  }
   const m = typeof game === 'string' && game.match(DAILY_RE);
   if (!m) return null;
   const [, y, mo, d] = m;
