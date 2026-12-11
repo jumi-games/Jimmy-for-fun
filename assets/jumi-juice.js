@@ -1,0 +1,146 @@
+/* 焗米打擊感共用庫 v1 — 粒子/跳字/shake/hitstop/教學彈窗。見 DESIGN-SYSTEM.md
+   用法：<link rel="stylesheet" href="../../assets/jumi-ui.css">
+         <script src="../../assets/sfx.js"></script>
+         <script src="../../assets/jumi-juice.js"></script>
+   JumiJuice.hit(x,y,{text:'+300',power:2,sfx:'score'})
+   JumiJuice.tutorial({id:'fight',title:'焗米拳擊場',steps:[...]}) */
+(function (global) {
+  'use strict';
+  if (global.JumiJuice) return;
+  var reduced = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var COLORS = ['#ffc93c', '#f39c3c', '#fff6e9', '#a8c8d8', '#1f7a4d'];
+
+  function sfx(name) {
+    try { if (global.JumiSFX && name) global.JumiSFX.play(name); } catch (e) { /* 音效壞不擋遊戲 */ }
+  }
+
+  /* 粒子爆：全螢幕 canvas，閒置自動移除 */
+  var cv = null, cx = null, parts = [], raf = 0;
+  function ensureCanvas() {
+    if (cv) return;
+    cv = document.createElement('canvas');
+    cv.style.cssText = 'position:fixed;inset:0;z-index:9995;pointer-events:none';
+    document.body.appendChild(cv);
+    cx = cv.getContext('2d');
+    resize();
+    global.addEventListener('resize', resize);
+  }
+  function resize() { if (cv) { cv.width = global.innerWidth; cv.height = global.innerHeight; } }
+  function loop() {
+    cx.clearRect(0, 0, cv.width, cv.height);
+    parts = parts.filter(function (p) { return p.t > 0; });
+    parts.forEach(function (p) {
+      p.t--; p.x += p.vx; p.y += p.vy; p.vy += p.g; p.vx *= 0.98;
+      cx.globalAlpha = Math.max(0, Math.min(1, p.t / 18));
+      cx.fillStyle = p.c;
+      if (p.star) { cx.save(); cx.translate(p.x, p.y); cx.rotate(p.t * 0.2);
+        cx.fillRect(-p.r, -p.r / 3, p.r * 2, p.r / 1.5); cx.fillRect(-p.r / 3, -p.r, p.r / 1.5, p.r * 2); cx.restore(); }
+      else { cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.283); cx.fill(); }
+    });
+    cx.globalAlpha = 1;
+    if (parts.length) raf = requestAnimationFrame(loop);
+    else { cancelAnimationFrame(raf); raf = 0; if (cv) { cv.remove(); cv = null; cx = null; } }
+  }
+  function burst(x, y, opts) {
+    if (reduced) return;
+    opts = opts || {};
+    ensureCanvas();
+    var n = opts.n || 18, power = opts.power || 1;
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2, s = (1.5 + Math.random() * 4.5) * power;
+      parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 2,
+        g: 0.22, t: 26 + Math.random() * 20, r: 2.5 + Math.random() * 4,
+        c: (opts.colors || COLORS)[i % (opts.colors || COLORS).length], star: i % 4 === 0 });
+    }
+    if (!raf) raf = requestAnimationFrame(loop);
+  }
+  function confetti() {
+    var w = global.innerWidth;
+    for (var i = 0; i < 5; i++) burst(w * (0.15 + i * 0.175), global.innerHeight * 0.25, { n: 26, power: 1.4 });
+    sfx('fanfare');
+  }
+
+  /* 數字跳字：座標為 viewport px，省略則畫面中央 */
+  function pop(text, x, y, color) {
+    var el = document.createElement('div');
+    el.className = 'jumi-pop'; el.textContent = text;
+    el.style.left = (x == null ? global.innerWidth / 2 : x) + 'px';
+    el.style.top = (y == null ? global.innerHeight * 0.4 : y) + 'px';
+    if (color) el.style.color = color;
+    document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 760);
+  }
+
+  /* screen shake：預設搖 body 內第一個 canvas/主容器，可傳 el */
+  function shake(power, el) {
+    if (reduced) return;
+    power = power || 1;
+    el = el || document.querySelector('canvas') || document.body;
+    el.style.setProperty('--jx', (3 * power) + 'px');
+    el.style.setProperty('--jy', (2 * power) + 'px');
+    el.classList.remove('jumi-shaking'); void el.offsetWidth;
+    el.classList.add('jumi-shaking');
+    setTimeout(function () { el.classList.remove('jumi-shaking'); }, 200);
+  }
+
+  /* hitstop：短凍結後執行 cb（重擊用 60-90ms，輕擊 40ms） */
+  function hitstop(ms, cb) {
+    if (reduced || !ms) { if (cb) cb(); return; }
+    var t0 = performance.now();
+    (function wait() {
+      if (performance.now() - t0 >= ms) { if (cb) cb(); }
+      else requestAnimationFrame(wait);
+    })();
+  }
+
+  function flash(alpha) {
+    if (reduced) return;
+    var el = document.createElement('div');
+    el.className = 'jumi-flash'; document.body.appendChild(el);
+    el.style.transition = 'opacity .22s'; el.style.opacity = String(alpha || 0.35);
+    requestAnimationFrame(function () { el.style.opacity = '0'; });
+    setTimeout(function () { el.remove(); }, 300);
+  }
+
+  /* 三件套一次到位：粒子 + 跳字 + shake + 音效（+重擊 hitstop/flash） */
+  function hit(x, y, opts) {
+    opts = opts || {};
+    var power = opts.power || 1;
+    burst(x, y, { n: 14 + power * 8, power: power, colors: opts.colors });
+    if (opts.text) pop(opts.text, x, y - 24, opts.color);
+    shake(power, opts.el);
+    if (power >= 2) { flash(0.22); }
+    sfx(opts.sfx || 'score');
+    if (opts.vibrate && navigator.vibrate) navigator.vibrate(power >= 2 ? 40 : 18);
+  }
+
+  /* 教學：首次自動跳（localStorage 記），右上 ? 隨時重看。steps 用 textContent 防注入 */
+  function tutorial(cfg) {
+    if (!cfg || !cfg.steps || !cfg.steps.length) return;
+    var key = 'jumi-tut-' + (cfg.id || location.pathname);
+    function show() {
+      if (document.querySelector('.jumi-modal-back')) return;
+      var back = document.createElement('div'); back.className = 'jumi-modal-back';
+      var box = document.createElement('div'); box.className = 'jumi-panel jumi-modal';
+      var h = document.createElement('h2'); h.textContent = cfg.title || '怎麼玩';
+      var ol = document.createElement('ol');
+      cfg.steps.forEach(function (s) { var li = document.createElement('li'); li.textContent = s; ol.appendChild(li); });
+      var btn = document.createElement('button'); btn.className = 'jumi-btn'; btn.textContent = cfg.cta || '懂了，開打！飯呢？';
+      btn.onclick = function () { back.remove(); try { localStorage.setItem(key, '1'); } catch (e) {} sfx('click'); };
+      back.onclick = function (e) { if (e.target === back) btn.onclick(); };
+      box.appendChild(h); box.appendChild(ol); box.appendChild(btn);
+      back.appendChild(box); document.body.appendChild(back);
+    }
+    var help = document.createElement('button');
+    help.className = 'jumi-help-btn'; help.textContent = '?'; help.title = '怎麼玩';
+    help.setAttribute('aria-label', '怎麼玩');
+    help.onclick = show;
+    document.body.appendChild(help);
+    var seen = false;
+    try { seen = localStorage.getItem(key) === '1'; } catch (e) {}
+    if (!seen) setTimeout(show, 350);
+  }
+
+  global.JumiJuice = { burst: burst, confetti: confetti, pop: pop, shake: shake,
+    hitstop: hitstop, flash: flash, hit: hit, sfx: sfx, tutorial: tutorial, reduced: reduced };
+})(window);
