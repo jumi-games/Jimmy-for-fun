@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>焗米罐頭塔 3D | Jumi Can Tower 3D</title>
+<meta name="description" content="3D 堆罐頭塔：罐頭在爪子下晃，抓準時機放手，疊歪了整座塔倒給你看。焗米在旁邊罵。">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#2b1a3e;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+  #c{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #hud{position:fixed;top:0;left:0;right:0;padding:12px 16px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:5;text-shadow:0 2px 8px rgba(0,0,0,.7)}
+  #height{font-size:34px;font-weight:900;line-height:1}
+  #height small{font-size:15px;font-weight:700;opacity:.9}
+  #best{font-size:13px;opacity:.9;margin-top:3px}
+  #stats{text-align:right}
+  #score{font-size:30px;font-weight:900;line-height:1;color:#ffd94d}
+  #stabWrap{margin-top:6px;font-size:12px;font-weight:700}
+  #stabBar{width:130px;height:12px;background:rgba(255,255,255,.25);border-radius:99px;margin:3px 0 0 auto;overflow:hidden}
+  #stabFill{height:100%;width:100%;background:#3ddc84;border-radius:99px;transition:width .25s,background .25s}
+  #speech{position:fixed;left:12px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:flex-end;gap:8px;pointer-events:none;max-width:78vw}
+  #speech img{width:84px;height:84px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
+  #bubble{background:#fff;color:#3a2a1a;font-weight:900;font-size:17px;padding:10px 14px;border-radius:16px;border-bottom-left-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.35);line-height:1.35}
+  #toast{position:fixed;top:16%;left:50%;transform:translateX(-50%);font-size:34px;font-weight:900;color:#ffd94d;text-shadow:0 3px 10px rgba(0,0,0,.7);opacity:0;transition:opacity .18s;pointer-events:none;z-index:6;white-space:nowrap}
+  #dropBtn{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:7;width:104px;height:104px;border-radius:50%;border:3px solid rgba(255,255,255,.7);background:linear-gradient(180deg,#ffb03a,#f07d12);color:#fff;font-size:22px;font-weight:900;font-family:inherit;box-shadow:0 7px 0 #a34d05,0 14px 28px rgba(0,0,0,.5);cursor:pointer}
+  #dropBtn:active{transform:translateY(5px);box-shadow:0 2px 0 #a34d05}
+  .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:13px;background:rgba(24,12,44,.45);z-index:10;padding:5vh 20px 20px;text-align:center;overflow-y:auto}
+  .hidden{display:none!important}
+  h1{font-size:clamp(32px,8.5vw,56px);font-weight:900;letter-spacing:1px;text-shadow:0 4px 0 #b3541e,0 8px 24px rgba(0,0,0,.65)}
+  h1 .o{color:#ff9f2e}
+  .sub{font-size:clamp(15px,4vw,18px);line-height:1.75;max-width:540px;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+  .sub b{color:#ffd94d}
+  .btn{pointer-events:auto;cursor:pointer;border:none;border-radius:999px;background:linear-gradient(180deg,#ffb03a,#f07d12);color:#fff;font-size:24px;font-weight:900;padding:15px 52px;box-shadow:0 6px 0 #a34d05,0 12px 26px rgba(0,0,0,.45);font-family:inherit}
+  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 #a34d05}
+  #finalScore{font-size:clamp(42px,12vw,70px);font-weight:900;color:#ffd94d;line-height:1;text-shadow:0 4px 16px rgba(0,0,0,.65)}
+  #grade{font-size:clamp(21px,6vw,30px);font-weight:900}
+  .back{color:#fff;opacity:.85;font-size:15px}
+  @media (max-width:480px){#speech img{width:64px;height:64px}#bubble{font-size:15px}#dropBtn{width:92px;height:92px;font-size:20px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div><div id="height">0 <small>層</small></div><div id="best">最高：—</div></div>
+  <div id="stats"><div id="score">0</div>
+    <div id="stabWrap">塔的穩定度<div id="stabBar"><div id="stabFill"></div></div></div>
+  </div>
+</div>
+<div id="toast"></div>
+<div id="speech"><img src="../../assets/jumi-head-keyed.webp" alt="焗米：一隻深色眼、一隻霧霧的淺藍白內障眼"><div id="bubble">疊高一點。罐頭呢？</div></div>
+<button id="dropBtn" aria-label="放下罐頭">放手！</button>
+
+<div class="overlay" id="start-screen">
+  <h1>🥫 焗米<span class="o">罐頭塔</span> 3D</h1>
+  <p class="sub">罐頭吊在爪子下面晃。<b>抓準時機按「放手」</b>，一層一層疊上去。<br>
+  疊歪了塔會斜，斜太多——<b>整座倒給你看</b>。<br>
+  疊越高手越晃，還有風。完美對齊 +50 分。</p>
+  <button class="btn" id="start-btn">開始疊！</button>
+  <a class="back" href="../../">← 回焗米遊戲公司</a>
+</div>
+
+<div class="overlay hidden" id="end-screen">
+  <h1>塔倒了！</h1>
+  <div id="finalScore">0</div>
+  <div id="grade"></div>
+  <p class="sub" id="endLine"></p>
+  <button class="btn" id="restart-btn">再疊一次</button>
+  <a class="back" href="../../">← 回焗米遊戲公司</a>
+</div>
+
+<script src="../../assets/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+var CAN_R=0.62, CAN_H=0.78, BASE_Y=CAN_H/2;
+var COLORS=[0xe63946,0xf07d12,0xffd94d,0x2a9d8f,0x4361ee,0x9b5de5,0xef476f,0x06d6a0];
+var LINES=['疊高一點。罐頭呢？','手穩一點！','歪了歪了！','這層我看不清楚，你負責。','再高！飯呢？','風來了，抓準！','不錯嘛，繼續。','倒了你賠我罐頭。'];
+var PERFECT=['完美！這才是老闆的塔！','對齊了！罐頭呢？','漂亮！再來一層！'];
+
+var canvas=document.getElementById('c');
+var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+var scene=new THREE.Scene();
+scene.background=new THREE.Color(0x2b1a3e);
+scene.fog=new THREE.Fog(0x2b1a3e,18,42);
+var camera=new THREE.PerspectiveCamera(52,1,0.1,100);
+scene.add(new THREE.HemisphereLight(0xfff2d9,0x3a2a5e,0.95));
+var sun=new THREE.DirectionalLight(0xffffff,1.15); sun.position.set(6,12,7); scene.add(sun);
+var fill=new THREE.PointLight(0xffb03a,0.7,30); fill.position.set(-6,5,6); scene.add(fill);
+
+// 地板＋檯面
+var floor=new THREE.Mesh(new THREE.CircleGeometry(16,40),new THREE.MeshStandardMaterial({color:0x35204f,roughness:1}));
+floor.rotation.x=-Math.PI/2; floor.position.y=-0.62; scene.add(floor);
+var table=new THREE.Mesh(new THREE.CylinderGeometry(2.5,2.8,0.62,36),new THREE.MeshStandardMaterial({color:0x6e421c,roughness:.8}));
+table.position.y=-0.31; scene.add(table);
+// 深綠玩具球（焗米的，保留）
+var toy=new THREE.Mesh(new THREE.SphereGeometry(0.42,20,16),new THREE.MeshStandardMaterial({color:0x14532d,roughness:.55}));
+toy.position.set(2.1,0.42,1.4); scene.add(toy);
+// 背景星星點
+(function(){var g=new THREE.BufferGeometry(),p=[];for(var i=0;i<260;i++){var a=Math.random()*Math.PI*2,r=15+Math.random()*14;p.push(Math.cos(a)*r,Math.random()*22-1,Math.sin(a)*r);}g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffe9b0,size:.14})));})();
+
+function makeCan(color){
+  var grp=new THREE.Group();
+  var body=new THREE.Mesh(new THREE.CylinderGeometry(CAN_R,CAN_R,CAN_H,28),new THREE.MeshStandardMaterial({color:color,roughness:.35,metalness:.25}));
+  grp.add(body);
+  var lid=new THREE.Mesh(new THREE.CylinderGeometry(CAN_R*0.92,CAN_R*0.92,0.07,28),new THREE.MeshStandardMaterial({color:0xe8edf5,roughness:.35,metalness:.15}));
+  lid.position.y=CAN_H/2+0.02; grp.add(lid);
+  var band=new THREE.Mesh(new THREE.CylinderGeometry(CAN_R*1.005,CAN_R*1.005,CAN_H*0.34,28,1,true),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6}));
+  grp.add(band);
+  var paw=new THREE.Mesh(new THREE.SphereGeometry(0.3,14,10),new THREE.MeshStandardMaterial({color:0xf5a65b,roughness:.75}));
+  paw.scale.set(1.25,.55,1.25); paw.position.y=CAN_H/2+0.32; paw.name='paw'; grp.add(paw);
+  return grp;
+}
+
+var towerGroup=new THREE.Group(); scene.add(towerGroup);
+var state='menu', cans=[], topX=0, topZ=0, leanX=0, leanZ=0, height=0, score=0, perfects=0;
+var swing=null, falling=null, toppleT=0, wind=0, windT=0, camY=3.4, elapsed=0;
+var best=0; try{best=+localStorage.getItem('jumi-can-tower-best')||0;}catch(e){}
+
+var $=function(id){return document.getElementById(id);};
+function say(t){$('bubble').textContent=t;}
+function toast(t){var el=$('toast');el.textContent=t;el.style.opacity=1;setTimeout(function(){el.style.opacity=0;},900);}
+function updHUD(){
+  $('height').innerHTML=height+' <small>層</small>';
+  $('score').textContent=score;
+  $('best').textContent='最高：'+(best?best+' 分':'—');
+  var lean=Math.min(1,Math.hypot(leanX,leanZ)/1.15);
+  var fillEl=$('stabFill'); fillEl.style.width=Math.round((1-lean)*100)+'%';
+  fillEl.style.background=lean<0.45?'#3ddc84':(lean<0.75?'#ffd94d':'#e63946');
+}
+function clearTower(){
+  cans.forEach(function(c){towerGroup.remove(c.mesh);});
+  cans=[]; if(swing){scene.remove(swing.mesh);swing=null;} if(falling){scene.remove(falling.mesh);falling=null;}
+  towerGroup.rotation.set(0,0,0); topX=topZ=leanX=leanZ=0; height=0; score=0; perfects=0; wind=0; camY=3.4;
+}
+function spawnSwing(){
+  var axis=height%2===0?'x':'z'; // 偶數層左右晃，奇數層前後晃——3D 才有意義
+  var mesh=makeCan(COLORS[height%COLORS.length]);
+  scene.add(mesh);
+  swing={mesh:mesh,axis:axis,t:Math.random()*6.28,
+    speed:1.55+Math.min(1.5,height*0.09), amp:(window.innerWidth<window.innerHeight?1.5:2.35)};
+  positionSwing();
+}
+function towerTopY(){return BASE_Y+height*CAN_H;}
+function positionSwing(){
+  if(!swing)return;
+  var off=Math.sin(swing.t)*swing.amp+wind;
+  var y=towerTopY()+CAN_H+1.35;
+  if(swing.axis==='x')swing.mesh.position.set(topX+off,y,topZ);
+  else swing.mesh.position.set(topX,y,topZ+off);
+  swing.mesh.rotation.z=swing.axis==='x'?Math.cos(swing.t)*0.16:0;
+  swing.mesh.rotation.x=swing.axis==='z'?-Math.cos(swing.t)*0.16:0;
+}
+function drop(){
+  if(state!=='playing'||!swing)return;
+  var m=swing.mesh; m.getObjectByName('paw').visible=false;
+  falling={mesh:m,vy:0,axis:swing.axis};
+  swing=null;
+  // 落下音
+  beep(520,0.09,'sine',0.12);
+}
+function land(){
+  var m=falling.mesh, axis=falling.axis; falling=null;
+  var dx=m.position.x-topX, dz=m.position.z-topZ;
+  var off=axis==='x'?dx:dz;
+  var absOff=Math.abs(off);
+  if(absOff>CAN_R*1.55){ // 疊太歪，整座倒
+    cans.push({mesh:m}); towerGroup.attach(m);
+    gameOver(); return;
+  }
+  m.position.y=towerTopY(); m.rotation.set(0,0,0);
+  towerGroup.attach(m); cans.push({mesh:m});
+  height++;
+  topX=m.position.x; topZ=m.position.z;
+  if(axis==='x')leanX+=off*0.55; else leanZ+=off*0.55;
+  leanX*=0.94; leanZ*=0.94;
+  var gained=100;
+  if(absOff<0.13){perfects++;gained+=50;leanX*=0.55;leanZ*=0.55;toast('完美對齊 +50');say(PERFECT[perfects%PERFECT.length]);beep(880,0.14,'triangle',0.16);}
+  else if(absOff>0.62){toast('好歪！');say('歪了歪了！手穩一點！');beep(180,0.18,'sawtooth',0.1);}
+  else{beep(660,0.1,'triangle',0.13); if(height%4===0)say(LINES[height%LINES.length]);}
+  score+=gained;
+  if(Math.hypot(leanX,leanZ)>1.15){gameOver();updHUD();return;}
+  // 風：7 層起偶爾來一陣
+  if(height>=7&&height%5===0){wind=(Math.random()<0.5?-1:1)*(0.5+Math.random()*0.5);windT=4;toast('💨 風來了！');say('風來了，抓準！');}
+  updHUD(); spawnSwing();
+}
+function gameOver(){
+  state='toppling'; toppleT=0;
+  beep(140,0.5,'sawtooth',0.16); say('倒了！！我的罐頭！');
+}
+function finish(){
+  state='over';
+  if(score>best){best=score;try{localStorage.setItem('jumi-can-tower-best',best);}catch(e){}}
+  $('finalScore').textContent=score;
+  $('grade').textContent=height>=20?'🏆 罐頭塔大師！':height>=14?'😼 疊得不錯嘛':height>=8?'🐱 還可以，繼續練':'🙀 這就倒了？';
+  $('endLine').textContent='疊了 '+height+' 層，完美對齊 '+perfects+' 次。'+(height>=14?'焗米批准這座塔。':'罐頭呢？重疊。');
+  $('end-screen').classList.remove('hidden');
+  updHUD();
+}
+function start(){
+  clearTower(); state='playing';
+  $('start-screen').classList.add('hidden'); $('end-screen').classList.add('hidden');
+  say('疊高一點。罐頭呢？'); updHUD(); spawnSwing();
+}
+
+// 音效（WebAudio 合成，零素材）
+var AC=null;
+function beep(f,d,type,v){
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    var o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;
+    g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+d);
+    o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}
+}
+
+function resize(){
+  var w=window.innerWidth,h=window.innerHeight;
+  renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
+}
+window.addEventListener('resize',resize); resize();
+
+var last=performance.now();
+function loop(now){
+  requestAnimationFrame(loop);
+  var dt=Math.min(0.1,(now-last)/1000); last=now; elapsed+=dt;
+  if(windT>0){windT-=dt; if(windT<=0)wind=0;}
+  if(state==='playing'&&swing){swing.t+=dt*swing.speed; positionSwing();}
+  if(falling){
+    falling.vy+=34*dt; falling.mesh.position.y-=falling.vy*dt;
+    if(falling.mesh.position.y<=towerTopY()){falling.mesh.position.y=towerTopY(); land();}
+  }
+  if(state==='toppling'){
+    toppleT+=dt;
+    var dir=Math.hypot(leanX,leanZ)>0.05?1:1;
+    towerGroup.rotation.z=Math.min(1.35,toppleT*toppleT*1.6)*(leanX>=0?-1:1)*dir;
+    towerGroup.rotation.x=Math.min(1.35,toppleT*toppleT*1.6)*(leanZ>=0?1:-1)*Math.min(1,Math.abs(leanZ)+0.3);
+    cans.forEach(function(c,i){ if(i>height-4)c.mesh.position.y-=dt*toppleT*1.2; });
+    if(toppleT>1.25)finish();
+  }
+  // 塔身隨 lean 微微傾斜＋晃動
+  if(state==='playing'){
+    towerGroup.rotation.z=-leanX*0.16+Math.sin(elapsed*2.1)*Math.hypot(leanX,leanZ)*0.02;
+    towerGroup.rotation.x=leanZ*0.16+Math.cos(elapsed*1.7)*Math.hypot(leanX,leanZ)*0.02;
+  }
+  toy.rotation.y+=dt*0.6;
+  var targetY=3.4+Math.max(0,height-2)*CAN_H*0.92;
+  camY+=(targetY-camY)*Math.min(1,dt*2.4);
+  var sway=Math.sin(elapsed*0.24)*1.1;
+  camera.position.set(sway,camY+2.6,window.innerWidth<window.innerHeight?13.2:10.6);
+  camera.lookAt(topX*0.4,camY-0.4,0);
+  renderer.render(scene,camera);
+}
+requestAnimationFrame(loop);
+updHUD();
+
+$('start-btn').addEventListener('click',start);
+$('restart-btn').addEventListener('click',start);
+$('dropBtn').addEventListener('pointerdown',function(e){e.preventDefault();drop();});
+canvas.addEventListener('pointerdown',function(){if(state==='playing')drop();});
+window.addEventListener('keydown',function(e){
+  if(e.code==='Space'||e.code==='ArrowDown'){e.preventDefault(); if(state==='menu'||state==='over')start(); else drop();}
+});
+// QA bot 鉤子
+window.__tower={start:start,drop:drop,
+  state:function(){return{state:state,height:height,score:score,perfects:perfects,
+    swingOff:swing?Math.sin(swing.t)*swing.amp+wind:null,axis:swing?swing.axis:null,lean:Math.hypot(leanX,leanZ)};},
+  dropWhenCentered:function(){ if(!swing)return false;
+    // 直接把晃動相位調到正中心再放（bot 用，模擬完美時機）
+    swing.t=0; wind=0; positionSwing(); drop(); return true; },
+  dropOffset:function(off){ if(!swing)return false;
+    swing.t=Math.asin(Math.max(-1,Math.min(1,off/swing.amp))); wind=0; positionSwing(); drop(); return true; }};
+})();
+</script>
+<script src="../../assets/leaderboard.js"></script>
+<script>JumiBoard.init({game:'can-tower',scoreEl:'#finalScore'});</script>
+</body>
+</html>
