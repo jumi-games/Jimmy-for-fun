@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>貓砂大戰 | 焗米小遊戲</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#ffe8c2,#fff6e0 55%,#ffe3c2);min-height:100vh;color:#5b3a1a}
+.top{max-width:560px;margin:0 auto;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.top a{color:#8a5a2b;text-decoration:none;font-weight:700;white-space:nowrap}
+.hud{display:flex;gap:6px;font-weight:700;flex-wrap:wrap;justify-content:flex-end}
+.hud span{background:#fff;border-radius:999px;padding:6px 10px;box-shadow:0 2px 8px rgba(180,110,0,.15);font-size:.9rem;white-space:nowrap}
+.hud .heart{color:#ff5a7a}
+.build{max-width:560px;margin:0 auto;padding:0 14px;display:flex;gap:8px}
+.tbtn{flex:1;border:3px solid transparent;background:#fff;border-radius:14px;padding:8px 4px;cursor:pointer;text-align:center;box-shadow:0 2px 8px rgba(180,110,0,.15);font-family:inherit;color:#5b3a1a}
+.tbtn.sel{border-color:#ff9f1c;background:#fff3d6}
+.tbtn .ic{font-size:1.5rem;line-height:1.1;display:block}
+.tbtn .nm{font-weight:800;font-size:.9rem}
+.tbtn .pr{font-size:.8rem;color:#8a5a2b}
+.tbtn .ds{font-size:.72rem;color:#a07a4a;line-height:1.3}
+#game{max-width:560px;margin:10px auto 0;padding:0 14px}
+.field{position:relative;display:flex;background:linear-gradient(180deg,#b8e6a0,#9ed184);border-radius:16px;border:4px solid #7a5230;box-shadow:0 4px 14px rgba(90,50,0,.25);overflow:hidden}
+.lanes{flex:1;display:flex;flex-direction:column}
+.lane{display:flex;border-bottom:2px dashed rgba(122,82,48,.35);height:78px}
+.lane:last-child{border-bottom:0}
+.cell{flex:1;position:relative;cursor:pointer;border-right:2px dashed rgba(122,82,48,.25)}
+.cell:last-child{border-right:0}
+.cell.sel{outline:3px solid #ff9f1c;outline-offset:-3px;background:rgba(255,159,28,.18)}
+.cell.cant{animation:shake .25s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.tower{position:absolute;inset:6px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.tower svg{width:100%;height:100%}
+.sellbtn{position:absolute;top:2px;right:2px;z-index:6;background:#ff5a7a;color:#fff;border:0;border-radius:999px;padding:3px 8px;font-size:.72rem;font-weight:800;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.den{width:64px;flex:none;background:#f7e3c2;border-left:4px solid #7a5230;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 2px;position:relative;z-index:2}
+.den svg{width:56px;height:52px}
+.den .lbl{font-size:.7rem;font-weight:800;color:#8a5a2b}
+.den.hit{animation:shake .3s}
+.enemies{position:absolute;inset:0;pointer-events:none;z-index:4}
+.enemy{position:absolute;transform:translate(-50%,-50%);pointer-events:none}
+.enemy .body{position:relative;width:100%;height:100%}
+.enemy.flash .body{filter:brightness(2.2)}
+.enemy .hp{position:absolute;left:0;right:0;top:-9px;height:5px;background:rgba(0,0,0,.3);border-radius:99px;overflow:hidden}
+.enemy .hp i{display:block;height:100%;background:#ff5a5a}
+.enemy.dust .body{background:radial-gradient(circle at 35% 30%,#cfcfcf,#8f8f8f 70%);border-radius:50% 50% 46% 46%;box-shadow:inset -3px -4px 0 rgba(0,0,0,.15)}
+.enemy.dust.big .body{background:radial-gradient(circle at 35% 30%,#b9b9b9,#6f6f6f 70%)}
+.enemy .eye{position:absolute;top:34%;width:16%;height:20%;background:#fff;border-radius:50%}
+.enemy .eye::after{content:"";position:absolute;left:30%;top:30%;width:55%;height:55%;background:#333;border-radius:50%}
+.enemy .eye.l{left:22%}.enemy .eye.r{right:22%}
+.enemy.fly .body{background:#4a4a4a;border-radius:50%;box-shadow:none}
+.enemy.fly .wing{position:absolute;top:-14%;width:52%;height:34%;background:rgba(255,255,255,.85);border-radius:50%;border:1px solid #cdd}
+.enemy.fly .wing.l{left:-8%;transform:rotate(-28deg)}
+.enemy.fly .wing.r{right:-8%;transform:rotate(28deg)}
+.enemy.fly .eye{top:30%;width:20%;height:26%}
+.fx{position:absolute;inset:0;pointer-events:none;z-index:7;overflow:hidden}
+.float{position:absolute;font-weight:900;font-size:1rem;color:#ff6b35;text-shadow:0 2px 0 #fff;animation:floatUp .9s ease forwards;pointer-events:none;white-space:nowrap;transform:translate(-50%,0)}
+.float.gold{color:#d9930d}
+.float.bad{color:#ff5a7a}
+@keyframes floatUp{to{transform:translate(-50%,-44px);opacity:0}}
+.status{margin-top:8px;text-align:center;font-weight:700;color:#8a5a2b;min-height:1.4em;font-size:.95rem}
+.overlay{position:fixed;inset:0;background:rgba(255,250,235,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:10}
+.overlay h2{font-size:1.6rem;margin:12px 0 6px}
+.overlay p{color:#8a5a2b;line-height:1.7;max-width:440px}
+.overlay .catface{width:130px;height:120px}
+.btn{background:#ff9f1c;color:#fff;border:0;border-radius:999px;padding:14px 34px;font-size:1.15rem;font-weight:800;margin-top:16px;cursor:pointer;box-shadow:0 4px 0 #e07f00;font-family:inherit}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.hidden{display:none!important}
+.bar{height:8px;background:#fff;border-radius:99px;overflow:hidden;max-width:560px;margin:10px auto 0}
+.bar i{display:block;height:100%;background:#06d6a0;width:100%}
+table.score{margin:10px auto 0;border-collapse:collapse;font-size:.95rem}
+table.score td{padding:2px 10px;text-align:left}
+table.score td:last-child{text-align:right;font-weight:800}
+</style>
+</head>
+<body>
+<div class="top"><a href="../../">← 回首頁</a><div class="hud"><span>⭐ <b id="score">0</b></span><span>⏱ <b id="time">75</b>s</span><span>🪙 <b id="gold">100</b></span><span class="heart" id="hearts">♥♥♥</span></div></div>
+<div class="build" id="buildbar">
+  <button class="tbtn sel" data-type="sand"><span class="ic">⛰️</span><span class="nm">貓砂堆</span><br><span class="pr">30 金幣</span><br><span class="ds">傷害 10 / 1.5 秒<br>範圍 1 格</span></button>
+  <button class="tbtn" data-type="box"><span class="ic">📦</span><span class="nm">紙箱</span><br><span class="pr">20 金幣</span><br><span class="ds">路障 血量 100<br>擋住敵人</span></button>
+  <button class="tbtn" data-type="wand"><span class="ic">🎣</span><span class="nm">逗貓棒</span><br><span class="pr">40 金幣</span><br><span class="ds">傷害 5 / 0.5 秒<br>射程 2 格</span></button>
+</div>
+<div id="game">
+  <div class="field" id="field">
+    <div class="lanes" id="lanes"></div>
+    <div class="den" id="den"></div>
+    <div class="enemies" id="enemies"></div>
+    <div class="fx" id="fx"></div>
+  </div>
+  <div class="status" id="status">點格子放防禦，守住右邊的貓窩！</div>
+</div>
+<div class="bar"><i id="bar"></i></div>
+
+<div class="overlay" id="start-screen">
+  <div class="catface" id="startCat"></div>
+  <h2>🐾 貓砂大戰</h2>
+  <p>灰塵怪和蒼蠅從左邊三條路進攻貓窩！<br>
+  點格子放防禦守住貓窩，撐過 1 波就贏。<br>
+  ⛰️ 貓砂堆 30 金幣：傷害 10 / 1.5 秒，範圍 1 格<br>
+  📦 紙箱 20 金幣：血量 100 的路障，擋住敵人<br>
+  🎣 逗貓棒 40 金幣：傷害 5 / 0.5 秒，射程 2 格<br>
+  殺敵 +10 金幣；點已放的防禦可以賣掉（退一半）。<br>
+  貓窩只有 3 顆愛心，敵人碰到扣 1 顆！</p>
+  <button class="btn" id="start-btn">開始守窩</button>
+  <p style="margin-top:10px">最高分：<b id="bestStart">0</b></p>
+</div>
+<div class="overlay hidden" id="end-screen">
+  <div class="catface" id="endCat"></div>
+  <h2 id="endTitle">守住了！</h2>
+  <p id="endText"></p>
+  <table class="score" id="scoreTable"></table>
+  <p>最高分：<b id="bestEnd">0</b></p>
+  <button class="btn" id="restart-btn">再玩一次</button>
+  <p style="margin-top:12px"><a href="../../" style="color:#8a5a2b">回首頁玩別的遊戲 →</a></p>
+</div>
+
+<script>
+"use strict";
+// ---------- 焗米貓臉（橘白、粉紅鼻子、一深一淺藍眼，不穿衣服） ----------
+const CAT_FACE = '<svg viewBox="0 0 120 110" xmlns="http://www.w3.org/2000/svg">'
+ + '<path d="M16 40 L24 6 L50 26 Z" fill="#f5a623"/><path d="M104 40 L96 6 L70 26 Z" fill="#f5a623"/>'
+ + '<path d="M24 34 L28 16 L42 26 Z" fill="#ffb3c1"/><path d="M96 34 L92 16 L78 26 Z" fill="#ffb3c1"/>'
+ + '<ellipse cx="60" cy="62" rx="47" ry="43" fill="#f5a623"/>'
+ + '<ellipse cx="60" cy="84" rx="27" ry="19" fill="#fff"/>'
+ + '<path d="M44 24 Q60 14 76 24 Q66 30 60 28 Q54 30 44 24 Z" fill="#fff" opacity=".85"/>'
+ + '<ellipse cx="41" cy="58" rx="7.5" ry="9.5" fill="#1b62c4"/><circle cx="41" cy="58" r="3.5" fill="#10243f"/>'
+ + '<ellipse cx="79" cy="58" rx="7.5" ry="9.5" fill="#7cc4f5"/><circle cx="79" cy="58" r="3.5" fill="#123a5c"/>'
+ + '<circle cx="38.5" cy="55" r="2" fill="#fff"/><circle cx="76.5" cy="55" r="2" fill="#fff"/>'
+ + '<path d="M53 72 L67 72 L60 80 Z" fill="#ff8fab"/>'
+ + '<path d="M60 80 Q54 88 47 84 M60 80 Q66 88 73 84" stroke="#8a5a2b" stroke-width="2" fill="none" stroke-linecap="round"/>'
+ + '<g stroke="#c98a2e" stroke-width="1.6" stroke-linecap="round"><line x1="14" y1="66" x2="34" y2="70"/><line x1="15" y1="76" x2="34" y2="74"/><line x1="106" y1="66" x2="86" y2="70"/><line x1="105" y1="76" x2="86" y2="74"/></g></svg>';
+const CAT_SLEEP = '<svg viewBox="0 0 120 110" xmlns="http://www.w3.org/2000/svg">'
+ + '<path d="M16 40 L24 6 L50 26 Z" fill="#f5a623"/><path d="M104 40 L96 6 L70 26 Z" fill="#f5a623"/>'
+ + '<path d="M24 34 L28 16 L42 26 Z" fill="#ffb3c1"/><path d="M96 34 L92 16 L78 26 Z" fill="#ffb3c1"/>'
+ + '<ellipse cx="60" cy="62" rx="47" ry="43" fill="#f5a623"/>'
+ + '<ellipse cx="60" cy="84" rx="27" ry="19" fill="#fff"/>'
+ + '<path d="M34 58 Q41 52 48 58" stroke="#5b3a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
+ + '<path d="M72 58 Q79 52 86 58" stroke="#5b3a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
+ + '<path d="M53 72 L67 72 L60 80 Z" fill="#ff8fab"/>'
+ + '<path d="M60 80 Q54 88 47 84 M60 80 Q66 88 73 84" stroke="#8a5a2b" stroke-width="2" fill="none" stroke-linecap="round"/>'
+ + '<text x="96" y="26" font-size="18" font-weight="900" fill="#8a5a2b">Z</text>'
+ + '<text x="104" y="12" font-size="13" font-weight="900" fill="#8a5a2b">z</text></svg>';
+document.getElementById('startCat').innerHTML = CAT_FACE;
+document.getElementById('endCat').innerHTML = CAT_FACE;
+document.getElementById('den').innerHTML = CAT_SLEEP + '<div class="lbl">貓窩</div>';
+
+// ---------- 常數（照設計稿寫死） ----------
+const LANES = 3, CELLS = 4;
+const TOWERS = {
+  sand: {cost:30, dmg:10, interval:1.5, range:1, name:'貓砂堆'},
+  box:  {cost:20, hp:100, name:'紙箱'},
+  wand: {cost:40, dmg:5,  interval:0.5, range:2, name:'逗貓棒'}
+};
+const ENEMIES = {
+  dust: {hp:30, speed:15, dps:10, size:44, score:10, name:'灰塵怪'},
+  fly:  {hp:20, speed:25, dps:5,  size:32, score:10, name:'蒼蠅'},
+  big:  {hp:80, speed:14, dps:20, size:60, score:30, name:'大灰塵怪'}
+};
+const SQUADS = [
+  {t:0,  list:[{type:'dust', lane:0}, {type:'dust', lane:2}]},
+  {t:15, list:[{type:'dust', lane:0}, {type:'dust', lane:2}, {type:'fly', lane:1}, {type:'fly', lane:0}]},
+  {t:30, list:[{type:'dust', lane:0}, {type:'dust', lane:1}, {type:'dust', lane:2}, {type:'big', lane:1}]}
+];
+const START_GOLD = 100, MAX_HEARTS = 3, WAVE_TIME = 75;
+const BEST_KEY = 'jumi-catlitter-best';
+
+// ---------- DOM ----------
+const lanesEl = document.getElementById('lanes');
+const enemiesEl = document.getElementById('enemies');
+const fxEl = document.getElementById('fx');
+const fieldEl = document.getElementById('field');
+const scoreEl = document.getElementById('score'), timeEl = document.getElementById('time'),
+      goldEl = document.getElementById('gold'), heartsEl = document.getElementById('hearts'),
+      statusEl = document.getElementById('status'), barEl = document.getElementById('bar');
+const cells = [];
+for (let l = 0; l < LANES; l++) {
+  const lane = document.createElement('div');
+  lane.className = 'lane';
+  for (let c = 0; c < CELLS; c++) {
+    const cell = document.createElement('div');
+    cell.className = 'cell toy';
+    cell.dataset.target = '1';
+    cell.dataset.lane = String(l);
+    cell.dataset.cell = String(c);
+    cell.addEventListener('pointerdown', () => onCellClick(l, c, cell));
+    lane.appendChild(cell);
+    cells.push(cell);
+  }
+  lanesEl.appendChild(lane);
+}
+
+// ---------- 狀態 ----------
+let gold = START_GOLD, hearts = MAX_HEARTS, killScore = 0, kills = 0, bigKills = 0;
+let playing = false, elapsed = 0, timeLeft = WAVE_TIME;
+let towers = {};   // "lane,cell" -> {type, hp?, cd}
+let enemies = [];  // {type, lane, x, hp, maxHp, el, hpBar, blockedBy}
+let spawnedSquads = 0, loopT = null, selectedType = 'sand', selectedCell = null;
+let audio = null;
+
+const best = () => +(localStorage.getItem(BEST_KEY) || 0);
+function showBest() {
+  document.getElementById('bestStart').textContent = best();
+  document.getElementById('bestEnd').textContent = best();
+}
+showBest();
+function tone(f, d, type) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = type || 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(.16, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + (d || .1));
+    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + (d || .1));
+  } catch (e) {}
+}
+function key(l, c) { return l + ',' + c; }
+function cellEl(l, c) { return cells[l * CELLS + c]; }
+function cellCenterX(c) {
+  const r = cellEl(0, c).getBoundingClientRect();
+  const fr = fieldEl.getBoundingClientRect();
+  return r.left - fr.left + r.width / 2;
+}
+function cellLeftX(c) {
+  const r = cellEl(0, c).getBoundingClientRect();
+  const fr = fieldEl.getBoundingClientRect();
+  return r.left - fr.left;
+}
+function laneCenterY(l) {
+  const r = cellEl(l, 0).getBoundingClientRect();
+  const fr = fieldEl.getBoundingClientRect();
+  return r.top - fr.top + r.height / 2;
+}
+function denX() {
+  const fr = fieldEl.getBoundingClientRect();
+  const dr = document.getElementById('den').getBoundingClientRect();
+  return dr.left - fr.left;
+}
+function cellW() {
+  const r = cellEl(0, 0).getBoundingClientRect();
+  return r.width;
+}
+
+// ---------- 防禦圖示（SVG 手繪風） ----------
+function towerSVG(type) {
+  if (type === 'sand') return '<svg viewBox="0 0 60 60"><ellipse cx="30" cy="48" rx="26" ry="9" fill="#d9b380"/><path d="M6 48 Q14 20 30 16 Q46 20 54 48 Z" fill="#e8c88f"/><circle cx="22" cy="34" r="3" fill="#c9a06a"/><circle cx="36" cy="28" r="2.5" fill="#c9a06a"/><circle cx="42" cy="38" r="2" fill="#c9a06a"/><circle cx="18" cy="42" r="2" fill="#c9a06a"/></svg>';
+  if (type === 'box') return '<svg viewBox="0 0 60 60"><rect x="10" y="14" width="40" height="34" rx="3" fill="#d9a05b" stroke="#a8743a" stroke-width="2"/><line x1="30" y1="14" x2="30" y2="48" stroke="#a8743a" stroke-width="2"/><line x1="10" y1="31" x2="50" y2="31" stroke="#a8743a" stroke-width="2"/><path d="M14 18 L20 14 M46 18 L40 14" stroke="#a8743a" stroke-width="2"/></svg>';
+  return '<svg viewBox="0 0 60 60"><line x1="12" y1="50" x2="46" y2="16" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/><circle cx="48" cy="14" r="7" fill="#ff8fab"/><circle cx="50" cy="10" r="4" fill="#ff5a7a"/><path d="M44 8 Q40 4 36 8 M52 18 Q56 14 58 10" stroke="#ff8fab" stroke-width="2" fill="none"/></svg>';
+}
+function placeTower(l, c, type, silent) {
+  const t = TOWERS[type];
+  if (gold < t.cost) return false;
+  gold -= t.cost;
+  towers[key(l, c)] = {type: type, hp: t.hp || 0, cd: 0};
+  const cell = cellEl(l, c);
+  const d = document.createElement('div');
+  d.className = 'tower';
+  d.innerHTML = towerSVG(type);
+  cell.appendChild(d);
+  if (!silent) { tone(520, .08); updateHUD(); }
+  return true;
+}
+function removeTower(l, c) {
+  delete towers[key(l, c)];
+  const cell = cellEl(l, c);
+  const tw = cell.querySelector('.tower');
+  if (tw) tw.remove();
+  clearSellBtn();
+}
+function clearSellBtn() {
+  document.querySelectorAll('.sellbtn').forEach(b => b.remove());
+  cells.forEach(cl => cl.classList.remove('sel'));
+  selectedCell = null;
+}
+function showSellBtn(l, c) {
+  clearSellBtn();
+  const cell = cellEl(l, c);
+  cell.classList.add('sel');
+  selectedCell = key(l, c);
+  const b = document.createElement('button');
+  b.className = 'sellbtn';
+  b.textContent = '賣掉 +' + Math.floor(TOWERS[towers[key(l, c)].type].cost / 2);
+  b.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    const tw = towers[key(l, c)];
+    if (!tw) return;
+    gold += Math.floor(TOWERS[tw.type].cost / 2);
+    removeTower(l, c);
+    tone(300, .1);
+    statusEl.textContent = '賣掉了 ' + TOWERS[tw.type].name + '，退回一半金幣。';
+    updateHUD();
+  });
+  cell.appendChild(b);
+}
+function onCellClick(l, c, cell) {
+  if (!playing) return;
+  const k = key(l, c);
+  if (towers[k]) { showSellBtn(l, c); return; }
+  clearSellBtn();
+  const t = TOWERS[selectedType];
+  if (gold < t.cost) {
+    cell.classList.add('cant');
+    setTimeout(() => cell.classList.remove('cant'), 300);
+    floatText(cellCenterX(c), laneCenterY(l) - 20, '金幣不夠！', 'bad');
+    tone(180, .15, 'sawtooth');
+    return;
+  }
+  placeTower(l, c, selectedType);
+  statusEl.textContent = '放下了 ' + t.name + '！';
+}
+document.querySelectorAll('.tbtn').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.tbtn').forEach(x => x.classList.remove('sel'));
+    b.classList.add('sel');
+    selectedType = b.dataset.type;
+    tone(600, .06);
+  });
+});
+
+// ---------- 敵人 ----------
+function spawnEnemy(type, lane) {
+  const def = ENEMIES[type];
+  const el = document.createElement('div');
+  el.className = 'enemy ' + type + (type === 'big' ? ' big' : '');
+  el.style.width = def.size + 'px';
+  el.style.height = def.size + 'px';
+  let inner = '<div class="hp"><i></i></div><div class="body">';
+  if (type === 'fly') inner += '<div class="wing l"></div><div class="wing r"></div>';
+  inner += '<div class="eye l"></div><div class="eye r"></div></div>';
+  el.innerHTML = inner;
+  enemiesEl.appendChild(el);
+  const e = {type: type, lane: lane, x: -def.size / 2, hp: def.hp, maxHp: def.hp,
+             el: el, hpBar: el.querySelector('.hp i'), blockedBy: null};
+  enemies.push(e);
+  return e;
+}
+function damageEnemy(e, dmg) {
+  e.hp -= dmg;
+  e.el.classList.add('flash');
+  setTimeout(() => e.el.classList.remove('flash'), 120);
+  e.hpBar.style.width = Math.max(0, e.hp / e.maxHp * 100) + '%';
+  if (e.hp <= 0) killEnemy(e);
+}
+function killEnemy(e) {
+  const i = enemies.indexOf(e);
+  if (i < 0) return;
+  enemies.splice(i, 1);
+  e.el.remove();
+  const def = ENEMIES[e.type];
+  gold += 10;
+  killScore += def.score;
+  kills++;
+  if (e.type === 'big') bigKills++;
+  floatText(e.x, laneCenterY(e.lane) - 24, '喵！ +' + def.score, '');
+  floatText(e.x, laneCenterY(e.lane) + 6, '+10 金幣', 'gold');
+  tone(e.type === 'big' ? 880 : 700, .12);
+  updateHUD();
+}
+function floatText(x, y, text, cls) {
+  const f = document.createElement('div');
+  f.className = 'float ' + (cls || '');
+  f.textContent = text;
+  f.style.left = x + 'px';
+  f.style.top = y + 'px';
+  fxEl.appendChild(f);
+  setTimeout(() => f.remove(), 950);
+}
+function leakEnemy(e) {
+  const i = enemies.indexOf(e);
+  if (i < 0) return;
+  enemies.splice(i, 1);
+  e.el.remove();
+  hearts = Math.max(0, hearts - 1);
+  const den = document.getElementById('den');
+  den.classList.add('hit');
+  setTimeout(() => den.classList.remove('hit'), 350);
+  tone(160, .3, 'sawtooth');
+  floatText(denX() - 10, laneCenterY(e.lane) - 20, '愛心 -1', 'bad');
+  updateHUD();
+  if (hearts <= 0) endGame(false, '貓窩的愛心被搶光了…');
+}
+
+// ---------- 主迴圈 ----------
+function updateHUD() {
+  scoreEl.textContent = killScore;
+  goldEl.textContent = gold;
+  heartsEl.textContent = '♥'.repeat(hearts) + '♡'.repeat(Math.max(0, MAX_HEARTS - hearts));
+  timeEl.textContent = Math.max(0, Math.ceil(timeLeft));
+  barEl.style.width = Math.max(0, timeLeft / WAVE_TIME * 100) + '%';
+}
+function tick() {
+  const dt = 0.1;
+  elapsed += dt;
+  timeLeft = WAVE_TIME - elapsed;
+  // 出兵
+  while (spawnedSquads < SQUADS.length && elapsed >= SQUADS[spawnedSquads].t) {
+    const sq = SQUADS[spawnedSquads];
+    sq.list.forEach(m => spawnEnemy(m.type, m.lane));
+    statusEl.textContent = spawnedSquads === 0 ? '第 1 隊來了！只有 2 隻慢怪，先放防禦。'
+      : spawnedSquads === 1 ? '第 2 隊來了！蒼蠅飛得很快，小心！'
+      : '最後一隊！中路有隻大灰塵怪！';
+    tone(440, .15);
+    spawnedSquads++;
+  }
+  const dx = denX(), cw = cellW();
+  // 敵人移動 / 打箱子
+  enemies.slice().forEach(e => {
+    const def = ENEMIES[e.type];
+    let blocked = null;
+    for (let c = 0; c < CELLS; c++) {
+      const tw = towers[key(e.lane, c)];
+      if (tw && tw.type === 'box') {
+        const bx = cellLeftX(c);
+        if (e.x + def.size / 2 >= bx - 2 && e.x < bx + cw) { blocked = {tw: tw, l: e.lane, c: c, bx: bx}; break; }
+      }
+    }
+    if (blocked) {
+      e.blockedBy = blocked;
+      blocked.tw.hp -= def.dps * dt;
+      const cell = cellEl(blocked.l, blocked.c);
+      const twEl = cell.querySelector('.tower');
+      if (twEl) twEl.style.opacity = Math.max(.25, blocked.tw.hp / 100);
+      if (blocked.tw.hp <= 0) {
+        floatText(blocked.bx + cw / 2, laneCenterY(blocked.l) - 20, '紙箱被打爛了！', 'bad');
+        tone(220, .2, 'sawtooth');
+        removeTower(blocked.l, blocked.c);
+        e.blockedBy = null;
+      }
+    } else {
+      e.blockedBy = null;
+      e.x += def.speed * dt;
+      if (e.x >= dx - 6) { leakEnemy(e); return; }
+    }
+    e.el.style.left = e.x + 'px';
+    e.el.style.top = laneCenterY(e.lane) + 'px';
+  });
+  // 防禦攻擊
+  Object.keys(towers).forEach(k => {
+    const tw = towers[k];
+    if (tw.type === 'box') return;
+    tw.cd -= dt;
+    if (tw.cd > 0) return;
+    const parts = k.split(',');
+    const l = +parts[0], c = +parts[1];
+    const def = TOWERS[tw.type];
+    const tx = cellCenterX(c);
+    const range = def.range * cw;
+    let target = null;
+    enemies.forEach(e => {
+      if (e.lane !== l) return;
+      if (Math.abs(e.x - tx) <= range + ENEMIES[e.type].size / 2) {
+        if (!target || (tw.type === 'wand' ? e.x > target.x : Math.abs(e.x - tx) < Math.abs(target.x - tx))) target = e;
+      }
+    });
+    if (target) {
+      damageEnemy(target, def.dmg);
+      tw.cd = def.interval;
+    }
+  });
+  updateHUD();
+  // 波次結束
+  if (spawnedSquads >= SQUADS.length && enemies.length === 0) {
+    endGame(true, '整波敵人都被打跑了！');
+    return;
+  }
+  if (timeLeft <= 0) {
+    enemies.slice().forEach(e => { e.el.remove(); });
+    enemies = [];
+    endGame(hearts > 0, '時間到，剩下的敵人跑掉了。');
+  }
+}
+
+// ---------- 開始 / 結束 ----------
+function resetBoard() {
+  Object.keys(towers).forEach(k => {
+    const p = k.split(',');
+    removeTower(+p[0], +p[1]);
+  });
+  towers = {};
+  enemies.slice().forEach(e => e.el.remove());
+  enemies = [];
+  fxEl.innerHTML = '';
+  clearSellBtn();
+}
+function startGame() {
+  resetBoard();
+  gold = START_GOLD; hearts = MAX_HEARTS; killScore = 0; kills = 0; bigKills = 0;
+  elapsed = 0; timeLeft = WAVE_TIME; spawnedSquads = 0; playing = true;
+  document.getElementById('start-screen').classList.add('hidden');
+  document.getElementById('end-screen').classList.add('hidden');
+  statusEl.textContent = '第 1 隊快來了，趕快放防禦！';
+  updateHUD();
+  clearInterval(loopT);
+  loopT = setInterval(tick, 100);
+}
+function endGame(won, reason) {
+  if (!playing) return;
+  playing = false;
+  clearInterval(loopT);
+  let bonus = 0, winBonus = 0, heartBonus = 0, goldBonus = 0;
+  if (won) {
+    winBonus = 50;
+    heartBonus = hearts * 20;
+    goldBonus = Math.floor(gold / 10) * 5;
+    bonus = winBonus + heartBonus + goldBonus;
+  }
+  const finalScore = killScore + bonus;
+  const isBest = finalScore > best();
+  if (isBest) localStorage.setItem(BEST_KEY, String(finalScore));
+  scoreEl.textContent = finalScore;
+  document.getElementById('endTitle').textContent = won ? '守住了！' : '貓窩失守了…';
+  document.getElementById('endText').textContent = reason + (isBest ? ' 新紀錄！' : '');
+  const rows = [
+    ['殺敵得分', killScore + ' 分（' + kills + ' 隻' + (bigKills ? '，含大怪 ' + bigKills + ' 隻' : '') + '）'],
+    ['守住整波', won ? '+50 分' : '—'],
+    ['剩餘愛心 ' + hearts + ' 顆', won ? '+' + heartBonus + ' 分' : '—'],
+    ['剩餘金幣 ' + gold, won ? '+' + goldBonus + ' 分' : '—'],
+    ['總分', finalScore + ' 分']
+  ];
+  document.getElementById('scoreTable').innerHTML = rows.map(r => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('');
+  document.getElementById('endCat').innerHTML = won ? CAT_FACE : CAT_SLEEP;
+  showBest();
+  document.getElementById('end-screen').classList.remove('hidden');
+  tone(won ? 880 : 220, .4, won ? 'sine' : 'sawtooth');
+}
+document.getElementById('start-btn').addEventListener('click', startGame);
+document.getElementById('restart-btn').addEventListener('click', startGame);
+updateHUD();
+
+// 測試用（不影響玩法）：讓自動測試可以讀取狀態
+window.__catlitter = {
+  state: () => ({gold: gold, hearts: hearts, score: killScore, kills: kills,
+    playing: playing, elapsed: +elapsed.toFixed(1), timeLeft: Math.ceil(timeLeft),
+    enemies: enemies.length, towers: Object.keys(towers).length,
+    spawnedSquads: spawnedSquads}),
+  start: startGame
+};
+</script>
+</body>
+</html>

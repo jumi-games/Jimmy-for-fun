@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>午睡守衛戰 | 焗米小遊戲</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#ffe9f3,#fff3d6);min-height:100vh;color:#5b3a1a}
+.top{max-width:560px;margin:0 auto;padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
+.top a{color:#8a5a2b;text-decoration:none;font-weight:700}
+.hud{display:flex;gap:6px;font-weight:700;flex-wrap:wrap;justify-content:flex-end}
+.hud span{background:#fff;border-radius:999px;padding:6px 10px;box-shadow:0 2px 8px rgba(180,110,0,.15);font-size:.9rem;white-space:nowrap}
+.hud .heart{color:#ff5a7a}
+#game{max-width:560px;margin:4px auto 0;padding:0 14px}
+.field{position:relative;height:480px;border-radius:16px;overflow:hidden;background:linear-gradient(180deg,#cfeeff 0%,#eafaff 45%,#ffe9c2 100%);border:4px solid #f2a541;box-shadow:0 4px 14px rgba(180,110,0,.2)}
+.sun{position:absolute;top:14px;right:16px;width:52px;height:52px;border-radius:50%;background:#ffd93b;box-shadow:0 0 24px #ffd93b}
+.cloud{position:absolute;background:#fff;border-radius:999px;opacity:.9}
+.cloud.c1{top:26px;left:18px;width:74px;height:22px}
+.cloud.c2{top:64px;left:120px;width:54px;height:18px}
+.bed{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:190px;text-align:center;z-index:1}
+.bed svg{width:190px;height:110px}
+.bed .lbl{font-weight:800;color:#8a5a2b;font-size:.9rem;margin-top:-6px}
+.toy{position:absolute;cursor:pointer;z-index:3;transform:translate(-50%,-50%);transition:left .9s linear,top .9s linear;touch-action:manipulation}
+.toy .inner{position:relative;width:100%;height:100%;animation:bob .5s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(-3px)}to{transform:translateY(3px)}}
+.toy.gone{opacity:0;transition:opacity .25s}
+.toy.hit .inner{transform:scale(.7);filter:brightness(1.4)}
+.fly{width:44px;height:44px}
+.fly .body{position:absolute;left:50%;top:50%;width:20px;height:26px;transform:translate(-50%,-50%);background:#4a4a4a;border-radius:50%}
+.fly .eye{position:absolute;top:26%;width:5px;height:7px;background:#fff;border-radius:50%}
+.fly .eye.l{left:32%}.fly .eye.r{right:32%}
+.fly .wing{position:absolute;top:12%;width:20px;height:14px;background:rgba(255,255,255,.9);border-radius:50%;border:1px solid #ccd;animation:flap .12s linear infinite alternate}
+.fly .wing.l{left:-2px;transform:rotate(-30deg)}
+.fly .wing.r{right:-2px;transform:rotate(30deg)}
+@keyframes flap{from{transform:rotate(-38deg) scaleY(1)}to{transform:rotate(-18deg) scaleY(.7)}}
+.fly .wing.r{animation-name:flapR}
+@keyframes flapR{from{transform:rotate(38deg) scaleY(1)}to{transform:rotate(18deg) scaleY(.7)}}
+.vac{width:58px;height:52px}
+.vac .body{position:absolute;left:6%;right:6%;top:22%;bottom:22%;background:linear-gradient(180deg,#b9c4cc,#7d8b96);border-radius:10px;border:2px solid #5d6b76}
+.vac .hose{position:absolute;left:-4px;top:34%;width:16px;height:16px;background:#5d6b76;border-radius:50%}
+.vac .wheel{position:absolute;bottom:6%;width:12px;height:12px;background:#333;border-radius:50%}
+.vac .wheel.l{left:18%}.vac .wheel.r{right:18%}
+.vac .light{position:absolute;top:32%;right:14%;width:8px;height:8px;background:#ff5a5a;border-radius:50%;animation:blink .4s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+.butterfly{width:52px;height:48px}
+.butterfly .wing{position:absolute;top:8%;width:24px;height:36px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;animation:flut .18s ease-in-out infinite alternate}
+.butterfly .wing.l{left:0;background:linear-gradient(135deg,#ffb3d9,#ff8fc7);transform-origin:right center;transform:rotate(-18deg)}
+.butterfly .wing.r{right:0;background:linear-gradient(225deg,#c9b3ff,#a78bfa);transform-origin:left center;transform:rotate(18deg)}
+@keyframes flut{from{transform:rotate(-26deg) scaleY(1)}to{transform:rotate(-6deg) scaleY(.85)}}
+.butterfly .wing.r{animation-name:flutR}
+@keyframes flutR{from{transform:rotate(26deg) scaleY(1)}to{transform:rotate(6deg) scaleY(.85)}}
+.butterfly .body{position:absolute;left:50%;top:50%;width:7px;height:30px;transform:translate(-50%,-50%);background:#5b3a1a;border-radius:99px}
+.float{position:absolute;font-weight:900;font-size:1.3rem;color:#ff6b35;text-shadow:0 2px 0 #fff;animation:floatUp .7s ease forwards;pointer-events:none;z-index:5;transform:translate(-50%,0)}
+.float.bad{color:#ff5a7a}
+@keyframes floatUp{to{transform:translate(-50%,-46px);opacity:0}}
+.overlay{position:fixed;inset:0;background:rgba(255,250,235,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:10}
+.overlay h2{font-size:1.6rem;margin:12px 0 6px}
+.overlay p{color:#8a5a2b;line-height:1.7;max-width:440px}
+.overlay .catface{width:130px;height:120px}
+.btn{background:#ff9f1c;color:#fff;border:0;border-radius:999px;padding:14px 34px;font-size:1.15rem;font-weight:800;margin-top:16px;cursor:pointer;box-shadow:0 4px 0 #e07f00;font-family:inherit}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.hidden{display:none!important}
+.bar{height:8px;background:#fff;border-radius:99px;overflow:hidden;max-width:560px;margin:10px auto 0}
+.bar i{display:block;height:100%;background:#06d6a0;width:100%}
+.field.shake{animation:shake .3s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+</style>
+</head>
+<body>
+<div class="top"><a href="../../">← 回首頁</a><div class="hud"><span>⭐ <b id="score">0</b></span><span>⏱ <b id="time">60</b>s</span><span class="heart" id="hearts">♥♥♥</span><span>🎯 <b id="hits">0</b></span></div></div>
+<div id="game">
+  <div class="field" id="field">
+    <div class="sun"></div>
+    <div class="cloud c1"></div><div class="cloud c2"></div>
+    <div class="bed" id="bed"></div>
+  </div>
+</div>
+<div class="bar"><i id="bar"></i></div>
+<p style="max-width:560px;margin:8px auto 0;padding:0 14px;text-align:center;color:#8a5a2b;font-weight:700" id="tip">點蒼蠅 +10、點吸塵器 +20！蝴蝶別點，會吵醒焗米扣 1 顆愛心！</p>
+
+<div class="overlay" id="start-screen">
+  <div class="catface" id="startCat"></div>
+  <h2>💤 午睡守衛戰</h2>
+  <p>焗米正在午睡，蒼蠅和吸塵器跑出來搗蛋！<br>
+  60 秒內點掉越多越好，守護焗米的午睡。<br>
+  🪰 蒼蠅 +10 分　🧹 吸塵器 +20 分<br>
+  🦋 蝴蝶是無辜的，點到扣 1 顆愛心！<br>
+  愛心只有 3 顆，扣光就提前結束。<br>
+  電腦：滑鼠點　手機：手指點。</p>
+  <button class="btn" id="start-btn">開始守護午睡</button>
+  <p style="margin-top:10px">最高分：<b id="bestStart">0</b></p>
+</div>
+<div class="overlay hidden" id="end-screen">
+  <div class="catface" id="endCat"></div>
+  <h2 id="endTitle">時間到！</h2>
+  <p id="endText"></p>
+  <p>最高分：<b id="bestEnd">0</b></p>
+  <button class="btn" id="restart-btn">再玩一次</button>
+  <p style="margin-top:12px"><a href="../../" style="color:#8a5a2b">回首頁玩別的遊戲 →</a></p>
+</div>
+
+<script>
+"use strict";
+// ---------- 焗米貓臉（橘白、粉紅鼻子、一深一淺藍眼，不穿衣服） ----------
+const CAT_FACE = '<svg viewBox="0 0 120 110" xmlns="http://www.w3.org/2000/svg">'
+ + '<path d="M16 40 L24 6 L50 26 Z" fill="#f5a623"/><path d="M104 40 L96 6 L70 26 Z" fill="#f5a623"/>'
+ + '<path d="M24 34 L28 16 L42 26 Z" fill="#ffb3c1"/><path d="M96 34 L92 16 L78 26 Z" fill="#ffb3c1"/>'
+ + '<ellipse cx="60" cy="62" rx="47" ry="43" fill="#f5a623"/>'
+ + '<ellipse cx="60" cy="84" rx="27" ry="19" fill="#fff"/>'
+ + '<path d="M44 24 Q60 14 76 24 Q66 30 60 28 Q54 30 44 24 Z" fill="#fff" opacity=".85"/>'
+ + '<ellipse cx="41" cy="58" rx="7.5" ry="9.5" fill="#1b62c4"/><circle cx="41" cy="58" r="3.5" fill="#10243f"/>'
+ + '<ellipse cx="79" cy="58" rx="7.5" ry="9.5" fill="#7cc4f5"/><circle cx="79" cy="58" r="3.5" fill="#123a5c"/>'
+ + '<circle cx="38.5" cy="55" r="2" fill="#fff"/><circle cx="76.5" cy="55" r="2" fill="#fff"/>'
+ + '<path d="M53 72 L67 72 L60 80 Z" fill="#ff8fab"/>'
+ + '<path d="M60 80 Q54 88 47 84 M60 80 Q66 88 73 84" stroke="#8a5a2b" stroke-width="2" fill="none" stroke-linecap="round"/>'
+ + '<g stroke="#c98a2e" stroke-width="1.6" stroke-linecap="round"><line x1="14" y1="66" x2="34" y2="70"/><line x1="15" y1="76" x2="34" y2="74"/><line x1="106" y1="66" x2="86" y2="70"/><line x1="105" y1="76" x2="86" y2="74"/></g></svg>';
+const CAT_SLEEP = '<svg viewBox="0 0 190 110" xmlns="http://www.w3.org/2000/svg">'
+ + '<ellipse cx="95" cy="96" rx="88" ry="14" fill="#d9a05b"/><ellipse cx="95" cy="92" rx="80" ry="12" fill="#f2c98a"/>'
+ + '<path d="M38 78 Q30 44 62 38 Q95 30 128 40 Q158 50 152 78 Q120 92 95 92 Q68 92 38 78 Z" fill="#f5a623"/>'
+ + '<path d="M52 66 Q60 40 84 38 Q60 52 56 70 Z" fill="#fff" opacity=".7"/>'
+ + '<path d="M40 52 L46 30 L66 44 Z" fill="#f5a623"/><path d="M46 48 L48 36 L58 42 Z" fill="#ffb3c1"/>'
+ + '<path d="M128 44 L138 26 L150 46 Z" fill="#f5a623"/><path d="M132 42 L136 32 L144 42 Z" fill="#ffb3c1"/>'
+ + '<path d="M78 62 Q86 56 94 62" stroke="#5b3a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
+ + '<path d="M112 60 Q120 54 128 60" stroke="#5b3a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
+ + '<path d="M100 70 L110 70 L105 76 Z" fill="#ff8fab"/>'
+ + '<text x="158" y="30" font-size="20" font-weight="900" fill="#8a5a2b">Z</text>'
+ + '<text x="170" y="14" font-size="14" font-weight="900" fill="#8a5a2b">z</text></svg>';
+document.getElementById('startCat').innerHTML = CAT_FACE;
+document.getElementById('endCat').innerHTML = CAT_FACE;
+document.getElementById('bed').innerHTML = CAT_SLEEP + '<div class="lbl">焗米午睡中…別吵醒牠！</div>';
+
+const field = document.getElementById('field');
+const scoreEl = document.getElementById('score'), timeEl = document.getElementById('time'),
+      hitsEl = document.getElementById('hits'), heartsEl = document.getElementById('hearts'),
+      barEl = document.getElementById('bar'), tipEl = document.getElementById('tip');
+const GAME_TIME = 60, MAX_HEARTS = 3, BEST_KEY = 'jumi-nap-best';
+let score = 0, hits = 0, hearts = MAX_HEARTS, timeLeft = GAME_TIME, playing = false;
+let spawnT = null, tickT = null, audio = null;
+const best = () => +(localStorage.getItem(BEST_KEY) || 0);
+function showBest() {
+  document.getElementById('bestStart').textContent = best();
+  document.getElementById('bestEnd').textContent = best();
+}
+showBest();
+function tone(f, d, type) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = type || 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(.16, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + (d || .1));
+    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + (d || .1));
+  } catch (e) {}
+}
+function updateHUD() {
+  scoreEl.textContent = score;
+  timeEl.textContent = Math.max(0, timeLeft);
+  hitsEl.textContent = hits;
+  heartsEl.textContent = '♥'.repeat(hearts) + '♡'.repeat(Math.max(0, MAX_HEARTS - hearts));
+  barEl.style.width = Math.max(0, timeLeft / GAME_TIME * 100) + '%';
+}
+function floatText(x, y, text, bad) {
+  const f = document.createElement('div');
+  f.className = 'float' + (bad ? ' bad' : '');
+  f.textContent = text;
+  f.style.left = x + 'px';
+  f.style.top = y + 'px';
+  field.appendChild(f);
+  setTimeout(() => f.remove(), 750);
+}
+function rand(a, b) { return a + Math.random() * (b - a); }
+function spawn() {
+  if (!playing) return;
+  const r = Math.random();
+  const kind = r < 0.15 ? 'butterfly' : (r < 0.40 ? 'vac' : 'fly');
+  const el = document.createElement('div');
+  el.className = 'toy ' + kind;
+  if (kind !== 'butterfly') el.dataset.target = '1'; // 好的目標優先被點到
+  el.dataset.kind = kind;
+  const w = field.clientWidth, h = field.clientHeight;
+  const x0 = rand(40, w - 40), y0 = rand(50, h - 150);
+  el.style.left = x0 + 'px';
+  el.style.top = y0 + 'px';
+  let inner = '<div class="inner">';
+  if (kind === 'fly') inner += '<div class="wing l"></div><div class="wing r"></div><div class="body"></div><div class="eye l"></div><div class="eye r"></div>';
+  if (kind === 'vac') inner += '<div class="hose"></div><div class="body"></div><div class="light"></div><div class="wheel l"></div><div class="wheel r"></div>';
+  if (kind === 'butterfly') inner += '<div class="wing l"></div><div class="wing r"></div><div class="body"></div>';
+  inner += '</div>';
+  el.innerHTML = inner;
+  el.addEventListener('pointerdown', () => hit(el, kind));
+  field.appendChild(el);
+  // 目標會在畫面裡跑：幾次隨機移動
+  const moves = kind === 'fly' ? 2 : 1;
+  for (let i = 1; i <= moves; i++) {
+    setTimeout(() => {
+      if (!el.isConnected || el.dataset.done) return;
+      el.style.left = rand(35, w - 35) + 'px';
+      el.style.top = rand(45, h - 140) + 'px';
+    }, i * 650);
+  }
+  // 壽命到就飛走
+  setTimeout(() => {
+    if (!el.isConnected || el.dataset.done) return;
+    el.classList.add('gone');
+    setTimeout(() => el.remove(), 260);
+  }, kind === 'fly' ? 1900 : 2400);
+}
+function hit(el, kind) {
+  if (!playing || el.dataset.done) return;
+  el.dataset.done = '1';
+  const r = el.getBoundingClientRect(), fr = field.getBoundingClientRect();
+  const x = r.left - fr.left + r.width / 2, y = r.top - fr.top;
+  if (kind === 'butterfly') {
+    hearts = Math.max(0, hearts - 1);
+    floatText(x, y, '吵醒了！-1 ♥', true);
+    tone(180, .25, 'sawtooth');
+    field.classList.add('shake');
+    setTimeout(() => field.classList.remove('shake'), 320);
+    updateHUD();
+    if (hearts <= 0) { endGame('愛心被扣光了，焗米被吵醒啦！'); return; }
+  } else {
+    const pts = kind === 'vac' ? 20 : 10;
+    score += pts; hits++;
+    floatText(x, y, '+' + pts, false);
+    tone(kind === 'vac' ? 990 : 700, .12);
+    updateHUD();
+  }
+  el.classList.add('hit');
+  setTimeout(() => el.remove(), 150);
+}
+function startGame() {
+  document.querySelectorAll('.toy').forEach(t => t.remove());
+  document.querySelectorAll('.float').forEach(f => f.remove());
+  score = 0; hits = 0; hearts = MAX_HEARTS; timeLeft = GAME_TIME; playing = true;
+  document.getElementById('start-screen').classList.add('hidden');
+  document.getElementById('end-screen').classList.add('hidden');
+  updateHUD();
+  clearInterval(spawnT); clearInterval(tickT);
+  let elapsed = 0;
+  const scheduleSpawn = (ms) => {
+    clearInterval(spawnT);
+    spawnT = setInterval(() => {
+      if (!playing) return;
+      spawn();
+      scheduleSpawn(Math.max(550, 900 - elapsed * 6));
+    }, ms);
+  };
+  scheduleSpawn(900);
+  tickT = setInterval(() => {
+    if (!playing) return;
+    elapsed++;
+    timeLeft--;
+    updateHUD();
+    if (timeLeft <= 0) endGame('60 秒結束，焗米睡了個好覺！');
+  }, 1000);
+}
+function endGame(reason) {
+  if (!playing) return;
+  playing = false;
+  clearInterval(spawnT); clearInterval(tickT);
+  document.querySelectorAll('.toy').forEach(t => t.remove());
+  const isBest = score > best();
+  if (isBest) localStorage.setItem(BEST_KEY, String(score));
+  document.getElementById('endTitle').textContent = hearts <= 0 ? '焗米醒了！' : '時間到！';
+  document.getElementById('endText').textContent = reason + ' 得分 ' + score + ' 分，打中 ' + hits + ' 次，剩下 ' + hearts + ' 顆愛心。' + (isBest ? ' 新紀錄！' : '');
+  document.getElementById('endCat').innerHTML = hearts <= 0 ? CAT_FACE : CAT_SLEEP;
+  showBest();
+  document.getElementById('end-screen').classList.remove('hidden');
+  tone(hearts <= 0 ? 220 : 880, .4, hearts <= 0 ? 'sawtooth' : 'sine');
+}
+document.getElementById('start-btn').addEventListener('click', startGame);
+document.getElementById('restart-btn').addEventListener('click', startGame);
+updateHUD();
+
+// 測試用（不影響玩法）
+window.__nap = {
+  state: () => ({score: score, hits: hits, hearts: hearts, timeLeft: timeLeft,
+    playing: playing, targets: document.querySelectorAll('.toy').length}),
+  start: startGame
+};
+</script>
+</body>
+</html>

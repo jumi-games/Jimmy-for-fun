@@ -55,6 +55,11 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
 /* ---- 聊天區 ---- */
 #chatView{flex:1;display:flex;flex-direction:column;min-height:0}
 #log{flex:1;overflow-y:auto;padding:6px 14px 10px;display:flex;flex-direction:column;gap:8px;min-height:220px}
+/* 首開歡迎插圖：對話還沒開始時填滿對話區，不留大塊空；第一則訊息出現即移除 */
+#welcome{margin:auto;text-align:center;padding:16px 10px;color:#8a5a2b}
+#welcome svg{width:120px;height:120px}
+#welcome .w-title{font-size:1.15rem;font-weight:900;color:#5b3a1a;margin-top:6px}
+#welcome .w-sub{font-size:.92rem;line-height:1.7;margin-top:4px}
 .msg{max-width:82%;padding:10px 13px;border-radius:16px;line-height:1.6;font-size:1rem;white-space:pre-wrap;word-break:break-word}
 .msg.me{align-self:flex-end;background:#ff9f1c;color:#fff;border-bottom-right-radius:5px}
 .msg.jumi{align-self:flex-start;background:#fff;border-bottom-left-radius:5px;box-shadow:0 2px 6px rgba(180,110,0,.12)}
@@ -158,7 +163,13 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
   </div>
 
   <div id="chatView">
-    <div id="log" aria-live="polite"></div>
+    <div id="log" aria-live="polite">
+      <div id="welcome">
+        <svg viewBox="0 0 200 200" role="img" aria-label="焗米，一隻橘白貓"><path d="M52 62 L44 12 L92 34 Z" fill="#ff9f1c" stroke="#e07f00" stroke-width="3" stroke-linejoin="round"/><path d="M58 52 L54 24 L80 36 Z" fill="#ffb6c1"/><path d="M148 62 L156 12 L108 34 Z" fill="#ff9f1c" stroke="#e07f00" stroke-width="3" stroke-linejoin="round"/><path d="M142 52 L146 24 L120 36 Z" fill="#ffb6c1"/><circle cx="100" cy="105" r="62" fill="#ff9f1c" stroke="#e07f00" stroke-width="3"/><path d="M78 52 q6 14 0 24 q-6 -10 0 -24" fill="#e07f00"/><path d="M100 46 q6 14 0 24 q-6 -10 0 -24" fill="#e07f00"/><path d="M122 52 q6 14 0 24 q-6 -10 0 -24" fill="#e07f00"/><ellipse cx="100" cy="132" rx="38" ry="26" fill="#fff"/><ellipse cx="74" cy="96" rx="11" ry="13" fill="#1e5aa8"/><ellipse cx="126" cy="96" rx="11" ry="13" fill="#7ec8f0"/><circle cx="77" cy="92" r="3.5" fill="#fff"/><circle cx="129" cy="92" r="3.5" fill="#fff"/><path d="M92 118 h16 l-8 10 z" fill="#ff7fa5" stroke="#e85d8a" stroke-width="2" stroke-linejoin="round"/><path d="M100 128 q0 8 -10 8 M100 128 q0 8 10 8" fill="none" stroke="#8a5a2b" stroke-width="2.5" stroke-linecap="round"/><g stroke="#d9a05b" stroke-width="2" stroke-linecap="round"><line x1="34" y1="118" x2="60" y2="124"/><line x1="34" y1="132" x2="60" y2="130"/><line x1="166" y1="118" x2="140" y2="124"/><line x1="166" y1="132" x2="140" y2="130"/></g><circle cx="58" cy="128" r="7" fill="#ffb6c1" opacity=".7"/><circle cx="142" cy="128" r="7" fill="#ffb6c1" opacity=".7"/></svg>
+        <div class="w-title">嗨！我是焗米 🐾</div>
+        <div class="w-sub">點下面的快捷回覆，或直接打字跟我聊天喵！<br>我會記住你的名字和喜歡的食物喔。</div>
+      </div>
+    </div>
     <div class="chips" id="chips"></div>
     <div class="inputrow">
       <input id="input" type="text" placeholder="跟焗米說說話喵…" autocomplete="off" enterkeyhint="send">
@@ -253,6 +264,7 @@ function setEmotion(e){
   emoLabel.textContent = EMO[e]||"開心";
   emoIcon.textContent = EMO_ICON[e]||"😺";
 }
+function hideWelcome(){var w=document.getElementById('welcome');if(w)w.remove();}
 function addMsg(text, who, emo){
   var div=document.createElement("div");
   div.className="msg "+who;
@@ -267,6 +279,7 @@ function addMsg(text, who, emo){
     div.textContent=text;
   }
   log.appendChild(div);
+  if(text!=="焗米正在打字…") hideWelcome(); // 第一則正式訊息出現，歡迎插圖退場（打字提示不算）
   log.scrollTop=log.scrollHeight;
   return div;
 }

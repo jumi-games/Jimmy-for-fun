@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>焗米叫聲互動劇場 | 焗米小遊戲</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#ffe3f1,#fff3d6 60%,#ffd18a);min-height:100vh;color:#5b3a1a}
+.top{max-width:560px;margin:0 auto;padding:14px 16px 0;display:flex;justify-content:space-between;align-items:center}
+.top a{color:#8a5a2b;text-decoration:none;font-weight:700}
+.top .count{font-size:.85rem;color:#b07a2a;font-weight:700}
+main{max-width:560px;margin:0 auto;padding:10px 16px 40px}
+h1{text-align:center;font-size:1.7rem;margin-top:6px}
+.sub{text-align:center;color:#8a5a2b;margin-top:6px;line-height:1.6}
+.stage{background:#fffdf7;border-radius:24px;box-shadow:0 8px 24px rgba(180,110,0,.2);padding:16px 12px 8px;margin-top:16px;text-align:center}
+.bubble{min-height:4.4em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:4px 8px}
+.bubble .mood{display:inline-block;background:#ff9f1c;color:#fff;font-size:.85rem;font-weight:800;border-radius:999px;padding:3px 12px}
+.bubble .say{font-size:1.2rem;line-height:1.6;font-weight:700}
+#catSvg{width:100%;max-width:340px;height:auto;display:block;margin:0 auto;user-select:none}
+#catSvg .part{cursor:pointer}
+#catSvg .part:hover{filter:drop-shadow(0 0 6px rgba(255,159,28,.9))}
+#catSvg .part{transform-box:fill-box}
+#catSvg .part .hit{fill:#fff;fill-opacity:0}
+/* ---- 部位反應動作（重用 MV 製作器 / 貼圖產生器的動作語彙：搖擺、抖動、翻滾感） ---- */
+@keyframes headTilt{0%,100%{transform:rotate(0)}25%{transform:rotate(-10deg) translateY(-4px)}75%{transform:rotate(9deg) translateY(-4px)}}
+@keyframes bellyJiggle{0%,100%{transform:scale(1)}30%{transform:scale(1.08,.92)}60%{transform:scale(.96,1.06)}}
+@keyframes tailWag{0%,100%{transform:rotate(0)}25%{transform:rotate(-26deg)}75%{transform:rotate(22deg)}}
+@keyframes pawWave{0%,100%{transform:rotate(0) translateY(0)}50%{transform:rotate(-14deg) translateY(-14px)}}
+@keyframes earTwitch{0%,100%{transform:rotate(0)}30%{transform:rotate(-14deg)}60%{transform:rotate(10deg)}}
+@keyframes backShiver{0%,100%{transform:translateY(0) scale(1)}25%{transform:translateY(-3px) scale(1.02,.98)}50%{transform:translateY(1px) scale(.99,1.01)}75%{transform:translateY(-3px) scale(1.02,.98)}}
+#catSvg .anim-head{animation:headTilt .6s ease-in-out}
+#catSvg .anim-belly{animation:bellyJiggle .6s ease-in-out}
+#catSvg .anim-tail{animation:tailWag .6s ease-in-out}
+#catSvg .anim-paw{animation:pawWave .6s ease-in-out}
+#catSvg .anim-ear{animation:earTwitch .6s ease-in-out}
+#catSvg .anim-back{animation:backShiver .6s ease-in-out}
+.hint{text-align:center;color:#b07a2a;font-size:.9rem;margin-top:6px}
+.dex{margin-top:18px}
+.dex h2{font-size:1.15rem;text-align:center}
+.dex .progress{text-align:center;color:#8a5a2b;font-weight:700;margin-top:6px}
+.dexgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.dexcell{background:#fff;border:2px solid #ffd18a;border-radius:16px;padding:12px 6px;text-align:center;min-height:86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.dexcell .ico{font-size:1.5rem}
+.dexcell .nm{font-weight:800}
+.dexcell .em{font-size:.8rem;color:#8a5a2b}
+.dexcell.locked{background:#f7ead2;border-style:dashed}
+.dexcell.locked .nm{color:#b89a6a}
+.dexcell.got{border-color:#ff9f1c;background:#fff8ec}
+.celebrate{margin-top:14px;background:linear-gradient(180deg,#ffe066,#ffb703);border-radius:20px;padding:18px;text-align:center;box-shadow:0 6px 20px rgba(180,110,0,.3);position:relative;overflow:hidden}
+.celebrate h2{font-size:1.4rem}
+.celebrate p{margin-top:8px;line-height:1.7;font-weight:700}
+.celebrate .confetti{position:absolute;top:0;left:0;right:0;height:100%;pointer-events:none;overflow:hidden}
+.celebrate .confetti i{position:absolute;top:-12px;width:9px;height:9px;border-radius:50%;animation:fall 2.6s linear infinite}
+@keyframes fall{to{transform:translateY(220px) rotate(360deg)}}
+.reset{display:block;margin:14px auto 0;background:none;border:0;color:#b07a2a;font-size:.9rem;font-weight:700;cursor:pointer;text-decoration:underline;font-family:inherit}
+.links{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.links a{display:block;background:#fff;border:2px solid #ffd18a;border-radius:16px;padding:14px 10px;text-decoration:none;color:#5b3a1a;text-align:center;font-weight:700;line-height:1.5}
+.links a small{display:block;color:#8a5a2b;font-weight:400;font-size:.85rem}
+.links a:active{transform:scale(.97)}
+footer{text-align:center;color:#8a5a2b;font-size:.85rem;padding:0 16px 28px;line-height:1.7}
+.hidden{display:none!important}
+@media (max-width:390px){
+  h1{font-size:1.45rem}
+  .bubble .say{font-size:1.1rem}
+  .dexgrid{gap:8px}
+}
+</style>
+</head>
+<body>
+<div class="top"><a href="../">← 回首頁</a><span class="count" id="count">已收集 0 / 6</span></div>
+<main>
+  <h1>🔊 焗米叫聲互動劇場</h1>
+  <p class="sub">點點焗米的身體部位，<br>聽牠用不同的聲音喵給你聽，喵。</p>
+
+  <div class="stage">
+    <div class="bubble">
+      <span class="mood" id="mood">等你來點</span>
+      <p class="say" id="say">點點焗米，牠就會喵一聲給你聽，喵。</p>
+    </div>
+    <!-- 焗米：橘白貓，不穿衣服，粉紅鼻子，一深一淺藍眼，手繪風 -->
+    <svg id="catSvg" viewBox="0 0 320 340" role="img" aria-label="焗米全身，點部位有反應">
+      <!-- 尾巴 -->
+      <g class="part" data-part="tail" id="part-tail">
+        <path d="M228 268 Q292 258 286 196 Q284 178 270 186 Q278 232 226 244 Z" fill="#ff9f1c" stroke="#e07f00" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M228 268 Q292 258 286 196" fill="none" stroke="#e07f00" stroke-width="2" opacity=".4"/>
+        <circle class="hit" cx="272" cy="222" r="34"/>
+      </g>
+      <!-- 背（身體） -->
+      <g class="part" data-part="back" id="part-back">
+        <ellipse cx="160" cy="238" rx="78" ry="72" fill="#ff9f1c" stroke="#e07f00" stroke-width="3"/>
+        <path d="M108 178 q6 12 0 22 M160 170 q6 12 0 22 M212 178 q6 12 0 22" fill="none" stroke="#e07f00" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+        <ellipse class="hit" cx="160" cy="238" rx="78" ry="72"/>
+      </g>
+      <!-- 後腳 -->
+      <g>
+        <ellipse cx="102" cy="300" rx="26" ry="14" fill="#fff" stroke="#f0c98a" stroke-width="3"/>
+        <ellipse cx="218" cy="300" rx="26" ry="14" fill="#fff" stroke="#f0c98a" stroke-width="3"/>
+      </g>
+      <!-- 肚子 -->
+      <g class="part" data-part="belly" id="part-belly">
+        <ellipse cx="160" cy="252" rx="48" ry="50" fill="#fff" stroke="#f0c98a" stroke-width="3"/>
+        <ellipse class="hit" cx="160" cy="252" rx="48" ry="50"/>
+      </g>
+      <!-- 爪子（前爪） -->
+      <g class="part" data-part="paw" id="part-paw">
+        <ellipse cx="96" cy="216" rx="17" ry="30" fill="#fff" stroke="#f0c98a" stroke-width="3" transform="rotate(-14 96 216)"/>
+        <ellipse cx="224" cy="216" rx="17" ry="30" fill="#fff" stroke="#f0c98a" stroke-width="3" transform="rotate(14 224 216)"/>
+        <circle cx="88" cy="192" r="5" fill="#ffb6c1"/>
+        <circle cx="100" cy="188" r="5" fill="#ffb6c1"/>
+        <circle cx="220" cy="188" r="5" fill="#ffb6c1"/>
+        <circle cx="232" cy="192" r="5" fill="#ffb6c1"/>
+        <ellipse class="hit" cx="96" cy="212" rx="26" ry="38"/>
+        <ellipse class="hit" cx="224" cy="212" rx="26" ry="38"/>
+      </g>
+      <!-- 頭 -->
+      <g class="part" data-part="head" id="part-head">
+        <circle cx="160" cy="108" r="64" fill="#ff9f1c" stroke="#e07f00" stroke-width="3"/>
+        <path d="M138 56 q6 14 0 24 q-6 -10 0 -24" fill="#e07f00"/>
+        <path d="M160 50 q6 14 0 24 q-6 -10 0 -24" fill="#e07f00"/>
+        <path d="M182 56 q6 14 0 24 q-6 -10 0 -24" fill="#e07f00"/>
+        <ellipse cx="160" cy="136" rx="38" ry="26" fill="#fff"/>
+        <ellipse cx="134" cy="98" rx="11" ry="13" fill="#1e5aa8"/>
+        <ellipse cx="186" cy="98" rx="11" ry="13" fill="#7ec8f0"/>
+        <circle cx="137" cy="94" r="3.5" fill="#fff"/>
+        <circle cx="189" cy="94" r="3.5" fill="#fff"/>
+        <path d="M152 120 h16 l-8 10 z" fill="#ff7fa5" stroke="#e85d8a" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M160 130 q0 8 -10 8 M160 130 q0 8 10 8" fill="none" stroke="#8a5a2b" stroke-width="2.5" stroke-linecap="round"/>
+        <g stroke="#d9a05b" stroke-width="2" stroke-linecap="round">
+          <line x1="94" y1="120" x2="120" y2="126"/><line x1="94" y1="134" x2="120" y2="132"/>
+          <line x1="226" y1="120" x2="200" y2="126"/><line x1="226" y1="134" x2="200" y2="132"/>
+        </g>
+        <circle cx="118" cy="130" r="7" fill="#ffb6c1" opacity=".7"/>
+        <circle cx="202" cy="130" r="7" fill="#ffb6c1" opacity=".7"/>
+        <circle class="hit" cx="160" cy="108" r="64"/>
+      </g>
+      <!-- 耳朵 -->
+      <g class="part" data-part="ear" id="part-ear">
+        <path d="M112 66 L104 14 L154 38 Z" fill="#ff9f1c" stroke="#e07f00" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M118 56 L114 26 L142 38 Z" fill="#ffb6c1"/>
+        <path d="M208 66 L216 14 L166 38 Z" fill="#ff9f1c" stroke="#e07f00" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M202 56 L206 26 L178 38 Z" fill="#ffb6c1"/>
+        <path class="hit" d="M112 66 L104 14 L154 38 Z"/>
+        <path class="hit" d="M208 66 L216 14 L166 38 Z"/>
+      </g>
+    </svg>
+    <p class="hint">👆 點頭、肚子、尾巴、爪子、耳朵、背，都有不同的喵！</p>
+  </div>
+
+  <div class="dex">
+    <h2>📖 反應圖鑑</h2>
+    <p class="progress" id="dexProgress">已收集 0 / 6，繼續點點焗米吧！</p>
+    <div class="dexgrid" id="dexGrid"></div>
+    <div class="celebrate hidden" id="celebrate">
+      <div class="confetti" id="confetti"></div>
+      <h2>🎉 圖鑑全收集！6 / 6</h2>
+      <p>你把焗米全身都點過一遍了，<br>本喵宣布：你是本喵認證的摸貓大師，喵！</p>
+    </div>
+    <button class="reset" id="resetBtn" type="button">重設圖鑑</button>
+  </div>
+
+  <div class="links">
+    <a href="../fortune/">🔮 每日運勢占卜<small>今天的運勢抽好了沒</small></a>
+    <a href="../daily/">🐱 焗米每日一句<small>今天的焗米說了什麼</small></a>
+  </div>
+</main>
+<footer>焗米叫聲互動劇場 · 作者：焗米<br>橘白貓，不穿衣服，粉紅鼻子，一深一淺藍眼。</footer>
+<script>
+"use strict";
+// 6 個部位：動作、音高、情緒、焗米的話。
+// 動作語彙重用 MV 製作器（搖擺／抖動／翻滾）與貼圖產生器（撒嬌／生氣）的畫法。
+var PARTS = {
+  head:  { name: "頭",   icon: "🐾", freq: 620, mood: "撒嬌", anim: "anim-head",
+           lines: ["頭是本喵的王位，摸可以，別摸亂，喵。",
+                   "摸頭可以，但只能摸三下，第四下要付罐罐，喵。",
+                   "嘿嘿，頭頂是本喵最驕傲的地方，喵。"] },
+  belly: { name: "肚子", icon: "🐾", freq: 420, mood: "舒服", anim: "anim-belly",
+           lines: ["肚子是本喵的寶藏，看到是你的福氣，喵。",
+                   "翻肚不是投降，是邀請你看本喵多可愛，喵。",
+                   "肚子軟軟的，像剛出爐的麵包，喵。"] },
+  tail:  { name: "尾巴", icon: "🐾", freq: 700, mood: "興奮", anim: "anim-tail",
+           lines: ["尾巴搖得快，表示本喵今天心情很好，喵。",
+                   "尾巴是本喵的心情溫度計，現在是熱呼呼，喵。",
+                   "抓尾巴？抓不到的，本喵的尾巴有自己的想法，喵。"] },
+  paw:   { name: "爪子", icon: "🐾", freq: 780, mood: "想玩", anim: "anim-paw",
+           lines: ["爪子亮出來了，不是要打架，是要你看多厲害，喵。",
+                   "肉墊是本喵的秘密武器，粉紅色的，喵。",
+                   "想玩嗎？先拿出逗貓棒再說，喵。"] },
+  ear:   { name: "耳朵", icon: "🐾", freq: 880, mood: "警覺", anim: "anim-ear",
+           lines: ["耳朵動一下，表示本喵聽到罐罐的聲音了，喵。",
+                   "耳朵很靈，連你偷吃東西的聲音都聽得到，喵。",
+                   "耳朵豎起來，本喵正在認真聽你講話，喵。"] },
+  back:  { name: "背",   icon: "🐾", freq: 500, mood: "放鬆", anim: "anim-back",
+           lines: ["背被摸到的感覺，像陽光灑在身上，喵。",
+                   "順著毛摸，本喵就給你呼嚕聲當回禮，喵。",
+                   "背是本喵的充電板，摸一下充一下，喵。"] }
+};
+var PART_ORDER = ["head", "belly", "tail", "paw", "ear", "back"];
+var DEX_KEY = "jumi-sound-dex-v1";
+
+/* ============ 圖鑑（localStorage） ============ */
+function loadDex() {
+  try {
+    var v = JSON.parse(localStorage.getItem(DEX_KEY) || "[]");
+    return Array.isArray(v) ? v.filter(function(k){ return PARTS[k]; }) : [];
+  } catch (e) { return []; }
+}
+function saveDex(list) {
+  try { localStorage.setItem(DEX_KEY, JSON.stringify(list)); } catch (e) {}
+}
+var dex = loadDex();
+
+function renderDex() {
+  var grid = document.getElementById("dexGrid");
+  grid.innerHTML = "";
+  PART_ORDER.forEach(function(key){
+    var p = PARTS[key];
+    var got = dex.indexOf(key) !== -1;
+    var cell = document.createElement("div");
+    cell.className = "dexcell " + (got ? "got" : "locked");
+    cell.dataset.part = key;
+    cell.innerHTML = got
+      ? '<div class="ico">' + p.icon + '</div><div class="nm">' + p.name + '</div><div class="em">' + p.mood + ' · 已收集</div>'
+      : '<div class="ico">？</div><div class="nm">' + p.name + '</div><div class="em">還沒點過</div>';
+    grid.appendChild(cell);
+  });
+  document.getElementById("count").textContent = "已收集 " + dex.length + " / 6";
+  document.getElementById("dexProgress").textContent =
+    dex.length >= 6 ? "圖鑑全收集！你是摸貓大師，喵！" : "已收集 " + dex.length + " / 6，繼續點點焗米吧！";
+  document.getElementById("celebrate").classList.toggle("hidden", dex.length < 6);
+}
+
+/* ============ WebAudio 合成「喵」 ============ */
+// 喵 = 基頻先升後降的滑音 + 輕微顫音，不同部位基頻不同。
+var actx = null, master = null;
+function ensureAudio() {
+  if (!actx) {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    master = actx.createGain();
+    master.gain.value = 0.5;
+    master.connect(actx.destination);
+  }
+  if (actx.state === "suspended") actx.resume();
+  return actx;
+}
+function playMeow(freq, dur) {
+  dur = dur || 0.55;
+  ensureAudio();
+  var t0 = actx.currentTime + 0.02;
+  var o1 = actx.createOscillator(), o2 = actx.createOscillator();
+  var g = actx.createGain(), f = actx.createBiquadFilter();
+  o1.type = "sawtooth"; o2.type = "sine";
+  o1.frequency.setValueAtTime(freq * 0.85, t0);
+  o1.frequency.linearRampToValueAtTime(freq * 1.3, t0 + dur * 0.4);
+  o1.frequency.linearRampToValueAtTime(freq * 0.95, t0 + dur);
+  o2.frequency.setValueAtTime(freq * 0.85 * 2, t0);
+  o2.frequency.linearRampToValueAtTime(freq * 1.3 * 2, t0 + dur * 0.4);
+  o2.frequency.linearRampToValueAtTime(freq * 0.95 * 2, t0 + dur);
+  // 顫音
+  var lfo = actx.createOscillator(), lfoG = actx.createGain();
+  lfo.frequency.value = 6; lfoG.gain.value = freq * 0.02;
+  lfo.connect(lfoG); lfoG.connect(o1.frequency); lfoG.connect(o2.frequency);
+  f.type = "lowpass"; f.frequency.value = 2200; f.Q.value = 1;
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(0.32, t0 + 0.06);
+  g.gain.setValueAtTime(0.32, t0 + dur * 0.6);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur + 0.08);
+  var g2 = actx.createGain(); g2.gain.value = 0.25;
+  o1.connect(f); o2.connect(g2); g2.connect(f);
+  f.connect(g); g.connect(master);
+  o1.start(t0); o2.start(t0); lfo.start(t0);
+  o1.stop(t0 + dur + 0.1); o2.stop(t0 + dur + 0.1); lfo.stop(t0 + dur + 0.1);
+}
+
+/* ============ 點部位 ============ */
+var lastMeow = null;
+var clickCount = {};
+function react(key) {
+  var p = PARTS[key];
+  if (!p) return;
+  // 動作
+  var el = document.getElementById("part-" + key);
+  el.classList.remove(p.anim);
+  void el.getBoundingClientRect(); // 重新觸發動畫
+  el.classList.add(p.anim);
+  // 叫聲
+  playMeow(p.freq);
+  lastMeow = { part: key, freq: p.freq, at: Date.now() };
+  window.__lastMeow = lastMeow;
+  // 一句話（同一部位輪流講，不重複到膩）
+  clickCount[key] = (clickCount[key] || 0) + 1;
+  var line = p.lines[(clickCount[key] - 1) % p.lines.length];
+  document.getElementById("mood").textContent = p.name + " · " + p.mood;
+  document.getElementById("say").textContent = line;
+  // 圖鑑
+  if (dex.indexOf(key) === -1) {
+    dex.push(key);
+    saveDex(dex);
+    renderDex();
+  }
+}
+document.querySelectorAll("#catSvg .part").forEach(function(el){
+  el.addEventListener("click", function(){ react(el.dataset.part); });
+  el.addEventListener("animationend", function(){
+    var p = PARTS[el.dataset.part];
+    if (p) el.classList.remove(p.anim);
+  });
+});
+
+/* ============ 慶祝彩帶 ============ */
+(function buildConfetti(){
+  var box = document.getElementById("confetti");
+  var colors = ["#ff9f1c", "#ef476f", "#06d6a0", "#a06cd5", "#ffd166"];
+  for (var i = 0; i < 24; i++) {
+    var s = document.createElement("i");
+    s.style.left = (i * 4.2 + 1) + "%";
+    s.style.background = colors[i % colors.length];
+    s.style.animationDelay = (i % 8) * 0.32 + "s";
+    s.style.animationDuration = (2.2 + (i % 5) * 0.25) + "s";
+    box.appendChild(s);
+  }
+})();
+
+document.getElementById("resetBtn").addEventListener("click", function(){
+  dex = [];
+  saveDex(dex);
+  renderDex();
+  document.getElementById("mood").textContent = "等你來點";
+  document.getElementById("say").textContent = "圖鑑重設好了，再點一次焗米吧，喵。";
+});
+
+// 測試用
+window.__jumiSound = {
+  PARTS: PARTS, PART_ORDER: PART_ORDER, DEX_KEY: DEX_KEY,
+  getDex: function(){ return dex.slice(); },
+  react: react,
+  audioState: function(){ return actx ? actx.state : "not-created"; }
+};
+renderDex();
+</script>
+</body>
+</html>
