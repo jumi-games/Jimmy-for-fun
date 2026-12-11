@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>焗米看不清楚｜白內障視角找罐頭</title>
+<meta name="description" content="焗米一隻眼睛霧霧的，看不清楚。拖曳歪頭找清晰角度，聽叫聲遠近，90 秒找出藏起來的 5 個罐頭。飯呢？罐頭呢？">
+<link rel="icon" href="../../assets/favicon.png">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    background:linear-gradient(180deg,#dfeef7,#fff3d6);color:#263238;text-align:center;
+    min-height:100vh;padding:10px 8px 24px}
+  .top{max-width:560px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .top a{color:#b35c00;font-weight:700;text-decoration:none}
+  .hud{display:flex;gap:12px;font-weight:800;font-size:17px;flex-wrap:wrap;justify-content:center}
+  #mute-btn{border:0;background:#fff;border-radius:10px;min-width:44px;min-height:44px;font-size:20px;cursor:pointer}
+  #wrap{position:relative;width:min(94vw,560px);margin:8px auto}
+  canvas{width:100%;height:auto;display:block;border-radius:18px;border:3px solid #7fb3d5;
+    touch-action:none;background:#eaf4fa;cursor:crosshair}
+  #speech{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#fff;color:#263238;
+    font-weight:900;font-size:20px;padding:6px 16px;border-radius:999px;border:2px solid #7fb3d5;
+    display:none;white-space:nowrap;pointer-events:none}
+  #heat{font-size:22px;font-weight:900;min-height:1.4em;color:#b35c00}
+  .overlay{position:fixed;inset:0;background:rgba(240,248,252,.97);display:flex;flex-direction:column;
+    align-items:center;justify-content:flex-start;text-align:center;padding:22px 14px 30px;z-index:10;overflow-y:auto}
+  .hidden{display:none!important}
+  h1{font-size:clamp(26px,6vw,38px);margin:6px 0;line-height:1.25}
+  p{margin:6px 0;line-height:1.65;font-size:17px}
+  .big-btn{margin-top:12px;border:0;border-radius:14px;background:#ff8c1a;color:#fff;font-weight:900;
+    font-size:20px;padding:14px 34px;min-height:52px;cursor:pointer;font-family:inherit;box-shadow:0 4px 0 #c96a00}
+  .big-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #c96a00}
+  .hint{color:#607d8b;font-size:14px}
+  #final-score{font-size:30px;color:#e07b00}
+</style>
+</head>
+<body>
+<div class="top">
+  <a href="../../">← 回首頁</a>
+  <div class="hud">
+    <span>🥫 <b id="found">0</b>/5</span>
+    <span>⭐ <b id="score">0</b></span>
+    <span>⏱ <b id="time">90</b>s</span>
+  </div>
+  <button id="mute-btn" type="button" aria-label="靜音">🔊</button>
+</div>
+
+<div id="wrap">
+  <canvas id="cv" width="560" height="560"></canvas>
+  <div id="speech"></div>
+  <div id="heat"></div>
+
+  <div class="overlay" id="start-screen">
+    <h1>👁️ 焗米看不清楚</h1>
+    <p>我是焗米，一隻眼睛霧霧的。<br>看不清楚不是賣萌，是真的在看。</p>
+    <p>🌫️ 整片畫面都是霧，只有一個<b>清晰角度窗</b><br>
+    🖱️ 拖曳移動清晰窗（歪頭換角度！）<br>
+    🔊 聽叫聲：越近叫越急、音越高<br>
+    👆 看到罐頭就點它，5 個全找到<br>
+    ❌ 亂點扣 3 秒・⏱ 90 秒</p>
+    <button class="big-btn" id="start-btn" type="button">歪頭開始找！</button>
+    <p class="hint">大元素、高對比。霧眼不修，修了就不是我。</p>
+  </div>
+
+  <div class="overlay hidden" id="end-screen">
+    <h1 id="end-title">找到了！</h1>
+    <p id="end-msg"></p>
+    <p>⭐ 分數 <b id="final-score">0</b> 分<br>
+    🥫 找到 <b id="final-found">0</b>/5 個・剩 <b id="final-time">0</b> 秒</p>
+    <button class="big-btn" id="restart-btn" type="button">再找一次</button>
+  </div>
+</div>
+<p class="hint">罐頭呢？罐頭呢？喵——</p>
+
+<script>
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+var cv = $('cv'), ctx = cv.getContext('2d');
+var W = 560, H = 560;
+var fog = document.createElement('canvas'); fog.width = W; fog.height = H;
+var fctx = fog.getContext('2d');
+
+var state = 'ready', score = 0, timeLeft = 90, found = 0, elapsed = 0;
+var cans = [], decoys = [], view = { x: W / 2, y: H / 2, r: 96 };
+var lastT = 0, raf = 0, speechT = 0, beepT = 0, tilt = 0;
+
+/* 藏罐頭的位置池：家具附近，彼此拉開距離 */
+var SPOTS = [
+  { x: 80, y: 110 }, { x: 280, y: 80 }, { x: 480, y: 110 },
+  { x: 90, y: 300 }, { x: 470, y: 300 }, { x: 180, y: 470 },
+  { x: 380, y: 470 }, { x: 280, y: 280 }, { x: 120, y: 180 },
+  { x: 440, y: 180 }, { x: 280, y: 430 }, { x: 90, y: 430 }
+];
+var DECOY_ICONS = ['🧦', '🧶', '🪴', '📦', '🧸', '👟'];
+
+function shuffle(a) {
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function reset() {
+  score = 0; timeLeft = 90; found = 0; elapsed = 0;
+  var spots = shuffle(SPOTS.slice());
+  cans = spots.slice(0, 5).map(function (s) {
+    return { x: s.x + (Math.random() * 30 - 15), y: s.y + (Math.random() * 30 - 15), got: false };
+  });
+  decoys = spots.slice(5, 11).map(function (s, i) {
+    return { x: s.x, y: s.y, icon: DECOY_ICONS[i % DECOY_ICONS.length] };
+  });
+  view.x = W / 2; view.y = H / 2;
+  syncHud();
+}
+function syncHud() {
+  $('found').textContent = found;
+  $('score').textContent = score;
+  $('time').textContent = Math.max(0, Math.ceil(timeLeft));
+}
+
+var muted = false;
+try { muted = localStorage.getItem('jumi-muted') === '1'; } catch (e) {}
+$('mute-btn').textContent = muted ? '🔇' : '🔊';
+$('mute-btn').onclick = function () {
+  muted = !muted;
+  try { localStorage.setItem('jumi-muted', muted ? '1' : '0'); } catch (e) {}
+  $('mute-btn').textContent = muted ? '🔇' : '🔊';
+};
+var AC = null;
+function beep(f, d, type, g) {
+  if (muted) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    var o = AC.createOscillator(), gn = AC.createGain();
+    o.type = type || 'sine'; o.frequency.value = f;
+    gn.gain.setValueAtTime(g || 0.1, AC.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + d);
+    o.connect(gn); gn.connect(AC.destination);
+    o.start(); o.stop(AC.currentTime + d);
+  } catch (e) {}
+}
+function meow(big) {
+  beep(big ? 520 : 720, big ? 0.45 : 0.2, 'sawtooth', big ? 0.15 : 0.07);
+  if (big) setTimeout(function () { beep(380, 0.55, 'sawtooth', 0.15); }, 170);
+}
+function say(t, ms) {
+  var s = $('speech');
+  s.textContent = t; s.style.display = 'block';
+  speechT = (ms || 1400) / 1000;
+}
+
+/* 客廳場景：全 canvas 繪製，零照片素材 */
+function drawRoom() {
+  var g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#ffe8c9'); g.addColorStop(0.72, '#ffd9a0'); g.addColorStop(0.72, '#c98a4b'); g.addColorStop(1, '#a96f35');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  /* 窗戶 */
+  ctx.fillStyle = '#bfe8ff'; ctx.fillRect(210, 30, 140, 110);
+  ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 6; ctx.strokeRect(210, 30, 140, 110);
+  ctx.beginPath(); ctx.moveTo(280, 30); ctx.lineTo(280, 140); ctx.stroke();
+  /* 沙發 */
+  ctx.fillStyle = '#2e7d6b';
+  ctx.beginPath(); ctx.roundRect(50, 330, 200, 90, 22); ctx.fill();
+  ctx.fillStyle = '#35917c';
+  ctx.beginPath(); ctx.roundRect(50, 300, 200, 55, 22); ctx.fill();
+  /* 書架 */
+  ctx.fillStyle = '#8a5a2b'; ctx.fillRect(420, 200, 110, 220);
+  ['#e63946', '#4361ee', '#ffb703', '#2a9d8f'].forEach(function (c, i) {
+    ctx.fillStyle = c; ctx.fillRect(432 + i * 24, 220, 18, 70);
+    ctx.fillRect(432 + ((i + 2) % 4) * 24, 320, 18, 70);
+  });
+  /* 桌子＋深綠玩具（保留，不去背） */
+  ctx.fillStyle = '#6d4c2f'; ctx.fillRect(210, 400, 140, 18); ctx.fillRect(228, 418, 14, 60); ctx.fillRect(318, 418, 14, 60);
+  ctx.fillStyle = '#14532d';
+  ctx.beginPath(); ctx.arc(280, 382, 20, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#14532d'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(280, 362); ctx.quadraticCurveTo(310, 330, 340, 345); ctx.stroke();
+  /* 地毯 */
+  ctx.fillStyle = 'rgba(230,57,70,.55)';
+  ctx.beginPath(); ctx.ellipse(280, 510, 190, 38, 0, 0, Math.PI * 2); ctx.fill();
+  /* 誘餌與罐頭（大元素） */
+  ctx.font = '46px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  decoys.forEach(function (d) { ctx.fillText(d.icon, d.x, d.y); });
+  cans.forEach(function (c) {
+    if (c.got) return;
+    ctx.fillStyle = 'rgba(255,210,60,.5)';
+    ctx.beginPath(); ctx.arc(c.x, c.y, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.fillText('🥫', c.x, c.y);
+  });
+}
+
+/* 焗米頭：歪頭、一深色眼＋一霧霧淺藍白內障眼，跟著清晰窗傾斜 */
+function drawCatHead() {
+  ctx.save();
+  ctx.translate(64, 64); ctx.rotate(tilt);
+  ctx.fillStyle = '#f59a3c';
+  ctx.beginPath();
+  ctx.moveTo(-30, -16); ctx.lineTo(-36, -44); ctx.lineTo(-10, -28); ctx.closePath();
+  ctx.moveTo(30, -16); ctx.lineTo(36, -44); ctx.lineTo(10, -28); ctx.closePath();
+  ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, 38, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff7ec';
+  ctx.beginPath(); ctx.ellipse(0, 15, 22, 16, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#2b1a10';
+  ctx.beginPath(); ctx.arc(-14, -6, 5.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#bcd9ea';
+  ctx.beginPath(); ctx.arc(14, -6, 6.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.8)';
+  ctx.beginPath(); ctx.arc(12.5, -8, 4.2, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(16, -3.5, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#e56b8c';
+  ctx.beginPath(); ctx.moveTo(-4, 7); ctx.lineTo(4, 7); ctx.lineTo(0, 12); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#7a2e1d';
+  ctx.beginPath(); ctx.ellipse(0, 20, 6.5, 5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function draw() {
+  drawRoom();
+  /* 霧層：整片霧白，只挖出清晰窗（邊緣漸層＝白內障霧感） */
+  fctx.clearRect(0, 0, W, H);
+  fctx.fillStyle = 'rgba(224,238,246,0.985)';
+  fctx.fillRect(0, 0, W, H);
+  fctx.globalCompositeOperation = 'destination-out';
+  var rg = fctx.createRadialGradient(view.x, view.y, view.r * 0.45, view.x, view.y, view.r);
+  rg.addColorStop(0, 'rgba(0,0,0,1)');
+  rg.addColorStop(0.75, 'rgba(0,0,0,0.85)');
+  rg.addColorStop(1, 'rgba(0,0,0,0)');
+  fctx.fillStyle = rg;
+  fctx.beginPath(); fctx.arc(view.x, view.y, view.r, 0, Math.PI * 2); fctx.fill();
+  fctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(fog, 0, 0);
+  /* 清晰窗框 */
+  ctx.strokeStyle = 'rgba(255,140,26,.9)'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
+  ctx.beginPath(); ctx.arc(view.x, view.y, view.r * 0.82, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+  drawCatHead();
+}
+
+function nearestDist() {
+  var best = 1e9;
+  cans.forEach(function (c) {
+    if (c.got) return;
+    var d = Math.hypot(c.x - view.x, c.y - view.y);
+    if (d < best) best = d;
+  });
+  return best;
+}
+function heatInfo(d) {
+  if (d < 70) return { t: '🔥🔥 燙燙燙！就在這！點它！', f: 1180, gap: 0.28 };
+  if (d < 150) return { t: '🔥 很熱！快看到了！', f: 940, gap: 0.45 };
+  if (d < 260) return { t: '♨️ 溫溫的，往這邊歪頭', f: 720, gap: 0.7 };
+  return { t: '❄️ 冷。罐頭不在這，喵', f: 440, gap: 1.05 };
+}
+
+function endGame() {
+  state = 'over';
+  cancelAnimationFrame(raf);
+  if (found >= 5) score += Math.max(0, Math.ceil(timeLeft)) * 10;
+  syncHud();
+  $('end-title').textContent = found >= 5 ? '全找到了！罐頭呢？在這！' : '時間到，看不清楚啦';
+  $('end-msg').textContent = found >= 5
+    ? '霧霧的眼睛也找得到。歪頭，是我的超能力，喵！'
+    : '找到 ' + found + ' 個。剩下的明天再找，先開一個罐頭，飯呢？';
+  $('final-score').textContent = score;
+  $('final-found').textContent = found;
+  $('final-time').textContent = Math.max(0, Math.ceil(timeLeft));
+  $('end-screen').classList.remove('hidden');
+  $('heat').textContent = '';
+  meow(true);
+  draw();
+}
+function loop(now) {
+  if (state !== 'playing') return;
+  var dt = Math.min(0.05, (now - lastT) / 1000 || 0.016);
+  lastT = now;
+  elapsed += dt; timeLeft -= dt;
+  if (speechT > 0) { speechT -= dt; if (speechT <= 0) $('speech').style.display = 'none'; }
+  tilt += ((view.x - W / 2) / W * 0.5 - tilt) * Math.min(1, dt * 6);
+  var info = heatInfo(nearestDist());
+  $('heat').textContent = info.t;
+  beepT -= dt;
+  if (beepT <= 0) { beep(info.f, 0.1, 'sine', 0.07); beepT = info.gap; }
+  syncHud(); draw();
+  if (timeLeft <= 0) { timeLeft = 0; syncHud(); endGame(); return; }
+  raf = requestAnimationFrame(loop);
+}
+function startGame() {
+  reset();
+  state = 'playing';
+  $('start-screen').classList.add('hidden');
+  $('end-screen').classList.add('hidden');
+  say('罐頭呢？看不清楚——', 1600); meow(false);
+  lastT = performance.now();
+  raf = requestAnimationFrame(loop);
+}
+$('start-btn').onclick = startGame;
+$('restart-btn').onclick = startGame;
+
+function toCanvas(e) {
+  var r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+}
+var downAt = null;
+cv.addEventListener('pointerdown', function (e) {
+  var p = toCanvas(e);
+  view.x = p.x; view.y = p.y;
+  downAt = { x: p.x, y: p.y, t: performance.now() };
+  if (state === 'playing') draw();
+});
+cv.addEventListener('pointermove', function (e) {
+  if (!downAt && e.pointerType !== 'mouse') return;
+  var p = toCanvas(e);
+  view.x = Math.max(0, Math.min(W, p.x));
+  view.y = Math.max(0, Math.min(H, p.y));
+  if (state !== 'playing') draw();
+});
+cv.addEventListener('pointerup', function (e) {
+  if (state !== 'playing' || !downAt) { downAt = null; return; }
+  var p = toCanvas(e);
+  var quick = performance.now() - downAt.t < 350;
+  var still = Math.hypot(p.x - downAt.x, p.y - downAt.y) < 24;
+  downAt = null;
+  if (!quick || !still) return; /* 拖曳是移動清晰窗，輕點才是抓罐頭 */
+  var hit = null;
+  cans.forEach(function (c) {
+    if (!c.got && Math.hypot(c.x - p.x, c.y - p.y) < 52) hit = c;
+  });
+  if (hit) {
+    hit.got = true; found++; score += 200;
+    say('找到了！我的罐頭！', 1200); meow(false);
+    beep(1180, 0.18, 'sine', 0.13);
+    syncHud(); draw();
+    if (found >= 5) endGame();
+  } else {
+    timeLeft = Math.max(0, timeLeft - 3);
+    say('那不是罐頭！扣 3 秒，喵！', 1200);
+    beep(170, 0.28, 'sawtooth', 0.14);
+    syncHud();
+  }
+});
+
+reset(); draw();
+
+/* QA / 除錯用 */
+window.__quest = {
+  cans: function () { return cans.map(function (c) { return { x: c.x, y: c.y, got: c.got }; }); },
+  state: function () {
+    return { state: state, score: score, found: found, timeLeft: timeLeft,
+             view: { x: view.x, y: view.y }, nearest: nearestDist() };
+  }
+};
+</script>
+<script src="../../assets/leaderboard.js"></script>
+<script>
+  JumiBoard.init({ game: 'cataract-quest', mount: '#end-screen',
+                   scoreEl: '#final-score', title: '🏆 看不清楚排行榜' });
+</script>
+</body>
+</html>

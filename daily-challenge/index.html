@@ -33,6 +33,9 @@
   .big-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #c96a00}
   .hint{color:#8a7358;font-size:14px}
   #final-score{font-size:30px;color:#e07b00}
+  #streak-line{font-weight:900;color:#d90429;font-size:18px}
+  #share-btn{background:#06c755;box-shadow:0 4px 0 #04963f}
+  #share-msg{font-weight:800;color:#04963f;min-height:1.4em}
 </style>
 </head>
 <body>
@@ -53,6 +56,7 @@
   <div class="overlay" id="start-screen">
     <h1>🥫 焗米每日挑戰<br>今天的罐頭雨</h1>
     <p class="seed-line">📅 <span id="today-label"></span>・種子 <span id="seed-label"></span></p>
+    <p id="streak-line"></p>
     <p>同一天，所有人同一場罐頭雨：掉落全一樣，<br>拚手速不拚運氣，喵！<br>
     🥫 +100　🐟 +50　👑 金罐頭 +300<br>
     🔫 水槍別接！扣愛心再扣 50 分<br>
@@ -67,6 +71,9 @@
     <p id="end-msg"></p>
     <p>⭐ 今日分數 <b id="final-score">0</b> 分<br>
     🥫 接住 <b id="final-caught">0</b> 個・最高連擊 <b id="final-combo">0</b></p>
+    <p id="streak-line-end" style="font-weight:900;color:#d90429"></p>
+    <button class="big-btn" id="share-btn" type="button">📋 複製分享卡</button>
+    <p id="share-msg" aria-live="polite"></p>
     <button class="big-btn" id="restart-btn" type="button">再接一次（同種子）</button>
   </div>
 </div>
@@ -274,6 +281,9 @@ function endGame(reason) {
   $('final-score').textContent = score;
   $('final-caught').textContent = caught;
   $('final-combo').textContent = maxCombo;
+  curStreak = bumpStreak();
+  $('streak-line-end').textContent = streakText(curStreak);
+  $('share-msg').textContent = '';
   $('end-screen').classList.remove('hidden');
   meow(true);
   draw();
@@ -360,14 +370,67 @@ cv.addEventListener('pointerdown', setPointer);
 cv.addEventListener('pointermove', function (e) { if (pointerX != null) setPointer(e); });
 addEventListener('pointerup', function () { pointerX = null; });
 
+/* ===== 連續天數 streak（localStorage，只記日期，不記個資） ===== */
+function loadStreak() {
+  try { return JSON.parse(localStorage.getItem('jumi-daily-streak') || 'null'); } catch (e) { return null; }
+}
+function streakText(n) {
+  return n >= 2 ? '🔥 連續 ' + n + ' 天！斷掉焗米會哭（大聲哭）'
+       : n === 1 ? '🔥 連續 1 天，明天也要來，喵！' : '';
+}
+function showStreak() {
+  var st = loadStreak(), n = 0;
+  if (st) {
+    var y = new Date(Date.now() + 8 * 3600 * 1000 - 86400000).toISOString().slice(0, 10);
+    if (st.last === TODAY || st.last === y) n = st.count || 0;
+  }
+  $('streak-line').textContent = streakText(n);
+  return n;
+}
+function bumpStreak() {
+  var st = loadStreak();
+  if (st && st.last === TODAY) return st.count; /* 今天已記，不重複 */
+  var y = new Date(Date.now() + 8 * 3600 * 1000 - 86400000).toISOString().slice(0, 10);
+  var n = (st && st.last === y) ? (st.count || 0) + 1 : 1;
+  try { localStorage.setItem('jumi-daily-streak', JSON.stringify({ last: TODAY, count: n })); } catch (e) {}
+  return n;
+}
+var curStreak = showStreak();
+
+/* ===== 分享卡：結算文字一鍵複製（剪貼簿失敗就顯示出來手動複製） ===== */
+function shareText() {
+  var blocks = Math.max(1, Math.min(10, Math.round(score / 400)));
+  return '🥫 焗米每日挑戰 ' + TODAY + '\n' +
+    '⭐ ' + score + ' 分・接住 ' + caught + ' 個・最高連擊 ' + maxCombo + '\n' +
+    '🟧'.repeat(blocks) + '⬜'.repeat(10 - blocks) + '\n' +
+    (curStreak >= 1 ? '🔥 連續 ' + curStreak + ' 天\n' : '') +
+    '同一天同種子，你接得比我多嗎？飯呢？\n' +
+    'https://jumi-games.pages.dev/daily-challenge/';
+}
+$('share-btn').onclick = function () {
+  var t = shareText();
+  function done() { $('share-msg').textContent = '複製好了！貼去炫耀，喵！'; }
+  function fallback() {
+    var ta = document.createElement('textarea');
+    ta.value = t; ta.style.cssText = 'width:min(92vw,340px);height:110px;font-size:15px';
+    $('share-msg').textContent = '複製被擋，自己複製下面這段：';
+    $('share-msg').appendChild(document.createElement('br'));
+    $('share-msg').appendChild(ta); ta.select();
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).then(done, fallback);
+  } else fallback();
+};
+
 reset(); draw();
 
 /* QA / 除錯用：種子與排程可驗證同一天所有人一致 */
 window.__daily = {
   today: TODAY, gameId: GAME_ID, seed: SEED,
   schedule: SCHEDULE,
+  finish: function () { if (state === 'playing') endGame('QA 結算'); },
   state: function () {
-    return { state: state, score: score, hearts: hearts, caught: caught,
+    return { state: state, score: score, hearts: hearts, caught: caught, streak: curStreak,
              combo: combo, maxCombo: maxCombo, elapsed: elapsed, catX: cat.x };
   }
 };
