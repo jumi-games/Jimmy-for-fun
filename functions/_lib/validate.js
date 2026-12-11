@@ -46,7 +46,9 @@ export const GAMES = {
 // 且不接受未來日期（台北時間）——防先佔明天的榜；過去日期放行（補傳昨天的成績無害，
 // 榜已封存不影響今天）。60 秒接罐頭玩法理論上限約 4000，上限取 10000。
 export const DAILY_CAP = 10000;
-const DAILY_RE = /^daily-(\d{4})-(\d{2})-(\d{2})$/;
+const DAILY_RE = /^(?:daily|can)-(\d{4})-(\d{2})-(\d{2})$/;
+// can-YYYY-MM-DD = 《焗米今日罐頭》rare-answer 每日題，60 秒答題理論上限約 1500，上限取 3000。
+export const CAN_DAILY_CAP = 3000;
 
 export function validateDailyGame(game, now = new Date()) {
   const m = typeof game === 'string' && game.match(DAILY_RE);
@@ -63,7 +65,7 @@ export function validateDailyGame(game, now = new Date()) {
   if (`${y}-${mo}-${d}` > today) {
     return { ok: false, error: 'unknown_game', message: '明天的挑戰還沒開始，急什麼，喵。' };
   }
-  return { ok: true, game, cap: DAILY_CAP };
+  return { ok: true, game, cap: game.startsWith('can-') ? CAN_DAILY_CAP : DAILY_CAP };
 }
 
 // 暱稱黑名單（小寫比對，含子字串即擋）。只擋明顯髒話/廣告/冒充官方。

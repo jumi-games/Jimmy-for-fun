@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>焗米今日罐頭｜每天一題，越稀有分越高</title>
+<meta name="description" content="焗米今日罐頭：每天一個題目（台北日期），60 秒寫出答案，越少人想到的越稀有、分數越高。分享卡＋連續天數＋今日排行榜，喵！">
+<link rel="icon" href="../assets/favicon.png">
+<meta property="og:title" content="焗米今日罐頭｜每天一題，越稀有分越高">
+<meta property="og:description" content="蘋果只值 10 分。想得到超稀有答案嗎？60 秒，寫多少算多少。">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/og-jumi.jpg">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    background:linear-gradient(180deg,#fff3d6,#ffe0b3);color:#3a2a1a;text-align:center;
+    min-height:100vh;padding:10px 8px 28px}
+  .top{max-width:620px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .top a{color:#b35c00;font-weight:700;text-decoration:none}
+  .hud{display:flex;gap:14px;font-weight:800;font-size:17px}
+  #mute-btn{border:0;background:#fff;border-radius:10px;min-width:44px;min-height:44px;font-size:20px;cursor:pointer}
+  main{max-width:620px;margin:0 auto}
+  .cat-row{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:6px}
+  .cat-row img{width:92px;height:92px;object-fit:contain}
+  #speech{background:#fff;border:2px solid #ffb347;border-radius:16px;padding:10px 14px;
+    font-weight:900;font-size:19px;text-align:left;max-width:400px}
+  h1{font-size:clamp(26px,6vw,38px);margin:8px 0 2px}
+  .seed-line{font-weight:800;color:#b35c00;margin:4px 0}
+  #streak-line,#streak-line-end{font-weight:900;color:#d90429;min-height:1.4em;margin:2px 0}
+  #prompt{font-size:clamp(24px,5.5vw,34px);font-weight:900;background:#fff;border:3px solid #ff8c1a;
+    border-radius:18px;padding:16px 12px;margin:12px 0}
+  .rules{line-height:1.7;margin:6px 0}
+  .big-btn{margin-top:12px;border:0;border-radius:14px;background:#ff8c1a;color:#fff;font-weight:900;
+    font-size:20px;padding:14px 34px;min-height:52px;cursor:pointer;font-family:inherit;box-shadow:0 4px 0 #c96a00}
+  .big-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #c96a00}
+  .hidden{display:none!important}
+  #answer-row{display:flex;gap:8px;margin:14px 0 6px}
+  #answer{flex:1;font-size:22px;font-weight:800;padding:14px;border:3px solid #ffb347;border-radius:14px;
+    font-family:inherit;min-width:0;background:#fff;color:#3a2a1a}
+  #submit-btn{border:0;border-radius:14px;background:#ff8c1a;color:#fff;font-weight:900;font-size:20px;
+    padding:0 24px;cursor:pointer;font-family:inherit;box-shadow:0 4px 0 #c96a00}
+  #hint-btn{border:2px solid #ffb347;background:#fff;color:#b35c00;font-weight:900;border-radius:12px;
+    padding:10px 18px;font-size:16px;cursor:pointer;font-family:inherit;margin-top:8px}
+  #feedback{font-weight:900;font-size:19px;min-height:1.5em;margin:8px 0}
+  #chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+  .chip{border-radius:999px;padding:7px 14px;font-weight:900;font-size:16px;background:#fff;border:2px solid #d8c3a5}
+  .chip.t1{border-color:#b8b8b8;color:#666}
+  .chip.t2{border-color:#4dabf7;color:#1971c2}
+  .chip.t3{border-color:#9775fa;color:#6741d9;background:#f3f0ff}
+  .chip.t4{border-color:#f59f00;color:#e67700;background:#fff9db}
+  #final-score{font-size:34px;color:#e07b00}
+  #share-btn{background:#06c755;box-shadow:0 4px 0 #04963f}
+  #share-msg{font-weight:800;color:#04963f;min-height:1.4em}
+  .hint{color:#8a7358;font-size:14px}
+  #timebar-wrap{height:14px;background:#fff;border:2px solid #ffb347;border-radius:999px;overflow:hidden;margin:10px 0}
+  #timebar{height:100%;width:100%;background:#ff8c1a;transition:width .2s linear}
+</style>
+</head>
+<body>
+<div class="top">
+  <a href="../">← 回首頁</a>
+  <div class="hud"><span>⭐ <b id="score">0</b></span><span>⏱ <b id="time">60</b>s</span></div>
+  <button id="mute-btn" type="button" aria-label="靜音">🔊</button>
+</div>
+
+<main>
+  <div class="cat-row">
+    <img src="../assets/jumi-head-keyed.webp" alt="焗米：橘白貓，一隻深色眼、一隻霧霧的淺藍白內障眼，歪著頭">
+    <div id="speech">飯呢？先答題，答完才有罐頭！</div>
+  </div>
+  <h1>🥫 焗米今日罐頭</h1>
+  <p class="seed-line">📅 <span id="today-label"></span>・今天全世界同一題</p>
+  <p id="streak-line"></p>
+  <div id="prompt"></div>
+
+  <section id="start-screen">
+    <p class="rules">60 秒，寫出越多答案越好。<br>
+    ⚪ 路人答案 <b>+10</b>　🔵 還可以 <b>+30</b><br>
+    🟣 稀有 <b>+80</b>　🟡 超稀有 <b>+150</b><br>
+    答錯 <b>-5</b>，重複不算。越少人想到的，分越高，喵！</p>
+    <button class="big-btn" id="start-btn" type="button">開始答！罐頭呢？</button>
+    <p class="hint">明天台北 00:00 換新題目。今天的題目今天答。</p>
+  </section>
+
+  <section id="play-screen" class="hidden">
+    <div id="timebar-wrap"><div id="timebar"></div></div>
+    <form id="answer-row">
+      <input id="answer" type="text" autocomplete="off" autocapitalize="off"
+             placeholder="打答案，按 Enter" aria-label="答案" maxlength="12">
+      <button id="submit-btn" type="submit">送出</button>
+    </form>
+    <div id="feedback" aria-live="polite"></div>
+    <button id="hint-btn" type="button">💡 提示（-30 分）</button>
+    <div id="chips"></div>
+  </section>
+
+  <section id="end-screen" class="hidden">
+    <h1 id="end-title">時間到！</h1>
+    <p>⭐ 今日分數 <b id="final-score">0</b> 分<br>
+    ✅ 答對 <b id="final-count">0</b> 個・最稀有 <b id="final-rarest">—</b></p>
+    <p id="streak-line-end"></p>
+    <div id="end-chips" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center"></div>
+    <button class="big-btn" id="share-btn" type="button">📋 複製分享卡</button>
+    <p id="share-msg" aria-live="polite"></p>
+    <button class="big-btn" id="restart-btn" type="button">再答一次（同一題）</button>
+  </section>
+</main>
+<p class="hint">焗米很餓。罐頭呢？罐頭呢？喵——</p>
+
+<script>
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+
+/* ===== 每日題目：台北日期 seed，14 類輪替（步長 5 與 14 互質，14 天不重複） =====
+   稀有度分級是焗米的常識判斷：越少人第一時間想到，分越高。
+   排行榜 game id = can-YYYY-MM-DD，每天一張獨立榜（validate.js 放行、擋未來日期）。 */
+function taipeiToday() {
+  return new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+}
+var TODAY = taipeiToday();
+var GAME_ID = 'can-' + TODAY;
+var dayNum = Math.floor(Date.parse(TODAY + 'T00:00:00Z') / 86400000);
+
+var CATS = [
+ { name:'水果', prompt:'說出一種水果 🍎',
+   t1:'蘋果 香蕉 橘子 西瓜 葡萄 芒果 草莓 鳳梨 檸檬 水梨 桃子 櫻桃 哈密瓜',
+   t2:'木瓜 芭樂 蓮霧 釋迦 火龍果 奇異果 藍莓 覆盆子 柿子 柚子 百香果 椰子 李子 杏子',
+   t3:'山竹 榴槤 酪梨 無花果 枇杷 楊桃 桑葚 紅毛丹 荔枝 龍眼 石榴 橄欖',
+   t4:'刺角瓜 蛇皮果 佛手柑 嘉寶果 人心果 蛋黃果 星蘋果 黃金果 木鱉果' },
+ { name:'動物', prompt:'說出一種動物 🐾',
+   t1:'貓 狗 兔子 老鼠 豬 牛 羊 雞 鴨 魚 鳥 馬 青蛙',
+   t2:'狐狸 熊貓 企鵝 袋鼠 河馬 長頸鹿 斑馬 獅子 老虎 大象 猴子 松鼠 熊 鹿',
+   t3:'樹懶 穿山甲 鴨嘴獸 刺蝟 水豚 羊駝 貘 麋鹿 雪豹 貓頭鷹 無尾熊 駱駝',
+   t4:'儒艮 指猴 裸鼴鼠 鯨頭鸛 短尾矮袋鼠 蜜獾 犰狳 狨猴 漁貓' },
+ { name:'顏色', prompt:'說出一種顏色 🎨',
+   t1:'紅色 藍色 綠色 黃色 黑色 白色 粉紅色 紫色 橘色 灰色 棕色',
+   t2:'青色 金色 銀色 米色 卡其色 酒紅色 天藍色 螢光綠 藏青色 桃紅色 咖啡色',
+   t3:'靛藍色 橄欖綠 珊瑚橘 霧藍色 奶茶色 香檳金 玫瑰金 孔雀藍 湖水綠',
+   t4:'月白 黛青 胭脂 鵝黃 竹青 藕荷 赭石 群青 品紅' },
+ { name:'台灣地名', prompt:'說出一個台灣地名 📍',
+   t1:'台北 台中 台南 高雄 基隆 桃園 新竹 嘉義 淡水 九份 板橋 中壢',
+   t2:'宜蘭 花蓮 台東 屏東 南投 彰化 雲林 苗栗 墾丁 阿里山 日月潭 彰化市',
+   t3:'澎湖 金門 馬祖 蘭嶼 綠島 小琉球 龜山島 野柳 太魯閣 佳里 鹿港',
+   t4:'佳樂水 鼻頭角 富貴角 鵝鑾鼻 三貂角 合歡山 玉山 雪山 望安 七美' },
+ { name:'蔬菜', prompt:'說出一種蔬菜 🥬',
+   t1:'高麗菜 白菜 菠菜 空心菜 青江菜 胡蘿蔔 馬鈴薯 番茄 小黃瓜 玉米 洋蔥 大蒜 香菜',
+   t2:'茄子 青椒 甜椒 花椰菜 綠花椰菜 南瓜 冬瓜 絲瓜 苦瓜 韭菜 芹菜 地瓜',
+   t3:'秋葵 蘆筍 甜菜根 朝鮮薊 羽衣甘藍 球芽甘藍 茴香 山藥 芋頭 蓮藕',
+   t4:'冰花 過貓 龍鬚菜 翼豆 佛手瓜 菊芋 牛蒡 荸薺 茭白筍' },
+ { name:'飲料', prompt:'說出一種飲料 🧋',
+   t1:'珍珠奶茶 紅茶 綠茶 咖啡 牛奶 豆漿 可樂 汽水 檸檬汁 柳橙汁 奶茶',
+   t2:'冬瓜茶 青草茶 楊桃汁 酸梅湯 烏龍茶 拿鐵 美式咖啡 抹茶 可可 蘋果汁',
+   t3:'甘蔗汁 椰子水 洛神花茶 菊花茶 麥茶 薏仁漿 杏仁茶 米漿 沙士',
+   t4:'麵茶 油茶 擂茶 鹹檸七 阿華田 美祿 黑松沙士 彈珠汽水' },
+ { name:'交通工具', prompt:'說出一種交通工具 🚌',
+   t1:'汽車 機車 腳踏車 公車 火車 高鐵 捷運 飛機 船 計程車',
+   t2:'直升機 熱氣球 纜車 帆船 遊艇 貨車 救護車 消防車 警車 挖土機',
+   t3:'潛水艇 太空船 滑翔翼 獨木舟 雪橇 三輪車 牛車 馬車 輕軌',
+   t4:'氣墊船 水翼船 單軌列車 磁浮列車 人力車 轎子 竹筏 龍舟' },
+ { name:'職業', prompt:'說出一種職業 💼',
+   t1:'老師 醫生 護士 警察 消防員 廚師 司機 農夫 工程師 律師',
+   t2:'建築師 設計師 攝影師 記者 歌手 演員 畫家 科學家 獸醫 藥師',
+   t3:'馴獸師 鐘錶匠 品酒師 調香師 守塔人 潛水員 飛行員 麵包師',
+   t4:'隕石獵人 品茶師 製琴師 修鐘師 燈塔守護員 馴鷹師 珠寶鑑定師 古書修復師' },
+ { name:'樂器', prompt:'說出一種樂器 🎵',
+   t1:'鋼琴 吉他 小提琴 鼓 長笛 喇叭 口琴 二胡 古箏 烏克麗麗',
+   t2:'大提琴 薩克斯風 單簧管 雙簧管 法國號 長號 豎琴 手風琴 電子琴',
+   t3:'琵琶 阮咸 嗩吶 笙 簫 塤 馬頭琴 三味線 揚琴',
+   t4:'巴拉萊卡琴 迪吉里杜管 卡林巴琴 特雷門琴 鋼鼓 風笛 班卓琴 曼陀林' },
+ { name:'運動', prompt:'說出一種運動 🏃',
+   t1:'跑步 游泳 籃球 足球 棒球 羽球 桌球 網球 排球 騎車',
+   t2:'攀岩 衝浪 滑雪 溜冰 拳擊 柔道 跆拳道 射箭 高爾夫 壘球',
+   t3:'擊劍 馬術 划船 跳水 舉重 摔角 空手道 體操 射擊',
+   t4:'藤球 卡巴迪 地板滾球 飛盤高爾夫 抱石 跑酷 定向越野 巧固球' },
+ { name:'廚房用品', prompt:'說出一件廚房用品 🍳',
+   t1:'鍋子 平底鍋 菜刀 砧板 碗 盤子 筷子 湯匙 叉子 杯子',
+   t2:'烤箱 微波爐 電鍋 冰箱 果汁機 攪拌器 刨絲器 開罐器 量杯',
+   t3:'噴槍 舒肥機 麵包機 氣炸鍋 鑄鐵鍋 蒸籠 擀麵棍 打蛋器',
+   t4:'石臼 風箱 炭爐 擂缽 刨冰機 棉花糖機 爆米花機 章魚燒機' },
+ { name:'身體部位', prompt:'說出一個身體部位 🖐️',
+   t1:'頭 眼睛 鼻子 嘴巴 耳朵 手 腳 肚子 頭髮 牙齒',
+   t2:'眉毛 睫毛 下巴 脖子 肩膀 手肘 膝蓋 腳踝 手指 腳趾',
+   t3:'鎖骨 肩胛骨 肋骨 髖骨 尾椎 耳垂 人中 虎口 腋下',
+   t4:'懸雍垂 耳屏 鼻翼 眼瞼 掌紋 酒窩 梨渦 美人尖' },
+ { name:'天氣與自然', prompt:'說出一種天氣或自然現象 🌦️',
+   t1:'太陽 月亮 星星 雲 下雨 颳風 打雷 閃電 雪 彩虹',
+   t2:'霧 霜 露水 冰雹 颱風 地震 海嘯 火山 瀑布 湖泊',
+   t3:'極光 日食 月食 流星雨 彗星 龍捲風 沙塵暴 焚風',
+   t4:'幻日 月暈 日暈 火彩虹 球狀閃電 乳狀雲 莢狀雲 夜光雲' },
+ { name:'學校科目', prompt:'說出一門學校科目 📚',
+   t1:'國文 數學 英文 自然 社會 體育 音樂 美術 歷史 地理',
+   t2:'物理 化學 生物 公民 資訊 家政 健康教育 綜合活動 生活科技',
+   t3:'哲學 心理學 經濟學 天文學 地質學 考古學 語言學',
+   t4:'古文字學 音韻學 訓詁學 目錄學 版本學 校勘學 方言學 民俗學' }
+];
+var CAT = CATS[((dayNum * 5 + 2) % CATS.length + CATS.length) % CATS.length];
+var POINTS = { t1: 10, t2: 30, t3: 80, t4: 150 };
+var TIER_LABEL = { t1: '⚪ 路人答案', t2: '🔵 還可以', t3: '🟣 稀有！', t4: '🟡 超稀有！！' };
+var BANK = {};
+['t1','t2','t3','t4'].forEach(function (t) {
+  CAT[t].split(' ').forEach(function (w) { if (w) BANK[w] = t; });
+});
+var ALIAS = { '西紅柿':'番茄', '馬鈴薯':'馬鈴薯', '土豆':'馬鈴薯', '番薯':'地瓜',
+              '臺北':'台北', '臺中':'台中', '臺南':'台南', '臺東':'台東' };
+
+$('today-label').textContent = TODAY;
+$('prompt').textContent = '今天的題目：' + CAT.prompt;
+
+/* ===== 音效（WebAudio 合成，零版權） ===== */
+var muted = false;
+try { muted = localStorage.getItem('jumi-muted') === '1'; } catch (e) {}
+$('mute-btn').textContent = muted ? '🔇' : '🔊';
+$('mute-btn').onclick = function () {
+  muted = !muted;
+  try { localStorage.setItem('jumi-muted', muted ? '1' : '0'); } catch (e) {}
+  $('mute-btn').textContent = muted ? '🔇' : '🔊';
+};
+var AC = null;
+function beep(f, d, type, g) {
+  if (muted) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    var o = AC.createOscillator(), gn = AC.createGain();
+    o.type = type || 'sine'; o.frequency.value = f;
+    gn.gain.setValueAtTime(g || 0.12, AC.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + d);
+    o.connect(gn); gn.connect(AC.destination);
+    o.start(); o.stop(AC.currentTime + d);
+  } catch (e) {}
+}
+function meow(big) {
+  beep(big ? 520 : 720, big ? 0.45 : 0.2, 'sawtooth', big ? 0.16 : 0.07);
+  if (big) setTimeout(function () { beep(380, 0.55, 'sawtooth', 0.16); }, 170);
+}
+function say(t) { $('speech').textContent = t; }
+
+/* ===== 連續天數 streak（獨立 key，不跟罐頭雨混） ===== */
+function loadStreak() {
+  try { return JSON.parse(localStorage.getItem('jumi-daily-can-streak') || 'null'); } catch (e) { return null; }
+}
+function streakText(n) {
+  return n >= 2 ? '🔥 連續 ' + n + ' 天！斷掉焗米會哭（大聲哭）'
+       : n === 1 ? '🔥 連續 1 天，明天也要來，喵！' : '';
+}
+function showStreak() {
+  var st = loadStreak(), n = 0;
+  if (st) {
+    var y = new Date(Date.now() + 8 * 3600 * 1000 - 86400000).toISOString().slice(0, 10);
+    if (st.last === TODAY || st.last === y) n = st.count || 0;
+  }
+  $('streak-line').textContent = streakText(n);
+  return n;
+}
+function bumpStreak() {
+  var st = loadStreak();
+  if (st && st.last === TODAY) return st.count;
+  var y = new Date(Date.now() + 8 * 3600 * 1000 - 86400000).toISOString().slice(0, 10);
+  var n = (st && st.last === y) ? (st.count || 0) + 1 : 1;
+  try { localStorage.setItem('jumi-daily-can-streak', JSON.stringify({ last: TODAY, count: n })); } catch (e) {}
+  return n;
+}
+var curStreak = showStreak();
+
+/* ===== 遊戲狀態 ===== */
+var state = 'ready', score = 0, timeLeft = 60, timer = null;
+var got = [], gotSet = {}, wrongs = 0;
+var PRAISE = { t1:'哼，路人答案。', t2:'還可以啦，喵。', t3:'稀有！你有在想喔！', t4:'超稀有！！罐頭是你的了！' };
+var SCOLD = ['那是什麼？不能吃！-5', '亂答！焗米不認！-5', '沒有這種東西啦喵！-5', '想清楚再打！-5'];
+
+function syncHud() {
+  $('score').textContent = score;
+  $('time').textContent = Math.max(0, Math.ceil(timeLeft));
+  $('timebar').style.width = Math.max(0, timeLeft / 60 * 100) + '%';
+  $('timebar').style.background = timeLeft <= 10 ? '#e03131' : '#ff8c1a';
+}
+function normalize(w) {
+  w = (w || '').replace(/\s+/g, '').replace(/臺/g, '台');
+  if (ALIAS[w]) w = ALIAS[w];
+  return w;
+}
+function lookup(w) {
+  if (BANK[w]) return { word: w, tier: BANK[w] };
+  if (BANK[w + '色']) return { word: w + '色', tier: BANK[w + '色'] };      /* 紅 → 紅色 */
+  if (w.length > 1 && w.slice(-1) === '色' && BANK[w.slice(0, -1)])
+    return { word: w.slice(0, -1), tier: BANK[w.slice(0, -1)] };          /* 月白色 → 月白 */
+  return null;
+}
+function submit(raw) {
+  if (state !== 'playing') return null;
+  var w = normalize(raw);
+  if (!w) return null;
+  var hit = lookup(w);
+  if (!hit) {
+    wrongs++; score = Math.max(0, score - 5);
+    $('feedback').textContent = '❌「' + w + '」' + SCOLD[wrongs % SCOLD.length];
+    say('喵？！那不能吃！'); beep(160, 0.25, 'sawtooth', 0.14);
+    syncHud();
+    return { ok: false, word: w };
+  }
+  if (gotSet[hit.word]) {
+    $('feedback').textContent = '🔁「' + hit.word + '」答過了！不算分，喵。';
+    say('重複！罐頭不給第二次！'); beep(300, 0.18, 'square', 0.08);
+    return { ok: false, word: hit.word, dup: true };
+  }
+  gotSet[hit.word] = true;
+  got.push({ word: hit.word, tier: hit.tier });
+  score += POINTS[hit.tier];
+  $('feedback').textContent = TIER_LABEL[hit.tier] + '「' + hit.word + '」+' + POINTS[hit.tier];
+  say(PRAISE[hit.tier]);
+  beep({ t1: 520, t2: 660, t3: 880, t4: 1180 }[hit.tier], 0.16, 'sine', 0.13);
+  if (hit.tier === 't4') meow(true);
+  var chip = document.createElement('span');
+  chip.className = 'chip ' + hit.tier;
+  chip.textContent = hit.word + ' +' + POINTS[hit.tier];
+  $('chips').appendChild(chip);
+  syncHud();
+  return { ok: true, word: hit.word, tier: hit.tier };
+}
+$('answer-row').addEventListener('submit', function (e) {
+  e.preventDefault();
+  submit($('answer').value);
+  $('answer').value = '';
+  $('answer').focus();
+});
+$('hint-btn').onclick = function () {
+  if (state !== 'playing') return;
+  var pool = Object.keys(BANK).filter(function (w) {
+    return !gotSet[w] && (BANK[w] === 't3' || BANK[w] === 't4');
+  });
+  if (!pool.length) { $('feedback').textContent = '稀有的都被你答完了，怪物。'; return; }
+  score = Math.max(0, score - 30);
+  var w = pool[Math.floor(Math.random() * pool.length)];
+  $('feedback').textContent = '💡 提示：有個稀有答案是「' + w[0] + '」開頭、' + w.length + ' 個字。-30 分';
+  say('提示要收費，罐頭價。');
+  syncHud();
+  $('answer').focus();
+};
+
+function rarest() {
+  var best = null;
+  got.forEach(function (g) {
+    if (!best || POINTS[g.tier] > POINTS[best.tier]) best = g;
+  });
+  return best;
+}
+function endGame() {
+  if (state !== 'playing') return;
+  state = 'over';
+  clearInterval(timer);
+  var r = rarest();
+  $('final-score').textContent = score;
+  $('final-count').textContent = got.length;
+  $('final-rarest').textContent = r ? '「' + r.word + '」' + TIER_LABEL[r.tier] : '一個都沒有，餓死';
+  $('end-title').textContent = score >= 600 ? '怪物！罐頭全給你！'
+    : score >= 300 ? '不錯，焗米認可你' : '時間到！就這樣？喵';
+  curStreak = bumpStreak();
+  $('streak-line-end').textContent = streakText(curStreak);
+  $('streak-line').textContent = streakText(curStreak);
+  $('share-msg').textContent = '';
+  var ec = $('end-chips'); ec.innerHTML = '';
+  got.forEach(function (g) {
+    var chip = document.createElement('span');
+    chip.className = 'chip ' + g.tier;
+    chip.textContent = g.word + ' +' + POINTS[g.tier];
+    ec.appendChild(chip);
+  });
+  $('play-screen').classList.add('hidden');
+  $('end-screen').classList.remove('hidden');
+  say(score >= 300 ? '罐頭給你。明天再來！' : '就這點？明天雪恥，喵！');
+  meow(true);
+  syncHud();
+}
+function startGame() {
+  score = 0; timeLeft = 60; got = []; gotSet = {}; wrongs = 0;
+  $('chips').innerHTML = ''; $('feedback').textContent = '';
+  $('start-screen').classList.add('hidden');
+  $('end-screen').classList.add('hidden');
+  $('play-screen').classList.remove('hidden');
+  state = 'playing';
+  say('快答！越稀有我越開心！');
+  syncHud();
+  $('answer').value = '';
+  $('answer').focus();
+  clearInterval(timer);
+  var last = Date.now();
+  timer = setInterval(function () {
+    var now = Date.now();
+    timeLeft -= (now - last) / 1000; last = now;
+    if (timeLeft <= 10 && Math.ceil(timeLeft) !== Math.ceil(timeLeft + 0.1)) beep(900, 0.06, 'sine', 0.05);
+    syncHud();
+    if (timeLeft <= 0) { timeLeft = 0; syncHud(); endGame(); }
+  }, 100);
+}
+$('start-btn').onclick = startGame;
+$('restart-btn').onclick = startGame;
+
+/* ===== 分享卡 ===== */
+function shareText() {
+  var dot = { t1: '⚪', t2: '🔵', t3: '🟣', t4: '🟡' };
+  var grid = got.map(function (g) { return dot[g.tier]; }).join('') || '（一個都沒有）';
+  var r = rarest();
+  return '🥫 焗米今日罐頭 ' + TODAY + '\n' +
+    '題目：' + CAT.prompt + '\n' +
+    '⭐ ' + score + ' 分・答對 ' + got.length + ' 個' +
+    (r ? '・最稀有「' + r.word + '」' : '') + '\n' +
+    grid + '\n' +
+    (curStreak >= 1 ? '🔥 連續 ' + curStreak + ' 天\n' : '') +
+    '蘋果只值 10 分，你想得到超稀有的嗎？飯呢？\n' +
+    'https://jumi-games.pages.dev/daily-can/';
+}
+$('share-btn').onclick = function () {
+  var t = shareText();
+  function done() { $('share-msg').textContent = '複製好了！貼去炫耀，喵！'; }
+  function fallback() {
+    var ta = document.createElement('textarea');
+    ta.value = t; ta.style.cssText = 'width:min(92vw,340px);height:120px;font-size:15px';
+    $('share-msg').textContent = '複製被擋，自己複製下面這段：';
+    $('share-msg').appendChild(document.createElement('br'));
+    $('share-msg').appendChild(ta); ta.select();
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).then(done, fallback);
+  } else fallback();
+};
+
+syncHud();
+
+/* QA / 除錯用 */
+window.__can = {
+  today: TODAY, gameId: GAME_ID, category: CAT.name, prompt: CAT.prompt,
+  bankSize: Object.keys(BANK).length,
+  submit: submit,
+  finish: function () { endGame(); },
+  state: function () {
+    return { state: state, score: score, got: got.length, wrongs: wrongs, streak: curStreak };
+  }
+};
+</script>
+<script src="../assets/leaderboard.js"></script>
+<script>
+  JumiBoard.init({ game: window.__can.gameId, mount: '#start-screen',
+                   listOnly: true, title: '🏆 今日排行榜 Top 10' });
+  JumiBoard.init({ game: window.__can.gameId, mount: '#end-screen',
+                   scoreEl: '#final-score', title: '🏆 今日排行榜' });
+</script>
+</body>
+</html>
