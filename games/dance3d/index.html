@@ -17,6 +17,13 @@
   #comboVal{color:#ffd166}
   #passionWrap{width:min(34vw,220px)}
   #passionBarOuter{height:12px;background:rgba(255,255,255,.25);border-radius:99px;overflow:hidden;margin-top:3px}
+  #feverWrap{margin-top:5px}
+  #feverBarOuter{height:9px;background:rgba(255,255,255,.25);border-radius:99px;overflow:hidden}
+  #feverBar{height:100%;width:0%;background:linear-gradient(90deg,#4dd8ff,#ff5d8f,#ffd166);border-radius:99px;transition:width .15s}
+  body.fever #comboBox{border-color:#ffd166;box-shadow:0 0 22px rgba(255,209,102,.9)}
+  body.fever #comboVal{color:#ff5d8f}
+  #prompt.laser #promptRing{border-color:#ff3355;box-shadow:0 0 26px rgba(255,51,85,.95),inset 0 0 18px rgba(255,51,85,.6)}
+  #prompt.laser #promptArrow{color:#ffe3ea;text-shadow:0 0 18px #ff3355,0 3px 0 #7b1030}
   #passionBar{height:100%;width:70%;background:linear-gradient(90deg,#ff5d8f,#ffd166);border-radius:99px;transition:width .18s}
   #backLink{position:fixed;left:12px;bottom:12px;z-index:6;color:#fff;background:rgba(20,8,45,.6);border:2px solid rgba(255,255,255,.35);padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:800}
   #muteBtn{position:fixed;right:12px;bottom:12px;z-index:6;width:48px;height:48px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(20,8,45,.6);color:#fff;font-size:1.25rem;cursor:pointer}
@@ -74,7 +81,7 @@
 
 <div class="hud" aria-live="polite">
   <div class="box"><div class="lab">分數 SCORE</div><div class="val" id="scoreVal">0</div></div>
-  <div class="box" id="comboBox"><div class="lab">連擊 COMBO</div><div class="val" id="comboVal">0</div></div>
+  <div class="box" id="comboBox"><div class="lab">連擊 COMBO <span id="feverTag"></span></div><div class="val" id="comboVal">0</div><div id="feverWrap"><div id="feverBarOuter"><div id="feverBar"></div></div></div></div>
   <div class="box" id="passionWrap"><div class="lab">熱情值 🔥</div><div id="passionBarOuter"><div id="passionBar"></div></div></div>
 </div>
 
@@ -100,10 +107,11 @@
 <div class="overlay" id="startOverlay">
   <div class="card">
     <h1>🪩 焗米 3D 跳舞舞台</h1>
-    <p>橘白貓焗米要在聚光燈下張牙舞爪大跳舞！<br>
-    看準金色光圈縮到虛線圈的瞬間，按下對應方向。<br>
-    按對了焗米就翻肚、旋轉、飛躍，連擊越高跳得越誇張；<br>
-    按錯或漏掉，連擊歸零、熱情值下降，歸零就提早散場！</p>
+    <p>喵！！跳舞！不穿衣服！<br>
+    光圈縮到虛線圈，按方向！<br>
+    連擊攢滿 FEVER，分數×2！<br>
+    朋友貓會跳上來合舞疊羅漢！<br>
+    紅色雷射會遮住箭頭，先看上方預告！</p>
     <div class="keys"><span>← ↑ ↓ →</span><span>W A S D</span><span>手機點大按鈕</span></div>
     <p class="bestLine" id="bestLine">最高分：0</p>
     <button class="bigBtn" id="startBtn" type="button">🎤 開始跳舞！</button>
@@ -118,6 +126,8 @@
       <div class="r"><div class="lab">總分</div><div class="val" id="finalScore">0</div></div>
       <div class="r"><div class="lab">最高連擊</div><div class="val" id="finalCombo">0</div></div>
       <div class="r"><div class="lab">命中</div><div class="val" id="finalHits">0/48</div></div>
+      <div class="r"><div class="lab">FEVER 次數</div><div class="val" id="finalFever">0</div></div>
+      <div class="r"><div class="lab">疊羅漢最高</div><div class="val" id="finalStack">1 貓</div></div>
     </div>
     <p class="bestLine" id="endBestLine">最高分：0</p>
     <button class="bigBtn" id="againBtn" type="button">🔁 再跳一次</button>
@@ -145,8 +155,10 @@ $("bestLine").textContent = "最高分：" + best;
 /* ---------------- game state ---------------- */
 var G = {
   playing:false, score:0, combo:0, maxCombo:0, passion:70, hits:0,
-  notes:[], noteIdx:0, songStart:0, move:-1, moveT:0, lastStray:-9, ended:false
+  notes:[], noteIdx:0, songStart:0, move:-1, moveT:0, lastStray:-9, ended:false,
+  fever:0, feverUntil:0, feverCount:0, stack:1, maxStack:1, laserHits:0
 };
+function feverOn(){ return G.playing && nowSec() < G.feverUntil; }
 function nowSec(){
   if (audio.ctx) return audio.ctx.currentTime;
   return performance.now() / 1000;
@@ -155,6 +167,9 @@ function updateHud(){
   scoreVal.textContent = G.score;
   comboVal.textContent = G.combo;
   passionBar.style.width = Math.max(0, Math.min(100, G.passion)) + "%";
+  var fb = $("feverBar"); if (fb) fb.style.width = Math.max(0, Math.min(100, G.fever)) + "%";
+  var ft = $("feverTag"); if (ft) ft.textContent = feverOn() ? "🔥FEVER×2" : "FEVER";
+  document.body.classList.toggle("fever", feverOn());
 }
 function showJudge(text, color){
   judgeEl.textContent = text;
@@ -256,7 +271,7 @@ function makeChart(){
     var d;
     do { d = DIRS[Math.floor(Math.random()*4)]; } while (d === last && run >= 2);
     if (d === last) run++; else { last = d; run = 1; }
-    notes.push({ dir:d, beat:INTRO_BEATS + i, time:0, resolved:false });
+    notes.push({ dir:d, beat:INTRO_BEATS + i, time:0, resolved:false, laser:(i>=15 && i%8===7) });
   }
   return notes;
 }
@@ -264,6 +279,7 @@ function startGame(){
   initAudio();
   G.playing = true; G.ended = false;
   G.score = 0; G.combo = 0; G.maxCombo = 0; G.passion = 70; G.hits = 0;
+  G.fever = 0; G.feverUntil = 0; G.feverCount = 0; G.stack = 1; G.maxStack = 1; G.laserHits = 0;
   G.notes = makeChart(); G.noteIdx = 0; G.move = -1; G.moveT = 0;
   G.songStart = nowSec() + 0.25;
   for (var i=0;i<G.notes.length;i++) G.notes[i].time = G.songStart + G.notes[i].beat * BEAT;
@@ -278,15 +294,15 @@ function startGame(){
   launchFireworks(2);
 }
 function ratingFor(score){
-  if (score >= 16000) return "👑 舞王焗米！";
-  if (score >= 11000) return "🌟 舞台巨星";
-  if (score >= 7000)  return "🔥 熱舞高手";
+  if (score >= 22000) return "👑 舞王焗米！";
+  if (score >= 15000) return "🌟 舞台巨星";
+  if (score >= 9000)  return "🔥 熱舞高手";
   if (score >= 3500)  return "🐾 小貓舞者";
   return "😺 還在暖身喵";
 }
 function endGame(reason){
   if (G.ended) return;
-  G.ended = true; G.playing = false;
+  G.ended = true; G.playing = false; G.feverUntil = 0; document.body.classList.remove("fever");
   stopMusic();
   promptEl.style.display = "none";
   nextNotesEl.style.display = "none";
@@ -300,6 +316,8 @@ function endGame(reason){
   $("finalScore").textContent = G.score;
   $("finalCombo").textContent = G.maxCombo;
   $("finalHits").textContent = G.hits + "/" + NOTE_COUNT;
+  $("finalFever").textContent = G.feverCount;
+  $("finalStack").textContent = G.maxStack + " 貓";
   $("endBestLine").textContent = "最高分：" + best;
   $("bestLine").textContent = "最高分：" + best;
   $("endOverlay").style.display = "flex";
@@ -310,7 +328,7 @@ function refreshNext(){
   var html = "";
   for (var i=1;i<=3;i++){
     var n = G.notes[G.noteIdx + i];
-    if (n) html += "<span>" + ARROWS[n.dir] + "</span>";
+    if (n) html += "<span" + (n.laser ? " style=\"border-color:#ff3355;color:#ff8fb3\"" : "") + ">" + ARROWS[n.dir] + "</span>";
   }
   nextNotesEl.innerHTML = html;
 }
@@ -318,10 +336,32 @@ function resolveHit(note, perfect){
   note.resolved = true; G.noteIdx++;
   G.combo++; G.hits++;
   if (G.combo > G.maxCombo) G.maxCombo = G.combo;
-  G.score += (perfect ? 300 : 150) + Math.min(G.combo, 50) * 10;
+  var mult = feverOn() ? 2 : 1;
+  var gained = ((perfect ? 300 : 150) + Math.min(G.combo, 50) * 10) * mult;
+  if (note.laser){ gained += 100 * mult; G.laserHits++; }
+  G.score += gained;
   G.passion = Math.min(100, G.passion + (perfect ? 5 : 3));
+  /* FEVER meter: perfect fills faster; full = 8s of x2 */
+  if (!feverOn()){
+    G.fever += perfect ? 10 : 6;
+    if (G.fever >= 100){
+      G.fever = 100; G.feverUntil = nowSec() + 8; G.feverCount++;
+      showJudge("🔥 FEVER!! 分數×2 🔥", "#ffd166");
+      launchFireworks(5); sfxFanfare();
+    }
+  }
+  /* 合舞疊羅漢: friends join at combo 8 / 16 / 24 (4 cats max) */
+  var wantStack = G.combo >= 24 ? 4 : G.combo >= 16 ? 3 : G.combo >= 8 ? 2 : 1;
+  if (wantStack > G.stack){
+    G.stack = wantStack;
+    if (G.stack > G.maxStack) G.maxStack = G.stack;
+    showJudge(G.stack >= 4 ? "疊羅漢！！4貓合舞！" : "朋友來了！合舞！", "#9dff70");
+    launchFireworks(3);
+  }
   G.move = (G.hits - 1) % 6; G.moveT = 1;      /* cycle exaggerated moves */
-  showJudge(perfect ? "PERFECT! ✨" : "GOOD! 🎵", perfect ? "#ffd166" : "#9be7ff");
+  if (!feverOn() || G.feverCount === 0 || nowSec() < G.feverUntil - 7.4)
+    showJudge(note.laser ? "躲過雷射！+" + gained : (perfect ? "PERFECT! ✨" : "GOOD! 🎵"),
+              note.laser ? "#ff8fb3" : (perfect ? "#ffd166" : "#9be7ff"));
   sfxHit(perfect);
   if (G.combo > 0 && G.combo % 8 === 0) launchFireworks(3);
   updateHud(); refreshNext();
@@ -329,6 +369,8 @@ function resolveHit(note, perfect){
 function resolveMiss(note, label){
   if (note){ note.resolved = true; G.noteIdx++; }
   G.combo = 0;
+  G.stack = 1;                       /* 疊羅漢散了，朋友跳下去 */
+  if (!feverOn()) G.fever = Math.max(0, G.fever - 18);
   G.passion -= note ? 8 : 5;
   showJudge(label || "MISS… 💦", "#ff8fb3");
   sfxMiss();
@@ -371,6 +413,11 @@ setInterval(function(){ tickRhythm(); }, 50);
 function tickRhythm(){
   if (!G.playing) return;
   var t = nowSec(), note = G.notes[G.noteIdx];
+  if (G.feverUntil){
+    if (t < G.feverUntil) G.fever = Math.max(0, (G.feverUntil - t) / 8 * 100);
+    else { G.feverUntil = 0; G.fever = 0; showJudge("FEVER 結束…再攢！", "#9be7ff"); }
+    updateHud();
+  }
   if (!note){
     if (t > G.songStart + (INTRO_BEATS + NOTE_COUNT) * BEAT + 0.4) endGame("done");
     return;
@@ -379,12 +426,16 @@ function tickRhythm(){
   var remain = note.time - t;
   if (remain <= LEAD){
     promptEl.style.display = "block";
-    promptArrow.textContent = ARROWS[note.dir];
+    /* 雷射干擾: arrow glared out until the last 0.35s — read the preview chips */
+    var glared = note.laser && remain > 0.35;
+    promptEl.classList.toggle("laser", !!note.laser);
+    promptArrow.textContent = glared ? "✦" : ARROWS[note.dir];
     var p = 1 - Math.max(0, remain) / LEAD;              /* 0 → 1 at hit moment */
     var scale = 1.85 - 0.85 * p;                          /* ring shrinks onto target */
     promptRing.style.transform = "scale(" + scale.toFixed(3) + ")";
     promptRing.style.opacity = remain < 0 ? "0.45" : "1";
   } else {
+    promptEl.classList.remove("laser");
     promptArrow.textContent = "♪";
     promptRing.style.transform = "scale(1.85)";
   }
@@ -394,6 +445,7 @@ function tickRhythm(){
    3D scene (Three.js r149, repo-local assets/three.min.js, CDN fallback)
    ================================================================== */
 var renderer, scene, camera, cat, parts = {}, audience = [], spotRigs = [], disco, stars;
+var friends = [], lasers = [];
 var fireworks = [];
 var clockStart = performance.now();
 var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -414,12 +466,13 @@ function ball(r, color, sx, sy, sz, rough){
 
 /* --- 焗米: orange-white cat, no clothes, one dark eye + one cloudy
        pale-blue cataract eye, head tilted --- */
-function buildCat(){
-  var ORANGE = 0xf59b3c, ORANGE_D = 0xd97a1f, WHITE = 0xfff6ec, PINK = 0xff9eb5;
+function buildCat(fur, furDark, cataract){
+  var P = {};
+  var ORANGE = fur || 0xf59b3c, ORANGE_D = furDark || 0xd97a1f, WHITE = 0xfff6ec, PINK = 0xff9eb5;
   var root = new THREE.Group();          /* bounce / spin / leap */
   var body = new THREE.Group();          /* flip / squash */
   root.add(body);
-  parts.root = root; parts.body = body;
+  P.root = root; P.body = body;
 
   var torso = ball(0.62, ORANGE, 1, 1.12, 0.92); torso.position.y = 1.05; body.add(torso);
   var belly = ball(0.47, WHITE, 0.86, 1.05, 0.55); belly.position.set(0, 0.98, 0.34); body.add(belly);
@@ -435,7 +488,7 @@ function buildCat(){
   var head = new THREE.Group();
   head.position.set(0, 2.02, 0.05);
   head.rotation.z = 0.24;
-  body.add(head); parts.head = head;
+  body.add(head); P.head = head;
   var skull = ball(0.55, ORANGE, 1.08, 0.94, 0.95); head.add(skull);
   var muzzle = ball(0.30, WHITE, 1.15, 0.72, 0.8); muzzle.position.set(0, -0.20, 0.40); head.add(muzzle);
   var nose = ball(0.075, 0xff6b8a, 1.25, 0.8, 0.7, 0.4); nose.position.set(0, -0.10, 0.66); head.add(nose);
@@ -448,21 +501,26 @@ function buildCat(){
   /* eyes: left dark, right cloudy pale-blue cataract (foggy, matte) */
   var eyeL = ball(0.095, 0x2a1a12, 1, 1.25, 0.6, 0.25); eyeL.position.set(-0.22, 0.10, 0.48); head.add(eyeL);
   var shineL = ball(0.03, 0xffffff, 1, 1, 0.5, 0.2); shineL.position.set(-0.19, 0.16, 0.545); head.add(shineL);
-  var eyeR = ball(0.10, 0xa9c9dc, 1, 1.25, 0.6, 1.0);   /* foggy cataract */
-  eyeR.material.transparent = true; eyeR.material.opacity = 0.92;
-  eyeR.position.set(0.22, 0.10, 0.48); head.add(eyeR);
-  var fogR = ball(0.115, 0xdcecf5, 1, 1.2, 0.45, 1.0);  /* milky haze layer */
-  fogR.material.transparent = true; fogR.material.opacity = 0.45;
-  fogR.position.set(0.22, 0.10, 0.50); head.add(fogR);
+  if (cataract){
+    var eyeR = ball(0.10, 0xa9c9dc, 1, 1.25, 0.6, 1.0);   /* foggy cataract */
+    eyeR.material.transparent = true; eyeR.material.opacity = 0.92;
+    eyeR.position.set(0.22, 0.10, 0.48); head.add(eyeR);
+    var fogR = ball(0.115, 0xdcecf5, 1, 1.2, 0.45, 1.0);  /* milky haze layer */
+    fogR.material.transparent = true; fogR.material.opacity = 0.45;
+    fogR.position.set(0.22, 0.10, 0.50); head.add(fogR);
+  } else {
+    var eyeR2 = ball(0.095, 0x2a1a12, 1, 1.25, 0.6, 0.25); eyeR2.position.set(0.22, 0.10, 0.48); head.add(eyeR2);
+    var shineR = ball(0.03, 0xffffff, 1, 1, 0.5, 0.2); shineR.position.set(0.25, 0.16, 0.545); head.add(shineR);
+  }
   /* ears */
-  parts.ears = [];
+  P.ears = [];
   [-1,1].forEach(function(s){
     var ear = new THREE.Group(); ear.position.set(s*0.36, 0.46, 0); ear.rotation.z = -s*0.28;
     var outer = new THREE.Mesh(new THREE.ConeGeometry(0.21, 0.46, 4), mat(ORANGE));
     outer.castShadow = true; ear.add(outer);
     var inner = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 4), mat(PINK, 0.9));
     inner.position.set(0, -0.04, 0.09); ear.add(inner);
-    head.add(ear); parts.ears.push(ear);
+    head.add(ear); P.ears.push(ear);
   });
   /* forehead stripes */
   for (var sI=-1;sI<=1;sI++){
@@ -485,7 +543,7 @@ function buildCat(){
     body.add(sh);
     return sh;
   }
-  parts.armL = makeArm(-1); parts.armR = makeArm(1);
+  P.armL = makeArm(-1); P.armR = makeArm(1);
 
   /* legs + white paws */
   function makeLeg(side){
@@ -496,7 +554,7 @@ function buildCat(){
     body.add(hip);
     return hip;
   }
-  parts.legL = makeLeg(-1); parts.legR = makeLeg(1);
+  P.legL = makeLeg(-1); P.legR = makeLeg(1);
 
   /* tail: curved tube, white tip, stripes */
   var tail = new THREE.Group(); tail.position.set(0.35, 0.72, -0.45);
@@ -507,8 +565,9 @@ function buildCat(){
   var tailMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.11, 10), mat(ORANGE));
   tailMesh.castShadow = true; tail.add(tailMesh);
   var tip = ball(0.13, WHITE); tip.position.set(0.22, 1.18, -0.18); tail.add(tip);
-  body.add(tail); parts.tail = tail;
+  body.add(tail); P.tail = tail;
 
+  root.userData.parts = P;
   return root;
 }
 
@@ -746,6 +805,71 @@ function animateCat(t, dt){
   }
 }
 
+/* --- 雷射干擾 beams: sweep the stage, flare on laser notes --- */
+function buildLasers(){
+  var cols = [0xff3355, 0xff5d8f, 0x4dd8ff, 0x9dff70];
+  var origins = [[-4.6,5.4,-2.2],[4.6,5.4,-2.2],[-3.2,5.8,-3.4],[3.2,5.8,-3.4]];
+  for (var i=0;i<4;i++){
+    var beam = new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.028,1,6,1,true),
+      new THREE.MeshBasicMaterial({ color:cols[i], transparent:true, opacity:0.16,
+        blending:THREE.AdditiveBlending, depthWrite:false }));
+    scene.add(beam);
+    var dot = new THREE.Mesh(new THREE.SphereGeometry(0.09,10,8),
+      new THREE.MeshBasicMaterial({ color:cols[i], transparent:true, opacity:0.5,
+        blending:THREE.AdditiveBlending, depthWrite:false }));
+    scene.add(dot);
+    lasers.push({ beam:beam, dot:dot, origin:new THREE.Vector3(origins[i][0],origins[i][1],origins[i][2]), phase:i*1.7 });
+  }
+}
+var _lv1 = null, _lv2 = null, _up = null;
+function updateLasers(t){
+  if (!lasers.length) return;
+  if (!_lv1){ _lv1 = new THREE.Vector3(); _lv2 = new THREE.Vector3(); _up = new THREE.Vector3(0,1,0); }
+  var note = G.notes[G.noteIdx];
+  var laserNote = G.playing && note && note.laser && (note.time - nowSec()) <= LEAD && (note.time - nowSec()) > -HIT_WINDOW;
+  var hot = laserNote ? 0.9 : (feverOn() ? 0.55 : 0.16);
+  var speed = laserNote ? 3.4 : (feverOn() ? 2.4 : 1.1);
+  for (var i=0;i<lasers.length;i++){
+    var L = lasers[i];
+    var tx = Math.sin(t*speed + L.phase) * 2.5;
+    var ty = 0.5 + Math.abs(Math.cos(t*speed*0.8 + L.phase)) * 2.2;
+    _lv2.set(tx, ty, -0.3 + Math.sin(t*1.3 + L.phase)*0.5);
+    _lv1.copy(L.origin).add(_lv2).multiplyScalar(0.5);
+    L.beam.position.copy(_lv1);
+    var len = L.origin.distanceTo(_lv2);
+    L.beam.scale.set(1, len, 1);
+    L.beam.quaternion.setFromUnitVectors(_up, _lv2.clone().sub(L.origin).normalize());
+    L.beam.material.opacity = hot;
+    L.dot.position.copy(_lv2);
+    L.dot.material.opacity = Math.min(1, hot + 0.1);
+    var ds = laserNote ? 1.8 : 1;
+    L.dot.scale.setScalar(ds);
+  }
+}
+/* --- 合舞疊羅漢 animation: friends pop in by stack level, dance in sync --- */
+function animateFriends(t, dt){
+  var beatPhase = G.playing ? ((nowSec() - G.songStart) / BEAT) : t * 2;
+  for (var i=0;i<friends.length;i++){
+    var f = friends[i];
+    var want = (G.stack > i + 1) ? f.target : 0;
+    f.cur += (want - f.cur) * Math.min(1, dt * 7);       /* pop in / hop out */
+    if (f.cur < 0.01){ f.root.visible = false; continue; }
+    f.root.visible = true;
+    var bounce = Math.abs(Math.sin(beatPhase * Math.PI + f.phase));
+    f.root.scale.setScalar(Math.max(0.001, f.cur));
+    f.root.position.set(f.base[0], f.base[1] + bounce * 0.20, f.base[2]);
+    f.root.rotation.y = Math.sin(t*2.2 + f.phase) * 0.35 + (feverOn() ? Math.sin(t*6 + f.phase)*0.4 : 0);
+    f.root.rotation.z = Math.sin(beatPhase*Math.PI + f.phase) * 0.10;
+    var P = f.parts, en = feverOn() ? 1.5 : 1;
+    P.armL.rotation.z =  0.85 + Math.sin(t*6.2 + f.phase)*0.6*en;
+    P.armR.rotation.z = -0.85 - Math.cos(t*6.2 + f.phase)*0.6*en;
+    P.head.rotation.z = 0.10 + Math.sin(t*3.1 + f.phase)*0.12;
+    P.legL.rotation.x = Math.sin(beatPhase*Math.PI*2 + f.phase)*0.5;
+    P.legR.rotation.x = -Math.sin(beatPhase*Math.PI*2 + f.phase)*0.5;
+    P.tail.rotation.y = Math.sin(t*3.4 + f.phase)*0.55;
+  }
+}
+
 function initThree(){
   var canvas = $("stage3d");
   canvas.addEventListener("webglcontextlost", function(e){
@@ -776,8 +900,24 @@ function initThree(){
 
   buildLights();
   scene.add(buildStage());
-  cat = buildCat();
+  cat = buildCat(0xf59b3c, 0xd97a1f, true);   /* 焗米: cloudy cataract eye, no clothes */
+  Object.assign(cat.userData.parts, parts);    /* keep basePixelRatio/resStep set above */
+  parts = cat.userData.parts;
   scene.add(cat);
+  /* 合舞朋友貓 (no clothes either): grey / black / cream, join by combo */
+  var friendDefs = [
+    { fur:0x9aa3ad, dark:0x6e7780, pos:[-1.85,0,-0.55], scale:0.80, phase:0.0 },
+    { fur:0x3a3a42, dark:0x1f1f26, pos:[ 1.85,0,-0.55], scale:0.80, phase:2.1 },
+    { fur:0xf3e2c7, dark:0xc98d4b, pos:[0,2.12,-0.85],  scale:0.66, phase:4.2 }  /* 疊羅漢 top */
+  ];
+  friendDefs.forEach(function(fd){
+    var fc = buildCat(fd.fur, fd.dark, false);
+    fc.position.set(fd.pos[0], fd.pos[1], fd.pos[2]);
+    fc.scale.setScalar(0.001); fc.visible = false;
+    scene.add(fc);
+    friends.push({ root:fc, parts:fc.userData.parts, base:fd.pos, target:fd.scale, phase:fd.phase, cur:0 });
+  });
+  buildLasers();
   var blob = new THREE.Mesh(new THREE.CircleGeometry(0.95, 24),
     new THREE.MeshBasicMaterial({ color:0x1a0530, transparent:true, opacity:0.38, depthWrite:false }));
   blob.rotation.x = -Math.PI/2; blob.position.y = 0.02;
@@ -828,6 +968,9 @@ function initThree(){
 
     tickRhythm();
     animateCat(t, dt);
+    animateFriends(t, dt);
+    updateLasers(t);
+    if (parts.rim) parts.rim.material.color.setHSL(feverOn() ? (t*0.9)%1 : 0.11, feverOn()?0.95:0.85, 0.62);
     if (parts.blob && parts.root){
       var hgt = Math.max(0, parts.root.position.y);
       var bs = Math.max(0.45, 1 - hgt*0.28);
@@ -849,7 +992,7 @@ function initThree(){
       r.lamp.lookAt(r.spot.target.position);
       r.lamp.rotateX(Math.PI/2);
     }
-    if (disco) disco.rotation.y = t * 0.7;
+    if (disco) disco.rotation.y = t * (feverOn() ? 2.6 : 0.7);
     if (disco) disco.children[0].material.emissive.setHSL((t*0.12) % 1, 0.45, 0.13);
     if (parts.rimDots)
       parts.rimDots.material.size = 0.20 + Math.max(0, Math.sin(t*6)) * 0.10;
@@ -910,7 +1053,7 @@ window.__dance3d = {
     var n = G.notes[G.noteIdx];
     return {
       playing:G.playing, score:G.score, combo:G.combo, maxCombo:G.maxCombo,
-      passion:G.passion, hits:G.hits, noteIdx:G.noteIdx,
+      passion:G.passion, hits:G.hits, noteIdx:G.noteIdx, fever:Math.round(G.fever), feverOn:feverOn(), feverCount:G.feverCount, stack:G.stack, maxStack:G.maxStack, laserHits:G.laserHits, friendsVisible:friends.filter(function(f){return f.root.visible;}).length, lasers:lasers.length,
       nextDir: n ? n.dir : null,
       nextInMs: n ? Math.round((n.time - nowSec()) * 1000) : null,
       threeReady: typeof THREE !== "undefined" && !!renderer,
@@ -921,12 +1064,13 @@ window.__dance3d = {
   },
   press: pressDir,
   start: startGame,
+  debug: function(o){ if(o.stack){G.stack=o.stack;G.maxStack=Math.max(G.maxStack,o.stack);} if(o.fever){G.fever=100;G.feverUntil=nowSec()+8;G.feverCount++;} updateHud(); },
   scene: function(){ return scene; }
 };
 })();
 </script>
 <script src="../../assets/leaderboard.js"></script>
 <script>JumiBoard.init({game:'dance3d',scoreEl:'#finalScore',mount:'#endOverlay'});</script>
-<!--jumi-design-v1--><script src="../../assets/jumi-juice.js"></script><script>JumiJuice.tutorial({"id": "dance3d", "title": "焗米 3D 跳舞舞台", "steps": ["金色光圈縮到虛線圈瞬間按方向", "按對焗米翻肚旋轉，連擊越跳越誇張", "熱情值歸零提早散場"]});</script></body>
+<!--jumi-design-v1--><script src="../../assets/jumi-juice.js"></script><script>JumiJuice.tutorial({"id": "dance3d", "title": "焗米 3D 跳舞舞台", "steps": ["金色光圈縮到虛線圈瞬間按方向", "連擊攢滿 FEVER 分數×2，朋友貓合舞疊羅漢", "紅色雷射遮箭頭，先看上方預告"]});</script></body>
 <script src="../../assets/mobile.js" defer></script></body>
 </html>
