@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>焗米的被爐罐頭湯 | 焗米小遊戲</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#1a2340,#3a2b4d);min-height:100vh;color:#fff7e6;overflow-x:hidden}
+.top{max-width:560px;margin:0 auto;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top a{color:#ffd166;text-decoration:none;font-weight:700;white-space:nowrap}
+.hud{display:flex;gap:6px;font-weight:700;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.hud span{background:rgba(255,255,255,.14);border-radius:999px;padding:6px 11px;white-space:nowrap}
+.icon-btn{background:rgba(255,255,255,.14);border:0;border-radius:999px;width:44px;height:44px;font-size:1.2rem;cursor:pointer;color:#fff}
+#warm-wrap{width:min(560px,calc(100% - 16px));margin:2px auto 8px;padding:0 4px;display:flex;align-items:center;gap:8px;font-weight:700}
+#warm-bar{flex:1;height:16px;background:rgba(255,255,255,.18);border-radius:99px;overflow:hidden}
+#warm-fill{height:100%;width:100%;background:#ffb347;transition:width .2s}
+#game{position:relative;width:min(560px,calc(100% - 16px));margin:0 auto}
+canvas{display:block;width:100%;border-radius:18px;border:4px solid #ffd166;background:#232c52;touch-action:none}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(20,16,40,.88);border-radius:18px;text-align:center;padding:20px;overflow-y:auto}
+.screen h1{font-size:1.7rem;line-height:1.3}
+.screen p{line-height:1.7;font-size:1.02rem}
+.big-btn{background:#ff9f1c;color:#3a2200;border:0;border-radius:999px;padding:14px 36px;font-size:1.25rem;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #c77400}
+.big-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #c77400}
+#speech{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#fff;color:#333;border-radius:999px;padding:6px 16px;font-weight:900;white-space:nowrap;display:none;z-index:3}
+#global-board{width:min(420px,100%);background:rgba(255,255,255,.1);border-radius:14px;padding:12px}
+#global-list div{padding:2px 0}
+#global-list .me{color:#ffb347;font-weight:900}
+#nick-input{padding:10px 14px;border-radius:999px;border:0;font-size:1rem;width:160px;text-align:center}
+#upload-btn{background:#7ee081;border:0;border-radius:999px;padding:10px 20px;font-weight:900;cursor:pointer}
+#upload-btn:disabled{opacity:.6}
+.hint{max-width:560px;margin:8px auto;padding:0 14px;text-align:center;opacity:.85;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="top">
+  <a href="../../index.html">← 回首頁</a>
+  <div class="hud">
+    <span>🔥 暖意 <b id="score">0</b></span>
+    <span>⏱️ <b id="time">75</b></span>
+    <span id="hearts">❤️❤️❤️</span>
+    <span>🏆 <b id="best">0</b></span>
+    <button class="icon-btn" id="mute-btn" aria-label="靜音">🔊</button>
+  </div>
+</div>
+<div id="warm-wrap"><span>🛋️ 被爐溫度</span><div id="warm-bar"><div id="warm-fill"></div></div></div>
+<div id="game">
+  <canvas id="cv" width="560" height="560"></canvas>
+  <div id="speech"></div>
+  <div class="screen" id="start-screen">
+    <h1>🍲 焗米的被爐<br>罐頭湯</h1>
+    <p>雪夜。焗米留了一盞燈，等你回家。<br>燈下是被爐，被爐上是湯鍋。<br>但湯還沒煮好，焗米也還沒吃飽。<br><br>
+    🥕 收集湯食材 +80，🥫 罐頭 +100<br>
+    ☕ 熱可可 +150，被爐溫度大回升<br>
+    🌬️ 躲開冷風，被吹到扣愛心、溫度下降<br>
+    🥶 溫度歸零，焗米會冷到大叫，暖意大跌！</p>
+    <p>方向鍵 / WASD 移動，手機拖曳移動</p>
+    <button class="big-btn" id="start-btn">鑽進被爐！</button>
+  </div>
+  <div class="screen" id="end-screen" style="display:none">
+    <h1 id="end-heading">湯煮好了</h1>
+    <p id="end-msg"></p>
+    <p>🔥 暖意 <b id="final-score">0</b>　🥫 罐頭 <b id="final-cans">0</b> 個　☕ 可可 <b id="final-cocoa">0</b> 杯</p>
+    <div id="global-board">
+      <p id="global-msg"></p>
+      <p style="margin:8px 0"><input id="nick-input" maxlength="12" placeholder="你的暱稱"> <button id="upload-btn">上傳分數</button></p>
+      <div id="global-list"></div>
+    </div>
+    <button class="big-btn" id="restart-btn">再煮一鍋</button>
+  </div>
+</div>
+<p class="hint">Leave a light on. 湯呢？罐頭呢？</p>
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+const W=560,H=560;
+const DUR=Math.max(5,Math.min(75,+(new URLSearchParams(location.search).get('dur')||75)));
+let state='ready',score=0,timeLeft=DUR,hearts=3,cans=0,cocoas=0,warm=100,lastT=0,raf=0,spawnT=0,shake=0,speechT=0;
+let best=+(localStorage.getItem('jumi-cocoa-best')||0);
+$('best').textContent=best;
+const cat={x:W/2,y:H-150,r:34,inv:0};
+let items=[],hazards=[],keys={},pointer=null;
+const snow=Array.from({length:90},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2.4+.8,s:14+Math.random()*30}));
+let muted=localStorage.getItem('jumi-muted')==='1';
+$('mute-btn').textContent=muted?'🔇':'🔊';
+$('mute-btn').onclick=()=>{muted=!muted;localStorage.setItem('jumi-muted',muted?'1':'0');$('mute-btn').textContent=muted?'🔇':'🔊';};
+let AC=null;
+function beep(f,d,type='sine',g=.12){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),gn=AC.createGain();o.type=type;o.frequency.value=f;gn.gain.setValueAtTime(g,AC.currentTime);gn.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(gn).connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}}
+function meow(big){beep(big?520:700,big?.5:.22,'sawtooth',big?.2:.08);if(big)setTimeout(()=>beep(380,.6,'sawtooth',.2),180);}
+function say(t,ms=1600){const s=$('speech');s.textContent=t;s.style.display='block';speechT=ms/1000;}
+function reset(){score=0;timeLeft=DUR;hearts=3;cans=0;cocoas=0;warm=100;items=[];hazards=[];spawnT=0;shake=0;cat.x=W/2;cat.y=H-150;cat.inv=0;syncHud();}
+function syncHud(){$('score').textContent=score;$('time').textContent=Math.ceil(timeLeft);$('hearts').textContent='❤️'.repeat(Math.max(0,hearts))||'💔';const f=$('warm-fill');f.style.width=Math.max(0,warm)+'%';f.style.background=warm>45?'#ffb347':warm>22?'#ffd166':'#7ec8e3';}
+const FOODS=[['carrot','🥕'],['mushroom','🍄'],['corn','🌽'],['fish','🐟']];
+function spawn(){
+  const t=Math.random();
+  if(t<.45){const f=FOODS[Math.floor(Math.random()*FOODS.length)];items.push({kind:f[0],emoji:f[1],x:40+Math.random()*(W-80),y:-30,r:22,vy:90+Math.random()*55});}
+  else if(t<.68)items.push({kind:'can',emoji:'🥫',x:40+Math.random()*(W-80),y:-30,r:22,vy:95+Math.random()*60});
+  else if(t<.8)items.push({kind:'cocoa',emoji:'☕',x:40+Math.random()*(W-80),y:-30,r:22,vy:120+Math.random()*50});
+  else hazards.push({kind:'wind',x:-40,y:90+Math.random()*(H-220),r:30,vx:150+Math.random()*90,ph:Math.random()*6});
+}
+function drawCat(x,y,tilt){
+  ctx.save();ctx.translate(x,y);ctx.rotate(tilt);
+  ctx.fillStyle='#f39c3c';
+  ctx.beginPath();ctx.moveTo(-30,-22);ctx.lineTo(-34,-52);ctx.lineTo(-8,-34);ctx.fill();
+  ctx.beginPath();ctx.moveTo(30,-22);ctx.lineTo(34,-52);ctx.lineTo(8,-34);ctx.fill();
+  ctx.fillStyle='#ffb3c1';
+  ctx.beginPath();ctx.moveTo(-27,-30);ctx.lineTo(-29,-44);ctx.lineTo(-15,-33);ctx.fill();
+  ctx.beginPath();ctx.moveTo(27,-30);ctx.lineTo(29,-44);ctx.lineTo(15,-33);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,36,0,7);ctx.fill();
+  ctx.fillStyle='#f39c3c';ctx.beginPath();ctx.arc(0,-14,34,Math.PI*1.05,Math.PI*1.95);ctx.lineTo(0,-6);ctx.fill();
+  ctx.fillRect(-36,-20,12,26);ctx.fillRect(24,-20,12,26);
+  // 眼睛：一深、一霧淺藍白內障（不准修好）
+  ctx.fillStyle='#2b2118';ctx.beginPath();ctx.arc(-14,-2,5.5,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-15.5,-4,1.8,0,7);ctx.fill();
+  ctx.fillStyle='#a8c8d8';ctx.beginPath();ctx.arc(14,-2,6.5,0,7);ctx.fill();
+  ctx.fillStyle='rgba(230,242,248,.85)';ctx.beginPath();ctx.arc(14,-2,4.6,0,7);ctx.fill();
+  ctx.fillStyle='#ff8fab';ctx.beginPath();ctx.moveTo(-4,8);ctx.lineTo(4,8);ctx.lineTo(0,13);ctx.fill();
+  ctx.strokeStyle='#8a5a2b';ctx.lineWidth=2;ctx.beginPath();ctx.arc(-5,13,5,0,Math.PI*.8);ctx.stroke();ctx.beginPath();ctx.arc(5,13,5,Math.PI*.2,Math.PI);ctx.stroke();
+  ctx.strokeStyle='rgba(90,60,30,.6)';ctx.lineWidth=1.6;
+  [[-1,-2],[-1,4],[1,-2],[1,4]].forEach(([s,dy])=>{ctx.beginPath();ctx.moveTo(s*22,8+dy);ctx.lineTo(s*46,5+dy*1.6);ctx.stroke();});
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(-30,26,10,8,0,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(30,26,10,8,0,0,7);ctx.fill();
+  ctx.restore();
+}
+function draw(){
+  ctx.save();
+  if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#141c3d');g.addColorStop(.7,'#2a3560');g.addColorStop(1,'#4a3a5e');
+  ctx.fillStyle=g;ctx.fillRect(-20,-20,W+40,H+40);
+  // 窗外雪
+  ctx.fillStyle='#fff';snow.forEach(s=>{ctx.globalAlpha=.85;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,7);ctx.fill();});ctx.globalAlpha=1;
+  ctx.fillStyle='#f4f1de';ctx.beginPath();ctx.arc(70,62,26,0,7);ctx.fill();
+  // 留一盞燈：窗戶暖光
+  const lg=ctx.createRadialGradient(472,96,6,472,96,150);lg.addColorStop(0,'rgba(255,209,102,.85)');lg.addColorStop(1,'rgba(255,209,102,0)');
+  ctx.fillStyle=lg;ctx.fillRect(300,0,260,280);
+  ctx.fillStyle='#5b4a68';ctx.fillRect(428,52,88,88);
+  ctx.fillStyle='#ffd166';ctx.fillRect(438,62,68,68);
+  ctx.strokeStyle='#5b4a68';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(472,62);ctx.lineTo(472,130);ctx.moveTo(438,96);ctx.lineTo(506,96);ctx.stroke();
+  ctx.fillStyle='#8a4b3a';ctx.beginPath();ctx.moveTo(420,52);ctx.lineTo(472,18);ctx.lineTo(524,52);ctx.fill();
+  // 地板
+  ctx.fillStyle='#6b4a3a';ctx.fillRect(-20,H-64,W+40,84);
+  ctx.fillStyle='rgba(255,255,255,.08)';for(let i=0;i<6;i++)ctx.fillRect(-20,H-64+i*14,W+40,2);
+  // 被爐（kotatsu）
+  ctx.fillStyle='#c94f4f';ctx.beginPath();ctx.roundRect(W/2-150,H-118,300,62,18);ctx.fill();
+  ctx.fillStyle='#e76f6f';ctx.beginPath();ctx.roundRect(W/2-150,H-118,300,22,18);ctx.fill();
+  ctx.fillStyle='#8a5a2b';ctx.beginPath();ctx.roundRect(W/2-128,H-128,256,18,9);ctx.fill();
+  // 湯鍋與蒸氣
+  ctx.font='44px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('🍲',W/2,H-148);
+  ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=3;
+  for(let i=-1;i<=1;i++){ctx.beginPath();const sx=W/2+i*22,sy=H-178+Math.sin(performance.now()/350+i)*4;ctx.moveTo(sx,sy);ctx.quadraticCurveTo(sx+8,sy-14,sx,sy-28);ctx.stroke();}
+  items.forEach(it=>{ctx.font='38px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(it.emoji,it.x,it.y);});
+  hazards.forEach(hz=>{
+    ctx.font='46px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('🌬️',hz.x,hz.y);
+    ctx.font='bold 18px sans-serif';ctx.fillStyle='#bfe6ff';ctx.fillText('冷風',hz.x,hz.y+36);
+  });
+  // 燈光跟著焗米
+  const cg=ctx.createRadialGradient(cat.x,cat.y,10,cat.x,cat.y,130);cg.addColorStop(0,'rgba(255,220,150,.35)');cg.addColorStop(1,'rgba(255,220,150,0)');
+  ctx.fillStyle=cg;ctx.beginPath();ctx.arc(cat.x,cat.y,130,0,7);ctx.fill();
+  if(!(cat.inv>0&&Math.floor(cat.inv*10)%2===0))drawCat(cat.x,cat.y,-.1+Math.sin(performance.now()/300)*.04);
+  ctx.restore();
+}
+function endGame(){
+  state='over';cancelAnimationFrame(raf);$('speech').style.display='none';
+  if(score>best){best=score;localStorage.setItem('jumi-cocoa-best',String(best));$('best').textContent=best;}
+  $('final-score').textContent=score;$('final-cans').textContent=cans;$('final-cocoa').textContent=cocoas;
+  $('end-heading').textContent=hearts<=0?'被爐熄了！':'湯煮好了，喵！';
+  $('end-msg').textContent=score>=1400?'整鍋湯都是你的。燈留著，人也回來了。喵。':score>=800?'暖呼呼。焗米吃飽了，今晚不叫了（大概）。':score>=350?'半鍋湯。還行，燈別關，喵。':'湯呢？？冷死了，喵！！';
+  $('end-screen').style.display='flex';
+  setupGlobalBoard();
+}
+function loop(ts){
+  if(state!=='playing')return;
+  const dt=Math.min(.05,(ts-lastT)/1000||.016);lastT=ts;
+  timeLeft-=dt;if(timeLeft<=0){timeLeft=0;syncHud();draw();endGame();return;}
+  warm-=dt*2.4;
+  if(warm<=0){warm=40;score=Math.max(0,score-150);shake=14;meow(true);say('冷死了——！！湯呢？！',2000);}
+  else if(warm<22&&Math.random()<dt*.8)say('好冷……熱可可呢？',1100);
+  if(speechT>0){speechT-=dt;if(speechT<=0)$('speech').style.display='none';}
+  if(shake>0)shake=Math.max(0,shake-dt*30);
+  snow.forEach(s=>{s.y+=s.s*dt;s.x+=Math.sin(ts/900+s.y/40)*12*dt;if(s.y>H+4){s.y=-4;s.x=Math.random()*W;}});
+  spawnT-=dt;
+  const interval=Math.max(.55,1.05-(DUR-timeLeft)*.007);
+  if(spawnT<=0){spawn();spawnT=interval;}
+  let mx=0,my=0;
+  if(keys.ArrowLeft||keys.a)mx-=1;if(keys.ArrowRight||keys.d)mx+=1;
+  if(keys.ArrowUp||keys.w)my-=1;if(keys.ArrowDown||keys.s)my+=1;
+  if(pointer){const dx=pointer.x-cat.x,dy=pointer.y-cat.y,d=Math.hypot(dx,dy);if(d>8){mx=dx/d;my=dy/d;}}
+  const sp=330;cat.x=Math.max(44,Math.min(W-44,cat.x+mx*sp*dt));cat.y=Math.max(90,Math.min(H-90,cat.y+my*sp*dt));
+  if(cat.inv>0)cat.inv-=dt;
+  items=items.filter(it=>{
+    it.y+=it.vy*dt;
+    if(Math.hypot(it.x-cat.x,it.y-cat.y)<it.r+cat.r){
+      if(it.kind==='can'){cans++;score+=100;warm=Math.min(100,warm+20);beep(880,.15);say('罐頭下鍋！',900);}
+      else if(it.kind==='cocoa'){cocoas++;score+=150;warm=Math.min(100,warm+32);beep(660,.2);setTimeout(()=>beep(990,.2),90);say('熱可可！活過來了，喵！',1200);}
+      else{score+=80;warm=Math.min(100,warm+13);beep(1180,.13);}
+      return false;
+    }
+    return it.y<H+40;
+  });
+  hazards=hazards.filter(hz=>{
+    hz.x+=hz.vx*dt;hz.y+=Math.sin(performance.now()/300+hz.ph)*40*dt;
+    if(cat.inv<=0&&Math.hypot(hz.x-cat.x,hz.y-cat.y)<hz.r+cat.r-6){
+      hearts=Math.max(0,hearts-1);score=Math.max(0,score-50);warm=Math.max(0,warm-22);cat.inv=1.4;shake=10;meow(false);
+      say('冷風！關窗啦，喵！',1400);
+      if(hearts<=0){syncHud();draw();endGame();}
+      return false;
+    }
+    return hz.x<W+60;
+  });
+  syncHud();draw();
+  if(state==='playing')raf=requestAnimationFrame(loop);
+}
+function startGame(){reset();state='playing';$('start-screen').style.display='none';$('end-screen').style.display='none';say('燈留著。湯也要留著，喵。',2000);meow(false);lastT=performance.now();raf=requestAnimationFrame(loop);}
+$('start-btn').onclick=startGame;
+$('restart-btn').onclick=startGame;
+addEventListener('keydown',e=>{keys[e.key.length===1?e.key.toLowerCase():e.key]=true;if(e.key.startsWith('Arrow'))e.preventDefault();});
+addEventListener('keyup',e=>{keys[e.key.length===1?e.key.toLowerCase():e.key]=false;});
+function setPointer(e){const r=cv.getBoundingClientRect();pointer={x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};}
+cv.addEventListener('pointerdown',setPointer);
+cv.addEventListener('pointermove',e=>{if(pointer)setPointer(e);});
+addEventListener('pointerup',()=>pointer=null);
+// 全球排行榜（失敗優雅降級）
+let uploaded=false;
+function renderList(scores,my){const l=$('global-list');l.innerHTML='';if(!scores||!scores.length){l.textContent='還沒有人上榜，第一名等你，喵。';return;}scores.slice(0,10).forEach(s=>{const d=document.createElement('div');if(my&&s.name===my)d.className='me';d.textContent=s.rank+'. '+s.name+' — '+s.score+' 分';l.appendChild(d);});}
+async function loadBoard(my){try{const r=await fetch('/api/scores?game=cocoa');const d=await r.json();if(!d.ok)throw 0;renderList(d.scores,my);}catch(e){$('global-list').textContent='排行榜連不上，本地最高分還在，喵。';}}
+function setupGlobalBoard(){uploaded=false;const b=$('upload-btn');b.disabled=false;b.textContent='上傳分數';$('global-msg').textContent='這鍋暖意 '+score+'，上傳全球排行榜，喵！';const n=localStorage.getItem('jumi-nick')||'';if(n)$('nick-input').value=n;loadBoard(n);}
+$('upload-btn').onclick=async()=>{
+  if(uploaded)return;const name=$('nick-input').value.trim();
+  if(!name){$('global-msg').textContent='先填暱稱，喵。';return;}
+  const b=$('upload-btn');b.disabled=true;b.textContent='上傳中…';
+  try{
+    const r=await fetch('/api/scores',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({game:'cocoa',name,score})});
+    const d=await r.json();if(!d.ok)throw new Error(d.message||'上傳失敗，喵。');
+    uploaded=true;localStorage.setItem('jumi-nick',name);b.textContent='已上傳 ✓';
+    $('global-msg').textContent='上傳成功！全球第 '+d.rank+' 名，喵！';renderList(d.scores,name);
+  }catch(e){b.disabled=false;b.textContent='上傳分數';$('global-msg').textContent=e.message||'上傳失敗，喵。';}
+};
+reset();draw();
+</script>
+</body>
+</html>
