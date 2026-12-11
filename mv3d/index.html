@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>焗米 3D MV 製作器｜張牙舞爪跳給你看</title>
+<meta name="description" content="我是焗米，橘白貓老闆。選舞步、選運鏡、選音樂、打歌詞，錄一支 9:16 直式 3D MV 下載。飯呢？罐頭呢？先跳再說。">
+<link rel="icon" href="../assets/favicon.png">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    background:linear-gradient(180deg,#1b1035,#3b1663 55%,#12081f);color:#fff7e8;min-height:100vh;padding:10px 10px 28px}
+  .top{max-width:980px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .top a{color:#ffd166;font-weight:800;text-decoration:none}
+  h1{text-align:center;font-size:clamp(26px,6vw,40px);margin:8px 0 2px;line-height:1.25}
+  .sub{text-align:center;color:#e8d9ff;margin:0 0 12px;font-size:16px;line-height:1.6}
+  main{max-width:980px;margin:0 auto;display:flex;gap:16px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+  #stage-wrap{flex:0 1 380px;width:min(94vw,380px)}
+  #cv{width:100%;aspect-ratio:9/16;display:block;border-radius:18px;border:3px solid #ffd166;background:#160a2e}
+  #status{text-align:center;font-weight:800;min-height:1.6em;margin:8px 0 0;color:#ffd166}
+  #result{margin-top:10px;text-align:center;display:none}
+  #result video{width:100%;border-radius:14px;border:2px solid #7b5cff}
+  .panel{flex:1 1 300px;max-width:520px;background:rgba(255,255,255,.08);border:2px solid rgba(255,209,102,.45);
+    border-radius:18px;padding:14px}
+  .panel h2{font-size:18px;margin:14px 0 8px}
+  .panel h2:first-child{margin-top:0}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .opt{border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.25);color:#fff7e8;border-radius:12px;
+    padding:10px 14px;min-height:48px;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit}
+  .opt[aria-pressed="true"]{background:#ff8c1a;border-color:#ffd166;color:#fff}
+  textarea{width:100%;min-height:104px;border-radius:12px;border:2px solid rgba(255,255,255,.35);
+    background:rgba(0,0,0,.35);color:#fff7e8;font-size:16px;line-height:1.6;padding:10px;font-family:inherit}
+  .big{width:100%;margin-top:16px;border:0;border-radius:14px;background:#ff8c1a;color:#fff;font-weight:900;
+    font-size:20px;padding:15px;min-height:56px;cursor:pointer;font-family:inherit;box-shadow:0 4px 0 #c96a00}
+  .big:active{transform:translateY(2px);box-shadow:0 2px 0 #c96a00}
+  .big:disabled{opacity:.55;cursor:wait}
+  .big.alt{background:#7b5cff;box-shadow:0 4px 0 #4c2fb3}
+  .dl{display:inline-block;margin-top:10px;background:#2ec4b6;color:#06302b;font-weight:900;text-decoration:none;
+    border-radius:12px;padding:13px 22px;font-size:18px}
+  .hint{color:#cfc0f5;font-size:14px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="top"><a href="../">← 回首頁</a><a href="../mv/">2D 版 MV 製作器 →</a></div>
+<h1>🎬 焗米 3D MV 製作器</h1>
+<p class="sub">我是焗米，橘白貓，一隻眼睛霧霧的。<br>跳舞我最吵。選好就錄，9:16 直式，直接發限動。</p>
+
+<main>
+  <div id="stage-wrap">
+    <canvas id="cv" width="720" height="1280"></canvas>
+    <p id="status">舞台就緒。按播放聽音樂，按錄影出 MV。</p>
+    <div id="result">
+      <video id="preview" controls playsinline></video>
+      <br><a class="dl" id="download" download="jumi-3d-mv.webm">⬇️ 下載 MV（WebM）</a>
+    </div>
+  </div>
+
+  <section class="panel" aria-label="MV 設定">
+    <h2>🕺 舞步</h2>
+    <div class="row" id="dance-row">
+      <button class="opt" data-dance="wild" aria-pressed="true">張牙舞爪</button>
+      <button class="opt" data-dance="belly" aria-pressed="false">翻肚子</button>
+      <button class="opt" data-dance="tilt" aria-pressed="false">歪頭看你</button>
+    </div>
+
+    <h2>🎥 鏡頭運鏡</h2>
+    <div class="row" id="cam-row">
+      <button class="opt" data-cam="orbit" aria-pressed="true">環繞舞台</button>
+      <button class="opt" data-cam="zoom" aria-pressed="false">節拍推近</button>
+      <button class="opt" data-cam="low" aria-pressed="false">低角度仰拍</button>
+      <button class="opt" data-cam="front" aria-pressed="false">正面特寫</button>
+    </div>
+
+    <h2>🎵 音樂（我自己合成的，不用版權費）</h2>
+    <div class="row" id="music-row">
+      <button class="opt" data-music="funk" aria-pressed="true">吵貓 Funk 112</button>
+      <button class="opt" data-music="cute" aria-pressed="false">罐頭 Pop 128</button>
+      <button class="opt" data-music="rock" aria-pressed="false">半夜 Rock 140</button>
+    </div>
+
+    <h2>✍️ 歌詞字幕（一行一句，輪流上）</h2>
+    <textarea id="lyrics">飯呢？罐頭呢？
+我是焗米，台灣最吵的貓
+一隻眼睛霧霧的，照樣跳
+張牙舞爪，誰敢不開罐頭
+跳完這支，罐頭拿來</textarea>
+
+    <h2>⏱ 錄影長度</h2>
+    <div class="row" id="dur-row">
+      <button class="opt" data-dur="10" aria-pressed="false">10 秒</button>
+      <button class="opt" data-dur="15" aria-pressed="true">15 秒</button>
+      <button class="opt" data-dur="30" aria-pressed="false">30 秒</button>
+    </div>
+
+    <button class="big alt" id="play-btn" type="button">▶️ 播放音樂預覽</button>
+    <button class="big" id="rec-btn" type="button">🔴 錄 MV（720×1280）</button>
+    <p class="hint">錄影會從音樂開頭重播，字幕直接燒進影片。下載 WebM，IG / Threads / YouTube Shorts 都能發。跳不好看不准怪我，我看不清楚。</p>
+  </section>
+</main>
+
+<script src="../assets/three.min.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const state={dance:"wild",cam:"orbit",music:"funk",dur:15,playing:false,recording:false,blobSize:0,error:""};
+window.__mv3d=state;
+
+/* ---------- 選項按鈕 ---------- */
+function wire(rowId,key,attr,cb){
+  const row=$(rowId);
+  row.addEventListener("click",e=>{
+    const b=e.target.closest("button"); if(!b)return;
+    row.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));
+    b.setAttribute("aria-pressed","true");
+    state[key]=attr==="dur"?+b.dataset[attr]:b.dataset[attr];
+    if(cb)cb();
+  });
+}
+wire("#dance-row","dance","dance");
+wire("#cam-row","cam","cam");
+wire("#dur-row","dur","dur");
+wire("#music-row","music","music",()=>{ if(state.playing) startMusic(); });
+
+/* ---------- Three.js 舞台 ---------- */
+const W=720,H=1280;
+const gl=document.createElement("canvas"); gl.width=540; gl.height=960; /* 3D 內部 540x960，合成放大到 720x1280，手機不卡 */
+const renderer=new THREE.WebGLRenderer({canvas:gl,antialias:false,powerPreference:'high-performance'});
+renderer.setSize(540,960,false);
+/* 手機順暢優先：不用 shadow map，貓腳下放假影子 */
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x160a2e);
+scene.fog=new THREE.Fog(0x160a2e,14,30);
+const camera=new THREE.PerspectiveCamera(46,W/H,0.1,100);
+
+scene.add(new THREE.AmbientLight(0xffffff,0.55));
+const key=new THREE.DirectionalLight(0xfff2d9,1.15);
+key.position.set(4,8,6); scene.add(key);
+const spotCols=[0xff5d8f,0x37e0ff,0xffd166];
+const spots=spotCols.map((c,i)=>{
+  const s=new THREE.SpotLight(c,1.6,30,0.42,0.55);
+  s.position.set(-5+i*5,9,3); s.target.position.set(0,1,0);
+  scene.add(s,s.target);
+  const cone=new THREE.Mesh(
+    new THREE.ConeGeometry(2.3,9.5,24,1,true),
+    new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0.13,side:THREE.DoubleSide,depthWrite:false}));
+  cone.position.copy(s.position).lerp(new THREE.Vector3(0,0.6,0),0.5);
+  cone.lookAt(0,0.6,0); cone.rotateX(Math.PI/2);
+  scene.add(cone);
+  return {light:s,cone,phase:i*2.1};
+});
+
+/* 地板＋舞台 */
+const floor=new THREE.Mesh(new THREE.CircleGeometry(9,48),
+  new THREE.MeshStandardMaterial({color:0x24104a,roughness:0.85}));
+floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+const stage=new THREE.Mesh(new THREE.CylinderGeometry(3.1,3.4,0.35,48),
+  new THREE.MeshStandardMaterial({color:0x4c2fb3,roughness:0.5}));
+stage.position.y=0.17; stage.receiveShadow=true; scene.add(stage);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(3.1,0.07,10,64),
+  new THREE.MeshBasicMaterial({color:0xffd166}));
+ring.rotation.x=Math.PI/2; ring.position.y=0.36; scene.add(ring);
+/* 背景星星牆 */
+{
+  const n=260,pos=new Float32Array(n*3);
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,r=10+Math.random()*5;
+    pos[i*3]=Math.cos(a)*r;pos[i*3+1]=Math.random()*11;pos[i*3+2]=Math.sin(a)*r;}
+  const g=new THREE.BufferGeometry();
+  g.setAttribute("position",new THREE.BufferAttribute(pos,3));
+  scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffe9a8,size:0.09})));
+}
+/* 粒子 */
+const P=420,pPos=new Float32Array(P*3),pVel=[];
+for(let i=0;i<P;i++){
+  pPos[i*3]=(Math.random()-0.5)*9;pPos[i*3+1]=Math.random()*8;pPos[i*3+2]=(Math.random()-0.5)*9;
+  pVel.push(0.25+Math.random()*0.7);
+}
+const pGeo=new THREE.BufferGeometry();
+pGeo.setAttribute("position",new THREE.BufferAttribute(pPos,3));
+const particles=new THREE.Points(pGeo,new THREE.PointsMaterial({
+  color:0xff9f1c,size:0.11,transparent:true,opacity:0.9}));
+scene.add(particles);
+/* 音箱＋罐頭道具 */
+function box(w,h,d,c,x,y,z){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
+    new THREE.MeshStandardMaterial({color:c,roughness:0.7}));
+  m.position.set(x,y,z);m.castShadow=true;scene.add(m);return m;
+}
+[-5.0,5.0].forEach(x=>{
+  box(1.2,1.9,1.0,0x1c1c28,x,0.95,-3.0);
+  const cone=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.1,24),
+    new THREE.MeshStandardMaterial({color:0xff8c1a}));
+  cone.rotation.x=Math.PI/2;cone.position.set(x,1.25,-2.45);scene.add(cone);
+});
+[[-2.5,1.9],[2.6,1.7],[-2.9,-0.6],[3.0,-0.9]].forEach(([x,z],i)=>{
+  const can=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.5,24),
+    new THREE.MeshStandardMaterial({color:0xd9dee6,metalness:0.75,roughness:0.3}));
+  const label=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,0.3,24),
+    new THREE.MeshStandardMaterial({color:[0xe63946,0x2ec4b6,0xffd166,0xff5d8f][i]}));
+  can.add(body,label);can.position.set(x,0.6,z);can.castShadow=true;scene.add(can);
+});
+/* 深綠玩具球（焗米的寶貝，不准拿走） */
+const toy=new THREE.Mesh(new THREE.SphereGeometry(0.34,24,18),
+  new THREE.MeshStandardMaterial({color:0x14532d,roughness:0.55}));
+toy.position.set(1.7,0.68,2.3);toy.castShadow=true;scene.add(toy);
+
+/* ---------- 焗米 3D（幾何拼橘白貓） ---------- */
+const ORANGE=0xf28c28,CREAM=0xfff6ea,DARK=0xd96f10;
+const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:0.75});
+function ball(r,c,sx=1,sy=1,sz=1){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(r,28,22),mat(c));
+  m.scale.set(sx,sy,sz);m.castShadow=true;return m;
+}
+const cat=new THREE.Group(); scene.add(cat);
+const bodyG=new THREE.Group(); bodyG.position.y=0.35; cat.add(bodyG);
+
+const body=ball(0.95,ORANGE,1,1.12,0.92); body.position.y=1.05; bodyG.add(body);
+const belly=ball(0.72,CREAM,0.92,1.05,0.6); belly.position.set(0,0.95,0.48); bodyG.add(belly);
+/* 背部條紋 */
+for(let i=0;i<4;i++){
+  const s=new THREE.Mesh(new THREE.TorusGeometry(0.9-i*0.05,0.055,8,32,Math.PI*0.85),mat(DARK));
+  s.position.set(0,0.75+i*0.34,-0.12);s.rotation.set(0.35,0,Math.PI*0.08);bodyG.add(s);
+}
+/* 腿＋白腳掌 */
+const legs=[];
+[-0.42,0.42].forEach(x=>{
+  const leg=new THREE.Group();leg.position.set(x,0.42,0.1);bodyG.add(leg);
+  const shin=new THREE.Mesh(new THREE.CylinderGeometry(0.21,0.24,0.55,16),mat(ORANGE));
+  shin.position.y=-0.2;shin.castShadow=true;leg.add(shin);
+  const paw=ball(0.27,CREAM,1,0.62,1.25);paw.position.set(0,-0.48,0.14);leg.add(paw);
+  legs.push(leg);
+});
+/* 手臂（肩膀 pivot） */
+const arms=[];
+[-1,1].forEach(side=>{
+  const arm=new THREE.Group();arm.position.set(side*0.88,1.62,0.05);bodyG.add(arm);
+  const upper=new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.21,0.85,16),mat(ORANGE));
+  upper.position.y=-0.4;upper.castShadow=true;arm.add(upper);
+  const paw=ball(0.27,CREAM,1,1.05,1);paw.position.y=-0.88;arm.add(paw);
+  for(let i=-1;i<=1;i++){ /* 爪子，張牙舞爪用 */
+    const claw=new THREE.Mesh(new THREE.ConeGeometry(0.045,0.22,8),mat(0xffffff));
+    claw.position.set(i*0.13,-1.12,0.05);claw.rotation.x=Math.PI;arm.add(claw);
+  }
+  arms.push(arm);
+});
+/* 尾巴（一節一節） */
+const tailSegs=[];let tailParent=new THREE.Group();
+tailParent.position.set(0,0.55,-0.8);bodyG.add(tailParent);
+for(let i=0;i<6;i++){
+  const seg=new THREE.Group();seg.position.z=i?-0.34:0;tailParent.add(seg);
+  const m=ball(0.2-i*0.012,i%2?CREAM:ORANGE);m.position.z=-0.17;seg.add(m);
+  tailSegs.push(seg);tailParent=seg;
+}
+/* 頭 */
+const head=new THREE.Group();head.position.y=2.45;bodyG.add(head);
+const skull=ball(0.82,ORANGE,1.05,0.95,0.95);head.add(skull);
+const muzzle=ball(0.42,CREAM,1.15,0.72,0.8);muzzle.position.set(0,-0.3,0.55);head.add(muzzle);
+const nose=ball(0.13,0xff7d9c,1.25,0.8,0.7);nose.position.set(0,-0.14,0.92);head.add(nose);
+/* 額頭條紋 */
+[-0.3,0,0.3].forEach(x=>{
+  const s=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.34,0.06),mat(DARK));
+  s.position.set(x,0.58,0.68);s.rotation.x=-0.5;head.add(s);
+});
+/* 耳朵 */
+[-1,1].forEach(side=>{
+  const ear=new THREE.Group();ear.position.set(side*0.52,0.68,0);ear.rotation.z=side*-0.28;head.add(ear);
+  const outer=new THREE.Mesh(new THREE.ConeGeometry(0.34,0.72,4),mat(ORANGE));
+  outer.rotation.y=Math.PI/4;outer.castShadow=true;ear.add(outer);
+  const inner=new THREE.Mesh(new THREE.ConeGeometry(0.19,0.44,4),mat(0xffb3c6));
+  inner.rotation.y=Math.PI/4;inner.position.set(0,-0.05,0.13);ear.add(inner);
+});
+/* 眼睛：一深、一霧霧淺藍白內障，不准修好 */
+const eyeDark=ball(0.13,0x2b1a08);eyeDark.position.set(-0.32,0.14,0.74);head.add(eyeDark);
+const eyeCloudy=new THREE.Mesh(new THREE.SphereGeometry(0.145,24,18),
+  new THREE.MeshStandardMaterial({color:0xbfe3f2,roughness:0.25,transparent:true,opacity:0.88,
+    emissive:0x5d8aa8,emissiveIntensity:0.35}));
+eyeCloudy.position.set(0.32,0.14,0.74);head.add(eyeCloudy);
+[-0.32,0.32].forEach(x=>{
+  const hi=ball(0.04,0xffffff);hi.position.set(x+0.045,0.2,0.85);head.add(hi);
+});
+/* 鬍鬚 */
+{
+  const pts=[];
+  [-1,1].forEach(side=>{for(let i=0;i<3;i++){
+    pts.push(new THREE.Vector3(side*0.35,-0.28+i*0.09,0.8),
+             new THREE.Vector3(side*1.25,-0.42+i*0.17,0.55));
+  }});
+  const g=new THREE.BufferGeometry().setFromPoints(pts);
+  head.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0.85})));
+}
+cat.position.y=0.35;
+const blobShadow=new THREE.Mesh(new THREE.CircleGeometry(1.15,32),
+  new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.35}));
+blobShadow.rotation.x=-Math.PI/2;blobShadow.position.y=0.37;scene.add(blobShadow);
+
+/* ---------- 音樂（WebAudio 自製） ---------- */
+const TRACKS={
+  funk:{bpm:112,root:110,wave:"sawtooth",bass:[0,-1,0,-1,3,-1,0,-1,5,-1,3,-1,0,-1,10,-1],
+        lead:[12,-1,15,-1,19,-1,15,-1,12,-1,15,-1,22,-1,19,-1]},
+  cute:{bpm:128,root:130.81,wave:"square",bass:[0,-1,-1,0,-1,-1,7,-1,9,-1,-1,9,-1,-1,7,-1],
+        lead:[12,16,19,16,21,19,16,12,14,16,19,16,12,-1,-1,-1]},
+  rock:{bpm:140,root:98,wave:"sawtooth",bass:[0,0,-1,0,0,-1,0,0,3,3,-1,3,5,5,-1,3],
+        lead:[12,-1,12,15,-1,12,-1,19,17,-1,15,-1,12,-1,-1,-1]}
+};
+let AC=null,master=null,recDest=null,schedTimer=null,nextStep=0,nextTime=0,songStart=0;
+function ensureAudio(){
+  if(AC)return;
+  AC=new (window.AudioContext||window.webkitAudioContext)();
+  master=AC.createGain();master.gain.value=0.8;master.connect(AC.destination);
+  recDest=AC.createMediaStreamDestination();master.connect(recDest);
+}
+function tone(freq,t,dur,type,vol,slideTo){
+  const o=AC.createOscillator(),g=AC.createGain();
+  o.type=type;o.frequency.setValueAtTime(freq,t);
+  if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+0.02);
+}
+function noise(t,dur,vol,hp){
+  const len=Math.max(1,AC.sampleRate*dur|0),buf=AC.createBuffer(1,len,AC.sampleRate),
+        d=buf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+  const src=AC.createBufferSource();src.buffer=buf;
+  const f=AC.createBiquadFilter();f.type="highpass";f.frequency.value=hp;
+  const g=AC.createGain();g.gain.value=vol;
+  src.connect(f);f.connect(g);g.connect(master);src.start(t);
+}
+function scheduleStep(step,t){
+  const tr=TRACKS[state.music],bar=step%16;
+  if(bar%4===0)tone(130,t,0.16,"sine",0.85,42);              /* kick */
+  if(bar%8===4)noise(t,0.12,0.32,1200);                       /* snare */
+  if(bar%2===0)noise(t,0.04,0.13,7000);                       /* hat */
+  const b=tr.bass[bar];
+  if(b>=0)tone(tr.root*Math.pow(2,b/12),t,0.2,tr.wave,0.34);
+  const l=tr.lead[bar];
+  if(l>=0)tone(tr.root*2*Math.pow(2,l/12),t,0.22,"triangle",0.3,
+               tr.root*2*Math.pow(2,(l+0.6)/12));            /* 喵味滑音 */
+  if(bar===0&&(step/16|0)%2===1)                              /* 每兩小節叫一聲 */
+    tone(880,t,0.34,"sawtooth",0.14,1320);
+}
+function startMusic(){
+  ensureAudio();
+  if(AC.state==="suspended")AC.resume();
+  stopScheduler();
+  nextStep=0;songStart=AC.currentTime+0.08;nextTime=songStart;
+  const spb=60/TRACKS[state.music].bpm/4;
+  schedTimer=setInterval(()=>{
+    while(nextTime<AC.currentTime+0.18){
+      scheduleStep(nextStep,nextTime);
+      nextStep++;nextTime+=spb;
+    }
+  },40);
+  state.playing=true;
+  $("#play-btn").textContent="⏸️ 停止音樂";
+}
+function stopScheduler(){ if(schedTimer){clearInterval(schedTimer);schedTimer=null;} }
+function stopMusic(){
+  stopScheduler();state.playing=false;
+  $("#play-btn").textContent="▶️ 播放音樂預覽";
+}
+$("#play-btn").addEventListener("click",()=>{
+  if(state.playing){stopMusic();$("#status").textContent="音樂停了。罐頭呢？";}
+  else{startMusic();$("#status").textContent="音樂來了，跳！";}
+});
+
+/* ---------- 動畫 ---------- */
+const cv=$("#cv"),ctx=cv.getContext("2d");
+const clockStart=performance.now();
+function beatInfo(now){
+  const bpm=TRACKS[state.music].bpm;
+  let t;
+  if(state.playing&&AC)t=Math.max(0,AC.currentTime-songStart);
+  else t=(now-clockStart)/1000;
+  const beats=t*bpm/60;
+  return {t,beats,phase:beats%1,bar:(beats/4)|0};
+}
+function lyricLines(){
+  const lines=$("#lyrics").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  return lines.length?lines:["飯呢？罐頭呢？"];
+}
+let lastFrame=0;
+function animate(now){
+  requestAnimationFrame(animate);
+  if(now-lastFrame<33)return; lastFrame=now;
+  const {t,beats,phase,bar}=beatInfo(now);
+  const bounce=Math.abs(Math.sin(beats*Math.PI));
+  const sway=Math.sin(beats*Math.PI);
+
+  /* 重置姿勢 */
+  cat.rotation.set(0,0,0);bodyG.rotation.set(0,0,0);bodyG.position.y=0.35;
+  head.rotation.set(0,0,0);arms[0].rotation.set(0,0,0.25);arms[1].rotation.set(0,0,-0.25);
+  legs[0].rotation.x=0;legs[1].rotation.x=0;
+
+  if(state.dance==="wild"){            /* 張牙舞爪 */
+    bodyG.position.y=0.35+bounce*0.42;
+    cat.rotation.y=Math.sin(beats*Math.PI/2)*0.85;
+    bodyG.rotation.z=sway*0.16;
+    arms[0].rotation.z=2.5+Math.sin(beats*Math.PI*2)*0.75;
+    arms[1].rotation.z=-2.5-Math.cos(beats*Math.PI*2)*0.75;
+    arms[0].rotation.x=Math.cos(beats*Math.PI*2)*0.6;
+    arms[1].rotation.x=Math.sin(beats*Math.PI*2)*0.6;
+    legs[0].rotation.x=Math.sin(beats*Math.PI*2)*0.55;
+    legs[1].rotation.x=-Math.sin(beats*Math.PI*2)*0.55;
+    head.rotation.z=sway*0.22;head.rotation.x=-0.12-bounce*0.14;
+  }else if(state.dance==="belly"){     /* 翻肚子 */
+    bodyG.rotation.x=-0.92+Math.sin(beats*Math.PI)*0.14;
+    bodyG.position.y=0.72+bounce*0.14;
+    cat.rotation.y=Math.sin(beats*Math.PI/2)*0.55;
+    arms[0].rotation.z=2.9+Math.sin(beats*Math.PI*2)*0.5;
+    arms[1].rotation.z=-2.9-Math.cos(beats*Math.PI*2)*0.5;
+    legs[0].rotation.x=-0.7+Math.sin(beats*Math.PI*2)*0.65;
+    legs[1].rotation.x=-0.7-Math.sin(beats*Math.PI*2)*0.65;
+    head.rotation.x=0.85;head.rotation.z=sway*0.3;
+  }else{                               /* 歪頭看你 */
+    bodyG.position.y=0.35+bounce*0.14;
+    bodyG.rotation.z=sway*0.09;
+    head.rotation.z=(bar%2?1:-1)*(0.42+Math.sin(beats*Math.PI)*0.1);
+    head.rotation.y=Math.sin(beats*Math.PI/2)*0.3;
+    arms[1].rotation.z=-2.75+Math.sin(beats*Math.PI*2)*0.45;  /* 舉手揮 */
+    arms[0].rotation.z=0.5+sway*0.2;
+    legs[0].rotation.x=Math.max(0,sway)*0.3;
+    legs[1].rotation.x=Math.max(0,-sway)*0.3;
+  }
+  tailSegs.forEach((s,i)=>{
+    s.rotation.y=Math.sin(beats*Math.PI*1.5-i*0.65)*0.42;
+    s.rotation.x=-0.16+Math.cos(beats*Math.PI-i*0.5)*0.12;
+  });
+  toy.position.y=0.68+Math.abs(Math.sin(beats*Math.PI+1))*0.3;
+  const bs=1-bounce*0.18;blobShadow.scale.set(bs,bs,1);
+  ring.material.color.setHSL((t*0.14)%1,0.9,0.62);
+  spots.forEach(s=>{
+    const a=t*0.9+s.phase;
+    s.light.position.x=Math.cos(a)*5.5;
+    s.light.position.z=3+Math.sin(a)*1.6;
+    s.cone.position.copy(s.light.position).lerp(new THREE.Vector3(0,0.6,0),0.5);
+    s.cone.lookAt(0,0.6,0);s.cone.rotateX(Math.PI/2);
+    s.light.intensity=1.35+Math.sin(beats*Math.PI*2+s.phase)*0.55;
+  });
+  const pa=pGeo.attributes.position.array;
+  for(let i=0;i<P;i++){
+    pa[i*3+1]+=pVel[i]*0.016;
+    pa[i*3]+=Math.sin(t*2+i)*0.0035;
+    if(pa[i*3+1]>8.5)pa[i*3+1]=0.2;
+  }
+  pGeo.attributes.position.needsUpdate=true;
+
+  /* 鏡頭 */
+  if(state.cam==="orbit"){
+    const a=Math.sin(t*0.42)*1.05; /* 前半圈擺盪，不拍貓屁股太久 */
+    camera.position.set(Math.sin(a)*9.6,3.4+Math.sin(t*0.7)*0.7,Math.cos(a)*9.6);
+  }else if(state.cam==="zoom"){
+    const d=11.2-bounce*2.6;
+    camera.position.set(Math.sin(t*0.25)*1.6,2.7,d);
+  }else if(state.cam==="low"){
+    camera.position.set(Math.sin(t*0.35)*3.6,0.9,9.4);
+  }else{
+    camera.position.set(0,2.8+bounce*0.12,8.8);
+  }
+  camera.lookAt(0,2.0,0);
+  renderer.render(scene,camera);
+
+  /* 合成到 2D 畫布：燒字幕，錄的就是這張 */
+  ctx.drawImage(gl,0,0,W,H);
+  ctx.textAlign="center";
+  ctx.font="900 44px 'PingFang TC','Microsoft JhengHei',sans-serif";
+  ctx.lineWidth=10;ctx.strokeStyle="rgba(20,8,40,0.85)";ctx.fillStyle="#ffd166";
+  ctx.strokeText("🎬 焗米 3D MV",W/2,74);ctx.fillText("🎬 焗米 3D MV",W/2,74);
+  const lines=lyricLines(),line=lines[bar%lines.length];
+  const pop=1+Math.max(0,0.16-phase*0.5);
+  ctx.save();ctx.translate(W/2,H-150);ctx.scale(pop,pop);
+  ctx.font="900 58px 'PingFang TC','Microsoft JhengHei',sans-serif";
+  const tw=ctx.measureText(line).width;
+  if(tw>W-70)ctx.scale((W-70)/tw,1);
+  ctx.lineWidth=14;ctx.strokeStyle="rgba(20,8,40,0.9)";ctx.fillStyle="#ffffff";
+  ctx.strokeText(line,0,0);ctx.fillText(line,0,0);
+  ctx.restore();
+  ctx.font="700 30px 'PingFang TC','Microsoft JhengHei',sans-serif";
+  ctx.fillStyle="rgba(255,247,232,0.9)";
+  ctx.fillText("jumi-games.pages.dev",W/2,H-58);
+}
+requestAnimationFrame(animate);
+
+/* ---------- 錄影 ---------- */
+$("#rec-btn").addEventListener("click",async()=>{
+  if(state.recording)return;
+  if(!window.MediaRecorder||!cv.captureStream){
+    $("#status").textContent="這個瀏覽器不支援錄影。換 Chrome 再來，罐頭等你。";
+    return;
+  }
+  ensureAudio();
+  startMusic();                       /* 從開頭錄，乾淨 */
+  const vStream=cv.captureStream(30);
+  const tracks=[...vStream.getVideoTracks(),...recDest.stream.getAudioTracks()];
+  const stream=new MediaStream(tracks);
+  const mime=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"]
+    .find(m=>MediaRecorder.isTypeSupported(m))||"";
+  const rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:6000000}
+                                          :{videoBitsPerSecond:6000000});
+  const chunks=[];
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  const done=new Promise(r=>rec.onstop=r);
+  state.recording=true;state.blobSize=0;
+  const btn=$("#rec-btn");btn.disabled=true;
+  rec.start(250);
+  const total=state.dur,t0=performance.now();
+  const tick=setInterval(()=>{
+    const left=Math.max(0,total-(performance.now()-t0)/1000);
+    $("#status").textContent="🔴 錄影中…剩 "+left.toFixed(1)+" 秒。跳！不准停！";
+    if(left<=0)clearInterval(tick);
+  },100);
+  await new Promise(r=>setTimeout(r,total*1000));
+  rec.stop();await done;
+  clearInterval(tick);
+  const blob=new Blob(chunks,{type:mime||"video/webm"});
+  state.blobSize=blob.size;state.recording=false;btn.disabled=false;
+  const url=URL.createObjectURL(blob);
+  $("#preview").src=url;
+  const dl=$("#download");dl.href=url;
+  $("#result").style.display="block";
+  $("#status").textContent="錄好了！"+(blob.size/1048576).toFixed(2)+" MB，720×1280。下載去發，記得標我。";
+});
+</script>
+</body>
+</html>
