@@ -1,0 +1,115 @@
+// 焗米遊戲公司後端共用驗證邏輯（純函數，Node 可直接測）
+// 防作弊第一層：遊戲白名單 + 每款遊戲分數合理上限。
+// 上限依各遊戲時長與得分速度估算，留約 2 倍餘裕；超過視為作弊或 bug，直接拒絕。
+
+export const GAMES = {
+  // id: 分數上限
+  'hook': 5000,        // 釣鉤大作戰 60 秒
+  'mastery': 20000,    // 專精大師 3 分鐘
+  'party': 8000,       // 派對房 最長 120 秒
+  'hook3d': 8000,      // 3D 釣鉤競技場 90 秒
+  'catch': 5000,       // 抓玩具
+  'dance': 60000,      // 跳舞節奏（連擊分數大）
+  'dance3d': 60000,    // 3D 跳舞舞台
+  'runner': 5000,      // 翻肚跑酷
+  'run3d': 5000,       // 3D 城市跑酷
+  'memory': 5000,      // 記憶翻牌
+  'whack': 5000,       // 打地鼠
+  'dodge': 5000,       // 躲水槍 30 秒
+  'music': 5000,       // 音樂盒
+  'feeding': 5000,     // 餵食大作戰
+  'fishing': 5000,     // 抓魚高手 90 秒
+  'catlitter': 5000,   // 貓砂大戰 5 波（實測最佳約 1210）
+  'nap': 5000,         // 午睡守衛戰 60 秒
+  'maze': 2000,        // 毛線球迷宮（實測通關約 165）
+  'puzzle': 10000,     // 拼圖大師（時間獎勵大）
+  'courier': 5000,     // 快遞員
+  'beauty': 1000,      // 選美大賽（滿分 80）
+  'big-eater': 5000,   // 大胃王 60 秒（實測約 1090）
+};
+
+// 暱稱黑名單（小寫比對，含子字串即擋）。只擋明顯髒話/廣告/冒充官方。
+const NAME_BLOCKLIST = [
+  'admin', 'administrator', 'official', 'system', 'moderator',
+  'fuck', 'shit', 'bitch', 'porn', 'sex', 'viagra', 'casino',
+  'http', 'www.', '.com', '.tw', '.net',
+  '幹你', '靠北', '機掰', '雞掰', '他媽', '媽的', '王八蛋', '去死',
+  '官方', '管理員', '系統公告',
+];
+
+export const NAME_MAX = 12;      // 暱稱最多 12 個字（Unicode code point）
+export const RATE_LIMIT = { max: 5, windowSeconds: 60 }; // 同 IP 每分鐘最多 5 次提交
+
+export function validateGame(game) {
+  if (typeof game !== 'string' || !(game in GAMES)) {
+    return { ok: false, error: 'unknown_game', message: '不認識的遊戲，喵。' };
+  }
+  return { ok: true, game, cap: GAMES[game] };
+}
+
+export function validateName(raw) {
+  if (typeof raw !== 'string') {
+    return { ok: false, error: 'invalid_name', message: '暱稱格式不對，喵。' };
+  }
+  // 去掉控制字元、HTML 特殊字元與多餘空白
+  const name = raw.replace(/[\u0000-\u001F\u007F<>]/g, '').replace(/\s+/g, ' ').trim();
+  const len = [...name].length;
+  if (len === 0) {
+    return { ok: false, error: 'invalid_name', message: '暱稱不能空白，喵。' };
+  }
+  if (len > NAME_MAX) {
+    return { ok: false, error: 'invalid_name', message: `暱稱最多 ${NAME_MAX} 個字，喵。` };
+  }
+  const lower = name.toLowerCase();
+  if (NAME_BLOCKLIST.some(w => lower.includes(w))) {
+    return { ok: false, error: 'invalid_name', message: '這個暱稱不能用，換一個，喵。' };
+  }
+  return { ok: true, name };
+}
+
+export function validateScore(raw, cap) {
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || !Number.isInteger(raw)) {
+    return { ok: false, error: 'invalid_score', message: '分數格式不對，喵。' };
+  }
+  if (raw < 0) {
+    return { ok: false, error: 'invalid_score', message: '分數不能是負的，喵。' };
+  }
+  if (raw > cap) {
+    return { ok: false, error: 'score_too_high', message: '這個分數太誇張了，焗米不相信，喵。' };
+  }
+  return { ok: true, score: raw };
+}
+
+export function validateSubmission(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { ok: false, error: 'invalid_body', message: '資料格式不對，喵。' };
+  }
+  const g = validateGame(body.game);
+  if (!g.ok) return g;
+  const n = validateName(body.name);
+  if (!n.ok) return n;
+  const s = validateScore(body.score, g.cap);
+  if (!s.ok) return s;
+  return { ok: true, game: g.game, name: n.name, score: s.score };
+}
+
+export function jsonResponse(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+    },
+  });
+}
+
+export function errorResponse(status, error, message) {
+  return jsonResponse({ ok: false, error, message }, status);
+}
+
+// IP 只存 SHA-256 雜湊，不存原始 IP（隱私 + 頻率限制夠用）
+export async function hashIp(ip) {
+  const data = new TextEncoder().encode('jumi-scores:' + (ip || 'unknown'));
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+}

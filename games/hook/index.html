@@ -36,6 +36,18 @@
   body.mobile-arena #mastery-grid { grid-template-columns: 1fr; max-width: 420px; }
   body.mobile-arena .overlay .bigbtn { flex-shrink: 0; }
   a.home { margin: 4px 0 16px; color: #a08050; font-size: 15px; }
+  #global-board { width: min(92vw, 420px); background: #fff; border: 3px solid #f0a832; border-radius: 16px; padding: 12px 16px; }
+  #global-board h3 { font-size: 19px; margin-bottom: 8px; }
+  #global-list { font-size: 16px; line-height: 1.8; text-align: left; }
+  #global-list .me { color: #ff7b2f; font-weight: bold; }
+  #upload-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
+  #nick-input { font-size: 17px; padding: 10px 14px; border: 3px solid #f0a832; border-radius: 999px; width: 170px; text-align: center; font-family: inherit; color: #5b3a1e; }
+  #upload-btn { background: #2a9d8f; color: #fff; border: none; border-radius: 999px; padding: 10px 22px; font-size: 17px; font-weight: bold; cursor: pointer; box-shadow: 0 3px 0 #1d6f64; font-family: inherit; }
+  #upload-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #1d6f64; }
+  #upload-btn:disabled { background: #b8b8b8; box-shadow: 0 3px 0 #8a8a8a; cursor: default; }
+  #global-msg { font-size: 14px; color: #a08050; min-height: 20px; }
+  #end-screen { justify-content: flex-start; overflow-y: auto; padding: 18px 16px; }
+  #end-screen .bigbtn { flex-shrink: 0; }
 </style>
 </head>
 <body>
@@ -68,6 +80,15 @@
     <h2>時間到！結算排名</h2>
     <div id="rank-list"></div>
     <p id="end-msg"></p>
+    <div id="global-board">
+      <h3>🌍 全球排行榜</h3>
+      <div id="upload-row">
+        <input id="nick-input" maxlength="12" placeholder="你的暱稱" autocomplete="off">
+        <button id="upload-btn">上傳分數</button>
+      </div>
+      <div id="global-list">載入中…</div>
+      <div id="global-msg"></div>
+    </div>
     <button id="restart-btn" class="bigbtn">再玩一次</button>
   </div>
 </div>
@@ -671,7 +692,72 @@ function endGame() {
   $('end-msg').textContent = place === 1 ? '🎉 焗米是釣鉤王！喵！' :
     place === 2 ? '差一點就贏了，再鉤一次，喵！' : '機器貓太會鉤了，再挑戰一次，喵！';
   $('end-screen').style.display = 'flex';
+  setupGlobalBoard();
 }
+
+// ---------- 全球排行榜（Pages Functions + D1，失敗就優雅降級） ----------
+let uploadedThisGame = false;
+function renderGlobalList(scores, myName) {
+  const list = $('global-list');
+  list.innerHTML = '';
+  if (!scores || scores.length === 0) {
+    list.textContent = '還沒有人上榜，第一名等你來拿，喵！';
+    return;
+  }
+  scores.slice(0, 10).forEach(s => {
+    const row = document.createElement('div');
+    if (myName && s.name === myName) row.className = 'me';
+    row.textContent = s.rank + '. ' + s.name + ' — ' + s.score + ' 分';
+    list.appendChild(row);
+  });
+}
+async function loadGlobalBoard(myName) {
+  try {
+    const r = await fetch('/api/scores?game=hook');
+    const data = await r.json();
+    if (!data.ok) throw new Error(data.error || 'api');
+    renderGlobalList(data.scores, myName);
+  } catch (e) {
+    $('global-list').textContent = '排行榜暫時連不上，本地最高分還在，喵。';
+  }
+}
+function setupGlobalBoard() {
+  uploadedThisGame = false;
+  const btn = $('upload-btn');
+  btn.disabled = false;
+  btn.textContent = '上傳分數';
+  $('global-msg').textContent = '這局 ' + player.score + ' 分，上傳到全球排行榜跟大家比，喵！';
+  const saved = localStorage.getItem('jumi-nick') || '';
+  if (saved) $('nick-input').value = saved;
+  loadGlobalBoard(saved);
+}
+async function uploadScore() {
+  if (uploadedThisGame) return;
+  const name = $('nick-input').value.trim();
+  if (!name) { $('global-msg').textContent = '先填暱稱，焗米才知道你是誰，喵。'; return; }
+  const btn = $('upload-btn');
+  btn.disabled = true;
+  btn.textContent = '上傳中…';
+  try {
+    const r = await fetch('/api/scores', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ game: 'hook', name: name, score: player.score }),
+    });
+    const data = await r.json();
+    if (!data.ok) throw new Error(data.message || '上傳失敗，喵。');
+    uploadedThisGame = true;
+    localStorage.setItem('jumi-nick', name);
+    btn.textContent = '已上傳 ✓';
+    $('global-msg').textContent = '上傳成功！你目前全球第 ' + data.rank + ' 名，喵！';
+    renderGlobalList(data.scores, name);
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = '上傳分數';
+    $('global-msg').textContent = (e && e.message) ? e.message : '上傳失敗，網路怪怪的，喵。';
+  }
+}
+$('upload-btn').addEventListener('click', uploadScore);
 function startGame() {
   resetGame();
   state = 'playing';
