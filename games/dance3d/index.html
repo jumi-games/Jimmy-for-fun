@@ -389,7 +389,7 @@ function tickRhythm(){
 }
 
 /* ==================================================================
-   3D scene (Three.js r149, CDN with fallback)
+   3D scene (Three.js r149, repo-local assets/three.min.js, CDN fallback)
    ================================================================== */
 var renderer, scene, camera, cat, parts = {}, audience = [], spotRigs = [], disco, stars;
 var fireworks = [];
@@ -760,6 +760,9 @@ function initThree(){
   var basePixelRatio = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
   renderer.setPixelRatio(basePixelRatio);
   parts.basePixelRatio = basePixelRatio; parts.resStep = 1;
+  /* adaptive floor: phones may drop to 0.4x for smoothness, desktops
+     stop at 0.75x so the stage does not turn visibly pixelated */
+  parts.minResStep = isMobile ? 0.4 : 0.75;
   /* no shadow maps: a fake blob shadow under the cat (below) reads just as
      well and keeps phones / low-end GPUs smooth */
   renderer.shadowMap.enabled = false;
@@ -782,6 +785,12 @@ function initThree(){
 
   function resize(){
     var w = window.innerWidth, h = window.innerHeight;
+    /* re-derive the pixel-ratio cap on rotate/resize, keep adaptive step */
+    var mobileNow = Math.min(w, h) < 600;
+    parts.basePixelRatio = Math.min(window.devicePixelRatio || 1, mobileNow ? 1.5 : 2);
+    parts.minResStep = mobileNow ? 0.4 : 0.75;
+    if (parts.resStep < parts.minResStep) parts.resStep = parts.minResStep;
+    renderer.setPixelRatio(parts.basePixelRatio * parts.resStep);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     /* pull camera back on narrow screens so the whole stage fits */
@@ -803,8 +812,8 @@ function initThree(){
     if (fpsNow - fpsSince >= 1000){
       var fps = fpsFrames * 1000 / (fpsNow - fpsSince);
       fpsFrames = 0; fpsSince = fpsNow;
-      if (fps < 28 && parts.resStep > 0.4){
-        parts.resStep = Math.max(0.4, parts.resStep - 0.25);
+      if (fps < 28 && parts.resStep > parts.minResStep){
+        parts.resStep = Math.max(parts.minResStep, parts.resStep - 0.25);
         renderer.setPixelRatio(parts.basePixelRatio * parts.resStep);
         resize();
         if (parts.resStep <= 0.55)
@@ -867,9 +876,10 @@ function initThree(){
   animate();
 }
 
-/* load Three.js from CDN, fall back to a second CDN, then report honestly */
+/* load Three.js from the repo first (offline-safe), CDN only as fallback */
 function loadThree(){
   var sources = [
+    "../../assets/three.min.js",
     "https://unpkg.com/three@0.149.0/build/three.min.js",
     "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"
   ];

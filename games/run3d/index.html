@@ -77,17 +77,22 @@
   <button class="cbtn" id="jumpBtn" aria-label="跳躍">⬆</button>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"></script>
+<script src="../../assets/three.min.js"></script>
 <script>
 (function(){
 "use strict";
+var fallbacks=[
+  "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js",
+  "https://unpkg.com/three@0.149.0/build/three.min.js"
+];
 function boot(){
 if(typeof THREE==="undefined"){
-  // CDN fallback once, then show an honest error
+  // local copy failed -> try CDNs in order, then show an honest error
+  if(!fallbacks.length){ showErr(); return; }
   var s=document.createElement("script");
-  s.src="https://unpkg.com/three@0.149.0/build/three.min.js";
-  s.onload=function(){ if(typeof THREE!=="undefined") init(); else showErr(); };
-  s.onerror=showErr;
+  s.src=fallbacks.shift();
+  s.onload=function(){ if(typeof THREE!=="undefined") init(); else boot(); };
+  s.onerror=boot;
   document.head.appendChild(s);
   return;
 }
@@ -98,7 +103,8 @@ function showErr(){ document.getElementById("loadErr").classList.remove("hidden"
 function init(){
 var canvas=document.getElementById("c");
 var isMobile=Math.min(window.innerWidth,window.innerHeight)<700;
-var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true});
+var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true,powerPreference:"high-performance"});
+/* pixel-ratio cap: desktop 2, phones 1.5 (low-end GPU guard) */
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,isMobile?1.5:2));
 if("outputColorSpace" in renderer)renderer.outputColorSpace=THREE.SRGBColorSpace;else renderer.outputEncoding=THREE.sRGBEncoding;
 
