@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>焗米戰鬥陀螺｜發射！撞飛！出界！</title>
+<meta name="description" content="拉弓發射焗米陀螺。完美發射、碰撞物理、撞出競技場、必殺喵喵衝刺。三連戰！">
+<meta property="og:title" content="焗米戰鬥陀螺"><meta property="og:description" content="發射！撞飛！出界！喵！！">
+<link rel="icon" href="../../assets/favicon.png"><link rel="manifest" href="../../manifest.webmanifest">
+<meta name="theme-color" content="#14102e"><link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="stylesheet" href="../../assets/motion.css"><link rel="stylesheet" href="../../assets/jumi-ui.css"><link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:#fff;background:linear-gradient(180deg,#241a4d,#0e0a24);min-height:100vh;overflow-x:hidden}
+.wrap{max-width:860px;margin:0 auto;padding:10px 12px 40px;text-align:center}
+.top{display:flex;align-items:center;gap:8px}.logo{font-weight:900;font-size:19px;text-align:left}.logo small{display:block;font-size:11px;color:#c9b8ff;letter-spacing:3px}
+.pill{margin-left:auto;background:rgba(0,0,0,.4);border:2px solid #8f7bff;color:#e6deff;font-weight:900;padding:5px 12px;border-radius:999px}
+h1{font-size:32px;margin:10px 0 2px}.lede{color:#ddd4ff;line-height:1.6;margin:4px 0 8px}
+#msg{font-size:21px;font-weight:900;min-height:1.5em;color:#ffe3b3;margin:4px}
+canvas{width:100%;max-width:800px;aspect-ratio:8/5;border:4px solid #8f7bff;border-radius:18px;touch-action:none;cursor:grab;background:#1b1440;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+button{min-height:54px;padding:10px 26px;border:0;border-radius:16px;font-family:inherit;font-weight:900;font-size:19px;cursor:pointer;background:#ff8c1a;color:#fff;box-shadow:0 5px 0 #b35c00;margin:10px 4px}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #b35c00}
+#special{background:#5a3df0;box-shadow:0 5px 0 #35208f;display:none}
+#special.ready{background:#ffd700;color:#5a3800;box-shadow:0 5px 0 #b8860b;animation:pulse .5s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.07)}}
+#end-screen{display:none;background:rgba(255,248,236,.97);color:#3a2a1a;border:3px solid #ffb347;border-radius:20px;padding:18px;margin:14px auto;max-width:520px}
+#final-score{font-size:46px;font-weight:900;color:#c25e00}
+</style></head><body><div class="wrap">
+<div class="top"><div class="logo">焗米遊戲公司<small>JUMI GAMES</small></div><div class="pill" id="hud">分數 0｜第 1 戰</div></div>
+<h1>🌀 焗米戰鬥陀螺</h1>
+<p class="lede">往後拉，放手發射！力道停在綠區＝完美發射。<br>戰鬥中拖曳＝傾斜競技場微操。集滿按必殺。撞出界最爽！</p>
+<div id="msg">按開始。陀螺在抖了。</div>
+<canvas id="cv" width="800" height="500" aria-label="戰鬥陀螺遊戲畫面"></canvas>
+<div><button id="start">上場！喵</button><button id="special">必殺・喵喵衝刺！</button></div>
+<div id="end-screen"><h2 id="end-title">打完了！</h2><div id="final-score">0</div>
+<p id="end-line"></p><button id="again">再戰三場</button></div>
+<p><a href="../../" style="color:#c9b8ff">← 回首頁，陪我一下</a></p>
+</div>
+<script src="../../assets/sfx.js"></script><script src="../../assets/jumi-juice.js"></script>
+<script src="../../assets/motion.js"></script><script src="../../assets/mobile.js"></script>
+<script>
+'use strict';
+var $=function(id){return document.getElementById(id)},cv=$('cv'),ctx=cv.getContext('2d');
+var W=800,H=500,CX=400,CY=258,R=205;
+var FOES=[
+ {name:'圓圓吸塵器',img:'vacuum',col:'#7fd4ff',col2:'#2b6cb0',mass:1.5,spin:88,hp:130,speed:.82,decay:1.15,aimErr:.34,line:'圓圓很重。撞不動？試試出界！'},
+ {name:'狗狗戰士',img:'dog-fighter',col:'#ff7a7a',col2:'#b02b2b',mass:1.0,spin:100,hp:100,speed:1.18,decay:1.7,aimErr:.2,line:'狗狗超兇。別正面硬吃！'},
+ {name:'金罐頭王',img:'can-gold',col:'#ffd700',col2:'#b8860b',mass:1.25,spin:118,hp:150,speed:1.05,decay:1.25,aimErr:.1,line:'金罐頭王！它也會必殺。小心！'}];
+var phase='idle',round=0,score=0,wins=0,hits=0,ringouts=0,gauge=0,tilt=100,roundT=0,shake=0,last=0,raf=0,enemyTimer=0,specialT=0,foeSpecialT=0,foeCd=9;
+var best=+(localStorage.getItem('jumi-beyblade-best')||0);
+var drag=null,parts=[],floats=[];
+function img(src){var i=new Image();i.src=src;return i}
+var catImg=img('../../assets/jumi-head.webp');
+var foeImgs={};FOES.forEach(function(f){foeImgs[f.img]=img('../../assets/sprites/'+f.img+'.png')});
+function mkTop(x,y,isPlayer){
+ var f=FOES[round];
+ return{x:x,y:y,vx:0,vy:0,r:34,rot:Math.random()*6,dir:isPlayer?1:-1,player:isPlayer,
+  spin:isPlayer?100:f.spin,maxSpin:isPlayer?100:f.spin,hp:isPlayer?100:f.hp,maxHp:isPlayer?100:f.hp,
+  mass:isPlayer?1:f.mass,decay:isPlayer?1.45:f.decay,col:isPlayer?'#ff9a2e':f.col,col2:isPlayer?'#c25e00':f.col2,
+  alive:true,launched:false,trail:[]};
+}
+var P=mkTop(CX-105,CY+84,true),E=mkTop(CX+105,CY-84,false);
+function hud(){$('hud').textContent='分數 '+score+'｜第 '+(round+1)+' 戰｜勝 '+wins;
+ var b=$('special');b.style.display=phase==='battle'?'inline-block':'none';
+ b.className=gauge>=100?'ready':'';b.textContent=gauge>=100?'必殺・喵喵衝刺！':'必殺 '+Math.floor(gauge)+'%'}
+function msg(s){$('msg').textContent=s}
+function setupRound(){
+ P=mkTop(CX-105,CY+84,true);E=mkTop(CX+105,CY-84,false);
+ gauge=Math.min(gauge,40);tilt=100;roundT=45;specialT=0;foeCd=8+Math.random()*4;
+ phase='aim';msg('第 '+(round+1)+' 戰：'+FOES[round].name+'。'+FOES[round].line);hud();
+}
+function start(){score=0;wins=0;hits=0;ringouts=0;round=0;gauge=0;
+ $('end-screen').style.display='none';$('start').style.display='none';setupRound()}
+function launchPlayer(power,angle){
+ var perfect=power>=.72&&power<=.92;
+ var sp=200+power*340;
+ P.vx=Math.cos(angle)*sp;P.vy=Math.sin(angle)*sp;P.launched=true;
+ P.spin=perfect?118:70+power*42;P.maxSpin=Math.max(P.maxSpin,P.spin);
+ if(perfect){gauge=Math.min(100,gauge+45);score+=150;float(P.x,P.y-50,'完美發射！+150','#7dff8a');
+  msg('完美發射！！喵！！');sfx('levelup')}else{msg(power>.92?'太用力了！轉速散掉！':'發射！撞它！');sfx('jump')}
+ phase='launching';enemyTimer=.18;hud();
+}
+function launchEnemy(){
+ var f=FOES[round];
+ var tx=P.x+P.vx*.35,ty=P.y+P.vy*.35;
+ var ang=Math.atan2(ty-E.y,tx-E.x)+(Math.random()-.5)*f.aimErr;
+ var sp=(290+Math.random()*110)*f.speed;
+ E.vx=Math.cos(ang)*sp;E.vy=Math.sin(ang)*sp;E.launched=true;phase='battle';hud();
+}
+function sfx(n){try{if(window.JumiSFX)JumiSFX.play(n)}catch(e){}}
+function float(x,y,text,col){floats.push({x:x,y:y,text:text,col:col,t:1.4})}
+function sparks(x,y,n,col){for(var i=0;i<n;i++){var a=Math.random()*6.28,s=60+Math.random()*260;
+ parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.35+Math.random()*.4,col:col||'#ffd76a'})}}
+function useSpecial(){
+ if(phase!=='battle'||gauge<100||!P.alive)return false;
+ gauge=0;specialT=.85;
+ var ang=Math.atan2(E.y-P.y,E.x-P.x);
+ P.vx+=Math.cos(ang)*470;P.vy+=Math.sin(ang)*470;P.spin=Math.min(125,P.spin+18);
+ msg('必殺・喵喵衝刺！！！');sfx('meow-angry');sparks(P.x,P.y,26,'#ffd700');hud();return true;
+}
+function foeSpecial(){
+ var ang=Math.atan2(P.y-E.y,P.x-E.x);
+ E.vx+=Math.cos(ang)*390;E.vy+=Math.sin(ang)*390;foeSpecialT=.8;
+ msg('金罐頭王必殺！躲開！');sfx('hiss');sparks(E.x,E.y,22,'#ffd700');
+}
+function collide(){
+ if(!P.launched||!E.launched||!P.alive||!E.alive)return;
+ var dx=E.x-P.x,dy=E.y-P.y,d=Math.hypot(dx,dy),min=P.r+E.r;
+ if(d>=min||d===0)return;
+ var nx=dx/d,ny=dy/d,overlap=(min-d)/2;
+ P.x-=nx*overlap;P.y-=ny*overlap;E.x+=nx*overlap;E.y+=ny*overlap;
+ var rvx=E.vx-P.vx,rvy=E.vy-P.vy,rel=rvx*nx+rvy*ny;
+ if(rel>=-20)return;
+ var rest=.8,imp=-(1+rest)*rel/(1/P.mass+1/E.mass);
+ P.vx-=imp*nx/P.mass;P.vy-=imp*ny/P.mass;
+ E.vx+=imp*nx/E.mass;E.vy+=imp*ny/E.mass;
+ if(specialT>0){E.vx+=nx*340;E.vy+=ny*340} /* 必殺擊飛：往碗沿送 */
+ if(foeSpecialT>0){P.vx-=nx*260;P.vy-=ny*260}
+ var impact=Math.abs(rel);
+ /* 轉速差決定誰吃虧：轉得快的一方打人，自己少扣 */
+ var spinEdge=(P.spin-E.spin)/60;
+ var dmgE=Math.max(2,impact*.022+spinEdge*2.5+(specialT>0?16:0));
+ var dmgP=Math.max(2,impact*.022-spinEdge*2.5+(foeSpecialT>0?14:0));
+ E.hp-=dmgE;P.hp-=dmgP;
+ E.spin-=2+impact*.012+(specialT>0?9:0);
+ P.spin-=2+impact*.012+(foeSpecialT>0?8:0);
+ gauge=Math.min(100,gauge+7+impact*.03);hits++;
+ var pts=Math.round(5+impact*.04+(specialT>0?120:0));score+=pts;
+ sparks((P.x+E.x)/2,(P.y+E.y)/2,Math.min(30,6+impact*.06),specialT>0?'#ffd700':'#ffd76a');
+ float((P.x+E.x)/2,(P.y+E.y)/2-44,(specialT>0?'必殺命中！+':'撞！+')+pts,specialT>0?'#ffd700':'#fff');
+ shake=Math.min(9,impact*.02);sfx(impact>260?'bonk':'pop');
+ if(navigator.vibrate)navigator.vibrate(impact>300?[40,30,40]:18);
+ if(specialT>0){specialT=0;msg('撞飛它！！喵！！')}
+ hud();
+}
+function stepTop(t,dt){
+ if(!t.launched||!t.alive)return;
+ var dx=t.x-CX,dy=t.y-CY,d=Math.hypot(dx,dy)||1;
+ /* 碗型：越靠邊，往中心拉越強；衝太快就出界 */
+ var pull=36+300*Math.pow(d/R,3);
+ t.vx-=dx/d*pull*dt;t.vy-=dy/d*pull*dt;
+ /* 轉向帶動繞行（花式軌道） */
+ var orbit=Math.hypot(t.vx,t.vy)<270?t.spin*.16:0;
+ t.vx+=(-dy/d)*t.dir*orbit*dt;t.vy+=(dx/d)*t.dir*orbit*dt;
+ var fr=Math.exp(-.2*dt);t.vx*=fr;t.vy*=fr;
+ t.x+=t.vx*dt;t.y+=t.vy*dt;
+ /* 碗沿：徑向速度不夠就彈回來，夠猛（必殺/大撞）才出界 */
+ var ndx=t.x-CX,ndy=t.y-CY,nd=Math.hypot(ndx,ndy)||1;
+ if(nd>R){var rv=(t.vx*ndx+t.vy*ndy)/nd;
+  if(rv<290){t.x=CX+ndx/nd*R;t.y=CY+ndy/nd*R;
+   t.vx-=(1.55*rv)*ndx/nd;t.vy-=(1.55*rv)*ndy/nd;t.spin-=1.5;
+   if(t.player)sparks(t.x,t.y,6,'#c9b8ff')}}
+ t.rot+=t.dir*(2+t.spin*.14)*dt;
+ t.spin-=t.decay*dt*(1+Math.hypot(t.vx,t.vy)/900);
+ t.trail.push({x:t.x,y:t.y});if(t.trail.length>16)t.trail.shift();
+}
+function checkEnd(){
+ if(phase!=='battle')return;
+ var dP=Math.hypot(P.x-CX,P.y-CY),dE=Math.hypot(E.x-CX,E.y-CY);
+ if(dE>R+34)return endRound(true,'ringout');
+ if(dP>R+34)return endRound(false,'ringout');
+ if(E.hp<=0)return endRound(true,'burst');
+ if(P.hp<=0)return endRound(false,'burst');
+ if(E.spin<=0)return endRound(true,'spin');
+ if(P.spin<=0)return endRound(false,'spin');
+ if(roundT<=0)return endRound(P.spin/P.maxSpin>=E.spin/E.maxSpin,'time');
+}
+function endRound(won,kind){
+ phase='roundend';P.alive=won?P.alive:false;E.alive=won?false:E.alive;
+ var label={ringout:'出界！',burst:'爆裂！',spin:'停轉！',time:'時間到！'}[kind];
+ if(won){wins++;var bonus=1000+(kind==='ringout'?600:kind==='burst'?400:200)+Math.round(Math.max(0,P.spin)*4);
+  score+=bonus;if(kind==='ringout')ringouts++;
+  msg(label+'贏了！+'+bonus+' 喵！！');sfx('fanfare');sparks(E.x,E.y,40,'#7dff8a');
+ }else{msg(label+'輸了這場。爪子不服！');sfx('fail');sparks(P.x,P.y,30,'#ff7a7a')}
+ hud();
+ setTimeout(function(){round++;if(round>=3)endGame();else setupRound()},1900);
+}
+function endGame(){
+ phase='idle';best=Math.max(best,score);localStorage.setItem('jumi-beyblade-best',best);
+ $('final-score').textContent=score;
+ $('end-title').textContent=wins===3?'陀螺冠軍貓！！喵！！！':wins===2?'贏兩場！很強！':'再練發射。陪我再來。';
+ $('end-line').textContent='勝 '+wins+'/3。出界 '+ringouts+' 次。碰撞 '+hits+' 下。最高分 '+best+'。飯呢？';
+ $('end-screen').style.display='block';$('start').style.display='inline-block';$('special').style.display='none';
+ msg('打完了。罐頭呢？');
+ $('end-screen').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function drawTop(t){
+ if(!t.alive&&phase!=='aim')return;
+ /* 殘影 */
+ t.trail.forEach(function(p,i){ctx.globalAlpha=i/t.trail.length*.18;
+  ctx.fillStyle=t.col;ctx.beginPath();ctx.arc(p.x,p.y,t.r*.8,0,7);ctx.fill()});
+ ctx.globalAlpha=1;
+ ctx.save();ctx.translate(t.x,t.y);
+ if(specialT>0&&t.player||foeSpecialT>0&&!t.player){ctx.shadowColor='#ffd700';ctx.shadowBlur=34}
+ /* 刀刃層 */
+ ctx.rotate(t.rot);
+ for(var i=0;i<6;i++){ctx.rotate(Math.PI/3);
+  ctx.fillStyle=i%2?t.col:t.col2;ctx.beginPath();
+  ctx.moveTo(10,-9);ctx.lineTo(t.r+9,-3);ctx.lineTo(t.r-2,13);ctx.lineTo(10,9);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=2;ctx.stroke()}
+ ctx.rotate(-t.rot);
+ ctx.beginPath();ctx.arc(0,0,25,0,7);ctx.fillStyle='#2a2145';ctx.fill();
+ ctx.lineWidth=4;ctx.strokeStyle=t.col;ctx.stroke();
+ var im=t.player?catImg:foeImgs[FOES[Math.min(2,round)].img];
+ if(im&&im.complete&&im.naturalWidth){ctx.save();ctx.beginPath();ctx.arc(0,0,21,0,7);ctx.clip();
+  ctx.drawImage(im,-21,-21,42,42);ctx.restore()}
+ else{ctx.fillStyle='#fff';ctx.font='900 20px sans-serif';ctx.textAlign='center';ctx.fillText(t.player?'焗':'敵',0,7)}
+ ctx.restore();
+ /* 轉速條 */
+ var bw=76;ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(t.x-bw/2,t.y-t.r-24,bw,8);
+ ctx.fillStyle=t.spin>35?'#7dff8a':'#ff5a5a';
+ ctx.fillRect(t.x-bw/2,t.y-t.r-24,bw*Math.max(0,Math.min(1,t.spin/t.maxSpin)),8);
+ ctx.fillStyle='#fff';ctx.font='900 13px sans-serif';ctx.textAlign='center';
+ ctx.fillText(t.player?'焗米':FOES[Math.min(2,round)].name,t.x,t.y-t.r-30);
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ var g=ctx.createRadialGradient(CX,CY,40,CX,CY,R+70);
+ g.addColorStop(0,'#3d2f7a');g.addColorStop(.75,'#241a4d');g.addColorStop(1,'#120c2c');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.save();
+ if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+ /* 競技場碗 */
+ var ag=ctx.createRadialGradient(CX,CY,10,CX,CY,R);
+ ag.addColorStop(0,'#5a4aa8');ag.addColorStop(.7,'#3a2c7d');ag.addColorStop(1,'#241a55');
+ ctx.beginPath();ctx.arc(CX,CY,R,0,7);ctx.fillStyle=ag;ctx.fill();
+ [R,R*.72,R*.44].forEach(function(r,i){ctx.beginPath();ctx.arc(CX,CY,r,0,7);
+  ctx.strokeStyle=i===0?'#ffd700':'rgba(180,160,255,.4)';ctx.lineWidth=i===0?7:3;ctx.stroke()});
+ ctx.beginPath();ctx.arc(CX,CY,16,0,7);ctx.fillStyle='rgba(255,215,0,.85)';ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.75)';ctx.font='900 15px sans-serif';ctx.textAlign='center';
+ ctx.fillText('撞出黃圈＝出界！',CX,CY+R+24);
+ drawTop(E);drawTop(P);
+ /* 發射瞄準 */
+ if(phase==='aim'&&drag){
+  var dx=drag.sx-drag.x,dy=drag.sy-drag.y,len=Math.hypot(dx,dy),power=Math.min(1,len/240);
+  var ang=Math.atan2(dy,dx);
+  ctx.strokeStyle=power>=.72&&power<=.92?'#7dff8a':'#ffb347';ctx.lineWidth=7;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(P.x,P.y);
+  ctx.lineTo(P.x+Math.cos(ang)*(60+power*150),P.y+Math.sin(ang)*(60+power*150));ctx.stroke();
+  /* 力道條+綠區 */
+  var bx=CX-150,by=H-34;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx,by,300,18);
+  ctx.fillStyle='rgba(125,255,138,.8)';ctx.fillRect(bx+300*.72,by,300*.2,18);
+  ctx.fillStyle=power>=.72&&power<=.92?'#7dff8a':'#ffb347';ctx.fillRect(bx,by,300*power,18);
+  ctx.fillStyle='#fff';ctx.font='900 14px sans-serif';ctx.fillText('力道（綠區＝完美）',CX,by-8);
+ }
+ if(phase==='aim'&&!drag){ctx.fillStyle='#ffe3b3';ctx.font='900 19px sans-serif';ctx.textAlign='center';
+  ctx.fillText('按住往後拉，放手發射！',CX,H-24)}
+ parts.forEach(function(p){ctx.globalAlpha=Math.max(0,p.t*2);ctx.fillStyle=p.col;
+  ctx.beginPath();ctx.arc(p.x,p.y,3.4,0,7);ctx.fill()});
+ ctx.globalAlpha=1;
+ floats.forEach(function(f){ctx.globalAlpha=Math.min(1,f.t);ctx.fillStyle=f.col;
+  ctx.font='900 21px sans-serif';ctx.textAlign='center';ctx.fillText(f.text,f.x,f.y)});
+ ctx.globalAlpha=1;
+ ctx.restore();
+ /* 必殺條 */
+ if(phase==='battle'){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(CX-150,16,300,16);
+  ctx.fillStyle=gauge>=100?'#ffd700':'#8f7bff';ctx.fillRect(CX-150,16,300*gauge/100,16);
+  ctx.fillStyle='#fff';ctx.font='900 13px sans-serif';ctx.textAlign='center';
+  ctx.fillText(gauge>=100?'必殺就緒！按按鈕或空白鍵！':'必殺 '+Math.floor(gauge)+'%｜剩 '+Math.ceil(roundT)+' 秒',CX,29)}
+}
+function step(dt){
+ if(phase==='launching'){enemyTimer-=dt;if(enemyTimer<=0)launchEnemy()}
+ if(phase==='battle'){
+  roundT-=dt;tilt=Math.min(100,tilt+22*dt);
+  if(specialT>0)specialT-=dt;if(foeSpecialT>0)foeSpecialT-=dt;
+  if(round===2){foeCd-=dt;if(foeCd<=0&&E.alive){foeSpecial();foeCd=9+Math.random()*4}}
+  /* 傾斜微操 */
+  if(drag&&tilt>0){var dx=drag.x-drag.sx,dy=drag.y-drag.sy,d=Math.hypot(dx,dy);
+   if(d>14){var f=Math.min(1,d/130)*300;P.vx+=dx/d*f*dt;P.vy+=dy/d*f*dt;tilt-=34*dt;P.spin-=1.1*dt}}
+  /* 驅動：兩顆陀螺都會往對方靠，戰鬥不冷場；玩家靠傾斜+必殺拉開差距 */
+  var ddx=E.x-P.x,ddy=E.y-P.y,dd=Math.hypot(ddx,ddy)||1;
+  if(dd>70){P.vx+=ddx/dd*95*dt;P.vy+=ddy/dd*95*dt;
+   var ef=105+round*30;E.vx-=ddx/dd*ef*dt;E.vy-=ddy/dd*ef*dt}
+  hud();
+ }
+ stepTop(P,dt);stepTop(E,dt);collide();checkEnd();
+ parts=parts.filter(function(p){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.94;p.vy*=.94;return p.t>0});
+ floats=floats.filter(function(f){f.t-=dt;f.y-=34*dt;return f.t>0});
+ if(shake>0)shake=Math.max(0,shake-26*dt);
+ draw();
+}
+function loop(ts){var dt=Math.min(.033,(ts-last)/1000||.016);last=ts;step(dt);raf=requestAnimationFrame(loop)}
+function pos(e){var r=cv.getBoundingClientRect();
+ return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
+cv.addEventListener('pointerdown',function(e){if(phase!=='aim'&&phase!=='battle')return;
+ var p=pos(e);drag={sx:p.x,sy:p.y,x:p.x,y:p.y};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',function(e){if(!drag)return;var p=pos(e);drag.x=p.x;drag.y=p.y});
+function up(){
+ if(!drag)return;
+ if(phase==='aim'){var dx=drag.sx-drag.x,dy=drag.sy-drag.y,len=Math.hypot(dx,dy);
+  if(len>26)launchPlayer(Math.min(1,len/240),Math.atan2(dy,dx));
+  else msg('拉大力一點！往後拉！')}
+ drag=null;
+}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',function(){drag=null});
+document.addEventListener('keydown',function(e){
+ if(e.code==='Space'){e.preventDefault();
+  if(phase==='battle')useSpecial();
+  else if(phase==='aim')launchPlayer(.82,Math.atan2(CY-P.y,CX-P.x));
+  else if(phase==='idle')start()}
+});
+$('start').onclick=start;$('again').onclick=start;$('special').onclick=useSpecial;
+hud();raf=requestAnimationFrame(loop);
+window.__bey={state:function(){return{phase:phase,round:round,score:score,wins:wins,gauge:gauge,
+ pSpin:P.spin,eSpin:E.spin,pHp:P.hp,eHp:E.hp,hits:hits,ringouts:ringouts,
+ px:P.x,py:P.y,ex:E.x,ey:E.y,pvx:P.vx,pvy:P.vy,evx:E.vx,evy:E.vy}},
+ start:start,launch:function(power){if(phase==='aim')launchPlayer(power==null?.82:power,Math.atan2(E.y-P.y,E.x-P.x))},
+ special:useSpecial,setGauge:function(v){gauge=v;hud()},
+ step:function(n){for(var i=0;i<(n||60);i++)step(1/60)}};
+</script>
+<script src="../../assets/leaderboard.js"></script>
+<script>JumiBoard.init({game:'beyblade',scoreEl:'#final-score'});</script>
+</body></html>
