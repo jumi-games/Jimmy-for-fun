@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>焗米派對房 — 焗米遊戲</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: "PingFang TC", "Microsoft JhengHei", sans-serif; background: #fff7e6; color: #5b3a1e; min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+  h1 { font-size: 28px; margin: 12px 0 2px; }
+  .sub { font-size: 14px; color: #a08050; margin-bottom: 8px; }
+  #hud { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; justify-content: center; }
+  .pill { background: #fff; border: 3px solid #f0a832; border-radius: 999px; padding: 4px 14px; font-size: 18px; font-weight: bold; }
+  #rules-pill { font-size: 15px; }
+  #overdrive-wrap { width: 150px; height: 18px; background: #fff; border: 3px solid #f0a832; border-radius: 999px; overflow: hidden; }
+  #overdrive-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #ffd23f, #ff7b2f); transition: width .2s; }
+  #overdrive-label { font-size: 13px; font-weight: bold; color: #ff7b2f; }
+  #game { position: relative; width: min(96vw, 960px); aspect-ratio: 8 / 5; background: #ffe9b8; border: 4px solid #f0a832; border-radius: 16px; overflow: hidden; touch-action: none; }
+  #game canvas { width: 100%; height: 100%; display: block; }
+  .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(255, 247, 230, .93); text-align: center; padding: 16px; z-index: 5; overflow-y: auto; }
+  .overlay h2 { font-size: 26px; }
+  .overlay p { font-size: 16px; line-height: 1.7; max-width: 520px; }
+  .bigbtn { background: #ff9f1c; color: #fff; border: none; border-radius: 999px; padding: 14px 42px; font-size: 22px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 0 #d97b00; }
+  .bigbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #d97b00; }
+  .ghostbtn { background: #fff; color: #a08050; border: 3px solid #f0a832; border-radius: 999px; padding: 10px 28px; font-size: 18px; font-weight: bold; cursor: pointer; }
+  .ghostbtn:active { transform: translateY(2px); }
+  .cat-face { font-size: 64px; line-height: 1; }
+  #rank-list { font-size: 18px; line-height: 1.9; text-align: left; }
+  #rank-list .me { color: #ff7b2f; font-weight: bold; }
+  .hint { font-size: 13px; color: #a08050; margin-top: 6px; text-align: center; padding: 0 12px 12px; line-height: 1.6; }
+  .rule-group { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+  .rule-group .label { font-size: 15px; font-weight: bold; color: #a08050; }
+  .rule-opts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .rule-opt { background: #fff; border: 3px solid #e8c88f; color: #5b3a1e; border-radius: 999px; padding: 8px 18px; font-size: 17px; font-weight: bold; cursor: pointer; }
+  .rule-opt.on { background: #ff9f1c; border-color: #d97b00; color: #fff; }
+  #tonight { font-size: 17px; font-weight: bold; background: #fff; border: 3px dashed #f0a832; border-radius: 14px; padding: 8px 18px; line-height: 1.6; }
+  #tonight .t-num { color: #ff7b2f; font-size: 20px; }
+  #countdown { display: none; background: rgba(255, 247, 230, .55); z-index: 6; }
+  #countdown-num { font-size: 110px; font-weight: 900; color: #ff7b2f; text-shadow: 0 4px 0 #d97b00; }
+  #countdown-label { font-size: 20px; font-weight: bold; }
+  #joystick { position: absolute; left: 14px; bottom: 14px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,.45); border: 3px solid rgba(240,168,50,.7); z-index: 4; display: none; }
+  #stick { position: absolute; left: 35px; top: 35px; width: 50px; height: 50px; border-radius: 50%; background: #ff9f1c; }
+  #hook-btn { position: absolute; right: 14px; bottom: 24px; width: 96px; height: 96px; border-radius: 50%; background: #ff7b2f; color: #fff; font-size: 22px; font-weight: bold; border: 4px solid #fff; z-index: 4; display: none; box-shadow: 0 4px 0 rgba(0,0,0,.2); }
+  #hook-btn:active { transform: scale(.93); }
+  @media (pointer: coarse) { #joystick, #hook-btn { display: block; } }
+  /* 小螢幕上開始畫面內容比舞台高：靠上對齊才能往下捲，置中會把上方裁掉捲不到 */
+  @media (max-width: 600px) { .overlay { justify-content: flex-start; } #countdown-num { font-size: 84px; } }
+  a.home { margin: 4px 0 16px; color: #a08050; font-size: 15px; }
+</style>
+</head>
+<body>
+<h1>🎉 焗米派對房</h1>
+<div class="sub">選好規則，倒數開局，打完立刻再開一局！作者：焗米</div>
+<div id="hud">
+  <span class="pill">分數 <span id="score">0</span></span>
+  <span class="pill">⏱ <span id="time">60</span> 秒</span>
+  <span class="pill" id="rules-pill">3 隻機器貓 · 吸塵器開 · 60 秒</span>
+  <span id="overdrive-wrap"><span id="overdrive-bar"></span></span>
+  <span id="overdrive-label">爆發能量</span>
+</div>
+<div id="game">
+  <canvas id="cv" width="960" height="600"></canvas>
+  <div id="joystick"><div id="stick"></div></div>
+  <button id="hook-btn">鉤！</button>
+  <div id="start-screen" class="overlay">
+    <div class="cat-face">🐱</div>
+    <h2>焗米派對房</h2>
+    <p>跟朋友輪流玩！先選好今晚的規則，倒數 3 秒就開打。<br>
+    🪙 金幣 10 分　🥫 罐頭 30 分　🐟 大金魚 50 分<br>
+    分數越高財富尾巴越長，機器貓會來鉤你的尾巴偷分；🧹 吸塵器撞到扣 30% 分數還會暈 2 秒。</p>
+    <div class="rule-group">
+      <div class="label">🤖 機器貓幾隻？</div>
+      <div class="rule-opts" id="bots-opts">
+        <button class="rule-opt" data-bots="1">1 隻</button>
+        <button class="rule-opt" data-bots="2">2 隻</button>
+        <button class="rule-opt on" data-bots="3">3 隻</button>
+      </div>
+    </div>
+    <div class="rule-group">
+      <div class="label">🧹 吸塵器要不要來？</div>
+      <div class="rule-opts" id="vacuum-opts">
+        <button class="rule-opt on" data-vacuum="on">開</button>
+        <button class="rule-opt" data-vacuum="off">關</button>
+      </div>
+    </div>
+    <div class="rule-group">
+      <div class="label">⏱ 一局打多久？</div>
+      <div class="rule-opts" id="duration-opts">
+        <button class="rule-opt on" data-duration="60">60 秒</button>
+        <button class="rule-opt" data-duration="90">90 秒</button>
+        <button class="rule-opt" data-duration="120">120 秒</button>
+      </div>
+    </div>
+    <div id="tonight">🌙 今晚戰績：連打 <span class="t-num" id="t-games">0</span> 局 · 勝 <span class="t-num" id="t-wins">0</span> 局 · 最高分 <span class="t-num" id="t-best">0</span></div>
+    <button id="start-btn" class="bigbtn">倒數開局！</button>
+    <p style="font-size:14px">桌機：WASD / 方向鍵移動，空白鍵射鉤<br>手機：左邊搖桿移動，右邊「鉤！」射鉤</p>
+  </div>
+  <div id="countdown" class="overlay">
+    <div id="countdown-num">3</div>
+    <div id="countdown-label">準備開局，喵！</div>
+  </div>
+  <div id="end-screen" class="overlay" style="display:none">
+    <div class="cat-face">🏁</div>
+    <h2>時間到！結算排名</h2>
+    <div id="rank-list"></div>
+    <p id="end-msg"></p>
+    <div id="tonight-end">🌙 今晚戰績：連打 <span class="t-num" id="t-games-end">0</span> 局 · 勝 <span class="t-num" id="t-wins-end">0</span> 局 · 最高分 <span class="t-num" id="t-best-end">0</span></div>
+    <button id="restart-btn" class="bigbtn">再開一局！</button>
+    <button id="change-rules-btn" class="ghostbtn">換規則</button>
+  </div>
+</div>
+<div class="hint">焗米小提醒：東西要做大一點、對比強一點、不要太快，歪頭是為了看清楚，喵。</div>
+<a class="home" href="../../index.html">← 回首頁</a>
+
+<script>
+"use strict";
+// 焗米派對房 — 單機輪流派對版
+// 流程來自 hookIO 的「大廳 → 倒數 → 對戰 → 結算 → 大廳」，改寫成單機版。
+// 遊戲本體沿用企劃 1 焗米釣鉤大作戰的機制（鉤子 / 財富尾巴 / 機器貓 AI / 吸塵器），全部重寫，沒有複製 hookIO 程式碼。
+const W = 960, H = 600;
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+
+const HOOK_ROT = 1.8;        // 鉤子轉速 rad/s
+const HOOK_SPEED = 600;      // 射出速度 px/s（照 hookIO）
+const HOOK_MAX_LEN = 300;    // 最大鉤長（照 hookIO）
+const HOOK_PULL = 420;       // 拉回速度
+const GRAB_R = 30;           // 抓取判定半徑（大一點，好抓）
+const PLAYER_SPEED = 240;
+const PLAYER_R = 26;
+
+const BOT_DEFS = [
+  { name: '機器貓・阿遠', color: '#8ecae6', ear: '#5aa9d6', kind: 'far',  x: 140,     y: 120 },
+  { name: '機器貓・阿衝', color: '#b08968', ear: '#8a6a4a', kind: 'rush', x: W - 140, y: 120 },
+  { name: '機器貓・阿平', color: '#90be6d', ear: '#6a9a4d', kind: 'mid',  x: W - 140, y: H - 120 }
+];
+
+// ---------- 規則（上一局的選擇會留下來，也存 localStorage） ----------
+let rules = { bots: 3, vacuum: true, duration: 60 };
+try {
+  const saved = JSON.parse(localStorage.getItem('jumi-party-rules') || 'null');
+  if (saved && [1, 2, 3].includes(saved.bots) && typeof saved.vacuum === 'boolean' && [60, 90, 120].includes(saved.duration)) {
+    rules = saved;
+  }
+} catch (e) { /* 讀不到就用預設 */ }
+function saveRules() { try { localStorage.setItem('jumi-party-rules', JSON.stringify(rules)); } catch (e) {} }
+function rulesText() {
+  return rules.bots + ' 隻機器貓 · 吸塵器' + (rules.vacuum ? '開' : '關') + ' · ' + rules.duration + ' 秒';
+}
+function syncRulesUI() {
+  document.querySelectorAll('#bots-opts .rule-opt').forEach(b => b.classList.toggle('on', +b.dataset.bots === rules.bots));
+  document.querySelectorAll('#vacuum-opts .rule-opt').forEach(b => b.classList.toggle('on', (b.dataset.vacuum === 'on') === rules.vacuum));
+  document.querySelectorAll('#duration-opts .rule-opt').forEach(b => b.classList.toggle('on', +b.dataset.duration === rules.duration));
+  $('rules-pill').textContent = rulesText();
+  $('time').textContent = rules.duration;
+}
+document.querySelectorAll('#bots-opts .rule-opt').forEach(b => b.addEventListener('click', () => { rules.bots = +b.dataset.bots; saveRules(); syncRulesUI(); }));
+document.querySelectorAll('#vacuum-opts .rule-opt').forEach(b => b.addEventListener('click', () => { rules.vacuum = b.dataset.vacuum === 'on'; saveRules(); syncRulesUI(); }));
+document.querySelectorAll('#duration-opts .rule-opt').forEach(b => b.addEventListener('click', () => { rules.duration = +b.dataset.duration; saveRules(); syncRulesUI(); }));
+
+// ---------- 今晚戰績（每天換日歸零） ----------
+function todayKey() { return new Date().toISOString().slice(0, 10); }
+let tonight = { date: todayKey(), games: 0, wins: 0, best: 0 };
+try {
+  const saved = JSON.parse(localStorage.getItem('jumi-party-tonight') || 'null');
+  if (saved && saved.date === todayKey()) tonight = saved;
+} catch (e) { /* 讀不到就從 0 開始 */ }
+function saveTonight() { try { localStorage.setItem('jumi-party-tonight', JSON.stringify(tonight)); localStorage.setItem('jumi-party-tonight-best', String(tonight.best)); } catch (e) {} }
+function syncTonightUI() {
+  $('t-games').textContent = tonight.games;
+  $('t-wins').textContent = tonight.wins;
+  $('t-best').textContent = tonight.best;
+  $('t-games-end').textContent = tonight.games;
+  $('t-wins-end').textContent = tonight.wins;
+  $('t-best-end').textContent = tonight.best;
+}
+
+let state = 'ready'; // ready | countdown | playing | over
+let timeLeft = rules.duration;
+let raf = 0, lastT = 0;
+let countdownTimer = null;
+
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.key.toLowerCase()] = true;
+  if (e.key === ' ') { e.preventDefault(); tryShoot(player); }
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) e.preventDefault();
+});
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+// ---------- 實體 ----------
+function makeCat(x, y, name, color, ear, isPlayer, kind) {
+  return {
+    x, y, vx: 0, vy: 0, r: PLAYER_R, name, color, ear, isPlayer, kind,
+    heading: -Math.PI / 2, hookAngle: Math.random() * Math.PI * 2,
+    hook: { state: 'swing', len: 0, tx: 0, ty: 0, carry: null, carryKind: null },
+    score: 0, stun: 0, over: 0, meter: 0,
+    chain: [], // {x, y, value, kind}
+    think: 0, target: null, wanderX: x, wanderY: y,
+    tilt: isPlayer ? -0.1 : 0
+  };
+}
+let player, bots, items, vacuum, spawnTimer;
+
+function resetGame() {
+  player = makeCat(W / 2, H / 2 + 60, '焗米', '#f5a742', '#e88f1f', true, 'player');
+  bots = BOT_DEFS.slice(0, rules.bots).map(d => makeCat(d.x, d.y, d.name, d.color, d.ear, false, d.kind));
+  items = [];
+  for (let i = 0; i < 12; i++) spawnItem(true);
+  vacuum = rules.vacuum
+    ? { x: W / 2, y: 110, angle: 0, targetAngle: 0, state: 'patrol', timer: 0, cool: 0, dirX: 0, dirY: 0, speed: 70, trail: [] }
+    : null;
+  spawnTimer = 0;
+  timeLeft = rules.duration;
+  $('score').textContent = '0';
+  $('time').textContent = rules.duration;
+  $('overdrive-bar').style.width = '0%';
+}
+
+function spawnItem(anywhere) {
+  const roll = Math.random();
+  let kind, value, radius;
+  if (roll < 0.55) { kind = 'coin'; value = 10; radius = 15; }
+  else if (roll < 0.85) { kind = 'can'; value = 30; radius = 19; }
+  else { kind = 'fish'; value = 50; radius = 22; }
+  let x, y;
+  if (!anywhere && player && Math.random() < 0.6) {
+    // 六成刷在玩家鉤子搆得到的地方，好玩也好測
+    const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 160;
+    x = Math.max(40, Math.min(W - 40, player.x + Math.cos(a) * d));
+    y = Math.max(40, Math.min(H - 40, player.y + Math.sin(a) * d));
+  } else {
+    x = 40 + Math.random() * (W - 80);
+    y = 40 + Math.random() * (H - 80);
+  }
+  items.push({ x, y, kind, value, radius, bob: Math.random() * 6 });
+}
+
+// ---------- 財富尾巴 ----------
+function desiredChain(cat) {
+  if (cat.score < 50) return 0;
+  return Math.min(5, Math.floor(cat.score / 50));
+}
+function syncChain(cat) {
+  const n = desiredChain(cat);
+  while (cat.chain.length > n) cat.chain.pop();
+  while (cat.chain.length < n) {
+    const v = cat.chain.length % 2 === 0 ? 10 : 30;
+    cat.chain.push({ x: cat.x, y: cat.y, value: v, kind: v === 10 ? 'coin' : 'can' });
+  }
+}
+function updateChain(cat, dt) {
+  let ax = cat.x, ay = cat.y;
+  const hx = Math.cos(cat.heading), hy = Math.sin(cat.heading);
+  for (let i = 0; i < cat.chain.length; i++) {
+    const seg = cat.chain[i];
+    const tx = ax - hx * 30, ty = ay - hy * 30;
+    seg.x += (tx - seg.x) * Math.min(1, dt * 10);
+    seg.y += (ty - seg.y) * Math.min(1, dt * 10);
+    ax = seg.x; ay = seg.y;
+  }
+}
+
+// ---------- 鉤子 ----------
+function hookTip(cat) {
+  const a = cat.hookAngle;
+  const len = cat.hook.state === 'swing' ? 34 : cat.hook.len;
+  return { x: cat.x + Math.cos(a) * len, y: cat.y + Math.sin(a) * len };
+}
+function nearestHookable(cat, angle) {
+  // 瞄準輔助：鉤子射出方向 40 度錐形內最近的可鉤目標，角度直接對準它
+  let bestT = null, bestD = 1e9;
+  const consider = (x, y, ref) => {
+    const dx = x - cat.x, dy = y - cat.y, d = Math.hypot(dx, dy);
+    if (d > HOOK_MAX_LEN + 20 || d < 20) return;
+    let da = Math.atan2(dy, dx) - angle;
+    while (da > Math.PI) da -= Math.PI * 2;
+    while (da < -Math.PI) da += Math.PI * 2;
+    if (Math.abs(da) < 0.7 && d < bestD) { bestD = d; bestT = { x, y, ref, ang: Math.atan2(dy, dx) }; }
+  };
+  items.forEach(it => consider(it.x, it.y, { type: 'item', it }));
+  allCats().forEach(o => {
+    if (o === cat) return;
+    o.chain.forEach(seg => consider(seg.x, seg.y, { type: 'chain', owner: o, seg }));
+    consider(o.x, o.y, { type: 'body', owner: o });
+  });
+  return bestT;
+}
+function tryShoot(cat) {
+  if (!cat || state !== 'playing' || cat.stun > 0) return;
+  if (cat.hook.state !== 'swing') return;
+  const assist = nearestHookable(cat, cat.hookAngle);
+  if (assist) cat.hookAngle = assist.ang;
+  cat.hook.state = 'shoot';
+  cat.hook.len = 34;
+  cat.hook.carry = null;
+}
+function updateHook(cat, dt) {
+  const h = cat.hook;
+  const speedMul = cat.over > 0 ? 1.5 : 1;
+  const maxLen = cat.over > 0 ? HOOK_MAX_LEN * 1.3 : HOOK_MAX_LEN;
+  if (h.state === 'swing') {
+    cat.hookAngle += HOOK_ROT * dt;
+    if (cat.hookAngle > Math.PI * 2) cat.hookAngle -= Math.PI * 2;
+    return;
+  }
+  if (h.state === 'shoot') {
+    h.len += HOOK_SPEED * speedMul * dt;
+    const tip = hookTip(cat);
+    // 抓戰利品
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (Math.hypot(tip.x - it.x, tip.y - it.y) < it.radius + GRAB_R) {
+        h.carry = it; h.carryKind = 'item'; items.splice(i, 1);
+        h.state = 'pull'; return;
+      }
+    }
+    // 抓對手尾巴
+    for (const o of allCats()) {
+      if (o === cat) continue;
+      for (let i = 0; i < o.chain.length; i++) {
+        const seg = o.chain[i];
+        if (Math.hypot(tip.x - seg.x, tip.y - seg.y) < GRAB_R + 12) {
+          o.chain.splice(i, 1);
+          h.carry = seg; h.carryKind = 'chain';
+          h.state = 'pull'; return;
+        }
+      }
+    }
+    // 打中對手身體：暈眩 + 掉落戰利品
+    for (const o of allCats()) {
+      if (o === cat || o.stun > 0) continue;
+      if (Math.hypot(tip.x - o.x, tip.y - o.y) < o.r + 10) {
+        o.stun = 1.5;
+        const drop = Math.min(30, Math.floor(o.score * 0.2));
+        o.score = Math.max(0, o.score - drop);
+        for (let k = 0; k < 3 && drop > 0; k++) {
+          items.push({ x: o.x + (Math.random() - 0.5) * 80, y: o.y + (Math.random() - 0.5) * 80, kind: 'coin', value: 10, radius: 15, bob: 0 });
+        }
+        h.state = 'retract'; return;
+      }
+    }
+    if (h.len >= maxLen) h.state = 'retract';
+    return;
+  }
+  if (h.state === 'pull' || h.state === 'retract') {
+    const pullSpeed = HOOK_PULL * (cat.over > 0 ? 1.4 : 1) * (h.carry && h.carryKind === 'item' && h.carry.kind === 'fish' ? 0.7 : 1);
+    h.len -= pullSpeed * dt;
+    if (h.len <= 34) {
+      if (h.state === 'pull' && h.carry) {
+        const v = h.carry.value;
+        cat.score += v;
+        if (cat.isPlayer) addMeter(v >= 30 ? 12 : 8);
+        else cat.meter = Math.min(100, cat.meter + (v >= 30 ? 12 : 8));
+        if (cat.meter >= 100) { cat.meter = 0; cat.over = 7; }
+      }
+      h.state = 'swing'; h.len = 0; h.carry = null;
+    }
+    return;
+  }
+}
+function addMeter(n) {
+  if (player.over > 0) return;
+  player.meter = Math.min(100, player.meter + n);
+  $('overdrive-bar').style.width = player.meter + '%';
+  if (player.meter >= 100) { player.meter = 0; player.over = 7; $('overdrive-bar').style.width = '0%'; }
+}
+
+function allCats() { return [player, ...bots]; }
+
+// ---------- 吸塵器（Death Worm 改皮，關掉就不出現） ----------
+function updateVacuum(dt) {
+  const v = vacuum;
+  if (!v) return;
+  v.timer += dt * 1000;
+  v.cool = Math.max(0, v.cool - dt * 1000);
+  const speed = v.state === 'charge' ? 520 : v.speed;
+  if (v.state === 'patrol') {
+    if (v.timer > 3000) { v.timer = 0; v.targetAngle = v.angle + (Math.random() - 0.5) * Math.PI; }
+    let da = v.targetAngle - v.angle;
+    while (da > Math.PI) da -= Math.PI * 2;
+    while (da < -Math.PI) da += Math.PI * 2;
+    v.angle += Math.max(-1.4 * dt, Math.min(1.4 * dt, da));
+    // 找衝刺目標
+    if (v.cool <= 0) {
+      let tgt = null, bd = 1e9;
+      for (const c of allCats()) {
+        const d = Math.hypot(c.x - v.x, c.y - v.y);
+        if (d < 380 && d < bd) { bd = d; tgt = c; }
+      }
+      if (tgt) {
+        v.state = 'windup'; v.timer = 0;
+        v.dirX = (tgt.x - v.x) / bd; v.dirY = (tgt.y - v.y) / bd;
+        return;
+      }
+    }
+  } else if (v.state === 'windup') {
+    if (v.timer >= 700) { v.state = 'charge'; v.timer = 0; v.angle = Math.atan2(v.dirY, v.dirX); }
+    return;
+  } else if (v.state === 'charge') {
+    if (v.timer >= 900) { v.state = 'recover'; v.timer = 0; v.cool = 3200; return; }
+  } else if (v.state === 'recover') {
+    if (v.timer >= 450) { v.state = 'patrol'; v.timer = 0; }
+    return;
+  }
+  v.x += Math.cos(v.angle) * speed * dt;
+  v.y += Math.sin(v.angle) * speed * dt;
+  if (v.x < 30) { v.x = 30; v.angle = Math.PI - v.angle; }
+  if (v.x > W - 30) { v.x = W - 30; v.angle = Math.PI - v.angle; }
+  if (v.y < 30) { v.y = 30; v.angle = -v.angle; }
+  if (v.y > H - 30) { v.y = H - 30; v.angle = -v.angle; }
+  // 拖尾巴
+  v.trail.unshift({ x: v.x, y: v.y });
+  if (v.trail.length > 14) v.trail.pop();
+  // 撞到人：扣 30% 分數散成戰利品 + 暈 2 秒
+  for (const c of allCats()) {
+    if (c.stun > 0) continue;
+    if (Math.hypot(c.x - v.x, c.y - v.y) < c.r + 34) {
+      const loss = Math.floor(c.score * 0.3);
+      c.score -= loss;
+      c.stun = 2;
+      c.chain.length = 0;
+      let left = loss;
+      while (left >= 10) {
+        items.push({ x: Math.max(40, Math.min(W - 40, c.x + (Math.random() - 0.5) * 120)), y: Math.max(40, Math.min(H - 40, c.y + (Math.random() - 0.5) * 120)), kind: 'coin', value: 10, radius: 15, bob: 0 });
+        left -= 10;
+      }
+      if (c.isPlayer) $('score').textContent = c.score;
+    }
+  }
+}
+
+// ---------- 機器貓 AI（BotSystem 簡化版） ----------
+function updateBot(b, dt) {
+  if (b.stun > 0) { b.stun -= dt; return; }
+  if (b.over > 0) b.over -= dt;
+  b.think -= dt;
+  let mx = 0, my = 0;
+  if (b.think <= 0) {
+    b.think = 0.3;
+    // 目標：最近的戰利品，或分數最高的對手的尾巴
+    let tgt = null, bestScore = -1;
+    for (const it of items) {
+      const d = Math.hypot(it.x - b.x, it.y - b.y);
+      const s = it.value / (d + 1);
+      if (s > bestScore) { bestScore = s; tgt = { x: it.x, y: it.y, kind: 'item' }; }
+    }
+    // 搶尾巴：對手尾巴越長越想搶
+    for (const o of allCats()) {
+      if (o === b || !o.chain.length) continue;
+      const seg = o.chain[o.chain.length - 1];
+      const d = Math.hypot(seg.x - b.x, seg.y - b.y);
+      const s = (seg.value * 2) / (d + 1) * (b.kind === 'rush' ? 2 : 1);
+      if (s > bestScore) { bestScore = s; tgt = { x: seg.x, y: seg.y, kind: 'chain' }; }
+    }
+    // 吸塵器太近就逃（吸塵器關了就不用逃）
+    if (vacuum) {
+      const vd = Math.hypot(vacuum.x - b.x, vacuum.y - b.y);
+      if (vd < 160) {
+        tgt = { x: b.x + (b.x - vacuum.x), y: b.y + (b.y - vacuum.y), kind: 'flee' };
+      }
+    }
+    b.target = tgt;
+    if (!tgt) { b.wanderX = 60 + Math.random() * (W - 120); b.wanderY = 60 + Math.random() * (H - 120); }
+  }
+  const t = b.target || { x: b.wanderX, y: b.wanderY };
+  const dx = t.x - b.x, dy = t.y - b.y, d = Math.hypot(dx, dy);
+  const standoff = b.kind === 'far' ? 300 : b.kind === 'rush' ? 110 : 190;
+  if (d > standoff + 20) { mx = dx / d; my = dy / d; }
+  else if (d < standoff - 40 && t.kind !== 'flee') { mx = -dx / (d || 1); my = -dy / (d || 1); }
+  const sp = PLAYER_SPEED * (b.kind === 'rush' ? 0.95 : 0.85);
+  b.x = Math.max(b.r, Math.min(W - b.r, b.x + mx * sp * dt));
+  b.y = Math.max(b.r, Math.min(H - b.r, b.y + my * sp * dt));
+  if (mx || my) b.heading = Math.atan2(my, mx);
+  // 瞄準：角度差 < 0.2 rad 才射（照 BotSystem 的 HOOK_AIM_TOLERANCE 概念）
+  if (b.target && b.target.kind !== 'flee') {
+    const want = Math.atan2(b.target.y - b.y, b.target.x - b.x);
+    let da = want - b.hookAngle;
+    while (da > Math.PI) da -= Math.PI * 2;
+    while (da < -Math.PI) da += Math.PI * 2;
+    if (Math.abs(da) < 0.2) tryShoot(b);
+  }
+}
+
+// ---------- 玩家移動 ----------
+const joy = { active: false, dx: 0, dy: 0 };
+(function setupTouch() {
+  const zone = $('joystick'), stick = $('stick');
+  let pid = null, ox = 0, oy = 0;
+  zone.addEventListener('pointerdown', e => {
+    pid = e.pointerId; zone.setPointerCapture(pid);
+    const r = zone.getBoundingClientRect(); ox = r.left + r.width / 2; oy = r.top + r.height / 2;
+    joy.active = true; moveStick(e);
+  });
+  function moveStick(e) {
+    let dx = (e.clientX - ox) / 45, dy = (e.clientY - oy) / 45;
+    const m = Math.hypot(dx, dy);
+    if (m > 1) { dx /= m; dy /= m; }
+    joy.dx = dx; joy.dy = dy;
+    stick.style.left = (35 + dx * 32) + 'px';
+    stick.style.top = (35 + dy * 32) + 'px';
+  }
+  zone.addEventListener('pointermove', e => { if (e.pointerId === pid) moveStick(e); });
+  function endStick(e) {
+    if (e.pointerId !== pid) return;
+    pid = null; joy.active = false; joy.dx = 0; joy.dy = 0;
+    stick.style.left = '35px'; stick.style.top = '35px';
+  }
+  zone.addEventListener('pointerup', endStick);
+  zone.addEventListener('pointercancel', endStick);
+  $('hook-btn').addEventListener('pointerdown', e => { e.preventDefault(); tryShoot(player); });
+})();
+
+function updatePlayer(dt) {
+  if (player.stun > 0) { player.stun -= dt; return; }
+  if (player.over > 0) player.over -= dt;
+  let mx = 0, my = 0;
+  if (keys['w'] || keys['arrowup']) my -= 1;
+  if (keys['s'] || keys['arrowdown']) my += 1;
+  if (keys['a'] || keys['arrowleft']) mx -= 1;
+  if (keys['d'] || keys['arrowright']) mx += 1;
+  if (joy.active) { mx = joy.dx; my = joy.dy; }
+  const m = Math.hypot(mx, my);
+  if (m > 0.01) {
+    mx /= Math.max(1, m); my /= Math.max(1, m);
+    player.x = Math.max(player.r, Math.min(W - player.r, player.x + mx * PLAYER_SPEED * dt));
+    player.y = Math.max(player.r, Math.min(H - player.r, player.y + my * PLAYER_SPEED * dt));
+    player.heading = Math.atan2(my, mx);
+  }
+}
+
+// ---------- 繪圖 ----------
+function drawCat(c) {
+  ctx.save();
+  ctx.translate(c.x, c.y);
+  ctx.rotate(c.tilt || 0);
+  const s = c.over > 0 ? 1.12 : 1;
+  ctx.scale(s, s);
+  // 尾巴
+  ctx.strokeStyle = c.color; ctx.lineWidth = 9; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-c.r * 0.7, c.r * 0.5);
+  ctx.quadraticCurveTo(-c.r * 1.5, c.r * 0.9, -c.r * 1.2, c.r * 0.1); ctx.stroke();
+  // 身體
+  ctx.fillStyle = c.color;
+  ctx.beginPath(); ctx.ellipse(0, 6, c.r * 0.95, c.r * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.ellipse(0, 14, c.r * 0.55, c.r * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+  // 耳朵
+  ctx.fillStyle = c.ear;
+  ctx.beginPath(); ctx.moveTo(-c.r * 0.75, -c.r * 0.55); ctx.lineTo(-c.r * 0.45, -c.r * 1.25); ctx.lineTo(-c.r * 0.1, -c.r * 0.7); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(c.r * 0.75, -c.r * 0.55); ctx.lineTo(c.r * 0.45, -c.r * 1.25); ctx.lineTo(c.r * 0.1, -c.r * 0.7); ctx.closePath(); ctx.fill();
+  // 頭
+  ctx.fillStyle = c.color;
+  ctx.beginPath(); ctx.arc(0, -c.r * 0.25, c.r * 0.85, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.ellipse(0, c.r * 0.12, c.r * 0.45, c.r * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+  // 眼睛：一深一淺藍（淺藍是白內障、混濁的）
+  ctx.fillStyle = '#2b2b2b';
+  ctx.beginPath(); ctx.arc(-c.r * 0.32, -c.r * 0.35, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#a8c8e8';
+  ctx.beginPath(); ctx.arc(c.r * 0.32, -c.r * 0.35, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.beginPath(); ctx.arc(c.r * 0.32, -c.r * 0.35, 3.5, 0, Math.PI * 2); ctx.fill();
+  // 粉紅鼻子 + 鬍鬚
+  ctx.fillStyle = '#ff8fab';
+  ctx.beginPath(); ctx.moveTo(-5, -c.r * 0.08); ctx.lineTo(5, -c.r * 0.08); ctx.lineTo(0, c.r * 0.02); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,60,30,.6)'; ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-c.r * 0.5, -c.r * 0.1); ctx.lineTo(-c.r * 1.05, -c.r * 0.22);
+  ctx.moveTo(-c.r * 0.5, c.r * 0.02); ctx.lineTo(-c.r * 1.05, c.r * 0.08);
+  ctx.moveTo(c.r * 0.5, -c.r * 0.1); ctx.lineTo(c.r * 1.05, -c.r * 0.22);
+  ctx.moveTo(c.r * 0.5, c.r * 0.02); ctx.lineTo(c.r * 1.05, c.r * 0.08);
+  ctx.stroke();
+  // 暈眩星星
+  if (c.stun > 0) {
+    ctx.fillStyle = '#ffd23f'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('💫', 0, -c.r * 1.35);
+  }
+  // 爆發光環
+  if (c.over > 0) {
+    ctx.strokeStyle = '#ff7b2f'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(0, 0, c.r + 10, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.restore();
+  // 名字 + 分數
+  ctx.fillStyle = '#5b3a1e'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(c.name + ' ' + c.score, c.x, c.y - c.r - 12);
+}
+function drawHook(c) {
+  const tip = hookTip(c);
+  ctx.strokeStyle = '#7a5230'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(tip.x, tip.y); ctx.stroke();
+  // 鉤頭
+  ctx.strokeStyle = '#444'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(tip.x, tip.y, 9, 0.3, Math.PI * 1.4); ctx.stroke();
+  ctx.fillStyle = '#444';
+  ctx.beginPath(); ctx.arc(tip.x, tip.y, 4, 0, Math.PI * 2); ctx.fill();
+  // 抓著的東西跟著鉤頭
+  if (c.hook.carry) {
+    const k = c.hook.carryKind === 'chain' ? c.hook.carry.kind : c.hook.carry.kind;
+    drawItem(tip.x, tip.y, k, 1);
+  }
+}
+function drawItem(x, y, kind, scale) {
+  ctx.save();
+  ctx.translate(x, y); ctx.scale(scale, scale);
+  ctx.font = '28px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(kind === 'coin' ? '🪙' : kind === 'can' ? '🥫' : '🐟', 0, 0);
+  ctx.restore();
+}
+function drawVacuum() {
+  const v = vacuum;
+  if (!v) return;
+  // 蓄力預警線
+  if (v.state === 'windup') {
+    ctx.strokeStyle = 'rgba(255,0,0,.7)'; ctx.lineWidth = 6; ctx.setLineDash([14, 10]);
+    ctx.beginPath(); ctx.moveTo(v.x, v.y);
+    ctx.lineTo(v.x + v.dirX * 420, v.y + v.dirY * 420); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  // 身體拖尾
+  for (let i = v.trail.length - 1; i >= 0; i--) {
+    const t = v.trail[i];
+    ctx.fillStyle = 'rgba(120,120,130,' + (0.5 - i * 0.03) + ')';
+    ctx.beginPath(); ctx.arc(t.x, t.y, 26 - i, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.save();
+  ctx.translate(v.x, v.y); ctx.rotate(v.angle);
+  ctx.fillStyle = '#5b6b7a';
+  ctx.beginPath(); ctx.roundRect(-34, -22, 68, 44, 12); ctx.fill();
+  ctx.fillStyle = '#39424e';
+  ctx.beginPath(); ctx.arc(26, 0, 14, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ff5a5a';
+  ctx.beginPath(); ctx.arc(-24, -12, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(-24, 12, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = '#5b3a1e'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('🧹 吸塵器', v.x, v.y - 42);
+}
+function render() {
+  ctx.clearRect(0, 0, W, H);
+  // 地毯格子
+  ctx.fillStyle = '#ffe9b8'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(240,168,50,.25)'; ctx.lineWidth = 2;
+  for (let x = 0; x <= W; x += 80) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y <= H; y += 80) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  // 戰利品
+  const t = performance.now() / 300;
+  for (const it of items) {
+    drawItem(it.x, it.y + Math.sin(t + it.bob) * 3, it.kind, 1);
+  }
+  // 財富尾巴
+  for (const c of allCats()) {
+    for (const seg of c.chain) drawItem(seg.x, seg.y, seg.kind, 0.8);
+  }
+  drawVacuum();
+  // 鉤子在貓下面畫一半、上面畫一半太麻煩：先畫鉤子再畫貓，鉤頭露出來就好
+  for (const c of allCats()) drawHook(c);
+  for (const c of allCats()) drawCat(c);
+  // 爆發提示
+  if (player.over > 0) {
+    ctx.fillStyle = '#ff7b2f'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('🔥 OVERDRIVE 爆發中！' + Math.ceil(player.over) + ' 秒', W / 2, 34);
+  }
+}
+
+// ---------- 主迴圈 ----------
+function loop(ts) {
+  if (state !== 'playing') return;
+  const dt = Math.min(0.05, (ts - lastT) / 1000 || 0.016);
+  lastT = ts;
+  timeLeft -= dt;
+  if (timeLeft <= 0) { timeLeft = 0; endGame(); return; }
+  $('time').textContent = Math.ceil(timeLeft);
+  spawnTimer += dt;
+  if (spawnTimer > 1.2 && items.length < 14) { spawnItem(false); spawnTimer = 0; }
+  updatePlayer(dt);
+  for (const b of bots) updateBot(b, dt);
+  for (const c of allCats()) {
+    updateHook(c, dt);
+    syncChain(c);
+    updateChain(c, dt);
+  }
+  updateVacuum(dt);
+  $('score').textContent = player.score;
+  render();
+  raf = requestAnimationFrame(loop);
+}
+function endGame() {
+  state = 'over';
+  cancelAnimationFrame(raf);
+  const ranking = [...allCats()].sort((a, b) => b.score - a.score);
+  const place = ranking.findIndex(c => c.isPlayer) + 1;
+  // 今晚戰績累計
+  tonight.games += 1;
+  if (place === 1) tonight.wins += 1;
+  if (player.score > tonight.best) tonight.best = player.score;
+  saveTonight();
+  syncTonightUI();
+  $('rank-list').innerHTML = ranking.map((c, i) =>
+    '<div class="' + (c.isPlayer ? 'me' : '') + '">' + (i + 1) + '. ' + c.name + ' — ' + c.score + ' 分</div>').join('');
+  $('end-msg').textContent = place === 1 ? '🎉 焗米是派對王！喵！' :
+    place === 2 ? '差一點就贏了，再開一局，喵！' : '機器貓太會鉤了，再開一局，喵！';
+  $('end-screen').style.display = 'flex';
+}
+function startCountdown() {
+  resetGame();
+  state = 'countdown';
+  $('start-screen').style.display = 'none';
+  $('end-screen').style.display = 'none';
+  $('countdown').style.display = 'flex';
+  render();
+  let n = 3;
+  $('countdown-num').textContent = '3';
+  $('countdown-label').textContent = '準備開局，喵！';
+  clearInterval(countdownTimer);
+  countdownTimer = setInterval(() => {
+    n -= 1;
+    if (n > 0) {
+      $('countdown-num').textContent = String(n);
+    } else if (n === 0) {
+      $('countdown-num').textContent = 'GO!';
+      $('countdown-label').textContent = '開打！';
+    } else {
+      clearInterval(countdownTimer);
+      $('countdown').style.display = 'none';
+      state = 'playing';
+      lastT = performance.now();
+      raf = requestAnimationFrame(loop);
+    }
+  }, 800);
+}
+function backToLobby() {
+  clearInterval(countdownTimer);
+  cancelAnimationFrame(raf);
+  state = 'ready';
+  $('countdown').style.display = 'none';
+  $('end-screen').style.display = 'none';
+  $('start-screen').style.display = 'flex';
+  syncRulesUI();
+  syncTonightUI();
+  resetGame();
+  render();
+}
+$('start-btn').addEventListener('click', startCountdown);
+$('restart-btn').addEventListener('click', startCountdown);
+$('change-rules-btn').addEventListener('click', backToLobby);
+
+// 測試用掛鉤（不影響玩法）：讓自動測試能讀狀態、快轉到結算
+window.__party = {
+  state: () => state,
+  rules: () => ({ ...rules }),
+  tonight: () => ({ ...tonight }),
+  botCount: () => bots.length,
+  vacuumOn: () => !!vacuum,
+  score: () => player.score,
+  skipToEnd: () => { if (state === 'playing') timeLeft = 2; }
+};
+
+syncRulesUI();
+syncTonightUI();
+resetGame();
+render();
+</script>
+</body>
+</html>
