@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>🧱 焗米打磚塊 — 貓爪拍球打罐頭牆 | 焗米遊戲公司</title>
+<meta name="description" content="街機打磚塊：焗米用貓爪拍球，打爆一牆罐頭。3 條命、波次升級、連擊倍率，投幣開始！">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#14102a;color:#fff;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;text-align:center;overflow-x:hidden}
+header{padding:10px 8px 2px}
+h1{margin:0;font-size:clamp(22px,6vw,34px);letter-spacing:2px}
+.sub{color:#ffd27d;font-weight:700;margin:4px 0 8px;font-size:15px}
+#hud{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-weight:900;font-size:17px;margin:6px 0}
+#hud span{background:#241b4d;border:2px solid #ffb347;border-radius:10px;padding:4px 12px}
+#wrap{position:relative;width:min(96vw,480px);margin:0 auto}
+canvas{display:block;width:100%;height:auto;background:#1b1440;border:4px solid #ffb347;border-radius:14px;touch-action:none}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(10,6,32,.82);border-radius:14px;padding:16px;overflow-y:auto}
+.overlay h2{margin:0;font-size:clamp(26px,8vw,40px);color:#ffd27d;letter-spacing:3px}
+.overlay p{margin:0;font-size:16px;line-height:1.6;max-width:360px}
+.blink{animation:blink 1s steps(2) infinite;color:#7CFC9A;font-weight:900;font-size:20px}
+@keyframes blink{50%{opacity:.15}}
+button{font:inherit;font-weight:900;font-size:19px;background:#ff8c1a;color:#fff;border:0;border-radius:12px;padding:12px 26px;cursor:pointer;min-height:52px}
+button:active{transform:scale(.96)}
+#end-screen{display:none}
+#final-score{font-size:44px;font-weight:900;color:#ffd27d}
+footer{padding:12px;font-size:14px;color:#cbb8ff}
+footer a{color:#ffd27d}
+#mute{position:absolute;top:8px;right:8px;padding:6px 10px;font-size:15px;min-height:40px;background:#241b4d;border:2px solid #ffb347}
+</style>
+</head>
+<body>
+<header>
+<h1>🧱 焗米打磚塊</h1>
+<p class="sub">貓爪拍球，打爆罐頭牆。飯呢？在牆裡面！</p>
+</header>
+<div id="hud">
+<span>分數 <b id="score">0</b></span>
+<span>命 <b id="lives">🐱🐱🐱</b></span>
+<span>波次 <b id="wave">1</b></span>
+<span>連擊 <b id="combo">×1</b></span>
+<span>HI <b id="hi">0</b></span>
+</div>
+<div id="wrap">
+<canvas id="game" width="480" height="640" aria-label="焗米打磚塊遊戲畫面"></canvas>
+<button id="mute" aria-label="靜音切換">🔊</button>
+<div class="overlay" id="start-screen">
+<h2>INSERT COIN</h2>
+<p>拖曳 / 滑鼠 / ←→ 移動貓爪，拍球打罐頭牆。<br>連續打磚不碰爪，連擊倍率往上漲！<br>接住掉落的 🐾 變寬爪、❤️ 補命。<br>3 條命，打完一牆進下一波，球越來越快。</p>
+<p class="blink">🪙 投幣開始 🪙</p>
+<button id="start-btn">投幣！開始打</button>
+</div>
+<div class="overlay" id="end-screen">
+<h2 id="end-title">GAME OVER</h2>
+<p id="end-msg">罐頭牆贏了。喵。</p>
+<div id="final-score">0</div>
+<button id="restart-btn">再投一幣</button>
+</div>
+</div>
+<footer><a href="../../">← 回焗米遊戲公司</a>　免費小遊戲，零廣告，罐頭呢？</footer>
+<script>
+(function(){
+'use strict';
+var W=480,H=640,cv=document.getElementById('game'),ctx=cv.getContext('2d');
+var $=function(id){return document.getElementById(id)};
+var score=0,lives=3,wave=1,combo=0,playing=false,muted=false;
+var hi=0;try{hi=+localStorage.getItem('jumi-breakout-best')||0}catch(e){}
+$('hi').textContent=hi;
+var paddle={x:W/2,w:110,h:20,y:H-46};
+var ball={x:W/2,y:H-90,r:11,vx:3.4,vy:-4.6,stuck:true};
+var bricks=[],drops=[],COLS=8,ROWS=6;
+var COLORS=['#ff5a5a','#ff8c1a','#ffd23f','#7CFC9A','#4fc3f7','#ba68c8'];
+var AC=null;
+function beep(f,d,type,g){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),gn=AC.createGain();o.type=type||'square';o.frequency.value=f;gn.gain.setValueAtTime(g||.06,AC.currentTime);gn.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(d||.08));o.connect(gn);gn.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.08));}catch(e){}}
+function meow(f){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type='sawtooth';o.frequency.setValueAtTime(f||700,t);o.frequency.exponentialRampToValueAtTime((f||700)*.55,t+.28);g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(AC.destination);o.start();o.stop(t+.3);}catch(e){}}
+function buildWall(){
+ bricks=[];var bw=(W-40)/COLS,bh=30;
+ for(var r=0;r<ROWS;r++)for(var c=0;c<COLS;c++){
+   var hp=1+(r===0&&wave>=2?1:0)+(wave>=4&&r<2?1:0);
+   bricks.push({x:20+c*bw+2,y:70+r*(bh+5),w:bw-4,h:bh,hp:hp,maxhp:hp,color:COLORS[r%COLORS.length],alive:true});
+ }
+}
+function resetBall(){ball.stuck=true;ball.x=paddle.x;ball.y=paddle.y-16;var sp=5.8+wave*.6;ball.vx=sp*.62;ball.vy=-sp;}
+function hud(){$('score').textContent=score;$('lives').textContent='🐱'.repeat(Math.max(0,lives))||'—';$('wave').textContent=wave;$('combo').textContent='×'+Math.min(8,1+Math.floor(combo/4));}
+function drawCat(x,y,s){
+ ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+ ctx.fillStyle='#f39c3c';
+ ctx.beginPath();ctx.moveTo(-26,-14);ctx.lineTo(-20,-38);ctx.lineTo(-4,-22);ctx.fill();
+ ctx.beginPath();ctx.moveTo(26,-14);ctx.lineTo(20,-38);ctx.lineTo(4,-22);ctx.fill();
+ ctx.beginPath();ctx.ellipse(0,0,30,25,0,0,7);ctx.fill();
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,10,17,12,0,0,7);ctx.fill();
+ ctx.fillStyle='#2b1a08';ctx.beginPath();ctx.ellipse(-11,-4,4.5,6,0,0,7);ctx.fill();
+ // 白內障霧眼：淺藍霧霧的，不修
+ ctx.fillStyle='#bfe3f2';ctx.beginPath();ctx.ellipse(11,-4,5,6.5,0,0,7);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.75)';ctx.beginPath();ctx.ellipse(12.5,-6,2.6,3.4,0,0,7);ctx.fill();
+ ctx.fillStyle='#ff8fa3';ctx.beginPath();ctx.ellipse(0,4,4,3,0,0,7);ctx.fill();
+ ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1.6;
+ [[-30,2,-14,5],[-29,9,-14,8],[30,2,14,5],[29,9,14,8]].forEach(function(l){ctx.beginPath();ctx.moveTo(l[0],l[1]);ctx.lineTo(l[2],l[3]);ctx.stroke();});
+ ctx.restore();
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ ctx.fillStyle='#1b1440';ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='rgba(255,255,255,.25)';
+ for(var i=0;i<40;i++)ctx.fillRect((i*97)%W,(i*173)%H,2,2);
+ drawCat(52,38,.72);
+ ctx.fillStyle='#ffd27d';ctx.font='900 19px sans-serif';ctx.textAlign='left';
+ ctx.fillText('WAVE '+wave,92,46);
+ bricks.forEach(function(b){if(!b.alive)return;
+   ctx.fillStyle=b.color;ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,7);ctx.fill();
+   ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(b.x+4,b.y+b.h-9,b.w-8,5);
+   ctx.font='17px sans-serif';ctx.textAlign='center';ctx.fillText('🥫',b.x+b.w/2,b.y+21);
+   if(b.hp<b.maxhp){ctx.strokeStyle='#14102a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.x+8,b.y+4);ctx.lineTo(b.x+b.w/2,b.y+b.h/2);ctx.lineTo(b.x+b.w-10,b.y+6);ctx.stroke();}
+ });
+ drops.forEach(function(d){ctx.font='26px sans-serif';ctx.textAlign='center';ctx.fillText(d.kind==='life'?'❤️':'🐾',d.x,d.y);});
+ // 貓爪拍
+ ctx.fillStyle='#f39c3c';ctx.beginPath();ctx.roundRect(paddle.x-paddle.w/2,paddle.y,paddle.w,paddle.h,10);ctx.fill();
+ ctx.fillStyle='#fff';
+ for(var t=-1;t<=1;t++){ctx.beginPath();ctx.ellipse(paddle.x+t*paddle.w/3.4,paddle.y+3,11,8,0,0,7);ctx.fill();}
+ ctx.fillStyle='#ffb3c1';ctx.beginPath();ctx.ellipse(paddle.x,paddle.y+12,15,7,0,0,7);ctx.fill();
+ // 球 = 深綠玩具
+ ctx.fillStyle='#1e7a3c';ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,7);ctx.fill();
+ ctx.fillStyle='#37b24d';ctx.beginPath();ctx.arc(ball.x-3,ball.y-3,ball.r*.55,0,7);ctx.fill();
+ if(ball.stuck&&playing){ctx.fillStyle='#fff';ctx.font='900 17px sans-serif';ctx.textAlign='center';ctx.fillText('點一下發球！',W/2,paddle.y-44);}
+}
+function step(){
+ if(!playing)return;
+ if(ball.stuck){ball.x=paddle.x;}
+ else{
+  ball.x+=ball.vx;ball.y+=ball.vy;
+  if(ball.x<ball.r||ball.x>W-ball.r){ball.vx*=-1;ball.x=Math.max(ball.r,Math.min(W-ball.r,ball.x));beep(440,.05);}
+  if(ball.y<ball.r){ball.vy=Math.abs(ball.vy);beep(440,.05);}
+  // 拍
+  if(ball.vy>0&&ball.y+ball.r>=paddle.y&&ball.y-ball.r<=paddle.y+paddle.h&&Math.abs(ball.x-paddle.x)<=paddle.w/2+ball.r){
+    var rel=(ball.x-paddle.x)/(paddle.w/2),sp=Math.min(11,Math.hypot(ball.vx,ball.vy)*1.02);
+    var ang=rel*1.05;ball.vx=sp*Math.sin(ang);ball.vy=-sp*Math.cos(ang);
+    ball.y=paddle.y-ball.r-1;combo=0;hud();beep(660,.06,'square',.07);
+  }
+  // 磚
+  for(var i=0;i<bricks.length;i++){var b=bricks[i];if(!b.alive)continue;
+    if(ball.x+ball.r>b.x&&ball.x-ball.r<b.x+b.w&&ball.y+ball.r>b.y&&ball.y-ball.r<b.y+b.h){
+      var ox=Math.min(ball.x+ball.r-b.x,b.x+b.w-(ball.x-ball.r));
+      var oy=Math.min(ball.y+ball.r-b.y,b.y+b.h-(ball.y-ball.r));
+      if(ox<oy)ball.vx*=-1;else ball.vy*=-1;
+      b.hp--;combo++;
+      var mult=Math.min(8,1+Math.floor(combo/4));
+      if(b.hp<=0){b.alive=false;score+=50*mult;beep(880+combo*30,.07,'square',.07);
+        if(Math.random()<.14)drops.push({x:b.x+b.w/2,y:b.y,kind:Math.random()<.22?'life':'wide',vy:2.6});
+      }else{score+=10*mult;beep(520,.05);}
+      hud();break;
+    }
+  }
+  if(ball.y-ball.r>H){
+    lives--;combo=0;hud();meow(500);
+    if(lives<=0)return gameOver();
+    resetBall();
+  }
+  if(bricks.every(function(b){return !b.alive})){
+    wave++;score+=300;meow(900);buildWall();resetBall();hud();
+  }
+ }
+ drops=drops.filter(function(d){d.y+=d.vy;
+   if(d.y>paddle.y&&d.y<paddle.y+34&&Math.abs(d.x-paddle.x)<=paddle.w/2+14){
+     if(d.kind==='life'){lives=Math.min(5,lives+1);meow(1000);}else{paddle.w=Math.min(190,paddle.w+36);beep(990,.12,'triangle',.09);}
+     score+=25;hud();return false;}
+   return d.y<H+30;});
+ draw();requestAnimationFrame(step);
+}
+function gameOver(){
+ playing=false;draw();
+ if(score>hi){hi=score;try{localStorage.setItem('jumi-breakout-best',hi)}catch(e){}$('hi').textContent=hi;}
+ $('end-title').textContent=score>=3000?'🏆 HIGH SCORE!':'GAME OVER';
+ $('end-msg').textContent=score>=3000?'罐頭牆被你打爆了。焗米吃飽了，大概。':'打到第 '+wave+' 波。罐頭牆還站著，喵。';
+ $('final-score').textContent=score;
+ $('end-screen').style.display='flex';
+}
+function start(){
+ score=0;lives=3;wave=1;combo=0;paddle.w=110;drops=[];
+ buildWall();resetBall();hud();
+ $('start-screen').style.display='none';$('end-screen').style.display='none';
+ playing=true;beep(784,.09);setTimeout(function(){beep(1047,.12)},90);
+ draw();requestAnimationFrame(step);
+}
+function moveTo(clientX){var r=cv.getBoundingClientRect();paddle.x=Math.max(paddle.w/2,Math.min(W-paddle.w/2,(clientX-r.left)/r.width*W));if(ball.stuck)ball.x=paddle.x;if(playing)draw();}
+cv.addEventListener('pointermove',function(e){moveTo(e.clientX);});
+cv.addEventListener('pointerdown',function(e){moveTo(e.clientX);if(playing&&ball.stuck){ball.stuck=false;meow(800);}});
+document.addEventListener('keydown',function(e){
+ if(e.key==='ArrowLeft')paddle.x=Math.max(paddle.w/2,paddle.x-34);
+ if(e.key==='ArrowRight')paddle.x=Math.min(W-paddle.w/2,paddle.x+34);
+ if(e.key===' '&&playing&&ball.stuck){ball.stuck=false;meow(800);e.preventDefault();}
+ if(playing)draw();
+});
+$('start-btn').addEventListener('click',start);
+$('restart-btn').addEventListener('click',start);
+$('mute').addEventListener('click',function(){muted=!muted;$('mute').textContent=muted?'🔇':'🔊';});
+buildWall();hud();draw();
+window.__breakout={start:start,state:function(){return{score:score,lives:lives,wave:wave,playing:playing,alive:bricks.filter(function(b){return b.alive}).length,ball:{x:ball.x,y:ball.y,stuck:ball.stuck},paddleX:paddle.x}},
+ launch:function(){ball.stuck=false},move:function(x){paddle.x=x},
+ kill:function(){lives=1;ball.stuck=false;ball.y=H+40;ball.vy=5;}};
+})();
+</script>
+<script src="../../assets/leaderboard.js"></script>
+<script>JumiBoard.init({game:'breakout',scoreEl:'#final-score'});</script>
+</body>
+</html>
