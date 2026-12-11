@@ -28,6 +28,11 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
 .judge{background:#fff7fa;border-radius:14px;padding:8px 6px;font-size:.85rem;line-height:1.5}
 .judge b{display:block;font-size:1rem}
 .judge .fav{color:#c2255c;font-weight:700}
+.judge .clue{display:block;text-align:left;margin-top:2px}
+.judge.loved{outline:3px solid #f8a5c2;background:#ffe3f1}
+.judge.bounce{animation:judgeBounce .6s ease}
+@keyframes judgeBounce{0%{transform:translateY(0)}30%{transform:translateY(-10px) scale(1.05)}60%{transform:translateY(2px)}100%{transform:translateY(0)}}
+#mute-btn{position:relative;z-index:20;background:#fff;border:0;border-radius:999px;padding:6px 10px;box-shadow:0 2px 8px rgba(180,110,0,.15);font-size:.95rem;cursor:pointer}
 .result{margin-top:12px;background:#fff7fa;border-radius:14px;padding:12px;text-align:left;line-height:1.8}
 .result h3{font-size:1.1rem;margin-bottom:4px}
 .result .round-total{font-weight:800;font-size:1.15rem;color:#c2255c}
@@ -46,10 +51,10 @@ td:last-child{text-align:right;font-weight:800}
 </style>
 </head>
 <body>
-<div class="top"><a href="../../">← 回首頁</a><div class="hud"><span>🏆 第 <b id="round">1</b>/5 回合</span><span>⭐ <b id="score">0</b></span><span>⏱ <b id="time">120</b>s</span></div></div>
+<div class="top"><a href="../../">← 回首頁</a><div class="hud"><span>🏆 第 <b id="round">1</b>/5 回合</span><span>⭐ <b id="score">0</b></span><span>⏱ <b id="time">60</b>s</span><button id="mute-btn" aria-label="靜音">🔊</button></div></div>
 <div id="game">
   <div class="stage">
-    <div class="theme" id="theme">第 1 回合：最萌睡姿<small>💡 理想姿勢是「翻肚」；本回合流行配件是「帽子」</small></div>
+    <div class="theme" id="theme">選美大賽即將開始<small>看評審台詞，推理他們這局喜歡什麼！</small></div>
     <div class="catwrap">
       <svg viewBox="0 0 320 320" id="catSvg" aria-label="焗米">
         <!-- ===== 姿勢：坐正 ===== -->
@@ -210,9 +215,9 @@ td:last-child{text-align:right;font-weight:800}
     </div>
     <div class="result hidden" id="result"></div>
     <div class="judges">
-      <div class="judge">🐱 <b>花花</b>最愛：<span class="fav">坐正＋蝴蝶結</span></div>
-      <div class="judge">🐈‍⬛ <b>阿財</b>最愛：<span class="fav">張牙舞爪＋墨鏡</span></div>
-      <div class="judge">😼 <b>喵博士</b>最愛：<span class="fav">眨眼＋圍巾</span></div>
+      <div class="judge" id="judge-0">🐱 <b>花花</b><span class="clue">姿勢：「……」</span><span class="clue">配件：「……」</span></div>
+      <div class="judge" id="judge-1">🐈‍⬛ <b>阿財</b><span class="clue">姿勢：「……」</span><span class="clue">配件：「……」</span></div>
+      <div class="judge" id="judge-2">😼 <b>喵博士</b><span class="clue">姿勢：「……」</span><span class="clue">配件：「……」</span></div>
     </div>
     <p style="margin-top:10px;font-size:.9rem;color:#8a5a2b">👗 換裝只有配件，焗米不穿衣服！最高分：<b id="best">—</b></p>
   </div>
@@ -221,8 +226,11 @@ td:last-child{text-align:right;font-weight:800}
   <svg class="catmini" viewBox="0 0 320 320" aria-label="焗米"><g transform="rotate(-6 160 130)"><path d="M100 78 L92 22 L138 52 Z" fill="#f6a93b" stroke="#e07f00" stroke-width="3" stroke-linejoin="round"/><path d="M220 78 L228 22 L182 52 Z" fill="#f6a93b" stroke="#e07f00" stroke-width="3" stroke-linejoin="round"/><circle cx="160" cy="130" r="78" fill="#f6a93b" stroke="#e07f00" stroke-width="3"/><ellipse cx="160" cy="168" rx="48" ry="30" fill="#fff8ef"/><circle cx="128" cy="118" r="10" fill="#3a2a1a"/><circle cx="192" cy="118" r="11" fill="#bcd9ea"/><circle cx="189" cy="114" r="4" fill="#fff" opacity=".85"/><path d="M150 148 L170 148 L160 160 Z" fill="#ff7fa5" stroke="#e64980" stroke-width="2" stroke-linejoin="round"/></g></svg>
   <h2>👑 焗米選美大賽</h2>
   <p>幫焗米擺姿勢、戴配件，討好三位評審拿高分！<br>
-  每回合有一個主題，評審的最愛都寫在卡片上，看清楚再選。<br>
-  5 回合，總分 130 以上就是「貓界巨星」！<br>
+  ⚠️ 評審的喜好<b>每局隨機</b>、回合順序也洗牌——答案背不起來！<br>
+  看評審卡片上的台詞，推理他們這局喜歡什麼姿勢和配件。<br>
+  合評審喜好 +5 分、不合 +0 分；姿勢切合主題再 +3 分，<br>
+  戴上本回合流行配件，每位評審再 +1 分。<br>
+  5 回合、60 秒，滿分 80，65 分以上就是「貓界巨星」！<br>
   ⚠️ 焗米不穿衣服，換裝只有帽子、蝴蝶結、圍巾、墨鏡。</p>
   <button class="btn" id="start-btn">開始選美</button>
   <p style="margin-top:10px">最佳紀錄：<b id="bestStart">—</b></p>
@@ -230,7 +238,7 @@ td:last-child{text-align:right;font-weight:800}
 <div class="overlay hidden" id="end-screen">
   <h2>🎉 選美結束！</h2>
   <div class="title-big" id="endTitle">貓界巨星！</div>
-  <p class="score-line">總分：<b id="finalScore">0</b> / 180</p>
+  <p class="score-line">總分：<b id="finalScore">0</b> / 80</p>
   <table id="breakdown"></table>
   <p id="endComment"></p>
   <button class="btn" id="restart-btn">再比一次</button>
@@ -240,57 +248,149 @@ td:last-child{text-align:right;font-weight:800}
 (function(){
 "use strict";
 var BEST_KEY="jumi-beauty-best";
+var MUTE_KEY="jumi-beauty-muted";
 var POSES={sit:"坐正",belly:"翻肚",wink:"眨眼",wild:"張牙舞爪"};
 var ACCS={hat:"帽子",bow:"蝴蝶結",scarf:"圍巾",glasses:"墨鏡"};
-var ROUNDS=[
- {theme:"最萌睡姿",ideal:"belly",trend:"hat",hint:"理想姿勢是「翻肚」；本回合流行配件是「帽子」"},
- {theme:"最兇表情",ideal:"wild",trend:"glasses",hint:"理想姿勢是「張牙舞爪」；本回合流行配件是「墨鏡」"},
- {theme:"最優雅坐姿",ideal:"sit",trend:"bow",hint:"理想姿勢是「坐正」；本回合流行配件是「蝴蝶結」"},
- {theme:"最會放電",ideal:"wink",trend:"scarf",hint:"理想姿勢是「眨眼」；本回合流行配件是「圍巾」"},
- {theme:"舞台巨星",ideal:"wild",trend:"hat",hint:"理想姿勢是「張牙舞爪」；本回合流行配件是「帽子」"}
+var POSE_KEYS=["sit","belly","wink","wild"];
+var ACC_KEYS=["hat","bow","scarf","glasses"];
+/* 回合池：每局洗牌後依序出場。ideal 是切合主題的姿勢（玩家自己推理，畫面不公布），
+   trend 是本回合流行配件（公開資訊，但選它不一定比討好評審划算）。 */
+var ROUND_POOL=[
+ {theme:"最萌睡姿",ideal:"belly",trend:"hat"},
+ {theme:"最兇表情",ideal:"wild",trend:"glasses"},
+ {theme:"最優雅坐姿",ideal:"sit",trend:"bow"},
+ {theme:"最會放電",ideal:"wink",trend:"scarf"},
+ {theme:"舞台巨星",ideal:"wild",trend:"hat"}
 ];
-var JUDGES=[
- {name:"花花",favPose:"sit",favAcc:"bow"},
- {name:"阿財",favPose:"wild",favAcc:"glasses"},
- {name:"喵博士",favPose:"wink",favAcc:"scarf"}
+var JUDGE_NAMES=[
+ {name:"花花",emoji:"🐱"},
+ {name:"阿財",emoji:"🐈‍⬛"},
+ {name:"喵博士",emoji:"😼"}
 ];
-var state={round:0,step:"pose",pose:null,acc:null,score:0,time:120,timer:null,playing:false,rounds:[]};
+/* 評審台詞線索：不直接寫答案，玩家從台詞推理這局評審喜歡什麼。
+   每種喜好有多句台詞，每局隨機抽一句，背台詞也沒用，要真的讀。 */
+var POSE_CLUES={
+ sit:["端端正正坐好的孩子最討喜","坐得像小紳士，才有禮貌","規規矩矩坐好，我就給高分"],
+ belly:["肚皮朝天、毫無防備的樣子最萌","翻過來露肚肚，誰受得了","軟綿綿攤開的肚子是藝術"],
+ wink:["一眨眼就把我電到了","放電的眼神最迷人","眨一下眼，我心跳漏一拍"],
+ wild:["張牙舞爪才有氣勢！","兇一點！爪子舉起來！","野性十足的貓最帥了"]
+};
+var ACC_CLUES={
+ hat:["頭上要有派對氣氛才熱鬧","尖尖的帽子最有舞台感","派對帽一戴，氣氛就來了"],
+ bow:["大大的蝴蝶結，甜度滿分","蝴蝶結打得漂亮最加分","甜甜的蝴蝶結是我的菜"],
+ scarf:["脖子暖暖的，看了就舒服","圍巾圍好，冬天也要時尚","暖呼呼的圍巾最有安全感"],
+ glasses:["墨鏡一戴，巨星登場","酷貓就是要戴墨鏡","墨鏡後面的眼神最神秘"]
+};
+var state={round:0,step:"pose",pose:null,acc:null,score:0,time:60,timer:null,playing:false,rounds:[],roundOrder:[],judges:[]};
 
 function $(id){return document.getElementById(id);}
+function shuffle(arr){
+ var a=arr.slice();
+ for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}
+ return a;
+}
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+
+/* ===== 音效：Web Audio 合成，零外部音檔 ===== */
+var audioCtx=null;
+var muted=localStorage.getItem(MUTE_KEY)==="1";
+function ensureAudio(){
+ if(!audioCtx){
+  try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){audioCtx=null;}
+ }
+ if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume();
+}
+function tone(freq,dur,type,vol,delay,glideTo){
+ if(muted||!audioCtx)return;
+ var t0=audioCtx.currentTime+(delay||0);
+ var osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+ osc.type=type||"sine";
+ osc.frequency.setValueAtTime(freq,t0);
+ if(glideTo)osc.frequency.exponentialRampToValueAtTime(glideTo,t0+dur);
+ gain.gain.setValueAtTime(vol||0.15,t0);
+ gain.gain.exponentialRampToValueAtTime(0.001,t0+dur);
+ osc.connect(gain);gain.connect(audioCtx.destination);
+ osc.start(t0);osc.stop(t0+dur+0.02);
+}
+function sfxSelect(){tone(660,0.12,"triangle",0.15,0,990);}          /* 選姿勢/配件 */
+function sfxMeow(){tone(520,0.35,"triangle",0.18,0,880);tone(880,0.25,"triangle",0.12,0.18,440);} /* 焗米喵 */
+function sfxJudgeGood(){[523,659,784,1047].forEach(function(f,i){tone(f,0.18,"triangle",0.16,i*0.09);});}
+function sfxJudgeBad(){tone(220,0.3,"sawtooth",0.06,0,165);}
+function sfxTick(){tone(880,0.07,"square",0.05);}
+function sfxFanfare(){[523,659,784,1047,784,1047].forEach(function(f,i){tone(f,0.25,"triangle",0.17,i*0.13);});}
+function renderMute(){$("mute-btn").textContent=muted?"🔇":"🔊";$("mute-btn").setAttribute("aria-label",muted?"取消靜音":"靜音");}
+
 function showPose(p){
- ["sit","belly","wink","wild"].forEach(function(k){$("pose-"+k).classList.toggle("hidden",k!==p);});
+ POSE_KEYS.forEach(function(k){$("pose-"+k).classList.toggle("hidden",k!==p);});
 }
 function showAcc(a){
- ["hat","bow","scarf","glasses"].forEach(function(k){$("acc-"+k).classList.toggle("hidden",k!==a);});
+ ACC_KEYS.forEach(function(k){$("acc-"+k).classList.toggle("hidden",k!==a);});
+}
+/* 每局隨機抽評審喜好：3 位評審的喜好姿勢互不重複、配件也互不重複，
+   剩下 1 種姿勢/配件這局沒人愛。台詞每局隨機抽一句當線索。 */
+function drawJudges(){
+ var poses=shuffle(POSE_KEYS),accs=shuffle(ACC_KEYS);
+ return JUDGE_NAMES.map(function(j,i){
+  return {name:j.name,emoji:j.emoji,favPose:poses[i],favAcc:accs[i],
+          poseClue:pick(POSE_CLUES[poses[i]]),accClue:pick(ACC_CLUES[accs[i]])};
+ });
+}
+function renderJudges(reveal){
+ state.judges.forEach(function(j,i){
+  var el=$("judge-"+i);
+  el.classList.remove("bounce","loved");
+  if(reveal){
+   el.innerHTML=j.emoji+" <b>"+j.name+"</b>這局最愛：<span class=\"fav\">"+POSES[j.favPose]+"＋"+ACCS[j.favAcc]+"</span>";
+  }else{
+   el.innerHTML=j.emoji+" <b>"+j.name+"</b>"+
+    "<span class=\"clue\">姿勢：「"+j.poseClue+"」</span>"+
+    "<span class=\"clue\">配件：「"+j.accClue+"」</span>";
+  }
+ });
+}
+function shuffleChoices(containerId){
+ var box=$(containerId);
+ shuffle(Array.prototype.slice.call(box.children)).forEach(function(b){box.appendChild(b);});
 }
 function commentFor(s){
- if(s>=11)return "完美！這就是我要的焗米！";
- if(s>=8)return "不錯喔，有打扮到！";
- if(s>=5)return "嗯……還行啦。";
- return "喵？你認真的嗎？";
+ if(s>=10)return "完美！這就是我要的焗米！";
+ if(s>=6)return "不錯喔，有打扮到我心坎裡！";
+ if(s>=3)return "嗯……還行啦，流行分救了你。";
+ return "喵？你認真的嗎？完全沒中！";
 }
 function renderRound(){
- var r=ROUNDS[state.round];
+ var r=state.roundOrder[state.round];
  $("round").textContent=state.round+1;
- $("theme").innerHTML="第 "+(state.round+1)+" 回合："+r.theme+"<small>💡 "+r.hint+"</small>";
+ /* 提示只給主題＋流行配件，不再公布理想姿勢 */
+ $("theme").innerHTML="第 "+(state.round+1)+" 回合："+r.theme+"<small>👗 本回合流行配件：「"+ACCS[r.trend]+"」｜看評審台詞，推理他們這局喜歡什麼！</small>";
  $("step").textContent="第 1 步：幫焗米選一個姿勢 👇";
  $("poseChoices").classList.remove("hidden");
  $("accChoices").classList.add("hidden");
  $("result").classList.add("hidden");
  state.step="pose";state.pose=null;state.acc=null;
  showPose("sit");showAcc(null);
+ renderJudges(false);
+ shuffleChoices("poseChoices");
+ shuffleChoices("accChoices");
  document.querySelectorAll("#poseChoices .toy").forEach(function(b){b.classList.remove("selected");b.disabled=false;});
  document.querySelectorAll("#accChoices .toy").forEach(function(b){b.classList.remove("selected");b.disabled=false;});
 }
 function judgeRound(){
- var r=ROUNDS[state.round],total=0,lines=[];
- JUDGES.forEach(function(j){
-  var s=0;
-  s+=(state.pose===j.favPose)?5:2;
-  s+=(state.acc===j.favAcc)?5:2;
-  if(state.acc===r.trend)s+=1;
+ var r=state.roundOrder[state.round],total=0,lines=[];
+ state.judges.forEach(function(j,i){
+  /* 合評審喜好 +5，不合 +0：亂選拿不到保底分 */
+  var poseHit=state.pose===j.favPose,accHit=state.acc===j.favAcc;
+  var s=(poseHit?5:0)+(accHit?5:0)+(state.acc===r.trend?1:0);
   total+=s;
-  lines.push("<div>🐱 "+j.name+"："+s+" 分 — "+commentFor(s)+"</div>");
+  var hits=[];
+  if(poseHit)hits.push("姿勢正中我心💗");
+  if(accHit)hits.push("配件正中我心💗");
+  if(!poseHit&&!accHit)hits.push("姿勢配件都沒中（我愛"+POSES[j.favPose]+"＋"+ACCS[j.favAcc]+"）");
+  lines.push("<div>"+j.emoji+" "+j.name+"："+s+" 分 — "+commentFor(s)+"（"+hits.join("、")+"）</div>");
+  var el=$("judge-"+i);
+  el.style.animationDelay=(i*0.15)+"s";
+  el.classList.add("bounce");
+  if(poseHit||accHit)el.classList.add("loved");
  });
  var themeBonus=(state.pose===r.ideal)?3:0;
  total+=themeBonus;
@@ -300,51 +400,61 @@ function judgeRound(){
  $("poseChoices").classList.add("hidden");
  $("accChoices").classList.add("hidden");
  var res=$("result");
- var cheer=(total>=30)?"<div>🎉 全場歡呼！三位評審都給了滿分！</div>":"";
- var themeLine=themeBonus>0?"<div>✨ 主題加分：姿勢切合「"+r.theme+"」主題，+3 分！</div>":"";
+ var cheer=(total>=14)?"<div>🎉 全場歡呼！焗米是今晚的巨星！</div>":"";
+ var themeLine=themeBonus>0?"<div>✨ 主題加分：姿勢切合「"+r.theme+"」主題，+3 分！</div>":"<div>💡 主題「"+r.theme+"」最切合的姿勢是「"+POSES[r.ideal]+"」，這次沒拿到主題分。</div>";
  res.innerHTML="<h3>第 "+(state.round+1)+" 回合："+r.theme+" — "+total+" 分</h3>"+lines.join("")+themeLine+cheer;
  res.classList.remove("hidden");
  state.step="judging";
+ if(total>=10)sfxJudgeGood();else if(total<=3)sfxJudgeBad();else sfxMeow();
  setTimeout(function(){
   if(!state.playing)return;
   state.round++;
-  if(state.round>=ROUNDS.length){endGame();}
+  if(state.round>=state.roundOrder.length){endGame();}
   else{renderRound();}
- },2000);
+ },2200);
 }
 function endGame(){
  state.playing=false;
  if(state.timer){clearInterval(state.timer);state.timer=null;}
- var best=+(localStorage.getItem(BEST_KEY)||0);
+ var best=+(localStorage.getItem(BEST_KEY)||0);if(best>80)best=0;
  var isBest=state.score>best;
  if(isBest)localStorage.setItem(BEST_KEY,String(state.score));
  $("finalScore").textContent=state.score;
- var title=state.score>=130?"👑 貓界巨星！":state.score>=100?"🌟 人氣偶像！":state.score>=70?"🐱 新秀貓咪":"💪 繼續努力！";
+ var title=state.score>=65?"👑 貓界巨星！":state.score>=52?"🌟 人氣偶像！":state.score>=38?"🐱 新秀貓咪":"💪 繼續努力！";
  $("endTitle").textContent=title;
  $("breakdown").innerHTML=state.rounds.map(function(x){
   return "<tr><td>"+x.theme+"（"+x.pose+"＋"+x.acc+"）</td><td>"+x.score+" 分</td></tr>";
  }).join("");
- $("endComment").textContent=isBest?"🎉 新紀錄！焗米靠你的眼光拿了最高分，喵！":"焗米歪著頭看著你，好像在說：下次幫我配好看一點，喵。";
+ $("endComment").textContent=isBest?"🎉 新紀錄！焗米靠你的眼光拿了最高分，喵！":"焗米歪著頭看著你，好像在說：下次先看評審台詞再選，喵。";
  $("best").textContent=Math.max(best,state.score);
+ $("bestStart").textContent=Math.max(best,state.score);
+ renderJudges(true);
  $("end-screen").classList.remove("hidden");
+ if(state.score>=52)sfxFanfare();else sfxMeow();
 }
 function startGame(){
- state.round=0;state.score=0;state.time=120;state.rounds=[];state.playing=true;
- $("score").textContent="0";$("time").textContent="120";
+ ensureAudio();
+ state.round=0;state.score=0;state.time=60;state.rounds=[];state.playing=true;
+ state.roundOrder=shuffle(ROUND_POOL);   /* 回合順序每局洗牌 */
+ state.judges=drawJudges();              /* 評審喜好每局隨機 */
+ $("score").textContent="0";$("time").textContent="60";
  $("start-screen").classList.add("hidden");
  $("end-screen").classList.add("hidden");
  renderRound();
+ sfxMeow();
  if(state.timer)clearInterval(state.timer);
  state.timer=setInterval(function(){
   if(!state.playing)return;
   state.time=Math.max(0,state.time-1);
   $("time").textContent=state.time;
+  if(state.time<=5&&state.time>0)sfxTick();
   if(state.time<=0)endGame();
  },1000);
 }
 document.querySelectorAll("#poseChoices .toy").forEach(function(b){
  b.addEventListener("click",function(){
   if(!state.playing||state.step!=="pose")return;
+  ensureAudio();sfxSelect();
   state.pose=b.getAttribute("data-pose");
   showPose(state.pose);
   document.querySelectorAll("#poseChoices .toy").forEach(function(x){x.classList.toggle("selected",x===b);});
@@ -360,6 +470,7 @@ document.querySelectorAll("#poseChoices .toy").forEach(function(b){
 document.querySelectorAll("#accChoices .toy").forEach(function(b){
  b.addEventListener("click",function(){
   if(!state.playing||state.step!=="acc")return;
+  ensureAudio();sfxSelect();
   state.acc=b.getAttribute("data-acc");
   showAcc(state.acc);
   document.querySelectorAll("#accChoices .toy").forEach(function(x){x.classList.toggle("selected",x===b);});
@@ -368,7 +479,14 @@ document.querySelectorAll("#accChoices .toy").forEach(function(b){
 });
 $("start-btn").addEventListener("click",startGame);
 $("restart-btn").addEventListener("click",startGame);
-var best0=localStorage.getItem(BEST_KEY);
+$("mute-btn").addEventListener("click",function(){
+ muted=!muted;
+ localStorage.setItem(MUTE_KEY,muted?"1":"0");
+ renderMute();
+ if(!muted){ensureAudio();sfxSelect();}
+});
+renderMute();
+var best0=localStorage.getItem(BEST_KEY);if(+best0>80){best0=null;localStorage.removeItem(BEST_KEY);}
 $("best").textContent=best0||"—";
 $("bestStart").textContent=best0||"—";
 })();

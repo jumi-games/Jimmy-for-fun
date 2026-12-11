@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>焗米 3D 釣鉤競技場 — 焗米遊戲</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font-family: "PingFang TC", "Microsoft JhengHei", sans-serif; background: #bfe8ff; color: #5b3a1e; }
+  #game { position: fixed; inset: 0; touch-action: none; }
+  #game canvas { display: block; width: 100%; height: 100%; }
+  #hud { position: fixed; top: 10px; left: 0; right: 0; display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; pointer-events: none; z-index: 5; padding: 0 8px; }
+  .pill { background: rgba(255,255,255,.92); border: 3px solid #f0a832; border-radius: 999px; padding: 3px 14px; font-size: 18px; font-weight: bold; min-width: 96px; text-align: center; }
+  .pill small { font-size: 12px; color: #a08050; display: block; line-height: 1; }
+  #time-pill.danger { border-color: #e23b3b; color: #e23b3b; animation: pulse .5s infinite alternate; }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.08); } }
+  #energy-wrap { width: 150px; height: 20px; background: rgba(255,255,255,.92); border: 3px solid #f0a832; border-radius: 999px; overflow: hidden; position: relative; }
+  #energy-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #ffd23f, #ff7b2f); transition: width .15s; }
+  #energy-label { position: absolute; inset: 0; font-size: 12px; font-weight: bold; text-align: center; line-height: 15px; color: #7a4a12; }
+  #energy-wrap.full { animation: pulse .4s infinite alternate; border-color: #ff7b2f; }
+  #toast { position: fixed; top: 22%; left: 0; right: 0; text-align: center; font-size: 30px; font-weight: 900; color: #fff; text-shadow: 0 2px 0 #c46a00, 0 4px 10px rgba(0,0,0,.35); opacity: 0; pointer-events: none; z-index: 6; transition: opacity .2s; }
+  .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(255,247,230,.55); z-index: 10; padding: 16px; text-align: center; }
+  .overlay.hidden { display: none; }
+  .overlay h1 { font-size: clamp(30px, 8vw, 52px); color: #e07b00; text-shadow: 0 3px 0 #fff; margin-bottom: 6px; }
+  .overlay .sub { font-size: 16px; color: #a08050; margin-bottom: 14px; }
+  .card { background: #fff; border: 4px solid #f0a832; border-radius: 20px; padding: 16px 20px; max-width: 520px; width: 100%; font-size: 16px; line-height: 1.75; text-align: left; }
+  .card b { color: #e07b00; }
+  .big-btn { margin-top: 18px; font-size: 24px; font-weight: 900; color: #fff; background: linear-gradient(180deg, #ffb03a, #ff7b2f); border: none; border-radius: 999px; padding: 14px 52px; cursor: pointer; box-shadow: 0 5px 0 #c46a00; font-family: inherit; }
+  .big-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #c46a00; }
+  #best-line { margin-top: 12px; font-weight: bold; color: #a08050; }
+  #result-grade { font-size: 84px; font-weight: 900; color: #ff7b2f; line-height: 1; text-shadow: 0 4px 0 #fff; }
+  #result-stats { font-size: 19px; line-height: 1.9; }
+  #result-stats b { color: #e07b00; font-size: 24px; }
+  /* touch controls */
+  #touch { position: fixed; inset: auto 0 0 0; display: none; justify-content: space-between; align-items: flex-end; padding: 0 18px 22px; z-index: 7; pointer-events: none; }
+  body.touch #touch { display: flex; }
+  #joy-base { width: 128px; height: 128px; border-radius: 50%; background: rgba(255,255,255,.35); border: 3px solid rgba(240,168,50,.8); position: relative; pointer-events: auto; touch-action: none; }
+  #joy-knob { width: 54px; height: 54px; border-radius: 50%; background: rgba(255,176,58,.95); border: 3px solid #fff; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); }
+  #btns { display: flex; flex-direction: column; align-items: center; gap: 12px; pointer-events: auto; }
+  .round-btn { border-radius: 50%; border: 4px solid #fff; color: #fff; font-weight: 900; font-family: inherit; cursor: pointer; touch-action: none; }
+  #throw-btn { width: 104px; height: 104px; font-size: 22px; background: linear-gradient(180deg, #ffb03a, #ff7b2f); box-shadow: 0 5px 0 rgba(150,80,0,.7); }
+  #throw-btn:active { transform: translateY(3px); }
+  #burst-btn { width: 76px; height: 76px; font-size: 16px; background: #b8b8b8; box-shadow: 0 4px 0 rgba(0,0,0,.35); }
+  #burst-btn.ready { background: linear-gradient(180deg, #ffe259, #ffa751); animation: pulse .4s infinite alternate; }
+  #mute-btn { position: fixed; top: 64px; right: 10px; z-index: 8; width: 42px; height: 42px; border-radius: 50%; border: 3px solid #f0a832; background: rgba(255,255,255,.92); font-size: 18px; cursor: pointer; }
+  #load-error { display: none; }
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="hud">
+  <div class="pill"><small>分數</small><span id="score">0</span></div>
+  <div class="pill" id="time-pill"><small>時間</small><span id="time">90</span></div>
+  <div id="energy-wrap"><div id="energy-bar"></div><div id="energy-label">能量 0%</div></div>
+  <div class="pill"><small>最高分</small><span id="best">0</span></div>
+</div>
+<div id="toast"></div>
+<button id="mute-btn" title="靜音">🔊</button>
+
+<div id="touch">
+  <div id="joy-base"><div id="joy-knob"></div></div>
+  <div id="btns">
+    <button class="round-btn" id="burst-btn">爆發!</button>
+    <button class="round-btn" id="throw-btn">甩鉤!</button>
+  </div>
+</div>
+
+<div class="overlay" id="start-screen">
+  <h1>🪝 焗米 3D 釣鉤競技場</h1>
+  <div class="sub">90 秒，鉤越多越好，別讓機器貓搶走你的財富尾巴！</div>
+  <div class="card">
+    🐱 <b>WASD / 方向鍵</b>移動（手機用虛擬搖桿）<br>
+    🪝 鉤子會繞著焗米轉，按<b>空白鍵</b>（或「甩鉤!」）朝鉤子方向甩出<br>
+    🪙 金幣 <b>+10</b>、🥫 罐頭 <b>+30</b>，分數高了身後會拖一條<b>財富尾巴</b><br>
+    🤖 灰色機器貓會來搶尾巴，碰到就偷走一部分分數（鉤中它可以暈它！）<br>
+    🌀 吸塵器巡邏追你，碰到 <b>-50</b> 分還會暈眩<br>
+    ⚡ 能量攢滿按 <b>Shift / E</b>（或「爆發!」）：7 秒加速、鉤子變長、<b>雙倍分</b>！
+  </div>
+  <button class="big-btn" id="start-btn">開始遊戲</button>
+  <div id="best-line"></div>
+</div>
+
+<div class="overlay hidden" id="end-screen">
+  <h1>⏰ 時間到！</h1>
+  <div id="result-grade">S</div>
+  <div class="card" id="result-stats"></div>
+  <button class="big-btn" id="again-btn">再玩一次</button>
+  <div id="best-line-end"></div>
+</div>
+
+<div class="overlay" id="load-error">
+  <h1>😿 載入失敗</h1>
+  <div class="card">3D 引擎（Three.js）從 CDN 載入失敗，可能是網路問題。請檢查網路後重新整理頁面再試一次。</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  function boot() {
+    if (window.THREE) { init(); return; }
+    // cdnjs failed -> try unpkg fallback once
+    var s = document.createElement("script");
+    s.src = "https://unpkg.com/three@0.128.0/build/three.min.js";
+    s.onload = function () { if (window.THREE) init(); else showError(); };
+    s.onerror = showError;
+    document.head.appendChild(s);
+  }
+  function showError() {
+    document.getElementById("start-screen").classList.add("hidden");
+    document.getElementById("load-error").style.display = "flex";
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+
+  function init() {
+    /* ================= renderer / scene / camera ================= */
+    var container = document.getElementById("game");
+    var isTouch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
+    if (isTouch) document.body.classList.add("touch");
+
+    var renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    container.appendChild(renderer.domElement);
+
+    var scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xbfe8ff);
+    scene.fog = new THREE.Fog(0xbfe8ff, 45, 90);
+
+    var camera = new THREE.PerspectiveCamera(52, 1, 0.1, 200);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a6a3a, 0.75));
+    var sun = new THREE.DirectionalLight(0xfff2d8, 0.95);
+    sun.position.set(18, 30, 12);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left = -22; sun.shadow.camera.right = 22;
+    sun.shadow.camera.top = 22; sun.shadow.camera.bottom = -22;
+    sun.shadow.camera.far = 80;
+    scene.add(sun);
+
+    function resize() {
+      var w = window.innerWidth, h = window.innerHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    /* ================= shared geo / materials ================= */
+    var ARENA_R = 16;
+    function mat(color, rough, metal) {
+      return new THREE.MeshStandardMaterial({ color: color, roughness: rough == null ? 0.8 : rough, metalness: metal || 0 });
+    }
+    var M = {
+      orange: mat(0xf59a2e, 0.85), orangeDark: mat(0xd97c14, 0.85),
+      white: mat(0xffffff, 0.9), pink: mat(0xff9db0, 0.7),
+      eyeDark: mat(0x2b1a10, 0.35),
+      // cataract eye: cloudy, foggy pale blue — NOT a clear light blue
+      eyeCloudy: new THREE.MeshStandardMaterial({ color: 0xa9c4cf, roughness: 1.0, metalness: 0, emissive: 0x5d7683, emissiveIntensity: 0.35 }),
+      gold: new THREE.MeshStandardMaterial({ color: 0xffc81e, roughness: 0.35, metalness: 0.35, emissive: 0x7a5200, emissiveIntensity: 0.45 }),
+      goldDark: mat(0xe09a00, 0.4, 0.3),
+      silver: mat(0xd6dde5, 0.35, 0.45), canRed: mat(0xe23b3b, 0.5, 0.2),
+      robot: mat(0xa7b4c0, 0.4, 0.5), robotDark: mat(0x707c89, 0.45, 0.5),
+      robotEye: new THREE.MeshStandardMaterial({ color: 0xff2a2a, emissive: 0xff2a2a, emissiveIntensity: 1.6 }),
+      vacBody: mat(0x4a6fa5, 0.45, 0.3), vacAccent: mat(0xee6c4d, 0.5, 0.2),
+      hookMetal: mat(0xe2e8ee, 0.3, 0.55), rope: mat(0x8a5a2b, 0.9)
+    };
+    var sphereGeo = new THREE.SphereGeometry(1, 16, 12);
+    var cylGeo = new THREE.CylinderGeometry(1, 1, 1, 12);
+    var coneGeo = new THREE.ConeGeometry(1, 1, 12);
+    var boxGeo = new THREE.BoxGeometry(1, 1, 1);
+
+    function part(geo, material, sx, sy, sz, x, y, z, parent, shadow) {
+      var m = new THREE.Mesh(geo, material);
+      m.scale.set(sx, sy, sz); m.position.set(x, y, z);
+      if (shadow) { m.castShadow = true; }
+      parent.add(m);
+      return m;
+    }
+
+    /* ================= arena ================= */
+    (function buildArena() {
+      var gc = document.createElement("canvas"); gc.width = gc.height = 512;
+      var g2 = gc.getContext("2d");
+      var ringColors = ["#88d45e", "#74c24c", "#88d45e", "#74c24c", "#7ecb54"];
+      for (var i = 4; i >= 0; i--) {
+        g2.fillStyle = ringColors[i];
+        g2.beginPath(); g2.arc(256, 256, 256 * (0.22 + i * 0.195), 0, Math.PI * 2); g2.fill();
+      }
+      g2.fillStyle = "#ffe9b8";
+      g2.beginPath(); g2.arc(256, 256, 256 * 0.105, 0, Math.PI * 2); g2.fill();
+      var groundTex = new THREE.CanvasTexture(gc);
+      var ground = new THREE.Mesh(new THREE.CircleGeometry(ARENA_R + 0.6, 48),
+        new THREE.MeshStandardMaterial({ map: groundTex, roughness: 1 }));
+      ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+      // rim wall: torus + striped posts
+      var rim = new THREE.Mesh(new THREE.TorusGeometry(ARENA_R + 0.4, 0.42, 8, 48), mat(0xf0a832, 0.7));
+      rim.rotation.x = Math.PI / 2; rim.position.y = 0.35; scene.add(rim);
+      var posts = new THREE.InstancedMesh(cylGeo, mat(0xffffff, 0.8), 24);
+      var dummy = new THREE.Object3D();
+      for (var p = 0; p < 24; p++) {
+        var a = p / 24 * Math.PI * 2;
+        dummy.position.set(Math.sin(a) * (ARENA_R + 0.4), 0.57, Math.cos(a) * (ARENA_R + 0.4));
+        dummy.scale.set(0.16, 1.15, 0.16); dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        posts.setMatrixAt(p, dummy.matrix);
+        posts.setColorAt(p, new THREE.Color(p % 2 ? 0xffffff : 0xe23b3b));
+      }
+      scene.add(posts);
+      // outside grass + a few low-poly trees / clouds for depth
+      var outer = new THREE.Mesh(new THREE.CircleGeometry(70, 32), mat(0x9ad97a, 1));
+      outer.rotation.x = -Math.PI / 2; outer.position.y = -0.05; scene.add(outer);
+      var trunks = new THREE.InstancedMesh(cylGeo, mat(0x8a5a2b, 1), 10);
+      var leaves1 = new THREE.InstancedMesh(coneGeo, mat(0x3e9b4f, 1), 10);
+      var leaves2 = new THREE.InstancedMesh(coneGeo, mat(0x4cab5e, 1), 10);
+      for (var t = 0; t < 10; t++) {
+        var ta = t / 10 * Math.PI * 2 + 0.3, tr = ARENA_R + 6 + (t % 3) * 4;
+        var tx = Math.sin(ta) * tr, tz = Math.cos(ta) * tr;
+        dummy.rotation.set(0, 0, 0);
+        dummy.position.set(tx, 1.1, tz); dummy.scale.set(0.35, 2.2, 0.35); dummy.updateMatrix();
+        trunks.setMatrixAt(t, dummy.matrix);
+        dummy.position.set(tx, 3.8, tz); dummy.scale.set(1.7, 3.6, 1.7); dummy.updateMatrix();
+        leaves1.setMatrixAt(t, dummy.matrix);
+        dummy.position.set(tx, 5.4, tz); dummy.scale.set(1.2, 2.6, 1.2); dummy.updateMatrix();
+        leaves2.setMatrixAt(t, dummy.matrix);
+      }
+      scene.add(trunks); scene.add(leaves1); scene.add(leaves2);
+      var cloudPuffs = new THREE.InstancedMesh(sphereGeo, M.white, 18);
+      var ci = 0;
+      for (var c = 0; c < 6; c++) {
+        var cx = -30 + c * 12, cy = 13 + (c % 3) * 2.5, cz = -26 + (c % 2) * 14;
+        [[0, 0, 0, 2.6, 1.1, 1.6], [1.9, -0.15, 0.3, 1.8, 0.9, 1.3], [-1.9, -0.2, -0.2, 1.5, 0.8, 1.1]]
+          .forEach(function (o) {
+            dummy.position.set(cx + o[0], cy + o[1], cz + o[2]);
+            dummy.scale.set(o[3], o[4], o[5]); dummy.rotation.set(0, 0, 0);
+            dummy.updateMatrix(); cloudPuffs.setMatrixAt(ci++, dummy.matrix);
+          });
+      }
+      scene.add(cloudPuffs);
+    })();
+
+    /* ================= 焗米 (orange-white cat, no clothes) ================= */
+    function buildCat() {
+      var g = new THREE.Group();          // faces +z
+      var body = new THREE.Group(); g.add(body);
+      part(sphereGeo, M.orange, 0.62, 0.55, 0.78, 0, 0.62, 0, body, true);            // body
+      part(sphereGeo, M.white, 0.46, 0.44, 0.55, 0, 0.5, 0.28, body);                 // white belly/chest
+      for (var s = 0; s < 3; s++)                                                     // back stripes
+        part(boxGeo, M.orangeDark, 0.72, 0.1, 0.16, 0, 1.08 - s * 0.05, -0.15 - s * 0.28, body)
+          .rotation.x = 0.35 + s * 0.25;
+      var head = new THREE.Group();
+      head.position.set(0, 1.28, 0.62);
+      head.rotation.z = 0.17;              // tilted head — he tilts to see clearly
+      body.add(head);
+      part(sphereGeo, M.orange, 0.52, 0.48, 0.48, 0, 0, 0, head, true);               // head
+      part(sphereGeo, M.white, 0.34, 0.26, 0.3, 0, -0.16, 0.3, head);                 // white muzzle
+      part(coneGeo, M.pink, 0.09, 0.12, 0.09, 0, -0.05, 0.52, head).rotation.x = Math.PI / 2; // nose
+      [-1, 1].forEach(function (side) {                                               // ears
+        var ear = part(coneGeo, M.orange, 0.2, 0.42, 0.2, side * 0.32, 0.48, -0.02, head);
+        ear.rotation.z = -side * 0.18;
+        var inner = part(coneGeo, M.pink, 0.11, 0.26, 0.11, side * 0.31, 0.46, 0.08, head);
+        inner.rotation.z = -side * 0.18;
+      });
+      // eyes MUST differ: left dark, right cloudy foggy pale-blue cataract
+      part(sphereGeo, M.eyeDark, 0.085, 0.105, 0.06, -0.2, 0.1, 0.44, head);
+      part(sphereGeo, M.white, 0.03, 0.03, 0.02, -0.23, 0.15, 0.5, head);            // highlight (dark eye only)
+      part(sphereGeo, M.eyeCloudy, 0.09, 0.11, 0.06, 0.2, 0.1, 0.44, head);           // cataract eye, no highlight
+      var legs = [];
+      [[-0.34, 0.42], [0.34, 0.42], [-0.34, -0.45], [0.34, -0.45]].forEach(function (p) {
+        var leg = new THREE.Group(); leg.position.set(p[0], 0.42, p[1]); body.add(leg);
+        part(cylGeo, M.orange, 0.13, 0.42, 0.13, 0, -0.18, 0, leg);
+        part(sphereGeo, M.white, 0.15, 0.11, 0.19, 0, -0.38, 0.05, leg);             // white paw
+        legs.push(leg);
+      });
+      var tailSegs = [], tailBase = new THREE.Group();
+      tailBase.position.set(0, 0.78, -0.72); body.add(tailBase);
+      var parent = tailBase;
+      for (var i = 0; i < 4; i++) {
+        var seg = new THREE.Group(); seg.position.set(0, i === 0 ? 0 : 0.3, i === 0 ? 0 : -0.06);
+        parent.add(seg);
+        part(sphereGeo, i === 3 ? M.white : M.orange, 0.14 - i * 0.012, 0.2, 0.14 - i * 0.012, 0, 0.14, 0, seg);
+        tailSegs.push(seg); parent = seg;
+      }
+      g.userData = { body: body, head: head, legs: legs, tailSegs: tailSegs };
+      return g;
+    }
+
+    function buildRobotCat() {
+      var g = new THREE.Group();
+      part(sphereGeo, M.robot, 0.55, 0.5, 0.7, 0, 0.58, 0, g, true);
+      part(boxGeo, M.robotDark, 0.6, 0.34, 0.1, 0, 0.62, 0.62, g);                    // chest plate
+      part(sphereGeo, M.robotEye, 0.07, 0.07, 0.04, 0, 0.62, 0.68, g);               // chest light
+      var head = new THREE.Group(); head.position.set(0, 1.18, 0.55); g.add(head);
+      part(sphereGeo, M.robot, 0.46, 0.42, 0.42, 0, 0, 0, head, true);
+      [-1, 1].forEach(function (side) {
+        var ear = part(coneGeo, M.robotDark, 0.16, 0.36, 0.16, side * 0.28, 0.42, 0, head);
+        ear.rotation.z = -side * 0.15;
+        part(sphereGeo, M.robotEye, 0.075, 0.075, 0.05, side * 0.17, 0.08, 0.39, head); // red eyes
+      });
+      part(cylGeo, M.robotDark, 0.035, 0.5, 0.035, 0, 0.62, -0.05, head);             // antenna
+      var antBall = part(sphereGeo, M.robotEye, 0.09, 0.09, 0.09, 0, 0.9, -0.05, head);
+      var legs = [];
+      [[-0.3, 0.38], [0.3, 0.38], [-0.3, -0.4], [0.3, -0.4]].forEach(function (p) {
+        var leg = new THREE.Group(); leg.position.set(p[0], 0.4, p[1]); g.add(leg);
+        part(cylGeo, M.robotDark, 0.11, 0.4, 0.11, 0, -0.18, 0, leg);
+        part(boxGeo, M.robot, 0.2, 0.1, 0.28, 0, -0.36, 0.04, leg);
+        legs.push(leg);
+      });
+      var tail = part(cylGeo, M.robotDark, 0.07, 0.85, 0.07, 0, 0.95, -0.8, g);
+      tail.rotation.x = 0.7;
+      g.userData = { head: head, legs: legs, antBall: antBall };
+      return g;
+    }
+
+    function buildVacuum() {
+      var g = new THREE.Group();
+      part(cylGeo, M.vacBody, 0.95, 0.42, 0.95, 0, 0.3, 0, g, true);                  // disc body
+      part(sphereGeo, M.vacAccent, 0.55, 0.34, 0.55, 0, 0.55, 0, g, true);            // dome
+      part(cylGeo, M.robotDark, 0.97, 0.12, 0.97, 0, 0.1, 0, g);                      // bumper
+      var light = part(sphereGeo, M.robotEye, 0.11, 0.11, 0.11, 0, 0.92, 0, g);       // warning light
+      [-0.55, 0.55].forEach(function (x) {                                            // wheels
+        var w = part(cylGeo, M.robotDark, 0.22, 0.14, 0.22, x, 0.2, -0.55, g);
+        w.rotation.z = Math.PI / 2;
+      });
+      var hose = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.13, 10, 20, Math.PI * 0.85), M.robotDark);
+      hose.position.set(0, 0.75, -0.35); hose.rotation.y = Math.PI / 2; hose.rotation.z = 0.4;
+      g.add(hose);
+      var nozzle = part(coneGeo, M.vacAccent, 0.3, 0.55, 0.3, 0, 0.32, 1.05, g, true); // suction nozzle (front +z)
+      nozzle.rotation.x = -Math.PI / 2.3;
+      // angry eyes on dome
+      [-1, 1].forEach(function (side) {
+        part(sphereGeo, M.white, 0.11, 0.13, 0.06, side * 0.22, 0.62, 0.48, g);
+        part(sphereGeo, M.eyeDark, 0.05, 0.06, 0.03, side * 0.22, 0.6, 0.54, g);
+        var brow = part(boxGeo, M.eyeDark, 0.22, 0.05, 0.04, side * 0.22, 0.8, 0.5, g);
+        brow.rotation.z = side * 0.55;
+      });
+      g.userData = { light: light };
+      return g;
+    }
+
+    /* ================= actors ================= */
+    var player = buildCat(); scene.add(player);
+    var robots = [];
+    for (var ri = 0; ri < 3; ri++) {
+      var rc = buildRobotCat(); scene.add(rc);
+      robots.push({ mesh: rc, pos: new THREE.Vector3(), angle: ri * 2.1, state: "wander",
+        target: new THREE.Vector3(), timer: 0, stealCd: 0, walkPhase: Math.random() * 6 });
+    }
+    var vacuum = buildVacuum(); scene.add(vacuum);
+    var vac = { pos: new THREE.Vector3(10, 0, -10), angle: 0, state: "patrol",
+      target: new THREE.Vector3(0, 0, 0), hitCd: 0, timer: 0 };
+
+    // hook + rope
+    var hook = new THREE.Group();
+    var hookCurve = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.075, 10, 20, Math.PI * 1.45), M.hookMetal);
+    hook.add(hookCurve);
+    var hookTip = part(coneGeo, M.hookMetal, 0.11, 0.3, 0.11, 0.3, 0.12, 0, hook);
+    hookTip.rotation.z = -0.7;
+    part(sphereGeo, M.canRed, 0.12, 0.12, 0.12, -0.28, -0.14, 0, hook);               // red bead
+    scene.add(hook);
+    var rope = new THREE.Mesh(cylGeo, M.rope); scene.add(rope);
+    var burstRing = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.25, 32),
+      new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
+    burstRing.rotation.x = -Math.PI / 2; burstRing.position.y = 0.04; burstRing.visible = false;
+    scene.add(burstRing);
+
+    /* ================= items (fixed pool, recycled) ================= */
+    var coinGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.11, 16);
+    function makeCoin() {
+      var g = new THREE.Group();
+      var c = new THREE.Mesh(coinGeo, M.gold); c.rotation.x = Math.PI / 2; g.add(c);
+      return g;
+    }
+    function makeCan() {
+      var g = new THREE.Group();
+      part(cylGeo, M.silver, 0.34, 0.62, 0.34, 0, 0, 0, g, true);
+      part(cylGeo, M.canRed, 0.355, 0.34, 0.355, 0, -0.02, 0, g);
+      return g;
+    }
+    var items = [];
+    function randomArenaPos(minPlayerDist) {
+      for (var tries = 0; tries < 20; tries++) {
+        var a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * (ARENA_R - 1.6);
+        var p = new THREE.Vector3(Math.sin(a) * r, 0, Math.cos(a) * r);
+        if (!minPlayerDist || p.distanceTo(playerPos) > minPlayerDist) return p;
+      }
+      return new THREE.Vector3(0, 0, 6);
+    }
+    for (var ii = 0; ii < 22; ii++) {
+      var coin = makeCoin(); scene.add(coin);
+      items.push({ mesh: coin, kind: "coin", value: 10, energy: 7, pos: new THREE.Vector3(), taken: false, phase: Math.random() * 6 });
+    }
+    for (var ij = 0; ij < 6; ij++) {
+      var can = makeCan(); scene.add(can);
+      items.push({ mesh: can, kind: "can", value: 30, energy: 14, pos: new THREE.Vector3(), taken: false, phase: Math.random() * 6 });
+    }
+    // wealth-tail coins (pool)
+    var tailCoins = [];
+    for (var ti = 0; ti < 14; ti++) {
+      var tc = makeCoin(); tc.scale.setScalar(0.8); tc.visible = false; scene.add(tc);
+      tailCoins.push(tc);
+    }
+
+    /* ================= audio (synthesized, no files) ================= */
+    var audioCtx = null, muted = false;
+    function beep(freq, dur, type, vol, slideTo) {
+      if (muted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type || "sine"; o.frequency.value = freq;
+        if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + dur);
+        g.gain.setValueAtTime(vol || 0.12, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + dur);
+      } catch (e) { /* audio is optional */ }
+    }
+    var sfx = {
+      throwHook: function () { beep(700, 0.18, "sine", 0.07, 1400); },
+      coin: function () { beep(1180, 0.09, "square", 0.06); setTimeout(function () { beep(1560, 0.14, "square", 0.06); }, 60); },
+      can: function () { beep(880, 0.1, "triangle", 0.12); setTimeout(function () { beep(1320, 0.18, "triangle", 0.12); }, 80); },
+      steal: function () { beep(500, 0.3, "sawtooth", 0.09, 180); },
+      vacHit: function () { beep(160, 0.4, "sawtooth", 0.14, 70); },
+      stunRobot: function () { beep(300, 0.2, "square", 0.08, 900); },
+      burst: function () { beep(440, 0.5, "triangle", 0.14, 1760); },
+      tick: function () { beep(1000, 0.06, "square", 0.05); },
+      end: function () { [523, 659, 784, 1046].forEach(function (f, i) { setTimeout(function () { beep(f, 0.25, "triangle", 0.12); }, i * 140); }); }
+    };
+    document.getElementById("mute-btn").addEventListener("click", function () {
+      muted = !muted; this.textContent = muted ? "🔇" : "🔊";
+    });
+
+    /* ================= game state ================= */
+    var BEST_KEY = "jumi-hook3d-best";
+    var best = parseInt(localStorage.getItem(BEST_KEY) || "0", 10) || 0;
+    var state = "menu"; // menu | playing | over
+    var score = 0, grabbed = 0, stolenTimes = 0, vacHits = 0;
+    var timeLeft = 90, energy = 0, burstLeft = 0, stunLeft = 0, stealInvuln = 0;
+    var playerPos = new THREE.Vector3(0, 0, 4);
+    var playerAngle = 0.35, walkPhase = 0, moving = false;
+    var trail = []; // recent player positions for wealth tail
+    var hookState = "orbit"; // orbit | out | back
+    var hookAngle = 0, hookPos = new THREE.Vector3(), hookDir = new THREE.Vector3(0, 0, 1);
+    var hookTravel = 0, hookedItem = null;
+    var lastTickSec = 99;
+
+    var el = {
+      score: document.getElementById("score"), time: document.getElementById("time"),
+      timePill: document.getElementById("time-pill"), best: document.getElementById("best"),
+      energyBar: document.getElementById("energy-bar"), energyLabel: document.getElementById("energy-label"),
+      energyWrap: document.getElementById("energy-wrap"), toast: document.getElementById("toast"),
+      startScreen: document.getElementById("start-screen"), endScreen: document.getElementById("end-screen"),
+      burstBtn: document.getElementById("burst-btn")
+    };
+    el.best.textContent = best;
+    document.getElementById("best-line").textContent = best > 0 ? "🏆 最高分：" + best : "";
+
+    var toastTimer = null;
+    function toast(msg) {
+      el.toast.textContent = msg; el.toast.style.opacity = "1";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { el.toast.style.opacity = "0"; }, 1300);
+    }
+    function tailCount() { return Math.min(14, Math.floor(score / 50)); }
+
+    function resetGame() {
+      score = 0; grabbed = 0; stolenTimes = 0; vacHits = 0;
+      timeLeft = 90; energy = 0; burstLeft = 0; stunLeft = 0; stealInvuln = 0;
+      lastTickSec = 99;
+      playerPos.set(0, 0, 4); playerAngle = 0.35;
+      trail = [];
+      hookState = "orbit"; hookedItem = null;
+      items.forEach(function (it) {
+        it.taken = false; it.pos.copy(randomArenaPos(4)); it.mesh.visible = true;
+      });
+      robots.forEach(function (r, i) {
+        var a = i / 3 * Math.PI * 2 + 0.6;
+        r.pos.set(Math.sin(a) * 12, 0, Math.cos(a) * 12);
+        r.state = "wander"; r.timer = 0; r.stealCd = 0;
+        r.target.copy(randomArenaPos(0));
+      });
+      vac.pos.set(10, 0, -10); vac.state = "patrol"; vac.hitCd = 0; vac.timer = 0;
+      vac.target.copy(randomArenaPos(0));
+      updateHud();
+    }
+
+    var hudCache = {};
+    function setText(key, node, value) {
+      if (hudCache[key] !== value) { hudCache[key] = value; node.textContent = value; }
+    }
+    function updateHud() {
+      setText("score", el.score, String(score));
+      setText("time", el.time, String(Math.max(0, Math.ceil(timeLeft))));
+      var danger = state === "playing" && timeLeft <= 10;
+      if (hudCache.danger !== danger) { hudCache.danger = danger; el.timePill.classList.toggle("danger", danger); }
+      var pct = burstLeft > 0 ? Math.round(burstLeft / 7 * 100) : Math.round(energy);
+      if (hudCache.pct !== pct) { hudCache.pct = pct; el.energyBar.style.width = pct + "%"; }
+      setText("energy", el.energyLabel, burstLeft > 0 ? "⚡ 爆發中 " + burstLeft.toFixed(1) + "s"
+        : energy >= 100 ? "⚡ 能量滿！按 Shift 爆發" : "能量 " + pct + "%");
+      var full = energy >= 100 && burstLeft <= 0;
+      if (hudCache.full !== full) {
+        hudCache.full = full;
+        el.energyWrap.classList.toggle("full", full);
+        el.burstBtn.classList.toggle("ready", full);
+      }
+    }
+
+    function startGame() {
+      resetGame();
+      state = "playing";
+      el.startScreen.classList.add("hidden");
+      el.endScreen.classList.add("hidden");
+      toast("🪝 開始釣！");
+      beep(660, 0.15, "triangle", 0.12);
+    }
+    function endGame() {
+      state = "over";
+      sfx.end();
+      var isBest = score > best;
+      if (isBest) { best = score; localStorage.setItem(BEST_KEY, String(best)); el.best.textContent = best; }
+      var grade = score >= 900 ? "S" : score >= 650 ? "A" : score >= 450 ? "B" : score >= 250 ? "C" : "D";
+      document.getElementById("result-grade").textContent = grade;
+      document.getElementById("result-stats").innerHTML =
+        "總分 <b>" + score + "</b> 分" + (isBest ? " 🎉 新紀錄！" : "") + "<br>" +
+        "🪝 鉤到 <b>" + grabbed + "</b> 樣寶物<br>" +
+        "🤖 被機器貓搶了 <b>" + stolenTimes + "</b> 次<br>" +
+        "🌀 被吸塵器撞了 <b>" + vacHits + "</b> 次";
+      document.getElementById("best-line-end").textContent = "🏆 最高分：" + best;
+      el.endScreen.classList.remove("hidden");
+      updateHud();
+    }
+    document.getElementById("start-btn").addEventListener("click", startGame);
+    document.getElementById("again-btn").addEventListener("click", startGame);
+
+    /* ================= input ================= */
+    var keys = {};
+    window.addEventListener("keydown", function (e) {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].indexOf(e.code) >= 0) e.preventDefault();
+      keys[e.code] = true;
+      if (e.code === "Space" && !e.repeat) throwHook();
+      if ((e.code === "ShiftLeft" || e.code === "ShiftRight" || e.code === "KeyE") && !e.repeat) tryBurst();
+      if (e.code === "Enter" && state !== "playing") startGame();
+    });
+    window.addEventListener("keyup", function (e) { keys[e.code] = false; });
+
+    var joyVec = { x: 0, y: 0 };
+    (function setupJoystick() {
+      var base = document.getElementById("joy-base"), knob = document.getElementById("joy-knob");
+      var activeId = null;
+      function setKnob(dx, dy) { knob.style.transform = "translate(calc(-50% + " + dx + "px), calc(-50% + " + dy + "px))"; }
+      function handle(e) {
+        var r = base.getBoundingClientRect();
+        var dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+        var len = Math.hypot(dx, dy), max = 42;
+        if (len > max) { dx = dx / len * max; dy = dy / len * max; len = max; }
+        setKnob(dx, dy);
+        joyVec.x = dx / max; joyVec.y = dy / max;
+      }
+      base.addEventListener("pointerdown", function (e) { activeId = e.pointerId; try { base.setPointerCapture(activeId); } catch (err) {} handle(e); });
+      base.addEventListener("pointermove", function (e) { if (e.pointerId === activeId) handle(e); });
+      function release(e) {
+        if (e.pointerId !== activeId) return;
+        activeId = null; joyVec.x = 0; joyVec.y = 0; setKnob(0, 0);
+      }
+      base.addEventListener("pointerup", release);
+      base.addEventListener("pointercancel", release);
+    })();
+    document.getElementById("throw-btn").addEventListener("pointerdown", function (e) { e.preventDefault(); throwHook(); });
+    el.burstBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); tryBurst(); });
+
+    function inputVector() {
+      var x = 0, z = 0;
+      if (keys.KeyA || keys.ArrowLeft) x -= 1;
+      if (keys.KeyD || keys.ArrowRight) x += 1;
+      if (keys.KeyW || keys.ArrowUp) z -= 1;
+      if (keys.KeyS || keys.ArrowDown) z += 1;
+      if (x === 0 && z === 0 && (joyVec.x !== 0 || joyVec.y !== 0)) { x = joyVec.x; z = joyVec.y; }
+      var len = Math.hypot(x, z);
+      if (len > 1) { x /= len; z /= len; }
+      return { x: x, z: z, mag: Math.min(1, len) };
+    }
+
+    /* ================= actions ================= */
+    function throwHook() {
+      if (state !== "playing" || hookState !== "orbit" || stunLeft > 0) return;
+      hookState = "out";
+      hookDir.set(Math.sin(hookAngle), 0, Math.cos(hookAngle));
+      hookPos.copy(playerPos).addScaledVector(hookDir, 1.4); hookPos.y = 0.8;
+      hookTravel = 0;
+      sfx.throwHook();
+    }
+    function tryBurst() {
+      if (state !== "playing" || energy < 100 || burstLeft > 0) return;
+      burstLeft = 7; energy = 0;
+      toast("⚡ 爆發模式！雙倍分！");
+      sfx.burst();
+      updateHud();
+    }
+    function collectItem(it) {
+      var gain = it.value * (burstLeft > 0 ? 2 : 1);
+      score += gain; grabbed++;
+      if (burstLeft <= 0) energy = Math.min(100, energy + it.energy);
+      toast((it.kind === "can" ? "🥫 罐頭 +" : "🪙 +") + gain);
+      if (it.kind === "can") sfx.can(); else sfx.coin();
+      it.taken = false;
+      it.pos.copy(randomArenaPos(5));
+      it.mesh.visible = true;
+      updateHud();
+    }
+
+    /* ================= per-frame updates ================= */
+    function clampToArena(pos, margin) {
+      var d = Math.hypot(pos.x, pos.z), max = ARENA_R - (margin || 0.8);
+      if (d > max) { pos.x *= max / d; pos.z *= max / d; }
+    }
+    function animateLegs(legs, phase, amount) {
+      legs[0].rotation.x = Math.sin(phase) * amount;
+      legs[3].rotation.x = Math.sin(phase) * amount;
+      legs[1].rotation.x = Math.sin(phase + Math.PI) * amount;
+      legs[2].rotation.x = Math.sin(phase + Math.PI) * amount;
+    }
+    function faceTowards(mesh, from, to, dt, turnSpeed) {
+      var target = Math.atan2(to.x - from.x, to.z - from.z);
+      var diff = target - mesh.rotation.y;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      mesh.rotation.y += diff * Math.min(1, dt * (turnSpeed || 10));
+      return target;
+    }
+    function moveTowards(pos, target, speed, dt) {
+      var dx = target.x - pos.x, dz = target.z - pos.z;
+      var d = Math.hypot(dx, dz);
+      if (d < 0.05) return 0;
+      var step = Math.min(d, speed * dt);
+      pos.x += dx / d * step; pos.z += dz / d * step;
+      return d;
+    }
+
+    function updatePlayer(dt, t) {
+      var iv = inputVector();
+      moving = iv.mag > 0.08 && stunLeft <= 0 && state === "playing";
+      if (moving) {
+        var speed = (burstLeft > 0 ? 10.2 : 7.2) * iv.mag;
+        playerPos.x += iv.x * speed * dt;
+        playerPos.z += iv.z * speed * dt;
+        clampToArena(playerPos, 0.8);
+        var targetAngle = Math.atan2(iv.x, iv.z);
+        var diff = targetAngle - playerAngle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        playerAngle += diff * Math.min(1, dt * 14);
+        walkPhase += dt * (burstLeft > 0 ? 17 : 13);
+      }
+      player.position.copy(playerPos);
+      player.rotation.y = playerAngle;
+      var u = player.userData;
+      var bob = moving ? Math.abs(Math.sin(walkPhase)) * 0.12 : Math.sin(t * 2.2) * 0.03;
+      u.body.position.y = bob;
+      u.body.rotation.z = stunLeft > 0 ? Math.sin(t * 18) * 0.22 : (moving ? Math.sin(walkPhase) * 0.05 : 0);
+      u.head.rotation.z = 0.17 + (stunLeft > 0 ? Math.sin(t * 14) * 0.3 : Math.sin(t * 1.7) * 0.04);
+      animateLegs(u.legs, walkPhase, moving ? 0.75 : 0);
+      u.tailSegs.forEach(function (seg, i) {
+        seg.rotation.x = -0.55 + Math.sin(t * 3 + i * 0.8) * 0.16;
+        seg.rotation.z = Math.sin(t * 2.4 + i * 0.7) * 0.22;
+      });
+      // trail for wealth tail
+      if (!trail.length || trail[0].distanceTo(playerPos) > 0.3) {
+        trail.unshift(playerPos.clone());
+        if (trail.length > 90) trail.pop();
+      }
+      var n = tailCount();
+      for (var i = 0; i < tailCoins.length; i++) {
+        var tc = tailCoins[i];
+        if (i < n && trail.length > 3) {
+          var p = trail[Math.min(trail.length - 1, 3 + i * 3)];
+          tc.visible = true;
+          tc.position.set(p.x, 0.75 + Math.sin(t * 4 + i * 0.9) * 0.12, p.z);
+          tc.rotation.y = t * 3 + i;
+        } else tc.visible = false;
+      }
+      burstRing.visible = burstLeft > 0;
+      if (burstRing.visible) {
+        burstRing.position.x = playerPos.x; burstRing.position.z = playerPos.z;
+        var s = 1 + Math.sin(t * 8) * 0.15;
+        burstRing.scale.set(s, s, 1);
+      }
+    }
+
+    function updateHook(dt, t) {
+      var orbitR = burstLeft > 0 ? 2.1 : 1.6;
+      if (hookState === "orbit") {
+        hookAngle += dt * (burstLeft > 0 ? 4.6 : 3.4);
+        hookPos.set(playerPos.x + Math.sin(hookAngle) * orbitR,
+          1.35 + Math.sin(t * 5) * 0.12,
+          playerPos.z + Math.cos(hookAngle) * orbitR);
+      } else if (hookState === "out") {
+        var speed = burstLeft > 0 ? 30 : 22;
+        var maxRange = burstLeft > 0 ? 13 : 9.5;
+        hookPos.addScaledVector(hookDir, speed * dt);
+        hookPos.y = 0.8;
+        hookTravel += speed * dt;
+        // hit an item?
+        for (var i = 0; i < items.length; i++) {
+          var it = items[i];
+          if (!it.taken && Math.hypot(it.pos.x - hookPos.x, it.pos.z - hookPos.z) < 0.95) {
+            it.taken = true; hookedItem = it; hookState = "back";
+            break;
+          }
+        }
+        // hit a robot? stun it!
+        if (hookState === "out") {
+          for (var r = 0; r < robots.length; r++) {
+            var rb = robots[r];
+            if (rb.state !== "stunned" &&
+                Math.hypot(rb.pos.x - hookPos.x, rb.pos.z - hookPos.z) < 0.95) {
+              rb.state = "stunned"; rb.timer = 2.2;
+              toast("🤖💫 機器貓被鉤暈了！");
+              sfx.stunRobot();
+              hookState = "back";
+              break;
+            }
+          }
+        }
+        if (hookTravel >= maxRange || Math.hypot(hookPos.x, hookPos.z) > ARENA_R + 0.5) hookState = "back";
+      } else if (hookState === "back") {
+        var home = new THREE.Vector3(playerPos.x, 1.0, playerPos.z);
+        var d = hookPos.distanceTo(home);
+        var step = (burstLeft > 0 ? 26 : 19) * dt;
+        if (d <= step + 0.3) {
+          hookState = "orbit";
+          hookAngle = Math.atan2(hookPos.x - playerPos.x, hookPos.z - playerPos.z);
+          if (hookedItem) { collectItem(hookedItem); hookedItem = null; }
+        } else {
+          hookPos.lerp(home, step / d);
+        }
+        if (hookedItem) {
+          hookedItem.pos.set(hookPos.x, 0, hookPos.z);
+          hookedItem.mesh.position.set(hookPos.x, 0.75, hookPos.z);
+        }
+      }
+      hook.position.copy(hookPos);
+      hook.rotation.y = t * 6;
+      hook.rotation.z = Math.sin(t * 7) * 0.25;
+      var hs = burstLeft > 0 ? 1.45 : 1;
+      hook.scale.setScalar(hs);
+      // rope from cat to hook
+      var from = new THREE.Vector3(playerPos.x, 1.15, playerPos.z);
+      var mid = from.clone().add(hookPos).multiplyScalar(0.5);
+      rope.position.copy(mid);
+      rope.scale.set(0.035, from.distanceTo(hookPos), 0.035);
+      rope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0),
+        hookPos.clone().sub(from).normalize());
+    }
+
+    function updateRobots(dt, t) {
+      var hunting = score >= 60;
+      robots.forEach(function (r, idx) {
+        r.stealCd = Math.max(0, r.stealCd - dt);
+        var speed = 0, dest = null;
+        if (r.state === "stunned") {
+          r.timer -= dt;
+          r.mesh.rotation.z = Math.sin(t * 16 + idx) * 0.18;
+          if (r.timer <= 0) { r.state = "wander"; r.mesh.rotation.z = 0; r.target.copy(randomArenaPos(0)); }
+        } else if (r.state === "flee") {
+          r.timer -= dt;
+          dest = r.target; speed = 8.5;
+          if (r.timer <= 0) { r.state = "wander"; r.target.copy(randomArenaPos(0)); }
+        } else if (hunting && state === "playing") {
+          // aim for the wealth tail (or the cat if no tail yet)
+          var n = tailCount();
+          if (n > 0 && trail.length > 3) {
+            var tp = trail[Math.min(trail.length - 1, 3 + (n - 1) * 3)];
+            dest = tp;
+          } else dest = playerPos;
+          speed = 5.4 + Math.min(1.2, score / 600); // gets keener as you get richer, still slower than you
+          // steal check: touching tail coins or the cat
+          if (stealInvuln <= 0 && r.stealCd <= 0) {
+            var touched = Math.hypot(r.pos.x - playerPos.x, r.pos.z - playerPos.z) < 1.25;
+            if (!touched && n > 0) {
+              for (var i = 0; i < n && !touched; i++) {
+                var cp = tailCoins[i].position;
+                if (Math.hypot(r.pos.x - cp.x, r.pos.z - cp.z) < 1.0) touched = true;
+              }
+            }
+            if (touched && score > 0) {
+              var stolen = Math.min(score, Math.max(30, Math.round(score * 0.15)));
+              score -= stolen; stolenTimes++;
+              stealInvuln = 2.5; r.stealCd = 4;
+              r.state = "flee"; r.timer = 2.2;
+              var fa = Math.atan2(r.pos.x, r.pos.z);
+              r.target.set(Math.sin(fa) * (ARENA_R - 1.5), 0, Math.cos(fa) * (ARENA_R - 1.5));
+              toast("🤖 機器貓偷走了 " + stolen + " 分！");
+              sfx.steal();
+              updateHud();
+            }
+          }
+        } else {
+          dest = r.target; speed = 2.6;
+          if (Math.hypot(r.pos.x - dest.x, r.pos.z - dest.z) < 1) r.target.copy(randomArenaPos(0));
+        }
+        if (dest && speed > 0) {
+          moveTowards(r.pos, dest, speed, dt);
+          clampToArena(r.pos, 0.8);
+          faceTowards(r.mesh, r.pos, dest, dt, 8);
+          r.walkPhase += dt * speed * 2.2;
+        }
+        // separation so robots don't stack
+        robots.forEach(function (o) {
+          if (o === r) return;
+          var dx = r.pos.x - o.pos.x, dz = r.pos.z - o.pos.z, d = Math.hypot(dx, dz);
+          if (d > 0.01 && d < 1.6) { r.pos.x += dx / d * dt * 2; r.pos.z += dz / d * dt * 2; }
+        });
+        r.mesh.position.copy(r.pos);
+        r.mesh.position.y = speed > 0 ? Math.abs(Math.sin(r.walkPhase)) * 0.07 : 0;
+        animateLegs(r.mesh.userData.legs, r.walkPhase, speed > 0 ? 0.6 : 0);
+        r.mesh.userData.antBall.visible = Math.sin(t * 6 + idx * 2) > -0.4;
+      });
+    }
+
+    function updateVacuum(dt, t) {
+      vac.hitCd = Math.max(0, vac.hitCd - dt);
+      var distPlayer = Math.hypot(vac.pos.x - playerPos.x, vac.pos.z - playerPos.z);
+      var speed, dest;
+      if (state === "playing" && distPlayer < 10 && vac.hitCd <= 0) {
+        dest = playerPos; speed = 4.9; vac.state = "chase";
+      } else {
+        dest = vac.target; speed = 3.1; vac.state = "patrol";
+        if (Math.hypot(vac.pos.x - dest.x, vac.pos.z - dest.z) < 1.2) vac.target.copy(randomArenaPos(0));
+      }
+      moveTowards(vac.pos, dest, speed, dt);
+      clampToArena(vac.pos, 1.0);
+      faceTowards(vacuum, vac.pos, dest, dt, 6);
+      vacuum.position.copy(vac.pos);
+      vacuum.position.y = Math.sin(t * 9) * 0.03;
+      vacuum.userData.light.visible = Math.sin(t * (vac.state === "chase" ? 14 : 6)) > 0;
+      if (state === "playing" && distPlayer < 1.45 && vac.hitCd <= 0 && stunLeft <= 0) {
+        var loss = Math.min(score, 50);
+        score -= loss; vacHits++;
+        stunLeft = 1.2; vac.hitCd = 3.5;
+        vac.target.copy(randomArenaPos(0));
+        toast("🌀 吸塵器撞到焗米！-" + loss + " 分，暈了！");
+        sfx.vacHit();
+        updateHud();
+      }
+    }
+
+    function updateItems(dt, t) {
+      items.forEach(function (it) {
+        if (it.taken) return; // hooked item is positioned by updateHook
+        if (it.kind === "coin") {
+          it.mesh.position.set(it.pos.x, 0.72 + Math.sin(t * 3 + it.phase) * 0.13, it.pos.z);
+          it.mesh.rotation.y = t * 2.6 + it.phase;
+        } else {
+          it.mesh.position.set(it.pos.x, 0.42 + Math.sin(t * 2.4 + it.phase) * 0.07, it.pos.z);
+          it.mesh.rotation.y = t * 1.4 + it.phase;
+        }
+      });
+    }
+
+    /* ================= main loop ================= */
+    var clock = new THREE.Clock();
+    var camPos = new THREE.Vector3(0, 16, 20);
+    resetGame(); // place everything for the menu backdrop
+    function animate() {
+      requestAnimationFrame(animate);
+      var dt = Math.min(clock.getDelta(), 0.05);
+      var t = clock.elapsedTime;
+
+      if (state === "playing") {
+        timeLeft -= dt;
+        var sec = Math.ceil(timeLeft);
+        if (sec <= 5 && sec >= 1 && sec !== lastTickSec) { lastTickSec = sec; sfx.tick(); }
+        if (burstLeft > 0) burstLeft = Math.max(0, burstLeft - dt);
+        stunLeft = Math.max(0, stunLeft - dt);
+        stealInvuln = Math.max(0, stealInvuln - dt);
+        updatePlayer(dt, t);
+        updateHook(dt, t);
+        updateRobots(dt, t);
+        updateVacuum(dt, t);
+        updateHud();
+        if (timeLeft <= 0) { timeLeft = 0; updateHud(); endGame(); }
+      } else {
+        // menu / over: idle scene, slow orbit camera, cat waves its tail
+        updatePlayer(0, t);
+        hookAngle += dt * 3.4;
+        hookPos.set(playerPos.x + Math.sin(hookAngle) * 1.6, 1.35 + Math.sin(t * 5) * 0.12,
+          playerPos.z + Math.cos(hookAngle) * 1.6);
+        hook.position.copy(hookPos);
+        hook.rotation.y = t * 6;
+        var from = new THREE.Vector3(playerPos.x, 1.15, playerPos.z);
+        rope.position.copy(from.clone().add(hookPos).multiplyScalar(0.5));
+        rope.scale.set(0.035, from.distanceTo(hookPos), 0.035);
+        rope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0),
+          hookPos.clone().sub(from).normalize());
+        updateRobots(dt, t);
+        updateVacuum(dt, t);
+      }
+      updateItems(dt, t);
+
+      // camera
+      var portrait = camera.aspect < 0.85;
+      var desired;
+      if (state === "playing") {
+        var back = portrait ? 16.5 : 13, up = portrait ? 21 : 17.5;
+        desired = new THREE.Vector3(playerPos.x * 0.72, up, playerPos.z * 0.72 + back);
+        camPos.lerp(desired, Math.min(1, dt * 3.2));
+        camera.position.copy(camPos);
+        camera.lookAt(playerPos.x * 0.85, 0.4, playerPos.z * 0.85 - 1.2);
+      } else {
+        var ca = t * 0.12;
+        camera.position.set(Math.sin(ca) * 19, 13.5, Math.cos(ca) * 19 + 4);
+        camera.lookAt(0, 0.6, 0);
+        camPos.copy(camera.position);
+      }
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // small handle for automated QA (read-only state snapshot)
+    window.__hook3d = {
+      getState: function () {
+        return { state: state, score: score, grabbed: grabbed, stolenTimes: stolenTimes,
+          vacHits: vacHits, timeLeft: timeLeft, energy: energy, burstLeft: burstLeft,
+          hookState: hookState, tail: tailCount(),
+          player: { x: playerPos.x, z: playerPos.z },
+          hook: { x: hookPos.x, z: hookPos.z } };
+      }
+    };
+  }
+})();
+</script>
+</body>
+</html>

@@ -9,87 +9,203 @@
 body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#ffe8c2,#fff6e0 55%,#ffe3c2);min-height:100vh;color:#5b3a1a}
 .top{max-width:560px;margin:0 auto;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .top a{color:#8a5a2b;text-decoration:none;font-weight:700;white-space:nowrap}
-.hud{display:flex;gap:6px;font-weight:700;flex-wrap:wrap;justify-content:flex-end}
+.hud{display:flex;gap:6px;font-weight:700;flex-wrap:wrap;justify-content:flex-end;align-items:center}
 .hud span{background:#fff;border-radius:999px;padding:6px 11px;box-shadow:0 2px 8px rgba(180,110,0,.15);font-size:.92rem;white-space:nowrap}
+.icon-btn{background:#fff;border:0;border-radius:999px;width:36px;height:36px;font-size:1.05rem;cursor:pointer;box-shadow:0 2px 8px rgba(180,110,0,.15)}
 #game{max-width:560px;margin:0 auto;padding:0 14px 24px}
-.board-label,.tray-label{font-weight:800;margin:10px 2px 6px;color:#8a5a2b}
-.board{display:grid;gap:6px;width:min(360px,100%);margin:0 auto;background:#fff;border:4px solid #ff9f1c;border-radius:18px;padding:6px;box-shadow:0 4px 14px rgba(180,110,0,.2)}
-.cell{aspect-ratio:1;border-radius:10px;background:#fdeecf;border:2px dashed #e8b25a;overflow:hidden;position:relative}
-.cell.filled{border:2px solid #ff9f1c}
-.tray{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:min(360px,100%);margin:0 auto;background:#fff;border:4px solid #ffb84d;border-radius:18px;padding:8px;box-shadow:0 4px 14px rgba(180,110,0,.2);min-height:120px}
-.toy{cursor:pointer;border-radius:10px;border:3px solid #fff;box-shadow:0 3px 8px rgba(180,110,0,.35);background-image:url(../../assets/jumi-play.jpg);background-repeat:no-repeat;transition:transform .15s ease;flex:0 0 auto}
-.toy:active{transform:scale(.93)}
-.cell .toy{width:100%;height:100%;border:0;box-shadow:none;border-radius:8px;cursor:default}
-.cell .placed{width:100%;height:100%;border-radius:8px;cursor:default}
-.tray .toy{width:104px;height:104px}
-.tray .toy:hover{transform:scale(1.05)}
+.board-head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin:8px 2px 6px}
+.board-label,.tray-label{font-weight:800;color:#8a5a2b}
+.ref{display:flex;align-items:center;gap:6px;font-size:.8rem;font-weight:700;color:#8a5a2b}
+.ref img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:3px solid #fff;box-shadow:0 2px 8px rgba(180,110,0,.3)}
+.board{position:relative;display:grid;gap:5px;width:min(400px,100%);margin:0 auto;background:#fff;border:4px solid #ff9f1c;border-radius:18px;padding:6px;box-shadow:0 4px 14px rgba(180,110,0,.2)}
+.board .ghost{position:absolute;inset:6px;border-radius:12px;background-image:url(../../assets/jumi-play.jpg);background-size:100% 100%;pointer-events:none}
+.cell{aspect-ratio:1;border-radius:9px;background:rgba(253,238,207,.55);border:2px dashed #e8b25a;overflow:hidden;position:relative;cursor:pointer}
+.cell.filled{border:2px solid #ff9f1c;cursor:default}
+.cell.drop-ok{border-color:#ff9f1c;background:rgba(255,209,102,.55);box-shadow:inset 0 0 0 3px #ff9f1c}
+.cell.hint-flash{animation:hintFlash .45s ease 3}
+.cell.wrong-flash{animation:wrongFlash .4s ease}
+@keyframes hintFlash{50%{box-shadow:inset 0 0 0 5px #2ec4b6;background:rgba(46,196,182,.4)}}
+@keyframes wrongFlash{30%{box-shadow:inset 0 0 0 5px #e63946;background:rgba(230,57,70,.35)}}
+.tray-label{margin:12px 2px 6px}
+.tray{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;width:min(400px,100%);margin:0 auto;background:#fff;border:4px solid #ffb84d;border-radius:18px;padding:8px;box-shadow:0 4px 14px rgba(180,110,0,.2);min-height:96px}
+.tray:empty::after{content:"托盤空了，全部拼好啦！🐾";font-weight:800;color:#8a5a2b;padding:22px 0}
+.piece{cursor:grab;border-radius:9px;border:3px solid #fff;box-shadow:0 3px 8px rgba(180,110,0,.35);background-image:url(../../assets/jumi-play.jpg);background-repeat:no-repeat;flex:0 0 auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;position:relative}
+.piece:hover{transform:scale(1.04)}
+.piece.selected{border-color:#2ec4b6;box-shadow:0 0 0 3px #2ec4b6,0 6px 14px rgba(0,0,0,.25);transform:scale(1.07);z-index:2}
+.piece.hint-flash{animation:hintPiece .45s ease 3}
+@keyframes hintPiece{50%{box-shadow:0 0 0 5px #2ec4b6;transform:scale(1.1)}}
+.piece.shake{animation:shake .4s ease}
+@keyframes shake{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.piece.dragging{position:fixed;z-index:50;pointer-events:none;cursor:grabbing;border-color:#ff9f1c;box-shadow:0 12px 26px rgba(0,0,0,.35);transform:scale(1.06) rotate(-2deg)}
+.piece.returning{transition:left .38s cubic-bezier(.2,.9,.3,1.25),top .38s cubic-bezier(.2,.9,.3,1.25)}
+.placeholder{flex:0 0 auto;border-radius:9px;border:2px dashed #f0cf9a;background:#fdf3dd}
+.cell .piece{width:100%!important;height:100%!important;border:0;box-shadow:none;border-radius:7px;cursor:default}
+.cell .piece:hover{transform:none}
 .placed{animation:pop .3s ease}
-@keyframes pop{50%{transform:scale(1.08)}}
-.overlay{position:fixed;inset:0;background:rgba(255,246,224,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:10}
-.overlay img{width:120px;height:120px;object-fit:cover;border-radius:50%;border:5px solid #fff;box-shadow:0 4px 14px rgba(180,110,0,.25)}
+@keyframes pop{50%{transform:scale(1.09)}}
+.float-score{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.55);font-size:1.15rem;pointer-events:none;animation:floatUp .8s ease forwards;z-index:3}
+@keyframes floatUp{to{transform:translateY(-26px);opacity:0}}
+.controls{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.small-btn{background:#fff;color:#8a5a2b;border:3px solid #ffd28a;border-radius:999px;padding:10px 20px;font-size:1rem;font-weight:800;cursor:pointer;box-shadow:0 3px 0 #f0cf9a}
+.small-btn:active{transform:translateY(2px);box-shadow:none}
+.small-btn:disabled{opacity:.45;cursor:default}
+.progress{font-weight:800;color:#8a5a2b;text-align:center;margin-top:9px}
+.msg{text-align:center;font-weight:800;color:#e07f00;min-height:1.5em;margin-top:4px}
+.overlay{position:fixed;inset:0;background:rgba(255,246,224,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:60;overflow-y:auto}
+.overlay img.hero{width:120px;height:120px;object-fit:cover;border-radius:50%;border:5px solid #fff;box-shadow:0 4px 14px rgba(180,110,0,.25)}
 .overlay h2{font-size:1.6rem;margin:12px 0 6px}
-.overlay p{color:#8a5a2b;line-height:1.7;max-width:440px}
+.overlay p{color:#8a5a2b;line-height:1.7;max-width:460px}
 .btn{background:#ff9f1c;color:#fff;border:0;border-radius:999px;padding:14px 34px;font-size:1.15rem;font-weight:800;margin-top:16px;cursor:pointer;box-shadow:0 4px 0 #e07f00}
 .btn:active{transform:translateY(3px);box-shadow:none}
+.btn.secondary{background:#fff;color:#8a5a2b;box-shadow:0 4px 0 #f0cf9a;border:3px solid #ffd28a;padding:11px 26px;font-size:1.02rem}
 .hidden{display:none!important}
-.diff{display:flex;gap:10px;margin-top:14px}
-.diff label{background:#fff;border:3px solid #ffd28a;border-radius:16px;padding:12px 18px;font-weight:800;cursor:pointer;font-size:1.05rem}
+.diff{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;justify-content:center}
+.diff label{background:#fff;border:3px solid #ffd28a;border-radius:16px;padding:12px 16px;font-weight:800;cursor:pointer;font-size:1.02rem;line-height:1.45}
+.diff label small{display:block;font-weight:700;color:#b07d3c;font-size:.78rem}
 .diff input{display:none}
 .diff input:checked + span{color:#e07f00}
 .diff label:has(input:checked){border-color:#ff9f1c;background:#fff3d6}
-.progress{font-weight:800;color:#8a5a2b;text-align:center;margin-top:8px}
+.breakdown{background:#fff;border-radius:16px;padding:14px 22px;margin-top:12px;box-shadow:0 3px 10px rgba(180,110,0,.18);text-align:left;line-height:1.9;font-weight:700;color:#8a5a2b;min-width:min(320px,88vw)}
+.breakdown b{float:right;color:#5b3a1a;margin-left:24px}
+.breakdown .total{border-top:2px dashed #ffd28a;font-size:1.15rem;color:#5b3a1a}
 @media (max-width:390px){
-  .tray .toy{width:100px;height:100px}
-  .hud span{font-size:.85rem;padding:5px 9px}
+  .hud span{font-size:.84rem;padding:5px 8px}
+  .ref img{width:52px;height:52px}
+  .diff label{padding:10px 12px;font-size:.95rem}
 }
 </style>
 </head>
 <body>
-<div class="top"><a href="../../">← 回首頁</a><div class="hud"><span>⭐ <b id="score">0</b></span><span>⏱ <b id="time">60</b>s</span><span>🏆 <b id="bestHud">0</b></span></div></div>
+<div class="top"><a href="../../">← 回首頁</a><div class="hud"><span>⭐ <b id="score">0</b></span><span>⏱ <b id="time">0:00</b></span><span>🏆 <b id="bestHud">0</b></span><button class="icon-btn" id="mute-btn" aria-label="靜音開關" title="靜音開關">🔊</button></div></div>
 <div id="game">
-  <p class="board-label">🧩 拼圖板</p>
+  <div class="board-head">
+    <p class="board-label">🧩 拼圖板</p>
+    <div class="ref">原圖 <img src="../../assets/jumi-play.jpg" alt="焗米原圖"></div>
+  </div>
   <div class="board" id="board"></div>
   <p class="progress" id="progress">已放好 0 塊</p>
-  <p class="tray-label">🐾 托盤：點一塊，焗米就幫你放到正確的位置！</p>
+  <p class="msg" id="msg"></p>
+  <p class="tray-label">🐾 托盤：把拼塊拖到格子上，或點一塊再點格子。放錯會彈回來喔！</p>
   <div class="tray" id="tray"></div>
+  <div class="controls">
+    <button class="small-btn" id="hint-btn">💡 提示（−50 分）</button>
+    <button class="small-btn" id="shuffle-btn">🔀 重新洗牌</button>
+  </div>
 </div>
 <div class="overlay" id="start-screen">
-  <img src="../../assets/jumi-play.jpg" alt="焗米">
+  <img class="hero" src="../../assets/jumi-play.jpg" alt="焗米">
   <h2>🧩 焗米拼圖大師</h2>
-  <p>把打散的焗米照片拼回去！<br>點托盤裡的拼圖塊，就會自動放到正確位置。<br>60 秒內拼完，分數越高越厲害！</p>
+  <p>把打散的焗米拼回去！<b>拖曳</b>拼塊到格子上（或點一塊、再點格子），<br>放對才會固定＋50 分，放錯會彈回托盤、不扣分。<br>拼得越快，時間獎勵越高；用提示一次扣 50 分。</p>
   <div class="diff">
-    <label><input type="radio" name="diff" value="3" checked><span>😺 3×3 簡單</span></label>
-    <label><input type="radio" name="diff" value="4"><span>😼 4×4 挑戰</span></label>
+    <label><input type="radio" name="diff" value="3" checked><span>😺 3×3 簡單<small>9 塊・有淡淡底圖</small></span></label>
+    <label><input type="radio" name="diff" value="4"><span>😼 4×4 挑戰<small>16 塊・底圖更淡</small></span></label>
+    <label><input type="radio" name="diff" value="5"><span>🙀 5×5 大師<small>25 塊・沒有底圖</small></span></label>
   </div>
   <button class="btn" id="start-btn">開始拼圖</button>
   <p style="margin-top:10px">最高分：<b id="bestStart">0</b></p>
 </div>
 <div class="overlay hidden" id="end-screen">
-  <img src="../../assets/jumi-play.jpg" alt="焗米">
+  <img class="hero" src="../../assets/jumi-play.jpg" alt="焗米">
   <h2 id="endTitle">🎉 拼圖完成！</h2>
   <p id="endText"></p>
-  <p>本局分數：<b id="finalScore">0</b></p>
-  <p>最高分：<b id="bestEnd">0</b></p>
+  <div class="breakdown">
+    <div>🧩 拼塊分（<span id="bdPieces">0</span> 塊 × 50）<b id="bdPieceScore">0</b></div>
+    <div>⏱ 時間獎勵（用時 <span id="bdTime">0:00</span>）<b id="bdTimeBonus">0</b></div>
+    <div>💡 提示扣分（<span id="bdHints">0</span> 次）<b id="bdHintCost">0</b></div>
+    <div>🐾 放錯次數（不扣分）<b id="bdWrong">0</b></div>
+    <div class="total">⭐ 本局分數<b id="finalScore">0</b></div>
+    <div>🏆 最高分<b id="bestEnd">0</b></div>
+  </div>
   <button class="btn" id="restart-btn">再玩一次</button>
+  <button class="btn secondary" id="change-diff-btn">換難度</button>
   <p style="margin-top:12px"><a href="../../" style="color:#8a5a2b">回首頁玩別的遊戲 →</a></p>
 </div>
 <script>
 (function(){
+  'use strict';
   var BEST_KEY = 'jumi-puzzle-best';
+  var MUTE_KEY = 'jumi-puzzle-muted';
   var IMG = '../../assets/jumi-play.jpg';
-  var TIME_LIMIT = 60;
-  var score = 0, timeLeft = TIME_LIMIT, timer = null, size = 3, total = 9, placed = 0, playing = false;
+  var PIECE_POINTS = 50;
+  var HINT_COST = 50;
+  // par: seconds for full time bonus; bonusPerSec: points per second under par
+  // ghost: opacity of the faint guide image on the board
+  var DIFF = {
+    3: { par: 90,  bonusPerSec: 10, ghost: 0.16 },
+    4: { par: 150, bonusPerSec: 8,  ghost: 0.08 },
+    5: { par: 240, bonusPerSec: 6,  ghost: 0 }
+  };
+
+  var size = 3, total = 9, placed = 0;
+  var rawScore = 0;            // may go negative via hints; display clamps at 0
+  var hintsUsed = 0, wrongCount = 0;
+  var playing = false, startAt = 0, elapsedMs = 0, timer = null;
+  var selected = null;         // piece element chosen by tap
+  var drag = null;             // active pointer drag state
 
   var board = document.getElementById('board');
   var tray = document.getElementById('tray');
   var scoreEl = document.getElementById('score');
   var timeEl = document.getElementById('time');
   var progressEl = document.getElementById('progress');
+  var msgEl = document.getElementById('msg');
   var startScreen = document.getElementById('start-screen');
   var endScreen = document.getElementById('end-screen');
+  var hintBtn = document.getElementById('hint-btn');
+  var muteBtn = document.getElementById('mute-btn');
 
+  /* ---------- sound: Web Audio synth, no audio files ---------- */
+  var audioCtx = null;
+  var muted = false;
+  try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) {}
+  function paintMute(){ muteBtn.textContent = muted ? '🔇' : '🔊'; }
+  function ensureAudio(){
+    if (!audioCtx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function tone(freqFrom, freqTo, dur, type, vol, delay){
+    if (muted) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var t0 = ctx.currentTime + (delay || 0);
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freqFrom, t0);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(1, freqTo), t0 + dur);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(vol || 0.18, t0 + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(t0); osc.stop(t0 + dur + 0.05);
+  }
+  function sfx(name){
+    if (muted) return;
+    if (name === 'select') tone(520, 660, 0.09, 'sine', 0.10);
+    else if (name === 'correct'){ tone(660, 990, 0.16, 'sine', 0.20); tone(1320, 1560, 0.14, 'sine', 0.10, 0.05); }
+    else if (name === 'wrong') tone(220, 130, 0.22, 'triangle', 0.16);
+    else if (name === 'hint'){ tone(880, 1320, 0.12, 'sine', 0.12); tone(1320, 1760, 0.14, 'sine', 0.10, 0.09); }
+    else if (name === 'complete'){
+      [523, 659, 784, 1047].forEach(function(f, i){ tone(f, f, 0.22, 'sine', 0.18, i * 0.13); });
+      tone(784, 1175, 0.4, 'sine', 0.16, 0.55); // happy meow-ish sweep
+    }
+  }
+  muteBtn.addEventListener('click', function(){
+    muted = !muted;
+    try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (e) {}
+    paintMute();
+    if (!muted) sfx('select');
+  });
+  paintMute();
+
+  /* ---------- helpers ---------- */
   function getBest(){
-    var v = parseInt(localStorage.getItem(BEST_KEY) || '0', 10);
+    var v = 0;
+    try { v = parseInt(localStorage.getItem(BEST_KEY) || '0', 10); } catch (e) {}
     return isNaN(v) || v < 0 ? 0 : v;
   }
   function showBest(){
@@ -98,114 +214,379 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
     document.getElementById('bestEnd').textContent = b;
     document.getElementById('bestHud').textContent = b;
   }
-  function setScore(n){
-    score = Math.max(0, n);
-    scoreEl.textContent = score;
+  function fmtTime(sec){
+    sec = Math.max(0, Math.floor(sec));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
   }
-  function setTime(n){
-    timeLeft = Math.max(0, n);
-    timeEl.textContent = timeLeft;
-  }
-  function stopTimer(){
-    if (timer !== null){ clearInterval(timer); timer = null; }
-  }
-  function pieceStyle(row, col){
+  function paintScore(){ scoreEl.textContent = Math.max(0, rawScore); }
+  function paintProgress(){ progressEl.textContent = '已放好 ' + placed + ' / ' + total + ' 塊'; }
+  function say(text){ msgEl.textContent = text; }
+  function pieceStyle(idx){
+    var row = Math.floor(idx / size), col = idx % size;
     var pct = size === 1 ? 0 : 100 / (size - 1);
     return {
-      backgroundImage: 'url(' + IMG + ')',
       backgroundSize: (size * 100) + '% ' + (size * 100) + '%',
       backgroundPosition: (col * pct) + '% ' + (row * pct) + '%'
     };
   }
+  function trayPieceSize(){
+    // match board cell size so pieces look the same in tray and on board
+    var w = Math.min(400, tray.clientWidth || 400);
+    var inner = w - 16 - 8; // tray padding + border
+    var gapTotal = (size - 1) * 7;
+    return Math.floor((inner - gapTotal) / size);
+  }
+
+  /* ---------- build ---------- */
   function buildPuzzle(){
     board.innerHTML = '';
     tray.innerHTML = '';
     board.style.gridTemplateColumns = 'repeat(' + size + ',1fr)';
     total = size * size;
     placed = 0;
-    progressEl.textContent = '已放好 0 / ' + total + ' 塊';
-    var order = [];
-    for (var i = 0; i < total; i++){ order.push(i); }
+    selected = null;
+    var ghost = document.createElement('div');
+    ghost.className = 'ghost';
+    ghost.style.opacity = DIFF[size].ghost;
+    board.appendChild(ghost);
     for (var i = 0; i < total; i++){
       var cell = document.createElement('div');
       cell.className = 'cell';
       cell.dataset.index = i;
+      cell.setAttribute('aria-label', '拼圖格 ' + (i + 1));
+      cell.addEventListener('click', onCellClick);
       board.appendChild(cell);
     }
-    // shuffle tray order
-    for (var j = order.length - 1; j > 0; j--){
-      var k = Math.floor(Math.random() * (j + 1));
-      var t = order[j]; order[j] = order[k]; order[k] = t;
-    }
+    var order = [];
+    for (var j = 0; j < total; j++) order.push(j);
+    shuffle(order);
+    // avoid a tray that is already in perfect order
+    if (order.every(function(v, i){ return v === i; })) order.reverse();
+    var px = trayPieceSize();
     order.forEach(function(idx){
-      var row = Math.floor(idx / size), col = idx % size;
       var p = document.createElement('div');
-      p.className = 'toy';
+      p.className = 'piece';
       p.dataset.index = idx;
-      var st = pieceStyle(row, col);
-      p.style.backgroundImage = st.backgroundImage;
+      p.style.width = px + 'px';
+      p.style.height = px + 'px';
+      var st = pieceStyle(idx);
       p.style.backgroundSize = st.backgroundSize;
       p.style.backgroundPosition = st.backgroundPosition;
-      p.addEventListener('click', onPieceClick);
+      p.setAttribute('role', 'button');
+      p.setAttribute('aria-label', '拼圖塊');
+      p.addEventListener('pointerdown', onPiecePointerDown);
       tray.appendChild(p);
     });
+    paintProgress();
   }
-  function onPieceClick(e){
-    if (!playing) return;
-    var p = e.currentTarget;
-    var idx = parseInt(p.dataset.index, 10);
-    var cell = board.querySelector('.cell[data-index="' + idx + '"]');
-    if (!cell || cell.classList.contains('filled')) return;
-    p.removeEventListener('click', onPieceClick);
-    p.classList.remove('toy');
-    p.classList.add('placed');
-    cell.appendChild(p);
+  function shuffle(arr){
+    for (var j = arr.length - 1; j > 0; j--){
+      var k = Math.floor(Math.random() * (j + 1));
+      var t = arr[j]; arr[j] = arr[k]; arr[k] = t;
+    }
+    return arr;
+  }
+
+  /* ---------- placement ---------- */
+  function cellAt(x, y){
+    var el = document.elementFromPoint(x, y);
+    while (el && el !== document.body){
+      if (el.classList && el.classList.contains('cell')) return el;
+      el = el.parentElement;
+    }
+    return null;
+  }
+  function clearDropHighlight(){
+    var cells = board.querySelectorAll('.cell.drop-ok');
+    for (var i = 0; i < cells.length; i++) cells[i].classList.remove('drop-ok');
+  }
+  // returns true if placed
+  function attemptPlace(piece, cell){
+    if (!playing || !piece || !cell) return false;
+    if (cell.classList.contains('filled')) return false;
+    var idx = parseInt(piece.dataset.index, 10);
+    var cellIdx = parseInt(cell.dataset.index, 10);
+    if (idx === cellIdx){
+      placeCorrect(piece, cell);
+      return true;
+    }
+    wrongCount++;
+    sfx('wrong');
+    cell.classList.remove('wrong-flash');
+    void cell.offsetWidth;
+    cell.classList.add('wrong-flash');
+    say('喵嗚～這塊不是放這裡，再想想！🐾');
+    return false;
+  }
+  function placeCorrect(piece, cell){
+    if (selected === piece) selected = null;
+    piece.classList.remove('selected', 'dragging', 'returning');
+    piece.removeAttribute('style');
+    var st = pieceStyle(parseInt(piece.dataset.index, 10));
+    piece.style.backgroundSize = st.backgroundSize;
+    piece.style.backgroundPosition = st.backgroundPosition;
+    piece.classList.add('placed');
+    cell.appendChild(piece);
     cell.classList.add('filled');
     placed++;
-    setScore(score + 100);
-    progressEl.textContent = '已放好 ' + placed + ' / ' + total + ' 塊';
-    if (placed >= total) endGame(true);
+    rawScore += PIECE_POINTS;
+    paintScore();
+    paintProgress();
+    sfx('correct');
+    var f = document.createElement('div');
+    f.className = 'float-score';
+    f.textContent = '+' + PIECE_POINTS;
+    cell.appendChild(f);
+    setTimeout(function(){ if (f.parentNode) f.parentNode.removeChild(f); }, 850);
+    if (placed >= total){
+      say('全部拼好啦！🎉');
+      endGame();
+    } else {
+      say('放對了！喵！還剩 ' + (total - placed) + ' 塊');
+    }
+  }
+
+  /* ---------- tap-to-select + tap-to-place ---------- */
+  function onCellClick(e){
+    if (!playing || drag) return;
+    var cell = e.currentTarget;
+    if (!selected || cell.classList.contains('filled')) return;
+    var piece = selected;
+    if (!attemptPlace(piece, cell)){
+      piece.classList.remove('shake');
+      void piece.offsetWidth;
+      piece.classList.add('shake');
+      // stay selected so the player can try another cell
+    }
+  }
+  function tapPiece(piece){
+    if (selected === piece){
+      piece.classList.remove('selected');
+      selected = null;
+      say('');
+    } else {
+      if (selected) selected.classList.remove('selected');
+      selected = piece;
+      piece.classList.add('selected');
+      sfx('select');
+      say('選好了！再點一個格子放下去，或直接拖曳也可以 🐾');
+    }
+  }
+
+  /* ---------- drag & drop (pointer events: mouse + touch) ---------- */
+  function onPiecePointerDown(e){
+    if (!playing) return;
+    var piece = e.currentTarget;
+    if (piece.parentElement !== tray) return; // already placed
+    if (piece.classList.contains('returning')) finishReturn(piece); // grabbed mid-bounce
+    e.preventDefault();
+    ensureAudio();
+    var rect = piece.getBoundingClientRect();
+    drag = {
+      piece: piece,
+      pointerId: e.pointerId,
+      startX: e.clientX, startY: e.clientY,
+      offsetX: e.clientX - rect.left, offsetY: e.clientY - rect.top,
+      homeRect: rect,
+      active: false,
+      placeholder: null
+    };
+    piece.setPointerCapture(e.pointerId);
+    piece.addEventListener('pointermove', onPiecePointerMove);
+    piece.addEventListener('pointerup', onPiecePointerUp);
+    piece.addEventListener('pointercancel', onPiecePointerUp);
+  }
+  function onPiecePointerMove(e){
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    var piece = drag.piece;
+    if (!drag.active){
+      var dx = e.clientX - drag.startX, dy = e.clientY - drag.startY;
+      if (dx * dx + dy * dy < 49) return; // <7px: still a tap
+      drag.active = true;
+      if (selected && selected !== piece) selected.classList.remove('selected');
+      if (selected === piece){ piece.classList.remove('selected'); selected = null; }
+      var ph = document.createElement('div');
+      ph.className = 'placeholder';
+      ph.style.width = drag.homeRect.width + 'px';
+      ph.style.height = drag.homeRect.height + 'px';
+      tray.insertBefore(ph, piece);
+      drag.placeholder = ph;
+      piece.classList.add('dragging');
+      piece.style.width = drag.homeRect.width + 'px';
+      piece.style.height = drag.homeRect.height + 'px';
+    }
+    piece.style.left = (e.clientX - drag.offsetX) + 'px';
+    piece.style.top = (e.clientY - drag.offsetY) + 'px';
+    clearDropHighlight();
+    var cell = cellAt(e.clientX, e.clientY);
+    if (cell && !cell.classList.contains('filled')) cell.classList.add('drop-ok');
+  }
+  function onPiecePointerUp(e){
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    var piece = drag.piece;
+    piece.removeEventListener('pointermove', onPiecePointerMove);
+    piece.removeEventListener('pointerup', onPiecePointerUp);
+    piece.removeEventListener('pointercancel', onPiecePointerUp);
+    var wasActive = drag.active;
+    var placeholder = drag.placeholder;
+    var homeRect = drag.homeRect;
+    drag = null;
+    clearDropHighlight();
+    if (!wasActive){
+      tapPiece(piece);
+      return;
+    }
+    var cell = (e.type === 'pointerup') ? cellAt(e.clientX, e.clientY) : null;
+    if (cell && !cell.classList.contains('filled') && attemptPlace(piece, cell)){
+      if (placeholder && placeholder.parentNode) placeholder.parentNode.removeChild(placeholder);
+      return;
+    }
+    // wrong cell / dropped outside: fly back to the tray slot
+    if (cell && !cell.classList.contains('filled')){
+      // attemptPlace already counted the wrong try & played the sound
+    }
+    flyBack(piece, placeholder, homeRect);
+  }
+  function finishReturn(piece){
+    if (piece._returnTimer){ clearTimeout(piece._returnTimer); piece._returnTimer = null; }
+    piece.classList.remove('dragging', 'returning');
+    piece.style.left = '';
+    piece.style.top = '';
+    var ph = piece._placeholder;
+    if (ph && ph.parentNode) ph.parentNode.removeChild(ph);
+    piece._placeholder = null;
+  }
+  function flyBack(piece, placeholder, homeRect){
+    var target = placeholder ? placeholder.getBoundingClientRect() : homeRect;
+    piece._placeholder = placeholder;
+    piece.classList.add('returning');
+    piece.style.left = target.left + 'px';
+    piece.style.top = target.top + 'px';
+    piece._returnTimer = setTimeout(function(){
+      piece._returnTimer = null;
+      finishReturn(piece);
+      piece.classList.remove('shake');
+      void piece.offsetWidth;
+      piece.classList.add('shake');
+    }, 400);
+  }
+
+  /* ---------- hint & shuffle ---------- */
+  hintBtn.addEventListener('click', function(){
+    if (!playing) return;
+    var remaining = tray.querySelectorAll('.piece');
+    if (!remaining.length) return;
+    var piece = remaining[Math.floor(Math.random() * remaining.length)];
+    var idx = parseInt(piece.dataset.index, 10);
+    var cell = board.querySelector('.cell[data-index="' + idx + '"]');
+    hintsUsed++;
+    rawScore -= HINT_COST;
+    paintScore();
+    sfx('hint');
+    say('提示：閃亮的那塊，要放到閃亮的格子！（−' + HINT_COST + ' 分）');
+    [piece, cell].forEach(function(el){
+      if (!el) return;
+      el.classList.remove('hint-flash');
+      void el.offsetWidth;
+      el.classList.add('hint-flash');
+      setTimeout(function(){ el.classList.remove('hint-flash'); }, 1400);
+    });
+  });
+  document.getElementById('shuffle-btn').addEventListener('click', function(){
+    if (!playing) return;
+    var pieces = Array.prototype.slice.call(tray.querySelectorAll('.piece'));
+    shuffle(pieces).forEach(function(p){ tray.appendChild(p); });
+    sfx('select');
+    say('托盤重新洗牌啦！🔀');
+  });
+
+  /* ---------- game flow ---------- */
+  function tick(){
+    if (!playing) return;
+    elapsedMs = Date.now() - startAt;
+    timeEl.textContent = fmtTime(elapsedMs / 1000);
   }
   function startGame(){
     var sel = document.querySelector('input[name="diff"]:checked');
     size = sel ? parseInt(sel.value, 10) : 3;
+    if (!DIFF[size]) size = 3;
     startScreen.classList.add('hidden');
     endScreen.classList.add('hidden');
-    setScore(0);
-    setTime(TIME_LIMIT);
+    rawScore = 0;
+    hintsUsed = 0;
+    wrongCount = 0;
+    paintScore();
+    say('把焗米拼回來吧！越快完成，時間獎勵越高 ⏱');
     buildPuzzle();
     playing = true;
-    stopTimer();
-    timer = setInterval(function(){
-      if (!playing) return;
-      setTime(timeLeft - 1);
-      if (timeLeft <= 0) endGame(false);
-    }, 1000);
+    hintBtn.disabled = false;
+    startAt = Date.now();
+    elapsedMs = 0;
+    timeEl.textContent = '0:00';
+    if (timer !== null) clearInterval(timer);
+    timer = setInterval(tick, 250);
+    ensureAudio();
   }
-  function endGame(won){
+  function endGame(){
     playing = false;
-    stopTimer();
-    setTime(Math.max(0, timeLeft));
+    if (timer !== null){ clearInterval(timer); timer = null; }
+    elapsedMs = Date.now() - startAt;
+    var sec = elapsedMs / 1000;
+    timeEl.textContent = fmtTime(sec);
+    var conf = DIFF[size];
+    var timeBonus = Math.max(0, Math.round((conf.par - sec) * conf.bonusPerSec));
+    var pieceScore = total * PIECE_POINTS;
+    var hintCost = hintsUsed * HINT_COST;
+    var finalScore = Math.max(0, pieceScore + timeBonus - hintCost);
+    rawScore = finalScore;
+    paintScore();
     var best = getBest();
-    if (score > best){
-      best = score;
-      localStorage.setItem(BEST_KEY, String(best));
+    var isRecord = finalScore > best;
+    if (isRecord){
+      best = finalScore;
+      try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {}
     }
-    document.getElementById('endTitle').textContent = won ? '🎉 拼圖完成！' : '⏰ 時間到！';
-    document.getElementById('endText').textContent = won
-      ? '你把焗米拼回來了！剩下 ' + timeLeft + ' 秒，太厲害了！'
-      : '時間到了！你拼好了 ' + placed + ' / ' + total + ' 塊，再挑戰一次吧！';
-    document.getElementById('finalScore').textContent = score;
+    document.getElementById('endTitle').textContent = '🎉 拼圖完成！';
+    document.getElementById('endText').textContent =
+      '你用 ' + fmtTime(sec) + ' 把焗米拼回來了！' +
+      (isRecord ? '新紀錄！焗米開心到張牙舞爪跳舞！💃' :
+        wrongCount === 0 ? '一次都沒放錯，太厲害了！😺' : '焗米說：罐頭呢？拼完要獎勵！🥫');
+    document.getElementById('bdPieces').textContent = total;
+    document.getElementById('bdPieceScore').textContent = pieceScore;
+    document.getElementById('bdTime').textContent = fmtTime(sec);
+    document.getElementById('bdTimeBonus').textContent = '+' + timeBonus;
+    document.getElementById('bdHints').textContent = hintsUsed;
+    document.getElementById('bdHintCost').textContent = hintCost ? '−' + hintCost : '0';
+    document.getElementById('bdWrong').textContent = wrongCount;
+    document.getElementById('finalScore').textContent = finalScore;
     showBest();
-    endScreen.classList.remove('hidden');
+    sfx('complete');
+    setTimeout(function(){ endScreen.classList.remove('hidden'); }, 650);
   }
+
   document.getElementById('start-btn').addEventListener('click', startGame);
   document.getElementById('restart-btn').addEventListener('click', startGame);
+  document.getElementById('change-diff-btn').addEventListener('click', function(){
+    endScreen.classList.add('hidden');
+    startScreen.classList.remove('hidden');
+    showBest();
+  });
+  window.addEventListener('resize', function(){
+    // keep tray piece size matched to the board after rotation/resize
+    var px = trayPieceSize();
+    var pieces = tray.querySelectorAll('.piece');
+    for (var i = 0; i < pieces.length; i++){
+      if (!pieces[i].classList.contains('dragging')){
+        pieces[i].style.width = px + 'px';
+        pieces[i].style.height = px + 'px';
+      }
+    }
+  });
+
   showBest();
-  setScore(0);
-  setTime(TIME_LIMIT);
-  // pre-build a 3x3 board behind the start overlay so the stage has content
-  buildPuzzle();
+  paintScore();
+  buildPuzzle(); // stage content behind the start overlay
 })();
 </script>
 </body>

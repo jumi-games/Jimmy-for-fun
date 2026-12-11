@@ -42,15 +42,24 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
 .pad{height:72px;border-radius:18px;border:0;font-size:2rem;font-weight:900;color:#fff;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 .pad:active{transform:translateY(3px);box-shadow:none}
 .pad.l{background:#ef476f}.pad.d{background:#06d6a0}.pad.u{background:#118ab2}.pad.r{background:#ff9f1c}
-.overlay{position:absolute;inset:0;background:rgba(255,250,235,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:10;color:#5b3a1a;overflow-y:auto}
-.overlay h2{font-size:1.6rem;margin:12px 0 6px}
+.overlay{position:absolute;inset:0;background:rgba(255,250,235,.97);display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;padding:14px 20px;z-index:10;color:#5b3a1a;overflow-y:auto}
+.overlay>*{flex-shrink:0}
+.overlay h2{font-size:1.6rem;margin:8px 0 6px}
 .overlay p{color:#8a5a2b;line-height:1.7;max-width:420px}
-.btn{background:#ff9f1c;color:#fff;border:0;border-radius:999px;padding:14px 34px;font-size:1.15rem;font-weight:800;margin-top:14px;cursor:pointer;box-shadow:0 4px 0 #e07f00}
+.btn{background:#ff9f1c;color:#fff;border:0;border-radius:999px;padding:12px 34px;font-size:1.15rem;font-weight:800;margin-top:10px;cursor:pointer;box-shadow:0 4px 0 #e07f00}
 .btn:active{transform:translateY(3px);box-shadow:none}
 .btn.ghost{background:#fff;color:#8a5a2b;box-shadow:0 4px 0 #e0c9a8}
 .hidden{display:none!important}
 .bar{height:8px;background:#fff;border-radius:99px;overflow:hidden;max-width:560px;margin:8px auto 0}
 .bar i{display:block;height:100%;background:#ef476f;width:100%}
+.diffwrap{max-width:560px;margin:8px auto 0;padding:0 14px}
+.difflabel{text-align:center;font-weight:900;font-size:.95rem;color:#5b3a1a;margin-bottom:4px}
+.diffbar{position:relative;height:18px;background:#fff;border-radius:99px;overflow:hidden;box-shadow:0 2px 8px rgba(180,110,0,.15)}
+.diffbar .mid{position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#5b3a1a;z-index:2}
+.diffbar i{position:absolute;top:0;bottom:0;transition:width .25s ease,left .25s ease}
+.diffbar i.me{right:50%;background:linear-gradient(90deg,#06d6a0,#118ab2)}
+.diffbar i.jumi{left:50%;background:linear-gradient(90deg,#ff9f1c,#ef476f)}
+.diffends{display:flex;justify-content:space-between;font-size:.8rem;font-weight:800;color:#8a5a2b;margin-top:2px}
 .rounds{display:flex;gap:8px;margin-top:10px}
 .rounds span{background:#fff;border-radius:999px;padding:5px 12px;font-weight:800;font-size:.9rem}
 .rounds span.win{background:#06d6a0;color:#fff}
@@ -59,7 +68,7 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
 #confetti{position:absolute;inset:0;pointer-events:none;z-index:9;overflow:hidden}
 #confetti i{position:absolute;top:-12px;width:10px;height:16px;opacity:.9;animation:fall 2.6s linear forwards}
 @keyframes fall{to{transform:translateY(560px) rotate(720deg);opacity:.2}}
-.cat-big{width:130px;height:130px;border-radius:50%;border:5px solid #fff;overflow:hidden;background:#ffb347;box-shadow:0 0 30px rgba(255,159,28,.7)}
+.cat-big{width:96px;height:96px;border-radius:50%;border:5px solid #fff;overflow:hidden;background:#ffb347;box-shadow:0 0 30px rgba(255,159,28,.7)}
 .cat-big svg{width:100%;height:100%;display:block}
 .share{font-size:.85rem;color:#8a5a2b;margin-top:8px}
 </style>
@@ -67,6 +76,11 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
 <body>
 <div class="top"><a href="../">← 回首頁</a><div class="hud"><span class="me">🧢 你 <b id="score">0</b></span><span class="jumi">🐱 焗米 <b id="jumiScore">0</b></span><span>🥊 第 <b id="roundN">1</b>/3 回合</span><span>⏱ <b id="time">20</b>s</span></div></div>
 <div class="bar"><i id="bar"></i></div>
+<div class="diffwrap">
+  <div class="difflabel" id="diffLabel">⚖️ 平手，跳起來分高下！</div>
+  <div class="diffbar"><i class="me" id="diffMe" style="width:0%"></i><i class="jumi" id="diffJumi" style="width:0%"></i><div class="mid"></div></div>
+  <div class="diffends"><span>🧢 你領先</span><span>焗米領先 🐱</span></div>
+</div>
 <div id="game">
   <div id="confetti"></div>
   <div class="stage-top">
@@ -87,7 +101,7 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
   <div class="overlay" id="start-screen">
     <div class="cat-big"><svg viewBox="0 0 100 100"><circle cx="50" cy="55" r="42" fill="#ffb347"/><path d="M18 30 L26 8 L40 24 Z" fill="#ffb347"/><path d="M82 30 L74 8 L60 24 Z" fill="#ffb347"/><path d="M22 26 L27 13 L36 23 Z" fill="#ff8fa3"/><path d="M78 26 L73 13 L64 23 Z" fill="#ff8fa3"/><ellipse cx="50" cy="62" rx="26" ry="18" fill="#fff"/><circle cx="36" cy="48" r="6" fill="#3a2a1a"/><circle cx="64" cy="48" r="6" fill="#7ec8e3"/><circle cx="38" cy="46" r="2" fill="#fff"/><circle cx="66" cy="46" r="2" fill="#fff"/><path d="M44 62 Q50 68 56 62" stroke="#e87a90" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="58" rx="5" ry="3.5" fill="#ff8fa3"/><path d="M78 70 Q92 60 90 44" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/></svg></div>
     <h2>🥊 焗米 vs 你 跳舞對決</h2>
-    <p>你跟焗米輪流跳，3 回合比總分！<br>音符掉到黃線時按對應方向鍵（或點下方按鈕）：<br>Perfect 100 分、Good 50 分，連擊有加分。<br>判定很寬：Perfect 45px、Good 90px。<br>前 10 秒暖身，失誤不扣連擊。<br>焗米每回合越跳越厲害，小心！</p>
+    <p>你跟焗米輪流跳，3 回合比總分！<br>音符掉到黃線時按對應方向鍵（或點下方按鈕）：<br>Perfect 100 分、Good 50 分，連擊有加分。<br>判定很寬：Perfect 約 ±190ms、Good 約 ±375ms。<br>亂按空鍵會扣 30 分、連擊歸零，別亂按！<br>焗米第 1 回合還在暖身，越跳越厲害——<br>盯著上方分差條，知道自己領先還是落後！</p>
     <p>🏆 你的最高分：<b id="bestStart">0</b></p>
     <button class="btn" id="start-btn">開始對決！</button>
   </div>
@@ -119,15 +133,18 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
 <script>
 const DIRS={left:{ch:'←',c:'#ef476f'},down:{ch:'↓',c:'#06d6a0'},up:{ch:'↑',c:'#118ab2'},right:{ch:'→',c:'#ff9f1c'}};
 const ROUND_LEN=20, ROUNDS=3;
-// 焗米每回合命中率越來越高（第 1 回合 60%、第 2 回合 70%、第 3 回合 80%）
-const JUMI_HIT=[0.60,0.70,0.80], JUMI_PERFECT=[0.45,0.5,0.55];
+// 焗米每回合命中率越來越高（設計評審 redesign 數字：第 1 回合 35%、第 2 回合 50%、第 3 回合 65%）
+// 期望分/音符：第1回合 21.9、第2回合 33.8、第3回合 47.1（玩家 Perfect 100/Good 50 再加連擊）
+const JUMI_HIT=[0.35,0.50,0.65], JUMI_PERFECT=[0.25,0.35,0.45];
+const EMPTY_PENALTY=30; // 空按（該方向黃線附近沒音符）扣分，防亂按刷分
 const scoreEl=document.getElementById('score'),jumiEl=document.getElementById('jumiScore'),
   meBig=document.getElementById('meScoreBig'),jumiBig=document.getElementById('jumiScoreBig'),
   roundEl=document.getElementById('roundN'),timeEl=document.getElementById('time'),bar=document.getElementById('bar');
-let score=0,jumiScore=0,combo=0,maxCombo=0,perfect=0,good=0,miss=0,
+let score=0,jumiScore=0,combo=0,maxCombo=0,perfect=0,good=0,miss=0,emptyPress=0,
     jumiPerfect=0,jumiGood=0,jumiMiss=0,round=1,roundScore=0,roundJumi=0,
     playing=false,notes=[],spawnT=null,tickT=null,timeLeft=ROUND_LEN,
-    audio=null,startAt=0,lastMissAt=0,roundResults=[];
+    audio=null,startAt=0,roundResults=[],
+    snap={perfect:0,good:0,miss:0,emptyPress:0}; // 回合開始快照，算本回合準確率
 const BEST='jumi-dance-battle-best';
 const best=()=>+(localStorage.getItem(BEST)||0);
 function showBest(){document.getElementById('bestStart').textContent=best();}
@@ -136,6 +153,30 @@ function tone(f,d=.1,type='sine'){try{audio=audio||new (window.AudioContext||win
 function judge(txt,color){const j=document.getElementById('judge');j.textContent=txt;j.style.color=color;j.style.opacity=1;setTimeout(()=>j.style.opacity=0,450);}
 function floatGood(txt){const g=document.getElementById('game');const s=document.createElement('div');s.className='float-good';s.textContent=txt;s.style.left=(34+Math.random()*32)+'%';g.appendChild(s);setTimeout(()=>s.remove(),950);}
 function danceAnim(who){const d=document.getElementById(who==='jumi'?'jumiDancer':'meDancer');d.classList.remove('dance');void d.offsetWidth;d.classList.add('dance');}
+// 即時分差條：總分差往領先方伸，1500 分封頂（一眼看懂誰領先、差多少）
+function updateDiff(){
+  const diff=score-jumiScore,rdiff=roundScore-roundJumi;
+  const w=Math.min(50,Math.abs(diff)/1500*50);
+  document.getElementById('diffMe').style.width=(diff>0?w:0)+'%';
+  document.getElementById('diffJumi').style.width=(diff<0?w:0)+'%';
+  const label=document.getElementById('diffLabel');
+  const roundTxt=playing?`（本回合 ${rdiff>0?'你 +'+rdiff:rdiff<0?'焗米 +'+(-rdiff):'平手'}）`:'';
+  label.textContent=diff>0?`🧢 你領先 ${diff} 分！${roundTxt}`:diff<0?`🐱 焗米領先 ${-diff} 分，追上去！${roundTxt}`:`⚖️ 平手，跳起來分高下！${roundTxt}`;
+  label.style.color=diff>0?'#0a7a5c':diff<0?'#d6336c':'#5b3a1a';
+}
+// 準確率＝命中/(命中+漏掉的音符+空按)：亂按命中不算準
+function accuracy(p,g,m,e){const t=p+g+m+(e||0);return t?Math.round((p+g)/t*100):100;}
+function accuracyComment(acc,p,g,m,empty){
+  let s;
+  if(acc>=85)s='節奏感超好，幾乎全跟上了！';
+  else if(acc>=65)s='節奏感不錯，差一點就追上了！';
+  else if(acc>=45)s='有跟上一些拍子，再穩一點就贏了！';
+  else s='音符掉得快，盯著黃線、聽拍子再按。';
+  if(g>p*2&&g>=5)s+=' 你大多是 GOOD——音符正中黃線時按，PERFECT 分數是兩倍！';
+  if(empty>=8)s+=` 你空按了 ${empty} 次（每次扣 ${EMPTY_PENALTY} 分），少亂按分數會高很多。`;
+  else if(m>=8)s+=` 你漏了 ${m} 個音符，漏掉不扣分但連擊會斷。`;
+  return s;
+}
 function jumiHit(){
   // 焗米跟著同一個音符跳：命中率隨回合上升
   const r=Math.random();
@@ -146,6 +187,7 @@ function jumiHit(){
     danceAnim('jumi');
   }else{jumiMiss++;}
   jumiEl.textContent=jumiScore;jumiBig.textContent=jumiScore;
+  updateDiff();
 }
 function spawn(){
   if(!playing)return;
@@ -167,13 +209,21 @@ function loop(){
   requestAnimationFrame(loop);
 }
 function registerMiss(){
-  const now=Date.now();
-  if(now-lastMissAt<500)return; // 0.5 秒冷卻：同一失誤不連扣
-  lastMissAt=now;
+  // 音符掉出畫面沒打到：計一次 Miss（準確率用），前 10 秒暖身不扣連擊
   miss++;tone(120,.2,'sawtooth');
-  const elapsed=(now-startAt)/1000;
-  if(elapsed<10){judge('MISS・暖身中','#fff');return;} // 前 10 秒暖身：不扣連擊
+  const elapsed=(Date.now()-startAt)/1000;
+  if(elapsed<10){judge('MISS・暖身中','#fff');return;}
   combo=0;document.getElementById('combo').textContent='';judge('MISS','#fff');
+}
+function registerEmpty(){
+  // 空按：該方向黃線附近沒音符。扣分＋連擊歸零，亂按刷不了分
+  emptyPress++;tone(90,.15,'sawtooth');
+  const deduct=Math.min(EMPTY_PENALTY,roundScore); // 分數下限 0，總分＝各回合分數和不變
+  score-=deduct;roundScore-=deduct;
+  combo=0;document.getElementById('combo').textContent='';
+  judge('空按 -'+EMPTY_PENALTY,'#ef476f');
+  scoreEl.textContent=score;meBig.textContent=score;
+  updateDiff();
 }
 function hit(dir){
   if(!playing)return;
@@ -187,10 +237,13 @@ function hit(dir){
     if(bestD<45){perfect++;score+=100+combo*5;roundScore+=100+combo*5;tone(880,.12);judge('PERFECT!','#ffd166');floatGood(combo>=5?'太棒了！':'好！');}
     else{good++;score+=50+combo*3;roundScore+=50+combo*3;tone(660,.1);judge('GOOD','#06d6a0');floatGood('好！');}
     scoreEl.textContent=score;meBig.textContent=score;
-  }else{registerMiss();}
+    updateDiff();
+  }else{registerEmpty();}
 }
 function startRound(){
-  roundScore=0;roundJumi=0;timeLeft=ROUND_LEN;playing=true;notes=[];startAt=Date.now();lastMissAt=0;
+  roundScore=0;roundJumi=0;timeLeft=ROUND_LEN;playing=true;notes=[];startAt=Date.now();
+  combo=0;document.getElementById('combo').textContent=''; // 每回合連擊歸零，回合分數才可比
+  snap={perfect,good,miss,emptyPress};
   roundEl.textContent=round;timeEl.textContent=ROUND_LEN;bar.style.width='100%';
   document.getElementById('roundTag').textContent=`第 ${round} 回合・跟上節拍！`;
   document.querySelectorAll('.note').forEach(e=>e.remove());
@@ -198,6 +251,7 @@ function startRound(){
   document.getElementById('round-screen').classList.add('hidden');
   document.getElementById('end-screen').classList.add('hidden');
   tone(523,.12);setTimeout(()=>tone(659,.12),120);setTimeout(()=>tone(784,.15),240);
+  updateDiff();
   spawnT=setInterval(spawn,780);
   tickT=setInterval(()=>{
     timeLeft--;timeEl.textContent=timeLeft;bar.style.width=(timeLeft/ROUND_LEN*100)+'%';
@@ -206,7 +260,7 @@ function startRound(){
   requestAnimationFrame(loop);
 }
 function start(){
-  score=0;jumiScore=0;combo=0;maxCombo=0;perfect=0;good=0;miss=0;
+  score=0;jumiScore=0;combo=0;maxCombo=0;perfect=0;good=0;miss=0;emptyPress=0;
   jumiPerfect=0;jumiGood=0;jumiMiss=0;round=1;roundResults=[];
   scoreEl.textContent=0;jumiEl.textContent=0;meBig.textContent=0;jumiBig.textContent=0;
   document.getElementById('combo').textContent='';
@@ -222,11 +276,18 @@ function endRound(){
   notes.forEach(n=>n.el.remove());notes=[];
   const res=roundScore>roundJumi?'win':roundScore<roundJumi?'lose':'draw';
   roundResults.push(res);
+  updateDiff();
+  const rp=perfect-snap.perfect,rg=good-snap.good,rm=miss-snap.miss,re=emptyPress-snap.emptyPress;
+  const racc=accuracy(rp,rg,rm,re);
   document.getElementById('roundTitle').textContent=`第 ${round} 回合結束！`;
   document.getElementById('roundText').innerHTML=
-    `你 <b>${roundScore}</b> 分 vs 焗米 <b>${roundJumi}</b> 分<br>`+
-    (res==='win'?'🎉 這回合你贏了！':res==='lose'?'😿 焗米這回合比較厲害…':'🤝 平手！')+
-    `<br>總分：你 ${score} vs 焗米 ${jumiScore}`;
+    `你 <b>${roundScore}</b> 分 vs 焗米 <b>${roundJumi}</b> 分（差 ${Math.abs(roundScore-roundJumi)} 分）<br>`+
+    (res==='win'?'🎉 這回合你贏了！焗米氣到翻肚子！':res==='lose'?'😿 焗米這回合比較厲害…':'🤝 平手！')+
+    `<br>本回合準確率 <b>${racc}%</b>（Perfect ${rp}・Good ${rg}・Miss ${rm}${re?'・空按 '+re:''}）<br>`+
+    accuracyComment(racc,rp,rg,rm,re)+
+    `<br>總分：你 ${score} vs 焗米 ${jumiScore}`+
+    (round<ROUNDS?(score>jumiScore?`，你領先 ${score-jumiScore} 分，守住！`:score<jumiScore?`，落後 ${jumiScore-score} 分，下一回合追回來！`:'，平手！'):'');
+  if(res==='win'){confetti();danceAnim('me');tone(784,.15);setTimeout(()=>tone(988,.15),130);setTimeout(()=>tone(1175,.2),260);}
   document.getElementById('roundDots').innerHTML=dotsHtml();
   if(round<ROUNDS){
     document.getElementById('next-btn').textContent=`第 ${round+1} 回合！`;
@@ -242,16 +303,18 @@ function confetti(){
 function endGame(){
   if(score>best())localStorage.setItem(BEST,score);
   const win=score>jumiScore, draw=score===jumiScore;
-  const total=perfect+good+miss,acc=total?Math.round((perfect+good)/total*100):100;
-  document.getElementById('endTitle').textContent=win?'你贏了焗米！🎉':draw?'平手！再戰一次！🤝':'焗米贏了…😿';
+  const acc=accuracy(perfect,good,miss,emptyPress);
+  document.getElementById('endTitle').textContent=win?'你贏了焗米！🎉🏆':draw?'平手！再戰一次！🤝':'焗米贏了…😿';
   document.getElementById('endCat').innerHTML=document.getElementById('jumiDancer').querySelector('svg').outerHTML;
   document.getElementById('endText').innerHTML=
-    `總分：你 <b style="font-size:1.4rem">${score}</b> vs 焗米 <b style="font-size:1.4rem">${jumiScore}</b><br>`+
-    `Perfect ${perfect}・Good ${good}・Miss ${miss}・最高連擊 ${maxCombo}・準確率 ${acc}%<br>`+
-    (win?'焗米氣到翻肚了！你是舞王！':draw?'差一點點，再跳一次就贏了！':'焗米得意地甩尾巴：「喵，再練練吧！」')+
+    `總分：你 <b style="font-size:1.4rem">${score}</b> vs 焗米 <b style="font-size:1.4rem">${jumiScore}</b>（差 ${Math.abs(score-jumiScore)} 分）<br>`+
+    `Perfect ${perfect}・Good ${good}・Miss ${miss}${emptyPress?'・空按 '+emptyPress:''}・最高連擊 ${maxCombo}・準確率 <b>${acc}%</b><br>`+
+    (win?'🎉 焗米氣到翻肚了，張牙舞爪喊「罐頭呢？」——你是舞王！'+accuracyComment(acc,perfect,good,miss,emptyPress)
+      :draw?'差一點點，再跳一次就贏了！'+accuracyComment(acc,perfect,good,miss,emptyPress)
+      :'焗米得意地甩尾巴：「喵，再練練吧！」<br>'+accuracyComment(acc,perfect,good,miss,emptyPress))+
     (score>=best()&&score>0?' 🎉 新紀錄！':'');
   document.getElementById('endDots').innerHTML=dotsHtml();
-  const share=`🥊 焗米 vs 你 跳舞對決：我 ${score} 分 vs 焗米 ${jumiScore} 分，${win?'我贏了焗米！':draw?'平手！':'焗米贏了…'} #焗米挑戰`;
+  const share=`🥊 焗米 vs 你 跳舞對決：我 ${score} 分 vs 焗米 ${jumiScore} 分，準確率 ${acc}%，${win?'我贏了焗米！':draw?'平手！':'焗米贏了…'} #焗米挑戰`;
   document.getElementById('shareText').textContent=share;
   document.getElementById('share-btn').onclick=()=>{
     const t=share;
@@ -264,7 +327,7 @@ function endGame(){
     }
     else{fallback();}
   };
-  if(win)confetti();
+  if(win){confetti();setTimeout(confetti,700);floatGood('🏆 舞王！');tone(784,.15);setTimeout(()=>tone(988,.15),130);setTimeout(()=>tone(1175,.25),260);}
   showBest();
   document.getElementById('end-screen').classList.remove('hidden');
 }
@@ -274,7 +337,7 @@ document.getElementById('restart-btn').onclick=start;
 document.querySelectorAll('.pad').forEach(b=>b.addEventListener('pointerdown',()=>hit(b.dataset.dir)));
 document.addEventListener('keydown',e=>{const m={ArrowLeft:'left',ArrowDown:'down',ArrowUp:'up',ArrowRight:'right'};if(m[e.key]){e.preventDefault();hit(m[e.key]);}});
 // 測試用掛鉤
-window.__battle={state:function(){return {score,jumiScore,round,roundScore,roundJumi,perfect,good,miss,combo,maxCombo,timeLeft,playing,roundResults:roundResults.slice()};}};
+window.__battle={state:function(){return {score,jumiScore,round,roundScore,roundJumi,perfect,good,miss,emptyPress,combo,maxCombo,timeLeft,playing,roundResults:roundResults.slice(),accuracy:accuracy(perfect,good,miss,emptyPress),diff:score-jumiScore};}};
 </script>
 </body>
 </html>

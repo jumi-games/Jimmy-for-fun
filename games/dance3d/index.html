@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>焗米 3D 跳舞舞台 | 焗米小遊戲</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden}
+  body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#1b0f33;color:#fff}
+  #stage3d{position:fixed;inset:0;display:block;width:100%;height:100%}
+  .hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:10px 12px;pointer-events:none;z-index:5}
+  .hud .box{background:rgba(20,8,45,.62);border:2px solid rgba(255,255,255,.35);border-radius:14px;padding:6px 12px;font-weight:800;text-shadow:0 2px 6px #000;}
+  .hud .lab{font-size:.72rem;opacity:.85;font-weight:700}
+  .hud .val{font-size:1.25rem;line-height:1.1}
+  #comboBox{text-align:center;min-width:104px}
+  #comboVal{color:#ffd166}
+  #passionWrap{width:min(34vw,220px)}
+  #passionBarOuter{height:12px;background:rgba(255,255,255,.25);border-radius:99px;overflow:hidden;margin-top:3px}
+  #passionBar{height:100%;width:70%;background:linear-gradient(90deg,#ff5d8f,#ffd166);border-radius:99px;transition:width .18s}
+  #backLink{position:fixed;left:12px;bottom:12px;z-index:6;color:#fff;background:rgba(20,8,45,.6);border:2px solid rgba(255,255,255,.35);padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:800}
+  #muteBtn{position:fixed;right:12px;bottom:12px;z-index:6;width:48px;height:48px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(20,8,45,.6);color:#fff;font-size:1.25rem;cursor:pointer}
+  /* rhythm prompt */
+  #prompt{position:fixed;left:50%;bottom:148px;transform:translateX(-50%);width:118px;height:118px;z-index:5;pointer-events:none;display:none}
+  #promptRing{position:absolute;inset:0;border:5px solid #ffd166;border-radius:50%;box-shadow:0 0 22px rgba(255,209,102,.85),inset 0 0 18px rgba(255,209,102,.5)}
+  #promptTarget{position:absolute;inset:14px;border:3px dashed rgba(255,255,255,.85);border-radius:50%}
+  #promptArrow{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:3.6rem;font-weight:900;-webkit-text-stroke:2px #7b2d8b;color:#fff;text-shadow:0 0 14px #ff5d8f,0 3px 0 #7b2d8b}
+  #nextNotes{position:fixed;left:50%;bottom:272px;transform:translateX(-50%);z-index:5;display:none;gap:6px;pointer-events:none}
+  #nextNotes span{background:rgba(20,8,45,.55);border:2px solid rgba(255,255,255,.35);border-radius:10px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:1.05rem;font-weight:900;opacity:.85}
+  #judge{position:fixed;left:50%;top:21%;transform:translate(-50%,-50%);z-index:6;font-size:2.2rem;font-weight:900;pointer-events:none;opacity:0;text-shadow:0 3px 0 rgba(0,0,0,.45),0 0 24px rgba(255,209,102,.8)}
+  #judge.pop{animation:judgePop .55s ease-out}
+  @keyframes judgePop{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}25%{opacity:1;transform:translate(-50%,-55%) scale(1.18)}100%{opacity:0;transform:translate(-50%,-90%) scale(1)}}
+  /* touch buttons */
+  #touchPad{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:6;display:none;gap:10px}
+  #touchPad button{width:74px;height:74px;min-width:64px;min-height:64px;border-radius:20px;border:3px solid rgba(255,255,255,.65);background:rgba(255,93,143,.72);color:#fff;font-size:2rem;font-weight:900;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.35);touch-action:manipulation;user-select:none}
+  #touchPad button:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.35);background:#ffd166;color:#7b2d8b}
+  /* overlays */
+  .overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at center,rgba(27,15,51,.18),rgba(27,15,51,.62))}
+  .card{background:rgba(38,16,74,.88);border:3px solid #ffd166;border-radius:24px;padding:26px 28px;max-width:480px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+  .card h1{font-size:2.1rem;line-height:1.2;color:#ffd166;text-shadow:0 3px 0 #7b2d8b}
+  .card h2{font-size:1.9rem;color:#ffd166;text-shadow:0 3px 0 #7b2d8b}
+  .card p{margin:12px 0;line-height:1.65;font-size:1rem}
+  .card .keys{display:flex;justify-content:center;gap:8px;margin:10px 0;flex-wrap:wrap}
+  .card .keys span{background:#fff;color:#5b2a86;font-weight:900;border-radius:10px;padding:6px 12px;box-shadow:0 3px 0 #b388d9}
+  .bigBtn{background:linear-gradient(180deg,#ff8fb3,#ff5d8f);color:#fff;border:0;border-radius:999px;padding:15px 44px;font-size:1.3rem;font-weight:900;cursor:pointer;box-shadow:0 7px 0 #a4133c;margin-top:8px;min-height:60px}
+  .bigBtn:active{transform:translateY(4px);box-shadow:0 3px 0 #a4133c}
+  .bestLine{font-weight:800;color:#9be7ff}
+  #endOverlay{display:none}
+  .resultGrid{display:flex;justify-content:center;gap:12px;margin:16px 0;flex-wrap:wrap}
+  .resultGrid .r{background:rgba(255,255,255,.12);border-radius:16px;padding:12px 18px;min-width:118px}
+  .resultGrid .r .lab{font-size:.8rem;opacity:.85;font-weight:700}
+  .resultGrid .r .val{font-size:1.7rem;font-weight:900;color:#ffd166}
+  #rating{font-size:2rem;font-weight:900;color:#ff8fb3;text-shadow:0 3px 0 rgba(0,0,0,.4)}
+  #loadError{display:none;position:fixed;inset:auto 12px 76px 12px;z-index:20;background:#7f1d2d;border:2px solid #ffb3c1;border-radius:14px;padding:12px 16px;font-weight:700;text-align:center}
+  @media (max-width:560px){
+    .hud .val{font-size:1rem}.hud .box{padding:5px 9px}
+    #comboBox{min-width:82px}
+    #prompt{bottom:118px;width:100px;height:100px}
+    #promptArrow{font-size:2.9rem}
+    #nextNotes{bottom:226px}
+    #touchPad{gap:8px;bottom:12px}
+    #touchPad button{width:72px;height:72px}
+    #backLink{bottom:auto;top:76px;padding:6px 11px;font-size:.85rem}
+    #muteBtn{bottom:auto;top:72px;width:44px;height:44px}
+    .card{padding:20px 18px}.card h1{font-size:1.7rem}
+    #judge{font-size:1.7rem;top:18%}
+  }
+</style>
+</head>
+<body>
+<canvas id="stage3d" aria-label="焗米 3D 跳舞舞台"></canvas>
+
+<div class="hud" aria-live="polite">
+  <div class="box"><div class="lab">分數 SCORE</div><div class="val" id="scoreVal">0</div></div>
+  <div class="box" id="comboBox"><div class="lab">連擊 COMBO</div><div class="val" id="comboVal">0</div></div>
+  <div class="box" id="passionWrap"><div class="lab">熱情值 🔥</div><div id="passionBarOuter"><div id="passionBar"></div></div></div>
+</div>
+
+<div id="nextNotes" aria-hidden="true"></div>
+<div id="prompt" aria-hidden="true">
+  <div id="promptTarget"></div>
+  <div id="promptRing"></div>
+  <div id="promptArrow">↑</div>
+</div>
+<div id="judge" aria-hidden="true"></div>
+
+<div id="touchPad">
+  <button type="button" data-dir="left" aria-label="左">←</button>
+  <button type="button" data-dir="up" aria-label="上">↑</button>
+  <button type="button" data-dir="down" aria-label="下">↓</button>
+  <button type="button" data-dir="right" aria-label="右">→</button>
+</div>
+
+<a id="backLink" href="../../">← 回首頁</a>
+<button id="muteBtn" type="button" aria-label="靜音切換">🔊</button>
+<div id="loadError">3D 引擎載入失敗，請檢查網路後重新整理頁面。喵嗚——舞台燈還沒亮起來！</div>
+
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <h1>🪩 焗米 3D 跳舞舞台</h1>
+    <p>橘白貓焗米要在聚光燈下張牙舞爪大跳舞！<br>
+    看準金色光圈縮到虛線圈的瞬間，按下對應方向。<br>
+    按對了焗米就翻肚、旋轉、飛躍，連擊越高跳得越誇張；<br>
+    按錯或漏掉，連擊歸零、熱情值下降，歸零就提早散場！</p>
+    <div class="keys"><span>← ↑ ↓ →</span><span>W A S D</span><span>手機點大按鈕</span></div>
+    <p class="bestLine" id="bestLine">最高分：0</p>
+    <button class="bigBtn" id="startBtn" type="button">🎤 開始跳舞！</button>
+  </div>
+</div>
+
+<div class="overlay" id="endOverlay">
+  <div class="card">
+    <h2 id="endTitle">🎉 演出結束！</h2>
+    <div id="rating">舞王焗米</div>
+    <div class="resultGrid">
+      <div class="r"><div class="lab">總分</div><div class="val" id="finalScore">0</div></div>
+      <div class="r"><div class="lab">最高連擊</div><div class="val" id="finalCombo">0</div></div>
+      <div class="r"><div class="lab">命中</div><div class="val" id="finalHits">0/48</div></div>
+    </div>
+    <p class="bestLine" id="endBestLine">最高分：0</p>
+    <button class="bigBtn" id="againBtn" type="button">🔁 再跳一次</button>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var BEST_KEY = "jumi-dance3d-best";
+var DIRS = ["left","up","down","right"];
+var ARROWS = {left:"←", up:"↑", down:"↓", right:"→"};
+var BPM = 120, BEAT = 60 / BPM, INTRO_BEATS = 4, NOTE_COUNT = 48;
+var HIT_WINDOW = 0.25, PERFECT_WINDOW = 0.12, LEAD = 1.0;
+
+var $ = function(id){ return document.getElementById(id); };
+var scoreVal=$("scoreVal"), comboVal=$("comboVal"), passionBar=$("passionBar");
+var promptEl=$("prompt"), promptRing=$("promptRing"), promptArrow=$("promptArrow");
+var nextNotesEl=$("nextNotes"), judgeEl=$("judge");
+
+var best = 0;
+try { best = parseInt(localStorage.getItem(BEST_KEY) || "0", 10) || 0; } catch(e) { best = 0; }
+$("bestLine").textContent = "最高分：" + best;
+
+/* ---------------- game state ---------------- */
+var G = {
+  playing:false, score:0, combo:0, maxCombo:0, passion:70, hits:0,
+  notes:[], noteIdx:0, songStart:0, move:-1, moveT:0, lastStray:-9, ended:false
+};
+function nowSec(){
+  if (audio.ctx) return audio.ctx.currentTime;
+  return performance.now() / 1000;
+}
+function updateHud(){
+  scoreVal.textContent = G.score;
+  comboVal.textContent = G.combo;
+  passionBar.style.width = Math.max(0, Math.min(100, G.passion)) + "%";
+}
+function showJudge(text, color){
+  judgeEl.textContent = text;
+  judgeEl.style.color = color;
+  judgeEl.classList.remove("pop");
+  void judgeEl.offsetWidth;
+  judgeEl.classList.add("pop");
+}
+
+/* ---------------- audio: WebAudio synth band ---------------- */
+var audio = { ctx:null, master:null, muted:false, step:0, timer:null, nextStepTime:0 };
+function initAudio(){
+  if (audio.ctx) { if (audio.ctx.state === "suspended") audio.ctx.resume(); return; }
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audio.ctx = new AC();
+  audio.master = audio.ctx.createGain();
+  audio.master.gain.value = audio.muted ? 0 : 0.55;
+  audio.master.connect(audio.ctx.destination);
+}
+function tone(freq, t, dur, type, vol, slideTo){
+  if (!audio.ctx) return;
+  var o = audio.ctx.createOscillator(), g = audio.ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(audio.master);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function noiseHit(t, dur, vol, filterFreq, type){
+  if (!audio.ctx) return;
+  var len = Math.max(1, Math.floor(audio.ctx.sampleRate * dur));
+  var buf = audio.ctx.createBuffer(1, len, audio.ctx.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i=0;i<len;i++) d[i] = (Math.random()*2-1) * (1 - i/len);
+  var src = audio.ctx.createBufferSource(); src.buffer = buf;
+  var f = audio.ctx.createBiquadFilter(); f.type = type || "highpass"; f.frequency.value = filterFreq;
+  var g = audio.ctx.createGain(); g.gain.value = vol;
+  src.connect(f); f.connect(g); g.connect(audio.master);
+  src.start(t);
+}
+var BASS = [130.81,0,130.81,0, 164.81,0,164.81,0, 196.00,0,196.00,0, 164.81,0,146.83,0]; /* C E G E per bar, eighth steps */
+var MEL = [523.25,0,659.25,0,783.99,0,659.25,0, 587.33,0,739.99,0,880.00,0,739.99,0,
+           523.25,0,659.25,0,783.99,1046.50,0,783.99, 659.25,587.33,523.25,0,587.33,0,0,0];
+function scheduleStep(step, t){
+  var eighth = step % 2 === 1, beatIdx = Math.floor(step/2);
+  if (!eighth) tone(150, t, 0.16, "sine", 0.9, 45);               /* kick */
+  if (eighth) noiseHit(t, 0.05, 0.16, 7000);                       /* hat */
+  if (!eighth && beatIdx % 2 === 1) noiseHit(t, 0.12, 0.30, 1600, "bandpass"); /* clap */
+  var bar16 = step % 16;
+  if (BASS[bar16]) tone(BASS[bar16], t, 0.22, "triangle", 0.42);
+  var mel = MEL[step % 32];
+  if (mel && beatIdx >= INTRO_BEATS) tone(mel, t, 0.24, "square", 0.10);
+  if (!eighth && beatIdx < INTRO_BEATS) tone(beatIdx === INTRO_BEATS-1 ? 880 : 440, t, 0.1, "sine", 0.18); /* count-in */
+}
+function startMusic(songStart){
+  if (!audio.ctx) return;
+  audio.step = 0;
+  audio.nextStepTime = songStart;
+  var totalSteps = (INTRO_BEATS + NOTE_COUNT + 2) * 2;
+  audio.timer = setInterval(function(){
+    while (audio.nextStepTime < audio.ctx.currentTime + 0.14 && audio.step < totalSteps){
+      scheduleStep(audio.step, audio.nextStepTime);
+      audio.step++;
+      audio.nextStepTime += BEAT / 2;
+    }
+    if (audio.step >= totalSteps) stopMusic();
+  }, 27);
+}
+function stopMusic(){
+  if (audio.timer) { clearInterval(audio.timer); audio.timer = null; }
+}
+function sfxHit(perfect){
+  if (!audio.ctx) return;
+  var t = audio.ctx.currentTime;
+  tone(perfect ? 1318.5 : 987.8, t, 0.14, "sine", 0.22);
+  if (perfect) tone(1760, t + 0.05, 0.16, "sine", 0.16);
+}
+function sfxMiss(){
+  if (!audio.ctx) return;
+  tone(220, audio.ctx.currentTime, 0.22, "sawtooth", 0.12, 110);
+}
+function sfxFanfare(){
+  if (!audio.ctx) return;
+  var t = audio.ctx.currentTime, notes = [523.25,659.25,783.99,1046.5,1318.5];
+  for (var i=0;i<notes.length;i++) tone(notes[i], t + i*0.13, 0.34, "triangle", 0.28);
+}
+$("muteBtn").addEventListener("click", function(){
+  audio.muted = !audio.muted;
+  $("muteBtn").textContent = audio.muted ? "🔇" : "🔊";
+  if (audio.master) audio.master.gain.value = audio.muted ? 0 : 0.55;
+});
+
+/* ---------------- game flow ---------------- */
+function makeChart(){
+  var notes = [], last = "", run = 0;
+  for (var i=0;i<NOTE_COUNT;i++){
+    var d;
+    do { d = DIRS[Math.floor(Math.random()*4)]; } while (d === last && run >= 2);
+    if (d === last) run++; else { last = d; run = 1; }
+    notes.push({ dir:d, beat:INTRO_BEATS + i, time:0, resolved:false });
+  }
+  return notes;
+}
+function startGame(){
+  initAudio();
+  G.playing = true; G.ended = false;
+  G.score = 0; G.combo = 0; G.maxCombo = 0; G.passion = 70; G.hits = 0;
+  G.notes = makeChart(); G.noteIdx = 0; G.move = -1; G.moveT = 0;
+  G.songStart = nowSec() + 0.25;
+  for (var i=0;i<G.notes.length;i++) G.notes[i].time = G.songStart + G.notes[i].beat * BEAT;
+  stopMusic(); startMusic(G.songStart);
+  $("startOverlay").style.display = "none";
+  $("endOverlay").style.display = "none";
+  promptEl.style.display = "block";
+  nextNotesEl.style.display = "flex";
+  $("touchPad").style.display = "flex";
+  showJudge("預備…喵！", "#9be7ff");
+  updateHud(); refreshNext();
+  launchFireworks(2);
+}
+function ratingFor(score){
+  if (score >= 16000) return "👑 舞王焗米！";
+  if (score >= 11000) return "🌟 舞台巨星";
+  if (score >= 7000)  return "🔥 熱舞高手";
+  if (score >= 3500)  return "🐾 小貓舞者";
+  return "😺 還在暖身喵";
+}
+function endGame(reason){
+  if (G.ended) return;
+  G.ended = true; G.playing = false;
+  stopMusic();
+  promptEl.style.display = "none";
+  nextNotesEl.style.display = "none";
+  $("touchPad").style.display = "none";
+  if (G.score > best){
+    best = G.score;
+    try { localStorage.setItem(BEST_KEY, String(best)); } catch(e) {}
+  }
+  $("endTitle").textContent = reason === "passion" ? "💨 熱情燒完了…" : "🎉 演出結束！";
+  $("rating").textContent = ratingFor(G.score);
+  $("finalScore").textContent = G.score;
+  $("finalCombo").textContent = G.maxCombo;
+  $("finalHits").textContent = G.hits + "/" + NOTE_COUNT;
+  $("endBestLine").textContent = "最高分：" + best;
+  $("bestLine").textContent = "最高分：" + best;
+  $("endOverlay").style.display = "flex";
+  if (reason !== "passion"){ sfxFanfare(); launchFireworks(5); }
+  updateHud();
+}
+function refreshNext(){
+  var html = "";
+  for (var i=1;i<=3;i++){
+    var n = G.notes[G.noteIdx + i];
+    if (n) html += "<span>" + ARROWS[n.dir] + "</span>";
+  }
+  nextNotesEl.innerHTML = html;
+}
+function resolveHit(note, perfect){
+  note.resolved = true; G.noteIdx++;
+  G.combo++; G.hits++;
+  if (G.combo > G.maxCombo) G.maxCombo = G.combo;
+  G.score += (perfect ? 300 : 150) + Math.min(G.combo, 50) * 10;
+  G.passion = Math.min(100, G.passion + (perfect ? 5 : 3));
+  G.move = (G.hits - 1) % 6; G.moveT = 1;      /* cycle exaggerated moves */
+  showJudge(perfect ? "PERFECT! ✨" : "GOOD! 🎵", perfect ? "#ffd166" : "#9be7ff");
+  sfxHit(perfect);
+  if (G.combo > 0 && G.combo % 8 === 0) launchFireworks(3);
+  updateHud(); refreshNext();
+}
+function resolveMiss(note, label){
+  if (note){ note.resolved = true; G.noteIdx++; }
+  G.combo = 0;
+  G.passion -= note ? 8 : 5;
+  showJudge(label || "MISS… 💦", "#ff8fb3");
+  sfxMiss();
+  updateHud(); refreshNext();
+  if (G.passion <= 0){ G.passion = 0; updateHud(); endGame("passion"); }
+}
+function pressDir(dir){
+  if (!G.playing) return;
+  var t = nowSec(), note = G.notes[G.noteIdx];
+  if (note && Math.abs(t - note.time) <= HIT_WINDOW){
+    if (dir === note.dir) resolveHit(note, Math.abs(t - note.time) <= PERFECT_WINDOW);
+    else resolveMiss(note, "按錯啦！🙀");
+  } else if (t - G.lastStray > 0.22){
+    G.lastStray = t;
+    resolveMiss(null, "太早啦！🐾");
+  }
+}
+var KEYMAP = { ArrowLeft:"left", ArrowUp:"up", ArrowDown:"down", ArrowRight:"right",
+               a:"left", w:"up", s:"down", d:"right", A:"left", W:"up", S:"down", D:"right" };
+window.addEventListener("keydown", function(e){
+  var dir = KEYMAP[e.key];
+  if (!dir) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  pressDir(dir);
+});
+var padBtns = document.querySelectorAll("#touchPad button");
+for (var b=0;b<padBtns.length;b++){
+  (function(btn){
+    btn.addEventListener("pointerdown", function(e){ e.preventDefault(); pressDir(btn.getAttribute("data-dir")); });
+  })(padBtns[b]);
+}
+$("startBtn").addEventListener("click", startGame);
+$("againBtn").addEventListener("click", startGame);
+updateHud();
+
+/* rhythm check runs on its own interval (not only rAF) so the song
+   always settles even if rendering stalls or the tab is hidden */
+setInterval(function(){ tickRhythm(); }, 50);
+function tickRhythm(){
+  if (!G.playing) return;
+  var t = nowSec(), note = G.notes[G.noteIdx];
+  if (!note){
+    if (t > G.songStart + (INTRO_BEATS + NOTE_COUNT) * BEAT + 0.4) endGame("done");
+    return;
+  }
+  if (t > note.time + HIT_WINDOW){ resolveMiss(note); return; }
+  var remain = note.time - t;
+  if (remain <= LEAD){
+    promptEl.style.display = "block";
+    promptArrow.textContent = ARROWS[note.dir];
+    var p = 1 - Math.max(0, remain) / LEAD;              /* 0 → 1 at hit moment */
+    var scale = 1.85 - 0.85 * p;                          /* ring shrinks onto target */
+    promptRing.style.transform = "scale(" + scale.toFixed(3) + ")";
+    promptRing.style.opacity = remain < 0 ? "0.45" : "1";
+  } else {
+    promptArrow.textContent = "♪";
+    promptRing.style.transform = "scale(1.85)";
+  }
+}
+
+/* ==================================================================
+   3D scene (Three.js r149, CDN with fallback)
+   ================================================================== */
+var renderer, scene, camera, cat, parts = {}, audience = [], spotRigs = [], disco, stars;
+var fireworks = [];
+var clockStart = performance.now();
+var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function mat(color, rough, extra){
+  /* Lambert (not Standard): much cheaper fragment cost with 4 spotlights,
+     which matters on phones; the flat stylised look suits the game. */
+  var m = new THREE.MeshLambertMaterial({ color:color });
+  if (extra) for (var k in extra) { if (k !== "metalness" && k !== "roughness") m[k] = extra[k]; }
+  return m;
+}
+function ball(r, color, sx, sy, sz, rough){
+  var m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), mat(color, rough));
+  m.scale.set(sx||1, sy||1, sz||1);
+  m.castShadow = true;
+  return m;
+}
+
+/* --- 焗米: orange-white cat, no clothes, one dark eye + one cloudy
+       pale-blue cataract eye, head tilted --- */
+function buildCat(){
+  var ORANGE = 0xf59b3c, ORANGE_D = 0xd97a1f, WHITE = 0xfff6ec, PINK = 0xff9eb5;
+  var root = new THREE.Group();          /* bounce / spin / leap */
+  var body = new THREE.Group();          /* flip / squash */
+  root.add(body);
+  parts.root = root; parts.body = body;
+
+  var torso = ball(0.62, ORANGE, 1, 1.12, 0.92); torso.position.y = 1.05; body.add(torso);
+  var belly = ball(0.47, WHITE, 0.86, 1.05, 0.55); belly.position.set(0, 0.98, 0.34); body.add(belly);
+  /* back stripes */
+  for (var i=0;i<3;i++){
+    var st = new THREE.Mesh(new THREE.TorusGeometry(0.60 - i*0.05, 0.045, 8, 24, Math.PI*0.9), mat(ORANGE_D));
+    st.position.set(0, 1.32 - i*0.26, -0.06);
+    st.rotation.set(0.5, 0, Math.PI*0.05);
+    body.add(st);
+  }
+
+  /* head, permanently tilted to one side */
+  var head = new THREE.Group();
+  head.position.set(0, 2.02, 0.05);
+  head.rotation.z = 0.24;
+  body.add(head); parts.head = head;
+  var skull = ball(0.55, ORANGE, 1.08, 0.94, 0.95); head.add(skull);
+  var muzzle = ball(0.30, WHITE, 1.15, 0.72, 0.8); muzzle.position.set(0, -0.20, 0.40); head.add(muzzle);
+  var nose = ball(0.075, 0xff6b8a, 1.25, 0.8, 0.7, 0.4); nose.position.set(0, -0.10, 0.66); head.add(nose);
+  var mouth = ball(0.13, 0x6b2237, 1.1, 0.85, 0.5, 0.9); mouth.position.set(0, -0.34, 0.55); head.add(mouth);
+  for (var tI=-1;tI<=1;tI+=2){           /* tiny fangs: 張牙 */
+    var fang = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.13, 8), mat(0xffffff, 0.35));
+    fang.position.set(tI*0.09, -0.33, 0.64); fang.rotation.x = Math.PI;
+    head.add(fang);
+  }
+  /* eyes: left dark, right cloudy pale-blue cataract (foggy, matte) */
+  var eyeL = ball(0.095, 0x2a1a12, 1, 1.25, 0.6, 0.25); eyeL.position.set(-0.22, 0.10, 0.48); head.add(eyeL);
+  var shineL = ball(0.03, 0xffffff, 1, 1, 0.5, 0.2); shineL.position.set(-0.19, 0.16, 0.545); head.add(shineL);
+  var eyeR = ball(0.10, 0xa9c9dc, 1, 1.25, 0.6, 1.0);   /* foggy cataract */
+  eyeR.material.transparent = true; eyeR.material.opacity = 0.92;
+  eyeR.position.set(0.22, 0.10, 0.48); head.add(eyeR);
+  var fogR = ball(0.115, 0xdcecf5, 1, 1.2, 0.45, 1.0);  /* milky haze layer */
+  fogR.material.transparent = true; fogR.material.opacity = 0.45;
+  fogR.position.set(0.22, 0.10, 0.50); head.add(fogR);
+  /* ears */
+  parts.ears = [];
+  [-1,1].forEach(function(s){
+    var ear = new THREE.Group(); ear.position.set(s*0.36, 0.46, 0); ear.rotation.z = -s*0.28;
+    var outer = new THREE.Mesh(new THREE.ConeGeometry(0.21, 0.46, 4), mat(ORANGE));
+    outer.castShadow = true; ear.add(outer);
+    var inner = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 4), mat(PINK, 0.9));
+    inner.position.set(0, -0.04, 0.09); ear.add(inner);
+    head.add(ear); parts.ears.push(ear);
+  });
+  /* forehead stripes */
+  for (var sI=-1;sI<=1;sI++){
+    var fs = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.22, 0.05), mat(ORANGE_D));
+    fs.position.set(sI*0.17, 0.42, 0.44); fs.rotation.x = -0.45; fs.rotation.z = -sI*0.18;
+    head.add(fs);
+  }
+
+  /* arms with claws: 舞爪 */
+  function makeArm(side){
+    var sh = new THREE.Group(); sh.position.set(side*0.58, 1.42, 0.05);
+    var arm = ball(0.15, ORANGE, 1, 2.3, 1);   /* elongated sphere: works on older three builds too */
+    arm.position.y = 0.34; sh.add(arm);
+    var paw = ball(0.17, WHITE, 1, 0.9, 1); paw.position.y = 0.70; sh.add(paw);
+    for (var c=-1;c<=1;c++){
+      var claw = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.13, 6), mat(0xffffff, 0.3));
+      claw.position.set(c*0.09, 0.88, 0.05); claw.rotation.x = 0.35;
+      sh.add(claw);
+    }
+    body.add(sh);
+    return sh;
+  }
+  parts.armL = makeArm(-1); parts.armR = makeArm(1);
+
+  /* legs + white paws */
+  function makeLeg(side){
+    var hip = new THREE.Group(); hip.position.set(side*0.30, 0.55, 0.02);
+    var leg = ball(0.17, ORANGE, 1, 1.9, 1);
+    leg.position.y = -0.26; hip.add(leg);
+    var paw = ball(0.19, WHITE, 1, 0.62, 1.35); paw.position.set(0, -0.52, 0.10); hip.add(paw);
+    body.add(hip);
+    return hip;
+  }
+  parts.legL = makeLeg(-1); parts.legR = makeLeg(1);
+
+  /* tail: curved tube, white tip, stripes */
+  var tail = new THREE.Group(); tail.position.set(0.35, 0.72, -0.45);
+  var curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0,0,0), new THREE.Vector3(0.35,0.25,-0.25),
+    new THREE.Vector3(0.42,0.75,-0.30), new THREE.Vector3(0.22,1.15,-0.18)
+  ]);
+  var tailMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.11, 10), mat(ORANGE));
+  tailMesh.castShadow = true; tail.add(tailMesh);
+  var tip = ball(0.13, WHITE); tip.position.set(0.22, 1.18, -0.18); tail.add(tip);
+  body.add(tail); parts.tail = tail;
+
+  return root;
+}
+
+function buildStage(){
+  var g = new THREE.Group();
+  var floor = new THREE.Mesh(new THREE.CircleGeometry(11, 32), mat(0x24104a, 0.95));
+  floor.rotation.x = -Math.PI/2; floor.position.y = -0.62; floor.receiveShadow = true; g.add(floor);
+
+  var platform = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.0, 0.62, 40), mat(0x5b2a86, 0.6));
+  platform.position.y = -0.31; platform.receiveShadow = true; g.add(platform);
+  var topDisc = new THREE.Mesh(new THREE.CircleGeometry(2.58, 40),
+    mat(0xd94f86, 0.45, { emissive:new THREE.Color(0x2e0a1a) }));
+  topDisc.rotation.x = -Math.PI/2; topDisc.position.y = 0.005; topDisc.receiveShadow = true; g.add(topDisc);
+  var rim = new THREE.Mesh(new THREE.TorusGeometry(2.62, 0.06, 8, 48),
+    new THREE.MeshBasicMaterial({ color:0xffd166 }));
+  rim.rotation.x = Math.PI/2; rim.position.y = 0.02; g.add(rim);
+  parts.rim = rim;
+  /* light dots around the rim */
+  var dotPos = new Float32Array(20*3), dotCol = new Float32Array(20*3);
+  var dotPalette = [new THREE.Color(0xff5d8f), new THREE.Color(0xffd166),
+                    new THREE.Color(0x4dd8ff), new THREE.Color(0x9dff70)];
+  for (var i=0;i<20;i++){
+    var a = i/20 * Math.PI*2;
+    dotPos[i*3] = Math.cos(a)*2.62; dotPos[i*3+1] = 0.10; dotPos[i*3+2] = Math.sin(a)*2.62;
+    var dc = dotPalette[i%4];
+    dotCol[i*3] = dc.r; dotCol[i*3+1] = dc.g; dotCol[i*3+2] = dc.b;
+  }
+  var dotGeo = new THREE.BufferGeometry();
+  dotGeo.setAttribute("position", new THREE.BufferAttribute(dotPos, 3));
+  dotGeo.setAttribute("color", new THREE.BufferAttribute(dotCol, 3));
+  parts.rimDots = new THREE.Points(dotGeo, new THREE.PointsMaterial({
+    size:0.22, vertexColors:true, transparent:true, opacity:0.95 }));
+  g.add(parts.rimDots);
+  /* backdrop arch + panels */
+  var arch = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.14, 10, 48, Math.PI),
+    new THREE.MeshBasicMaterial({ color:0xff5d8f }));
+  arch.position.set(0, 0.2, -3.4); g.add(arch);
+  var arch2 = new THREE.Mesh(new THREE.TorusGeometry(3.7, 0.09, 10, 48, Math.PI),
+    new THREE.MeshBasicMaterial({ color:0x4dd8ff }));
+  arch2.position.set(0, 0.2, -3.3); g.add(arch2);
+  for (var p=-2;p<=2;p++){
+    var panel = new THREE.Mesh(new THREE.BoxGeometry(1.15, 4.6, 0.12),
+      mat([0x3b1d6e,0x4a2160,0x351a63,0x4a2160,0x3b1d6e][p+2], 0.85,
+          { emissive:new THREE.Color(0x14082e) }));
+    panel.position.set(p*1.55, 1.7, -4.3 - Math.abs(p)*0.35);
+    panel.rotation.y = -p*0.16;
+    g.add(panel);
+  }
+  /* disco ball */
+  disco = new THREE.Group(); disco.position.set(0, 5.15, -1.2);
+  var ballMesh = new THREE.Mesh(new THREE.SphereGeometry(0.55, 18, 14),
+    mat(0xd9e6ff, 0.18, { metalness:0.85, emissive:new THREE.Color(0x334) }));
+  disco.add(ballMesh);
+  var rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,2.4,6), mat(0x888899));
+  rod.position.y = 1.6; disco.add(rod);
+  g.add(disco);
+  /* stars */
+  var starGeo = new THREE.BufferGeometry();
+  var pos = new Float32Array(360*3);
+  for (var s=0;s<360;s++){
+    pos[s*3] = (Math.random()-0.5)*36;
+    pos[s*3+1] = Math.random()*11 - 0.5;
+    pos[s*3+2] = -6 - Math.random()*10;
+  }
+  starGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  stars = new THREE.Points(starGeo, new THREE.PointsMaterial({
+    color:0xffffff, size:0.09, transparent:true, opacity:0.85 }));
+  g.add(stars);
+  return g;
+}
+
+function buildAudience(){
+  var group = new THREE.Group();
+  var colors = [0xf59b3c,0x8a8f98,0x3a3a42,0xfff6ec,0xb08968,0xe8b4c8,0x9db8d2,0x6b4f35];
+  var rows = [ {z:4.6,y:-0.92,n:7,spread:1.15}, {z:5.6,y:-1.22,n:7,spread:1.05}, {z:3.7,y:-0.68,n:5,spread:1.45} ];
+  rows.forEach(function(row, ri){
+    for (var i=0;i<row.n;i++){
+      var c = colors[(i + ri*3) % colors.length];
+      var headG = new THREE.Group();
+      var x = (i - (row.n-1)/2) * row.spread + (ri%2 ? 0.4 : 0);
+      headG.position.set(x, row.y, row.z);
+      var head = ball(0.34, c, 1.05, 0.92, 0.95); head.castShadow = false; headG.add(head);
+      [-1,1].forEach(function(s){
+        var ear = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.30, 4), mat(c));
+        ear.position.set(s*0.21, 0.34, 0); ear.rotation.z = -s*0.25;
+        headG.add(ear);
+      });
+      /* glow stick in some paws */
+      if ((i + ri) % 2 === 0){
+        var stick = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.55,8),
+          new THREE.MeshBasicMaterial({ color:[0xff5d8f,0x4dd8ff,0xffd166,0x9dff70][(i+ri)%4] }));
+        stick.position.set(0.42, 0.35, 0.1); stick.rotation.z = -0.5;
+        headG.add(stick);
+      }
+      group.add(headG);
+      audience.push({ g:headG, baseY:row.y, phase:Math.random()*Math.PI*2, speed:3.2+Math.random()*1.6 });
+    }
+  });
+  return group;
+}
+
+function buildLights(){
+  scene.add(new THREE.HemisphereLight(0xffe9ff, 0x2a1450, 0.55));
+  var key = new THREE.SpotLight(0xffffff, 1.05, 40, 0.5, 0.45, 1);
+  key.position.set(0, 9, 6);
+  key.target.position.set(0, 1.2, 0);
+  scene.add(key); scene.add(key.target);
+  var cols = [0xff5d8f, 0x4dd8ff, 0xffd166];
+  var xs = [-6.5, 0, 6.5];
+  for (var i=0;i<3;i++){
+    var spot = new THREE.SpotLight(cols[i], 0.75, 40, 0.34, 0.6, 1);
+    spot.position.set(xs[i], 7.5, 3.5);
+    spot.target.position.set(0, 1, 0);
+    if (i < 2){ scene.add(spot); scene.add(spot.target); }  /* 3rd: cone visual only, saves a light */
+    var cone = new THREE.Mesh(
+      new THREE.ConeGeometry(1.15, 8.6, 12, 1, true),
+      new THREE.MeshBasicMaterial({ color:cols[i], transparent:true, opacity:0.13,
+        blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.FrontSide }));
+    cone.position.copy(spot.position);
+    scene.add(cone);
+    /* lamp head */
+    var lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.30,0.4,12), mat(0x222233,0.5));
+    lamp.position.copy(spot.position); scene.add(lamp);
+    spotRigs.push({ spot:spot, cone:cone, lamp:lamp, baseX:xs[i], phase:i*2.1 });
+  }
+}
+
+/* --- fireworks: pooled Points bursts --- */
+function launchFireworks(count){
+  if (!scene || typeof THREE === "undefined") return;
+  for (var n=0;n<(count||1);n++){
+    var N = 130, positions = new Float32Array(N*3), vels = [];
+    var ox = (Math.random()-0.5)*9, oy = 4.6 + Math.random()*2.2, oz = -3.5 - Math.random()*2;
+    var color = [0xff5d8f,0xffd166,0x4dd8ff,0x9dff70,0xc39bff][Math.floor(Math.random()*5)];
+    for (var i=0;i<N;i++){
+      positions[i*3]=ox; positions[i*3+1]=oy; positions[i*3+2]=oz;
+      var th = Math.random()*Math.PI*2, ph = Math.acos(2*Math.random()-1), sp = 1.6+Math.random()*2.2;
+      vels.push([Math.sin(ph)*Math.cos(th)*sp, Math.cos(ph)*sp, Math.sin(ph)*Math.sin(th)*sp]);
+    }
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    var pts = new THREE.Points(geo, new THREE.PointsMaterial({
+      color:color, size:0.13, transparent:true, opacity:1,
+      blending:THREE.AdditiveBlending, depthWrite:false }));
+    scene.add(pts);
+    fireworks.push({ pts:pts, vels:vels, life:0, max:1.5+Math.random()*0.5 });
+  }
+  while (fireworks.length > 7){
+    var old = fireworks.shift();
+    scene.remove(old.pts); old.pts.geometry.dispose(); old.pts.material.dispose();
+  }
+}
+function updateFireworks(dt){
+  for (var i=fireworks.length-1;i>=0;i--){
+    var f = fireworks[i]; f.life += dt;
+    var arr = f.pts.geometry.attributes.position.array;
+    for (var j=0;j<f.vels.length;j++){
+      f.vels[j][1] -= 2.6*dt;
+      arr[j*3] += f.vels[j][0]*dt; arr[j*3+1] += f.vels[j][1]*dt; arr[j*3+2] += f.vels[j][2]*dt;
+    }
+    f.pts.geometry.attributes.position.needsUpdate = true;
+    f.pts.material.opacity = Math.max(0, 1 - f.life/f.max);
+    if (f.life >= f.max){
+      scene.remove(f.pts); f.pts.geometry.dispose(); f.pts.material.dispose();
+      fireworks.splice(i,1);
+    }
+  }
+}
+
+/* --- dance animation: idle groove + exaggerated hit moves --- */
+function animateCat(t, dt){
+  if (!cat) return;
+  var playing = G.playing;
+  var beatPhase = playing ? ((nowSec() - G.songStart) / BEAT) : t * 2;
+  var bounce = Math.abs(Math.sin(beatPhase * Math.PI));
+  var energy = playing ? 0.55 + Math.min(G.combo, 30) / 30 * 0.9 : 0.7;
+
+  parts.root.position.set(0, bounce * 0.16 * energy, 0);
+  parts.root.rotation.set(0, Math.sin(t*1.4)*0.14, Math.sin(beatPhase*Math.PI)*0.07*energy);
+  parts.body.rotation.set(0,0,0);
+  parts.body.scale.set(1,1,1);
+  parts.head.rotation.z = 0.24 + Math.sin(t*3.1)*0.09;         /* tilt stays */
+  parts.head.rotation.y = Math.sin(t*1.9)*0.22;
+  parts.armL.rotation.z =  0.80 + Math.sin(t*6.2)*0.55*energy; /* claws up, flailing */
+  parts.armR.rotation.z = -0.80 - Math.cos(t*6.2)*0.55*energy;
+  parts.armL.rotation.x = Math.sin(t*4.4)*0.4;
+  parts.armR.rotation.x = Math.cos(t*4.4)*0.4;
+  parts.legL.rotation.x = Math.sin(beatPhase*Math.PI*2)*0.45*energy;
+  parts.legR.rotation.x = -Math.sin(beatPhase*Math.PI*2)*0.45*energy;
+  parts.legL.rotation.z = 0.14; parts.legR.rotation.z = -0.14;
+  parts.tail.rotation.y = Math.sin(t*3.4)*0.55;
+  parts.tail.rotation.z = Math.cos(t*2.7)*0.25;
+  parts.ears[0].rotation.x = Math.sin(t*6.2)*0.18;
+  parts.ears[1].rotation.x = Math.cos(t*6.2)*0.18;
+
+  if (G.moveT > 0){
+    G.moveT = Math.max(0, G.moveT - dt / 0.48);
+    var p = 1 - G.moveT;                       /* 0→1 move progress */
+    var amp = 0.75 + Math.min(G.combo, 30) / 30 * 0.65;
+    switch (G.move){
+      case 0: /* full spin */
+        parts.root.rotation.y += p * Math.PI * 2;
+        parts.root.position.y += Math.sin(p*Math.PI) * 0.35 * amp;
+        break;
+      case 1: /* belly flip 翻肚 */
+        parts.body.rotation.x = -p * Math.PI * 2;
+        parts.root.position.y += Math.sin(p*Math.PI) * 0.85 * amp;
+        parts.armL.rotation.z = 0.30; parts.armR.rotation.z = -0.30;
+        break;
+      case 2: /* huge leap 飛躍 */
+        parts.root.position.y += Math.sin(p*Math.PI) * 1.35 * amp;
+        parts.legL.rotation.z = 0.75; parts.legR.rotation.z = -0.75;
+        parts.armL.rotation.z = 0.18; parts.armR.rotation.z = -0.18;
+        parts.body.rotation.x = -Math.sin(p*Math.PI) * 0.35;
+        break;
+      case 3: /* claw frenzy 張牙舞爪 */
+        parts.armL.rotation.z = 0.85 + Math.sin(t*26)*0.85;
+        parts.armR.rotation.z = -0.85 - Math.cos(t*26)*0.85;
+        parts.head.rotation.z = 0.24 + Math.sin(t*20)*0.22;
+        var s = 1 + Math.sin(p*Math.PI)*0.13*amp;
+        parts.body.scale.set(s, 2-s > 0 ? 1/Math.sqrt(s) : 1, s);
+        break;
+      case 4: /* side shuffle */
+        parts.root.position.x = Math.sin(p*Math.PI*2) * 0.85 * amp;
+        parts.root.rotation.z += Math.sin(p*Math.PI*2) * 0.30;
+        parts.root.position.y += Math.abs(Math.sin(p*Math.PI*2)) * 0.3;
+        break;
+      case 5: /* tail helicopter + squash jump */
+        parts.tail.rotation.y = p * Math.PI * 6;
+        var sq = Math.sin(p*Math.PI);
+        parts.body.scale.set(1 + sq*0.16, 1 - sq*0.14 + Math.sin(p*Math.PI*2)*0.1, 1 + sq*0.16);
+        parts.root.position.y += sq * 0.6 * amp;
+        break;
+    }
+  }
+}
+
+function initThree(){
+  var canvas = $("stage3d");
+  canvas.addEventListener("webglcontextlost", function(e){
+    e.preventDefault();
+    var el = $("loadError");
+    el.textContent = "3D 畫面中斷了，正在嘗試恢復…如果一直黑畫面，請重新整理。喵！";
+    el.style.display = "block";
+  });
+  canvas.addEventListener("webglcontextrestored", function(){
+    $("loadError").style.display = "none";
+  });
+  renderer = new THREE.WebGLRenderer({ canvas:canvas, antialias:false, powerPreference:'high-performance' });
+  var isMobile = Math.min(window.innerWidth, window.innerHeight) < 600;
+  var basePixelRatio = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
+  renderer.setPixelRatio(basePixelRatio);
+  parts.basePixelRatio = basePixelRatio; parts.resStep = 1;
+  /* no shadow maps: a fake blob shadow under the cat (below) reads just as
+     well and keeps phones / low-end GPUs smooth */
+  renderer.shadowMap.enabled = false;
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1b0f33);
+  scene.fog = new THREE.Fog(0x1b0f33, 16, 34);
+  camera = new THREE.PerspectiveCamera(46, 1, 0.1, 80);
+  camera.position.set(0, 3.1, 10.2);
+
+  buildLights();
+  scene.add(buildStage());
+  cat = buildCat();
+  scene.add(cat);
+  var blob = new THREE.Mesh(new THREE.CircleGeometry(0.95, 24),
+    new THREE.MeshBasicMaterial({ color:0x1a0530, transparent:true, opacity:0.38, depthWrite:false }));
+  blob.rotation.x = -Math.PI/2; blob.position.y = 0.02;
+  scene.add(blob); parts.blob = blob;
+  scene.add(buildAudience());
+  launchFireworks(2);
+
+  function resize(){
+    var w = window.innerWidth, h = window.innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    /* pull camera back on narrow screens so the whole stage fits */
+    camera.position.z = camera.aspect < 0.8 ? 13.5 : (camera.aspect < 1.15 ? 11.5 : 10.2);
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  var last = performance.now(), fireTimer = 2.5;
+  var fpsFrames = 0, fpsSince = performance.now();
+  function animate(){
+    requestAnimationFrame(animate);
+    /* adaptive resolution: if a device cannot hold ~30fps, step the
+       render resolution down (and drop the light cones) instead of
+       letting the rhythm game stutter */
+    fpsFrames++;
+    var fpsNow = performance.now();
+    if (fpsNow - fpsSince >= 1000){
+      var fps = fpsFrames * 1000 / (fpsNow - fpsSince);
+      fpsFrames = 0; fpsSince = fpsNow;
+      if (fps < 28 && parts.resStep > 0.4){
+        parts.resStep = Math.max(0.4, parts.resStep - 0.25);
+        renderer.setPixelRatio(parts.basePixelRatio * parts.resStep);
+        resize();
+        if (parts.resStep <= 0.55)
+          for (var ci=0;ci<spotRigs.length;ci++) spotRigs[ci].cone.visible = false;
+      }
+    }
+    var nowMs = performance.now();
+    var dt = Math.min(0.05, (nowMs - last) / 1000); last = nowMs;
+    var t = (nowMs - clockStart) / 1000;
+
+    tickRhythm();
+    animateCat(t, dt);
+    if (parts.blob && parts.root){
+      var hgt = Math.max(0, parts.root.position.y);
+      var bs = Math.max(0.45, 1 - hgt*0.28);
+      parts.blob.scale.set(bs, bs, 1);
+      parts.blob.position.x = parts.root.position.x;
+      parts.blob.material.opacity = 0.38 * bs;
+    }
+
+    /* sweeping coloured spotlights + cones */
+    for (var i=0;i<spotRigs.length;i++){
+      var r = spotRigs[i];
+      var tx = Math.sin(t*0.9 + r.phase) * 3.2;
+      var tz = Math.cos(t*0.7 + r.phase) * 1.4;
+      r.spot.target.position.set(tx, 0.8, tz);
+      var mid = r.spot.position.clone().add(r.spot.target.position).multiplyScalar(0.5);
+      r.cone.position.copy(mid);
+      r.cone.lookAt(r.spot.target.position);
+      r.cone.rotateX(-Math.PI/2);
+      r.lamp.lookAt(r.spot.target.position);
+      r.lamp.rotateX(Math.PI/2);
+    }
+    if (disco) disco.rotation.y = t * 0.7;
+    if (disco) disco.children[0].material.emissive.setHSL((t*0.12) % 1, 0.45, 0.13);
+    if (parts.rimDots)
+      parts.rimDots.material.size = 0.20 + Math.max(0, Math.sin(t*6)) * 0.10;
+    /* audience cheering jumps, higher with passion/combo */
+    var cheer = G.playing ? 0.10 + (G.passion/100)*0.22 + Math.min(G.combo,24)*0.008 : 0.16;
+    for (var a=0;a<audience.length;a++){
+      var au = audience[a];
+      au.g.position.y = au.baseY + Math.abs(Math.sin(t*au.speed + au.phase)) * cheer;
+      au.g.rotation.z = Math.sin(t*au.speed*0.5 + au.phase) * 0.14;
+    }
+    /* ambient fireworks */
+    fireTimer -= dt;
+    if (fireTimer <= 0 && !reducedMotion){
+      launchFireworks(G.playing && G.combo >= 12 ? 2 : 1);
+      fireTimer = 2.8 + Math.random()*2.4;
+    }
+    updateFireworks(dt);
+
+    /* gentle camera sway, beat pulse while playing */
+    var sway = reducedMotion ? 0 : Math.sin(t*0.55) * 0.55;
+    camera.position.x = sway;
+    camera.position.y = 3.1 + (reducedMotion ? 0 : Math.sin(t*0.8)*0.14);
+    camera.lookAt(0, 1.55, 0);
+    renderer.render(scene, camera);
+  }
+  animate();
+}
+
+/* load Three.js from CDN, fall back to a second CDN, then report honestly */
+function loadThree(){
+  var sources = [
+    "https://unpkg.com/three@0.149.0/build/three.min.js",
+    "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"
+  ];
+  var idx = 0;
+  function tryNext(){
+    if (idx >= sources.length){
+      $("loadError").style.display = "block";
+      return;
+    }
+    var s = document.createElement("script");
+    s.src = sources[idx++];
+    s.onload = function(){
+      if (typeof THREE !== "undefined") initThree();
+      else tryNext();
+    };
+    s.onerror = tryNext;
+    document.head.appendChild(s);
+  }
+  tryNext();
+}
+loadThree();
+
+/* small state hook for automated play-testing */
+window.__dance3d = {
+  state: function(){
+    var n = G.notes[G.noteIdx];
+    return {
+      playing:G.playing, score:G.score, combo:G.combo, maxCombo:G.maxCombo,
+      passion:G.passion, hits:G.hits, noteIdx:G.noteIdx,
+      nextDir: n ? n.dir : null,
+      nextInMs: n ? Math.round((n.time - nowSec()) * 1000) : null,
+      threeReady: typeof THREE !== "undefined" && !!renderer,
+      drawCalls: renderer ? renderer.info.render.calls : 0,
+      triangles: renderer ? renderer.info.render.triangles : 0,
+      ended:G.ended
+    };
+  },
+  press: pressDir,
+  start: startGame,
+  scene: function(){ return scene; }
+};
+})();
+</script>
+</body>
+</html>
