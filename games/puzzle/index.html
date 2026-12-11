@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>焗米拼圖大師 | 焗米小遊戲</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#ffe8c2,#fff6e0 55%,#ffe3c2);min-height:100vh;color:#5b3a1a}
+.top{max-width:560px;margin:0 auto;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top a{color:#8a5a2b;text-decoration:none;font-weight:700;white-space:nowrap}
+.hud{display:flex;gap:6px;font-weight:700;flex-wrap:wrap;justify-content:flex-end}
+.hud span{background:#fff;border-radius:999px;padding:6px 11px;box-shadow:0 2px 8px rgba(180,110,0,.15);font-size:.92rem;white-space:nowrap}
+#game{max-width:560px;margin:0 auto;padding:0 14px 24px}
+.board-label,.tray-label{font-weight:800;margin:10px 2px 6px;color:#8a5a2b}
+.board{display:grid;gap:6px;width:min(360px,100%);margin:0 auto;background:#fff;border:4px solid #ff9f1c;border-radius:18px;padding:6px;box-shadow:0 4px 14px rgba(180,110,0,.2)}
+.cell{aspect-ratio:1;border-radius:10px;background:#fdeecf;border:2px dashed #e8b25a;overflow:hidden;position:relative}
+.cell.filled{border:2px solid #ff9f1c}
+.tray{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:min(360px,100%);margin:0 auto;background:#fff;border:4px solid #ffb84d;border-radius:18px;padding:8px;box-shadow:0 4px 14px rgba(180,110,0,.2);min-height:120px}
+.toy{cursor:pointer;border-radius:10px;border:3px solid #fff;box-shadow:0 3px 8px rgba(180,110,0,.35);background-image:url(../../assets/jumi-play.jpg);background-repeat:no-repeat;transition:transform .15s ease;flex:0 0 auto}
+.toy:active{transform:scale(.93)}
+.cell .toy{width:100%;height:100%;border:0;box-shadow:none;border-radius:8px;cursor:default}
+.cell .placed{width:100%;height:100%;border-radius:8px;cursor:default}
+.tray .toy{width:104px;height:104px}
+.tray .toy:hover{transform:scale(1.05)}
+.placed{animation:pop .3s ease}
+@keyframes pop{50%{transform:scale(1.08)}}
+.overlay{position:fixed;inset:0;background:rgba(255,246,224,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:10}
+.overlay img{width:120px;height:120px;object-fit:cover;border-radius:50%;border:5px solid #fff;box-shadow:0 4px 14px rgba(180,110,0,.25)}
+.overlay h2{font-size:1.6rem;margin:12px 0 6px}
+.overlay p{color:#8a5a2b;line-height:1.7;max-width:440px}
+.btn{background:#ff9f1c;color:#fff;border:0;border-radius:999px;padding:14px 34px;font-size:1.15rem;font-weight:800;margin-top:16px;cursor:pointer;box-shadow:0 4px 0 #e07f00}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.hidden{display:none!important}
+.diff{display:flex;gap:10px;margin-top:14px}
+.diff label{background:#fff;border:3px solid #ffd28a;border-radius:16px;padding:12px 18px;font-weight:800;cursor:pointer;font-size:1.05rem}
+.diff input{display:none}
+.diff input:checked + span{color:#e07f00}
+.diff label:has(input:checked){border-color:#ff9f1c;background:#fff3d6}
+.progress{font-weight:800;color:#8a5a2b;text-align:center;margin-top:8px}
+@media (max-width:390px){
+  .tray .toy{width:100px;height:100px}
+  .hud span{font-size:.85rem;padding:5px 9px}
+}
+</style>
+</head>
+<body>
+<div class="top"><a href="../../">← 回首頁</a><div class="hud"><span>⭐ <b id="score">0</b></span><span>⏱ <b id="time">60</b>s</span><span>🏆 <b id="bestHud">0</b></span></div></div>
+<div id="game">
+  <p class="board-label">🧩 拼圖板</p>
+  <div class="board" id="board"></div>
+  <p class="progress" id="progress">已放好 0 塊</p>
+  <p class="tray-label">🐾 托盤：點一塊，焗米就幫你放到正確的位置！</p>
+  <div class="tray" id="tray"></div>
+</div>
+<div class="overlay" id="start-screen">
+  <img src="../../assets/jumi-play.jpg" alt="焗米">
+  <h2>🧩 焗米拼圖大師</h2>
+  <p>把打散的焗米照片拼回去！<br>點托盤裡的拼圖塊，就會自動放到正確位置。<br>60 秒內拼完，分數越高越厲害！</p>
+  <div class="diff">
+    <label><input type="radio" name="diff" value="3" checked><span>😺 3×3 簡單</span></label>
+    <label><input type="radio" name="diff" value="4"><span>😼 4×4 挑戰</span></label>
+  </div>
+  <button class="btn" id="start-btn">開始拼圖</button>
+  <p style="margin-top:10px">最高分：<b id="bestStart">0</b></p>
+</div>
+<div class="overlay hidden" id="end-screen">
+  <img src="../../assets/jumi-play.jpg" alt="焗米">
+  <h2 id="endTitle">🎉 拼圖完成！</h2>
+  <p id="endText"></p>
+  <p>本局分數：<b id="finalScore">0</b></p>
+  <p>最高分：<b id="bestEnd">0</b></p>
+  <button class="btn" id="restart-btn">再玩一次</button>
+  <p style="margin-top:12px"><a href="../../" style="color:#8a5a2b">回首頁玩別的遊戲 →</a></p>
+</div>
+<script>
+(function(){
+  var BEST_KEY = 'jumi-puzzle-best';
+  var IMG = '../../assets/jumi-play.jpg';
+  var TIME_LIMIT = 60;
+  var score = 0, timeLeft = TIME_LIMIT, timer = null, size = 3, total = 9, placed = 0, playing = false;
+
+  var board = document.getElementById('board');
+  var tray = document.getElementById('tray');
+  var scoreEl = document.getElementById('score');
+  var timeEl = document.getElementById('time');
+  var progressEl = document.getElementById('progress');
+  var startScreen = document.getElementById('start-screen');
+  var endScreen = document.getElementById('end-screen');
+
+  function getBest(){
+    var v = parseInt(localStorage.getItem(BEST_KEY) || '0', 10);
+    return isNaN(v) || v < 0 ? 0 : v;
+  }
+  function showBest(){
+    var b = getBest();
+    document.getElementById('bestStart').textContent = b;
+    document.getElementById('bestEnd').textContent = b;
+    document.getElementById('bestHud').textContent = b;
+  }
+  function setScore(n){
+    score = Math.max(0, n);
+    scoreEl.textContent = score;
+  }
+  function setTime(n){
+    timeLeft = Math.max(0, n);
+    timeEl.textContent = timeLeft;
+  }
+  function stopTimer(){
+    if (timer !== null){ clearInterval(timer); timer = null; }
+  }
+  function pieceStyle(row, col){
+    var pct = size === 1 ? 0 : 100 / (size - 1);
+    return {
+      backgroundImage: 'url(' + IMG + ')',
+      backgroundSize: (size * 100) + '% ' + (size * 100) + '%',
+      backgroundPosition: (col * pct) + '% ' + (row * pct) + '%'
+    };
+  }
+  function buildPuzzle(){
+    board.innerHTML = '';
+    tray.innerHTML = '';
+    board.style.gridTemplateColumns = 'repeat(' + size + ',1fr)';
+    total = size * size;
+    placed = 0;
+    progressEl.textContent = '已放好 0 / ' + total + ' 塊';
+    var order = [];
+    for (var i = 0; i < total; i++){ order.push(i); }
+    for (var i = 0; i < total; i++){
+      var cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.dataset.index = i;
+      board.appendChild(cell);
+    }
+    // shuffle tray order
+    for (var j = order.length - 1; j > 0; j--){
+      var k = Math.floor(Math.random() * (j + 1));
+      var t = order[j]; order[j] = order[k]; order[k] = t;
+    }
+    order.forEach(function(idx){
+      var row = Math.floor(idx / size), col = idx % size;
+      var p = document.createElement('div');
+      p.className = 'toy';
+      p.dataset.index = idx;
+      var st = pieceStyle(row, col);
+      p.style.backgroundImage = st.backgroundImage;
+      p.style.backgroundSize = st.backgroundSize;
+      p.style.backgroundPosition = st.backgroundPosition;
+      p.addEventListener('click', onPieceClick);
+      tray.appendChild(p);
+    });
+  }
+  function onPieceClick(e){
+    if (!playing) return;
+    var p = e.currentTarget;
+    var idx = parseInt(p.dataset.index, 10);
+    var cell = board.querySelector('.cell[data-index="' + idx + '"]');
+    if (!cell || cell.classList.contains('filled')) return;
+    p.removeEventListener('click', onPieceClick);
+    p.classList.remove('toy');
+    p.classList.add('placed');
+    cell.appendChild(p);
+    cell.classList.add('filled');
+    placed++;
+    setScore(score + 100);
+    progressEl.textContent = '已放好 ' + placed + ' / ' + total + ' 塊';
+    if (placed >= total) endGame(true);
+  }
+  function startGame(){
+    var sel = document.querySelector('input[name="diff"]:checked');
+    size = sel ? parseInt(sel.value, 10) : 3;
+    startScreen.classList.add('hidden');
+    endScreen.classList.add('hidden');
+    setScore(0);
+    setTime(TIME_LIMIT);
+    buildPuzzle();
+    playing = true;
+    stopTimer();
+    timer = setInterval(function(){
+      if (!playing) return;
+      setTime(timeLeft - 1);
+      if (timeLeft <= 0) endGame(false);
+    }, 1000);
+  }
+  function endGame(won){
+    playing = false;
+    stopTimer();
+    setTime(Math.max(0, timeLeft));
+    var best = getBest();
+    if (score > best){
+      best = score;
+      localStorage.setItem(BEST_KEY, String(best));
+    }
+    document.getElementById('endTitle').textContent = won ? '🎉 拼圖完成！' : '⏰ 時間到！';
+    document.getElementById('endText').textContent = won
+      ? '你把焗米拼回來了！剩下 ' + timeLeft + ' 秒，太厲害了！'
+      : '時間到了！你拼好了 ' + placed + ' / ' + total + ' 塊，再挑戰一次吧！';
+    document.getElementById('finalScore').textContent = score;
+    showBest();
+    endScreen.classList.remove('hidden');
+  }
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('restart-btn').addEventListener('click', startGame);
+  showBest();
+  setScore(0);
+  setTime(TIME_LIMIT);
+  // pre-build a 3x3 board behind the start overlay so the stage has content
+  buildPuzzle();
+})();
+</script>
+</body>
+</html>

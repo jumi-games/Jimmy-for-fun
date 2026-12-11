@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>焗米毛線球迷宮 | 焗米小遊戲</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#ffe9c4,#fff6e0);min-height:100vh;color:#5b3a1a}
+.top{max-width:480px;margin:0 auto;padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
+.top a{color:#8a5a2b;text-decoration:none;font-weight:700;font-size:1rem}
+.hud{display:flex;gap:6px;font-weight:700;flex-wrap:wrap;justify-content:flex-end}
+.hud span{background:#fff;border-radius:999px;padding:7px 11px;box-shadow:0 2px 8px rgba(180,110,0,.18);font-size:1rem;white-space:nowrap}
+#game{max-width:480px;margin:0 auto;padding:0 12px}
+.maze{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;background:#8a5a2b;border-radius:16px;padding:8px;box-shadow:0 6px 18px rgba(120,70,0,.25)}
+.cell{aspect-ratio:1;border-radius:8px;display:flex;align-items:center;justify-content:center;background:#fff8e7;position:relative}
+.cell.wall{background:#6b4423;border-radius:6px}
+.cell svg{width:92%;height:92%;display:block}
+.cell .door{font-size:1.9rem;line-height:1}
+.cell .fish{font-size:1.7rem;line-height:1}
+.toy{cursor:pointer}
+.toy svg{animation:bob 1s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+.player svg{transform:rotate(-6deg)}
+.player.grace{animation:blink .3s step-end infinite}
+@keyframes blink{50%{opacity:.3}}
+.guard svg{width:96%;height:96%}
+.exit-open{animation:glow 0.8s ease-in-out infinite alternate}
+@keyframes glow{from{box-shadow:0 0 0 rgba(255,180,0,0)}to{box-shadow:0 0 14px rgba(255,180,0,.9)}}
+.exit-closed{opacity:.45;filter:grayscale(.7)}
+.msg{max-width:480px;margin:10px auto 0;padding:0 14px;text-align:center;font-weight:700;font-size:1.05rem;min-height:1.5em;color:#8a5a2b}
+.dpad{max-width:480px;margin:8px auto 0;padding:0 14px 22px;display:grid;grid-template-columns:repeat(3,72px);grid-template-rows:repeat(2,72px);gap:8px;justify-content:center}
+.dpad button{border:0;border-radius:18px;background:#ff9f1c;color:#fff;font-size:2rem;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #e07f00}
+.dpad button:active{transform:translateY(3px);box-shadow:none}
+.overlay{position:fixed;inset:0;background:rgba(255,246,224,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:10}
+.overlay h2{font-size:1.7rem;margin:12px 0 6px}
+.overlay p{color:#8a5a2b;line-height:1.8;max-width:440px;font-size:1.05rem}
+.btn{background:#ff9f1c;color:#fff;border:0;border-radius:999px;padding:15px 36px;font-size:1.2rem;font-weight:800;margin-top:16px;cursor:pointer;box-shadow:0 4px 0 #e07f00}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.hidden{display:none!important}
+.cat-face{width:130px;height:130px}
+.best-line{margin-top:12px;font-weight:700}
+@media (max-width:390px){
+  .hud span{font-size:.95rem;padding:6px 9px}
+  .maze{padding:6px;gap:2px}
+}
+</style>
+</head>
+<body>
+<div class="top"><a href="../../">← 回首頁</a><div class="hud"><span>⭐ <b id="score">0</b></span><span>⏱ <b id="time">75</b>s</span><span>🧶 第 <b id="level">1</b>/3 關</span><span>🧶 <b id="yarns">0</b>/<b id="yarns-total">3</b></span><span>🚪 <b id="exit-state">未開</b></span></div></div>
+<div id="game"><div class="maze" id="maze"></div></div>
+<div class="msg" id="msg">幫焗米找到所有毛線球，再從出口出去吧！</div>
+<div class="dpad">
+  <button class="up" id="btn-up" aria-label="上">▲</button>
+  <button class="left" id="btn-left" aria-label="左">◀</button>
+  <button class="down" id="btn-down" aria-label="下">▼</button>
+  <button class="right" id="btn-right" aria-label="右">▶</button>
+</div>
+
+<div class="overlay" id="start-screen">
+  <svg class="cat-face" viewBox="0 0 120 120" aria-label="焗米">
+    <polygon points="22,42 14,8 48,24" fill="#f5a623"/><polygon points="98,42 106,8 72,24" fill="#f5a623"/>
+    <polygon points="24,36 20,16 40,26" fill="#ffb6c1"/><polygon points="96,36 100,16 80,26" fill="#ffb6c1"/>
+    <circle cx="60" cy="68" r="44" fill="#f5a623"/>
+    <ellipse cx="60" cy="92" rx="26" ry="18" fill="#fff"/>
+    <circle cx="42" cy="62" r="7" fill="#3a2a1a"/>
+    <circle cx="78" cy="62" r="8" fill="#bfe3f2"/><circle cx="78" cy="62" r="8" fill="none" stroke="#8fc7e0" stroke-width="2"/><circle cx="75" cy="59" r="3" fill="#ffffff" opacity="0.85"/>
+    <path d="M54 82 Q60 78 66 82" stroke="#d96a8b" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M56 84 L60 90 L64 84" fill="#f27d9d"/>
+    <path d="M20 70 L38 72 M20 82 L38 80 M100 70 L82 72 M100 82 L82 80" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+  </svg>
+  <h2>🧶 焗米毛線球迷宮</h2>
+  <p>焗米在迷宮裡找毛線球！先撿完毛線球，出口才會打開，再走到 🚪 就過關。<br>
+  小心守衛貓！被牠碰到會被趕回起點，喵！<br>
+  撿到小魚乾 🐟 加 5 分、加 5 秒。<br>
+  方向鍵 / WASD 一格一格走，也可以點毛線球讓焗米自己走過去撿，出口開了點門也可以走過去。<br>
+  3 關全過就贏了，限時 75 秒，毛線球 +10 分、過關 +20 分。<br>
+  焗米有白內障，一隻眼睛看不清楚，有時候歪頭是為了看清楚喔！</p>
+  <button class="btn" id="start-btn">開始找毛線球</button>
+  <p class="best-line">最佳紀錄：<b id="bestStart">0</b> 分</p>
+</div>
+
+<div class="overlay hidden" id="end-screen">
+  <h2 id="end-title">⏰ 時間到！</h2>
+  <p id="end-text">焗米玩得好開心！</p>
+  <p style="font-size:1.3rem;font-weight:800;margin-top:8px">得分：<b id="final-score">0</b> 分</p>
+  <p style="font-weight:700">過關：<b id="final-levels">0</b> / 3 關</p>
+  <p class="best-line">最佳紀錄：<b id="bestEnd">0</b> 分</p>
+  <button class="btn" id="restart-btn">再玩一次</button>
+</div>
+
+<script>
+(function(){
+"use strict";
+var BEST_KEY = "jumi-yarn-maze-best";
+var TOTAL_TIME = 75;
+var STEP_MS = 130;
+
+// 3 fixed hand-written mazes: # wall, . floor, S start, o yarn ball,
+// E exit (opens after all yarns collected), F fish snack (+5 pts, +5s).
+var LEVELS = [
+{ map: ["#########",
+        "#S...#o.#",
+        "#.##.#.##",
+        "#.#....##",
+        "#.###.#.#",
+        "#.....#.#",
+        "#.#####.#",
+        "#o....oE#",
+        "#########"],
+  fish: {r:3, c:3},
+  guards: [{path:[[5,1],[5,2],[5,3],[5,4],[5,5]], interval:1100}] },
+{ map: ["#########",
+        "#S...#.o#",
+        "#.##.#.o#",
+        "#....#..#",
+        "#.##....#",
+        "#..#.##.#",
+        "#....#o.#",
+        "#.o..#.E#",
+        "#########"],
+  fish: {r:3, c:3},
+  guards: [{path:[[3,1],[3,2],[3,3],[3,4]], interval:1000}] },
+{ map: ["#########",
+        "#S.#....#",
+        "#..#.##o#",
+        "#....#..#",
+        "#.#.###.#",
+        "#.#.....#",
+        "#.#####.#",
+        "#o...#oE#",
+        "#########"],
+  fish: {r:5, c:5},
+  guards: [{path:[[3,1],[3,2],[3,3],[3,4]], interval:1400},
+           {path:[[5,3],[5,4],[5,5],[5,6],[5,7]], interval:1300}] }
+];
+var YARN_COLORS = ["#e85d75","#14532d","#ff9f1c","#4a90d9","#9b59b6"];
+
+var scoreEl = document.getElementById("score");
+var timeEl = document.getElementById("time");
+var levelEl = document.getElementById("level");
+var yarnsEl = document.getElementById("yarns");
+var yarnsTotalEl = document.getElementById("yarns-total");
+var exitStateEl = document.getElementById("exit-state");
+var msgEl = document.getElementById("msg");
+var mazeEl = document.getElementById("maze");
+var startScreen = document.getElementById("start-screen");
+var endScreen = document.getElementById("end-screen");
+
+var score = 0, timeLeft = TOTAL_TIME, levelIdx = 0;
+var grid = [], rows = 0, cols = 0;
+var player = {r:1, c:1};
+var startPos = {r:1, c:1};
+var exitPos = {r:0, c:0}, exitOpen = false, exitEl = null;
+var yarnsLeft = 0, yarnsTotal = 0, levelsCleared = 0;
+var playing = false, timerId = null, pathTimer = null, autoPath = null, autoTarget = null, prevPos = null;
+var guards = [], guardTimers = [];
+var graceUntil = 0; // 被抓到後 1.5 秒無敵，讓玩家有時間跑開
+var cells = [];
+
+function getBest(){
+  try { return parseInt(localStorage.getItem(BEST_KEY) || "0", 10) || 0; }
+  catch(e){ return 0; }
+}
+function setBest(v){
+  try { localStorage.setItem(BEST_KEY, String(v)); } catch(e){}
+}
+function showBest(){
+  var b = getBest();
+  document.getElementById("bestStart").textContent = String(b);
+  document.getElementById("bestEnd").textContent = String(b);
+}
+function setScore(v){
+  score = Math.max(0, v);
+  scoreEl.textContent = String(score);
+}
+function setTime(v){
+  timeLeft = Math.max(0, Math.min(99, v));
+  timeEl.textContent = String(timeLeft);
+}
+
+function catSVG(){
+  // 焗米：一隻深色眼、一隻混濁的淺藍白內障眼，頭微微歪一邊（看清楚）。
+  return '<svg viewBox="0 0 120 120" aria-label="焗米">'
+    + '<polygon points="22,42 14,8 48,24" fill="#f5a623"/><polygon points="98,42 106,8 72,24" fill="#f5a623"/>'
+    + '<polygon points="24,36 20,16 40,26" fill="#ffb6c1"/><polygon points="96,36 100,16 80,26" fill="#ffb6c1"/>'
+    + '<circle cx="60" cy="68" r="44" fill="#f5a623"/>'
+    + '<ellipse cx="60" cy="92" rx="26" ry="18" fill="#fff"/>'
+    + '<circle cx="42" cy="62" r="7" fill="#3a2a1a"/>'
+    + '<circle cx="78" cy="62" r="8" fill="#bfe3f2"/><circle cx="78" cy="62" r="8" fill="none" stroke="#8fc7e0" stroke-width="2"/><circle cx="75" cy="59" r="3" fill="#ffffff" opacity="0.85"/>'
+    + '<path d="M54 82 Q60 78 66 82" stroke="#d96a8b" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    + '<path d="M56 84 L60 90 L64 84" fill="#f27d9d"/>'
+    + '<path d="M20 70 L38 72 M20 82 L38 80 M100 70 L82 72 M100 82 L82 80" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'
+    + '</svg>';
+}
+function guardSVG(){
+  // 守衛貓：灰色大貓，瞇瞇眼，看起來很兇。
+  return '<svg viewBox="0 0 120 120" aria-label="守衛貓">'
+    + '<polygon points="22,42 14,8 48,24" fill="#7a7a7a"/><polygon points="98,42 106,8 72,24" fill="#7a7a7a"/>'
+    + '<polygon points="24,36 20,16 40,26" fill="#c9c9c9"/><polygon points="96,36 100,16 80,26" fill="#c9c9c9"/>'
+    + '<circle cx="60" cy="68" r="44" fill="#8a8a8a"/>'
+    + '<ellipse cx="60" cy="92" rx="26" ry="18" fill="#e8e8e8"/>'
+    + '<path d="M34 60 L50 64 M86 60 L70 64" stroke="#3a2a1a" stroke-width="4" stroke-linecap="round"/>'
+    + '<path d="M54 82 Q60 78 66 82" stroke="#3a2a1a" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    + '<path d="M20 70 L38 72 M20 82 L38 80 M100 70 L82 72 M100 82 L82 80" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'
+    + '</svg>';
+}
+function yarnSVG(color){
+  return '<svg viewBox="0 0 100 100" aria-label="毛線球">'
+    + '<circle cx="50" cy="50" r="38" fill="' + color + '"/>'
+    + '<path d="M16 42 Q50 30 84 42 M14 58 Q50 46 86 58 M18 74 Q50 62 82 74" stroke="rgba(255,255,255,0.65)" stroke-width="4" fill="none"/>'
+    + '<path d="M50 12 Q60 50 50 88" stroke="rgba(0,0,0,0.18)" stroke-width="4" fill="none"/>'
+    + '<path d="M84 50 Q70 70 52 84" stroke="' + color + '" stroke-width="5" fill="none" stroke-linecap="round"/>'
+    + '</svg>';
+}
+
+function stopGuards(){
+  for (var i = 0; i < guardTimers.length; i++){ clearInterval(guardTimers[i]); }
+  guardTimers = [];
+  guards = [];
+}
+function stopAutoPath(){
+  if (pathTimer){ clearInterval(pathTimer); pathTimer = null; }
+  autoPath = null;
+  autoTarget = null;
+}
+
+function buildLevel(idx){
+  stopAutoPath();
+  stopGuards();
+  var lv = LEVELS[idx];
+  var lines = lv.map;
+  rows = lines.length; cols = lines[0].length;
+  grid = []; cells = [];
+  mazeEl.innerHTML = "";
+  exitEl = null; exitOpen = false;
+  exitStateEl.textContent = "未開";
+  var yarnCount = 0;
+  for (var r = 0; r < rows; r++){
+    grid.push(lines[r].split(""));
+    for (var c = 0; c < cols; c++){
+      var ch = grid[r][c];
+      var cell = document.createElement("div");
+      cell.className = "cell" + (ch === "#" ? " wall" : "");
+      cell.dataset.r = String(r); cell.dataset.c = String(c);
+      if (ch === "S"){ player = {r:r, c:c}; startPos = {r:r, c:c}; }
+      if (ch === "E"){
+        exitPos = {r:r, c:c};
+        var door = document.createElement("div");
+        door.className = "door exit-door exit-closed";
+        door.dataset.r = String(r); door.dataset.c = String(c);
+        door.textContent = "🚪";
+        (function(tr, tc){
+          door.addEventListener("click", function(ev){
+            ev.stopPropagation();
+            if (exitOpen) onToyClick(tr, tc);
+          });
+        })(r, c);
+        cell.appendChild(door);
+        exitEl = door;
+      }
+      if (ch === "o"){
+        yarnCount++;
+        var toy = document.createElement("div");
+        toy.className = "toy";
+        toy.dataset.r = String(r); toy.dataset.c = String(c);
+        toy.innerHTML = yarnSVG(YARN_COLORS[(yarnCount - 1) % YARN_COLORS.length]);
+        (function(tr, tc, el){
+          el.addEventListener("click", function(ev){
+            ev.stopPropagation();
+            onToyClick(tr, tc);
+          });
+        })(r, c, toy);
+        cell.appendChild(toy);
+      }
+      if (lv.fish && r === lv.fish.r && c === lv.fish.c){
+        var fish = document.createElement("div");
+        fish.className = "toy fish";
+        fish.dataset.r = String(r); fish.dataset.c = String(c);
+        fish.innerHTML = '<span class="fish">🐟</span>';
+        (function(tr, tc, el){
+          el.addEventListener("click", function(ev){
+            ev.stopPropagation();
+            onToyClick(tr, tc);
+          });
+        })(r, c, fish);
+        cell.appendChild(fish);
+      }
+      mazeEl.appendChild(cell);
+      cells.push(cell);
+    }
+  }
+  yarnsTotal = yarnCount; yarnsLeft = yarnCount;
+  yarnsEl.textContent = "0";
+  yarnsTotalEl.textContent = String(yarnsTotal);
+  levelEl.textContent = String(idx + 1);
+  placePlayer();
+  startGuards(lv.guards);
+  msgEl.textContent = "第 " + (idx + 1) + " 關：找到 " + yarnsTotal + " 顆毛線球，躲開守衛貓！";
+}
+
+function startGuards(defs){
+  for (var i = 0; i < defs.length; i++){
+    (function(def){
+      var g = {path: def.path, idx: 0, dir: 1, r: def.path[0][0], c: def.path[0][1]};
+      guards.push(g);
+      placeGuard(g);
+      var t = setInterval(function(){
+        if (!playing) return;
+        g.idx += g.dir;
+        if (g.idx >= g.path.length - 1){ g.idx = g.path.length - 1; g.dir = -1; }
+        else if (g.idx <= 0){ g.idx = 0; g.dir = 1; }
+        g.r = g.path[g.idx][0]; g.c = g.path[g.idx][1];
+        placeGuard(g);
+        checkCaught();
+      }, def.interval);
+      guardTimers.push(t);
+    })(defs[i]);
+  }
+}
+function placeGuard(g){
+  var old = mazeEl.querySelector('.guard[data-g="' + guards.indexOf(g) + '"]');
+  if (old) old.remove();
+  var el = document.createElement("div");
+  el.className = "guard";
+  el.dataset.g = String(guards.indexOf(g));
+  el.style.cssText = "width:96%;height:96%;display:flex;align-items:center;justify-content:center;";
+  el.innerHTML = guardSVG();
+  cellAt(g.r, g.c).appendChild(el);
+}
+
+function cellAt(r, c){ return cells[r * cols + c]; }
+function placePlayer(){
+  var old = mazeEl.querySelector(".player");
+  if (old) old.remove();
+  var el = document.createElement("div");
+  el.className = "player" + (Date.now() < graceUntil ? " grace" : "");
+  el.style.cssText = "width:96%;height:96%;display:flex;align-items:center;justify-content:center;";
+  el.innerHTML = catSVG();
+  cellAt(player.r, player.c).appendChild(el);
+}
+
+// 守衛現在在哪、下一格會走到哪（自動走路用來等空檔）
+function guardAt(r, c){
+  for (var i = 0; i < guards.length; i++){
+    if (guards[i].r === r && guards[i].c === c) return true;
+  }
+  return false;
+}
+function guardWillBeAt(r, c){
+  for (var i = 0; i < guards.length; i++){
+    var g = guards[i];
+    var ni = g.idx + g.dir;
+    if (ni >= g.path.length - 1) ni = g.path.length - 1;
+    else if (ni <= 0) ni = 0;
+    var cell = g.path[ni];
+    if (cell[0] === r && cell[1] === c) return true;
+  }
+  return false;
+}
+
+function isFloor(r, c){
+  return r >= 0 && r < rows && c >= 0 && c < cols && grid[r][c] !== "#";
+}
+function checkCaught(){
+  if (!playing) return false;
+  if (Date.now() < graceUntil) return false;
+  for (var i = 0; i < guards.length; i++){
+    if (guards[i].r === player.r && guards[i].c === player.c){
+      stopAutoPath();
+      player = {r: startPos.r, c: startPos.c};
+      graceUntil = Date.now() + 1500;
+      placePlayer();
+      msgEl.textContent = "被守衛貓發現了！被趕回起點，喵！（1.5 秒無敵，快跑！）";
+      return true;
+    }
+  }
+  return false;
+}
+function collectIfYarn(){
+  var cell = cellAt(player.r, player.c);
+  var toy = cell.querySelector(".toy:not(.exit-door)");
+  if (toy){
+    var isFish = toy.classList.contains("fish");
+    toy.remove();
+    if (isFish){
+      setScore(score + 5);
+      setTime(timeLeft + 5);
+      msgEl.textContent = "撿到小魚乾！+5 分、+5 秒 🐟";
+      return true;
+    }
+    yarnsLeft--;
+    setScore(score + 10);
+    yarnsEl.textContent = String(yarnsTotal - yarnsLeft);
+    msgEl.textContent = "撿到毛線球！+10 分 🧶";
+    if (yarnsLeft <= 0){ openExit(); }
+    return true;
+  }
+  return false;
+}
+function openExit(){
+  exitOpen = true;
+  exitStateEl.textContent = "已開";
+  if (exitEl){ exitEl.classList.remove("exit-closed"); exitEl.classList.add("exit-open"); exitEl.classList.add("toy"); }
+  msgEl.textContent = "毛線球集滿了！出口開了，快去 🚪！點門也可以走過去！";
+}
+function checkExit(){
+  if (exitOpen && player.r === exitPos.r && player.c === exitPos.c){
+    levelCleared();
+    return true;
+  }
+  return false;
+}
+function step(dr, dc){
+  if (!playing) return false;
+  var nr = player.r + dr, nc = player.c + dc;
+  if (!isFloor(nr, nc)) return false;
+  player.r = nr; player.c = nc;
+  placePlayer();
+  if (checkCaught()) return true;
+  collectIfYarn();
+  checkExit();
+  return true;
+}
+function levelCleared(){
+  if (!playing) return;
+  levelsCleared++;
+  setScore(score + 20);
+  stopAutoPath();
+  if (levelIdx + 1 >= LEVELS.length){
+    msgEl.textContent = "3 關全過！太厲害了！🎉";
+    endGame(true);
+    return;
+  }
+  msgEl.textContent = "第 " + (levelIdx + 1) + " 關完成！+20 分，前進下一關！🎉";
+  levelIdx++;
+  playing = false;
+  setTimeout(function(){
+    if (timeLeft <= 0) return;
+    buildLevel(levelIdx);
+    playing = true;
+  }, 900);
+}
+
+// BFS auto-path to a clicked toy (yarn or fish). First try a route that
+// avoids cells currently occupied by a guard; if none exists (e.g. the
+// only corridor IS a guard's patrol route, as in level 3), fall back to
+// a floor-only route — the stepper waits for guards instead of walking
+// into them, so the player never gets permanently stuck.
+function bfsPath(sr, sc, tr, tc, avoidGuards){
+  var prev = {}, seen = {}, q = [[sr, sc]];
+  seen[sr + "," + sc] = true;
+  var dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+  while (q.length){
+    var cur = q.shift();
+    if (cur[0] === tr && cur[1] === tc) break;
+    for (var i = 0; i < 4; i++){
+      var nr = cur[0] + dirs[i][0], nc = cur[1] + dirs[i][1];
+      var key = nr + "," + nc;
+      if (!seen[key] && isFloor(nr, nc) && (!avoidGuards || !guardAt(nr, nc))){
+        seen[key] = true;
+        prev[key] = cur;
+        q.push([nr, nc]);
+      }
+    }
+  }
+  if (!seen[tr + "," + tc]) return null;
+  var path = [], cur2 = [tr, tc];
+  while (!(cur2[0] === sr && cur2[1] === sc)){
+    path.unshift(cur2);
+    cur2 = prev[cur2[0] + "," + cur2[1]];
+  }
+  return path;
+}
+function findPath(sr, sc, tr, tc){
+  var p = bfsPath(sr, sc, tr, tc, true);
+  if (p) return p;
+  return bfsPath(sr, sc, tr, tc, false);
+}
+function onToyClick(tr, tc){
+  if (!playing) return;
+  if (autoPath) return;
+  if (player.r === tr && player.c === tc){ collectIfYarn(); checkExit(); return; }
+  var path = findPath(player.r, player.c, tr, tc);
+  if (!path || !path.length) return;
+  autoPath = path;
+  autoTarget = {r: tr, c: tc};
+  prevPos = null;
+  pathTimer = setInterval(function(){
+    if (!playing || !autoPath || !autoPath.length){ stopAutoPath(); return; }
+    var next = autoPath[0];
+    // 被守衛逼退後位置變了（下一格不再相鄰），重新找路，避免照舊路瞬移
+    if (Math.abs(next[0] - player.r) + Math.abs(next[1] - player.c) !== 1){
+      var np = findPath(player.r, player.c, autoTarget.r, autoTarget.c);
+      if (!np || !np.length){ stopAutoPath(); return; }
+      autoPath = np;
+      prevPos = null;
+      next = autoPath[0];
+    }
+    // 下一格只看守衛「現在」在不在：玩家 130ms 走一格、守衛 1000ms+ 才走一格，
+    // 進一格守衛將到的格子再立刻離開是安全的；若也擋「將到」，玩家永遠跨不過
+    // 守衛巡邏的單格走廊（第 3 關）。守衛將踩到玩家時才用 meUnsafe 逼退。
+    var nextUnsafe = guardAt(next[0], next[1]);
+    var meUnsafe = guardWillBeAt(player.r, player.c);
+    if (nextUnsafe && !meUnsafe){
+      return; // 下一格有守衛經過，等一下再走
+    }
+    if (nextUnsafe && meUnsafe){
+      // 守衛要踩到我們了：往回退到上一格（安全才退），不要傻傻往前撞上去
+      if (prevPos && !guardAt(prevPos.r, prevPos.c) && !guardWillBeAt(prevPos.r, prevPos.c)){
+        player.r = prevPos.r; player.c = prevPos.c;
+        placePlayer();
+      }
+      return;
+    }
+    prevPos = {r: player.r, c: player.c};
+    autoPath.shift();
+    player.r = next[0]; player.c = next[1];
+    placePlayer();
+    if (checkCaught()) return;
+    collectIfYarn();
+    if (checkExit()) return;
+    if (!autoPath.length) stopAutoPath();
+  }, STEP_MS);
+}
+
+function tick(){
+  if (!playing) return;
+  var pe = mazeEl.querySelector(".player");
+  if (pe && Date.now() >= graceUntil) pe.classList.remove("grace");
+  setTime(timeLeft - 1);
+  if (timeLeft <= 0){ endGame(false); }
+}
+function startGame(){
+  stopAutoPath();
+  stopGuards();
+  if (timerId) clearInterval(timerId);
+  setScore(0);
+  setTime(TOTAL_TIME);
+  levelIdx = 0; levelsCleared = 0;
+  startScreen.classList.add("hidden");
+  endScreen.classList.add("hidden");
+  buildLevel(0);
+  playing = true;
+  timerId = setInterval(tick, 1000);
+  showBest();
+}
+function endGame(won){
+  playing = false;
+  stopAutoPath();
+  stopGuards();
+  if (timerId){ clearInterval(timerId); timerId = null; }
+  setTime(0);
+  var best = getBest();
+  if (score > best){ setBest(score); best = score; }
+  document.getElementById("end-title").textContent = won ? "🎉 3 關全過！" : "⏰ 時間到！";
+  document.getElementById("end-text").textContent = won
+    ? "焗米找到所有毛線球、走出迷宮了，好厲害！"
+    : "焗米還想繼續找毛線球，再玩一次吧！";
+  document.getElementById("final-score").textContent = String(score);
+  document.getElementById("final-levels").textContent = String(levelsCleared);
+  showBest();
+  endScreen.classList.remove("hidden");
+}
+
+document.getElementById("start-btn").addEventListener("click", startGame);
+document.getElementById("restart-btn").addEventListener("click", startGame);
+document.getElementById("btn-up").addEventListener("click", function(){ stopAutoPath(); step(-1, 0); });
+document.getElementById("btn-down").addEventListener("click", function(){ stopAutoPath(); step(1, 0); });
+document.getElementById("btn-left").addEventListener("click", function(){ stopAutoPath(); step(0, -1); });
+document.getElementById("btn-right").addEventListener("click", function(){ stopAutoPath(); step(0, 1); });
+document.addEventListener("keydown", function(e){
+  if (!playing) return;
+  var k = e.key;
+  if (k === "ArrowUp" || k === "w" || k === "W"){ e.preventDefault(); stopAutoPath(); step(-1, 0); }
+  else if (k === "ArrowDown" || k === "s" || k === "S"){ e.preventDefault(); stopAutoPath(); step(1, 0); }
+  else if (k === "ArrowLeft" || k === "a" || k === "A"){ e.preventDefault(); stopAutoPath(); step(0, -1); }
+  else if (k === "ArrowRight" || k === "d" || k === "D"){ e.preventDefault(); stopAutoPath(); step(0, 1); }
+});
+
+// Initial render behind the start screen (so the maze is ready on start).
+buildLevel(0);
+playing = false;
+showBest();
+})();
+</script>
+</body>
+</html>
