@@ -44,8 +44,8 @@ export const GAMES = {
   'capitalist': 20000, // 資本家 12 季，現金+市佔*22+良心*6，壟斷流理論上限約 6000
   'live-eat': 60000, // 吃播直播間 60 秒，觀眾數複利+打賞+首創，理論上限約 30000 // 推罐頭 10 關，每關上限 1000，總分上限 10000
   'detective': 12000, // 推理事務所 3 案累計（證據+時間線+指證+時間獎勵，理論上限約 8000）
-  'ear-locate': 6000, // 聽聲辨位 10回合,每回合300+連中,理論約5750
-  'knock-all': 30000, // 推倒一切 60秒多波連鎖,理論約18000
+  'ear-locate': 6000, // 聽聲辨位 10回合,每回合300+連中,理論約4200
+  'knock-all': 30000, // 推倒一切 60秒多波連鎖倍率,理論約18000
 };
 
 // 每日挑戰：game id 形如 daily-2026-12-11（台北日期），每天一張獨立榜。
@@ -54,9 +54,11 @@ export const GAMES = {
 // 且不接受未來日期（台北時間）——防先佔明天的榜；過去日期放行（補傳昨天的成績無害，
 // 榜已封存不影響今天）。60 秒接罐頭玩法理論上限約 4000，上限取 10000。
 export const DAILY_CAP = 10000;
-const DAILY_RE = /^(?:daily|can)-(\d{4})-(\d{2})-(\d{2})$/;
+const DAILY_RE = /^(?:daily|can|fate)-(\d{4})-(\d{2})-(\d{2})$/;
 // can-YYYY-MM-DD = 《焗米今日罐頭》rare-answer 每日題，60 秒答題理論上限約 1500，上限取 3000。
 export const CAN_DAILY_CAP = 3000;
+// fate-YYYY-MM-DD = 《焗米命運罐頭》每日蛇形選罐，理論上限約 1270，上限取 1500。
+export const FATE_DAILY_CAP = 1500;
 
 export function validateDailyGame(game, now = new Date()) {
   const m = typeof game === 'string' && game.match(DAILY_RE);
@@ -73,7 +75,7 @@ export function validateDailyGame(game, now = new Date()) {
   if (`${y}-${mo}-${d}` > today) {
     return { ok: false, error: 'unknown_game', message: '明天的挑戰還沒開始，急什麼，喵。' };
   }
-  return { ok: true, game, cap: game.startsWith('can-') ? CAN_DAILY_CAP : DAILY_CAP };
+  return { ok: true, game, cap: game.startsWith('can-') ? CAN_DAILY_CAP : game.startsWith('fate-') ? FATE_DAILY_CAP : DAILY_CAP };
 }
 
 // 暱稱黑名單（小寫比對，含子字串即擋）。只擋明顯髒話/廣告/冒充官方。

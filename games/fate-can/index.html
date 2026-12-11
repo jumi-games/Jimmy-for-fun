@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>焗米命運罐頭｜每天8罐，跟焗米輪流選</title>
+<meta name="description" content="焗米命運罐頭：每天同一組8罐命運罐頭（台北日期），看香味、重量、搖晃線索，跟焗米蛇形輪選，最後把一罐送給朋友翻轉命運。每日排行榜＋連續天數，喵！">
+<link rel="icon" href="../../assets/favicon.png">
+<meta property="og:title" content="焗米命運罐頭｜每天8罐，跟焗米輪流選">
+<meta property="og:description" content="香的、實心的、太重可能是湯。選罐、送朋友、開命運。">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/fate-can.webp">
+<link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#7c3aed">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="stylesheet" href="../../assets/motion.css">
+<link rel="stylesheet" href="../../assets/jumi-ui.css">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:#2b1a3d;
+ background:radial-gradient(900px 500px at 50% -10%,#5b21b6 0%,transparent 60%),linear-gradient(180deg,#1e1033,#3b1d5e 55%,#572b7a);
+ min-height:100vh;padding:10px 10px 36px;text-align:center}
+.top{max-width:680px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top a{color:#fcd34d;font-weight:800;text-decoration:none;min-height:44px;display:flex;align-items:center}
+main{max-width:680px;margin:0 auto}
+.cat-row{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:2px}
+.cat-row img{width:96px;height:96px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+#speech{background:#fff;border:3px solid #f59e0b;border-radius:16px;padding:10px 14px;font-weight:900;
+ font-size:18px;text-align:left;max-width:420px;color:#3a2a1a;line-height:1.45}
+h1{font-size:clamp(28px,7vw,42px);margin:8px 0 2px;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.seed{color:#fcd34d;font-weight:900;margin:2px 0}
+#streak{color:#fda4af;font-weight:900;min-height:1.4em;margin:2px 0}
+.how{background:rgba(255,255,255,.1);border:2px solid rgba(252,211,77,.5);border-radius:16px;
+ padding:10px 14px;color:#fff;font-weight:700;line-height:1.65;margin:10px 0}
+.how b{color:#fcd34d}
+#turn{font-size:20px;font-weight:900;color:#fff;min-height:1.5em;margin:8px 0 2px}
+#order{display:flex;justify-content:center;gap:6px;margin:6px 0 12px;flex-wrap:wrap}
+.slot{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+ font-weight:900;font-size:15px;background:rgba(255,255,255,.15);color:#ddd6fe;border:2px solid rgba(255,255,255,.3)}
+.slot.me{background:#f59e0b;color:#fff;border-color:#fbbf24}
+.slot.cat{background:#7c3aed;color:#fff;border-color:#a78bfa}
+.slot.now{outline:3px solid #fff;transform:scale(1.15)}
+.slot.done{opacity:.45}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:520px){#grid{grid-template-columns:repeat(2,1fr)}}
+.can{border:3px solid #a78bfa;background:linear-gradient(180deg,#fff,#ede9fe);border-radius:18px;
+ padding:10px 6px 8px;cursor:pointer;font-family:inherit;color:#3b1d5e;min-height:44px;
+ box-shadow:0 5px 0 #5b21b6;transition:transform .15s}
+.can:active{transform:translateY(3px);box-shadow:0 2px 0 #5b21b6}
+.can img{width:64px;height:64px;object-fit:contain;pointer-events:none}
+.can .no{font-weight:900;font-size:15px}
+.clue{font-size:13px;font-weight:800;line-height:1.55;text-align:left;padding:0 4px}
+.dots{letter-spacing:1px;color:#d97706}
+.can.mine{border-color:#f59e0b;background:linear-gradient(180deg,#fff7e0,#fde68a);box-shadow:0 5px 0 #b45309}
+.can.cats{border-color:#7c3aed;background:linear-gradient(180deg,#ede9fe,#c4b5fd);opacity:.85}
+.can.gift{border-color:#ec4899;background:linear-gradient(180deg,#fdf2f8,#fbcfe8);box-shadow:0 5px 0 #be185d}
+.can:disabled{cursor:default}
+.owner{font-weight:900;font-size:14px;min-height:1.3em}
+.owner.me{color:#b45309}.owner.cat{color:#6d28d9}.owner.gift{color:#be185d}
+.value{font-size:22px;font-weight:900;min-height:1.3em}
+.value.neg{color:#dc2626}.value.pos{color:#059669}
+.fname{font-size:13px;font-weight:800;color:#6d28d9;min-height:1.3em}
+#end{display:none;background:#fff;border-radius:20px;padding:18px 14px;margin-top:16px;color:#3a2a1a;
+ box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#end.show{display:block}
+#final{font-size:52px;font-weight:900;color:#7c3aed;line-height:1.1}
+.breakdown{font-weight:800;line-height:1.8}
+.big{margin-top:12px;border:0;border-radius:14px;background:#f59e0b;color:#fff;font-weight:900;
+ font-size:19px;padding:14px 28px;min-height:52px;cursor:pointer;font-family:inherit;box-shadow:0 4px 0 #b45309}
+.big:active{transform:translateY(2px);box-shadow:0 2px 0 #b45309}
+.big.alt{background:#7c3aed;box-shadow:0 4px 0 #5b21b6}
+footer{color:#ddd6fe;font-weight:700;margin-top:18px;line-height:1.7}
+footer a{color:#fcd34d}
+@media(prefers-reduced-motion:reduce){.can{transition:none}}
+</style>
+</head>
+<body>
+<div class="top"><a href="../../">← 回首頁</a><a href="../live-eat/">吃播直播間 →</a></div>
+<main>
+ <div class="cat-row">
+  <img src="../../assets/jumi-head-keyed.webp" alt="焗米：橘白貓，一隻深色眼、一隻霧霧的淺藍白內障眼，歪著頭">
+  <div id="speech">喵！！今天8罐。命運在裡面。跟我輪流選！</div>
+ </div>
+ <h1>🔮 焗米命運罐頭</h1>
+ <p class="seed" id="seed-line"></p>
+ <p id="streak"></p>
+ <div class="how">
+  看線索選罐：<b>香味</b>越濃越好、<b>搖晃</b>越實心越好、<b>太重可能是湯</b>。<br>
+  輪選順序：你→焗米→焗米→你→你→焗米→焗米→你（蛇形，公平喵）。<br>
+  選完，把你的<b>一罐送給朋友</b>：壞罐翻正、好罐分一半，都有連結分。命運分給朋友，才暖。
+ </div>
+ <div id="turn" aria-live="polite"></div>
+ <div id="order" aria-label="輪選順序"></div>
+ <div id="grid"></div>
+ <section id="end">
+  <div id="verdict" style="font-size:22px;font-weight:900"></div>
+  <div id="final">0</div>
+  <div class="breakdown" id="breakdown"></div>
+  <button class="big" id="share">複製分享文</button>
+  <button class="big alt" id="again">再選一次（練習）</button>
+  <p style="font-weight:700;color:#8a7358">每天同一組罐頭。明天換新命運。陪我回來喵。</p>
+ </section>
+ <footer>焗米遊戲公司 · 免費 · 沒廣告 · <a href="../../partner/">品牌合作</a></footer>
+</main>
+<script src="../../assets/sfx.js"></script>
+<script src="../../assets/jumi-juice.js"></script>
+<script src="../../assets/motion.js"></script>
+<script src="../../assets/mobile.js"></script>
+<script>
+(function(){
+'use strict';
+var VALUES=[-60,-20,0,40,80,120,200,320];
+var NAMES={'-60':'臭臭罐','-20':'湯水罐','0':'空罐','40':'小確幸罐','80':'香香罐','120':'豪華罐','200':'金罐','320':'命運金罐'};
+var ORDER=['me','cat','cat','me','me','cat','cat','me'];
+var NOISE=[-2,-1,-1,0,0,0,1,1,2];
+function taipeiDate(){return new Date(Date.now()+8*3600*1000).toISOString().slice(0,10);}
+var DATE=taipeiDate();
+function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function rng(seed){var a=seed;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+var cans=[],turn=0,phase='draft',giftIdx=-1,score=0,rand=null;
+var $=function(id){return document.getElementById(id);};
+function dots(n){var s='';for(var i=1;i<=5;i++)s+=i<=n?'●':'○';return s;}
+function clamp5(n){return Math.max(1,Math.min(5,Math.round(n)));}
+function makeCans(){
+ rand=rng(hash('fate-can-'+DATE));
+ var vals=VALUES.slice();
+ for(var i=vals.length-1;i>0;i--){var j=Math.floor(rand()*(i+1));var t=vals[i];vals[i]=vals[j];vals[j]=t;}
+ cans=vals.map(function(v){
+  var rank=VALUES.indexOf(v),base=1+rank/7*4;
+  function sig(b){return clamp5(b+NOISE[Math.floor(rand()*NOISE.length)]);}
+  return {v:v,smell:sig(base),shake:sig(base),weight:sig(6-base),owner:null};
+ });
+}
+function perceived(c){return c.smell+c.shake+(6-c.weight);}
+function speech(t){$('speech').textContent=t;}
+function renderOrder(){
+ $('order').innerHTML=ORDER.map(function(w,i){
+  return '<span class="slot '+(w==='me'?'me':'cat')+(i===turn&&phase==='draft'?' now':'')+(i<turn||phase!=='draft'?' done':'')+'">'+(w==='me'?'你':'焗')+'</span>';
+ }).join('');
+}
+function render(){
+ renderOrder();
+ $('grid').innerHTML=cans.map(function(c,i){
+  var owner=c.owner==='me'?'<div class="owner me">你的罐</div>':
+    c.owner==='cat'?'<div class="owner cat">焗米的罐</div>':
+    c.owner==='gift'?'<div class="owner gift">送給朋友 💗</div>':'<div class="owner"></div>';
+  var val=phase==='done'?'<div class="value '+(c.v<0?'neg':'pos')+'">'+(c.v>0?'+':'')+c.v+'</div><div class="fname">'+NAMES[c.v]+'</div>':'';
+  var dis=(phase==='draft'&&(ORDER[turn]!=='me'||c.owner))||(phase==='gift'&&c.owner!=='me')||phase==='done';
+  return '<button class="can '+(c.owner==='me'?'mine':c.owner==='cat'?'cats':c.owner==='gift'?'gift':'')+'" data-i="'+i+'" '+(dis?'disabled':'')+
+   ' aria-label="第'+(i+1)+'罐，香味'+c.smell+'，重量'+c.weight+'，實心'+c.shake+'">'+
+   '<img src="../../assets/sprites/can.png" alt=""><div class="no">第 '+(i+1)+' 罐</div>'+
+   '<div class="clue">👃 香味 <span class="dots">'+dots(c.smell)+'</span><br>⚖️ 重量 <span class="dots">'+dots(c.weight)+'</span><br>🫨 實心 <span class="dots">'+dots(c.shake)+'</span></div>'+
+   owner+val+'</button>';
+ }).join('');
+ Array.prototype.forEach.call(document.querySelectorAll('.can'),function(b){
+  b.addEventListener('click',function(){pick(+b.dataset.i);});
+ });
+ if(phase==='draft')$('turn').textContent=ORDER[turn]==='me'?'輪到你選！聞聞看。':'焗米選罐中…喵喵喵';
+ else if(phase==='gift')$('turn').textContent='把你的一罐送給朋友 💗 點它。';
+ else $('turn').textContent='開罐！命運揭曉！';
+}
+function sfx(n){try{if(window.JumiSFX&&JumiSFX.play)JumiSFX.play(n);}catch(e){}}
+function pick(i){
+ if(phase==='draft'&&ORDER[turn]==='me'&&!cans[i].owner){cans[i].owner='me';sfx('pop');advance();}
+ else if(phase==='gift'&&cans[i].owner==='me'){giftIdx=i;cans[i].owner='gift';sfx('coin');finish();}
+}
+function advance(){
+ turn++;
+ if(turn>=8){phase='gift';speech('選完了！送一罐給朋友。壞的會翻正喔。');render();return;}
+ render();
+ if(ORDER[turn]==='cat')setTimeout(catPick,750);
+ else speech(['輪到你！','聞到了嗎？','這罐…我盯著喔。','選！不要怕！'][turn%4]);
+}
+function catPick(){
+ if(phase!=='draft'||ORDER[turn]!=='cat')return;
+ var best=-1,bv=-1e9;
+ cans.forEach(function(c,i){
+  if(c.owner)return;
+  var gauss=(rand()+rand()+rand()-1.5)/1.5*0.5;
+  var p=perceived(c)+gauss;
+  if(p>bv){bv=p;best=i;}
+ });
+ cans[best].owner='cat';sfx('meow-happy');
+ speech(['這罐我的！喵！','聞到了。香。','我的我的！','哼哼，這罐不錯。'][turn%4]);
+ advance();
+}
+function streakUpdate(){
+ try{
+  var last=localStorage.getItem('jumi-fate-last'),n=+(localStorage.getItem('jumi-fate-streak')||0);
+  if(last!==DATE){
+   var y=new Date(Date.now()+8*3600*1000-86400000).toISOString().slice(0,10);
+   n=(last===y)?n+1:1;
+   localStorage.setItem('jumi-fate-last',DATE);localStorage.setItem('jumi-fate-streak',n);
+  }
+  return n;
+ }catch(e){return 0;}
+}
+function finish(){
+ phase='done';
+ var mine=0,cat=0;
+ cans.forEach(function(c){if(c.owner==='me')mine+=c.v;if(c.owner==='cat')cat+=c.v;});
+ var gv=cans[giftIdx].v;
+ var giftScore=gv<0?Math.abs(gv)+50:Math.floor(gv/2)+50;
+ score=Math.max(0,500+mine+giftScore-cat);
+ render();
+ var win=mine+giftScore>cat;
+ $('verdict').textContent=win?'你贏焗米了！喵？！':'焗米贏！飯呢？罐頭呢？';
+ speech(win?'輸了…但你送朋友罐頭。暖。陪我一下嘛。':'我贏！但你有朋友。連結分給你。喵！');
+ $('final').textContent=score;
+ $('breakdown').innerHTML='你的罐 '+(mine>=0?'+':'')+mine+'　送朋友 +'+giftScore+'（'+NAMES[gv]+' '+(gv>0?'+':'')+gv+'）<br>焗米的罐 '+(cat>=0?'+':'')+cat+'　基礎 500';
+ $('end').classList.add('show');
+ $('end').scrollIntoView({behavior:'smooth',block:'nearest'});
+ sfx(win?'fanfare':'fail');
+ try{
+  var best=+(localStorage.getItem('jumi-fate-best')||0);
+  if(score>best)localStorage.setItem('jumi-fate-best',score);
+ }catch(e){}
+ var n=streakUpdate();
+ if(n>0)$('streak').textContent='🔥 連續 '+n+' 天開命運罐頭';
+}
+function start(){
+ makeCans();turn=0;phase='draft';giftIdx=-1;score=0;
+ $('end').classList.remove('show');
+ speech('喵！！今天8罐。命運在裡面。跟我輪流選！');
+ render();
+}
+$('seed-line').textContent='📅 '+DATE+'（台北）· 全世界同一組罐頭';
+try{
+ var n0=+(localStorage.getItem('jumi-fate-streak')||0);
+ if(n0>0&&localStorage.getItem('jumi-fate-last')===DATE)$('streak').textContent='🔥 連續 '+n0+' 天開命運罐頭';
+}catch(e){}
+$('again').addEventListener('click',start);
+$('share').addEventListener('click',function(){
+ var text='🔮 焗米命運罐頭 '+DATE+'\n我得了 '+score+' 分！跟焗米輪流選罐，還送一罐給朋友。\n你也來選：https://jumi-games.pages.dev/games/fate-can/';
+ if(navigator.share){navigator.share({text:text}).catch(function(){});}
+ else if(navigator.clipboard){navigator.clipboard.writeText(text);$('share').textContent='複製好了！喵';}
+});
+window.__fate={phase:function(){return phase;},score:function(){return score;},date:DATE,
+ auto:function(){var iv=setInterval(function(){
+   if(phase==='draft'&&ORDER[turn]==='me'){
+     var best=-1,bv=-1e9;cans.forEach(function(c,i){if(!c.owner&&perceived(c)>bv){bv=perceived(c);best=i;}});
+     pick(best);
+   }else if(phase==='gift'){
+     var worst=-1,wv=1e9;cans.forEach(function(c,i){if(c.owner==='me'&&perceived(c)<wv){wv=perceived(c);worst=i;}});
+     pick(worst);
+   }else if(phase==='done'){clearInterval(iv);}
+ },120);}};
+start();
+})();
+</script>
+<script src="../../assets/leaderboard.js"></script>
+<script>JumiBoard.init({game:'fate-'+new Date(Date.now()+8*3600*1000).toISOString().slice(0,10),mount:'#end',score:function(){return window.__fate?__fate.score():0;}});</script>
+</body>
+</html>
