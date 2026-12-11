@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>焗米快遞員 | 焗米小遊戲</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#fff3d6,#ffe0a8);min-height:100vh;color:#5b3a1a}
+.top{max-width:640px;margin:0 auto;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.top a{color:#8a5a2b;text-decoration:none;font-weight:700;white-space:nowrap}
+.hud{display:flex;gap:6px;font-weight:700;flex-wrap:wrap;justify-content:flex-end}
+.hud span{background:#fff;border-radius:999px;padding:6px 10px;box-shadow:0 2px 8px rgba(180,110,0,.15);font-size:.92rem;white-space:nowrap}
+.wrap{position:relative;max-width:640px;margin:0 auto;padding:0 12px}
+canvas{width:100%;height:min(58vh,420px);display:block;background:linear-gradient(180deg,#aee3ff,#eafaff 60%,#ffe9b8);border:4px solid #fff;border-radius:20px;box-shadow:0 8px 24px rgba(180,110,0,.2);touch-action:none}
+.overlay{position:absolute;inset:12px 12px auto 12px;top:12px;bottom:12px;background:rgba(255,250,235,.95);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:10;overflow:auto}
+.overlay h2{font-size:1.55rem;margin:10px 0 6px}
+.overlay p{color:#8a5a2b;line-height:1.7;max-width:440px}
+.btn{background:#ff9f1c;color:#fff;border:0;border-radius:999px;padding:14px 34px;font-size:1.15rem;font-weight:800;margin-top:16px;cursor:pointer;box-shadow:0 4px 0 #e07f00}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.hidden{display:none!important}
+.controls{max-width:640px;margin:14px auto 0;padding:0 12px;display:flex;gap:10px}
+.controls button{flex:1;height:72px;border-radius:18px;border:0;background:#ff9f1c;color:#fff;font-size:1.3rem;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #e07f00;touch-action:none}
+.controls button:active{transform:translateY(3px);box-shadow:none}
+.controls button.small{flex:.7;background:#ffb84d}
+.hint{text-align:center;color:#8a5a2b;font-size:.9rem;padding:10px}
+.catface{width:120px;height:120px}
+</style>
+</head>
+<body>
+<div class="top"><a href="../../">← 回首頁</a><div class="hud"><span>⭐ <b id="score">0</b></span><span>⏱ <b id="time">90</b>s</span><span>📦 <b id="level">第 1 關</b></span><span>🐟 <b id="fish">0</b></span><span>❤️ <b id="lives">3</b></span></div></div>
+<div class="wrap" id="game">
+<canvas id="cv" width="640" height="420"></canvas>
+<div class="overlay" id="start-screen">
+  <!-- 焗米大頭：一深一淺藍眼，淺藍那隻是混濁的白內障眼，頭歪 -6° 是為了看清楚 -->
+  <svg class="catface" viewBox="0 0 120 120" style="transform:rotate(-6deg)" aria-label="焗米">
+    <polygon points="18,42 8,8 44,22" fill="#f7941d"/><polygon points="102,42 112,8 76,22" fill="#f7941d"/>
+    <polygon points="20,36 14,16 38,24" fill="#ffb84d"/><polygon points="100,36 106,16 82,24" fill="#ffb84d"/>
+    <circle cx="60" cy="66" r="46" fill="#f7941d"/>
+    <ellipse cx="60" cy="88" rx="30" ry="20" fill="#fff"/>
+    <circle cx="42" cy="58" r="9" fill="#3a2a1a"/>
+    <circle cx="78" cy="58" r="9" fill="#bcd9ea"/><circle cx="78" cy="58" r="5" fill="#dceef7" opacity="0.85"/>
+    <ellipse cx="60" cy="80" rx="7" ry="5" fill="#ff7fa5"/>
+    <path d="M52 90 Q60 96 68 90" stroke="#8a5a2b" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M14 66 H34 M14 78 H34 M86 66 H106 M86 78 H106" stroke="#8a5a2b" stroke-width="2" stroke-linecap="round"/>
+  </svg>
+  <h2>🛵 焗米快遞員</h2>
+  <p>焗米騎著小車車送罐頭！<br>點螢幕 / 按空白鍵 / 點下方大按鈕：跳起來<br>📦 紙箱、💧 水坑要跳過去，撞到扣 1 顆心<br>🐟 小魚乾要撿（+10 分），3 關都有送達時間<br>準時送到有獎勵！▶ 按住加速、◀ 減速</p>
+  <button class="btn" id="start-btn">開始送貨</button>
+  <p style="margin-top:10px">最高分：<b id="bestStart">0</b> 分</p>
+  <p style="font-size:.85rem">焗米有白內障，頭歪歪是為了看清楚，喵。</p>
+</div>
+<div class="overlay hidden" id="end-screen">
+  <h2 id="endTitle">🎉 送達完成！</h2>
+  <p id="endText"></p>
+  <p style="margin-top:8px">分數：<b id="finalScore">0</b>　距離：<b id="finalDist">0</b> m　小魚乾：<b id="finalFish">0</b></p>
+  <p>最高分：<b id="bestEnd">0</b> 分</p>
+  <button class="btn" id="restart-btn">再送一趟</button>
+</div>
+</div>
+<div class="controls">
+  <button class="small" id="btnSlow" aria-label="減速">◀ 減速</button>
+  <button id="btnJump" aria-label="跳">⬆ 跳！</button>
+  <button class="small" id="btnFast" aria-label="加速">加速 ▶</button>
+</div>
+<p class="hint">電腦：空白鍵跳 / → 加速 / ← 減速；手機：點螢幕或下方按鈕</p>
+<script>
+(function(){
+"use strict";
+var cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+var W=640, H=420, GROUND_Y=340;
+var scoreEl=document.getElementById('score'), timeEl=document.getElementById('time'),
+    levelEl=document.getElementById('level'), fishEl=document.getElementById('fish'),
+    livesEl=document.getElementById('lives');
+var startScreen=document.getElementById('start-screen'), endScreen=document.getElementById('end-screen');
+var BEST_KEY='jumi-courier-best';
+var best=+(localStorage.getItem(BEST_KEY)||0);
+document.getElementById('bestStart').textContent=best;
+
+var TOTAL_TIME=90;
+var CHECKPOINTS=[ // dist(m), par time(s), bonus
+  {dist:300, par:20, bonus:50, name:'第 1 關'},
+  {dist:650, par:40, bonus:80, name:'第 2 關'},
+  {dist:1000, par:60, bonus:120, name:'第 3 關'}
+];
+var state='idle'; // idle | playing | over
+var score=0, fish=0, lives=3, dist=0, jumps=0, survived=0;
+var timeLeft=TOTAL_TIME, levelIdx=0, checkpointGiven=[false,false,false];
+var speed=0, baseSpeed=170, fast=false, slow=false;
+var px=90, py=GROUND_Y, vy=0, jumping=false, invincible=0;
+var obstacles=[], fishes=[], houses=[], clouds=[];
+var spawnTimer=0, elapsed=0, endReason='';
+var lastTs=0;
+
+function reset(){
+  score=0; fish=0; lives=3; dist=0; jumps=0; survived=0;
+  timeLeft=TOTAL_TIME; levelIdx=0; checkpointGiven=[false,false,false];
+  speed=baseSpeed; px=90; py=GROUND_Y; vy=0; jumping=false; invincible=0;
+  obstacles=[]; fishes=[]; houses=[]; spawnTimer=0; elapsed=0; endReason='';
+  clouds=[];
+  for(var i=0;i<5;i++) clouds.push({x:Math.random()*W, y:20+Math.random()*70, s:0.6+Math.random()*0.7});
+  for(var h=0;h<4;h++) houses.push({x:120+h*180, w:70+Math.random()*30, col:['#ffb84d','#ff9f7a','#8fd0ff','#b5e6a2'][h%4]});
+  updateHUD();
+}
+function updateHUD(){
+  scoreEl.textContent=score; timeEl.textContent=Math.max(0,Math.ceil(timeLeft));
+  levelEl.textContent=CHECKPOINTS[levelIdx].name; fishEl.textContent=fish;
+  livesEl.textContent=Math.max(0,lives);
+}
+function startGame(){
+  reset();
+  state='playing';
+  startScreen.classList.add('hidden');
+  endScreen.classList.add('hidden');
+  lastTs=performance.now();
+  requestAnimationFrame(loop);
+}
+function endGame(reason){
+  state='over'; endReason=reason;
+  var title=document.getElementById('endTitle'), txt=document.getElementById('endText');
+  if(reason==='finish'){
+    title.textContent='🎉 全部送達！';
+    txt.textContent='3 關罐頭都準時送到了，客戶超滿意！焗米得意搖尾巴，喵！';
+  }else if(reason==='hearts'){
+    txt.textContent='焗米撞了太多次，心都碎了……小車車需要修一下，喵。';
+    title.textContent='💥 送貨失敗';
+  }else{
+    txt.textContent='時間到了，罐頭還沒送完……下次騎快一點，喵！';
+    title.textContent='⏰ 來不及了';
+  }
+  document.getElementById('finalScore').textContent=score;
+  document.getElementById('finalDist').textContent=Math.floor(dist);
+  document.getElementById('finalFish').textContent=fish;
+  if(score>best){best=score; localStorage.setItem(BEST_KEY,String(best));}
+  document.getElementById('bestEnd').textContent=best;
+  document.getElementById('bestStart').textContent=best;
+  endScreen.classList.remove('hidden');
+}
+function doJump(){
+  if(state!=='playing') return;
+  if(!jumping){ vy=-760; jumping=true; jumps++; }
+}
+function spawn(){
+  // 障礙密度隨關卡變密，間距至少留得下跳躍距離；第 1 關寬鬆一點
+  var gap = levelIdx===0 ? 420+Math.random()*260 : levelIdx===1 ? 300+Math.random()*220 : 260+Math.random()*200;
+  var kind = Math.random()<0.55 ? 'box' : 'puddle';
+  obstacles.push({x:W+40, kind:kind, w: kind==='box'?44:64, h: kind==='box'?44:14, passed:false});
+  // 小魚乾：有時在地上、有時在跳躍高度
+  if(Math.random()<0.6){
+    var fy = Math.random()<0.5 ? GROUND_Y-26 : GROUND_Y-110;
+    fishes.push({x:W+40+gap*0.5, y:fy, taken:false});
+  }
+}
+function loop(ts){
+  if(state!=='playing') return;
+  var dt=Math.min(0.05,(ts-lastTs)/1000); lastTs=ts;
+  elapsed+=dt; survived=elapsed;
+  timeLeft-=dt;
+  if(timeLeft<=0){ timeLeft=0; updateHUD(); endGame('timeout'); return; }
+  // 速度：加速 1.5 倍、減速 0.6 倍，慢慢回到基準
+  var target=baseSpeed*(fast?1.5:(slow?0.6:1));
+  speed+=(target-speed)*Math.min(1,dt*4);
+  var move=speed*dt;
+  dist+=move/8; // px -> m：1000m 約 47 秒跑完
+  // 關卡推進
+  while(levelIdx<2 && dist>=CHECKPOINTS[levelIdx].dist){
+    var cp=CHECKPOINTS[levelIdx];
+    if(!checkpointGiven[levelIdx]){
+      checkpointGiven[levelIdx]=true;
+      var early=Math.max(0, cp.par-elapsed);
+      score+=cp.bonus+Math.round(early)*2;
+      showToast('📦 '+cp.name+' 準時送達！+'+ (cp.bonus+Math.round(early)*2) +' 分');
+    }
+    levelIdx++;
+  }
+  if(dist>=CHECKPOINTS[2].dist && !checkpointGiven[2]){
+    checkpointGiven[2]=true;
+    var e2=Math.max(0, CHECKPOINTS[2].par-elapsed);
+    score+=CHECKPOINTS[2].bonus+Math.round(e2)*2;
+    updateHUD(); endGame('finish'); return;
+  }
+  // 跳躍物理
+  if(jumping){
+    vy+=1500*dt; py+=vy*dt;
+    if(py>=GROUND_Y){ py=GROUND_Y; vy=0; jumping=false; }
+  }
+  if(invincible>0) invincible-=dt;
+  // 生成
+  spawnTimer-=move;
+  if(spawnTimer<=0){ spawn(); spawnTimer= (levelIdx===0?420:levelIdx===1?300:260) + Math.random()*220; }
+  // 移動物件
+  for(var i=obstacles.length-1;i>=0;i--){
+    var o=obstacles[i]; o.x-=move;
+    if(o.x<-80) obstacles.splice(i,1);
+  }
+  for(var j=fishes.length-1;j>=0;j--){
+    var f=fishes[j]; f.x-=move;
+    if(f.x<-40) fishes.splice(j,1);
+  }
+  for(var c=0;c<clouds.length;c++){ clouds[c].x-=move*0.15; if(clouds[c].x<-90) clouds[c].x=W+80; }
+  for(var hh=0;hh<houses.length;hh++){ houses[hh].x-=move*0.5; if(houses[hh].x<-120) houses[hh].x=W+60; }
+  // 碰撞：焗米約 56x64 的框
+  var jx=px-26, jw=56, jy=py-64, jh=64;
+  for(var k=obstacles.length-1;k>=0;k--){
+    var ob=obstacles[k];
+    var oy = ob.kind==='box' ? GROUND_Y-ob.h : GROUND_Y-ob.h;
+    if(invincible<=0 && jx+ jw>ob.x && jx<ob.x+ob.w && jy+jh>oy && jy<oy+ob.h){
+      if(elapsed<8){
+        // 暖身 8 秒：撞到不扣心，讓玩家（和機器人）先熟悉操作
+        invincible=1.0;
+        showToast('😺 暖身中，撞到沒關係！');
+      }else{
+        lives=Math.max(0,lives-1); invincible=2.0;
+        score=Math.max(0,score-10);
+        showToast('💥 撞到了！-10 分');
+        if(lives<=0){ updateHUD(); endGame('hearts'); return; }
+      }
+    }
+    if(!ob.passed && ob.x+ob.w<px){ ob.passed=true; score+=5; }
+  }
+  for(var m=fishes.length-1;m>=0;m--){
+    var fi=fishes[m];
+    if(!fi.taken && Math.abs(fi.x-(px+10))<34 && Math.abs(fi.y-(py-34))<44){
+      fi.taken=true; fish++; score+=10; fishes.splice(m,1);
+    }
+  }
+  updateHUD();
+  draw();
+  requestAnimationFrame(loop);
+}
+var toast='', toastT=0;
+function showToast(t){ toast=t; toastT=2.2; }
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  // 天空
+  var sky=ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,'#aee3ff'); sky.addColorStop(0.6,'#eafaff'); sky.addColorStop(0.6,'#ffe9b8'); sky.addColorStop(1,'#ffe9b8');
+  ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
+  // 太陽
+  ctx.fillStyle='#ffd93b'; ctx.beginPath(); ctx.arc(560,60,34,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#fff3b0'; ctx.beginPath(); ctx.arc(560,60,26,0,Math.PI*2); ctx.fill();
+  // 雲
+  ctx.fillStyle='rgba(255,255,255,.95)';
+  clouds.forEach(function(cl){
+    ctx.beginPath();
+    ctx.ellipse(cl.x,cl.y,44*cl.s,16*cl.s,0,0,Math.PI*2);
+    ctx.ellipse(cl.x+26*cl.s,cl.y+4*cl.s,30*cl.s,13*cl.s,0,0,Math.PI*2);
+    ctx.fill();
+  });
+  // 遠方房子
+  houses.forEach(function(hs){
+    ctx.fillStyle=hs.col; ctx.fillRect(hs.x,GROUND_Y-96,hs.w,96);
+    ctx.fillStyle='#e07f00'; ctx.beginPath();
+    ctx.moveTo(hs.x-8,GROUND_Y-96); ctx.lineTo(hs.x+hs.w/2,GROUND_Y-126); ctx.lineTo(hs.x+hs.w+8,GROUND_Y-96); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.fillRect(hs.x+12,GROUND_Y-70,18,18); ctx.fillRect(hs.x+hs.w-32,GROUND_Y-70,18,18);
+  });
+  // 地面
+  ctx.fillStyle='#c98f4e'; ctx.fillRect(0,GROUND_Y,W,H-GROUND_Y);
+  ctx.fillStyle='#a06c33'; ctx.fillRect(0,GROUND_Y,W,6);
+  ctx.fillStyle='#fff';
+  for(var d=0;d<W;d+=64){ ctx.fillRect(d-((dist*8)%64),GROUND_Y+40,30,6); }
+  // 檢查點旗子
+  CHECKPOINTS.forEach(function(cp,idx){
+    var fx = px + (cp.dist-dist)*8;
+    if(fx>0 && fx<W){
+      ctx.strokeStyle='#8a5a2b'; ctx.lineWidth=4;
+      ctx.beginPath(); ctx.moveTo(fx,GROUND_Y); ctx.lineTo(fx,GROUND_Y-70); ctx.stroke();
+      ctx.fillStyle= idx===2 ? '#ff5a5a' : '#2ecc71';
+      ctx.beginPath(); ctx.moveTo(fx,GROUND_Y-70); ctx.lineTo(fx+34,GROUND_Y-58); ctx.lineTo(fx,GROUND_Y-46); ctx.closePath(); ctx.fill();
+      ctx.fillStyle='#5b3a1a'; ctx.font='bold 15px sans-serif'; ctx.textAlign='center';
+      ctx.fillText(idx===2?'終點':'第 '+(idx+1)+' 站', fx+2, GROUND_Y-78);
+    }
+  });
+  // 小魚乾
+  fishes.forEach(function(f){
+    ctx.save(); ctx.translate(f.x,f.y); ctx.rotate(-0.3);
+    ctx.fillStyle='#ffb84d'; ctx.beginPath(); ctx.ellipse(0,0,16,9,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(14,0); ctx.lineTo(26,-8); ctx.lineTo(26,8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#3a2a1a'; ctx.beginPath(); ctx.arc(-8,-2,2,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  });
+  // 障礙
+  obstacles.forEach(function(o){
+    if(o.kind==='box'){
+      ctx.fillStyle='#b5772e'; ctx.fillRect(o.x,GROUND_Y-o.h,o.w,o.h);
+      ctx.strokeStyle='#8a5a2b'; ctx.lineWidth=3; ctx.strokeRect(o.x+2,GROUND_Y-o.h+2,o.w-4,o.h-4);
+      ctx.beginPath(); ctx.moveTo(o.x,GROUND_Y-o.h); ctx.lineTo(o.x+o.w,GROUND_Y); ctx.moveTo(o.x+o.w,GROUND_Y-o.h); ctx.lineTo(o.x,GROUND_Y); ctx.stroke();
+      ctx.fillStyle='#fff'; ctx.font='bold 22px sans-serif'; ctx.textAlign='center'; ctx.fillText('📦', o.x+o.w/2, GROUND_Y-o.h+30);
+    }else{
+      ctx.fillStyle='#5ab8ff'; ctx.beginPath(); ctx.ellipse(o.x+o.w/2,GROUND_Y-4,o.w/2,9,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#9fd8ff'; ctx.beginPath(); ctx.ellipse(o.x+o.w/2-8,GROUND_Y-6,o.w/4,4,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#fff'; ctx.font='bold 18px sans-serif'; ctx.textAlign='center'; ctx.fillText('💧', o.x+o.w/2, GROUND_Y-14);
+    }
+  });
+  // 焗米騎車（閃爍 = 無敵）
+  ctx.save();
+  if(invincible>0 && Math.floor(invincible*10)%2===0) ctx.globalAlpha=0.35;
+  ctx.translate(px,py); ctx.rotate(-0.10); // 頭歪歪
+  // 滑板車
+  ctx.strokeStyle='#5b3a1a'; ctx.lineWidth=5; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(-34,0); ctx.lineTo(34,0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(30,0); ctx.lineTo(30,-34); ctx.stroke();
+  ctx.fillStyle='#3a2a1a';
+  ctx.beginPath(); ctx.arc(-26,4,9,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(26,4,9,0,Math.PI*2); ctx.fill();
+  // 身體（橘白）
+  ctx.fillStyle='#f7941d';
+  ctx.beginPath(); ctx.ellipse(0,-34,30,20,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.ellipse(4,-26,18,11,0,0,Math.PI*2); ctx.fill();
+  // 尾巴
+  ctx.strokeStyle='#f7941d'; ctx.lineWidth=8;
+  ctx.beginPath(); ctx.moveTo(-28,-38); ctx.quadraticCurveTo(-46,-52,-38,-66); ctx.stroke();
+  // 頭
+  ctx.fillStyle='#f7941d'; ctx.beginPath(); ctx.arc(8,-58,22,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#f7941d';
+  ctx.beginPath(); ctx.moveTo(-8,-72); ctx.lineTo(-14,-92); ctx.lineTo(2,-78); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(18,-74); ctx.lineTo(26,-92); ctx.lineTo(30,-74); ctx.closePath(); ctx.fill();
+  // 眼睛：一深一淺藍，淺藍那隻是混濁的白內障眼
+  ctx.fillStyle='#3a2a1a'; ctx.beginPath(); ctx.arc(0,-60,4.5,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#bcd9ea'; ctx.beginPath(); ctx.arc(17,-60,4.5,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#dceef7'; ctx.beginPath(); ctx.arc(17,-60,2.4,0,Math.PI*2); ctx.fill();
+  // 粉紅鼻子 + 嘴
+  ctx.fillStyle='#ff7fa5'; ctx.beginPath(); ctx.arc(10,-50,3.4,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#8a5a2b'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(10,-46); ctx.quadraticCurveTo(10,-42,6,-41); ctx.moveTo(10,-46); ctx.quadraticCurveTo(10,-42,14,-41); ctx.stroke();
+  // 叼著魚乾
+  ctx.strokeStyle='#8a5a2b'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(26,-52); ctx.lineTo(40,-46); ctx.stroke();
+  ctx.fillStyle='#ffb84d'; ctx.beginPath(); ctx.ellipse(44,-44,9,5,-0.3,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+  // 提示
+  if(toastT>0){
+    toastT-=1/60;
+    ctx.fillStyle='rgba(91,58,26,.9)'; ctx.font='bold 20px sans-serif'; ctx.textAlign='center';
+    ctx.fillText(toast, W/2, 72);
+  }
+  // 關卡提示
+  ctx.fillStyle='#5b3a1a'; ctx.font='bold 16px sans-serif'; ctx.textAlign='left';
+  ctx.fillText('📍 距離終點 '+Math.max(0,Math.ceil(1000-dist))+' m', 12, 24);
+}
+window.__runner={ state:function(){ return {jumps:jumps, fish:fish, dist:Math.floor(dist), survived:Math.round(survived), score:score, lives:lives, level:levelIdx+1}; } };
+// 測試用：曝露最近障礙物位置，讓自動測試可以像人一樣看準了再跳
+window.__courier={ nearestObstacle:function(){
+  var best=null;
+  for(var i=0;i<obstacles.length;i++){ var o=obstacles[i]; if(o.x+o.w>=px-30 && (!best||o.x<best.x)) best={x:o.x,w:o.w,kind:o.kind}; }
+  return best;
+}, player:function(){ return {x:px, y:py, jumping:jumping}; } };
+document.getElementById('start-btn').addEventListener('click', startGame);
+document.getElementById('restart-btn').addEventListener('click', function(){ endScreen.classList.add('hidden'); startScreen.classList.remove('hidden'); state='idle'; reset(); draw(); });
+document.getElementById('btnJump').addEventListener('pointerdown', function(e){ e.preventDefault(); doJump(); });
+document.getElementById('btnFast').addEventListener('pointerdown', function(e){ e.preventDefault(); fast=true; });
+document.getElementById('btnFast').addEventListener('pointerup', function(){ fast=false; });
+document.getElementById('btnFast').addEventListener('pointerleave', function(){ fast=false; });
+document.getElementById('btnSlow').addEventListener('pointerdown', function(e){ e.preventDefault(); slow=true; });
+document.getElementById('btnSlow').addEventListener('pointerup', function(){ slow=false; });
+document.getElementById('btnSlow').addEventListener('pointerleave', function(){ slow=false; });
+cv.addEventListener('pointerdown', function(e){ e.preventDefault(); doJump(); });
+document.addEventListener('keydown', function(e){
+  if(e.code==='Space'){ e.preventDefault(); if(state==='idle'){startGame();} else doJump(); }
+  if(e.code==='ArrowRight'){ fast=true; }
+  if(e.code==='ArrowLeft'){ slow=true; }
+});
+document.addEventListener('keyup', function(e){
+  if(e.code==='ArrowRight') fast=false;
+  if(e.code==='ArrowLeft') slow=false;
+});
+reset(); draw();
+})();
+</script>
+</body>
+</html>
