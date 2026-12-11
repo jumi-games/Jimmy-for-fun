@@ -1,0 +1,51 @@
+/* Hallmark stamp: motion system v1 · genre playful · tokens-only, transform/opacity only, reduced-motion fallback */
+/* critique: shared motion language for homepage + flagship games; no transition:all, no layout animation */
+:root{
+  --m-ease-out:cubic-bezier(.23,1,.32,1);
+  --m-ease-in-out:cubic-bezier(.77,0,.175,1);
+  --m-ease-back:cubic-bezier(.34,1.56,.64,1);
+  --m-ease-drawer:cubic-bezier(.32,.72,0,1);
+  --m-dur-press:120ms;--m-dur-pop:220ms;--m-dur-modal:300ms;--m-dur-page:380ms;
+  --m-gold:#ffb703;--m-teal:#00d2b8;--m-red:#e71d36;--m-ink:#4a2c10;
+}
+/* 按鈕回彈:按下壓扁(squash),放開彈回 */
+button,.m-btn{transition:transform var(--m-dur-press) var(--m-ease-out)}
+button:active,.m-btn:active{transform:scale(.94,.90)}
+.m-squash{animation:m-squash 380ms var(--m-ease-back)}
+@keyframes m-squash{0%{transform:scale(1,1)}30%{transform:scale(1.12,.82)}55%{transform:scale(.94,1.08)}75%{transform:scale(1.03,.97)}100%{transform:scale(1,1)}}
+.m-pop{animation:m-pop var(--m-dur-pop) var(--m-ease-back)}
+@keyframes m-pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+.m-shake{animation:m-shake 320ms var(--m-ease-in-out)}
+@keyframes m-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.m-wiggle{animation:m-wiggle 500ms var(--m-ease-in-out)}
+@keyframes m-wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg) scale(1.05)}75%{transform:rotate(4deg) scale(1.05)}}
+/* 彈窗:從 .95 彈入,永不 scale(0) */
+.m-modal-in{animation:m-modal var(--m-dur-modal) var(--m-ease-back)}
+@keyframes m-modal{from{transform:scale(.95) translateY(10px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+/* 跳字 */
+.m-scorepop{position:fixed;z-index:9999;pointer-events:none;font-weight:900;font-size:1.4rem;color:var(--m-gold);
+  text-shadow:0 2px 0 var(--m-ink),0 0 12px rgba(255,183,3,.6);transform:translate(-50%,-50%);
+  animation:m-floatup 900ms var(--m-ease-out) forwards}
+@keyframes m-floatup{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}18%{opacity:1;transform:translate(-50%,-60%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-190%) scale(1)}}
+/* 粒子 */
+.m-particle{position:fixed;z-index:9998;pointer-events:none;border-radius:50%;will-change:transform,opacity}
+/* 首頁卡片 hover:抬起+封面微放大+按壓回彈 */
+.card{transition:transform 200ms var(--m-ease-out),box-shadow 200ms var(--m-ease-out)}
+.card img,.card .thumb{transition:transform 320ms var(--m-ease-out)}
+@media(hover:hover){
+  .card:hover{transform:translateY(-5px) rotate(-.4deg)}
+  .card:hover img,.card:hover .thumb{transform:scale(1.06)}
+}
+.card:active{transform:scale(.97,.95)}
+/* 卡片進場 stagger(reveal 由 motion.js 加 .m-in;無 JS 時內容直接可見) */
+.m-reveal{opacity:0;transform:translateY(16px) scale(.98)}
+.m-reveal.m-in{opacity:1;transform:none;transition:opacity 420ms var(--m-ease-out),transform 420ms var(--m-ease-back)}
+/* 頁面轉場 */
+.m-page-in{animation:m-page var(--m-dur-page) var(--m-ease-out)}
+@keyframes m-page{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+:focus-visible{outline:3px solid var(--m-gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){
+  .m-squash,.m-pop,.m-shake,.m-wiggle,.m-modal-in,.m-page-in,.m-scorepop{animation:none!important}
+  .card,.card img,.card .thumb,button,.m-btn{transition:none!important}
+  .m-reveal{opacity:1;transform:none}
+}
