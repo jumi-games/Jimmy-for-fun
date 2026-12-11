@@ -188,6 +188,22 @@
     g.destroy();
   }
 
+  function makeParticleTextures(scene) {
+    // 粒子貼圖：柔邊圓點（爆發/浮塵）+ 小星芒（金罐頭火花），都用 Graphics 生成、零外部素材
+    var g = scene.make.graphics({ x: 0, y: 0 }, false);
+    g.fillStyle(0xffffff, 0.25); g.fillCircle(12, 12, 12);
+    g.fillStyle(0xffffff, 0.55); g.fillCircle(12, 12, 8);
+    g.fillStyle(0xffffff, 1); g.fillCircle(12, 12, 4.5);
+    g.generateTexture('fx-dot', 24, 24);
+    g.clear();
+    g.fillStyle(0xffffff, 1);
+    g.fillTriangle(12, 0, 15, 9, 24, 12); g.fillTriangle(24, 12, 15, 15, 12, 24);
+    g.fillTriangle(12, 24, 9, 15, 0, 12); g.fillTriangle(0, 12, 9, 9, 12, 0);
+    g.fillCircle(12, 12, 3.5);
+    g.generateTexture('fx-spark', 24, 24);
+    g.destroy();
+  }
+
   var AdventureScene = {
     key: 'adventure',
     create: function () {
@@ -243,6 +259,7 @@
       makeCanTexture(this, 'can', 0xd94f30, 0xfff3d6);
       makeCanTexture(this, 'gold-can', 0xffc400, 0xfff8e1);
       makeVacuumTexture(this);
+      makeParticleTextures(this);
 
       // ---- 2D 平台（SDF 圓角矩形，大、對比強）----
       this.platforms = this.physics.add.staticGroup();
@@ -263,6 +280,85 @@
       this.cat.body.setSize(52, 70).setOffset(18, 20);
       this.physics.add.collider(this.cat, this.platforms);
 
+      // ---- 粒子特效 + 氛圍濾鏡（Phaser 4：this.add.particles 回傳 ParticleEmitter）----
+      // 效能守門：每種粒子都有 maxAliveParticles 上限 + reserve 預建池（不臨時配置），
+      // 三種合計上限桌機 150 / 手機 86；手機（粗指標或窄螢幕）再降頻率與爆發量。
+      var lowFx = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || window.innerWidth < 700;
+      this.fxLow = lowFx;
+      this.fxScale = lowFx ? 0.6 : 1;
+
+      // 1) 撿罐頭爆發：常駐一個 idle emitter 重複 explode，不每次新建
+      this.burstFx = this.add.particles(0, 0, 'fx-spark', {
+        emitting: false,
+        speed: { min: 130, max: 390 },
+        angle: { min: 0, max: 360 },
+        gravityY: 520,
+        lifespan: { min: 380, max: 820 },
+        scale: { start: 0.62, end: 0, ease: 'Quad.easeOut' },
+        rotate: { min: 0, max: 360 },
+        color: [0xffe9a8, 0xffd23e, 0xff8c2e, 0xd94f30],
+        blendMode: 'ADD',
+        maxAliveParticles: lowFx ? 48 : 90,
+        reserve: lowFx ? 48 : 90
+      }).setDepth(6);
+
+      // 2) 走路塵土：emitter 留在 (0,0) 用 startFollow 貼腳邊，粒子留在原地不跟著貓跑
+      this.dustFx = this.add.particles(0, 0, 'fx-dot', {
+        emitting: false,
+        frequency: lowFx ? 110 : 70,
+        quantity: 1,
+        speed: { min: 12, max: 46 },
+        angle: { min: 160, max: 380 },
+        gravityY: -26,
+        lifespan: { min: 320, max: 560 },
+        scale: { start: 0.55, end: 1.5 },
+        alpha: { start: 0.48, end: 0 },
+        tint: 0xe8cfa8,
+        maxAliveParticles: lowFx ? 14 : 24,
+        reserve: lowFx ? 14 : 24
+      }).setDepth(2);
+      this.dustFx.startFollow(this.cat, 0, 40);
+      this._dustOn = false;
+      // 落地/起跳小塵爆：重用同一個 idle emitter
+      this.puffFx = this.add.particles(0, 0, 'fx-dot', {
+        emitting: false,
+        speed: { min: 40, max: 130 },
+        angle: { min: 180, max: 360 },
+        gravityY: -40,
+        lifespan: { min: 300, max: 520 },
+        scale: { start: 0.6, end: 1.8 },
+        alpha: { start: 0.4, end: 0 },
+        tint: 0xe8cfa8,
+        maxAliveParticles: 20,
+        reserve: 20
+      }).setDepth(2);
+
+      // 3) 環境浮塵：落地燈光裡慢慢飄的塵，advance 讓第一幀就有
+      this.motesFx = this.add.particles(0, 0, 'fx-dot', {
+        emitZone: { type: 'random', source: new Phaser.Geom.Rectangle(60, 90, 680, 430) },
+        frequency: lowFx ? 340 : 190,
+        quantity: 1,
+        speed: { min: 4, max: 15 },
+        angle: { min: 235, max: 305 },
+        lifespan: { min: 3200, max: 5200 },
+        scale: { start: 0.22, end: 0.46 },
+        alpha: { start: 0.55, end: 0, random: true },
+        tint: 0xffe2b0,
+        blendMode: 'ADD',
+        maxAliveParticles: lowFx ? 18 : 36,
+        reserve: lowFx ? 18 : 36,
+        advance: 3600
+      }).setDepth(4);
+
+      // 氛圍濾鏡：相機 Vignette（暖色暗角，WebGL only；Canvas 直接跳過不爆錯）
+      this.vignetteFx = null;
+      if (this.renderer.type === Phaser.WEBGL && this.cameras.main.filters) {
+        this.vignetteFx = this.cameras.main.filters.external.addVignette(
+          0.5, 0.46, 0.92, lowFx ? 0.16 : 0.24, 0x2b1600);
+      }
+      // FPS 看門狗狀態：平均幀時間太差就自動關濾鏡+浮塵，保手機不卡
+      this._fxFrameMs = 0; this._fxFrameN = 0; this._fxDegraded = false;
+
       // ---- 罐頭 ----
       this.cans = this.physics.add.group({ allowGravity: false, immovable: true });
       this.spawnCan = function () {
@@ -273,14 +369,29 @@
         var s = spots[Math.floor(Math.random() * spots.length)];
         var can = self.cans.create(s[0], s[1], gold ? 'gold-can' : 'can').setDepth(2);
         can.setData('gold', gold);
+        // 金罐頭發光（internal Glow + 自動 padding 防裁切）；桌機限定、同時最多幾顆，成本可控
+        if (gold && !self.fxLow && self.renderer.type === Phaser.WEBGL && can.enableFilters) {
+          can.enableFilters();
+          if (can.filters) can.filters.internal.addGlow(0xffd23e, 2.2, 0, 1, false, 6, 8).setPaddingOverride(null);
+        }
         self.tweens.add({ targets: can, y: s[1] - 10, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
         self.time.delayedCall(9000, function () { if (can.active) can.destroy(); });
       };
       this.physics.add.overlap(this.cat, this.cans, function (cat, can) {
         if (!state.playing || !can.active) return;
         var gold = can.getData('gold');
+        var cx = can.x, cy = can.y;
         state.score += gold ? 30 : 10;
         beep(gold ? 1180 : 880, 0.14, 'triangle');
+        // 撿到爆發：金罐頭噴更多；explode 座標相對 emitter（在 0,0 所以用世界座標）
+        if (self.burstFx) self.burstFx.explode(Math.round((gold ? 36 : 20) * self.fxScale), cx, cy);
+        var pop = self.add.text(cx, cy - 26, gold ? '+30' : '+10', {
+          fontFamily: '"Noto Sans TC", sans-serif', fontSize: gold ? '30px' : '24px',
+          fontStyle: 'bold', color: gold ? '#ffd23e' : '#fff3d6',
+          stroke: '#2b1600', strokeThickness: 5
+        }).setOrigin(0.5).setDepth(7);
+        self.tweens.add({ targets: pop, y: cy - 78, alpha: 0, duration: 720, ease: 'Quad.easeOut',
+          onComplete: function () { pop.destroy(); } });
         can.destroy();
         syncHud();
         self.spawnCan();
@@ -301,6 +412,7 @@
         state.lives = Math.max(0, state.lives - 1);
         beep(180, 0.3, 'sawtooth');
         self.cat.setVelocity(self.cat.x < self.vacuum.x ? -320 : 320, -380);
+        if (self.burstFx) self.burstFx.explode(Math.round(16 * self.fxScale), self.cat.x, self.cat.y);
         self.cat.setTint(0xff6666);
         self.time.delayedCall(350, function () { self.cat.clearTint(); });
         syncHud();
@@ -313,7 +425,27 @@
     },
     update: function (time, delta) {
       if (this.tower) this.tower.rotationY += delta * 0.00025;
-      if (!state.playing) { if (this.cat) this.cat.setVelocityX(0); return; }
+      // FPS 看門狗：用牆鐘量真實幀時間（Phaser delta 會平滑化，低幀率時不準）；
+      // 累積 90 幀平均 >26ms（約 <38fps）就降級一次：關暗角+停浮塵，粒子上限不變
+      var nowMs = performance.now();
+      if (!this._fxDegraded && this._fxLastMs) {
+        var realDt = nowMs - this._fxLastMs;
+        if (realDt > 0 && realDt < 1000) { this._fxFrameMs += realDt; this._fxFrameN++; }
+        if (this._fxFrameN >= 90) {
+          if (this._fxFrameMs / this._fxFrameN > 26) {
+            this._fxDegraded = true;
+            if (this.vignetteFx) this.vignetteFx.setActive(false);
+            if (this.motesFx) this.motesFx.stop();
+          }
+          this._fxFrameMs = 0; this._fxFrameN = 0;
+        }
+      }
+      this._fxLastMs = nowMs;
+      if (!state.playing) {
+        if (this.cat) this.cat.setVelocityX(0);
+        if (this._dustOn && this.dustFx) { this.dustFx.stop(); this._dustOn = false; }
+        return;
+      }
       state.timeLeft -= delta / 1000;
       if (state.timeLeft <= 0) { state.timeLeft = 0; syncHud(); endGame('時間到！'); return; }
       if (Math.ceil(state.timeLeft) !== this._lastSec) { this._lastSec = Math.ceil(state.timeLeft); syncHud(); }
@@ -328,7 +460,21 @@
       if (jump && this.cat.body.blocked.down) {
         this.cat.setVelocityY(-560);
         beep(520, 0.1, 'sine');
+        if (this.puffFx) this.puffFx.explode(Math.round(8 * this.fxScale), this.cat.x, this.cat.y + 42);
       }
+      // 走路塵土：貼地且真的在移動才噴；落地瞬間補一小團塵
+      var grounded = this.cat.body.blocked.down;
+      var moving = Math.abs(this.cat.body.velocity.x) > 40;
+      var wantDust = grounded && moving;
+      if (wantDust !== this._dustOn && this.dustFx) {
+        if (wantDust) this.dustFx.start(); else this.dustFx.stop();
+        this._dustOn = wantDust;
+      }
+      if (grounded && !this._wasGrounded && this._fallSpeed > 260 && this.puffFx) {
+        this.puffFx.explode(Math.round(12 * this.fxScale), this.cat.x, this.cat.y + 42);
+      }
+      this._wasGrounded = grounded;
+      this._fallSpeed = this.cat.body.velocity.y;
       // 吸塵器巡邏（地面來回，速度隨時間慢慢變快）
       this.vacSpeed = 55 + (60 - state.timeLeft) * 1.1;
       this.vacuum.setVelocityX(this.vacDir * this.vacSpeed);
@@ -454,7 +600,15 @@
   $('restart-btn').addEventListener('click', startGame);
   syncHud();
   // 測試鉤子（QA 用，不影響玩法）
-  window.__jumiGame = { state: state, start: startGame, scene: function(){ return sceneRef; } };
+  window.__jumiGame = { state: state, start: startGame, scene: function(){ return sceneRef; },
+    fx: function () {
+      if (!sceneRef || !sceneRef.burstFx) return null;
+      var alive = function (e) { return e ? e.getAliveParticleCount() : -1; };
+      return { low: sceneRef.fxLow, degraded: !!sceneRef._fxDegraded,
+        vignette: !!sceneRef.vignetteFx && sceneRef.vignetteFx.active,
+        alive: { burst: alive(sceneRef.burstFx), dust: alive(sceneRef.dustFx),
+                 puff: alive(sceneRef.puffFx), motes: alive(sceneRef.motesFx) } };
+    } };
 })();
 </script>
 <!--jumi-design-v1--><script src="../../assets/jumi-juice.js"></script><script>JumiJuice.tutorial({"id": "phaser-adventure", "title": "焗米 2.5D 客廳大冒險", "steps": ["60 秒跑跳收集罐頭：一般 +10、金 +30", "吸塵器機器人撞到扣心", "←→ 移動、空白鍵跳；手機大按鈕"]});</script></body>
