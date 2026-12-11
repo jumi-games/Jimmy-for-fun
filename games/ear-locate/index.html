@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>焗米聽聲辨位｜眼睛霧霧，耳朵超靈</title>
+<meta name="description" content="戴耳機。聽聲音在哪。點位置。撲！焗米眼睛霧霧，耳朵不霧。">
+<meta property="og:title" content="焗米聽聲辨位"><meta property="og:description" content="聽。辨位。撲！">
+<link rel="icon" href="../../assets/favicon.png"><link rel="manifest" href="../../manifest.webmanifest">
+<meta name="theme-color" content="#10142e"><link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="stylesheet" href="../../assets/motion.css"><link rel="stylesheet" href="../../assets/jumi-ui.css"><link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:#fff;background:radial-gradient(900px 600px at 50% -10%,#2b3560,#10142e 65%);min-height:100vh;overflow-x:hidden}
+.wrap{max-width:560px;margin:0 auto;padding:10px 12px 40px;text-align:center}
+.top{display:flex;align-items:center;gap:8px}.logo{font-weight:900;font-size:19px;text-align:left}.logo small{display:block;font-size:11px;color:#ffd7a8;letter-spacing:3px}
+.pill{margin-left:auto;background:rgba(0,0,0,.4);border:2px solid #ffb347;color:#ffe3b3;font-weight:900;padding:5px 12px;border-radius:999px}
+h1{font-size:32px;margin:12px 0 2px}.lede{color:#ffe9cf;line-height:1.6;margin:4px 0 10px}
+#cat{width:110px;height:110px;object-fit:cover;border-radius:50%;border:4px solid #ffb347;transition:transform .25s;background:#fff}
+#msg{font-size:21px;font-weight:900;min-height:1.5em;margin:8px 0 2px;color:#ffe3b3}
+#sub{color:#cdd8ff;min-height:1.4em;margin:0 0 8px}
+#pad{position:relative;width:min(88vw,380px);aspect-ratio:1;margin:6px auto;border-radius:50%;cursor:crosshair;touch-action:none;
+background:radial-gradient(circle,#232f5c 0 32%,#1a2347 33% 65%,#141b38 66%);border:4px solid #ffb347;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#pad:before,#pad:after{content:"";position:absolute;background:rgba(255,179,71,.25)}
+#pad:before{left:50%;top:4%;width:2px;height:92%}#pad:after{top:50%;left:4%;height:2px;width:92%}
+.ring{position:absolute;border:2px dashed rgba(255,179,71,.35);border-radius:50%;pointer-events:none}
+.dir{position:absolute;font-weight:900;color:#ffd7a8;pointer-events:none}
+#me{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:30px;pointer-events:none;z-index:3}
+.dot{position:absolute;width:34px;height:34px;transform:translate(-50%,-50%);pointer-events:none;z-index:4;display:none}
+#guess{font-size:30px;line-height:34px;text-align:center}
+#target img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 8px #ffd700)}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+button{min-height:52px;padding:10px 20px;border:0;border-radius:16px;font-family:inherit;font-weight:900;font-size:18px;cursor:pointer;background:#ff8c1a;color:#fff;box-shadow:0 5px 0 #b35c00}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #b35c00}button:disabled{background:#8a7a63;box-shadow:none;cursor:default}
+button.ghost{background:#232f5c;border:2px solid #5a6bb0;box-shadow:none;font-size:15px;min-height:48px}
+#end-screen{display:none;background:rgba(255,248,236,.97);color:#3a2a1a;border:3px solid #ffb347;border-radius:20px;padding:18px;margin-top:14px}
+#final-score{font-size:46px;font-weight:900;color:#c25e00}
+.wave{height:26px;display:flex;gap:3px;justify-content:center;align-items:center;margin:4px}
+.wave i{width:5px;height:6px;background:#ffb347;border-radius:3px}
+.playing i{animation:wv .5s infinite alternate}.playing i:nth-child(2n){animation-delay:.12s}.playing i:nth-child(3n){animation-delay:.24s}
+@keyframes wv{to{height:24px}}
+@media(prefers-reduced-motion:reduce){.playing i{animation:none}}
+</style></head><body><div class="wrap">
+<div class="top"><div class="logo">焗米遊戲公司<small>JUMI GAMES</small></div><div class="pill" id="hud">分數 0</div></div>
+<h1>👂 焗米聽聲辨位</h1>
+<p class="lede">眼睛霧霧。耳朵不霧。<br>🎧 戴耳機。聽聲音在哪。點位置。撲！</p>
+<img id="cat" src="../../assets/jumi-head.webp" alt="焗米，橘白貓，一隻霧藍白內障眼">
+<div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div id="msg">準備好了嗎？喵！</div><p id="sub">10 回合。越準分越高。連中加倍。</p>
+<div id="pad" role="application" aria-label="定位圓盤，點出聲音的位置">
+<div class="ring" style="inset:16.5%"></div><div class="ring" style="inset:33%"></div>
+<span class="dir" style="top:6px;left:50%;transform:translateX(-50%)">前</span>
+<span class="dir" style="bottom:6px;left:50%;transform:translateX(-50%)">後</span>
+<span class="dir" style="left:8px;top:50%;transform:translateY(-50%)">左</span>
+<span class="dir" style="right:8px;top:50%;transform:translateY(-50%)">右</span>
+<div id="me">🐾</div><div class="dot" id="guess">🎯</div>
+<div class="dot" id="target"><img src="../../assets/sprites/can-gold.png" alt=""></div>
+</div>
+<div class="row">
+<button id="start">開始聽！喵</button>
+<button id="replay" class="ghost" disabled>🔁 再聽一次（3）</button>
+<button id="pounce" disabled>撲！</button>
+</div>
+<div class="row"><button id="hint" class="ghost">👀 看不懂聲音？開視覺提示（分數減半）</button></div>
+<p style="color:#8fa0d8;font-size:14px">左右靠耳機聲道。遠近靠音量。後面聲音比較悶。陪我玩嘛。</p>
+<div id="end-screen"><h2 id="end-title">聽完了！</h2><div id="final-score">0</div>
+<p id="end-line"></p><button id="again">再聽一局</button></div>
+<p><a href="../../" style="color:#ffd7a8">← 回首頁，陪我一下</a></p>
+</div>
+<script src="../../assets/sfx.js"></script><script src="../../assets/jumi-juice.js"></script>
+<script src="../../assets/motion.js"></script><script src="../../assets/mobile.js"></script>
+<script>
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var TYPES=[
+ {id:'can',name:'罐頭',icon:'../../assets/sprites/can-gold.png',say:'罐頭在哪？飯呢！'},
+ {id:'mouse',name:'老鼠',icon:'../../assets/sprites/mouse.png',say:'老鼠！吱吱在哪？'},
+ {id:'bell',name:'鈴鐺',icon:'../../assets/sprites/star.png',say:'鈴鐺響了。在哪？'},
+ {id:'fish',name:'魚',icon:'../../assets/sprites/fish.png',say:'魚在跳！在哪？'}];
+var ROUNDS=10,round=0,score=0,streak=0,best=+(localStorage.getItem('jumi-ear-locate-best')||0);
+var tx=0,ty=0,td=0,gx=null,gy=null,replays=3,hintOn=false,playing=false,cur=null,AC=null;
+function hud(){$('hud').textContent='分數 '+score+'｜第 '+Math.min(round,ROUNDS)+'/'+ROUNDS+' 回合'}
+function audio(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}
+function tone(f0,f1,t0,dur,type,vol,dest){var ac=audio(),o=ac.createOscillator(),g=ac.createGain();
+ o.type=type;o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t0+dur);
+ g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.015);g.gain.exponentialRampToValueAtTime(.001,t0+dur);
+ o.connect(g);g.connect(dest);o.start(t0);o.stop(t0+dur+.05)}
+function playSound(){
+ var ac=audio(),t=ac.currentTime+.05;
+ var pan=ac.createStereoPanner?ac.createStereoPanner():null;
+ var filt=ac.createBiquadFilter();filt.type='lowpass';
+ filt.frequency.value=ty>0?900:6000; /* 後面悶 */
+ var vol=.55*(1-td*.65);
+ var dest=filt;if(pan){pan.pan.value=Math.max(-1,Math.min(1,tx));filt.connect(pan);pan.connect(ac.destination)}else filt.connect(ac.destination);
+ if(cur.id==='can'){[2093,2637,1568].forEach(function(f,i){tone(f,f*.92,t+i*.13,.28,'triangle',vol,dest)})}
+ else if(cur.id==='mouse'){for(var i=0;i<3;i++)tone(2400,3400,t+i*.16,.11,'sine',vol*.8,dest)}
+ else if(cur.id==='bell'){for(var j=0;j<4;j++)tone(1568,1568,t+j*.14,.3,'sine',vol,dest)}
+ else{for(var k=0;k<3;k++)tone(500,180,t+k*.2,.14,'sine',vol,dest)}
+ $('wave').classList.add('playing');setTimeout(function(){$('wave').classList.remove('playing')},900);
+ $('cat').style.transform='rotate('+(tx*14)+'deg)'; /* 歪頭聽 */
+ if(hintOn){var w=$('wave');w.style.transform='translateX('+(tx*90)+'px) scale('+(1.25-td*.6)+')'}
+}
+function newRound(){
+ round++;replays=3;gx=gy=null;$('guess').style.display='none';$('target').style.display='none';
+ var ang=Math.random()*Math.PI*2;td=.3+Math.random()*.65;
+ tx=Math.cos(ang)*td;ty=Math.sin(ang)*td;
+ cur=TYPES[Math.floor(Math.random()*TYPES.length)];
+ $('target').querySelector('img').src=cur.icon;
+ $('msg').textContent=cur.say;$('sub').textContent='點圓盤猜位置，再按撲！';
+ $('replay').disabled=false;$('replay').textContent='🔁 再聽一次（3）';$('pounce').disabled=true;
+ hud();setTimeout(playSound,350);
+}
+function start(){score=0;streak=0;round=0;playing=true;$('end-screen').style.display='none';
+ $('start').style.display='none';audio();newRound()}
+$('pad').addEventListener('pointerdown',function(e){
+ if(!playing||round>ROUNDS)return;
+ var r=$('pad').getBoundingClientRect();
+ gx=((e.clientX-r.left)/r.width)*2-1;gy=((e.clientY-r.top)/r.height)*2-1;
+ var d=Math.hypot(gx,gy);if(d>1){gx/=d;gy/=d}
+ var g=$('guess');g.style.display='block';g.style.left=((gx+1)/2*100)+'%';g.style.top=((gy+1)/2*100)+'%';
+ $('pounce').disabled=false;$('sub').textContent='就這裡？按撲！喵！';
+});
+$('replay').onclick=function(){if(replays<=0)return;replays--;
+ $('replay').textContent='🔁 再聽一次（'+replays+'）';if(replays===0)$('replay').disabled=true;playSound()};
+$('hint').onclick=function(){hintOn=!hintOn;$('hint').textContent=hintOn?'👀 視覺提示開（分數減半）':'👀 看不懂聲音？開視覺提示（分數減半）';
+ if(!hintOn)$('wave').style.transform=''};
+$('pounce').onclick=function(){
+ if(gx===null)return;$('pounce').disabled=true;$('replay').disabled=true;
+ var err=Math.hypot(gx-tx,gy-ty); /* 0~2 */
+ var pts=Math.max(0,Math.round(300*(1-err/1.1)));
+ if(err<.28){streak++;pts+=streak*50}else streak=0;
+ if(hintOn)pts=Math.round(pts/2);
+ score+=pts;
+ var t=$('target');t.style.display='block';t.style.left=((tx+1)/2*100)+'%';t.style.top=((ty+1)/2*100)+'%';
+ $('msg').textContent=err<.28?'抓到了！！喵！！':err<.55?'差一點！好可惜喵':'撲空了…嗯？';
+ $('sub').textContent='+'+pts+' 分'+(streak>1?'｜連中 ×'+streak:'')+'｜誤差 '+Math.round(err*50)+'%';
+ if(window.JumiJuice&&err<.55)JumiJuice.burst(innerWidth/2,innerHeight/2,err<.28?26:12);
+ if(navigator.vibrate)navigator.vibrate(err<.28?[40,30,60]:25);
+ hud();
+ setTimeout(function(){if(round>=ROUNDS)end();else newRound()},1600);
+};
+function end(){playing=false;best=Math.max(best,score);localStorage.setItem('jumi-ear-locate-best',best);
+ $('final-score').textContent=score;
+ $('end-title').textContent=score>=2200?'耳朵是雷達！喵！！':score>=1400?'聽得很準！陪我再玩':'沒關係。慢慢聽。我陪你。';
+ $('end-line').textContent='最高分 '+best+'。眼睛霧霧沒關係，耳朵跟心不霧。';
+ $('end-screen').style.display='block';$('msg').textContent='聽完了！飯呢？';
+ $('end-screen').scrollIntoView({behavior:'smooth',block:'center'})}
+$('start').onclick=start;$('again').onclick=start;hud();
+window.__ear={state:function(){return{round:round,score:score,tx:tx,ty:ty,playing:playing}},
+ guessAt:function(x,y){gx=x;gy=y;$('pounce').disabled=false;$('pounce').click()}};
+</script>
+<script src="../../assets/leaderboard.js"></script>
+<script>JumiBoard.init({game:'ear-locate',scoreEl:'#final-score'});</script>
+</body></html>

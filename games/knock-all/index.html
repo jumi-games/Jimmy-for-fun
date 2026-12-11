@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>焗米推倒一切｜桌上的東西，通通下去</title>
+<meta name="description" content="揮爪。推倒。連鎖崩塌。金罐頭加分，阿嬤花瓶扣分。貓的快樂很簡單。">
+<meta property="og:title" content="焗米推倒一切"><meta property="og:description" content="揮爪！推倒一切！喵！！">
+<link rel="icon" href="../../assets/favicon.png"><link rel="manifest" href="../../manifest.webmanifest">
+<meta name="theme-color" content="#3a2410"><link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="stylesheet" href="../../assets/motion.css"><link rel="stylesheet" href="../../assets/jumi-ui.css"><link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:#fff;background:linear-gradient(180deg,#5a3a1c,#2e1c0c);min-height:100vh;overflow-x:hidden}
+.wrap{max-width:860px;margin:0 auto;padding:10px 12px 40px;text-align:center}
+.top{display:flex;align-items:center;gap:8px}.logo{font-weight:900;font-size:19px;text-align:left}.logo small{display:block;font-size:11px;color:#ffd7a8;letter-spacing:3px}
+.pill{margin-left:auto;background:rgba(0,0,0,.4);border:2px solid #ffb347;color:#ffe3b3;font-weight:900;padding:5px 12px;border-radius:999px}
+h1{font-size:32px;margin:10px 0 2px}.lede{color:#ffe9cf;line-height:1.6;margin:4px 0 8px}
+#msg{font-size:21px;font-weight:900;min-height:1.5em;color:#ffe3b3;margin:4px}
+canvas{width:100%;max-width:800px;aspect-ratio:8/5;border:4px solid #ffb347;border-radius:18px;touch-action:none;cursor:grab;background:#f7e3c2;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+button{min-height:54px;padding:10px 26px;border:0;border-radius:16px;font-family:inherit;font-weight:900;font-size:19px;cursor:pointer;background:#ff8c1a;color:#fff;box-shadow:0 5px 0 #b35c00;margin:10px 4px}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #b35c00}
+#end-screen{display:none;background:rgba(255,248,236,.97);color:#3a2a1a;border:3px solid #ffb347;border-radius:20px;padding:18px;margin:14px auto;max-width:520px}
+#final-score{font-size:46px;font-weight:900;color:#c25e00}
+</style></head><body><div class="wrap">
+<div class="top"><div class="logo">焗米遊戲公司<small>JUMI GAMES</small></div><div class="pill" id="hud">分數 0｜60 秒</div></div>
+<h1>🐾 焗米推倒一切</h1>
+<p class="lede">桌上的東西。通通下去。喵！！<br>揮爪滑過去。越快越猛。連鎖加倍。金罐頭 +300，阿嬤花瓶 −150 小心！</p>
+<div id="msg">按開始。爪子癢了。</div>
+<canvas id="cv" width="800" height="500" aria-label="推倒一切遊戲畫面"></canvas>
+<div><button id="start">開始推！喵</button></div>
+<div id="end-screen"><h2 id="end-title">推完了！</h2><div id="final-score">0</div>
+<p id="end-line"></p><button id="again">再推一局</button></div>
+<p><a href="../../" style="color:#ffd7a8">← 回首頁，陪我一下</a></p>
+</div>
+<script src="../../assets/sfx.js"></script><script src="../../assets/jumi-juice.js"></script>
+<script src="../../assets/motion.js"></script><script src="../../assets/mobile.js"></script>
+<script>
+'use strict';
+var $=function(id){return document.getElementById(id)},cv=$('cv'),ctx=cv.getContext('2d');
+var W=800,H=500,FLOOR=462,SHELVES=[{y:150,x0:60,x1:740},{y:272,x0:60,x1:740},{y:394,x0:60,x1:740}];
+var KINDS=[
+ {k:'can',pts:100,w:44,h:52,col:'#e8a33d',label:'罐'},
+ {k:'book',pts:80,w:34,h:64,col:'#4a7dc9',label:'書'},
+ {k:'mug',pts:120,w:42,h:44,col:'#e05a7a',label:'杯'},
+ {k:'plant',pts:150,w:48,h:66,col:'#3d9e57',label:'盆'},
+ {k:'box',pts:90,w:56,h:48,col:'#b07a45',label:'箱'},
+ {k:'gold',pts:300,w:44,h:52,col:'#ffd700',label:'金'},
+ {k:'vase',pts:-150,w:40,h:70,col:'#9b6dd6',label:'瓶'}];
+var objs=[],score=0,timeLeft=60,playing=false,wave=1,combo=0,comboT=0,knocked=0,last=0,raf=0;
+var best=+(localStorage.getItem('jumi-knock-all-best')||0);
+var paw={x:-99,y:-99,px:-99,py:-99,down:false,trail:[]};
+var imgs={};['can','can-gold','box','bowl'].forEach(function(n){var i=new Image();i.src='../../assets/sprites/'+n+'.png';imgs[n]=i});
+var catImg=new Image();catImg.src='../../assets/jumi-head.webp';
+function spawn(){
+ objs=[];combo=0;
+ SHELVES.forEach(function(s,si){
+  var n=5+wave,x=s.x0+50;
+  for(var i=0;i<n;i++){
+   var r=Math.random(),kind;
+   if(r<.07)kind=KINDS[6];else if(r<.15)kind=KINDS[5];else kind=KINDS[Math.floor(Math.random()*5)];
+   objs.push({kind:kind,x:x,y:s.y-kind.h/2,vx:0,vy:0,rot:0,vr:0,shelf:si,state:'stand',scored:false});
+   x+=(s.x1-s.x0-80)/(n-1||1);
+  }
+ });
+}
+function hud(){$('hud').textContent='分數 '+score+'｜'+Math.ceil(timeLeft)+' 秒｜第 '+wave+' 波'}
+function drawObj(o){
+ ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.rot);
+ var k=o.kind;
+ if(k.k==='can'||k.k==='gold'){var im=imgs[k.k==='gold'?'can-gold':'can'];
+  if(im.complete&&im.naturalWidth)ctx.drawImage(im,-k.w/2,-k.h/2,k.w,k.h);else{ctx.fillStyle=k.col;ctx.fillRect(-k.w/2,-k.h/2,k.w,k.h)}}
+ else if(k.k==='box'){var b=imgs.box;
+  if(b.complete&&b.naturalWidth)ctx.drawImage(b,-k.w/2,-k.h/2,k.w,k.h);else{ctx.fillStyle=k.col;ctx.fillRect(-k.w/2,-k.h/2,k.w,k.h)}}
+ else if(k.k==='vase'){ctx.fillStyle=k.col;ctx.beginPath();ctx.moveTo(-9,-k.h/2);ctx.lineTo(9,-k.h/2);
+  ctx.quadraticCurveTo(k.w/2,0,13,k.h/2);ctx.lineTo(-13,k.h/2);ctx.quadraticCurveTo(-k.w/2,0,-9,-k.h/2);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='900 15px sans-serif';ctx.textAlign='center';ctx.fillText('阿嬤',0,6)}
+ else if(k.k==='plant'){ctx.fillStyle='#c96a3d';ctx.beginPath();ctx.moveTo(-18,6);ctx.lineTo(18,6);ctx.lineTo(13,k.h/2);ctx.lineTo(-13,k.h/2);ctx.fill();
+  ctx.strokeStyle=k.col;ctx.lineWidth=6;for(var i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(0,8);
+   ctx.quadraticCurveTo(i*20,-k.h/3,i*16,-k.h/2);ctx.stroke()}}
+ else if(k.k==='mug'){ctx.fillStyle=k.col;ctx.fillRect(-k.w/2,-k.h/2,k.w,k.h);
+  ctx.strokeStyle=k.col;ctx.lineWidth=6;ctx.beginPath();ctx.arc(k.w/2+4,0,11,-1.2,1.2);ctx.stroke();
+  ctx.fillStyle='#fff';ctx.font='900 16px sans-serif';ctx.textAlign='center';ctx.fillText('喵',0,6)}
+ else{ctx.fillStyle=k.col;ctx.fillRect(-k.w/2,-k.h/2,k.w,k.h);
+  ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(-k.w/2+5,-k.h/2+6,6,k.h-12)}
+ ctx.restore();
+}
+function draw(){
+ var g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#f9e8cb');g.addColorStop(1,'#eecfa3');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='#d9b57e';ctx.fillRect(0,FLOOR,W,H-FLOOR);
+ SHELVES.forEach(function(s){ctx.fillStyle='#8a5a2b';ctx.fillRect(s.x0,s.y,s.x1-s.x0,14);
+  ctx.fillStyle='#6e451e';ctx.fillRect(s.x0,s.y+14,10,22);ctx.fillRect(s.x1-10,s.y+14,10,22)});
+ if(catImg.complete&&catImg.naturalWidth){ctx.save();ctx.beginPath();ctx.arc(56,64,42,0,7);ctx.clip();
+  ctx.drawImage(catImg,14,22,84,84);ctx.restore();ctx.strokeStyle='#ff8c1a';ctx.lineWidth=5;
+  ctx.beginPath();ctx.arc(56,64,42,0,7);ctx.stroke()}
+ objs.forEach(drawObj);
+ if(paw.trail.length>1){ctx.strokeStyle='rgba(255,140,26,.75)';ctx.lineWidth=10;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(paw.trail[0].x,paw.trail[0].y);
+  paw.trail.forEach(function(p){ctx.lineTo(p.x,p.y)});ctx.stroke()}
+ if(paw.down){ctx.font='44px sans-serif';ctx.textAlign='center';ctx.fillText('🐾',paw.x,paw.y+14)}
+}
+function segHit(x1,y1,x2,y2,o){
+ var dx=x2-x1,dy=y2-y1,L2=dx*dx+dy*dy||1;
+ var t=Math.max(0,Math.min(1,((o.x-x1)*dx+(o.y-y1)*dy)/L2));
+ var px=x1+t*dx,py=y1+t*dy;
+ return Math.hypot(o.x-px,o.y-py)<Math.max(o.kind.w,o.kind.h)/2+16;
+}
+function knock(o,vx,vy){
+ if(o.state!=='stand')return;
+ o.state='fall';o.vx=vx;o.vy=Math.min(vy,-40);o.vr=vx*.012+(Math.random()-.5)*.1;
+}
+function step(dt){
+ if(playing){timeLeft-=dt;if(timeLeft<=0){timeLeft=0;end()}hud()}
+ if(comboT>0){comboT-=dt;if(comboT<=0)combo=0}
+ objs.forEach(function(o){
+  if(o.state==='fall'){
+   o.vy+=1500*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.rot+=o.vr*dt*8;
+   /* 撞到站著的鄰居：連鎖 */
+   objs.forEach(function(n){if(n.state==='stand'&&Math.abs(n.x-o.x)<44&&Math.abs(n.y-o.y)<56)
+     knock(n,o.vx*.65,-160)});
+   if(o.y>FLOOR-o.kind.h/3){o.y=FLOOR-o.kind.h/3;o.state='down';
+    if(!o.scored){o.scored=true;knocked++;
+     combo++;comboT=1.2;var mult=Math.min(combo,4);
+     var pts=o.kind.pts>0?o.kind.pts*mult:o.kind.pts;
+     score=Math.max(0,score+pts);
+     $('msg').textContent=o.kind.k==='vase'?'阿嬤的花瓶！！−150':
+       o.kind.k==='gold'?'金罐頭！！+'+pts+' 喵！！':
+       combo>=4?'連鎖 ×'+combo+'！+'+pts:'下去！+'+pts;
+     if(navigator.vibrate)navigator.vibrate(o.kind.k==='vase'?[60,40,60]:25);
+     hud();
+    }}
+  }
+ });
+ if(playing&&objs.every(function(o){return o.state==='down'})){
+  wave++;timeLeft+=8;$('msg').textContent='全推倒！+8 秒。第 '+wave+' 波來了！';spawn();hud();
+ }
+ draw();
+}
+function loop(ts){var dt=Math.min(.033,(ts-last)/1000||.016);last=ts;step(dt);raf=requestAnimationFrame(loop)}
+function pos(e){var r=cv.getBoundingClientRect();
+ return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
+cv.addEventListener('pointerdown',function(e){if(!playing)return;var p=pos(e);
+ paw.down=true;paw.x=paw.px=p.x;paw.y=paw.py=p.y;paw.trail=[p];cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',function(e){if(!paw.down||!playing)return;var p=pos(e);
+ var vx=(p.x-paw.px)*14,vy=(p.y-paw.py)*14;
+ if(Math.hypot(vx,vy)>260)objs.forEach(function(o){
+   if(o.state==='stand'&&segHit(paw.px,paw.py,p.x,p.y,o))knock(o,vx*.55,vy*.4-120)});
+ paw.px=paw.x;paw.py=paw.y;paw.x=p.x;paw.y=p.y;
+ paw.trail.push(p);if(paw.trail.length>8)paw.trail.shift()});
+function up(){paw.down=false;paw.trail=[]}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+function start(){score=0;timeLeft=60;wave=1;knocked=0;playing=true;
+ $('end-screen').style.display='none';$('start').style.display='none';
+ $('msg').textContent='推！推！推！喵！！';spawn();hud()}
+function end(){playing=false;best=Math.max(best,score);localStorage.setItem('jumi-knock-all-best',best);
+ $('final-score').textContent=score;
+ $('end-title').textContent=score>=6000?'桌面清空大師！喵！！':score>=3000?'推得很爽！':'爪子還癢。再來！';
+ $('end-line').textContent='推倒 '+knocked+' 個。最高分 '+best+'。快樂很簡單，陪我再推。';
+ $('end-screen').style.display='block';$('msg').textContent='時間到！飯呢？';
+ $('end-screen').scrollIntoView({behavior:'smooth',block:'center'})}
+$('start').onclick=start;$('again').onclick=start;
+spawn();hud();raf=requestAnimationFrame(loop);
+window.__knock={state:function(){return{score:score,playing:playing,knocked:knocked,
+ standing:objs.filter(function(o){return o.state==='stand'}).length}},
+ swipeAll:function(){objs.forEach(function(o,i){knock(o,(i%2?1:-1)*320,-260)})}};
+</script>
+<script src="../../assets/leaderboard.js"></script>
+<script>JumiBoard.init({game:'knock-all',scoreEl:'#final-score'});</script>
+</body></html>
