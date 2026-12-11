@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>焗米 2.5D 客廳大冒險 | Jumi Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Noto Sans TC", system-ui, sans-serif; background: #2b2118; color: #fff7ea;
+         min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 12px; }
+  h1 { font-size: 26px; margin: 6px 0 2px; padding: 0 52px; text-align: center; }
+  .sub { color: #e8cfa8; font-size: 14px; margin-bottom: 10px; text-align: center; }
+  #hud { display: flex; gap: 18px; font-size: 20px; font-weight: 700; margin-bottom: 8px; flex-wrap: wrap; justify-content: center; }
+  #hud .lab { color: #e8cfa8; font-size: 14px; font-weight: 400; }
+  #wrap { position: relative; width: min(800px, 96vw); }
+  #game { width: 100%; aspect-ratio: 4/3; background: #1d2b53; border-radius: 14px; overflow: hidden; }
+  #game canvas { display: block; }
+  .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+             justify-content: flex-start; overflow-y: auto; gap: 10px; padding: 22px 16px;
+             background: rgba(24,16,8,.88); border-radius: 14px; text-align: center; z-index: 5; }
+  .overlay h2 { font-size: 26px; }
+  .overlay p { font-size: 16px; line-height: 1.6; color: #ffe9c9; max-width: 520px; }
+  .bigbtn { font-size: 22px; font-weight: 800; padding: 14px 38px; border: 0; border-radius: 999px;
+            background: #ff8c2e; color: #2b1600; cursor: pointer; flex-shrink: 0; }
+  .bigbtn:active { transform: scale(.96); }
+  #touch { display: flex; justify-content: space-between; width: min(800px, 96vw); margin-top: 10px; }
+  .tbtn { width: 76px; height: 76px; font-size: 32px; border: 0; border-radius: 18px;
+          background: #4a3421; color: #fff7ea; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .tbtn:active { background: #ff8c2e; color: #2b1600; }
+  #mute-btn { position: fixed; top: 12px; right: 12px; font-size: 22px; background: #4a3421; color: #fff;
+              border: 0; border-radius: 12px; padding: 8px 12px; cursor: pointer; z-index: 9; }
+  #global-board { width: min(420px, 90%); background: rgba(255,255,255,.08); border-radius: 12px; padding: 12px; }
+  #global-board h3 { margin-bottom: 8px; }
+  #upload-row { display: flex; gap: 8px; justify-content: center; margin-bottom: 8px; }
+  #nick-input { font-size: 17px; padding: 10px; border-radius: 10px; border: 0; width: 55%; }
+  #upload-btn { font-size: 17px; font-weight: 700; padding: 10px 16px; border: 0; border-radius: 10px;
+                background: #ffd23e; color: #2b1600; cursor: pointer; }
+  #upload-btn:disabled { opacity: .55; }
+  #global-list { text-align: left; font-size: 16px; line-height: 1.7; }
+  #global-list .me { color: #ffb25e; font-weight: 800; }
+  #global-msg { font-size: 14px; color: #e8cfa8; margin-top: 6px; }
+  .hint { color: #c9a87c; font-size: 13px; margin-top: 10px; text-align: center; }
+  a.home { color: #ffb25e; }
+</style>
+</head>
+<body>
+<button id="mute-btn" aria-label="靜音">🔊</button>
+<h1>🛋️ 焗米 2.5D 客廳大冒險</h1>
+<p class="sub">Phaser 4.3 World3D 做的客廳，焗米在裡面跑跳搶罐頭！</p>
+<div id="hud">
+  <span><span class="lab">分數</span> <span id="score">0</span></span>
+  <span><span class="lab">時間</span> <span id="time">60</span></span>
+  <span><span class="lab">愛心</span> <span id="lives">❤️❤️❤️</span></span>
+  <span><span class="lab">最高分</span> <span id="best">0</span></span>
+</div>
+<div id="wrap">
+  <div id="game"></div>
+  <div id="start-screen" class="overlay">
+    <h2>罐頭都在客廳裡！</h2>
+    <p>60 秒內跑跳收集罐頭：一般罐頭 +10，金罐頭 +30。<br>
+       小心吸塵器機器人，撞到扣一顆愛心（3 顆扣完就結束）。<br>
+       鍵盤 ← → 移動、空白鍵/↑ 跳；手機用下面的大按鈕。<br>
+       焗米歪頭是為了看清楚，不是賣萌，喵。</p>
+    <button id="start-btn" class="bigbtn">開始玩！</button>
+  </div>
+  <div id="end-screen" class="overlay" style="display:none">
+    <h2 id="end-title">時間到！</h2>
+    <p id="end-msg"></p>
+    <div id="global-board">
+      <h3>🌍 全球排行榜</h3>
+      <div id="upload-row">
+        <input id="nick-input" maxlength="12" placeholder="你的暱稱" autocomplete="off">
+        <button id="upload-btn">上傳分數</button>
+      </div>
+      <div id="global-list">載入中…</div>
+      <div id="global-msg"></div>
+    </div>
+    <button id="restart-btn" class="bigbtn">再玩一次</button>
+  </div>
+</div>
+<div id="touch">
+  <div>
+    <button class="tbtn" id="btn-left" aria-label="左">⬅️</button>
+    <button class="tbtn" id="btn-right" aria-label="右">➡️</button>
+  </div>
+  <button class="tbtn" id="btn-jump" aria-label="跳">⬆️</button>
+</div>
+<p class="hint">焗米小提醒：東西做大一點、對比強一點、不要太快。 <a class="home" href="../../">回首頁</a></p>
+
+<script src="../../assets/phaser.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var GAME_KEY = 'phaser-adventure';
+  var BEST_KEY = 'jumi-phaser-adventure-best';
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---- 音效（WebAudio 合成，靜音存 localStorage）----
+  var muted = localStorage.getItem('jumi-muted') === '1';
+  var audioCtx = null;
+  function beep(freq, dur, type) {
+    if (muted) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.16, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+  function syncMute() { $('mute-btn').textContent = muted ? '🔇' : '🔊'; }
+  $('mute-btn').addEventListener('click', function () {
+    muted = !muted; localStorage.setItem('jumi-muted', muted ? '1' : '0'); syncMute();
+  });
+  syncMute();
+
+  var state = { playing: false, score: 0, timeLeft: 60, lives: 3, uploaded: false };
+  $('best').textContent = localStorage.getItem(BEST_KEY) || '0';
+  function syncHud() {
+    $('score').textContent = state.score;
+    $('time').textContent = Math.max(0, Math.ceil(state.timeLeft));
+    $('lives').textContent = '❤️'.repeat(Math.max(0, state.lives)) || '💔';
+  }
+
+  // ---- Phaser 場景 ----
+  var sceneRef = null;
+  var touch = { left: false, right: false, jump: false };
+
+  function makeCatTexture(scene) {
+    // 用 Graphics 畫焗米：橘白貓、不穿衣服、一深一霧淺藍白內障眼、頭歪 -6 度
+    var g = scene.make.graphics({ x: 0, y: 0 }, false);
+    // 身體（橘）+ 白肚子
+    g.fillStyle(0xf28c28, 1); g.fillEllipse(40, 62, 62, 44);
+    g.fillStyle(0xffffff, 1); g.fillEllipse(40, 70, 36, 28);
+    // 尾巴
+    g.lineStyle(9, 0xf28c28, 1); g.beginPath(); g.arc(72, 58, 16, -0.4, 1.6, false); g.strokePath();
+    g.fillStyle(0xffffff, 1); g.fillCircle(84, 44, 6);
+    // 腳
+    g.fillStyle(0xffffff, 1); g.fillEllipse(24, 84, 18, 10); g.fillEllipse(56, 84, 18, 10);
+    // 頭（歪頭：整顆頭的五官往左下偏，模擬歪 -6 度）
+    g.fillStyle(0xf28c28, 1); g.fillCircle(38, 30, 26);
+    // 耳朵
+    g.fillTriangle(16, 16, 22, 2, 32, 12); g.fillTriangle(44, 12, 54, 2, 60, 16);
+    g.fillStyle(0xffb6c1, 1); g.fillTriangle(20, 13, 23, 6, 29, 11); g.fillTriangle(47, 11, 53, 6, 56, 13);
+    // 白口鼻
+    g.fillStyle(0xffffff, 1); g.fillEllipse(38, 42, 30, 20);
+    // 條紋
+    g.lineStyle(3, 0xd96f12, 1);
+    g.lineBetween(30, 8, 30, 16); g.lineBetween(38, 6, 38, 15); g.lineBetween(46, 8, 46, 16);
+    // 眼睛：左深色、右霧霧的淺藍白內障（霧面：淺藍 + 白霧圈，無亮點）
+    g.fillStyle(0x2b1a08, 1); g.fillCircle(28, 30, 4.5);
+    g.fillStyle(0xffffff, 1); g.fillCircle(29.5, 28.5, 1.4);
+    g.fillStyle(0xa8c8d8, 1); g.fillCircle(48, 30, 5);
+    g.fillStyle(0xdceef5, 0.85); g.fillCircle(48, 30, 3.4);
+    g.fillStyle(0xeef7fb, 0.7); g.fillCircle(47, 29, 1.8);
+    // 粉鼻子 + 嘴 + 鬍鬚
+    g.fillStyle(0xff8fab, 1); g.fillTriangle(34, 39, 42, 39, 38, 44);
+    g.lineStyle(2, 0x8a5a2b, 1); g.beginPath(); g.arc(34, 44, 4, 0.2, 2.4, false); g.strokePath();
+    g.beginPath(); g.arc(42, 44, 4, 0.7, 2.9, false); g.strokePath();
+    g.lineStyle(1.5, 0xffffff, 0.9);
+    g.lineBetween(14, 40, 2, 37); g.lineBetween(14, 44, 3, 46);
+    g.lineBetween(62, 40, 74, 37); g.lineBetween(62, 44, 73, 46);
+    g.generateTexture('jumi', 88, 92);
+    g.destroy();
+  }
+
+  function makeCanTexture(scene, key, bodyColor, labelColor) {
+    var g = scene.make.graphics({ x: 0, y: 0 }, false);
+    g.fillStyle(bodyColor, 1); g.fillRoundedRect(2, 4, 32, 40, 5);
+    g.fillStyle(0xd9d9d9, 1); g.fillEllipse(18, 5, 32, 8);
+    g.fillStyle(labelColor, 1); g.fillRect(2, 18, 32, 14);
+    g.fillStyle(0xffffff, 1); g.fillCircle(18, 25, 5); // 魚圖案簡化成白點
+    g.generateTexture(key, 36, 48);
+    g.destroy();
+  }
+
+  function makeVacuumTexture(scene) {
+    var g = scene.make.graphics({ x: 0, y: 0 }, false);
+    g.fillStyle(0x5a6b7a, 1); g.fillEllipse(30, 34, 56, 30);
+    g.fillStyle(0x8fa5b5, 1); g.fillEllipse(30, 28, 40, 20);
+    g.fillStyle(0xff4444, 1); g.fillCircle(30, 24, 5);
+    g.fillStyle(0x222222, 1); g.fillCircle(14, 48, 6); g.fillCircle(46, 48, 6);
+    g.generateTexture('vacuum', 60, 56);
+    g.destroy();
+  }
+
+  var AdventureScene = {
+    key: 'adventure',
+    create: function () {
+      sceneRef = this;
+      var W = 800, H = 600;
+
+      // ---- World3D 客廳背景（Phaser 4.3 新功能，WebGL only）----
+      if (this.renderer.type === Phaser.WEBGL && this.add.world3D) {
+        var world = this.add.world3D(W / 2, H / 2, W, H).setDepth(0);
+        world.setBackgroundColor(0x3a2c20);
+        world.setAmbientColor(0x8a7a68);
+        world.setDirectionalLight(-0.4, -1, -0.4, 0xfff0d8, 0.9);
+        world.addLight(3.5, 2.6, 1.5, 7, 0xffaa44, 1.6); // 落地燈光
+        // 木地板
+        world.addPlane(0, 0, 0, 22, 14).setTint(0x9a6b3f);
+        // 後牆
+        world.addWall(-8, -4.5, 8, -4.5, 5.5, 0).setTint(0xe8d5b5);
+        // 沙發（底座+靠背+扶手）
+        var sofa = world.addContainer(-3.4, 0, -3.2);
+        sofa.add([
+          world.addBox(0, 0.55, 0, 3.6, 0.7, 1.4).setTint(0x4a7a9a),
+          world.addBox(0, 1.25, -0.55, 3.6, 1.1, 0.35).setTint(0x3d6a88),
+          world.addBox(-1.85, 0.95, 0, 0.4, 1.1, 1.4).setTint(0x3d6a88),
+          world.addBox(1.85, 0.95, 0, 0.4, 1.1, 1.4).setTint(0x3d6a88)
+        ]);
+        // 罐頭塔（圓柱堆疊）
+        var tower = world.addContainer(3.6, 0, -3.4);
+        var canCols = [0xd94f30, 0x2e8b8b, 0xe8a020, 0xd94f30, 0x2e8b8b, 0xe8a020];
+        for (var i = 0; i < 6; i++) {
+          var row = Math.floor(i / 3), col = i % 3;
+          tower.add(world.addCylinder(-0.55 + col * 0.55, 0.35 + row * 0.72, 0, 0.26, 0.7)
+            .setTint(canCols[i]));
+        }
+        tower.add(world.addCylinder(0, 1.79, 0, 0.26, 0.7).setTint(0xffd23e));
+        // 落地燈
+        var lamp = world.addContainer(5.6, 0, -2.6);
+        lamp.add([
+          world.addCylinder(0, 1.1, 0, 0.05, 2.2).setTint(0x444444),
+          world.addCone(0, 2.45, 0, 0.45, 0.6).setTint(0xffd9a0)
+        ]);
+        // 綠色玩具球（深綠，焗米的玩具）
+        world.addSphere(-0.6, 0.32, -1.6, 0.32).setTint(0x2e7d32);
+        // 地毯
+        world.addPlane(0, 0.02, -1.2, 7, 3.4).setTint(0xb5523c);
+        world.camera.setPosition(0, 2.6, 7.2).lookAt(0, 1.1, -2);
+        this.world3d = world;
+        this.tower = tower;
+      } else {
+        this.add.rectangle(W / 2, H / 2, W, H, 0x3a2c20).setDepth(0);
+      }
+
+      makeCatTexture(this);
+      makeCanTexture(this, 'can', 0xd94f30, 0xfff3d6);
+      makeCanTexture(this, 'gold-can', 0xffc400, 0xfff8e1);
+      makeVacuumTexture(this);
+
+      // ---- 2D 平台（SDF 圓角矩形，大、對比強）----
+      this.platforms = this.physics.add.staticGroup();
+      var platDefs = [
+        [400, 578, 800, 44], [140, 470, 220, 26], [420, 400, 220, 26],
+        [680, 470, 200, 26], [260, 300, 200, 26], [560, 290, 200, 26], [410, 195, 180, 26]
+      ];
+      var self = this;
+      platDefs.forEach(function (p) {
+        var r = self.add.rectangle(p[0], p[1], p[2], p[3], 0x8a5a2b).setDepth(1);
+        r.setStrokeStyle(4, 0xffd9a0);
+        self.platforms.add(r);
+      });
+
+      // ---- 焗米 ----
+      this.cat = this.physics.add.sprite(120, 480, 'jumi').setDepth(3);
+      this.cat.setCollideWorldBounds(true);
+      this.cat.body.setSize(52, 70).setOffset(18, 20);
+      this.physics.add.collider(this.cat, this.platforms);
+
+      // ---- 罐頭 ----
+      this.cans = this.physics.add.group({ allowGravity: false, immovable: true });
+      this.spawnCan = function () {
+        if (!state.playing) return;
+        var gold = Math.random() < 0.18;
+        var spots = [[140, 420], [420, 350], [680, 420], [260, 250], [560, 240],
+                     [410, 145], [120, 520], [300, 520], [500, 520], [700, 520], [300, 350], [620, 350]];
+        var s = spots[Math.floor(Math.random() * spots.length)];
+        var can = self.cans.create(s[0], s[1], gold ? 'gold-can' : 'can').setDepth(2);
+        can.setData('gold', gold);
+        self.tweens.add({ targets: can, y: s[1] - 10, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+        self.time.delayedCall(9000, function () { if (can.active) can.destroy(); });
+      };
+      this.physics.add.overlap(this.cat, this.cans, function (cat, can) {
+        if (!state.playing || !can.active) return;
+        var gold = can.getData('gold');
+        state.score += gold ? 30 : 10;
+        beep(gold ? 1180 : 880, 0.14, 'triangle');
+        can.destroy();
+        syncHud();
+        self.spawnCan();
+      });
+
+      // ---- 吸塵器機器人 ----
+      this.vacuum = this.physics.add.sprite(650, 520, 'vacuum').setDepth(3);
+      this.vacuum.setCollideWorldBounds(true);
+      this.vacuum.body.setSize(48, 36).setOffset(6, 18);
+      this.physics.add.collider(this.vacuum, this.platforms);
+      this.vacDir = -1; this.vacSpeed = 65; this.invUntil = 0;
+      this.physics.add.overlap(this.cat, this.vacuum, function () {
+        if (!state.playing) return;
+        var now = self.time.now;
+        if (now < self.invUntil) return;
+        self.invUntil = now + 3000;
+        self.vacDir = self.vacuum.x < self.cat.x ? -1 : 1; // 撞完就跑開，不連續扣
+        state.lives = Math.max(0, state.lives - 1);
+        beep(180, 0.3, 'sawtooth');
+        self.cat.setVelocity(self.cat.x < self.vacuum.x ? -320 : 320, -380);
+        self.cat.setTint(0xff6666);
+        self.time.delayedCall(350, function () { self.cat.clearTint(); });
+        syncHud();
+        if (state.lives <= 0) endGame('愛心用完了！');
+      });
+
+      this.cursors = this.input.keyboard.createCursorKeys();
+      this.keys = this.input.keyboard.addKeys('A,D,W,SPACE');
+      this.input.keyboard.addCapture(['SPACE', 'UP', 'DOWN', 'LEFT', 'RIGHT']);
+    },
+    update: function (time, delta) {
+      if (this.tower) this.tower.rotationY += delta * 0.00025;
+      if (!state.playing) { if (this.cat) this.cat.setVelocityX(0); return; }
+      state.timeLeft -= delta / 1000;
+      if (state.timeLeft <= 0) { state.timeLeft = 0; syncHud(); endGame('時間到！'); return; }
+      if (Math.ceil(state.timeLeft) !== this._lastSec) { this._lastSec = Math.ceil(state.timeLeft); syncHud(); }
+
+      var speed = 265;
+      var left = this.cursors.left.isDown || this.keys.A.isDown || touch.left;
+      var right = this.cursors.right.isDown || this.keys.D.isDown || touch.right;
+      var jump = this.cursors.up.isDown || this.keys.W.isDown || this.keys.SPACE.isDown || touch.jump;
+      if (left) { this.cat.setVelocityX(-speed); this.cat.setFlipX(true); }
+      else if (right) { this.cat.setVelocityX(speed); this.cat.setFlipX(false); }
+      else this.cat.setVelocityX(0);
+      if (jump && this.cat.body.blocked.down) {
+        this.cat.setVelocityY(-560);
+        beep(520, 0.1, 'sine');
+      }
+      // 吸塵器巡邏（地面來回，速度隨時間慢慢變快）
+      this.vacSpeed = 55 + (60 - state.timeLeft) * 1.1;
+      this.vacuum.setVelocityX(this.vacDir * this.vacSpeed);
+      if (this.vacuum.x < 70) this.vacDir = 1;
+      if (this.vacuum.x > 730) this.vacDir = -1;
+      this.vacuum.setFlipX(this.vacDir > 0);
+    }
+  };
+
+  new Phaser.Game({
+    type: Phaser.AUTO,
+    width: 800, height: 600,
+    parent: 'game',
+    backgroundColor: '#1d2b53',
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    physics: { default: 'arcade', arcade: { gravity: { y: 1100 }, debug: false } },
+    scene: [AdventureScene]
+  });
+
+  // ---- 觸控按鈕 ----
+  function bindBtn(id, prop) {
+    var el = $(id);
+    var on = function (e) { e.preventDefault(); touch[prop] = true; };
+    var off = function (e) { e.preventDefault(); touch[prop] = false; };
+    el.addEventListener('pointerdown', on);
+    el.addEventListener('pointerup', off);
+    el.addEventListener('pointerleave', off);
+    el.addEventListener('pointercancel', off);
+  }
+  bindBtn('btn-left', 'left'); bindBtn('btn-right', 'right'); bindBtn('btn-jump', 'jump');
+
+  // ---- 遊戲流程 ----
+  function startGame() {
+    state.playing = true; state.score = 0; state.timeLeft = 60; state.lives = 3; state.uploaded = false;
+    $('start-screen').style.display = 'none';
+    $('end-screen').style.display = 'none';
+    syncHud();
+    beep(660, 0.12, 'triangle');
+    if (sceneRef) {
+      sceneRef.cans.clear(true, true);
+      sceneRef.cat.setPosition(120, 480).setVelocity(0, 0).clearTint();
+      sceneRef.vacuum.setPosition(650, 520);
+      sceneRef.invUntil = 0;
+      for (var i = 0; i < 6; i++) sceneRef.spawnCan();
+      if (sceneRef.spawnTimer) sceneRef.spawnTimer.remove();
+      sceneRef.spawnTimer = sceneRef.time.addEvent({
+        delay: 2600, loop: true,
+        callback: function () { if (state.playing && sceneRef.cans.countActive() < 6) sceneRef.spawnCan(); }
+      });
+    }
+  }
+
+  function endGame(title) {
+    if (!state.playing) return;
+    state.playing = false;
+    beep(440, 0.25, 'triangle');
+    var best = parseInt(localStorage.getItem(BEST_KEY) || '0', 10);
+    if (state.score > best) { best = state.score; localStorage.setItem(BEST_KEY, String(best)); }
+    $('best').textContent = best;
+    $('end-title').textContent = title;
+    $('end-msg').textContent = '這局拿到 ' + state.score + ' 分！' +
+      (state.score >= 300 ? '罐頭山是你的了，喵！' : state.score >= 150 ? '不錯，肚子有飽一點了，喵。' : '飯呢？再來一局，喵！');
+    $('end-screen').style.display = 'flex';
+    setupGlobalBoard();
+  }
+
+  // ---- 全球排行榜（同釣鉤大作戰模式）----
+  function renderGlobalList(scores, myName) {
+    var list = $('global-list');
+    list.innerHTML = '';
+    if (!scores || scores.length === 0) {
+      list.textContent = '還沒有人上榜，第一名等你來拿，喵！';
+      return;
+    }
+    scores.slice(0, 10).forEach(function (s) {
+      var row = document.createElement('div');
+      if (myName && s.name === myName) row.className = 'me';
+      row.textContent = s.rank + '. ' + s.name + ' — ' + s.score + ' 分';
+      list.appendChild(row);
+    });
+  }
+  function loadGlobalBoard(myName) {
+    fetch('/api/scores?game=' + GAME_KEY)
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data.ok) throw new Error(data.error || 'api');
+        renderGlobalList(data.scores, myName);
+      })
+      .catch(function () { $('global-list').textContent = '排行榜暫時連不上，本地最高分還在，喵。'; });
+  }
+  function setupGlobalBoard() {
+    var btn = $('upload-btn');
+    btn.disabled = false; btn.textContent = '上傳分數';
+    $('global-msg').textContent = '這局 ' + state.score + ' 分，上傳到全球排行榜跟大家比，喵！';
+    var saved = localStorage.getItem('jumi-nick') || '';
+    if (saved) $('nick-input').value = saved;
+    loadGlobalBoard(saved);
+  }
+  $('upload-btn').addEventListener('click', function () {
+    if (state.uploaded) return;
+    var name = $('nick-input').value.trim();
+    if (!name) { $('global-msg').textContent = '先填暱稱，焗米才知道你是誰，喵。'; return; }
+    var btn = $('upload-btn');
+    btn.disabled = true; btn.textContent = '上傳中…';
+    fetch('/api/scores', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ game: GAME_KEY, name: name, score: state.score })
+    }).then(function (r) { return r.json(); }).then(function (data) {
+      if (!data.ok) throw new Error(data.message || '上傳失敗，喵。');
+      state.uploaded = true;
+      localStorage.setItem('jumi-nick', name);
+      btn.textContent = '已上傳 ✓';
+      $('global-msg').textContent = '上傳成功！你目前全球第 ' + data.rank + ' 名，喵！';
+      renderGlobalList(data.scores, name);
+    }).catch(function (e) {
+      btn.disabled = false; btn.textContent = '上傳分數';
+      $('global-msg').textContent = (e && e.message) ? e.message : '上傳失敗，網路怪怪的，喵。';
+    });
+  });
+
+  $('start-btn').addEventListener('click', startGame);
+  $('restart-btn').addEventListener('click', startGame);
+  syncHud();
+  // 測試鉤子（QA 用，不影響玩法）
+  window.__jumiGame = { state: state, start: startGame, scene: function(){ return sceneRef; } };
+})();
+</script>
+</body>
+</html>
