@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>焗米環遊世界 3D | Jumi World Tour 3D</title>
+<meta name="description" content="3D 跨文化小遊戲：焗米逛台灣夜市、日本祭典、英國茶館、韓國市場，收集 12 道各國食物，邊吃邊學文化小知識。">
+<link rel="stylesheet" href="../../assets/jumi-ui.css">
+<link rel="stylesheet" href="../../assets/motion.css">
+<link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#f59e0b"><link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#1b2340;font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;top:0;left:0;right:0;padding:10px 14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:5;text-shadow:0 2px 8px rgba(0,0,0,.65)}
+#score{font-size:30px;font-weight:900;color:#ffc93c;line-height:1;font-variant-numeric:tabular-nums}
+#time{font-size:15px;font-weight:900;margin-top:4px}
+#passport{display:flex;gap:6px;margin-right:52px}
+@media(max-width:600px){.stamp{width:38px;height:38px;font-size:15px}#passport{gap:4px;margin-right:48px}#country{top:58px;font-size:15px}#speech{max-width:52vw}#speech img{width:52px;height:52px}}
+.stamp{width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.16);border:2px dashed rgba(255,255,255,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:19px;line-height:1}
+.stamp small{font-size:10px;font-weight:900;margin-top:2px}
+.stamp.got{background:#fff6e9;color:#3a2a1a;border:2px solid #ffc93c;transform:rotate(-6deg)}
+#country{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:5;background:rgba(27,35,64,.72);border:2px solid rgba(255,201,60,.8);color:#fff;font-weight:900;font-size:17px;padding:6px 16px;border-radius:99px;pointer-events:none;white-space:nowrap}
+#fact{position:fixed;left:50%;bottom:calc(118px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);width:min(92vw,460px);background:#fff6e9;color:#3a2a1a;border:3px solid #f39c3c;border-radius:18px;padding:12px 16px;z-index:8;opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;box-shadow:0 8px 0 rgba(179,84,30,.55),0 18px 34px rgba(0,0,0,.4)}
+#fact.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#fact h3{font-size:19px;font-weight:900}
+#fact p{font-size:15px;font-weight:700;line-height:1.5;margin-top:3px}
+#speech{position:fixed;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:flex-end;gap:8px;pointer-events:none;max-width:62vw}
+#speech img{width:72px;height:72px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
+#bubble{background:#fff;color:#3a2a1a;font-weight:900;font-size:15px;padding:9px 12px;border-radius:16px;border-bottom-right-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.35);line-height:1.35}
+#joy{position:fixed;left:20px;bottom:calc(24px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.5);z-index:9;touch-action:none}
+#stick{position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;background:linear-gradient(180deg,#ffb03a,#f07d12);border:3px solid #fff;transform:translate(-50%,-50%);box-shadow:0 5px 0 #a34d05;pointer-events:none}
+.overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px;background:rgba(24,16,44,.5);z-index:10;padding:5vh 20px 20px;text-align:center;overflow-y:auto}
+.hidden{display:none!important}
+h1{font-size:clamp(32px,8.5vw,54px);font-weight:900;letter-spacing:1px;text-shadow:0 4px 0 #b3541e,0 8px 22px rgba(0,0,0,.6)}
+.sub{font-size:16px;font-weight:800;line-height:1.6;text-shadow:0 2px 8px rgba(0,0,0,.7);max-width:560px}
+.btn{min-height:56px;padding:14px 34px;border:0;border-radius:18px;background:linear-gradient(180deg,#ffb03a,#f07d12);color:#fff;font-size:21px;font-weight:900;font-family:inherit;box-shadow:0 7px 0 #a34d05,0 14px 28px rgba(0,0,0,.45);cursor:pointer}
+.btn:active{transform:translateY(5px);box-shadow:0 2px 0 #a34d05}
+#final-score{font-size:52px;font-weight:900;color:#ffc93c;text-shadow:0 4px 0 #b3541e;line-height:1}
+#endDetail{font-weight:800;line-height:1.7;text-shadow:0 2px 8px rgba(0,0,0,.7)}
+.route{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-weight:900}
+.route span{background:rgba(255,246,233,.94);color:#3a2a1a;border-radius:99px;padding:7px 13px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div><div id="score">0</div><div id="time">⏱ 120 秒</div></div>
+  <div id="passport">
+    <div class="stamp" id="stamp-tw">🇹🇼<small>台灣 0/3</small></div>
+    <div class="stamp" id="stamp-jp">🇯🇵<small>日本 0/3</small></div>
+    <div class="stamp" id="stamp-uk">🇬🇧<small>英國 0/3</small></div>
+    <div class="stamp" id="stamp-kr">🇰🇷<small>韓國 0/3</small></div>
+  </div>
+</div>
+<div id="country">🌏 焗米環遊世界</div>
+<div id="fact"><h3 id="factTitle"></h3><p id="factText"></p></div>
+<div id="speech"><div id="bubble">飯呢？全世界的飯呢？</div><img src="../../assets/jumi-head-keyed.webp" alt="焗米"></div>
+<div id="joy"><div id="stick"></div></div>
+
+<div class="overlay" id="start-screen">
+  <h1>🌏 焗米環遊世界</h1>
+  <div class="route"><span>🇹🇼 台灣夜市</span><span>🇯🇵 日本祭典</span><span>🇬🇧 英國茶館</span><span>🇰🇷 韓國市場</span></div>
+  <p class="sub">120 秒逛四國，收集 12 道食物蓋滿護照。<br>每吃一道，學一個文化小知識。搖桿或 WASD 移動，撞到食物就開吃！</p>
+  <button class="btn" id="startBtn">✈️ 出發！</button>
+  <p class="sub" style="font-size:13px;opacity:.9">集滿一國 +300 蓋章獎勵，全收集再加剩餘時間獎勵。</p>
+</div>
+
+<div class="overlay hidden" id="end-screen">
+  <h1 id="endTitle">🏁 旅行結束</h1>
+  <div id="final-score">0</div>
+  <div id="endDetail"></div>
+  <button class="btn" id="restartBtn">再飛一次</button>
+</div>
+
+<script src="../../assets/three.min.js"></script>
+<script src="../../assets/sfx.js"></script>
+<script>
+(function(){
+'use strict';
+var FOODS=[
+ {c:'tw',e:'🧋',n:'珍珠奶茶',f:'珍奶 1980 年代誕生於台灣，粉圓加奶茶的組合紅遍全世界。焗米：甜的，我可以。'},
+ {c:'tw',e:'🍗',n:'鹽酥雞',f:'夜市人氣王，九層塔是靈魂。台灣人逛夜市邊走邊吃，不用坐下來。'},
+ {c:'tw',e:'🍍',n:'鳳梨酥',f:'鳳梨台語「旺來」，送禮代表好運旺旺來。過年過節最常見的伴手禮。'},
+ {c:'jp',e:'🍡',n:'三色糰子',f:'粉紅、白、綠代表櫻花、雪與新芽，是日本春天賞櫻的經典點心。'},
+ {c:'jp',e:'🍙',n:'御飯糰',f:'日本便利商店一天賣出幾百萬顆。三角形是因為像山，山在日本是神聖的。'},
+ {c:'jp',e:'🍵',n:'抹茶',f:'茶道講究「一期一會」：這杯茶，這輩子只有這一次，要好好珍惜。'},
+ {c:'uk',e:'🫖',n:'英式下午茶',f:'下午茶是 1840 年代貝德福德公爵夫人發明的，因為晚餐太晚、肚子太餓。焗米懂她。'},
+ {c:'uk',e:'🧁',n:'司康',f:'司康先塗果醬還是先塗奶油，英國人可以吵一百年。焗米：兩個一起塗。'},
+ {c:'uk',e:'🐟',n:'炸魚薯條',f:'英國國民美食，傳統上用報紙包著吃。星期五吃魚是古老的習慣。'},
+ {c:'kr',e:'🌶️',n:'泡菜',f:'韓國人冬天前全家一起醃泡菜，叫「金長」，還被列入世界文化遺產。'},
+ {c:'kr',e:'🍚',n:'石鍋拌飯',f:'拌飯要把所有料拌在一起，象徵五色五行、營養均衡。鍋巴是精華。'},
+ {c:'kr',e:'🍢',n:'辣炒年糕',f:'韓國街頭小吃代表，甜辣醬汁配 Q 彈年糕，冬天站在攤邊吃最過癮。'}
+];
+var COUNTRIES={
+ tw:{name:'🇹🇼 台灣夜市',x:-19,z:-19,ground:0x8a4a3a,accent:0xe5484d},
+ jp:{name:'🇯🇵 日本祭典',x:19,z:-19,ground:0x5a6e8a,accent:0xf2a7c3},
+ uk:{name:'🇬🇧 英國茶館',x:-19,z:19,ground:0x4a6e5a,accent:0x3a5a8a},
+ kr:{name:'🇰🇷 韓國市場',x:19,z:19,ground:0x7a5a8a,accent:0xff8c1a}
+};
+var canvas=document.getElementById('c');
+var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.shadowMap.enabled=false;
+var scene=new THREE.Scene();
+scene.background=new THREE.Color(0x87b8d8);
+scene.fog=new THREE.Fog(0x87b8d8,55,110);
+var camera=new THREE.PerspectiveCamera(50,1,0.1,200);
+scene.add(new THREE.AmbientLight(0xffffff,0.5));
+var sun=new THREE.DirectionalLight(0xfff2d8,0.72);sun.position.set(18,30,10);scene.add(sun);
+
+function mat(c){return new THREE.MeshLambertMaterial({color:c});}
+function box(w,h,d,c,x,y,z,parent){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);(parent||scene).add(m);return m;}
+function cyl(rt,rb,h,c,x,y,z,parent,seg){var m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||14),mat(c));m.position.set(x,y,z);(parent||scene).add(m);return m;}
+function sph(r,c,x,y,z,parent){var m=new THREE.Mesh(new THREE.SphereGeometry(r,18,14),mat(c));m.position.set(x,y,z);(parent||scene).add(m);return m;}
+var colliders=[];
+function collide(x,z,r){colliders.push({x:x,z:z,r:r});}
+
+// ground quadrants + cross roads
+Object.keys(COUNTRIES).forEach(function(k){var q=COUNTRIES[k];
+ var g=new THREE.Mesh(new THREE.PlaneGeometry(38,38),mat(q.ground));
+ g.rotation.x=-Math.PI/2;g.position.set(q.x,0,q.z);scene.add(g);});
+box(4,0.06,76,0xe8dcc0,0,0.03,0);box(76,0.06,4,0xe8dcc0,0,0.03,0);
+cyl(3.2,3.6,0.5,0xfff6e9,0,0.25,0); // central plaza
+var globe=sph(1.7,0x3a8ad8,0,3.4,0);sph(0.7,0x3ddc84,0.9,3.9,1.1);sph(0.55,0x3ddc84,-1.2,3.1,0.8);sph(0.5,0x3ddc84,0.2,2.6,-1.4);
+cyl(0.18,0.28,1.8,0x8a6a4a,0,1.4,0);collide(0,0,3.4);
+
+function stall(x,z,roof,body){box(4.4,2.2,2.6,body,x,1.1,z);var r=box(5.2,0.35,3.4,roof,x,2.75,z);r.rotation.z=0.06;box(4.6,0.18,0.8,0xfff6e9,x,1.55,z+1.55);collide(x,z,2.9);}
+function lantern(x,z,c){cyl(0.07,0.07,3.4,0x5a3a2a,x,1.7,z);var l=sph(0.55,c,x,3.6,z);l.scale.y=0.82;collide(x,z,0.5);}
+function tree(x,z,leaf){cyl(0.22,0.32,2.6,0x6a4a32,x,1.3,z);sph(1.7,leaf,x,3.9,z);sph(1.2,leaf,x+1.1,3.2,z+0.5);sph(1.15,leaf,x-1.1,3.3,z-0.4);collide(x,z,0.8);}
+
+// Taiwan night market
+stall(-28,-28,0xe5484d,0xf2d8b0);stall(-12,-30,0xff8c1a,0xf2d8b0);stall(-30,-12,0xe5484d,0xf2d8b0);
+lantern(-24,-20,0xff5040);lantern(-16,-24,0xffc93c);lantern(-20,-14,0xff5040);lantern(-14,-16,0xff8c1a);
+tree(-8,-8,0x2e8a4d);
+// Japan festival: torii + sakura
+(function(){var x=19,z=-30;box(0.7,6,0.7,0xd8402e,x-3,3,z);box(0.7,6,0.7,0xd8402e,x+3,3,z);box(9,0.8,1,0xd8402e,x,6.2,z);box(7.4,0.6,0.8,0xd8402e,x,4.9,z);collide(x-3,z,0.8);collide(x+3,z,0.8);})();
+stall(29,-14,0x3a5a8a,0xf2e4d8);stall(11,-14,0xd8402e,0xf2e4d8);
+tree(28,-26,0xf2a7c3);tree(10,-26,0xf2a7c3);tree(30,-8,0xf2c3d4);lantern(15,-20,0xfff6e9);lantern(23,-20,0xfff6e9);
+// UK tea: clock tower + tables
+(function(){var x=-28,z=28;box(3.4,11,3.4,0xb08a6a,x,5.5,z);var roof=cyl(0.1,2.8,3,0x3a5a8a,x,12.5,z,scene,4);roof.rotation.y=Math.PI/4;
+ var face=cyl(1.25,1.25,0.18,0xfff6e9,x,9.4,z+1.75);face.rotation.x=Math.PI/2;box(0.16,1,0.1,0x3a2a1a,x,9.7,z+1.9);var hand=box(0.14,0.8,0.1,0x3a2a1a,x+0.3,9.4,z+1.9);hand.rotation.z=-1.2;collide(x,z,2.6);})();
+function teaTable(x,z){cyl(1.5,1.5,0.16,0xfff6e9,x,1.05,z);cyl(0.14,0.2,1,0x8a6a4a,x,0.5,z);sph(0.42,0x3a5a8a,x,1.45,z);collide(x,z,1.7);}
+teaTable(-14,24);teaTable(-24,14);teaTable(-12,13);tree(-9,29,0x2e7a4d);tree(-30,9,0x2e7a4d);lantern(-19,19,0xfff2b0);
+// Korea market: colorful awnings + jars
+stall(28,28,0x3ddc84,0xf2d8b0);stall(12,29,0xffc93c,0xf2d8b0);stall(29,12,0xe5484d,0xf2d8b0);
+function jar(x,z){var j=sph(0.95,0x8a4a2e,x,0.95,z);j.scale.y=1.12;cyl(0.55,0.7,0.4,0x6a3520,x,2.05,z);collide(x,z,1.15);}
+jar(16,15);jar(18.4,14);jar(15,21);tree(9,10,0xe07b1f);lantern(22,22,0x3a8ad8);lantern(13,18,0xe5484d);
+
+// food sprites
+function labelSprite(emoji,name){
+ var cv=document.createElement('canvas');cv.width=256;cv.height=256;var g=cv.getContext('2d');
+ g.fillStyle='rgba(255,246,233,0.96)';g.strokeStyle='#f39c3c';g.lineWidth=10;
+ g.beginPath();g.arc(128,108,92,0,Math.PI*2);g.fill();g.stroke();
+ g.font='104px serif';g.textAlign='center';g.textBaseline='middle';g.fillText(emoji,128,112);
+ g.font='900 40px "PingFang TC","Microsoft JhengHei",sans-serif';g.fillStyle='#3a2a1a';
+ g.fillText(name,128,232);
+ var tex=new THREE.CanvasTexture(cv);
+ var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true}));
+ sp.scale.set(3.1,3.1,1);return sp;
+}
+var spots={tw:[[-24,-24],[-13,-19],[-19,-10]],jp:[[14,-24],[25,-17],[19,-10]],uk:[[-19,25],[-11,19],[-25,17]],kr:[[23,25],[14,24],[24,15]]};
+var items=[];
+FOODS.forEach(function(f,i){var p=spots[f.c][i%3];
+ var ring=new THREE.Mesh(new THREE.TorusGeometry(1.15,0.12,10,28),mat(0xffc93c));
+ ring.rotation.x=Math.PI/2;ring.position.set(p[0],0.18,p[1]);scene.add(ring);
+ var sp=labelSprite(f.e,f.n);sp.position.set(p[0],2.1,p[1]);scene.add(sp);
+ items.push({food:f,x:p[0],z:p[1],sp:sp,ring:ring,got:false,phase:i*0.9});});
+
+// Jumi cat (geometric, no clothes, one dark eye + one cloudy light-blue cataract eye)
+var cat=new THREE.Group();scene.add(cat);
+var ORANGE=0xe8862a,WHITE=0xffffff,CREAM=0xffe3c0;
+var body=sph(0.95,ORANGE,0,0.95,0,cat);body.scale.set(1,0.92,1.25);
+var belly=sph(0.72,WHITE,0,0.78,0.42,cat);belly.scale.set(0.85,0.8,1);
+sph(0.42,CREAM,-0.45,1.35,-0.55,cat);sph(0.36,CREAM,0.5,1.2,0.25,cat); // patches
+var head=new THREE.Group();head.position.set(0,1.95,0.95);cat.add(head);
+sph(0.78,ORANGE,0,0,0,head);
+var muzzle=sph(0.45,WHITE,0,-0.22,0.55,head);muzzle.scale.set(1.15,0.75,0.8);
+sph(0.13,0xf28bb4,0,-0.05,0.92,head); // pink nose
+var eyeL=sph(0.14,0x2a1a12,-0.32,0.18,0.68,head);            // dark eye
+var eyeR=sph(0.155,0xa8c8d8,0.32,0.18,0.68,head);            // cloudy cataract eye
+sph(0.09,0xd8ecf4,0.34,0.22,0.79,head);                      // cloudy haze
+function ear(x){var e=cyl(0.02,0.34,0.62,ORANGE,x,0.78,-0.05,head,4);e.rotation.z=x<0?0.25:-0.25;
+ var inner=cyl(0.01,0.18,0.4,0xf2a7c3,x*0.92,0.74,0.12,head,4);inner.rotation.z=e.rotation.z;}
+ear(-0.48);ear(0.48);
+var legs=[];
+[[-0.5,0.62],[0.5,0.62],[-0.5,-0.68],[0.5,-0.68]].forEach(function(p){
+ var leg=new THREE.Group();leg.position.set(p[0],0.62,p[1]);cat.add(leg);
+ cyl(0.2,0.23,0.62,ORANGE,0,-0.28,0,leg);sph(0.26,WHITE,0,-0.58,0.08,leg);legs.push(leg);});
+var tail=new THREE.Group();tail.position.set(0,1.25,-1.1);cat.add(tail);
+for(var ti=0;ti<4;ti++){var seg=sph(0.24-ti*0.03,ti===3?WHITE:ORANGE,0,ti*0.34,-ti*0.22,tail);}
+cat.position.set(0,0,6);
+
+var S={playing:false,score:0,time:120,got:0,per:{tw:0,jp:0,uk:0,kr:0},best:+(localStorage.getItem('jumi-world-tour-best')||0)};
+var vel={x:0,z:0},keys={},joyVec={x:0,z:0},factTimer=null,walkPhase=0,tiltTimer=0;
+var $=function(id){return document.getElementById(id);};
+function say(t){$('bubble').textContent=t;}
+function sfx(n){try{if(window.JumiSfx)JumiSfx.play(n);}catch(e){}}
+function syncHUD(){
+ $('score').textContent=S.score;
+ $('time').textContent='⏱ '+Math.max(0,Math.ceil(S.time))+' 秒 · 🍽 '+S.got+'/12';
+ ['tw','jp','uk','kr'].forEach(function(k){var el=$('stamp-'+k);
+  el.querySelector('small').textContent={tw:'台灣',jp:'日本',uk:'英國',kr:'韓國'}[k]+' '+S.per[k]+'/3';
+  el.classList.toggle('got',S.per[k]>=3);});
+}
+function showFact(f){
+ $('factTitle').textContent=f.e+' '+f.n+' +100';
+ $('factText').textContent=f.f;$('fact').classList.add('show');
+ clearTimeout(factTimer);factTimer=setTimeout(function(){$('fact').classList.remove('show');},4200);
+}
+function collect(it){
+ it.got=true;scene.remove(it.sp);scene.remove(it.ring);S.got++;S.per[it.food.c]++;
+ S.score+=100;showFact(it.food);sfx('coin');
+ try{if(window.JumiJuice)JumiJuice.burst(innerWidth/2,innerHeight*0.55);}catch(e){}
+ if(navigator.vibrate)navigator.vibrate(25);
+ if(S.per[it.food.c]===3){S.score+=300;say(COUNTRIES[it.food.c].name+' 蓋章！+300，喵！');sfx('powerup');}
+ else say(['好吃！下一道！','飯呢？這裡！','喵嗚——再來！','這趟值了！'][S.got%4]);
+ syncHUD();
+ if(S.got>=12)endGame(true);
+}
+function startGame(){
+ S.playing=true;S.score=0;S.time=120;S.got=0;S.per={tw:0,jp:0,uk:0,kr:0};
+ items.forEach(function(it){if(it.got){scene.add(it.sp);scene.add(it.ring);}it.got=false;});
+ cat.position.set(0,0,6);cat.rotation.y=Math.PI;
+ $('start-screen').classList.add('hidden');$('end-screen').classList.add('hidden');
+ say('出發！四國的飯，我全都要！');syncHUD();sfx('start');
+}
+function endGame(win){
+ if(!S.playing)return;S.playing=false;
+ var bonus=win?Math.ceil(S.time)*10:0;S.score+=bonus;
+ if(S.score>S.best){S.best=S.score;localStorage.setItem('jumi-world-tour-best',S.best);}
+ $('endTitle').textContent=win?'🎉 護照蓋滿！':'🏁 時間到，回家吃罐頭';
+ $('final-score').textContent=S.score;
+ $('endDetail').innerHTML='收集 '+S.got+'/12 道食物 · 台灣 '+S.per.tw+'/3 · 日本 '+S.per.jp+'/3 · 英國 '+S.per.uk+'/3 · 韓國 '+S.per.kr+'/3'
+  +(win?'<br>全收集時間獎勵 +'+bonus:'')+'<br>最高分 '+S.best+(S.got>=12?'<br>焗米：世界真好吃。罐頭呢？':'<br>焗米：還沒吃夠，再飛一次！');
+ $('end-screen').classList.remove('hidden');sfx(win?'win':'lose');syncHUD();
+}
+$('startBtn').onclick=startGame;$('restartBtn').onclick=startGame;
+addEventListener('keydown',function(e){keys[e.key.toLowerCase()]=true;});
+addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;});
+
+// virtual joystick
+var joy=$('joy'),stick=$('stick'),joyId=null;
+function joyMove(e){var r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ var dx=e.clientX-cx,dy=e.clientY-cy,d=Math.hypot(dx,dy),max=42;
+ if(d>max){dx*=max/d;dy*=max/d;}
+ stick.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))';
+ joyVec.x=dx/max;joyVec.z=dy/max;}
+joy.addEventListener('pointerdown',function(e){joyId=e.pointerId;joy.setPointerCapture(joyId);joyMove(e);});
+joy.addEventListener('pointermove',function(e){if(e.pointerId===joyId)joyMove(e);});
+function joyEnd(e){if(e.pointerId!==joyId)return;joyId=null;joyVec.x=joyVec.z=0;stick.style.transform='translate(-50%,-50%)';}
+joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+
+function resize(){var w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);
+ camera.aspect=w/h;camera.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+
+var last=performance.now(),curCountry='';
+function animate(now){
+ requestAnimationFrame(animate);
+ var dt=Math.min(0.05,(now-last)/1000);last=now;var t=now/1000;
+ globe.rotation.y=t*0.35;
+ items.forEach(function(it){if(it.got)return;
+  it.sp.position.y=2.1+Math.sin(t*2.4+it.phase)*0.28;
+  it.ring.rotation.z=t*1.6;var s=1+Math.sin(t*3+it.phase)*0.08;it.ring.scale.set(s,s,1);});
+ var mx=joyVec.x,mz=joyVec.z;
+ if(keys['a']||keys['arrowleft'])mx-=1;if(keys['d']||keys['arrowright'])mx+=1;
+ if(keys['w']||keys['arrowup'])mz-=1;if(keys['s']||keys['arrowdown'])mz+=1;
+ var len=Math.hypot(mx,mz);if(len>1){mx/=len;mz/=len;}
+ var moving=S.playing&&len>0.12;
+ if(moving){
+  var speed=11;
+  cat.position.x+=mx*speed*dt;cat.position.z+=mz*speed*dt;
+  cat.position.x=Math.max(-36,Math.min(36,cat.position.x));
+  cat.position.z=Math.max(-36,Math.min(36,cat.position.z));
+  colliders.forEach(function(c){var dx=cat.position.x-c.x,dz=cat.position.z-c.z,d=Math.hypot(dx,dz),min=c.r+0.8;
+   if(d>0.001&&d<min){cat.position.x=c.x+dx/d*min;cat.position.z=c.z+dz/d*min;}});
+  var target=Math.atan2(mx,mz),diff=target-cat.rotation.y;
+  while(diff>Math.PI)diff-=Math.PI*2;while(diff<-Math.PI)diff+=Math.PI*2;
+  cat.rotation.y+=diff*Math.min(1,dt*10);
+  walkPhase+=dt*13;
+ }
+ var bob=moving?Math.abs(Math.sin(walkPhase))*0.16:Math.sin(t*2)*0.03;
+ cat.position.y=bob;
+ legs.forEach(function(leg,i){leg.rotation.x=moving?Math.sin(walkPhase+(i%2?Math.PI:0)+(i>1?Math.PI:0))*0.65:0;});
+ tail.rotation.z=Math.sin(t*(moving?7:3))*0.35;
+ tiltTimer-=dt; // cataract head-tilt: occasionally tilts to see clearly
+ head.rotation.z=(tiltTimer>0)?0.38:Math.sin(t*1.4)*0.05;
+ if(tiltTimer<-4-Math.random()*3)tiltTimer=1.1;
+ if(S.playing){
+  S.time-=dt;if(S.time<=0){S.time=0;endGame(false);}
+  items.forEach(function(it){if(!it.got&&Math.hypot(cat.position.x-it.x,cat.position.z-it.z)<2.1)collect(it);});
+  var qk=(cat.position.x<0?(cat.position.z<0?'tw':'uk'):(cat.position.z<0?'jp':'kr'));
+  if(Math.abs(cat.position.x)<2.4||Math.abs(cat.position.z)<2.4)qk='';
+  var label=qk?COUNTRIES[qk].name:'🌏 焗米環遊世界';
+  if(label!==curCountry){curCountry=label;$('country').textContent=label;
+   if(qk)say({tw:'夜市！珍奶在哪？',jp:'祭典！糰子糰子！',uk:'下午茶時間，喵。',kr:'市場！泡菜好香！'}[qk]);}
+  if(Math.ceil(S.time)!==animate._sec){animate._sec=Math.ceil(S.time);syncHUD();}
+ }
+ // follow camera
+ var camY=innerWidth<600?17:14,camD=innerWidth<600?15:12.5;
+ camera.position.lerp(new THREE.Vector3(cat.position.x,camY,cat.position.z+camD),Math.min(1,dt*4));
+ camera.lookAt(cat.position.x,1.2,cat.position.z-2);
+ renderer.render(scene,camera);
+}
+camera.position.set(0,15,19);
+syncHUD();
+requestAnimationFrame(animate);
+window.__world={start:startGame,state:function(){return S;},cat:cat,items:items,
+ teleport:function(x,z){cat.position.x=x;cat.position.z=z;},
+ finish:function(){if(S.playing)endGame(S.got>=12);}};
+})();
+</script>
+<script src="../../assets/leaderboard.js"></script>
+<script>JumiBoard.init({game:'world-tour',scoreEl:'#final-score'});</script>
+<script src="../../assets/jumi-juice.js"></script>
+<script>JumiJuice.tutorial({"id":"world-tour","title":"焗米環遊世界","steps":["搖桿或 WASD 移動，逛台灣夜市、日本祭典、英國茶館、韓國市場","撞到食物就開吃，每道都有一則文化小知識","120 秒收集 12 道蓋滿護照，集滿一國 +300"]});</script>
+<script src="../../assets/motion.js" defer></script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>
