@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>焗米吃播直播間｜餵貓衝觀眾數，翻車也能爆紅</title>
+<meta name="description" content="焗米開吃播了！選食材×烹調法餵貓，X光透視肚子看胃裡合成，呼嚕漲粉、翻白眼搞笑、炸毛翻車還可能爆紅。60秒衝觀眾數，免費玩。">
+<meta property="og:title" content="焗米吃播直播間">
+<meta property="og:description" content="餵焗米吃播，彈幕即時飄，翻車也能爆紅。60秒衝觀眾數！">
+<meta property="og:type" content="website">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#160a1e;color:#fff;overflow-x:hidden}
+.wrap{max-width:520px;margin:0 auto;padding:8px 10px 16px}
+.topbar{display:flex;align-items:center;gap:8px;padding:6px 2px}
+.live{background:#e62117;color:#fff;font-weight:900;padding:3px 10px;border-radius:6px;letter-spacing:1px;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.55}}
+.viewers{font-weight:900;font-size:20px}
+.viewers small{font-size:12px;color:#ffb3d9;font-weight:700}
+.delta{font-size:14px;font-weight:900;min-width:64px}
+.delta.up{color:#3dff8e}.delta.down{color:#ff5d5d}
+.timer{margin-left:auto;font-size:20px;font-weight:900;background:#2b1240;padding:3px 12px;border-radius:999px}
+.stage{position:relative;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#3b1654,#1d0b2e);border:3px solid #ff4fa3;box-shadow:0 0 24px rgba(255,79,163,.35)}
+canvas{display:block;width:100%;height:auto}
+#danmaku{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.dm{position:absolute;white-space:nowrap;font-weight:800;font-size:16px;text-shadow:0 2px 4px rgba(0,0,0,.8);animation:fly linear forwards}
+@keyframes fly{from{transform:translateX(0)}to{transform:translateX(-140vw)}}
+.gift{position:absolute;bottom:8px;font-size:30px;pointer-events:none;animation:rise 1.6s ease-out forwards;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+@keyframes rise{to{transform:translateY(-190px) scale(1.5) rotate(12deg);opacity:0}}
+.moodbar{display:flex;align-items:center;gap:8px;margin:10px 2px 4px;font-size:16px;font-weight:900;flex-wrap:wrap}
+.mood{background:#ffcf3f;color:#4a2c00;padding:3px 12px;border-radius:999px;white-space:nowrap}
+.hint{color:#ffd7ec;font-size:14px;font-weight:700}
+.event{display:none;margin:8px 0;padding:10px 12px;border-radius:12px;background:#e62117;font-weight:900;font-size:17px;text-align:center;animation:blink .5s infinite}
+.event.on{display:block}
+.label{font-size:13px;color:#ffb3d9;font-weight:800;margin:10px 2px 5px;letter-spacing:2px}
+.row{display:flex;gap:8px}
+.pick{flex:1;border:3px solid #5b2a7a;background:#2b1240;color:#fff;border-radius:14px;padding:9px 2px;font-size:15px;font-weight:900;cursor:pointer;font-family:inherit;line-height:1.25}
+.pick .ic{font-size:26px;display:block}
+.pick.sel{border-color:#ffcf3f;background:#4a1e63;box-shadow:0 0 12px rgba(255,207,63,.5)}
+.pick:active{transform:scale(.96)}
+#feedBtn{width:100%;margin-top:14px;border:0;border-radius:999px;padding:16px;font-size:24px;font-weight:900;font-family:inherit;color:#fff;background:linear-gradient(90deg,#ff4fa3,#ff8c1a);cursor:pointer;box-shadow:0 6px 20px rgba(255,79,163,.45)}
+#feedBtn:active{transform:scale(.98)}
+#feedBtn:disabled{filter:grayscale(.7);opacity:.6}
+.dish{text-align:center;min-height:30px;font-size:19px;font-weight:900;color:#ffcf3f;margin-top:10px}
+.stats{display:flex;justify-content:space-around;text-align:center;margin-top:6px;color:#ffd7ec;font-weight:800;font-size:14px}
+.stats b{display:block;font-size:20px;color:#fff}
+.overlay{position:fixed;inset:0;background:rgba(16,4,26,.88);display:flex;align-items:center;justify-content:center;z-index:20;padding:14px}
+.panel{background:#2b1240;border:3px solid #ff4fa3;border-radius:20px;padding:22px 18px;max-width:440px;width:100%;text-align:center;max-height:92vh;overflow-y:auto}
+.panel h1{margin:0 0 6px;font-size:30px}
+.panel p{line-height:1.65;color:#ffe3f2;font-size:16px}
+.big{font-size:44px;font-weight:900;color:#ffcf3f;margin:6px 0}
+.btn{border:0;border-radius:999px;padding:14px 34px;font-size:20px;font-weight:900;font-family:inherit;color:#fff;background:linear-gradient(90deg,#ff4fa3,#ff8c1a);cursor:pointer;margin-top:10px}
+.mute{position:absolute;top:8px;right:8px;z-index:5;border:0;background:rgba(0,0,0,.45);color:#fff;border-radius:999px;width:42px;height:42px;font-size:20px;cursor:pointer}
+.hidden{display:none!important}
+a.home{color:#ffb3d9;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <span class="live">● LIVE</span>
+    <span class="viewers">👁 <span id="viewers">128</span> <small>觀眾</small></span>
+    <span class="delta" id="delta"></span>
+    <span class="timer" id="timer">60</span>
+  </div>
+  <div class="stage">
+    <canvas id="cv" width="500" height="420"></canvas>
+    <div id="danmaku"></div>
+    <button class="mute" id="muteBtn" aria-label="音效開關">🔊</button>
+  </div>
+  <div class="moodbar">焗米現在：<span class="mood" id="mood">😾 餓爆了</span><span class="hint" id="hint">餓的時候餵罐頭或魚最對味</span></div>
+  <div class="event" id="event"></div>
+  <div class="label">選食材</div>
+  <div class="row" id="ingRow"></div>
+  <div class="label">選烹調法</div>
+  <div class="row" id="methRow"></div>
+  <button id="feedBtn">🍽️ 開餵！</button>
+  <div class="dish" id="dish"></div>
+  <div class="stats">
+    <div>巔峰觀眾<b id="peak">128</b></div>
+    <div>打賞金幣<b id="coins">0</b></div>
+    <div>首創菜色<b id="novel">0</b></div>
+    <div>翻車次數<b id="fails">0</b></div>
+  </div>
+  <p style="text-align:center"><a class="home" href="../../">← 回焗米遊戲公司</a></p>
+</div>
+
+<div class="overlay" id="startScreen">
+  <div class="panel">
+    <h1>📺 焗米吃播直播間</h1>
+    <p>喵！！！開播了！我是焗米，台灣最吵的貓老闆，今天吃給你們看。</p>
+    <p>選<b>食材 × 烹調法</b>餵我，肚子 X 光透視看胃裡合成。<br>
+    😻 呼嚕 = 漲粉　🙄 翻白眼 = 搞笑　🙀 炸毛 = 翻車…但翻車有機會<b>爆紅</b>！<br>
+    同一道菜一直餵，觀眾會膩。看我心情下菜，60 秒衝觀眾數！</p>
+    <button class="btn" id="startBtn">🔴 開播！</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="end-screen">
+  <div class="panel">
+    <h1 id="endTitle">下播啦！</h1>
+    <p id="endLine"></p>
+    <div class="big" id="final-score">0</div>
+    <p id="endDetail"></p>
+    <button class="btn" id="restartBtn">再開一播</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+var ING=[
+ {id:'can',ic:'🥫',name:'罐頭',love:3},
+ {id:'fish',ic:'🐟',name:'魚',love:3},
+ {id:'grass',ic:'🌿',name:'貓草',love:2},
+ {id:'lemon',ic:'🍋',name:'檸檬',love:0},
+ {id:'tomato',ic:'🍅',name:'番茄',love:1},
+ {id:'box',ic:'📦',name:'紙箱',love:-2}
+];
+var METH=[
+ {id:'raw',ic:'🍣',name:'生吃',love:1},
+ {id:'fry',ic:'🍳',name:'香煎',love:2},
+ {id:'steam',ic:'♨️',name:'清蒸',love:2},
+ {id:'ferment',ic:'🫙',name:'紙箱發酵',love:-2}
+];
+var MOODS=[
+ {id:'hungry',label:'😾 餓爆了',hint:'餓的時候餵罐頭或魚最對味',want:['can','fish'],meth:null},
+ {id:'angry',label:'😤 很不爽',hint:'不爽的時候貓草能讓他嗨，檸檬會爆炸',want:['grass'],meth:null},
+ {id:'sleepy',label:'🥱 睏了',hint:'睏的時候清蒸魚湯最療癒',want:['fish','can'],meth:'steam'},
+ {id:'hyper',label:'🤪 嗨翻天',hint:'嗨的時候什麼都吃，怪菜也敢試',want:['grass','tomato','lemon'],meth:'fry'}
+];
+var DISH={
+ can:{raw:'生啃罐頭',fry:'香煎罐頭排',steam:'清蒸罐頭湯',ferment:'發酵老罐頭'},
+ fish:{raw:'生魚片拼盤',fry:'香煎魚排',steam:'清蒸魚湯',ferment:'臭魚乾珍藏版'},
+ grass:{raw:'貓草沙拉',fry:'酥炸貓草',steam:'貓草蒸蛋',ferment:'貓草酒釀'},
+ lemon:{raw:'生吃檸檬',fry:'焦糖檸檬',steam:'檸檬蒸氣浴',ferment:'酸到靈魂出竅'},
+ tomato:{raw:'番茄刺身',fry:'番茄炒蛋（沒蛋）',steam:'番茄濃湯',ferment:'番茄醬前傳'},
+ box:{raw:'啃紙箱',fry:'油炸紙箱皮',steam:'蒸紙箱包子',ferment:'紙箱陳年老窖'}
+};
+var DM={
+ idle:['飯呢？','主播好吵','這貓真的很餓','罐頭呢？','新來的，這是吃播？','主播歪頭了','霧眼好可愛','快餵快餵','已訂閱','這直播間好香'],
+ purr:['呼嚕了！！','好療癒','打賞打賞','貓貓開心','這道菜絕了','主播吃相滿分','愛了愛了','再來一份！'],
+ eyeroll:['翻白眼了哈哈哈','主播嫌棄','笑死','這表情做貼圖','貓：就這？','嫌棄但還是吃','截圖了'],
+ fail:['翻車啦！！','炸毛了','主播生氣了','快跑','這能吃？','笑到肚子痛','翻車現場','貓毛飛了'],
+ viral:['爆紅了！！！','上熱門了','人越來越多','翻車翻出流量','全網都在看這隻貓','主播火了'],
+ novel:['首創菜色！','沒看過這道','主播發明新菜','這組合絕了','筆記筆記'],
+ gift:['小小心意','罐頭基金','主播加菜','拿去買罐頭']
+};
+var S=null;
+function newState(){return{playing:false,time:60,viewers:128,peak:128,coins:0,novel:0,fails:0,feeds:0,
+ ing:'can',meth:'fry',mood:MOODS[0],moodT:12,seen:{},lastCombo:'',repeat:0,
+ reaction:'idle',reactT:0,stomach:[],event:null,eventT:0,nextEvent:16,dmT:0,shake:0,heartT:0};}
+S=newState();
+var muted=localStorage.getItem('jumi-live-muted')==='1';
+var AC=null;
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+function tone(f0,f1,dur,type,vol){if(muted)return;var ac=audio();if(!ac)return;var o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,ac.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),ac.currentTime+dur);g.gain.setValueAtTime(vol||.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+dur);}
+function meow(happy){tone(happy?700:500,happy?1100:260,.28,'sawtooth',.06);tone(happy?1050:750,happy?1400:400,.28,'triangle',.1);}
+function purrSnd(){for(var i=0;i<6;i++)setTimeout(function(){tone(55,45,.09,'sine',.25);},i*95);}
+function coinSnd(){tone(1320,1320,.08,'square',.06);setTimeout(function(){tone(1760,1760,.14,'square',.06);},70);}
+var muteBtn=document.getElementById('muteBtn');
+function syncMute(){muteBtn.textContent=muted?'🔇':'🔊';}
+muteBtn.onclick=function(){muted=!muted;localStorage.setItem('jumi-live-muted',muted?'1':'0');syncMute();};
+syncMute();
+
+function buildRow(el,items,key){
+ items.forEach(function(it){
+  var b=document.createElement('button');b.className='pick';b.dataset.id=it.id;
+  b.innerHTML='<span class="ic">'+it.ic+'</span>'+it.name;
+  b.onclick=function(){S[key]=it.id;syncPicks();tone(800,900,.06,'triangle',.08);};
+  el.appendChild(b);
+ });
+}
+buildRow(document.getElementById('ingRow'),ING,'ing');
+buildRow(document.getElementById('methRow'),METH,'meth');
+function syncPicks(){
+ document.querySelectorAll('#ingRow .pick').forEach(function(b){b.classList.toggle('sel',b.dataset.id===S.ing);});
+ document.querySelectorAll('#methRow .pick').forEach(function(b){b.classList.toggle('sel',b.dataset.id===S.meth);});
+}
+syncPicks();
+
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function danmaku(kind,n){
+ var box=document.getElementById('danmaku');
+ if(box.querySelectorAll('.dm').length>24)return;
+ for(var i=0;i<(n||1);i++){
+  var d=document.createElement('div');d.className='dm';
+  d.textContent=pick(DM[kind]||DM.idle);
+  d.style.top=(4+Math.random()*46)+'%';d.style.left='100%';
+  d.style.color=pick(['#fff','#ffcf3f','#ffb3d9','#9be7ff','#b6ffb6']);
+  d.style.animationDuration=(3.2+Math.random()*1.6)+'s';
+  d.style.animationDelay=(Math.random()*.5)+'s';
+  box.appendChild(d);
+  (function(el){setTimeout(function(){el.remove();},5200);})(d);
+ }
+}
+function giftAnim(){
+ var box=document.getElementById('danmaku');
+ var g=document.createElement('div');g.className='gift';
+ g.textContent=pick(['🎁','🥫','🐟','💎','🚀','❤️']);
+ g.style.left=(8+Math.random()*80)+'%';
+ box.appendChild(g);setTimeout(function(){g.remove();},1700);
+}
+function fmt(n){return n>=10000?(n/10000).toFixed(1)+'萬':Math.round(n).toLocaleString();}
+function syncHUD(delta){
+ document.getElementById('viewers').textContent=fmt(S.viewers);
+ document.getElementById('peak').textContent=fmt(S.peak);
+ document.getElementById('coins').textContent=S.coins;
+ document.getElementById('novel').textContent=S.novel;
+ document.getElementById('fails').textContent=S.fails;
+ document.getElementById('timer').textContent=Math.ceil(S.time);
+ if(delta!==undefined){
+  var el=document.getElementById('delta');
+  el.textContent=(delta>=0?'▲ +':'▼ ')+fmt(Math.abs(delta));
+  el.className='delta '+(delta>=0?'up':'down');
+ }
+}
+function setMood(m){
+ S.mood=m;S.moodT=11+Math.random()*5;
+ document.getElementById('mood').textContent=m.label;
+ document.getElementById('hint').textContent=m.hint;
+}
+var EVENTS=[
+ {text:'🌀 吸塵器亂入！焗米炸毛了，快餵貓草壓驚！',want:'grass'},
+ {text:'🐶 隔壁的狗在叫！快餵罐頭堵住他的嘴！',want:'can'},
+ {text:'💧 水碗打翻了！快餵魚轉移注意力！',want:'fish'},
+ {text:'📦 快遞紙箱到了！焗米想啃紙箱，滿足他！',want:'box'}
+];
+function feed(){
+ if(!S.playing)return;
+ var ing=ING.filter(function(x){return x.id===S.ing;})[0];
+ var meth=METH.filter(function(x){return x.id===S.meth;})[0];
+ var combo=S.ing+'-'+S.meth;
+ var isNovel=!S.seen[combo];S.seen[combo]=1;
+ if(combo===S.lastCombo)S.repeat++;else{S.repeat=0;S.lastCombo=combo;}
+ S.feeds++;
+ var score=ing.love+meth.love;
+ if(S.mood.want.indexOf(S.ing)>=0)score+=3;
+ if(S.mood.meth&&S.mood.meth===S.meth)score+=2;
+ if(S.ing==='lemon'&&S.mood.id==='angry')score-=4;
+ if(S.ing==='box'&&S.meth==='ferment')score-=3;
+ score+=(Math.random()*4-2);
+ var dish=DISH[S.ing][S.meth];
+ S.stomach.push({ic:ing.ic,x:(Math.random()-.5)*90,y:Math.random()*36,b:Math.random()*6.28});
+ if(S.stomach.length>7)S.stomach.shift();
+ var pct=0,reaction,line;
+ var eventHit=false;
+ if(S.event){
+   if(S.ing===S.event.want){eventHit=true;pct+=.35;score+=4;line='危機解除！觀眾看傻了！';}
+   else{pct-=.18;line='沒安撫到！觀眾跑了！';}
+   S.event=null;document.getElementById('event').className='event';
+ }
+ if(score>=6){reaction='purr';pct+=.10+Math.random()*.08;line='😻 呼嚕呼嚕！「'+dish+'」好吃！';}
+ else if(score>=2.5){reaction='eyeroll';pct+=.03+Math.random()*.04;line='🙄 翻白眼吃完「'+dish+'」。就這？';}
+ else{reaction='fail';S.fails++;S.shake=14;
+   if(Math.random()<.32){pct+=.45+Math.random()*.3;reaction='viral';line='🙀 炸毛翻車「'+dish+'」…結果爆紅了！！';}
+   else{pct-=.12-Math.random()*.1;line='🙀 炸毛！「'+dish+'」這能吃？！飯呢？！';}
+ }
+ if(isNovel){S.novel++;pct+=.06;line+=' ✨首創菜色！';danmaku('novel',3);}
+ if(S.repeat>=2){pct-=.05*S.repeat;line+='（又吃同一道，觀眾膩了）';}
+ var before=S.viewers;
+ S.viewers=Math.max(12,S.viewers*(1+pct));
+ S.peak=Math.max(S.peak,S.viewers);
+ S.reaction=reaction;S.reactT=1.6;if(reaction==='purr')S.heartT=1.6;
+ document.getElementById('dish').textContent=line;
+ danmaku(reaction==='viral'?'viral':reaction,reaction==='purr'||reaction==='viral'?5:3);
+ if(reaction==='purr'){purrSnd();meow(true);}else if(reaction==='fail'||reaction==='viral'){meow(false);tone(200,60,.4,'sawtooth',.12);}else meow(false);
+ // 打賞：觀眾越多、反應越好機率越高
+ var giftChance=(reaction==='purr'?.55:reaction==='viral'?.7:reaction==='eyeroll'?.25:.08);
+ if(Math.random()<giftChance){
+   var coins=5+Math.floor(Math.random()*40)+Math.floor(S.viewers/300);
+   S.coins+=coins;giftAnim();coinSnd();danmaku('gift',1);
+ }
+ syncHUD(S.viewers-before);
+ var btn=document.getElementById('feedBtn');btn.disabled=true;
+ setTimeout(function(){btn.disabled=false;},650);
+}
+document.getElementById('feedBtn').onclick=feed;
+
+function drawCat(t){
+ var W=500,H=420;
+ ctx.clearRect(0,0,W,H);
+ // 舞台燈
+ var g=ctx.createRadialGradient(250,180,40,250,180,320);
+ g.addColorStop(0,'rgba(255,180,220,.35)');g.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='#ff4fa3';
+ for(var i=0;i<14;i++){ctx.globalAlpha=.25+.2*Math.sin(t*3+i);ctx.beginPath();ctx.arc(24+i*35,18,5,0,7);ctx.fill();}
+ ctx.globalAlpha=1;
+ var shx=S.shake>0?(Math.random()-.5)*S.shake:0;
+ var bob=Math.sin(t*2.2)*4;
+ var tilt=S.reaction==='eyeroll'?.16:Math.sin(t*1.3)*.05;
+ ctx.save();ctx.translate(250+shx,215+bob);ctx.rotate(tilt);
+ var fail=S.reaction==='fail'||S.reaction==='viral';
+ // 尾巴
+ ctx.strokeStyle='#f59e0b';ctx.lineWidth=20;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(95,105);ctx.quadraticCurveTo(165,80,150+Math.sin(t*4)*14,10);ctx.stroke();
+ // 身體
+ ctx.fillStyle='#fb923c';
+ ctx.beginPath();ctx.ellipse(0,85,105,92,0,0,7);ctx.fill();
+ ctx.fillStyle='#fff7ed';
+ ctx.beginPath();ctx.ellipse(0,112,66,62,0,0,7);ctx.fill();
+ // 條紋
+ ctx.strokeStyle='#ea580c';ctx.lineWidth=7;
+ [-70,-45,45,70].forEach(function(x){ctx.beginPath();ctx.moveTo(x,30);ctx.lineTo(x*.85,58);ctx.stroke();});
+ // X光透視肚子
+ ctx.save();
+ ctx.beginPath();ctx.ellipse(0,112,58,54,0,0,7);ctx.clip();
+ ctx.fillStyle='rgba(20,60,90,.82)';ctx.fillRect(-60,55,120,115);
+ ctx.strokeStyle='rgba(120,220,255,.5)';ctx.lineWidth=2;
+ for(var r=0;r<4;r++){ctx.beginPath();ctx.ellipse(0,112,16+r*13,13+r*11,0,0,7);ctx.stroke();}
+ // 胃裡食材
+ ctx.font='26px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ S.stomach.forEach(function(s,i){
+   var yy=112+s.y*.7+Math.sin(t*3+s.b)*5;
+   ctx.fillText(s.ic,s.x*.62,yy);
+ });
+ // 泡泡
+ ctx.fillStyle='rgba(180,240,255,.75)';
+ for(var b=0;b<10;b++){
+   var bx=Math.sin(b*37.7)*44,by=150-((t*26+b*23)%78);
+   ctx.beginPath();ctx.arc(bx,by,2.5+(b%3),0,7);ctx.fill();
+ }
+ ctx.restore();
+ ctx.strokeStyle='#7dd3fc';ctx.lineWidth=3;ctx.setLineDash([7,6]);
+ ctx.beginPath();ctx.ellipse(0,112,58,54,0,0,7);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle='#bae6fd';ctx.font='bold 13px sans-serif';
+ ctx.fillText('X-RAY 胃',0,182);
+ // 爪子舉起
+ ctx.fillStyle='#fff7ed';
+ var pawY=S.reaction==='purr'?-38:-18+Math.sin(t*3)*5;
+ ctx.beginPath();ctx.ellipse(-112,pawY,24,32,-.4,0,7);ctx.fill();
+ ctx.beginPath();ctx.ellipse(112,-8-Math.cos(t*3)*5,24,32,.4,0,7);ctx.fill();
+ ctx.fillStyle='#fda4af';
+ [-8,0,8].forEach(function(dx){ctx.beginPath();ctx.arc(-112+dx,pawY-22,4.5,0,7);ctx.fill();});
+ // 頭
+ ctx.fillStyle='#fb923c';
+ // 耳朵
+ [[-62,-88],[62,-88]].forEach(function(e){
+   ctx.beginPath();ctx.moveTo(e[0]-30,e[1]+34);ctx.lineTo(e[0],e[1]-38);ctx.lineTo(e[0]+32,e[1]+30);ctx.closePath();ctx.fill();
+   ctx.fillStyle='#fda4af';ctx.beginPath();ctx.moveTo(e[0]-15,e[1]+22);ctx.lineTo(e[0],e[1]-18);ctx.lineTo(e[0]+16,e[1]+20);ctx.closePath();ctx.fill();
+   ctx.fillStyle='#fb923c';
+ });
+ ctx.beginPath();ctx.ellipse(0,-42,92,80,0,0,7);ctx.fill();
+ ctx.fillStyle='#fff7ed';
+ ctx.beginPath();ctx.ellipse(0,-8,56,44,0,0,7);ctx.fill();
+ ctx.strokeStyle='#ea580c';ctx.lineWidth=6;
+ [-34,0,34].forEach(function(x){ctx.beginPath();ctx.moveTo(x,-116);ctx.lineTo(x,-92);ctx.stroke();});
+ if(fail){ // 炸毛
+   ctx.strokeStyle='#ea580c';ctx.lineWidth=5;
+   for(var s=0;s<16;s++){var a=s/16*6.28;ctx.beginPath();
+     ctx.moveTo(Math.cos(a)*88,-42+Math.sin(a)*76);
+     ctx.lineTo(Math.cos(a)*112,-42+Math.sin(a)*98);ctx.stroke();}
+ }
+ // 眼睛：一深一霧藍白內障
+ function eye(x,cloudy){
+   ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(x,-58,17,20,0,0,7);ctx.fill();
+   if(S.reaction==='purr'){ctx.strokeStyle='#333';ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,-52,12,3.4,6.0);ctx.stroke();return;}
+   var px=x,py=-58;
+   if(S.reaction==='eyeroll')py=-70;
+   if(fail){ctx.strokeStyle='#333';ctx.lineWidth=5;
+     ctx.beginPath();ctx.moveTo(x-10,-68);ctx.lineTo(x+10,-48);ctx.moveTo(x+10,-68);ctx.lineTo(x-10,-48);ctx.stroke();return;}
+   ctx.fillStyle=cloudy?'#a8c8e8':'#2b1a08';
+   ctx.beginPath();ctx.arc(px,py,cloudy?12:10,0,7);ctx.fill();
+   if(cloudy){ctx.fillStyle='rgba(230,242,255,.75)';ctx.beginPath();ctx.arc(px-3,py-3,8,0,7);ctx.fill();}
+   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(px+3,py-4,3,0,7);ctx.fill();
+ }
+ eye(-36,false);eye(36,true);
+ // 鼻子嘴巴
+ ctx.fillStyle='#f472b6';ctx.beginPath();ctx.moveTo(-8,-32);ctx.lineTo(8,-32);ctx.lineTo(0,-22);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#7c2d12';ctx.lineWidth=4;ctx.lineCap='round';
+ ctx.beginPath();
+ if(S.reaction==='purr')ctx.arc(0,-24,17,.15,2.99);
+ else if(fail){ctx.moveTo(-14,-8);ctx.lineTo(14,-14);}
+ else if(S.reaction==='eyeroll'){ctx.moveTo(-13,-12);ctx.lineTo(13,-12);}
+ else{ctx.arc(-8,-20,8,.2,2.6);ctx.arc(8,-20,8,.5,2.9);}
+ ctx.stroke();
+ // 鬍鬚
+ ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=3;
+ [-1,1].forEach(function(side){for(var w=0;w<3;w++){ctx.beginPath();
+   ctx.moveTo(side*44,-30+w*9);ctx.lineTo(side*108,-40+w*13);ctx.stroke();}});
+ ctx.restore();
+ if(S.heartT>0){
+   ctx.font='30px serif';ctx.textAlign='center';
+   for(var h=0;h<6;h++){ctx.globalAlpha=Math.min(1,S.heartT);
+     ctx.fillText('💗',90+h*64,120-Math.sin(t*4+h)*16-((1.6-S.heartT)*36));}
+   ctx.globalAlpha=1;
+ }
+}
+var last=performance.now();
+function loop(now){
+ var dt=Math.min(.05,(now-last)/1000);last=now;
+ var t=now/1000;
+ if(S.playing){
+   S.time-=dt;
+   S.moodT-=dt;if(S.moodT<=0)setMood(pick(MOODS.filter(function(m){return m!==S.mood;})));
+   S.dmT-=dt;
+   if(S.dmT<=0){danmaku('idle',S.viewers>3000?3:S.viewers>800?2:1);S.dmT=Math.max(.35,1.6-S.viewers/6000);}
+   // 觀眾自然流失/流入
+   S.viewers=Math.max(12,S.viewers*(1+(Math.random()-.52)*.004));
+   S.peak=Math.max(S.peak,S.viewers);
+   if(!S.event){S.nextEvent-=dt;
+     if(S.nextEvent<=0){S.event=pick(EVENTS);S.eventT=7;S.nextEvent=15+Math.random()*7;
+       var ev=document.getElementById('event');ev.textContent=S.event.text;ev.className='event on';
+       danmaku('fail',4);meow(false);S.shake=10;}}
+   else{S.eventT-=dt;
+     if(S.eventT<=0){S.viewers*=.85;S.event=null;document.getElementById('event').className='event';
+       document.getElementById('dish').textContent='😱 沒處理！觀眾跑了一波！';syncHUD(-S.viewers*.15);}}
+   if(S.time<=0){S.time=0;endGame();}
+   syncHUD();
+ }
+ if(S.reactT>0){S.reactT-=dt;if(S.reactT<=0)S.reaction='idle';}
+ if(S.heartT>0)S.heartT-=dt;
+ if(S.shake>0)S.shake*=.88;
+ drawCat(t);
+ requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+function startGame(){
+ S=newState();S.playing=true;syncPicks();setMood(MOODS[0]);syncHUD(0);
+ document.getElementById('dish').textContent='喵！！！開播！飯呢？快餵！';
+ document.getElementById('startScreen').classList.add('hidden');
+ document.getElementById('end-screen').classList.add('hidden');
+ danmaku('idle',6);meow(true);
+}
+function endGame(){
+ S.playing=false;
+ var score=Math.round(S.viewers)+S.coins*10+S.novel*200;
+ var best=+(localStorage.getItem('jumi-live-eat-best')||0);
+ if(score>best)localStorage.setItem('jumi-live-eat-best',score);
+ var title,line;
+ if(S.viewers>=8000){title='👑 貓界頂流！';line='焗米火了！罐頭代言排隊中！';}
+ else if(S.viewers>=3500){title='🔥 熱門主播';line='這直播間要起飛了！';}
+ else if(S.viewers>=1500){title='📈 人氣上升中';line='觀眾說下次還來。';}
+ else if(S.viewers>=500){title='🐱 小有名氣';line='焗米：就這？明天再戰。';}
+ else{title='💤 涼涼直播間';line='焗米罵罵咧咧下播了。飯呢？';}
+ document.getElementById('endTitle').textContent=title;
+ document.getElementById('endLine').textContent=line;
+ document.getElementById('final-score').textContent=score;
+ document.getElementById('endDetail').innerHTML=
+  '最終觀眾 '+fmt(S.viewers)+'｜巔峰 '+fmt(S.peak)+'<br>打賞 '+S.coins+' 金幣｜首創菜色 '+S.novel+' 道｜翻車 '+S.fails+' 次｜餵了 '+S.feeds+' 口';
+ document.getElementById('end-screen').classList.remove('hidden');
+ danmaku('viral',6);meow(true);
+}
+document.getElementById('startBtn').onclick=startGame;
+document.getElementById('restartBtn').onclick=startGame;
+window.__live={feed:feed,start:startGame,finish:function(){if(S.playing){S.time=0;endGame();}},state:function(){return S;}};
+syncHUD(0);
+</script>
+<script src="../../assets/leaderboard.js"></script>
+<script>JumiBoard.init({game:'live-eat',scoreEl:'#final-score'});</script>
+</body>
+</html>
