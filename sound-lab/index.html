@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>焗米聲音實驗室 | 焗米小遊戲</title>
+<meta name="description" content="22 種焗米音效隨便按：討飯喵、開罐頭、呼嚕、吸塵器。還有 4 種程序化 BGM：進行曲、爵士、電音、被爐 lofi。全合成，零版權。">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#e3f2ff,#fff3d6 60%,#ffd18a);min-height:100vh;color:#5b3a1a}
+.top{max-width:760px;margin:0 auto;padding:14px 16px 0;display:flex;justify-content:space-between;align-items:center}
+.top a{color:#8a5a2b;text-decoration:none;font-weight:700}
+main{max-width:760px;margin:0 auto;padding:10px 16px 48px}
+h1{text-align:center;font-size:1.8rem;margin-top:6px}
+.sub{text-align:center;color:#8a5a2b;margin-top:6px;line-height:1.6;font-weight:700}
+.hero{display:block;width:150px;height:150px;object-fit:contain;margin:10px auto 0;filter:drop-shadow(0 8px 14px rgba(180,110,0,.35))}
+.panel{background:#fffdf7;border-radius:24px;box-shadow:0 8px 24px rgba(180,110,0,.2);padding:18px;margin-top:18px}
+.panel h2{font-size:1.2rem;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+.sfx-btn{font-family:inherit;font-size:1rem;font-weight:800;color:#5b3a1a;background:#fff;border:3px solid #ffd18a;border-radius:16px;padding:16px 6px;cursor:pointer;min-height:64px}
+.sfx-btn:active,.sfx-btn.hit{background:#ffe066;border-color:#ff9f1c;transform:scale(.96)}
+.bgm-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.bgm-btn{font-family:inherit;font-size:1.05rem;font-weight:900;color:#fff;background:#ff9f1c;border:0;border-radius:16px;padding:18px 8px;cursor:pointer;min-height:68px;box-shadow:0 4px 0 #d97c06}
+.bgm-btn small{display:block;font-size:.8rem;font-weight:700;opacity:.9;margin-top:3px}
+.bgm-btn.playing{background:#d6336c;box-shadow:0 4px 0 #a61e4d}
+.bgm-btn:active{transform:translateY(3px);box-shadow:none}
+.controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:16px;font-weight:800}
+.controls input[type=range]{flex:1;min-width:140px;height:36px;accent-color:#ff9f1c}
+.mute-btn{font-family:inherit;font-size:1rem;font-weight:900;background:#5b3a1a;color:#fff;border:0;border-radius:999px;padding:12px 22px;cursor:pointer;min-height:48px}
+#status{margin-top:12px;font-weight:800;color:#b07a2a;min-height:1.5em}
+.note{margin-top:14px;color:#8a5a2b;line-height:1.7;font-size:.92rem}
+</style>
+</head>
+<body>
+<div class="top"><a href="../index.html">← 回首頁</a><span>🎧 聲音實驗室</span></div>
+<main>
+  <h1>🎧 焗米聲音實驗室</h1>
+  <p class="sub">我是焗米，很吵的那隻。22 種聲音，隨便按。<br>飯呢？先聽我叫。</p>
+  <img class="hero" src="../assets/jumi-head-keyed.webp" alt="焗米" width="512" height="512">
+
+  <section class="panel">
+    <h2>🎹 BGM 生成器（4 種風格，點了就播，再點停）</h2>
+    <div class="bgm-row" id="bgm-row"></div>
+    <div class="controls">
+      <label for="vol">🔊 音量</label>
+      <input type="range" id="vol" min="0" max="100" value="80">
+      <button class="mute-btn" id="mute-btn" type="button">靜音</button>
+    </div>
+    <p id="status">還沒播。選一種風格。</p>
+  </section>
+
+  <section class="panel">
+    <h2>🔔 音效庫（22 種，全合成）</h2>
+    <div class="grid" id="sfx-grid"></div>
+    <p class="note">全部用 WebAudio 即時合成，零版權、零檔案。其他遊戲也能共用這套 <b>assets/sfx.js</b>，MV 製作器錄影也能混進去。</p>
+  </section>
+</main>
+<script src="../assets/sfx.js"></script>
+<script>
+(function(){
+'use strict';
+var status=document.getElementById('status');
+var grid=document.getElementById('sfx-grid');
+JumiSFX.list.forEach(function(item){
+  var b=document.createElement('button');
+  b.className='sfx-btn'; b.type='button'; b.textContent=item[1]; b.dataset.sfx=item[0];
+  b.addEventListener('click',function(){
+    JumiSFX.play(item[0]);
+    b.classList.add('hit'); setTimeout(function(){b.classList.remove('hit');},220);
+    status.textContent='播了：'+item[1]+'（累計觸發 '+JumiSFX.total()+' 次）';
+  });
+  grid.appendChild(b);
+});
+var row=document.getElementById('bgm-row');
+var bgmBtns={};
+JumiSFX.bgm.styles.forEach(function(s){
+  var b=document.createElement('button');
+  b.className='bgm-btn'; b.type='button'; b.dataset.bgm=s.id;
+  b.innerHTML=s.label+'<small>'+s.bpm+' BPM</small>';
+  b.addEventListener('click',function(){
+    if(JumiSFX.bgm.current()===s.id){
+      JumiSFX.bgm.stop(); refresh();
+      status.textContent='停了。安靜一下下。';
+    }else{
+      JumiSFX.bgm.play(s.id); refresh();
+      status.textContent='播放中：'+s.label+'。鼓、貝斯、和弦、旋律全即時生成。';
+    }
+  });
+  bgmBtns[s.id]=b; row.appendChild(b);
+});
+function refresh(){
+  var cur=JumiSFX.bgm.current();
+  Object.keys(bgmBtns).forEach(function(k){ bgmBtns[k].classList.toggle('playing',k===cur); });
+}
+var vol=document.getElementById('vol');
+vol.value=Math.round(JumiSFX.getVolume()*100);
+vol.addEventListener('input',function(){ JumiSFX.setVolume(vol.value/100); });
+var muteBtn=document.getElementById('mute-btn');
+function refreshMute(){ muteBtn.textContent=JumiSFX.isMuted()?'取消靜音':'靜音'; }
+muteBtn.addEventListener('click',function(){ JumiSFX.toggleMute(); refreshMute(); });
+refreshMute();
+})();
+</script>
+</body>
+</html>
