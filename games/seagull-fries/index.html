@@ -36,10 +36,10 @@ button:active{transform:translateY(3px);box-shadow:0 2px 0 #b35c00}
 <canvas id="cv" width="800" height="500" aria-label="焗米與海鷗遊戲畫面"></canvas>
 <div><button id="start">守薯條！喵</button><button id="swat" style="display:none">🐾 揮爪！</button><button id="feed" style="display:none">🍟 丟薯條談判</button></div>
 <div id="end-screen"><h2 id="end-title">打完了！</h2><div id="final-score">0</div>
-<p id="end-line"></p><button id="again">再守一次</button></div>
+<p id="end-line"></p><div id="clipBox"></div><button id="again">再守一次</button></div>
 <p><a href="../../" style="color:#a85a00;font-weight:900">← 回首頁，陪我一下</a></p>
 </div>
-<script src="../../assets/sfx.js"></script><script src="../../assets/jumi-juice.js"></script>
+<script src="../../assets/jumi-clip.js"></script><script src="../../assets/sfx.js"></script><script src="../../assets/jumi-juice.js"></script>
 <script src="../../assets/motion.js"></script><script src="../../assets/mobile.js"></script>
 <script>
 'use strict';
@@ -73,7 +73,8 @@ function start(){phase='play';time=90;fries=18;score=0;trust=0;friends=0;swats=0
  gulls=[];throws=[];cat.x=400;spawnT=.4;kingT=26;
  $('end-screen').style.display='none';$('start').style.display='none';
  $('swat').style.display='inline-block';$('feed').style.display='inline-block';
- msg('來了！守住薯條！');sfx('meow-hungry');hud()}
+ msg('來了！守住薯條！');sfx('meow-hungry');hud();
+ if(window.JumiClip)JumiClip.start(cv,{title:'焗米與海鷗',link:'https://jumi-games.pages.dev/games/seagull-fries/'})}
 function end(){
  phase='end';var bonus=fries*100+friends*300;score+=bonus;
  if(score>best){best=score;localStorage.setItem('jumi-seagull-fries-best',best)}
@@ -81,6 +82,7 @@ function end(){
  $('end-title').textContent=friends>=3?'海鷗變朋友了！🤝':(fries>=12?'薯條守住了！🍟':'薯條被搶光了…');
  $('end-line').textContent='剩薯條 '+fries+'（+'+(fries*100)+'）｜朋友 '+friends+'（+'+(friends*300)+'）｜揮爪命中 '+swats+'｜被偷 '+stolen+' 根。最高分 '+best;
  $('end-screen').style.display='block';$('swat').style.display='none';$('feed').style.display='none';
+ if(window.JumiClip)JumiClip.finish('#clipBox',{score:score,filename:'jumi-seagull'});
  msg('分薯條。交朋友。喵。');sfx(friends>=2?'meow-happy':'fanfare');hud();
 }
 function hitGull(g){
@@ -89,7 +91,8 @@ function hitGull(g){
  float(g.x,g.y-40,'啪！+'+pts,'#c25e00');burst(g.x,g.y,14,'#ffffff');
  if(g.hp<=0){g.state='dizzy';g.vx=(g.x<cat.x?-1:1)*260;g.vy=-190;g.spin=9;
   if(g.carry){fries+=2;float(g.x,g.y-70,'薯條回來了！+2🍟','#23706b');g.carry=false}
-  msg(g.king?'海鷗王被打飛了！！喵！！':'打飛了！不要搶！');sfx('bonk')}
+  msg(g.king?'海鷗王被打飛了！！喵！！':'打飛了！不要搶！');sfx('bonk');
+  if(window.JumiClip)JumiClip.mark(g.king?'👑':'🐾',g.king?3:2,g.king?'海鷗王被打飛！':'揮爪打飛海鷗！')}
  else{g.state='circle';g.t=1.6;msg('海鷗王還沒倒！再打！');sfx('bonk')}
  hud();
 }
@@ -120,6 +123,7 @@ function befriend(g){
  g.state='friend';friends++;trust+=20;score+=250;
  float(g.x,g.y-50,'朋友！+250','#23706b');burst(g.x,g.y,18,'#ffb7c9');
  msg('交到朋友了！牠會帶薯條回來。喵。');sfx('meow-happy');hud();
+ if(window.JumiClip)JumiClip.mark('💗',3,'海鷗變朋友！');
 }
 function step(dt){
  if(phase!=='play')return;
@@ -157,7 +161,8 @@ function step(dt){
    if(Math.hypot(g.x-g.tx,g.y-g.ty)<34||g.y>GROUND-30){
     var steal=Math.min(fries,g.king?4:2);
     if(steal>0){fries-=steal;stolen+=steal;g.carry=true;combo=0;shake=.35;cat.hurtT=.5;
-     float(trayX(),GROUND-120,'被偷 '+steal+' 根！！','#d33');msg('我的薯條！！回來！！');sfx('meow-angry')}
+     float(trayX(),GROUND-120,'被偷 '+steal+' 根！！','#d33');msg('我的薯條！！回來！！');sfx('meow-angry');
+     if(window.JumiClip)JumiClip.mark('🍟',2,'薯條被搶！')}
     g.state='leave';g.vx=(g.x<W/2?-1:1)*300;g.vy=-260;hud();
     if(fries<=0){msg('薯條沒了…');end()}
    }

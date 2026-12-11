@@ -133,7 +133,7 @@ a.home{color:#ffb3d9;font-size:14px}
     <p id="endLine"></p>
     <div class="big" id="final-score">0</div>
     <p id="endDetail"></p>
-    <button class="btn" id="restartBtn">再開一播</button>
+    <div id="clipBox"></div><button class="btn" id="restartBtn">再開一播</button>
   </div>
 </div>
 
@@ -325,7 +325,8 @@ function feed(){
  var before=S.viewers;
  S.viewers=Math.max(12,S.viewers*(1+pct));
  S.peak=Math.max(S.peak,S.viewers);
- S.reaction=reaction;S.reactT=1.6;if(reaction==='purr')S.heartT=1.6;
+ S.reaction=reaction;S.reactT=1.6;
+ if(window.JumiClip)JumiClip.mark({purr:'😻',eyeroll:'🙄',fail:'🙀',viral:'🔥'}[reaction],reaction==='viral'?3:reaction==='eyeroll'?1:2,reaction==='viral'?'翻車爆紅！':reaction==='purr'?'呼嚕時刻':reaction==='fail'?'炸毛翻車':'翻白眼');if(reaction==='purr')S.heartT=1.6;
  document.getElementById('dish').textContent=line;
  if(reaction==='purr')burst(250,150,['heart','star'],18);
  else if(reaction==='viral')burst(250,150,['star','coin','heart'],26);
@@ -645,6 +646,7 @@ function startGame(){
  document.getElementById('dish').textContent='喵！！！開播！飯呢？快餵！';
  document.getElementById('voteBox').className='vote';
  document.getElementById('startScreen').classList.add('hidden');
+ if(window.JumiClip)JumiClip.start(cv,{title:'焗米吃播直播間',link:'https://jumi-games.pages.dev/games/live-eat/'});
  document.getElementById('end-screen').classList.add('hidden');
  danmaku('idle',6);meow(true);
 }
@@ -665,6 +667,7 @@ function endGame(){
  document.getElementById('endDetail').innerHTML=
   '最終觀眾 '+fmt(S.viewers)+'｜巔峰 '+fmt(S.peak)+'<br>打賞 '+S.coins+' 金幣｜首創菜色 '+S.novel+' 道｜翻車 '+S.fails+' 次｜餵了 '+S.feeds+' 口<br>🗳️ 投票命中 '+S.voteWins+' 次｜唱反調 '+S.voteDefy+' 次｜📌 置頂彈幕 '+S.pinned+' 則';
  document.getElementById('end-screen').classList.remove('hidden');
+ if(window.JumiClip)JumiClip.finish('#clipBox',{score:score,filename:'jumi-live-eat'});
  danmaku('viral',6);meow(true);
 }
 document.getElementById('startBtn').onclick=startGame;
@@ -672,7 +675,7 @@ document.getElementById('restartBtn').onclick=startGame;
 window.__live={feed:feed,start:startGame,voteNow:startVote,endVote:endVote,keyword:keywordDm,finish:function(){if(S.playing){S.time=0;endGame();}},state:function(){return S;}};
 syncHUD(0);
 </script>
-<script src="../../assets/leaderboard.js"></script>
+<script src="../../assets/jumi-clip.js"></script><script src="../../assets/leaderboard.js"></script>
 <script>JumiBoard.init({game:'live-eat',scoreEl:'#final-score'});</script>
 <script src="../../assets/motion.js" defer></script>
 <!--jumi-design-v1--><script src="../../assets/jumi-juice.js"></script><script>JumiJuice.tutorial({"id": "live-eat", "title": "焗米吃播直播間", "steps": ["選食材 × 烹調法餵焗米，看 X 光胃", "呼嚕漲粉、翻白眼搞笑、炸毛可能爆紅", "觀眾投票指定下一口：順從有獎，唱反調高風險高報酬","金色彈幕點下去置頂；同菜餵太多次觀眾會膩"]});</script><script src="../../assets/street-protocol.js"></script><script>if(window.JumiStreet)JumiStreet.report({game:'live-eat',scoreEl:'#final-score',mount:'#end-screen',par:8000});</script></body>
