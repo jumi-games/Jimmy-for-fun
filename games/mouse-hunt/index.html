@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>焗米抓老鼠｜潛行撲擊</title>
+<meta name="description" content="焗米蹲伏潛行抓老鼠：跑太快有噪音、躲家具後、看老鼠視野錐，時機到就撲！90 秒抓越多越好。飯呢？老鼠呢？">
+<link rel="icon" href="../../assets/favicon.png">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    background:linear-gradient(180deg,#2e2a4a,#574b7a);color:#fff;text-align:center;
+    min-height:100vh;padding:10px 8px 24px}
+  .top{max-width:560px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .top a{color:#ffd27a;font-weight:700;text-decoration:none}
+  .hud{display:flex;gap:12px;font-weight:800;font-size:17px;flex-wrap:wrap;justify-content:center}
+  #mute-btn{border:0;background:#fff;border-radius:10px;min-width:44px;min-height:44px;font-size:20px;cursor:pointer}
+  #wrap{position:relative;width:min(94vw,560px);margin:8px auto}
+  canvas{width:100%;height:auto;display:block;border-radius:18px;border:3px solid #ffd27a;
+    touch-action:none;background:#3a3358;cursor:crosshair}
+  #speech{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#fff;color:#263238;
+    font-weight:900;font-size:19px;padding:6px 16px;border-radius:999px;border:2px solid #ffd27a;
+    display:none;white-space:nowrap;pointer-events:none;z-index:3}
+  #mode{font-size:19px;font-weight:900;min-height:1.4em;color:#ffd27a}
+  #pounce-btn{display:block;margin:6px auto 0;border:0;border-radius:16px;background:#ff8c1a;color:#fff;
+    font-weight:900;font-size:24px;padding:14px 44px;min-height:60px;cursor:pointer;font-family:inherit;
+    box-shadow:0 5px 0 #c96a00;touch-action:none;user-select:none}
+  #pounce-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c96a00}
+  #pounce-btn:disabled{background:#8a8296;box-shadow:0 5px 0 #5d566b}
+  .overlay{position:fixed;inset:0;background:rgba(38,32,66,.97);display:flex;flex-direction:column;
+    align-items:center;justify-content:flex-start;text-align:center;padding:22px 14px 30px;z-index:10;overflow-y:auto}
+  .hidden{display:none!important}
+  h1{font-size:clamp(26px,6vw,38px);margin:6px 0;line-height:1.25}
+  p{margin:6px 0;line-height:1.65;font-size:17px}
+  .big-btn{margin-top:12px;border:0;border-radius:14px;background:#ff8c1a;color:#fff;font-weight:900;
+    font-size:20px;padding:14px 34px;min-height:52px;cursor:pointer;font-family:inherit;box-shadow:0 4px 0 #c96a00}
+  .big-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #c96a00}
+  .hint{color:#c9c2e0;font-size:14px}
+  #final-score{font-size:30px;color:#ffd27a}
+</style>
+</head>
+<body>
+<div class="top">
+  <a href="../../">← 回首頁</a>
+  <div class="hud">
+    <span>🐭 <b id="caught">0</b></span>
+    <span>⭐ <b id="score">0</b></span>
+    <span>⏱ <b id="time">90</b>s</span>
+  </div>
+  <button id="mute-btn" type="button" aria-label="靜音">🔊</button>
+</div>
+
+<div id="wrap">
+  <canvas id="cv" width="560" height="560"></canvas>
+  <div id="speech"></div>
+  <div id="mode">🐾 蹲伏中…安靜</div>
+  <button id="pounce-btn" type="button">🐱 撲！</button>
+
+  <div class="overlay" id="start-screen">
+    <h1>🐭 焗米抓老鼠</h1>
+    <p>我是焗米。老鼠進我家？<br>潛行、蹲伏、撲擊。不是打地鼠。</p>
+    <p>🖱️ 拖曳移動：拖<b>近</b>＝蹲伏安靜，拖<b>遠</b>＝跑步有噪音<br>
+    ⌨️ WASD／方向鍵移動，Shift 蹲伏，空白鍵撲<br>
+    🔺 黃色扇形是老鼠<b>視野錐</b>，被看到警覺上升<br>
+    🛋️ 躲家具後面，老鼠看不到也聽不清<br>
+    🐱 靠近了按「撲！」：越沒被發現，分數越高<br>
+    ❌ 撲空嚇到老鼠・警覺滿的老鼠逃走扣 150<br>
+    ⏱ 90 秒，場上隨時 3 隻</p>
+    <button class="big-btn" id="start-btn" type="button">開始潛行</button>
+    <p class="hint">大元素、強對比。焗米看不清楚，老鼠看得很清楚。</p>
+  </div>
+
+  <div class="overlay hidden" id="end-screen">
+    <h1>🐱 結算</h1>
+    <p id="end-line">喵。</p>
+    <p>分數 <b id="final-score">0</b></p>
+    <p id="end-detail"></p>
+    <button class="big-btn" id="restart-btn" type="button">再抓一次</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const W=560,H=560;
+const $=id=>document.getElementById(id);
+// 家具：擋移動、擋視線、擋噪音
+const FURN=[
+ {x:40,y:60,w:170,h:64,label:'🛋️ 沙發',c:'#7a4a8c'},
+ {x:360,y:50,w:150,h:56,label:'📚 書架',c:'#8c5a2b'},
+ {x:60,y:300,w:120,h:110,label:'🍲 被爐',c:'#b3541e'},
+ {x:390,y:290,w:130,h:80,label:'📺 電視櫃',c:'#33566b'},
+ {x:235,y:180,w:90,h:90,label:'🪴 盆栽',c:'#2e7d4f'},
+ {x:210,y:450,w:150,h:52,label:'🧺 洗衣籃',c:'#546e7a'},
+];
+const HOLES=[{x:14,y:14},{x:W-14,y:14},{x:14,y:H-14},{x:W-14,y:H-14},{x:W/2,y:12}];
+let state='start',score=0,caught=0,escaped=0,timeLeft=90,lastT=0,combo=0;
+let cat,mice=[],keys={},pointer=null,muted=false,speechT=0;
+function newCat(){return{x:W/2,y:H-70,face:-Math.PI/2,speed:0,crouch:true,pounce:0,pounceCd:0,px:0,py:0,stepT:0};}
+function spawnMouse(){
+  const h=HOLES[Math.floor(Math.random()*HOLES.length)];
+  return{x:h.x,y:h.y,face:Math.random()*6.28,alert:0,mode:'wander',tx:80+Math.random()*400,ty:80+Math.random()*400,
+    pause:0,speed:55+Math.random()*30,hole:h,squeakT:2+Math.random()*4};
+}
+function reset(){score=0;caught=0;escaped=0;timeLeft=90;combo=0;cat=newCat();mice=[spawnMouse(),spawnMouse(),spawnMouse()];updateHud();}
+function updateHud(){$('caught').textContent=caught;$('score').textContent=score;$('time').textContent=Math.ceil(timeLeft);}
+function say(t){const s=$('speech');s.textContent=t;s.style.display='block';speechT=1.6;}
+// ---- 音效合成 ----
+let AC=null;
+function ac(){if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC;}
+function tone(f0,f1,dur,type,vol){if(muted)return;try{const a=ac(),o=a.createOscillator(),g=a.createGain();
+  o.type=type||'sine';o.frequency.setValueAtTime(f0,a.currentTime);
+  o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),a.currentTime+dur);
+  g.gain.setValueAtTime(vol||.15,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+dur);
+  o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+dur);}catch(e){}}
+function noise(dur,vol,fc){if(muted)return;try{const a=ac(),b=a.createBuffer(1,a.sampleRate*dur,a.sampleRate),
+  d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
+  const s=a.createBufferSource();s.buffer=b;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=fc||800;
+  const g=a.createGain();g.gain.value=vol;s.connect(f).connect(g).connect(a.destination);s.start();}catch(e){}}
+const sfx={
+  squeak(){tone(1400,2100,.12,'sine',.06);},
+  pounce(){noise(.22,.25,500);tone(300,90,.2,'triangle',.12);},
+  catch(){tone(700,1200,.18,'triangle',.2);setTimeout(()=>tone(900,1400,.22,'triangle',.2),110);},
+  miss(){tone(500,180,.3,'sawtooth',.08);},
+  escape(){tone(1800,900,.35,'sine',.1);},
+  step(){noise(.05,.05,300);},
+  alarm(){tone(1100,1100,.09,'square',.05);},
+};
+// ---- 幾何 ----
+function inFurn(x,y,pad){pad=pad||0;return FURN.some(f=>x>f.x-pad&&x<f.x+f.w+pad&&y>f.y-pad&&y<f.y+f.h+pad);}
+function segRect(x1,y1,x2,y2,f){
+  // 線段與矩形相交（取樣法，家具少、夠用）
+  for(let t=.08;t<.95;t+=.06){const x=x1+(x2-x1)*t,y=y1+(y2-y1)*t;
+    if(x>f.x&&x<f.x+f.w&&y>f.y&&y<f.y+f.h)return true;}
+  return false;
+}
+function losBlocked(x1,y1,x2,y2){return FURN.some(f=>segRect(x1,y1,x2,y2,f));}
+function angDiff(a,b){let d=a-b;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;return Math.abs(d);}
+function collide(e,r){
+  e.x=Math.max(r,Math.min(W-r,e.x));e.y=Math.max(r,Math.min(H-r,e.y));
+  for(const f of FURN){
+    const nx=Math.max(f.x,Math.min(f.x+f.w,e.x)),ny=Math.max(f.y,Math.min(f.y+f.h,e.y));
+    const dx=e.x-nx,dy=e.y-ny,d2=dx*dx+dy*dy;
+    if(d2<r*r){if(d2<.01){e.y=f.y-r;}else{const d=Math.sqrt(d2);e.x=nx+dx/d*r;e.y=ny+dy/d*r;}}
+  }
+}
+// ---- 撲擊 ----
+function pounce(){
+  if(state!=='play'||cat.pounceCd>0||cat.pounce>0)return;
+  cat.pounce=.26;cat.pounceCd=.9;cat.px=Math.cos(cat.face);cat.py=Math.sin(cat.face);
+  sfx.pounce();say('喵！！！');
+  // 判定：撲擊路徑 150px 內、角度 50 度內的老鼠
+  let best=null,bd=1e9;
+  for(const m of mice){
+    const dx=m.x-cat.x,dy=m.y-cat.y,d=Math.hypot(dx,dy);
+    if(d<155&&angDiff(Math.atan2(dy,dx),cat.face)<.9&&d<bd){best=m;bd=d;}
+  }
+  if(best){
+    const stealth=Math.round((100-best.alert)*2);
+    combo++;const pts=300+stealth+(combo-1)*50;
+    score+=pts;caught++;sfx.catch();
+    say(best.alert<25?'完美潛行！+'+pts:'抓到了！+'+pts);
+    mice.splice(mice.indexOf(best),1);mice.push(spawnMouse());
+  }else{
+    combo=0;sfx.miss();say('撲空！老鼠呢？');
+    for(const m of mice){const d=Math.hypot(m.x-cat.x,m.y-cat.y);
+      if(d<230&&!losBlocked(cat.x,cat.y,m.x,m.y))m.alert=Math.min(100,m.alert+45);}
+  }
+  updateHud();
+}
+// ---- 更新 ----
+function update(dt){
+  if(speechT>0){speechT-=dt;if(speechT<=0)$('speech').style.display='none';}
+  if(state!=='play')return;
+  timeLeft-=dt;if(timeLeft<=0){timeLeft=0;finish();}
+  // 貓移動：鍵盤 or 拖曳（拖曳距離決定速度＝噪音）
+  let mx=0,my=0,wantSpeed=0;
+  if(keys.ArrowLeft||keys.KeyA)mx-=1;if(keys.ArrowRight||keys.KeyD)mx+=1;
+  if(keys.ArrowUp||keys.KeyW)my-=1;if(keys.ArrowDown||keys.KeyS)my+=1;
+  if(mx||my){const l=Math.hypot(mx,my);mx/=l;my/=l;
+    wantSpeed=(keys.ShiftLeft||keys.ShiftRight)?95:250;}
+  else if(pointer){
+    const dx=pointer.x-cat.x,dy=pointer.y-cat.y,d=Math.hypot(dx,dy);
+    if(d>14){mx=dx/d;my=dy/d;wantSpeed=d<110?95:Math.min(270,60+d*1.1);}
+  }
+  if(cat.pounce>0){cat.pounce-=dt;cat.x+=cat.px*560*dt;cat.y+=cat.py*560*dt;cat.speed=560;}
+  else if(wantSpeed>0){
+    cat.face=Math.atan2(my,mx);cat.speed=wantSpeed;
+    cat.x+=mx*wantSpeed*dt;cat.y+=my*wantSpeed*dt;
+    if(wantSpeed>150){cat.stepT-=dt;if(cat.stepT<=0){cat.stepT=.22;sfx.step();}}
+  }else cat.speed=0;
+  cat.crouch=cat.speed>0&&cat.speed<=120;
+  collide(cat,24);
+  if(cat.pounceCd>0)cat.pounceCd-=dt;
+  $('pounce-btn').disabled=cat.pounceCd>0;
+  $('mode').textContent=cat.pounce>0?'🐱 撲擊中！':
+    cat.speed===0?'🐾 靜止…盯著牠':
+    cat.crouch?'🐾 蹲伏中…安靜':'🔊 跑步中！有噪音！';
+  const noiseR=cat.speed>150?190:cat.speed>0?46:0;
+  // 老鼠 AI
+  for(let i=mice.length-1;i>=0;i--){
+    const m=mice[i],dx=cat.x-m.x,dy=cat.y-m.y,d=Math.hypot(dx,dy);
+    const blocked=losBlocked(m.x,m.y,cat.x,cat.y);
+    let seen=false;
+    if(!blocked&&d<185&&angDiff(Math.atan2(dy,dx),m.face)<.95)seen=true;
+    if(m.mode!=='flee'){
+      if(seen)m.alert+=(d<80?95:d<130?55:32)*(cat.crouch?.55:1)*dt;
+      else if(noiseR>0&&d<noiseR&&!blocked)m.alert+=(cat.speed>150?38:10)*dt;
+      else if(d<52&&!blocked)m.alert+=70*dt; // 貼身必察覺
+      else m.alert-=16*dt;
+      m.alert=Math.max(0,Math.min(100,m.alert));
+      if(m.alert>=100){m.mode='flee';sfx.alarm();say('被發現了！');}
+      else if(m.alert>55){m.face=Math.atan2(dy,dx);} // 警戒盯貓
+    }
+    if(m.mode==='flee'){
+      const hx=m.hole.x-m.x,hy=m.hole.y-m.y,hd=Math.hypot(hx,hy);
+      m.face=Math.atan2(hy,hx);m.x+=Math.cos(m.face)*265*dt;m.y+=Math.sin(m.face)*265*dt;
+      if(hd<20){mice.splice(i,1);escaped++;combo=0;score=Math.max(0,score-150);
+        sfx.escape();say('跑了！-150');mice.push(spawnMouse());updateHud();continue;}
+    }else if(m.alert<=55){
+      if(m.pause>0){m.pause-=dt;m.face+=Math.sin(performance.now()/400+m.x)*.9*dt;}
+      else{
+        const tx=m.tx-m.x,ty=m.ty-m.y,td=Math.hypot(tx,ty);
+        if(td<16){m.pause=1+Math.random()*2.2;m.tx=60+Math.random()*440;m.ty=60+Math.random()*440;}
+        else{m.face=Math.atan2(ty,tx);const sp=m.speed*(m.alert>30?.45:1);
+          m.x+=Math.cos(m.face)*sp*dt;m.y+=Math.sin(m.face)*sp*dt;}
+      }
+    }
+    collide(m,16);
+    m.squeakT-=dt;if(m.squeakT<=0){m.squeakT=3+Math.random()*5;if(d<320)sfx.squeak();}
+  }
+  updateHud();
+}
+function finish(){
+  state='end';
+  $('end-line').textContent=caught>=8?'老鼠全家都怕我。':caught>=5?'不錯。飯呢？':caught>=2?'抓太少了，我餓。':caught>=1?'才一隻？塞牙縫都不夠。':'一隻都沒有？罐頭呢？';
+  $('final-score').textContent=score;
+  $('end-detail').textContent='抓到 '+caught+' 隻・逃走 '+escaped+' 隻';
+  $('end-screen').classList.remove('hidden');
+}
+// ---- 繪圖 ----
+function drawCat(){
+  const{x,y}=cat,sq=cat.crouch?.78:1;
+  ctx.save();ctx.translate(x,y);ctx.rotate(cat.face+Math.PI/2);ctx.scale(1,sq);
+  // 尾巴
+  ctx.strokeStyle='#e67e22';ctx.lineWidth=9;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(0,26);ctx.quadraticCurveTo(20,44,8,58);ctx.stroke();
+  // 身體橘白
+  ctx.fillStyle='#f39c3c';ctx.beginPath();ctx.ellipse(0,8,24,30,0,0,6.29);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,16,15,20,0,0,6.29);ctx.fill();
+  // 爪子（撲擊時張開）
+  ctx.fillStyle='#fff';
+  const paw=cat.pounce>0?30:17;
+  ctx.beginPath();ctx.arc(-paw,-16,10,0,6.29);ctx.arc(paw,-16,10,0,6.29);ctx.fill();
+  // 頭
+  ctx.fillStyle='#f39c3c';ctx.beginPath();ctx.arc(0,-24,21,0,6.29);ctx.fill();
+  ctx.beginPath();ctx.moveTo(-18,-36);ctx.lineTo(-20,-54);ctx.lineTo(-4,-42);ctx.fill();
+  ctx.beginPath();ctx.moveTo(18,-36);ctx.lineTo(20,-54);ctx.lineTo(4,-42);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,-16,13,10,0,0,6.29);ctx.fill();
+  // 眼睛：一深一霧淺藍（白內障，不修）
+  ctx.fillStyle='#263238';ctx.beginPath();ctx.arc(-8,-28,4,0,6.29);ctx.fill();
+  ctx.fillStyle='#bfe3f2';ctx.beginPath();ctx.arc(8,-28,4.6,0,6.29);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.75)';ctx.beginPath();ctx.arc(8,-28,4.6,0,6.29);ctx.fill();
+  ctx.fillStyle='#ff8fab';ctx.beginPath();ctx.arc(0,-20,3.4,0,6.29);ctx.fill();
+  ctx.restore();
+  if(cat.pounceCd<=0&&state==='play'){ // 撲擊範圍提示
+    ctx.save();ctx.strokeStyle='rgba(255,210,122,.55)';ctx.lineWidth=3;ctx.setLineDash([8,8]);
+    ctx.beginPath();ctx.moveTo(x,y);
+    ctx.lineTo(x+Math.cos(cat.face)*155,y+Math.sin(cat.face)*155);ctx.stroke();ctx.restore();
+  }
+}
+function drawMouse(m){
+  // 視野錐
+  const a=m.alert/100;
+  ctx.save();
+  ctx.fillStyle=m.mode==='flee'?'rgba(255,60,60,.30)':
+    'rgba('+(255)+','+Math.round(220-160*a)+',60,'+(.13+.2*a)+')';
+  ctx.beginPath();ctx.moveTo(m.x,m.y);
+  ctx.arc(m.x,m.y,185,m.face-.95,m.face+.95);ctx.closePath();ctx.fill();
+  ctx.restore();
+  ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.face+Math.PI/2);
+  ctx.strokeStyle='#c9a0b4';ctx.lineWidth=4;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(0,16);ctx.quadraticCurveTo(-14,34,-4,46);ctx.stroke();
+  ctx.fillStyle='#9e9eab';ctx.beginPath();ctx.ellipse(0,2,15,20,0,0,6.29);ctx.fill();
+  ctx.fillStyle='#bdbdc9';ctx.beginPath();ctx.arc(-11,-16,9,0,6.29);ctx.arc(11,-16,9,0,6.29);ctx.fill();
+  ctx.fillStyle='#f2b8c6';ctx.beginPath();ctx.arc(-11,-16,5,0,6.29);ctx.arc(11,-16,5,0,6.29);ctx.fill();
+  ctx.fillStyle='#263238';ctx.beginPath();ctx.arc(-6,-14,3,0,6.29);ctx.arc(6,-14,3,0,6.29);ctx.fill();
+  ctx.fillStyle='#ff8fab';ctx.beginPath();ctx.arc(0,-22,3.6,0,6.29);ctx.fill();
+  ctx.restore();
+  // 警覺條
+  if(m.alert>2||m.mode==='flee'){
+    ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(m.x-26,m.y-48,52,10);
+    ctx.fillStyle=a>.7?'#ff5252':a>.35?'#ffb300':'#ffee58';
+    ctx.fillRect(m.x-24,m.y-46,48*Math.min(1,a),6);
+    if(a>.55){ctx.fillStyle='#fff';ctx.font='900 22px sans-serif';ctx.textAlign='center';
+      ctx.fillText(m.mode==='flee'?'!!':'?',m.x,m.y-54);}
+  }
+}
+function draw(){
+  ctx.fillStyle='#4a4066';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#574b7a';ctx.beginPath();ctx.ellipse(W/2,H/2,210,170,0,0,6.29);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=2;
+  for(let i=0;i<=W;i+=56){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,H);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(W,i);ctx.stroke();}
+  for(const h of HOLES){ctx.fillStyle='#17122b';ctx.beginPath();ctx.arc(h.x,h.y,17,0,6.29);ctx.fill();
+    ctx.strokeStyle='#8a7bb8';ctx.lineWidth=3;ctx.stroke();}
+  for(const m of mice)drawMouse(m);
+  for(const f of FURN){
+    ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.roundRect(f.x+5,f.y+7,f.w,f.h,14);ctx.fill();
+    ctx.fillStyle=f.c;ctx.beginPath();ctx.roundRect(f.x,f.y,f.w,f.h,14);ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=3;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font='900 19px sans-serif';ctx.textAlign='center';
+    ctx.fillText(f.label,f.x+f.w/2,f.y+f.h/2+7);
+  }
+  if(cat)drawCat();
+}
+function loop(t){
+  const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;
+  update(dt);draw();requestAnimationFrame(loop);
+}
+reset();requestAnimationFrame(loop);
+// ---- 輸入 ----
+function toGame(e){const r=cv.getBoundingClientRect();
+  return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};}
+cv.addEventListener('pointerdown',e=>{pointer=toGame(e);cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{if(pointer)pointer=toGame(e);});
+cv.addEventListener('pointerup',()=>pointer=null);
+cv.addEventListener('pointercancel',()=>pointer=null);
+addEventListener('keydown',e=>{keys[e.code]=true;
+  if(e.code==='Space'){e.preventDefault();pounce();}
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
+addEventListener('keyup',e=>keys[e.code]=false);
+$('pounce-btn').addEventListener('pointerdown',e=>{e.preventDefault();pounce();});
+$('mute-btn').addEventListener('click',()=>{muted=!muted;$('mute-btn').textContent=muted?'🔇':'🔊';});
+function start(){reset();state='play';$('start-screen').classList.add('hidden');
+  $('end-screen').classList.add('hidden');say('老鼠呢？');}
+$('start-btn').addEventListener('click',start);
+$('restart-btn').addEventListener('click',start);
+// QA 鉤子（bot 驗收用）
+window.__hunt={start,finish,pounce,
+  get state(){return{state,score,caught,escaped,timeLeft,
+    cat:{x:cat.x,y:cat.y,face:cat.face,speed:cat.speed},
+    mice:mice.map(m=>({x:m.x,y:m.y,alert:m.alert,mode:m.mode}))};},
+  setCat(x,y,face){cat.x=x;cat.y=y;if(face!==undefined)cat.face=face;},
+  setTime(s){timeLeft=s;}};
+</script>
+<script src="../../assets/leaderboard.js"></script>
+<script>JumiBoard.init({game:'mouse-hunt',scoreEl:'#final-score'});</script>
+</body>
+</html>
