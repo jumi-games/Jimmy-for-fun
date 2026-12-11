@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>焗米密室逃脫｜被關客廳，找罐頭逃出去！</title>
+<meta name="description" content="焗米被關在客廳了！點一點探索、歪頭看暗處、用霧霧的白內障眼找線索，解開密碼、找到罐頭，逃出三個房間。四種結局，免費玩。">
+<meta property="og:title" content="焗米密室逃脫">
+<meta property="og:description" content="歪頭看沙發底、霧眼看牆上字。罐頭呢？門呢？">
+<meta property="og:type" content="website">
+<link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#f59e0b">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="stylesheet" href="../../assets/jumi-ui.css">
+<link rel="stylesheet" href="../../assets/motion.css">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;background:radial-gradient(120% 70% at 50% 0%,#2c3a6e 0%,#141a33 75%);color:#fff6e9;overflow-x:hidden;min-height:100vh}
+.wrap{max-width:640px;margin:0 auto;padding:8px 10px 18px}
+.topbar{display:flex;align-items:center;gap:8px;padding:6px 54px 6px 2px;flex-wrap:wrap}
+h1{font-size:22px;margin:0;font-weight:900}
+.chip{background:#2c3a6e;border:2px solid #a8c8d8;color:#fff6e9;border-radius:999px;padding:5px 12px;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
+.chip b{color:#ffc93c}
+#sceneBox{position:relative;border-radius:18px;overflow:hidden;border:3px solid #f39c3c;box-shadow:0 12px 32px rgba(0,0,0,.5);aspect-ratio:4/3;background:#1b2340}
+#scene{position:absolute;inset:0;transition:transform .45s cubic-bezier(.22,1,.36,1),filter .45s}
+#sceneBox.tilt #scene{transform:rotate(-5deg) scale(1.06)}
+#sceneBox.fog #scene{filter:blur(2.2px) brightness(1.25) saturate(.55)}
+.room{position:absolute;inset:0;display:none}
+.room.on{display:block}
+.room .wall{position:absolute;inset:0 0 26% 0}
+.room .floor{position:absolute;left:0;right:0;bottom:0;height:26%}
+#room-living .wall{background:linear-gradient(#ffe3b3,#ffd08a)}
+#room-living .floor{background:repeating-linear-gradient(90deg,#b07a45 0 46px,#9c683a 46px 92px)}
+#room-kitchen .wall{background:repeating-linear-gradient(0deg,#cfe8dd 0 34px,#bcdccf 34px 36px),linear-gradient(#dff2e9,#bcdccf)}
+#room-kitchen .floor{background:repeating-conic-gradient(#8aa79b 0 25%,#7a978a 0 50%) 0 0/56px 56px}
+#room-bedroom .wall{background:linear-gradient(#3a4470,#2c3460)}
+#room-bedroom .floor{background:repeating-linear-gradient(90deg,#6b4a35 0 46px,#5d3f2d 46px 92px)}
+.hot{position:absolute;border:0;background:transparent;cursor:pointer;font-family:inherit;padding:0;color:#3a2a1a;min-width:48px;min-height:48px}
+.hot .art{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:14px;font-weight:900;transition:transform .15s}
+.hot:active .art{transform:scale(.94)}
+.hot .tag{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);background:rgba(58,42,26,.88);color:#fff6e9;font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap;pointer-events:none}
+.hot img{width:78%;height:78%;object-fit:contain;filter:drop-shadow(0 4px 5px rgba(0,0,0,.35));pointer-events:none}
+.done{opacity:.55}
+.tilt-only,.fog-only{opacity:0;pointer-events:none;transition:opacity .4s}
+#sceneBox.tilt .tilt-only{opacity:1;pointer-events:auto}
+#sceneBox.fog .fog-only{opacity:1;pointer-events:auto}
+.fog-clue{position:absolute;font-weight:900;color:#eaf7ff;text-shadow:0 0 12px #a8c8d8,0 0 26px #fff;letter-spacing:6px;pointer-events:none}
+.sofa{position:absolute;left:6%;bottom:17%;width:52%;height:30%;background:linear-gradient(#e07856,#c85a3e);border-radius:22px 22px 12px 12px;box-shadow:inset 0 -14px 0 rgba(0,0,0,.18),0 10px 18px rgba(0,0,0,.3)}
+.sofa:before{content:"";position:absolute;left:-4%;top:18%;width:16%;height:72%;background:#b54e34;border-radius:16px}
+.sofa:after{content:"";position:absolute;right:-4%;top:18%;width:16%;height:72%;background:#b54e34;border-radius:16px}
+.tvbox{position:absolute;right:6%;top:9%;width:36%;height:34%;background:#222;border-radius:12px;border:5px solid #444;box-shadow:0 10px 20px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;color:#8ef;text-align:center;font-weight:900}
+.tvbox.on{background:radial-gradient(circle at 50% 40%,#bfe9ff,#3a7bd5);color:#123}
+.door{position:absolute;bottom:24%;width:17%;height:52%;background:linear-gradient(90deg,#8a5a33,#a06a3d 50%,#8a5a33);border:4px solid #5d3a1e;border-radius:8px 8px 0 0;box-shadow:inset 0 0 0 6px rgba(0,0,0,.12)}
+.door:after{content:"●";position:absolute;right:8%;top:52%;color:#ffc93c;font-size:18px}
+.window{position:absolute;left:7%;top:8%;width:26%;height:36%;background:linear-gradient(#1b2340,#3a5a8c);border:6px solid #fff6e9;border-radius:8px;overflow:hidden}
+.window:after{content:"🌙";position:absolute;right:6%;top:4%;font-size:26px}
+.cabinet{position:absolute;left:5%;bottom:24%;width:34%;height:38%;background:linear-gradient(#f2f6f3,#cfddd4);border:3px solid #7a978a;border-radius:10px;box-shadow:inset 0 0 0 8px rgba(122,151,138,.25)}
+.fridge{position:absolute;right:5%;bottom:24%;width:24%;height:58%;background:linear-gradient(90deg,#e8eef2,#c3d2dc);border:3px solid #8aa3b5;border-radius:12px}
+.bed{position:absolute;left:4%;bottom:16%;width:56%;height:30%;background:linear-gradient(#7a8fd0,#5a6fb5);border-radius:18px;box-shadow:inset 0 -16px 0 rgba(0,0,0,.2)}
+.bed:before{content:"";position:absolute;left:3%;top:8%;width:30%;height:42%;background:#fff6e9;border-radius:12px}
+.drawer{position:absolute;right:6%;bottom:24%;width:30%;height:36%;background:linear-gradient(#a06a3d,#7d522c);border:3px solid #5d3a1e;border-radius:10px;box-shadow:inset 0 0 0 7px rgba(0,0,0,.14)}
+.modebar{display:flex;gap:8px;margin:10px 0 0}
+.mode{flex:1;min-height:52px;border:3px solid #a8c8d8;background:#232c52;color:#fff6e9;border-radius:14px;font-size:16px;font-weight:900;cursor:pointer;font-family:inherit;box-shadow:0 4px 0 #10162e}
+.mode[aria-pressed="true"]{background:#f39c3c;border-color:#ffc93c;color:#3a2a1a}
+.mode:active{transform:translateY(3px);box-shadow:0 1px 0 #10162e}
+#talk{display:flex;gap:10px;align-items:flex-end;margin:12px 0 0}
+#talk img{width:74px;height:74px;object-fit:contain;filter:drop-shadow(0 5px 8px rgba(0,0,0,.45));transition:transform .35s}
+#talk.tilted img{transform:rotate(-16deg)}
+#bubble{flex:1;background:#fff6e9;color:#3a2a1a;border:3px solid #f39c3c;border-radius:16px;padding:10px 13px;font-size:16px;font-weight:800;line-height:1.45;min-height:64px;box-shadow:0 4px 0 #b96a14}
+#invLabel{font-size:13px;font-weight:900;letter-spacing:2px;color:#a8c8d8;margin:12px 2px 6px}
+#inv{display:flex;gap:8px;min-height:72px;background:rgba(255,246,233,.1);border:2px dashed rgba(168,200,216,.55);border-radius:16px;padding:8px;overflow-x:auto}
+#inv .empty{margin:auto;color:#a8c8d8;font-weight:800;font-size:14px}
+.item{flex:0 0 auto;width:64px;min-height:56px;border:3px solid #a8c8d8;background:#fff6e9;border-radius:14px;cursor:pointer;font-family:inherit;color:#3a2a1a;font-weight:900;font-size:12px;padding:3px}
+.item img{width:34px;height:34px;object-fit:contain;display:block;margin:0 auto;pointer-events:none}
+.item.sel{border-color:#ffc93c;background:#ffe3b3;box-shadow:0 0 0 3px #f39c3c}
+.overlay{position:fixed;inset:0;background:rgba(10,14,30,.82);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.overlay.on{display:flex}
+.panel{background:#fff6e9;color:#3a2a1a;border:4px solid #f39c3c;border-radius:20px;max-width:440px;width:100%;padding:22px;text-align:center;box-shadow:0 8px 0 #b96a14;max-height:92vh;overflow-y:auto}
+.panel h2{margin:0 0 8px;font-size:28px}
+.panel p{font-size:16px;line-height:1.55;font-weight:700}
+.bigbtn{display:block;width:100%;min-height:56px;margin:10px 0 0;border:0;border-radius:14px;background:#f39c3c;color:#fff;font-size:19px;font-weight:900;cursor:pointer;font-family:inherit;box-shadow:0 5px 0 #b96a14}
+.bigbtn:active{transform:translateY(4px);box-shadow:0 1px 0 #b96a14}
+.bigbtn.ghost{background:#2c3a6e;box-shadow:0 5px 0 #141a33}
+#padDisplay{font-size:36px;font-weight:900;letter-spacing:12px;background:#232c52;color:#ffc93c;border-radius:12px;padding:8px;min-height:62px;font-variant-numeric:tabular-nums}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.pad button{min-height:56px;font-size:22px;font-weight:900;border:3px solid #f39c3c;background:#fff;border-radius:14px;cursor:pointer;font-family:inherit;color:#3a2a1a}
+#final-score{font-size:44px;font-weight:900;color:#e07b1f;font-variant-numeric:tabular-nums}
+@media (max-width:480px){h1{font-size:18px}.mode{font-size:14px;padding:4px 2px}.chip{font-size:13px;padding:4px 9px}#talk img{width:58px;height:58px}#bubble{font-size:15px}.hot .tag{font-size:11px}}
+@media (prefers-reduced-motion:reduce){#scene,#talk img{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <h1>🚪 焗米密室逃脫</h1>
+    <span class="chip" id="roomName">客廳</span>
+    <span class="chip">⏱ <b id="timer">0:00</b></span>
+    <span class="chip">提示 <b id="hintCount">0</b></span>
+  </div>
+
+  <div id="sceneBox">
+    <div id="scene">
+      <!-- 客廳 -->
+      <section class="room on" id="room-living" aria-label="客廳">
+        <div class="wall"></div><div class="floor"></div>
+        <div class="window"></div><div class="sofa"></div>
+        <div class="tvbox" id="tvScreen">📺<br>沒電</div>
+        <button class="hot" id="hot-cushion" style="left:16%;bottom:34%;width:24%;height:17%" aria-label="沙發墊"><span class="art" style="background:rgba(255,201,60,.35);font-size:34px">🛋️</span><span class="tag">沙發墊</span></button>
+        <button class="hot tilt-only" id="hot-under-sofa" style="left:30%;bottom:13%;width:20%;height:15%" aria-label="沙發底下"><span class="art" style="background:rgba(20,16,40,.75);font-size:32px">🔑</span><span class="tag">沙發底！</span></button>
+        <button class="hot" id="hot-remote" style="left:47%;bottom:22%;width:17%;height:15%" aria-label="遙控器"><span class="art" style="font-size:36px">🎛️</span><span class="tag">遙控器</span></button>
+        <button class="hot" id="hot-books" style="left:2%;top:47%;width:15%;height:24%" aria-label="書架"><span class="art" style="background:rgba(122,82,44,.5);font-size:34px">📚</span><span class="tag">書架</span></button>
+        <div class="fog-clue fog-only" id="fog-living" style="left:38%;top:12%;font-size:21px">🐾🐾 廚房有罐頭 🐾</div>
+        <button class="hot" id="hot-kitchen-door" style="right:3%;bottom:24%;width:17%;height:52%" aria-label="廚房門"><span class="door" style="position:absolute;inset:0;width:auto;height:auto"></span><span class="tag">廚房門 🔒</span></button>
+      </section>
+      <!-- 廚房 -->
+      <section class="room" id="room-kitchen" aria-label="廚房">
+        <div class="wall"></div><div class="floor"></div>
+        <div class="cabinet"></div><div class="fridge"></div>
+        <button class="hot" id="hot-cabinet" style="left:8%;bottom:31%;width:28%;height:26%" aria-label="密碼櫃"><span class="art" style="font-size:38px">🔐</span><span class="tag">密碼櫃</span></button>
+        <button class="hot" id="hot-fridge" style="right:7%;bottom:42%;width:20%;height:30%" aria-label="冰箱"><span class="art" style="font-size:36px">🧲</span><span class="tag">冰箱磁鐵</span></button>
+        <button class="hot tilt-only" id="hot-sink" style="left:40%;bottom:10%;width:17%;height:18%" aria-label="水槽櫃暗處"><span class="art" style="background:rgba(16,34,30,.8)"><img src="../../assets/sprites/can-gold.png" alt=""></span><span class="tag">暗處有東西！</span></button>
+        <button class="hot" id="hot-catgrass" style="left:41%;top:14%;width:14%;height:19%" aria-label="貓草盆"><span class="art"><img src="../../assets/sprites/catgrass.png" alt=""></span><span class="tag">貓草</span></button>
+        <div class="fog-clue fog-only" id="fog-kitchen" style="left:30%;top:6%;font-size:30px">7 · 2 · 9</div>
+        <button class="hot" id="hot-back-living" style="left:1%;bottom:2%;width:18%;height:15%" aria-label="回客廳"><span class="art" style="background:rgba(58,42,26,.75);color:#fff6e9;font-size:15px">⬅ 客廳</span></button>
+        <button class="hot" id="hot-bedroom-door" style="right:31%;bottom:24%;width:15%;height:50%" aria-label="臥室門"><span class="door" style="position:absolute;inset:0;width:auto;height:auto"></span><span class="tag">臥室門 🔒</span></button>
+      </section>
+      <!-- 臥室 -->
+      <section class="room" id="room-bedroom" aria-label="臥室">
+        <div class="wall"></div><div class="floor"></div>
+        <div class="window" style="left:auto;right:6%"></div><div class="bed"></div><div class="drawer"></div>
+        <button class="hot" id="hot-drawer" style="right:9%;bottom:33%;width:24%;height:24%" aria-label="密碼抽屜"><span class="art" style="font-size:38px">🔐</span><span class="tag">密碼抽屜</span></button>
+        <button class="hot" id="hot-wardrobe" style="left:3%;top:8%;width:17%;height:34%" aria-label="衣櫃"><span class="art" style="background:rgba(90,58,34,.65)"><img src="../../assets/sprites/yarn-green.png" alt=""></span><span class="tag">衣櫃</span></button>
+        <button class="hot" id="hot-box" style="left:38%;bottom:8%;width:22%;height:22%" aria-label="紙箱"><span class="art"><img src="../../assets/sprites/box.png" alt=""></span><span class="tag">紙箱…好想睡</span></button>
+        <div class="fog-clue fog-only" id="fog-bedroom" style="left:26%;top:10%;font-size:20px">🐾 門在這邊 🐾</div>
+        <button class="hot" id="hot-front-door" style="right:38%;bottom:24%;width:15%;height:52%" aria-label="大門"><span class="door" style="position:absolute;inset:0;width:auto;height:auto;background:linear-gradient(90deg,#3f6b4f,#4f8263 50%,#3f6b4f)"></span><span class="tag">大門 🔒</span></button>
+        <button class="hot" id="hot-back-kitchen" style="left:1%;bottom:2%;width:18%;height:15%" aria-label="回廚房"><span class="art" style="background:rgba(58,42,26,.75);color:#fff6e9;font-size:15px">⬅ 廚房</span></button>
+      </section>
+    </div>
+  </div>
+
+  <div class="modebar">
+    <button class="mode" id="btn-tilt" aria-pressed="false">🙃 歪頭看暗處</button>
+    <button class="mode" id="btn-fog" aria-pressed="false">👁️ 霧眼看線索</button>
+    <button class="mode" id="btn-hint">💡 提示 -50</button>
+  </div>
+
+  <div id="talk">
+    <img src="../../assets/jumi-head.webp" alt="焗米，一隻深色眼、一隻霧霧的淺藍白內障眼">
+    <div id="bubble" aria-live="polite">門被關上了！飯呢？罐頭呢？先到處點一點，找找看。</div>
+  </div>
+
+  <div id="invLabel">🎒 道具欄（點道具選起來，再點目標使用）</div>
+  <div id="inv"><span class="empty">空空的。肚子也空空的。</span></div>
+</div>
+
+<div class="overlay on" id="start-screen">
+  <div class="panel">
+    <h2>🚪 焗米密室逃脫</h2>
+    <p>人類出門把門關上了。焗米被關在客廳，肚子餓到喵喵叫。</p>
+    <p>點場景探索、撿道具、解密碼。<b>歪頭</b>看得到暗處，<b>霧眼</b>（白內障視角）看得到牆上的線索。找到罐頭，逃出去！</p>
+    <button class="bigbtn" id="btn-start">開始逃脫！</button>
+  </div>
+</div>
+
+<div class="overlay" id="pad-screen">
+  <div class="panel">
+    <h2 id="pad-title">密碼鎖</h2>
+    <div id="padDisplay">_ _ _</div>
+    <div class="pad" id="padKeys"></div>
+    <button class="bigbtn ghost" id="pad-close">先不解了</button>
+  </div>
+</div>
+
+<div class="overlay" id="choice-screen">
+  <div class="panel">
+    <h2 id="choice-title">罐頭開了！</h2>
+    <p id="choice-text">香到不行。現在吃，還是帶著逃？</p>
+    <button class="bigbtn" id="choice-a">😻 現在吃掉</button>
+    <button class="bigbtn ghost" id="choice-b">🎒 帶著走</button>
+  </div>
+</div>
+
+<div class="overlay" id="end-screen">
+  <div class="panel">
+    <h2 id="end-title">逃出去了！</h2>
+    <p id="end-text"></p>
+    <div id="final-score">0</div>
+    <p id="end-detail"></p>
+    <button class="bigbtn" id="btn-restart">再逃一次</button>
+    <a class="bigbtn ghost" href="../../" style="text-decoration:none;line-height:56px">回焗米遊戲公司</a>
+  </div>
+</div>
+
+<script src="../../assets/sfx.js"></script>
+<script src="../../assets/jumi-juice.js"></script>
+<script src="../../assets/leaderboard.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var ITEMS={
+ battery:{name:'電池',icon:'🔋'}, smallkey:{name:'小鑰匙',icon:'🔑'},
+ opener:{name:'開罐器',icon:'🥫'}, bedkey:{name:'臥室鑰匙',icon:'🗝️'},
+ can:{name:'金罐頭',img:'../../assets/sprites/can-gold.png'},
+ catgrass:{name:'貓草',img:'../../assets/sprites/catgrass.png'},
+ yarn:{name:'毛線球',img:'../../assets/sprites/yarn-green.png'},
+ doorkey:{name:'大門鑰匙',icon:'🔐'}
+};
+var S;
+function fresh(){return{room:'living',inv:[],sel:null,flags:{},hints:0,secs:0,started:false,ended:false,ending:null,score:0,boxClicks:0}}
+S=fresh();
+var timerId=null;
+function say(t){$('bubble').textContent=t}
+function sfx(n){try{if(window.JumiJuice)JumiJuice.sfx(n)}catch(e){}}
+function juiceAt(el,text){try{if(window.JumiJuice&&el){var r=el.getBoundingClientRect();JumiJuice.hit(r.left+r.width/2,r.top+r.height/2,{text:text||'',power:1})}}catch(e){}}
+function has(id){return S.inv.indexOf(id)>=0}
+function give(id,el){if(!has(id)){S.inv.push(id);renderInv();juiceAt(el,'+'+ITEMS[id].name)}}
+function renderInv(){
+ var box=$('inv');box.innerHTML='';
+ if(!S.inv.length){box.innerHTML='<span class="empty">空空的。肚子也空空的。</span>';return}
+ S.inv.forEach(function(id){
+  var b=document.createElement('button');b.className='item'+(S.sel===id?' sel':'');b.dataset.item=id;
+  b.setAttribute('aria-label',ITEMS[id].name);
+  b.innerHTML=(ITEMS[id].img?'<img src="'+ITEMS[id].img+'" alt="">':'<span style="font-size:30px;display:block">'+ITEMS[id].icon+'</span>')+ITEMS[id].name;
+  b.onclick=function(){onItem(id,b)};
+  box.appendChild(b);
+ });
+}
+function onItem(id,el){
+ if(id==='can'&&has('opener')&&!S.flags.canOpen){openCanChoice();return}
+ if(id==='catgrass'){say('貓草！嗑一下，精神來了。（收藏 +100）');sfx('pop');return}
+ if(id==='yarn'){say('毛線球…不行不行，先逃出去再玩。（收藏 +100）');sfx('pop');return}
+ S.sel=(S.sel===id?null:id);renderInv();sfx('click');
+ say(S.sel?('選了「'+ITEMS[id].name+'」。點要用的地方。'):'放下了。');
+}
+function goRoom(r,name){
+ S.room=r;
+ ['living','kitchen','bedroom'].forEach(function(x){$('room-'+x).classList.toggle('on',x===r)});
+ $('roomName').textContent=name;sfx('click');
+}
+function needItem(id,msg){if(S.sel!==id){say(msg);sfx('fail');return true}S.sel=null;renderInv();return false}
+function fmt(s){return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2)}
+
+/* 客廳 */
+$('hot-cushion').onclick=function(){
+ if(S.flags.battery){say('沙發墊底下只有毛。我的毛。');return}
+ S.flags.battery=1;this.classList.add('done');give('battery',this);sfx('coin');
+ say('沙發墊底下有電池！人類藏東西的本事就這樣。');
+};
+$('hot-under-sofa').onclick=function(){
+ if(S.flags.smallkey){say('沙發底只剩灰塵，哈啾！');return}
+ S.flags.smallkey=1;this.classList.add('done');give('smallkey',this);sfx('coin');
+ say('歪頭才看得到！沙發底有一把小鑰匙，撈出來了！');
+};
+$('hot-books').onclick=function(){say('《如何餵飽一隻貓》…人類根本沒看。書脊上寫著：電視有答案。');sfx('click')};
+$('hot-remote').onclick=function(){
+ if(S.flags.tv){say('電視還在播：今日幸運數字 3・8・5。');return}
+ if(!has('battery')){say('遙控器沒電。電池呢？沙發墊底下翻翻看。');sfx('fail');return}
+ if(needItem('battery','先在道具欄選「電池」，再點遙控器。'))return;
+ S.flags.tv=1;var tv=$('tvScreen');tv.classList.add('on');tv.innerHTML='📺 今日幸運數字<br><span style="font-size:30px">3 · 8 · 5</span>';
+ sfx('fanfare');juiceAt(this,'3·8·5');say('電視開了！幸運數字 3、8、5。這一定是密碼，人類超好猜。');
+};
+$('hot-kitchen-door').onclick=function(){
+ if(S.flags.kitchenOpen){goRoom('kitchen','廚房');say('廚房！罐頭的味道…在這裡！');return}
+ if(!has('smallkey')){say('廚房門鎖著。鑰匙呢？暗處找找，歪頭看看。');sfx('fail');return}
+ if(needItem('smallkey','先選「小鑰匙」，再點廚房門。'))return;
+ S.flags.kitchenOpen=1;this.querySelector('.tag').textContent='廚房門 ✓';sfx('fanfare');juiceAt(this,'開了！');
+ goRoom('kitchen','廚房');say('開了！廚房！我聞到罐頭了，喵——！');
+};
+/* 廚房 */
+$('hot-fridge').onclick=function(){say('冰箱磁鐵拼著：霧眼看牆。…什麼意思？我的眼睛霧霧的，牆上有字嗎？');sfx('click')};
+$('hot-catgrass').onclick=function(){
+ if(S.flags.catgrass){say('貓草被我薅禿了。');return}
+ S.flags.catgrass=1;this.classList.add('done');give('catgrass',this);sfx('coin');say('貓草！先收著，逃出去慢慢嗑。');
+};
+$('hot-sink').onclick=function(){
+ if(S.flags.can){say('暗處空了。罐頭在我手上，嘿嘿。');return}
+ S.flags.can=1;this.classList.add('done');give('can',this);sfx('fanfare');juiceAt(this,'罐頭！');
+ say('罐頭！！！金罐頭！藏在水槽櫃暗處，歪頭才看得到。可是…打不開。開罐器呢？');
+};
+$('hot-cabinet').onclick=function(){
+ if(S.flags.cabinet){say('密碼櫃開過了，裡面只剩人類的餅乾。不好吃。');return}
+ openPad('廚房密碼櫃','385',function(){
+  S.flags.cabinet=1;$('hot-cabinet').classList.add('done');
+  give('opener',$('hot-cabinet'));give('bedkey',$('hot-cabinet'));
+  say('開了！開罐器！還有一把臥室鑰匙。人類把寶貝都藏一起，謝啦。');
+ });
+};
+$('hot-back-living').onclick=function(){goRoom('living','客廳');say('回客廳。沙發…好想睡。不行，先逃。')};
+$('hot-bedroom-door').onclick=function(){
+ if(S.flags.bedroomOpen){goRoom('bedroom','臥室');say('臥室。大門就在這裡！');return}
+ if(!has('bedkey')){say('臥室門鎖著。鑰匙應該跟開罐器藏在一起…密碼櫃？');sfx('fail');return}
+ if(needItem('bedkey','先選「臥室鑰匙」，再點臥室門。'))return;
+ S.flags.bedroomOpen=1;this.querySelector('.tag').textContent='臥室門 ✓';sfx('fanfare');
+ goRoom('bedroom','臥室');say('臥室開了！大門！大門鑰匙呢？抽屜有密碼鎖…');
+};
+/* 臥室 */
+$('hot-wardrobe').onclick=function(){
+ if(S.flags.yarn){say('衣櫃裡全是人類的衣服，沾滿我的毛。');return}
+ S.flags.yarn=1;this.classList.add('done');give('yarn',this);sfx('coin');say('毛線球！我的！先收著。');
+};
+$('hot-drawer').onclick=function(){
+ if(S.flags.drawer){say('抽屜空了。');return}
+ openPad('臥室密碼抽屜','729',function(){
+  S.flags.drawer=1;$('hot-drawer').classList.add('done');give('doorkey',$('hot-drawer'));
+  say('大門鑰匙！！！自由在招手了，喵——！');
+ });
+};
+$('hot-box').onclick=function(){
+ S.boxClicks++;sfx('pop');
+ if(S.boxClicks===1)say('紙箱…好合身。躺一下下就好。');
+ else if(S.boxClicks===2)say('再躺一下…眼睛要閉起來了…');
+ else endGame('box');
+};
+$('hot-back-kitchen').onclick=function(){goRoom('kitchen','廚房');say('回廚房。還有什麼沒拿的嗎？')};
+$('hot-front-door').onclick=function(){
+ if(!has('doorkey')){say('大門鎖著。鑰匙在密碼抽屜裡，密碼…霧眼看廚房的牆。');sfx('fail');return}
+ if(needItem('doorkey','先選「大門鑰匙」，再點大門。'))return;
+ sfx('fanfare');
+ if(S.flags.canEaten)endGame('feast');
+ else if(has('can'))endGame('carry');
+ else endGame('empty');
+};
+/* 罐頭選擇 */
+function openCanChoice(){$('choice-screen').classList.add('on');sfx('pop')}
+$('choice-a').onclick=function(){
+ $('choice-screen').classList.remove('on');S.flags.canOpen=1;S.flags.canEaten=1;
+ S.inv=S.inv.filter(function(x){return x!=='can'});S.sel=null;renderInv();sfx('fanfare');
+ say('吃掉了！！！呼嚕呼嚕…肚子有力氣了，逃出去！');
+};
+$('choice-b').onclick=function(){
+ $('choice-screen').classList.remove('on');S.flags.canOpen=1;sfx('click');
+ say('忍住！帶著罐頭逃出去，找個好地方慢慢吃。');
+};
+/* 密碼盤 */
+var padCode='',padAnswer='',padDone=null;
+function openPad(title,answer,done){
+ padCode='';padAnswer=answer;padDone=done;$('pad-title').textContent=title;
+ $('padDisplay').textContent='_ _ _';$('pad-screen').classList.add('on');sfx('click');
+}
+(function(){
+ var keys=$('padKeys');
+ '123456789C0⌫'.split('').forEach(function(k){
+  var b=document.createElement('button');b.textContent=k;b.setAttribute('aria-label','密碼鍵 '+k);
+  b.onclick=function(){
+   if(k==='C')padCode='';else if(k==='⌫')padCode=padCode.slice(0,-1);
+   else if(padCode.length<3)padCode+=k;
+   $('padDisplay').textContent=(padCode+'___').slice(0,3).split('').join(' ');
+   sfx('click');
+   if(padCode.length===3){
+    if(padCode===padAnswer){$('pad-screen').classList.remove('on');sfx('fanfare');if(padDone)padDone()}
+    else{sfx('fail');$('padDisplay').textContent='✕ ✕ ✕';setTimeout(function(){padCode='';$('padDisplay').textContent='_ _ _'},650)}
+   }
+  };
+  keys.appendChild(b);
+ });
+})();
+$('pad-close').onclick=function(){$('pad-screen').classList.remove('on');say('先不解。線索一定在某個地方。')};
+/* 模式 */
+$('btn-tilt').onclick=function(){
+ var box=$('sceneBox'),on=box.classList.toggle('tilt');
+ this.setAttribute('aria-pressed',on);$('talk').classList.toggle('tilted',on);sfx('pop');
+ say(on?'歪頭——這樣看得到暗處。沙發底、水槽櫃…':'頭正回來了。脖子痠。');
+};
+$('btn-fog').onclick=function(){
+ var box=$('sceneBox'),on=box.classList.toggle('fog');
+ this.setAttribute('aria-pressed',on);sfx('pop');
+ say(on?'霧眼模式。世界霧霧的，可是牆上的字反而看得清…':'霧散了。還是看不太清，習慣了。');
+};
+var HINTS=[
+ function(){return !S.flags.battery?'沙發墊底下翻翻看，人類最愛藏東西在那。':null},
+ function(){return !S.flags.tv?'電池裝進遙控器，開電視。':null},
+ function(){return !S.flags.smallkey?'按「歪頭看暗處」，沙發底下有東西。':null},
+ function(){return !S.flags.kitchenOpen?'選小鑰匙，開廚房門。':null},
+ function(){return !S.flags.cabinet?'廚房密碼櫃：電視的幸運數字。':null},
+ function(){return !S.flags.can?'廚房歪頭看水槽櫃暗處，罐頭在那。':null},
+ function(){return !S.flags.bedroomOpen?'選臥室鑰匙，開臥室門。':null},
+ function(){return !S.flags.drawer?'抽屜密碼：廚房按「霧眼看線索」看牆。':null},
+ function(){return !has('doorkey')?'抽屜開了拿鑰匙。':null},
+ function(){return '選大門鑰匙，點大門。自由！'}
+];
+$('btn-hint').onclick=function(){
+ if(!S.started||S.ended)return;
+ S.hints++;$('hintCount').textContent=S.hints;sfx('pop');
+ for(var i=0;i<HINTS.length;i++){var h=HINTS[i]();if(h){say('💡 '+h);return}}
+};
+/* 結局 */
+var ENDINGS={
+ feast:{title:'😻 吃飽逃出！',bonus:500,text:'肚子飽飽、尾巴翹翹，焗米大搖大擺走出大門。完美結局！'},
+ carry:{title:'🥫 帶罐頭逃出！',bonus:400,text:'嘴裡叼著金罐頭，焗米衝出大門。今晚加菜！'},
+ empty:{title:'🚪 空手逃出',bonus:150,text:'逃是逃出來了，可是罐頭還在屋裡…飯呢？罐頭呢？！'},
+ box:{title:'📦 紙箱結局',bonus:200,text:'紙箱太舒服了。逃脫？明天再說。呼嚕呼嚕…（隱藏結局）'}
+};
+function endGame(kind){
+ if(S.ended)return;S.ended=true;S.ending=kind;clearInterval(timerId);
+ var e=ENDINGS[kind];
+ var collect=(S.flags.catgrass?100:0)+(S.flags.yarn?100:0);
+ S.score=Math.max(50,1000-S.secs*2-S.hints*50+collect+e.bonus);
+ $('end-title').textContent=e.title;$('end-text').textContent=e.text;
+ $('final-score').textContent=S.score;
+ $('end-detail').textContent='用時 '+fmt(S.secs)+'・提示 '+S.hints+' 次・收藏 +'+collect+'・結局 +'+e.bonus;
+ try{var best=+localStorage.getItem('jumi-escape-room-best')||0;if(S.score>best)localStorage.setItem('jumi-escape-room-best',S.score)}catch(err){}
+ $('end-screen').classList.add('on');sfx('fanfare');
+ try{if(window.JumiJuice)JumiJuice.confetti()}catch(err){}
+}
+$('btn-start').onclick=function(){
+ $('start-screen').classList.remove('on');S.started=true;sfx('pop');
+ say('門被關上了！飯呢？罐頭呢？先到處點一點，找找看。');
+ if(window.JumiJuice)JumiJuice.tutorial({id:'escape-room',title:'焗米密室逃脫',steps:['點場景探索，撿到的道具在下方道具欄','點道具選起來，再點目標使用（鑰匙開門、電池裝遙控器）','🙃 歪頭看暗處、👁️ 霧眼看牆上線索','解開兩道密碼，找到罐頭逃出大門——有 4 種結局']});
+ timerId=setInterval(function(){if(!S.ended){S.secs++;$('timer').textContent=fmt(S.secs)}},1000);
+};
+$('btn-restart').onclick=function(){location.reload()};
+renderInv();
+
+if(window.JumiBoard)JumiBoard.init({game:'escape-room',mount:'#end-screen',score:function(){return S.score}});
+window.__escape={state:function(){return S},end:endGame};
+})();
+</script>
+<script src="../../assets/motion.js" defer></script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>
