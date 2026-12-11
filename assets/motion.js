@@ -1,6 +1,7 @@
 /* JumiMotion: shared motion helpers. transform/opacity only, particle pool capped. */
 (function(){
 "use strict";
+if(window.JumiMotion)return; /* 部分頁面重複 include，防 listener 疊加 */
 var reduced=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 var COLORS=["#ffb703","#ff9f1c","#00d2b8","#ff6b9d","#fff3d6"];
 var pool=[],active=0,MAX=160;

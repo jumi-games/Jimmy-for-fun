@@ -15,11 +15,18 @@
   }
 
   /* 粒子爆：全螢幕 canvas，閒置自動移除 */
-  var cv = null, cx = null, parts = [], raf = 0;
+  var cv = null, cx = null, parts = [], raf = 0, killTimer = 0;
   function ensureCanvas() {
     if (cv) return;
     cv = document.createElement('canvas');
-    cv.style.cssText = 'position:fixed;inset:0;z-index:9995;pointer-events:none';
+    cv.className = 'jumi-juice-canvas';
+    /* 鐵律：各遊戲常有 canvas{background:...} 全域規則，會把這張全螢幕粒子 canvas
+       塗成不透明蓋住整個畫面（breakout/fight 實測）。全部屬性 inline !important 擋死。 */
+    var st = { position: 'fixed', inset: '0', 'z-index': '9995', 'pointer-events': 'none',
+      background: 'transparent', 'background-image': 'none', border: 'none',
+      'border-radius': '0', 'box-shadow': 'none', margin: '0', padding: '0',
+      width: '100%', height: '100%', display: 'block', 'max-width': 'none', 'max-height': 'none' };
+    for (var k in st) cv.style.setProperty(k, st[k], 'important');
     document.body.appendChild(cv);
     cx = cv.getContext('2d');
     resize();
@@ -53,6 +60,12 @@
         c: (opts.colors || COLORS)[i % (opts.colors || COLORS).length], star: i % 4 === 0 });
     }
     if (!raf) raf = requestAnimationFrame(loop);
+    /* 低 fps 裝置 rAF 慢，粒子逐幀扣血會拖很久；1.5s 硬上限強制清掉 canvas */
+    clearTimeout(killTimer);
+    killTimer = setTimeout(function () {
+      parts = []; cancelAnimationFrame(raf); raf = 0;
+      if (cv) { cv.remove(); cv = null; cx = null; }
+    }, 1500);
   }
   function confetti() {
     var w = global.innerWidth;
@@ -75,7 +88,7 @@
   function shake(power, el) {
     if (reduced) return;
     power = power || 1;
-    el = el || document.querySelector('canvas') || document.body;
+    el = el || document.querySelector('canvas:not(.jumi-juice-canvas)') || document.body;
     el.style.setProperty('--jx', (3 * power) + 'px');
     el.style.setProperty('--jy', (2 * power) + 'px');
     el.classList.remove('jumi-shaking'); void el.offsetWidth;
