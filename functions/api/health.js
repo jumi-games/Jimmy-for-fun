@@ -15,6 +15,7 @@ export async function onRequestGet({ env }) {
     ok: true,
     service: 'jumi-games-api',
     db,
+    ai: !!(env.GEMINI_API_KEY || env.OPENROUTER_API_KEY || env.AI),
     time: new Date().toISOString(),
     message: '焗米在，喵。',
   });
