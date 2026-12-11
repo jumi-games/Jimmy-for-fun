@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>焗米戰鬥陀螺｜發射！撞飛！出界！</title>
-<meta name="description" content="拉弓發射焗米陀螺。完美發射、碰撞物理、撞出競技場、必殺喵喵衝刺。三連戰！">
+<meta name="description" content="拉弓發射焗米陀螺。完美發射、碰撞物理、撞出競技場、必殺喵喵衝刺。五連戰新敵人！">
 <meta property="og:title" content="焗米戰鬥陀螺"><meta property="og:description" content="發射！撞飛！出界！喵！！">
 <link rel="icon" href="../../assets/favicon.png"><link rel="manifest" href="../../manifest.webmanifest">
 <meta name="theme-color" content="#14102e"><link rel="apple-touch-icon" href="../../assets/icon-192.png">
@@ -26,7 +26,7 @@ button:active{transform:translateY(3px);box-shadow:0 2px 0 #b35c00}
 </style><link rel="canonical" href="https://jumi-games.pages.dev/games/beyblade/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="焗米戰鬥陀螺｜發射！撞飛！出界！">
-<meta property="og:description" content="拉弓發射焗米陀螺。完美發射、碰撞物理、撞出競技場、必殺喵喵衝刺。三連戰！">
+<meta property="og:description" content="拉弓發射焗米陀螺。完美發射、碰撞物理、撞出競技場、必殺喵喵衝刺。五連戰新敵人！">
 <meta property="og:url" content="https://jumi-games.pages.dev/games/beyblade/">
 <meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/beyblade.webp">
 <meta name="twitter:card" content="summary_large_image">
@@ -38,7 +38,7 @@ button:active{transform:translateY(3px);box-shadow:0 2px 0 #b35c00}
 <canvas id="cv" width="800" height="500" aria-label="戰鬥陀螺遊戲畫面"></canvas>
 <div><button id="start">上場！喵</button><button id="special">必殺・喵喵衝刺！</button></div>
 <div id="end-screen"><h2 id="end-title">打完了！</h2><div id="final-score">0</div>
-<p id="end-line"></p><button id="again">再戰三場</button></div>
+<p id="end-line"></p><button id="again">再戰五場</button></div>
 <p><a href="../../" style="color:#c9b8ff">← 回首頁，陪我一下</a></p>
 </div>
 <script src="../../assets/sfx.js"></script><script src="../../assets/jumi-juice.js"></script>
@@ -49,8 +49,10 @@ var $=function(id){return document.getElementById(id)},cv=$('cv'),ctx=cv.getCont
 var W=800,H=500,CX=400,CY=258,R=205;
 var FOES=[
  {name:'圓圓吸塵器',img:'vacuum',col:'#7fd4ff',col2:'#2b6cb0',mass:1.5,spin:88,hp:130,speed:.82,decay:1.15,aimErr:.34,line:'圓圓很重。撞不動？試試出界！'},
- {name:'狗狗戰士',img:'dog-fighter',col:'#ff7a7a',col2:'#b02b2b',mass:1.0,spin:100,hp:100,speed:1.18,decay:1.7,aimErr:.2,line:'狗狗超兇。別正面硬吃！'},
- {name:'金罐頭王',img:'can-gold',col:'#ffd700',col2:'#b8860b',mass:1.25,spin:118,hp:150,speed:1.05,decay:1.25,aimErr:.1,line:'金罐頭王！它也會必殺。小心！'}];
+ {name:'檸檬怪',img:'enemy-lemon',trait:'acid',col:'#fadc3c',col2:'#b8a51e',mass:.95,spin:102,hp:105,speed:1.02,decay:1.35,aimErr:.24,line:'酸液光環！靠近它轉速掉更快！'},
+ {name:'蒼蠅王',img:'enemy-fly',trait:'erratic',col:'#8a90a8',col2:'#3c4157',mass:.62,spin:112,hp:85,speed:1.32,decay:1.55,aimErr:.55,line:'飛來飛去！軌跡超亂，輕輕一撞就飛！'},
+ {name:'洗衣機怪',img:'enemy-washer',trait:'steal',col:'#a8c8e8',col2:'#465a78',mass:1.45,spin:108,hp:140,speed:.95,decay:1.1,aimErr:.18,line:'它會偷你的轉速！還會必殺！'},
+ {name:'鬧鐘怪',img:'enemy-alarm',trait:'enrage',col:'#ff6b7a',col2:'#b02b3c',mass:1.2,spin:120,hp:155,speed:1.12,decay:1.2,aimErr:.12,line:'Boss！低轉速狂暴，鈴鈴鈴！！'}];
 var phase='idle',round=0,score=0,wins=0,hits=0,ringouts=0,gauge=0,tilt=100,roundT=0,shake=0,last=0,raf=0,enemyTimer=0,specialT=0,foeSpecialT=0,foeCd=9;
 var best=+(localStorage.getItem('jumi-beyblade-best')||0);
 var drag=null,parts=[],floats=[];
@@ -106,7 +108,7 @@ function useSpecial(){
 function foeSpecial(){
  var ang=Math.atan2(P.y-E.y,P.x-E.x);
  E.vx+=Math.cos(ang)*390;E.vy+=Math.sin(ang)*390;foeSpecialT=.8;
- msg('金罐頭王必殺！躲開！');sfx('hiss');sparks(E.x,E.y,22,'#ffd700');
+ msg(FOES[round].name+'必殺！躲開！');sfx('hiss');sparks(E.x,E.y,22,'#ffd700');
 }
 function collide(){
  if(!P.launched||!E.launched||!P.alive||!E.alive)return;
@@ -129,6 +131,7 @@ function collide(){
  E.hp-=dmgE;P.hp-=dmgP;
  E.spin-=2+impact*.012+(specialT>0?9:0);
  P.spin-=2+impact*.012+(foeSpecialT>0?8:0);
+ if(FOES[round].trait==='steal'){P.spin-=5;E.spin=Math.min(E.maxSpin,E.spin+5);float(E.x,E.y-56,'偷轉速！','#a8c8e8')}
  gauge=Math.min(100,gauge+7+impact*.03);hits++;
  var pts=Math.round(5+impact*.04+(specialT>0?120:0));score+=pts;
  sparks((P.x+E.x)/2,(P.y+E.y)/2,Math.min(30,6+impact*.06),specialT>0?'#ffd700':'#ffd76a');
@@ -178,13 +181,13 @@ function endRound(won,kind){
   msg(label+'贏了！+'+bonus+' 喵！！');sfx('fanfare');sparks(E.x,E.y,40,'#7dff8a');
  }else{msg(label+'輸了這場。爪子不服！');sfx('fail');sparks(P.x,P.y,30,'#ff7a7a')}
  hud();
- setTimeout(function(){round++;if(round>=3)endGame();else setupRound()},1900);
+ setTimeout(function(){round++;if(round>=FOES.length)endGame();else setupRound()},1900);
 }
 function endGame(){
  phase='idle';best=Math.max(best,score);localStorage.setItem('jumi-beyblade-best',best);
  $('final-score').textContent=score;
- $('end-title').textContent=wins===3?'陀螺冠軍貓！！喵！！！':wins===2?'贏兩場！很強！':'再練發射。陪我再來。';
- $('end-line').textContent='勝 '+wins+'/3。出界 '+ringouts+' 次。碰撞 '+hits+' 下。最高分 '+best+'。飯呢？';
+ $('end-title').textContent=wins===FOES.length?'陀螺冠軍貓！！喵！！！':wins>=3?'贏兩場！很強！':'再練發射。陪我再來。';
+ $('end-line').textContent='勝 '+wins+'/'+FOES.length+'。出界 '+ringouts+' 次。碰撞 '+hits+' 下。最高分 '+best+'。飯呢？';
  $('end-screen').style.display='block';$('start').style.display='inline-block';$('special').style.display='none';
  msg('打完了。罐頭呢？');
  $('end-screen').scrollIntoView({behavior:'smooth',block:'center'});
@@ -206,7 +209,7 @@ function drawTop(t){
  ctx.rotate(-t.rot);
  ctx.beginPath();ctx.arc(0,0,25,0,7);ctx.fillStyle='#2a2145';ctx.fill();
  ctx.lineWidth=4;ctx.strokeStyle=t.col;ctx.stroke();
- var im=t.player?catImg:foeImgs[FOES[Math.min(2,round)].img];
+ var im=t.player?catImg:foeImgs[FOES[Math.min(FOES.length-1,round)].img];
  if(im&&im.complete&&im.naturalWidth){ctx.save();ctx.beginPath();ctx.arc(0,0,21,0,7);ctx.clip();
   ctx.drawImage(im,-21,-21,42,42);ctx.restore()}
  else{ctx.fillStyle='#fff';ctx.font='900 20px sans-serif';ctx.textAlign='center';ctx.fillText(t.player?'焗':'敵',0,7)}
@@ -216,7 +219,7 @@ function drawTop(t){
  ctx.fillStyle=t.spin>35?'#7dff8a':'#ff5a5a';
  ctx.fillRect(t.x-bw/2,t.y-t.r-24,bw*Math.max(0,Math.min(1,t.spin/t.maxSpin)),8);
  ctx.fillStyle='#fff';ctx.font='900 13px sans-serif';ctx.textAlign='center';
- ctx.fillText(t.player?'焗米':FOES[Math.min(2,round)].name,t.x,t.y-t.r-30);
+ ctx.fillText(t.player?'焗米':FOES[Math.min(FOES.length-1,round)].name,t.x,t.y-t.r-30);
 }
 function draw(){
  ctx.clearRect(0,0,W,H);
@@ -267,8 +270,10 @@ function step(dt){
  if(phase==='launching'){enemyTimer-=dt;if(enemyTimer<=0)launchEnemy()}
  if(phase==='battle'){
   roundT-=dt;tilt=Math.min(100,tilt+22*dt);
+  if(FOES[round].trait==='acid'&&Math.hypot(P.x-E.x,P.y-E.y)<150){P.spin-=2.6*dt;if(Math.random()<dt*2)float(P.x,P.y-52,'酸！轉速掉','#fadc3c')}
+  if(FOES[round].trait==='enrage'&&E.spin<E.maxSpin*.35&&!E.enraged){E.enraged=1;E.vx*=1.5;E.vy*=1.5;E.decay*=.6;msg('鬧鐘狂暴！！鈴鈴鈴！');sfx('hiss')}
   if(specialT>0)specialT-=dt;if(foeSpecialT>0)foeSpecialT-=dt;
-  if(round===2){foeCd-=dt;if(foeCd<=0&&E.alive){foeSpecial();foeCd=9+Math.random()*4}}
+  if(FOES[round]&&(FOES[round].trait==='steal'||FOES[round].trait==='enrage')){foeCd-=dt;if(foeCd<=0&&E.alive){foeSpecial();foeCd=9+Math.random()*4}}
   /* 傾斜微操 */
   if(drag&&tilt>0){var dx=drag.x-drag.sx,dy=drag.y-drag.sy,d=Math.hypot(dx,dy);
    if(d>14){var f=Math.min(1,d/130)*300;P.vx+=dx/d*f*dt;P.vy+=dy/d*f*dt;tilt-=34*dt;P.spin-=1.1*dt}}

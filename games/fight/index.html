@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>🥊 焗米拳擊場｜焗米遊戲公司</title>
-<meta name="description" content="1v1 格鬥：焗米對吸塵器機器人、水槍怪、狗。輕擊重擊格擋跳躍，張牙舞爪必殺技，2 勝晉級。">
+<meta name="description" content="1v1 格鬥6戰：吸塵器、吹風機怪、掃把怪、雷射筆精靈、洗衣機怪、鬧鐘怪Boss。各有絕招！">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#1a1023;color:#fff;text-align:center}
@@ -39,7 +39,7 @@ a{color:#ffb347}
 <link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#f59e0b"><link rel="apple-touch-icon" href="../../assets/icon-192.png"><link rel="stylesheet" href="../../assets/mobile.css"></head>
 <body>
 <h1>🥊 焗米拳擊場</h1>
-<p class="sub">飯呢？先打贏再說。吸塵器、水槍怪、狗——三個一起上也沒在怕。</p>
+<p class="sub">飯呢？先打贏再說。6個新敵人，各有絕招。喵！！</p>
 <div id="wrap">
 <canvas id="cv" width="960" height="540" aria-label="焗米拳擊場遊戲畫面"></canvas>
 <div class="overlay" id="start-screen">
@@ -75,7 +75,7 @@ a{color:#ffb347}
 'use strict';
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var W=960,H=540,GROUND=452;
-var SPR={};['vacuum','watergun','can-gold','star','paw','heart'].forEach(function(n){var i=new Image();i.src='../../assets/sprites/'+n+'.png';SPR[n]=i;});
+var SPR={};['vacuum','watergun','can-gold','star','paw','heart','enemy-hairdryer','enemy-broom','enemy-laser','enemy-washer','enemy-alarm'].forEach(function(n){var i=new Image();i.src='../../assets/sprites/'+n+'.png';SPR[n]=i;});
 function spr(name,x,y,sz,rot,alpha){var i=SPR[name];if(!i||!i.complete||!i.naturalWidth)return false;
  ctx.save();ctx.translate(x,y);if(rot)ctx.rotate(rot);if(alpha!==undefined)ctx.globalAlpha=alpha;
  ctx.shadowColor='rgba(0,0,0,.4)';ctx.shadowBlur=9;ctx.shadowOffsetY=4;
@@ -83,9 +83,12 @@ function spr(name,x,y,sz,rot,alpha){var i=SPR[name];if(!i||!i.complete||!i.natur
 function vgrad(x0,y0,x1,y1,stops){var g=ctx.createLinearGradient(x0,y0,x1,y1);
  stops.forEach(function(s){g.addColorStop(s[0],s[1]);});return g;}
 var OPP=[
- {name:'吸塵器機器人',kind:'vacuum',hp:70,speed:2.2,dmg:1,aggro:.45,block:.18,color:'#8d99ae',taunt:'嗡——把你吸進去！',lose:'嗡……電量不足……'},
- {name:'水槍怪',kind:'water',hp:85,speed:2.7,dmg:1.15,aggro:.6,block:.3,color:'#2a9d8f',taunt:'噴你一臉水！貓最怕水！',lose:'咕嚕……漏水了……'},
- {name:'隔壁的狗',kind:'dog',hp:100,speed:3.2,dmg:1.3,aggro:.75,block:.42,color:'#b08968',taunt:'汪！這條街我罩的！',lose:'嗚……你贏了，罐頭給你……'}
+ {name:'吸塵器機器人',kind:'vacuum',hp:65,speed:2.2,dmg:.95,aggro:.45,block:.18,taunt:'嗡——把你吸進去！',lose:'嗡……電量不足……'},
+ {name:'吹風機怪',kind:'enemy-hairdryer',trait:'wind',hp:70,speed:2.5,dmg:1,aggro:.5,block:.2,taunt:'呼——吹飛你！毛都亂了！',lose:'呼……風停了……'},
+ {name:'掃把怪',kind:'enemy-broom',trait:'reach',rangeMul:1.65,hp:80,speed:1.9,dmg:1.15,aggro:.55,block:.28,taunt:'掃出去！長柄就是任性！',lose:'啪……倒了……'},
+ {name:'雷射筆精靈',kind:'enemy-laser',trait:'teleport',hp:75,speed:3.1,dmg:1.1,aggro:.65,block:.15,taunt:'紅點在這！抓不到我！',lose:'滋……沒電了……'},
+ {name:'洗衣機怪',kind:'enemy-washer',trait:'spin',hp:95,speed:2.1,dmg:1.2,aggro:.6,block:.35,taunt:'脫水模式！轉到你暈！',lose:'咕嚕……停機了……'},
+ {name:'鬧鐘怪',kind:'enemy-alarm',trait:'enrage',hp:110,speed:2.8,dmg:1.3,aggro:.72,block:.38,taunt:'鈴鈴鈴！！起床打架！！',lose:'鈴……再睡五分鐘……'}
 ];
 var LINES=['飯呢？打完給飯！','罐頭呢？這拳是討債！','我很吵，但我拳更吵！','歪頭不是賣萌，是瞄準！','張牙舞爪，怕了吧！'];
 var state='menu',stage=0,roundWins=[0,0],roundNo=1,combo=0,comboTimer=0,maxCombo=0;
@@ -132,7 +135,7 @@ function endGame(win){
  document.getElementById('score').textContent=totalScore;
  document.getElementById('end-title').textContent=win?'🏆 冠軍焗米！':'💥 被打趴了';
  document.getElementById('end-text').textContent=win?
-  '三個對手全倒。罐頭呢？冠軍罐頭拿來！用時 '+elapsed+' 秒，最高連段 '+maxCombo+' 連。':
+  '6個對手全倒。罐頭呢？冠軍罐頭拿來！用時 '+elapsed+' 秒，最高連段 '+maxCombo+' 連。':
   OPP[stage].name+' 贏了。焗米：「'+LINES[Math.floor(Math.random()*LINES.length)]+'」再來！用時 '+elapsed+' 秒。';
  document.getElementById('end-screen').hidden=false;
  try{var b=+localStorage.getItem('jumi-fight-best')||0;if(totalScore>b)localStorage.setItem('jumi-fight-best',totalScore);}catch(e){}
@@ -140,6 +143,7 @@ function endGame(win){
 function attack(f,foe,kind){
  if(f.atkCd>0||f.state==='hurt'||f.state==='ko')return;
  var spec={light:{range:118,dmg:9,cd:14,wind:4},heavy:{range:128,dmg:20,cd:30,wind:10},special:{range:190,dmg:32,cd:46,wind:12}}[kind];
+ if(!f.isPlayer&&f.opp.rangeMul)spec={range:spec.range*f.opp.rangeMul,dmg:spec.dmg,cd:spec.cd,wind:spec.wind};
  if(kind==='special'){if(f.meter<100)return;f.meter=0;sfx('special');shake=8;
    if(f.isPlayer)banner='張牙舞爪！！！';bannerT=Math.max(bannerT,55);}
  f.state=kind;f.stateT=spec.wind+8;f.atkCd=spec.cd;f.pendingHit={kind:kind,spec:spec,at:spec.wind};
@@ -147,12 +151,14 @@ function attack(f,foe,kind){
 function applyHit(f,foe,kind,spec){
  var dx=(foe.x-f.x)*f.dir,dy=Math.abs(foe.y-f.y);
  if(dx<10||dx>spec.range||dy>110){return;}
- var dmg=spec.dmg*(f.isPlayer?1:f.opp.dmg);
+ var dmg=spec.dmg*(f.isPlayer?1:f.opp.dmg*(!f.isPlayer&&f.opp.trait==='enrage'&&f.hp<f.maxhp*.35?1.45:1));
  var blocked=foe.blocking&&foe.onGround;
  if(blocked){dmg=Math.max(1,Math.round(dmg*.15));sfx('block');}
  else{sfx(kind==='light'?'light':'heavy');if(foe.isPlayer)sfx('hurt');}
  foe.hp=Math.max(0,foe.hp-dmg);
- foe.vx=f.dir*(kind==='heavy'||kind==='special'?7:4);
+ foe.vx=f.dir*((kind==='heavy'||kind==='special'?7:4)+(!f.isPlayer&&f.opp.trait==='wind'?7:0));
+ if(!f.isPlayer&&f.opp.trait==='wind'&&!blocked)floaters.push({x:foe.x,y:foe.y-205,t:36,text:'吹飛！',color:'#9be7ff'});
+ if(f.isPlayer&&!blocked&&foe.opp&&foe.opp.trait==='teleport'&&foe.hp>0&&Math.random()<.35){foe.x=Math.max(80,Math.min(W-80,P.x+(P.x<W/2?300:-300)));foe.vx=0;floaters.push({x:foe.x,y:foe.y-205,t:40,text:'瞬移！紅點跑了',color:'#ff8fa3'});sfx('jump');}
  if(!blocked){foe.state='hurt';foe.stateT=kind==='light'?10:16;foe.pendingHit=null;}
  f.meter=Math.min(100,f.meter+(kind==='light'?9:kind==='heavy'?14:0));
  foe.meter=Math.min(100,foe.meter+7);
@@ -181,7 +187,7 @@ function ko(loser){
 function nextAfterRound(){
  if(state!=='roundend')return;
  if(roundWins[0]>=2){
-   if(stage>=2){endGame(true);return;}
+   if(stage>=OPP.length-1){endGame(true);return;}
    banner=OPP[stage].lose;stage++;startStage();return;
  }
  if(roundWins[1]>=2){endGame(false);return;}
@@ -212,6 +218,8 @@ function playerInput(){
 }
 function aiInput(){
  if(!E||E.state==='hurt'||E.state==='ko')return;
+ if(E.opp.trait==='spin'){E.spinT=(E.spinT||260)-1;if(E.spinT<=0){E.spinT=300;if(Math.abs(P.x-E.x)<175&&P.onGround&&!P.blocking){P.hp=Math.max(0,P.hp-7);P.vx=(P.x>E.x?1:-1)*9;P.state='hurt';P.stateT=14;banner='洗衣機旋轉！跳起來躲！';bannerT=60;sfx('heavy');if(P.hp<=0)ko(P);}else{banner='洗衣機旋轉！躲開了！';bannerT=50;}}}
+ if(E.opp.trait==='enrage'&&E.hp<E.maxhp*.35&&!E.enraged){E.enraged=1;banner='鬧鐘狂暴！！鈴鈴鈴！';bannerT=70;sfx('special');}
  var o=E.opp,dx=P.x-E.x,dist=Math.abs(dx);
  E.aiT--;
  if(E.aiT<=0){
@@ -230,7 +238,7 @@ function aiInput(){
    }
  }
  if(!E.blocking&&E.state!=='light'&&E.state!=='heavy'&&E.state!=='special'&&dist>95){
-   E.x+=E.aiMove*o.speed;E.walkPhase+=.22;if(E.state==='idle')E.state='walk';
+   E.x+=E.aiMove*o.speed*(o.trait==='enrage'&&E.hp<E.maxhp*.35?1.45:1)*(o.trait==='wind'&&dist<200?-0.7:1);E.walkPhase+=.22;if(E.state==='idle')E.state='walk';
  }
  if(P.state==='special'&&Math.random()<o.block)E.blocking=true;
 }
@@ -404,6 +412,13 @@ function drawOpp(f){
    if(!spr('watergun',88+punch,-108,104,0)){ctx.fillStyle='#118ab2';rr(60+punch,-126,44,30,9);ctx.fill();}
    if(punch>0){ctx.fillStyle='rgba(120,220,255,.9)';
      for(var i=0;i<7;i++){ctx.beginPath();ctx.arc(140+punch+i*11,-112+((i%3)-1)*13,5.5,0,7);ctx.fill();}}
+ }else if(k.indexOf('enemy-')===0){
+   var bob=Math.sin(f.walkPhase*3)*5;
+   if(!spr(k,0,-105+bob,205,ko?0:Math.sin(f.walkPhase*2)*.05)){ctx.fillStyle='#c39bff';rr(-48,-150,96,140,30);ctx.fill();}
+   ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=15;ctx.lineCap='round';
+   ctx.beginPath();ctx.moveTo(36,-100+bob);ctx.lineTo(66+punch,-108+bob);ctx.stroke();
+   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(70+punch,-108+bob,16,0,7);ctx.fill();
+   if(f.opp.trait==='wind'&&punch>0){ctx.strokeStyle='rgba(155,231,255,.9)';ctx.lineWidth=5;for(var wi=0;wi<3;wi++){ctx.beginPath();ctx.arc(120+punch,-108+bob+(wi-1)*26,26,-.7,.7);ctx.stroke();}}
  }else{ // dog
    ctx.strokeStyle='#8a6544';ctx.lineWidth=12;ctx.lineCap='round';
    ctx.beginPath();ctx.moveTo(-44,-70);ctx.quadraticCurveTo(-84,-96,-70,-138);ctx.stroke();
@@ -449,7 +464,7 @@ function drawHUD(){
  ctx.textAlign='center';ctx.font='900 24px sans-serif';ctx.fillStyle='#ffe066';
  ctx.fillText('●'.repeat(roundWins[0])+'  VS  '+'●'.repeat(roundWins[1]),W/2,104);
  ctx.font='700 15px sans-serif';ctx.fillStyle='#fff';
- ctx.fillText('第 '+(stage+1)+' 戰 / 3・回合 '+roundNo+'・2 勝晉級',W/2,130);
+ ctx.fillText('第 '+(stage+1)+' 戰 / '+OPP.length+'・回合 '+roundNo+'・2 勝晉級',W/2,130);
  if(combo>=2){ctx.font='900 34px sans-serif';ctx.fillStyle='#ffe066';
    ctx.fillText(combo+' 連段！',W/2,196);}
  if(bannerT>0&&banner){ctx.font='900 30px sans-serif';
@@ -504,7 +519,7 @@ window.__fight={get state(){return state;},get stage(){return stage;},
 <script src="../../assets/leaderboard.js"></script>
 <script>JumiBoard.init({game:'fight',scoreEl:'#score'});</script>
 <script src="../../assets/motion.js" defer></script>
-<!--jumi-design-v1--><script src="../../assets/jumi-juice.js"></script><script>JumiJuice.tutorial({"id": "fight", "title": "焗米拳擊場", "steps": ["輕擊快、重擊痛、格擋減傷、跳躍躲招", "怒氣滿放必殺「張牙舞爪」", "2 勝晉級，打贏 3 個對手拿冠軍罐頭；鍵盤 A/D/W/S/J/K/L"]});</script></body>
+<!--jumi-design-v1--><script src="../../assets/jumi-juice.js"></script><script>JumiJuice.tutorial({"id": "fight", "title": "焗米拳擊場", "steps": ["6戰新敵人：吹風機吹飛、掃把長柄、雷射瞬移、洗衣機旋轉要跳、鬧鐘低血狂暴", "輕擊快、重擊痛、格擋減傷、怒氣滿放必殺", "2 勝晉級，打贏 6 個對手拿冠軍罐頭；鍵盤 A/D/W/S/J/K/L"]});</script></body>
 <script src="../../assets/motion.js" defer></script></body>
 <script src="../../assets/mobile.js" defer></script></body>
 </html>
