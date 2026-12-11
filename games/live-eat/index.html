@@ -54,6 +54,19 @@ canvas{display:block;width:100%;height:auto}
 .mute{position:absolute;top:8px;right:8px;z-index:5;border:0;background:rgba(0,0,0,.45);color:#fff;border-radius:999px;width:42px;height:42px;font-size:20px;cursor:pointer}
 .hidden{display:none!important}
 a.home{color:#ffb3d9;font-size:14px}
+.vote{display:none;margin:8px 0;padding:10px 12px;border-radius:14px;background:#3b1654;border:3px solid #ffcf3f;box-shadow:0 0 18px rgba(255,207,63,.35)}
+.vote.on{display:block}
+.vote h3{margin:0 0 8px;font-size:17px;color:#ffcf3f}
+.vote .opt{display:block;width:100%;text-align:left;border:2px solid #5b2a7a;background:#2b1240;color:#fff;border-radius:10px;padding:7px 10px;margin:6px 0;font-family:inherit;font-weight:900;font-size:15px;cursor:pointer;position:relative;overflow:hidden}
+.vote .opt .bar{position:absolute;left:0;top:0;bottom:0;background:rgba(255,79,163,.45);width:0%}
+.vote .opt span{position:relative}
+.vote .opt.camp{border-color:#ffcf3f}
+.vote .vfoot{font-size:13px;color:#ffd7ec;font-weight:800}
+.dm.key{pointer-events:auto;cursor:pointer;background:rgba(255,207,63,.92);color:#4a2c00!important;border-radius:999px;padding:3px 12px;text-shadow:none;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.shout{display:flex;gap:8px;margin-top:10px}
+.shout button{flex:1;border:2px solid #5b2a7a;background:#2b1240;color:#ffd7ec;border-radius:999px;padding:9px 2px;font-family:inherit;font-weight:900;font-size:14px;cursor:pointer;min-height:44px}
+.shout button:active{transform:scale(.96)}
+.shout button:disabled{opacity:.45}
 </style>
 <link rel="stylesheet" href="../../assets/motion.css"></head>
 <link rel="stylesheet" href="../../assets/jumi-ui.css"><!--jumi-design-v1--></head>
@@ -74,11 +87,17 @@ a.home{color:#ffb3d9;font-size:14px}
   </div>
   <div class="moodbar">焗米現在：<span class="mood" id="mood">😾 餓爆了</span><span class="hint" id="hint">餓的時候餵罐頭或魚最對味</span></div>
   <div class="event" id="event"></div>
+  <div class="vote" id="voteBox"><h3 id="voteTitle">🗳️ 觀眾投票：下一口吃什麼？</h3><div id="voteOpts"></div><div class="vfoot" id="voteFoot">點一個幫它拉票！票最高的就是下一口</div></div>
   <div class="label">選食材</div>
   <div class="row" id="ingRow"></div>
   <div class="label">選烹調法</div>
   <div class="row" id="methRow"></div>
   <button id="feedBtn">🍽️ 開餵！</button>
+  <div class="shout" id="shoutRow">
+    <button data-shout="meow">😾 喵！！</button>
+    <button data-shout="food">🍚 飯呢？</button>
+    <button data-shout="thanks">💛 謝謝打賞</button>
+  </div>
   <div class="dish" id="dish"></div>
   <div class="stats">
     <div>巔峰觀眾<b id="peak">128</b></div>
@@ -95,7 +114,7 @@ a.home{color:#ffb3d9;font-size:14px}
     <p>喵！！！開播了！我是焗米，台灣最吵的貓老闆，今天吃給你們看。</p>
     <p>選<b>食材 × 烹調法</b>餵我，肚子 X 光透視看胃裡合成。<br>
     😻 呼嚕 = 漲粉　🙄 翻白眼 = 搞笑　🙀 炸毛 = 翻車…但翻車有機會<b>爆紅</b>！<br>
-    同一道菜一直餵，觀眾會膩。看我心情下菜，60 秒衝觀眾數！</p>
+    同一道菜一直餵，觀眾會膩。<b>觀眾會投票指定下一口</b>，順從有獎，唱反調高風險高報酬！<br>金色彈幕點下去置頂。60 秒衝觀眾數！陪我一下嘛。</p>
     <button class="btn" id="startBtn">🔴 開播！</button>
   </div>
 </div>
@@ -148,7 +167,12 @@ var DM={
  fail:['翻車啦！！','炸毛了','主播生氣了','快跑','這能吃？','笑到肚子痛','翻車現場','貓毛飛了'],
  viral:['爆紅了！！！','上熱門了','人越來越多','翻車翻出流量','全網都在看這隻貓','主播火了'],
  novel:['首創菜色！','沒看過這道','主播發明新菜','這組合絕了','筆記筆記'],
- gift:['小小心意','罐頭基金','主播加菜','拿去買罐頭']
+ gift:['小小心意','罐頭基金','主播加菜','拿去買罐頭'],
+ vote:['投票了！','我要看這個','選我選我','下一口我決定','拉票拉票'],
+ voteWin:['聽觀眾的！好主播','就是這口！','我們贏了','主播寵粉'],
+ defy:['主播唱反調！','不聽話的貓','賭一把了','刺激刺激'],
+ pin:['被置頂了！！','主播看到我了','我上電視了','喵喵喵'],
+ shout:['主播好吵我喜歡','喵回去','飯來了飯來了','不用謝','再喵一聲']
 };
 var S=null;
 var SPR={};
@@ -167,7 +191,8 @@ function stepParticles(dt){particles=particles.filter(function(p){
  return (p.t-=dt)>0;});}
 function newState(){return{playing:false,time:60,viewers:128,peak:128,coins:0,novel:0,fails:0,feeds:0,
  ing:'can',meth:'fry',mood:MOODS[0],moodT:12,seen:{},lastCombo:'',repeat:0,
- reaction:'idle',reactT:0,stomach:[],event:null,eventT:0,nextEvent:16,dmT:0,shake:0,heartT:0};}
+ reaction:'idle',reactT:0,stomach:[],event:null,eventT:0,nextEvent:16,dmT:0,shake:0,heartT:0,
+ vote:null,votePhase:null,nextVote:8,voteWins:0,voteDefy:0,pinned:0,keyT:6,shoutCd:0};}
 S=newState();
 var muted=localStorage.getItem('jumi-live-muted')==='1';
 var AC=null;
@@ -268,11 +293,24 @@ function feed(){
    else{pct-=.18;line='沒安撫到！觀眾跑了！';}
    S.event=null;document.getElementById('event').className='event';
  }
+ var voteHit=null;
+ if(S.votePhase==='decided'&&S.vote){
+   if(S.ing===S.vote.ing&&S.meth===S.vote.meth){voteHit=true;S.voteWins++;pct+=.18;score+=2;}
+   else{voteHit=false;S.voteDefy++;}
+   S.vote=null;S.votePhase=null;S.nextVote=14+Math.random()*5;
+   document.getElementById('voteBox').className='vote';
+ }
  if(score>=6){reaction='purr';pct+=.10+Math.random()*.08;line='😻 呼嚕呼嚕！「'+dish+'」好吃！';}
  else if(score>=2.5){reaction='eyeroll';pct+=.03+Math.random()*.04;line='🙄 翻白眼吃完「'+dish+'」。就這？';}
  else{reaction='fail';S.fails++;S.shake=14;
    if(Math.random()<.32){pct+=.45+Math.random()*.3;reaction='viral';line='🙀 炸毛翻車「'+dish+'」…結果爆紅了！！';}
    else{pct-=.12-Math.random()*.1;line='🙀 炸毛！「'+dish+'」這能吃？！飯呢？！';}
+ }
+ if(voteHit===true){line='🗳️ 觀眾指定命中！'+line;danmaku('voteWin',4);burst(250,120,['coin','star'],14);}
+ else if(voteHit===false){
+   if(reaction==='purr'||reaction==='viral'){pct+=.15;line='😼 唱反調還成功！'+line;}
+   else{pct-=.08;line='🙀 唱反調翻車！'+line;}
+   danmaku('defy',4);
  }
  if(isNovel){S.novel++;pct+=.06;line+=' ✨首創菜色！';danmaku('novel',3);}
  if(S.repeat>=2){pct-=.05*S.repeat;line+='（又吃同一道，觀眾膩了）';}
@@ -287,7 +325,7 @@ function feed(){
  danmaku(reaction==='viral'?'viral':reaction,reaction==='purr'||reaction==='viral'?5:3);
  if(reaction==='purr'){purrSnd();meow(true);}else if(reaction==='fail'||reaction==='viral'){meow(false);tone(200,60,.4,'sawtooth',.12);}else meow(false);
  // 打賞：觀眾越多、反應越好機率越高
- var giftChance=(reaction==='purr'?.55:reaction==='viral'?.7:reaction==='eyeroll'?.25:.08);
+ var giftChance=(reaction==='purr'?.55:reaction==='viral'?.7:reaction==='eyeroll'?.25:.08)+(voteHit===true?.25:0);
  if(Math.random()<giftChance){
    var coins=5+Math.floor(Math.random()*40)+Math.floor(S.viewers/300);
    S.coins+=coins;giftAnim();coinSnd();danmaku('gift',1);
@@ -298,6 +336,86 @@ function feed(){
 }
 document.getElementById('feedBtn').onclick=feed;
 
+function comboDish(c){return DISH[c.ing][c.meth];}
+function startVote(){
+ if(!S.playing||S.votePhase)return;
+ var opts=[],used={};
+ function add(ing,meth){var k=ing+'-'+meth;if(used[k])return;used[k]=1;
+   opts.push({ing:ing,meth:meth,votes:20+Math.random()*60});}
+ add(pick(S.mood.want),S.mood.meth||pick(METH).id);
+ add(pick(['lemon','box','grass']),pick(['ferment','raw','fry']));
+ while(opts.length<3)add(pick(ING).id,pick(METH).id);
+ S.vote={opts:opts,t:6,camped:false};S.votePhase='voting';
+ var box=document.getElementById('voteBox');box.className='vote on';
+ document.getElementById('voteTitle').textContent='🗳️ 觀眾投票：下一口吃什麼？（6秒）';
+ document.getElementById('voteFoot').textContent='點一個幫它拉票！票最高的就是下一口';
+ var wrap=document.getElementById('voteOpts');wrap.innerHTML='';
+ opts.forEach(function(o,i){
+   var b=document.createElement('button');b.className='opt';b.dataset.i=i;
+   b.innerHTML='<div class="bar"></div><span class="nm"></span> <span class="vc" style="float:right"></span>';
+   b.querySelector('.nm').textContent=comboDish(o);
+   b.onclick=function(){
+     if(S.votePhase!=='voting'||S.vote.camped)return;
+     S.vote.camped=true;o.votes*=1.45;b.classList.add('camp');
+     document.getElementById('voteFoot').textContent='拉票了！「'+comboDish(o)+'」衝啊喵！';
+     danmaku('vote',3);meow(true);tone(990,1320,.12,'triangle',.1);
+   };
+   wrap.appendChild(b);
+ });
+ danmaku('vote',5);meow(true);
+ syncVoteBars();
+}
+function syncVoteBars(){
+ if(!S.vote||!S.vote.opts)return;
+ var total=S.vote.opts.reduce(function(a,o){return a+o.votes;},0);
+ document.querySelectorAll('#voteOpts .opt').forEach(function(b,i){
+   var o=S.vote.opts[i],pc=Math.round(o.votes/total*100);
+   b.querySelector('.bar').style.width=pc+'%';
+   b.querySelector('.vc').textContent=pc+'%';
+ });
+}
+function endVote(){
+ var win=S.vote.opts.slice().sort(function(a,b){return b.votes-a.votes;})[0];
+ S.vote={ing:win.ing,meth:win.meth,t:12};S.votePhase='decided';
+ S.ing=win.ing;S.meth=win.meth;syncPicks();
+ document.getElementById('voteTitle').textContent='🗳️ 觀眾指定下一口：「'+comboDish(win)+'」';
+ document.getElementById('voteOpts').innerHTML='';
+ document.getElementById('voteFoot').textContent='照餵 +流量打賞。改菜唱反調：成功更爆，翻車更慘。12秒內餵！';
+ document.getElementById('dish').textContent='喵？觀眾說吃「'+comboDish(win)+'」？';
+ danmaku('voteWin',4);meow(true);
+}
+function keywordDm(){
+ var box=document.getElementById('danmaku');
+ if(box.querySelectorAll('.dm.key').length)return;
+ var keys=[['🥫 罐頭！罐頭！','can'],['🐟 魚！魚！','fish'],['🌿 貓草！','grass'],['😾 喵一個！',null],['📦 紙箱！紙箱！','box']];
+ var k=pick(keys);
+ var d=document.createElement('div');d.className='dm key';d.textContent='📌 '+k[0];
+ d.style.top=(8+Math.random()*38)+'%';d.style.left='100%';
+ d.style.animationDuration='7s';d.style.fontSize='17px';
+ d.onclick=function(){
+   if(!S.playing)return;
+   d.remove();S.pinned++;
+   var before=S.viewers;S.viewers*=1.03;S.peak=Math.max(S.peak,S.viewers);
+   if(k[1]){S.ing=k[1];syncPicks();}
+   document.getElementById('dish').textContent='📌 置頂彈幕！'+k[0]+' 喵，聽到了！';
+   danmaku('pin',3);burst(250,110,['heart'],10);meow(true);syncHUD(S.viewers-before);
+ };
+ box.appendChild(d);setTimeout(function(){d.remove();},7200);
+}
+document.querySelectorAll('#shoutRow button').forEach(function(b){
+ b.onclick=function(){
+   if(!S.playing||S.shoutCd>0)return;
+   S.shoutCd=4;
+   var txt={meow:'喵！！！',food:'飯呢？罐頭呢？',thanks:'謝謝打賞喵！'}[b.dataset.shout];
+   var box=document.getElementById('danmaku');
+   var d=document.createElement('div');d.className='dm';d.textContent='焗米：'+txt;
+   d.style.top='2%';d.style.left='100%';d.style.color='#ffcf3f';d.style.fontSize='19px';
+   d.style.animationDuration='3.6s';box.appendChild(d);
+   setTimeout(function(){d.remove();},4000);
+   danmaku('shout',2);meow(true);
+   S.viewers*=1.005;syncHUD();
+ };
+});
 function drawCat(t){
  var W=500,H=420;
  ctx.clearRect(0,0,W,H);
@@ -486,6 +604,23 @@ function loop(now){
    else{S.eventT-=dt;
      if(S.eventT<=0){S.viewers*=.85;S.event=null;document.getElementById('event').className='event';
        document.getElementById('dish').textContent='😱 沒處理！觀眾跑了一波！';syncHUD(-S.viewers*.15);}}
+   if(S.shoutCd>0){S.shoutCd-=dt;
+     document.querySelectorAll('#shoutRow button').forEach(function(b){b.disabled=S.shoutCd>0;});}
+   S.keyT-=dt;if(S.keyT<=0){keywordDm();S.keyT=7+Math.random()*4;}
+   if(S.votePhase==='voting'&&S.vote){
+     S.vote.t-=dt;
+     S.vote.opts.forEach(function(o){o.votes+=Math.random()*S.viewers*.012;});
+     document.getElementById('voteTitle').textContent='🗳️ 觀眾投票：下一口吃什麼？（'+Math.ceil(S.vote.t)+'秒）';
+     syncVoteBars();
+     if(S.vote.t<=0)endVote();
+   }else if(S.votePhase==='decided'&&S.vote){
+     S.vote.t-=dt;
+     if(S.vote.t<=0){S.vote=null;S.votePhase=null;S.nextVote=12;
+       document.getElementById('voteBox').className='vote';
+       S.viewers*=.97;document.getElementById('dish').textContent='😾 觀眾等太久，跑了一點。喵…';syncHUD();}
+   }else{
+     S.nextVote-=dt;if(S.nextVote<=0&&S.time>10)startVote();
+   }
    if(S.time<=0){S.time=0;endGame();}
    syncHUD();
  }
@@ -500,12 +635,13 @@ requestAnimationFrame(loop);
 function startGame(){
  S=newState();S.playing=true;syncPicks();setMood(MOODS[0]);syncHUD(0);
  document.getElementById('dish').textContent='喵！！！開播！飯呢？快餵！';
+ document.getElementById('voteBox').className='vote';
  document.getElementById('startScreen').classList.add('hidden');
  document.getElementById('end-screen').classList.add('hidden');
  danmaku('idle',6);meow(true);
 }
 function endGame(){
- S.playing=false;
+ S.playing=false;document.getElementById('voteBox').className='vote';
  var score=Math.round(S.viewers)+S.coins*10+S.novel*200;
  var best=+(localStorage.getItem('jumi-live-eat-best')||0);
  if(score>best)localStorage.setItem('jumi-live-eat-best',score);
@@ -519,19 +655,19 @@ function endGame(){
  document.getElementById('endLine').textContent=line;
  document.getElementById('final-score').textContent=score;
  document.getElementById('endDetail').innerHTML=
-  '最終觀眾 '+fmt(S.viewers)+'｜巔峰 '+fmt(S.peak)+'<br>打賞 '+S.coins+' 金幣｜首創菜色 '+S.novel+' 道｜翻車 '+S.fails+' 次｜餵了 '+S.feeds+' 口';
+  '最終觀眾 '+fmt(S.viewers)+'｜巔峰 '+fmt(S.peak)+'<br>打賞 '+S.coins+' 金幣｜首創菜色 '+S.novel+' 道｜翻車 '+S.fails+' 次｜餵了 '+S.feeds+' 口<br>🗳️ 投票命中 '+S.voteWins+' 次｜唱反調 '+S.voteDefy+' 次｜📌 置頂彈幕 '+S.pinned+' 則';
  document.getElementById('end-screen').classList.remove('hidden');
  danmaku('viral',6);meow(true);
 }
 document.getElementById('startBtn').onclick=startGame;
 document.getElementById('restartBtn').onclick=startGame;
-window.__live={feed:feed,start:startGame,finish:function(){if(S.playing){S.time=0;endGame();}},state:function(){return S;}};
+window.__live={feed:feed,start:startGame,voteNow:startVote,endVote:endVote,keyword:keywordDm,finish:function(){if(S.playing){S.time=0;endGame();}},state:function(){return S;}};
 syncHUD(0);
 </script>
 <script src="../../assets/leaderboard.js"></script>
 <script>JumiBoard.init({game:'live-eat',scoreEl:'#final-score'});</script>
 <script src="../../assets/motion.js" defer></script>
-<!--jumi-design-v1--><script src="../../assets/jumi-juice.js"></script><script>JumiJuice.tutorial({"id": "live-eat", "title": "焗米吃播直播間", "steps": ["選食材 × 烹調法餵焗米，看 X 光胃", "呼嚕漲粉、翻白眼搞笑、炸毛可能爆紅", "同菜餵太多次觀眾會膩；翻車事件餵對食材解除"]});</script></body>
+<!--jumi-design-v1--><script src="../../assets/jumi-juice.js"></script><script>JumiJuice.tutorial({"id": "live-eat", "title": "焗米吃播直播間", "steps": ["選食材 × 烹調法餵焗米，看 X 光胃", "呼嚕漲粉、翻白眼搞笑、炸毛可能爆紅", "觀眾投票指定下一口：順從有獎，唱反調高風險高報酬","金色彈幕點下去置頂；同菜餵太多次觀眾會膩"]});</script></body>
 <script src="../../assets/motion.js" defer></script></body>
 <script src="../../assets/mobile.js" defer></script></body>
 </html>
