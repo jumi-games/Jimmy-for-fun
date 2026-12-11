@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>焗米抓老鼠｜潛行撲擊</title>
 <meta name="description" content="焗米蹲伏潛行抓老鼠：跑太快有噪音、躲家具後、看老鼠視野錐，時機到就撲！90 秒抓越多越好。飯呢？老鼠呢？">
 <link rel="icon" href="../../assets/favicon.png">
@@ -22,7 +22,7 @@
     font-weight:900;font-size:19px;padding:6px 16px;border-radius:999px;border:2px solid #ffd27a;
     display:none;white-space:nowrap;pointer-events:none;z-index:3}
   #mode{font-size:19px;font-weight:900;min-height:1.4em;color:#ffd27a}
-  #pounce-btn{display:block;margin:6px auto 0;border:0;border-radius:16px;background:#ff8c1a;color:#fff;
+  #pounce-btn{display:block;margin:6px auto 0;border:0;border-radius:16px;background:#ff8c1a;color:#3a2a1a;
     font-weight:900;font-size:24px;padding:14px 44px;min-height:60px;cursor:pointer;font-family:inherit;
     box-shadow:0 5px 0 #c96a00;touch-action:none;user-select:none}
   #pounce-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c96a00}
@@ -32,13 +32,20 @@
   .hidden{display:none!important}
   h1{font-size:clamp(26px,6vw,38px);margin:6px 0;line-height:1.25}
   p{margin:6px 0;line-height:1.65;font-size:17px}
-  .big-btn{margin-top:12px;border:0;border-radius:14px;background:#ff8c1a;color:#fff;font-weight:900;
+  .big-btn{margin-top:12px;border:0;border-radius:14px;background:#ff8c1a;color:#3a2a1a;font-weight:900;
     font-size:20px;padding:14px 34px;min-height:52px;cursor:pointer;font-family:inherit;box-shadow:0 4px 0 #c96a00}
   .big-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #c96a00}
   .hint{color:#c9c2e0;font-size:14px}
   #final-score{font-size:30px;color:#ffd27a}
 </style>
-<link rel="stylesheet" href="../../assets/motion.css"></head>
+<link rel="stylesheet" href="../../assets/motion.css"><link rel="canonical" href="https://jumi-games.pages.dev/games/mouse-hunt/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="焗米抓老鼠｜潛行撲擊">
+<meta property="og:description" content="焗米蹲伏潛行抓老鼠：跑太快有噪音、躲家具後、看老鼠視野錐，時機到就撲！90 秒抓越多越好。飯呢？老鼠呢？">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/mouse-hunt/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/mouse-hunt.webp">
+<meta name="twitter:card" content="summary_large_image">
+</head>
 <link rel="stylesheet" href="../../assets/jumi-ui.css"><!--jumi-design-v1-->
 <link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#f59e0b"><link rel="apple-touch-icon" href="../../assets/icon-192.png"><link rel="stylesheet" href="../../assets/mobile.css"></head>
 <body class="jumi-scene--night">
@@ -71,7 +78,7 @@
     🛋️ 躲家具後面，老鼠看不到也聽不清<br>
     🐱 靠近了按「撲！」：越沒被發現，分數越高<br>
     ❌ 撲空嚇到老鼠・警覺滿的老鼠逃走扣 150<br>
-    ⏱ 90 秒，場上隨時 3 隻<br>🌿 誘餌引老鼠來吃、📦 紙箱當掩體<br>🏠 每抓 4 隻換房間 +15 秒，老鼠越來越精<br>👑 金老鼠稀有高分、💨 快老鼠跑得快、😤 膽大鼠不怕人</p>
+    ⏱ 90 秒，場上隨時 3 隻<br>🌿 誘餌引老鼠來吃、📦 紙箱當掩體<br>🏠 每抓 4 隻換房間 +8 秒（時間上限 45 秒），老鼠越來越精<br>👑 金老鼠稀有高分、💨 快老鼠跑得快、😤 膽大鼠不怕人</p>
     <button class="big-btn" id="start-btn" type="button">開始潛行</button>
     <p class="hint">大元素、強對比。焗米看不清楚，老鼠看得很清楚。</p>
   </div>
@@ -146,9 +153,9 @@ function spawnMouse(){
 const TYPE_PTS={normal:300,fast:450,bold:400,gold:900};
 function reset(){score=0;caught=0;escaped=0;timeLeft=90;combo=0;comboT=0;room=1;baitN=2;boxCd=0;baits=[];covers=[];
   FURN=FURN1;cat=newCat();mice=[spawnMouse(),spawnMouse(),spawnMouse()];updateHud();}
-function nextRoom(){room++;const R=ROOMS[((room-1)%3)+1];FURN=R.furn||FURN1;timeLeft+=15;baits=[];covers=[];
+function nextRoom(){room++;const R=ROOMS[((room-1)%3)+1];FURN=R.furn||FURN1;timeLeft=Math.min(45,timeLeft+8);baits=[];covers=[];
   cat.x=W/2;cat.y=H-70;mice=[spawnMouse(),spawnMouse(),spawnMouse()];
-  say('🏠 '+R.name+'！+15秒');sfx.catch();burst(W/2,H/2,['star','paw'],20);updateHud();}
+  say('🏠 '+R.name+'！+8秒');sfx.catch();burst(W/2,H/2,['star','paw'],20);updateHud();}
 function updateHud(){$('caught').textContent=caught;$('score').textContent=score;$('time').textContent=Math.ceil(timeLeft);
   $('room').textContent=room;$('bait-n').textContent=baitN;
   $('combo').textContent=combo>=2?'🔥連擊×'+combo+' ('+Math.ceil(comboT)+'s)':'';}
@@ -201,10 +208,10 @@ function pounce(){
   let best=null,bd=1e9;
   for(const m of mice){
     const dx=m.x-cat.x,dy=m.y-cat.y,d=Math.hypot(dx,dy);
-    if(d<155&&angDiff(Math.atan2(dy,dx),cat.face)<.9&&d<bd){best=m;bd=d;}
+    if(d<110&&angDiff(Math.atan2(dy,dx),cat.face)<.9&&d<bd){best=m;bd=d;}
   }
   if(best){
-    const stealth=Math.round((100-best.alert)*2);
+    const stealth=Math.round((100-best.alert)*3);
     combo++;comboT=12;const pts=TYPE_PTS[best.type]+stealth+(combo-1)*60;
     score+=pts;caught++;sfx.catch();if(window.JumiJuice){var _r=cv.getBoundingClientRect();JumiJuice.hit(_r.left+best.x/560*_r.width,_r.top+best.y/560*_r.height,{text:'+'+pts,power:best.alert<25?2:1.2,sfx:null,vibrate:true});}
     say(best.alert<25?'完美潛行！+'+pts:'抓到了！+'+pts);
@@ -350,9 +357,9 @@ function drawCat(){
   if(cat.pounceCd<=0&&state==='play'){ // 撲擊範圍提示
     ctx.save();ctx.strokeStyle='rgba(255,210,122,.55)';ctx.lineWidth=3;ctx.setLineDash([8,8]);
     ctx.fillStyle='rgba(255,210,122,.10)';ctx.beginPath();ctx.moveTo(x,y);
-    ctx.arc(x,y,155,cat.face-.9,cat.face+.9);ctx.closePath();ctx.fill();
+    ctx.arc(x,y,110,cat.face-.9,cat.face+.9);ctx.closePath();ctx.fill();
     ctx.beginPath();ctx.moveTo(x,y);
-    ctx.lineTo(x+Math.cos(cat.face)*155,y+Math.sin(cat.face)*155);ctx.stroke();ctx.restore();
+    ctx.lineTo(x+Math.cos(cat.face)*110,y+Math.sin(cat.face)*110);ctx.stroke();ctx.restore();
   }
 }
 function drawMouse(m){
