@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>焗米聊天小夥伴 | 焗米小遊戲</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#fff3d6,#ffe0a8);min-height:100vh;color:#5b3a1a}
+.wrap{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#fff8e6,#ffefd0)}
+.top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px}
+.top a{color:#8a5a2b;text-decoration:none;font-weight:700}
+.top h1{font-size:1.15rem}
+.tabs{display:flex;gap:8px;padding:0 14px 8px}
+.tabs button{flex:1;border:0;border-radius:999px;padding:9px 0;font-size:.95rem;font-weight:800;cursor:pointer;background:#fff;color:#8a5a2b;box-shadow:0 2px 6px rgba(180,110,0,.15)}
+.tabs button.on{background:#ff9f1c;color:#fff}
+/* ---- 焗米舞台 ---- */
+.stage{display:flex;align-items:center;gap:12px;padding:6px 16px 10px}
+.catbox{position:relative;width:118px;height:118px;flex:0 0 118px}
+#cat{width:118px;height:118px;transition:transform .4s ease}
+#mood{position:absolute;top:-4px;right:-2px;font-size:30px;line-height:1;background:#fff;border-radius:50%;width:42px;height:42px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(180,110,0,.25);z-index:3}
+#zzz{position:absolute;top:0;left:-6px;font-size:22px;font-weight:900;color:#7a9cc6;display:none;z-index:3}
+#hearts{position:absolute;top:2px;right:38px;font-size:20px;display:none;z-index:3}
+.catbox[data-emotion="sleepy"] #zzz{display:block;animation:floatz 2s ease-in-out infinite}
+.catbox[data-emotion="cute"] #hearts{display:block;animation:floatz 1.6s ease-in-out infinite}
+@keyframes floatz{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.catbox[data-emotion="happy"] #cat{animation:dance .55s ease-in-out infinite alternate}
+@keyframes dance{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(-12px) rotate(6deg)}}
+.catbox[data-emotion="sad"] #cat{transform:rotate(180deg)}
+.catbox[data-emotion="bored"] #cat{animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+.catbox[data-emotion="angry"] #cat{animation:shake .18s linear infinite}
+@keyframes shake{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-3px) rotate(-4deg)}75%{transform:translateX(3px) rotate(4deg)}}
+.catbox[data-emotion="cute"] #cat{animation:sway 1.2s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-7deg) translateX(-3px)}to{transform:rotate(7deg) translateX(3px)}}
+.catbox[data-emotion="sleepy"] #cat{animation:breathe 2.6s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+/* SVG 表情狀態 */
+.eye{transition:transform .25s ease;transform-box:fill-box;transform-origin:center}
+.catbox[data-emotion="sleepy"] .eye{transform:scaleY(.12)}
+.catbox[data-emotion="angry"] .eye{transform:scaleY(.35)}
+.catbox[data-emotion="bored"] .eye{transform:scaleY(.55)}
+#mouthYawn{display:none}
+.catbox[data-emotion="bored"] #mouthYawn{display:block}
+.catbox[data-emotion="bored"] #mouthSmile{display:none}
+#claws{display:none}
+.catbox[data-emotion="angry"] #claws{display:block}
+.catbox[data-emotion="happy"] #paw{animation:wave .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:bottom center}
+@keyframes wave{from{transform:rotate(-12deg)}to{transform:rotate(14deg)}}
+.stageinfo{flex:1}
+.stageinfo .nm{font-size:1.25rem;font-weight:900}
+.stageinfo .emo{font-size:.95rem;color:#8a5a2b;margin-top:2px}
+.stageinfo .emo b{color:#e07f00}
+.stageinfo .tip{font-size:.82rem;color:#a97a3f;margin-top:6px;line-height:1.5}
+/* ---- 聊天區 ---- */
+#chatView{flex:1;display:flex;flex-direction:column;min-height:0}
+#log{flex:1;overflow-y:auto;padding:6px 14px 10px;display:flex;flex-direction:column;gap:8px;min-height:220px}
+.msg{max-width:82%;padding:10px 13px;border-radius:16px;line-height:1.6;font-size:1rem;white-space:pre-wrap;word-break:break-word}
+.msg.me{align-self:flex-end;background:#ff9f1c;color:#fff;border-bottom-right-radius:5px}
+.msg.jumi{align-self:flex-start;background:#fff;border-bottom-left-radius:5px;box-shadow:0 2px 6px rgba(180,110,0,.12)}
+.msg.jumi .tag{display:block;font-size:.72rem;color:#e07f00;font-weight:800;margin-top:4px}
+.msg.typing{color:#a97a3f}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 8px}
+.chips button{border:1px solid #ffcf8a;background:#fff;color:#8a5a2b;border-radius:999px;padding:6px 12px;font-size:.88rem;cursor:pointer}
+.inputrow{display:flex;gap:8px;padding:10px 14px 16px;background:rgba(255,255,255,.6)}
+#input{flex:1;border:2px solid #ffcf8a;border-radius:999px;padding:12px 16px;font-size:1rem;font-family:inherit;outline:none;background:#fff;color:#5b3a1a}
+#input:focus{border-color:#ff9f1c}
+#send{border:0;border-radius:999px;background:#ff9f1c;color:#fff;font-weight:800;font-size:1rem;padding:0 22px;cursor:pointer;box-shadow:0 3px 0 #e07f00}
+#send:active{transform:translateY(2px);box-shadow:none}
+/* ---- 記憶頁 ---- */
+#memView{display:none;flex:1;padding:6px 16px 20px}
+#memView.show{display:block}
+.card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(180,110,0,.12);margin-bottom:12px}
+.card h2{font-size:1.05rem;margin-bottom:10px}
+.card label{display:block;font-size:.9rem;font-weight:700;color:#8a5a2b;margin:10px 0 4px}
+.card input{width:100%;border:2px solid #ffcf8a;border-radius:12px;padding:10px 12px;font-size:1rem;font-family:inherit;outline:none}
+.card input:focus{border-color:#ff9f1c}
+.card .row{display:flex;gap:8px;margin-top:14px}
+.btn{flex:1;border:0;border-radius:999px;padding:12px 0;font-size:1rem;font-weight:800;cursor:pointer}
+.btn.save{background:#ff9f1c;color:#fff;box-shadow:0 3px 0 #e07f00}
+.btn.del{background:#fff;color:#d33;border:2px solid #f0b0b0}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.memline{font-size:1rem;line-height:2}
+.memline b{color:#e07f00}
+.mut{font-size:.85rem;color:#a97a3f;line-height:1.6}
+.foot{text-align:center;font-size:.78rem;color:#b98d54;padding:0 0 14px}
+.hidden{display:none!important}
+@media (max-width:390px){
+  .catbox{width:100px;height:100px;flex-basis:100px}
+  #cat{width:100px;height:100px}
+  #mood{font-size:26px;width:36px;height:36px}
+  .msg{font-size:.96rem}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="../">← 回首頁</a><h1>🐱 焗米聊天小夥伴</h1><span>💬</span></div>
+  <div class="tabs">
+    <button id="tabChat" class="on" type="button">💬 聊天</button>
+    <button id="tabMem" type="button">🧠 記憶頁</button>
+  </div>
+
+  <div class="stage">
+    <div class="catbox" id="catbox" data-emotion="happy">
+      <span id="zzz">Z z z</span><span id="hearts">💕</span><span id="mood" title="心情">😺</span>
+      <svg id="cat" viewBox="0 0 200 200" role="img" aria-label="焗米，一隻橘白貓">
+        <!-- 尾巴 -->
+        <path d="M150 165 Q185 160 178 128 Q175 112 162 118 Q172 132 160 148 Q150 158 138 156" fill="#ff9f1c" stroke="#e07f00" stroke-width="3" stroke-linecap="round"/>
+        <!-- 身體 -->
+        <ellipse cx="100" cy="168" rx="52" ry="26" fill="#ff9f1c"/>
+        <ellipse cx="100" cy="172" rx="30" ry="18" fill="#fff"/>
+        <!-- 舉起的白爪子 -->
+        <g id="paw">
+          <ellipse cx="152" cy="128" rx="13" ry="18" fill="#fff" stroke="#e8c9a0" stroke-width="2" transform="rotate(-18 152 128)"/>
+          <circle cx="146" cy="112" r="4" fill="#ffb6c1"/>
+          <circle cx="153" cy="110" r="4" fill="#ffb6c1"/>
+          <circle cx="160" cy="113" r="4" fill="#ffb6c1"/>
+        </g>
+        <!-- 張牙舞爪的爪子（生氣時顯示） -->
+        <g id="claws" stroke="#fff" stroke-width="4" stroke-linecap="round">
+          <line x1="152" y1="112" x2="146" y2="98"/><line x1="159" y1="110" x2="158" y2="94"/><line x1="165" y1="113" x2="170" y2="99"/>
+        </g>
+        <!-- 耳朵 -->
+        <path d="M52 62 L44 22 L84 42 Z" fill="#ff9f1c" stroke="#e07f00" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M56 54 L52 32 L74 44 Z" fill="#ffb6c1"/>
+        <path d="M148 62 L156 22 L116 42 Z" fill="#ff9f1c" stroke="#e07f00" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M144 54 L148 32 L126 44 Z" fill="#ffb6c1"/>
+        <!-- 頭 -->
+        <circle cx="100" cy="92" r="56" fill="#ff9f1c" stroke="#e07f00" stroke-width="3"/>
+        <!-- 白色口鼻區 -->
+        <ellipse cx="100" cy="112" rx="30" ry="20" fill="#fff"/>
+        <path d="M70 78 Q100 62 130 78 L130 92 Q100 82 70 92 Z" fill="#fff" opacity=".85"/>
+        <!-- 眼睛：一深一淺藍眼 -->
+        <ellipse class="eye" id="eyeL" cx="78" cy="88" rx="8" ry="11" fill="#1e5aa8"/>
+        <circle cx="81" cy="84" r="3" fill="#fff"/>
+        <ellipse class="eye" id="eyeR" cx="122" cy="88" rx="8" ry="11" fill="#7ec8e3"/>
+        <circle cx="125" cy="84" r="3" fill="#fff"/>
+        <!-- 粉紅鼻子 + 嘴 -->
+        <path d="M94 104 L106 104 L100 112 Z" fill="#ff6b9d" stroke="#e0527f" stroke-width="1.5" stroke-linejoin="round"/>
+        <path id="mouthSmile" d="M100 112 Q100 120 92 120 M100 112 Q100 120 108 120" fill="none" stroke="#8a5a2b" stroke-width="2.5" stroke-linecap="round"/>
+        <ellipse id="mouthYawn" cx="100" cy="122" rx="9" ry="12" fill="#7a3b1e"/>
+        <!-- 鬍鬚 -->
+        <g stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".9">
+          <line x1="46" y1="102" x2="68" y2="106"/><line x1="48" y1="114" x2="68" y2="112"/>
+          <line x1="154" y1="102" x2="132" y2="106"/><line x1="152" y1="114" x2="132" y2="112"/>
+        </g>
+        <!-- 腮紅 -->
+        <circle cx="62" cy="106" r="6" fill="#ffb6c1" opacity=".7"/>
+        <circle cx="138" cy="106" r="6" fill="#ffb6c1" opacity=".7"/>
+      </svg>
+    </div>
+    <div class="stageinfo">
+      <div class="nm">焗米 🐾</div>
+      <div class="emo">現在心情：<b id="emoLabel">開心</b> <span id="emoIcon">😺</span></div>
+      <div class="tip" id="stageTip">橘白貓，不穿衣服，粉紅鼻子，一深一淺藍眼。講話短，愛用「喵」結尾。</div>
+    </div>
+  </div>
+
+  <div id="chatView">
+    <div id="log" aria-live="polite"></div>
+    <div class="chips" id="chips"></div>
+    <div class="inputrow">
+      <input id="input" type="text" placeholder="跟焗米說說話喵…" autocomplete="off" enterkeyhint="send">
+      <button id="send" type="button">傳送</button>
+    </div>
+  </div>
+
+  <div id="memView">
+    <div class="card">
+      <h2>🧠 焗米記得的事</h2>
+      <div class="memline" id="memLines">焗米還不認識你喵…</div>
+      <p class="mut">焗米只會記在你的手機／瀏覽器裡（localStorage），不會傳到網路上，也不會告訴別人喵。</p>
+    </div>
+    <div class="card">
+      <h2>✏️ 設定 / 改名字</h2>
+      <label for="nameInput">你的名字</label>
+      <input id="nameInput" type="text" placeholder="例如：小明" maxlength="12">
+      <label for="foodInput">你喜歡的食物（焗米會常常提起）</label>
+      <input id="foodInput" type="text" placeholder="例如：鮭魚、罐頭、雞肉" maxlength="12">
+      <div class="row">
+        <button class="btn save" id="saveMem" type="button">記住我 💾</button>
+        <button class="btn del" id="clearMem" type="button">忘掉我 🗑️</button>
+      </div>
+      <p class="mut" style="margin-top:10px">也可以直接在聊天室打「我叫小明」或「我喜歡吃鮭魚」，焗米就會記住喵！</p>
+    </div>
+  </div>
+
+  <div class="foot">作者：焗米 🐱 第一版・規則式聊天，不接網路、不接 AI</div>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ============ 回覆資料：21 組關鍵字 + 通用，共 63 句 ============ */
+var EMO = {happy:"開心",sad:"難過",bored:"無聊",angry:"生氣",cute:"撒嬌",sleepy:"睡意"};
+var EMO_ICON = {happy:"😺",sad:"😿",bored:"🥱",angry:"😾",cute:"😻",sleepy:"😴"};
+var RULES = [
+ {k:["跳舞","跳舞舞","dance"], r:[["跳舞跳舞！轉圈圈喵！","happy"],["音樂下！爪爪動起來喵！","happy"],["跟我一起跳，超開心喵！","happy"]]},
+ {k:["罐頭"], r:[["罐頭！我的最愛喵！","happy"],["快開罐頭給我，喵喵喵！","cute"],["罐頭一開，我馬上衝過來喵！","happy"]]},
+ {k:["魚"], r:[["魚魚！香香的魚喵！","happy"],["抓魚給我吃嘛喵！","cute"]]},
+ {k:["累","好累","疲倦"], r:[["累了就抱抱，休息一下喵","sad"],["我陪你躺著，不動喵","sleepy"],["累累沒關係，焗米在這裡喵","cute"]]},
+ {k:["晚安"], r:[["晚安喵，夢裡見","sleepy"],["快睡覺，我幫你守夜喵","sleepy"],["晚安，明天再玩喵","sleepy"]]},
+ {k:["早安"], r:[["早安喵！今天也要元氣滿滿！","happy"],["早安！太陽出來了喵！","happy"]]},
+ {k:["玩具","玩偶","球球"], r:[["玩具！快丟給我喵！","happy"],["最愛玩玩具了喵！","happy"],["玩具在哪？我要玩喵！","cute"]]},
+ {k:["肚子餓","肚餓","餓了","好餓"], r:[["肚子餓了，餵我嘛喵","cute"],["餓餓，給我吃{food}喵","cute"],["肚子咕咕叫了喵","sad"]]},
+ {k:["摸摸","摸頭","摸我"], r:[["摸摸頭，呼嚕呼嚕喵","cute"],["再摸一下嘛喵","cute"],["好舒服，不許停喵","cute"]]},
+ {k:["無聊","好無聊"], r:[["無聊…陪我玩嘛喵","bored"],["打哈欠了，好無聊喵","bored"]]},
+ {k:["生氣","氣氣","火大","怒"], r:[["哼！生氣了喵！","angry"],["爪爪警告！別惹我喵！","angry"]]},
+ {k:["想你","想念"], r:[["我也想你喵！","cute"],["想你想到翻肚肚喵","cute"]]},
+ {k:["吃飯","吃飯飯","開飯"], r:[["吃飯吃飯！{food}最好吃喵！","happy"],["開飯了嗎？我準備好了喵！","happy"]]},
+ {k:["睡覺","睡覺覺","睡了","想睡"], r:[["睡覺覺，呼嚕喵","sleepy"],["一起睡，我打呼給你聽喵","sleepy"],["眼睛閉閉，晚安喵","sleepy"]]},
+ {k:["下雨","雨天"], r:[["下雨了，不能出去玩喵","sad"],["雨聲滴答，好想睡喵","sleepy"]]},
+ {k:["太陽","曬太陽","晴天"], r:[["太陽好暖，曬肚肚喵！","happy"],["曬太陽最舒服了喵！","happy"]]},
+ {k:["朋友"], r:[["朋友！一起玩喵！","happy"],["交新朋友了嗎？帶我認識喵！","happy"]]},
+ {k:["洗澡"], r:[["不要洗澡！水水好可怕喵！","angry"],["洗澡…我會乖乖的喵","sad"]]},
+ {k:["剪指甲","指甲"], r:[["剪指甲不要！爪爪是我的寶貝喵！","angry"],["輕一點剪嘛喵","sad"]]},
+ {k:["出去玩","出門","散步"], r:[["出去玩！我最愛出門喵！","happy"],["快走快走，出去玩喵！","happy"],["帶我去探險喵！","happy"]]},
+ {k:["你好","嗨","hello","hi","哈囉"], r:[["你好喵！我是焗米！","happy"],["你好呀，今天開心嗎喵？","happy"]]}
+];
+var GENERIC = [
+ ["喵？再說一次嘛","cute"],["我聽不懂，但我愛你喵","cute"],["呼嚕呼嚕，今天也很棒喵","happy"],
+ ["說什麼都好，陪我聊天喵","happy"],["喵喵！你說得對喵","happy"],["我只是一隻貓，但我懂你喵","cute"],
+ ["今天想吃{food}喵","cute"],["{name}，你最棒了喵","happy"],["翻肚肚給你看喵","cute"],
+ ["尾巴搖搖，心情好喵","happy"],["喵～想睡覺了","sleepy"],["陪我玩一下嘛喵","bored"]
+];
+var totalReplies = 0;
+RULES.forEach(function(g){ totalReplies += g.r.length; });
+totalReplies += GENERIC.length;
+
+/* ============ 記憶 localStorage ============ */
+var LS = "jumiChatMemoryV1";
+function loadMem(){
+  try{ var m = JSON.parse(localStorage.getItem(LS)||"null"); return m||{}; }catch(e){ return {}; }
+}
+function saveMem(m){ try{ localStorage.setItem(LS, JSON.stringify(m)); }catch(e){} }
+var mem = loadMem();
+function todayStr(){ var d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+
+/* ============ DOM ============ */
+var log=document.getElementById("log"), input=document.getElementById("input"),
+    catbox=document.getElementById("catbox"), moodEl=document.getElementById("mood"),
+    emoLabel=document.getElementById("emoLabel"), emoIcon=document.getElementById("emoIcon");
+var chatView=document.getElementById("chatView"), memView=document.getElementById("memView"),
+    tabChat=document.getElementById("tabChat"), tabMem=document.getElementById("tabMem");
+
+function fill(text){
+  return text.replace(/\{name\}/g, mem.name||"你").replace(/\{food\}/g, mem.food||"罐頭");
+}
+function setEmotion(e){
+  catbox.setAttribute("data-emotion", e);
+  moodEl.textContent = EMO_ICON[e]||"😺";
+  emoLabel.textContent = EMO[e]||"開心";
+  emoIcon.textContent = EMO_ICON[e]||"😺";
+}
+function addMsg(text, who, emo){
+  var div=document.createElement("div");
+  div.className="msg "+who;
+  if(who==="jumi" && emo){
+    div.setAttribute("data-emotion", emo);
+    div.innerHTML="";
+    div.appendChild(document.createTextNode(text));
+    var tag=document.createElement("span"); tag.className="tag";
+    tag.textContent="焗米・"+EMO[emo]+" "+(EMO_ICON[emo]||"");
+    div.appendChild(tag);
+  }else{
+    div.textContent=text;
+  }
+  log.appendChild(div);
+  log.scrollTop=log.scrollHeight;
+  return div;
+}
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+function learnFrom(text){
+  var m1=text.match(/我叫\s*([^\s，。！,]{1,12})/);
+  if(m1){ mem.name=m1[1]; saveMem(mem); renderMem(); return "我叫"+m1[1]+"！我記住了喵！"; }
+  var m2=text.match(/我喜歡吃\s*([^\s，。！,]{1,12})/);
+  if(m2){ mem.food=m2[1]; saveMem(mem); renderMem(); return "喜歡吃"+m2[1]+"！我記住了喵！"; }
+  return null;
+}
+function replyTo(text){
+  var learned=learnFrom(text);
+  if(learned) return [learned,"cute"];
+  var t=text.toLowerCase();
+  for(var i=0;i<RULES.length;i++){
+    var g=RULES[i];
+    for(var j=0;j<g.k.length;j++){
+      if(t.indexOf(g.k[j].toLowerCase())!==-1){ return pick(g.r); }
+    }
+  }
+  return pick(GENERIC);
+}
+function jumiSay(text, emo){
+  var typing=addMsg("焗米正在打字…","jumi"); typing.classList.add("typing");
+  setTimeout(function(){
+    typing.remove();
+    addMsg(fill(text),"jumi",emo);
+    setEmotion(emo);
+  }, 450);
+}
+function send(){
+  var text=input.value.trim();
+  if(!text) return;
+  addMsg(text,"me");
+  input.value=""; input.focus();
+  var pair=replyTo(text);
+  jumiSay(pair[0], pair[1]);
+}
+document.getElementById("send").addEventListener("click", send);
+input.addEventListener("keydown", function(e){ if(e.key==="Enter") send(); });
+
+/* 快捷 chips */
+var CHIPS=["你好","跳舞","摸摸","肚子餓","晚安","出去玩"];
+var chipsEl=document.getElementById("chips");
+CHIPS.forEach(function(c){
+  var b=document.createElement("button"); b.type="button"; b.textContent=c;
+  b.addEventListener("click", function(){ input.value=c; send(); });
+  chipsEl.appendChild(b);
+});
+
+/* ============ 記憶頁 ============ */
+function renderMem(){
+  var lines=document.getElementById("memLines");
+  var parts=[];
+  parts.push("名字：<b>"+(mem.name?mem.name:"還不知道")+"</b>");
+  parts.push("喜歡的食物：<b>"+(mem.food?mem.food:"還不知道")+"</b>");
+  parts.push("上次來玩：<b>"+(mem.lastDate||"今天第一次")+"</b>");
+  lines.innerHTML=parts.join("<br>");
+  document.getElementById("nameInput").value=mem.name||"";
+  document.getElementById("foodInput").value=mem.food||"";
+}
+document.getElementById("saveMem").addEventListener("click", function(){
+  var n=document.getElementById("nameInput").value.trim();
+  var f=document.getElementById("foodInput").value.trim();
+  if(n) mem.name=n; if(f) mem.food=f;
+  saveMem(mem); renderMem();
+  jumiSay(n?("記住了，你是"+n+"喵！"):("記住了喵！"),"cute");
+  showTab("chat");
+});
+document.getElementById("clearMem").addEventListener("click", function(){
+  mem={}; try{ localStorage.removeItem(LS); }catch(e){}
+  renderMem(); setEmotion("sad");
+  jumiSay("好吧…我把你忘掉了喵…","sad");
+  showTab("chat");
+});
+function showTab(which){
+  if(which==="mem"){ chatView.style.display="none"; memView.classList.add("show"); tabMem.classList.add("on"); tabChat.classList.remove("on"); renderMem(); }
+  else{ chatView.style.display="flex"; memView.classList.remove("show"); tabChat.classList.add("on"); tabMem.classList.remove("on"); }
+}
+tabChat.addEventListener("click", function(){ showTab("chat"); });
+tabMem.addEventListener("click", function(){ showTab("mem"); });
+
+/* ============ 每天首次問候 ============ */
+function dailyGreeting(){
+  var h=new Date().getHours();
+  var greet = h<5 ? "半夜了還不睡喵？" : h<12 ? "早安喵！" : h<18 ? "午安喵！" : "晚安喵！";
+  var isFirst = mem.lastDate!==todayStr();
+  mem.lastDate=todayStr(); saveMem(mem);
+  if(isFirst){
+    if(mem.name){
+      jumiSay(greet+fill("{name}，今天也要開心喵！"), h>=18||h<5?"sleepy":"happy");
+    }else{
+      jumiSay(greet+"我是焗米！你叫什麼名字呀喵？\n（也可以到「記憶頁」告訴我名字和喜歡的食物喵）","happy");
+    }
+  }else{
+    addMsg("喵～歡迎回來！我是焗米，今天想聊什麼喵？","jumi","happy");
+    setEmotion("happy");
+  }
+}
+renderMem();
+dailyGreeting();
+/* 供測試用 */
+window.JUMI_CHAT={groups:RULES.length, replies:totalReplies, generic:GENERIC.length, replyTo:function(t){var p=replyTo(t);return {text:fill(p[0]),emotion:p[1]};}};
+})();
+</script>
+</body>
+</html>

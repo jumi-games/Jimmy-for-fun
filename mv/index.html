@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>焗米跳舞 MV 製作器 | 焗米小遊戲</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#ffe3f1,#fff3d6);min-height:100vh;color:#5b3a1a}
+.top{max-width:560px;margin:0 auto;padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
+.top a{color:#8a5a2b;text-decoration:none;font-weight:700}
+.top .tag{background:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:.9rem;box-shadow:0 2px 8px rgba(180,110,0,.15)}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px 28px}
+h1{font-size:1.5rem;text-align:center;margin:6px 0 2px}
+.sub{text-align:center;color:#8a5a2b;margin-bottom:14px;line-height:1.6}
+h2{font-size:1.1rem;margin:18px 0 8px}
+h2 .step{display:inline-block;background:#ff9f1c;color:#fff;border-radius:50%;width:24px;height:24px;line-height:24px;text-align:center;font-size:.9rem;margin-right:6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:#fff;border:3px solid #ffe0b3;border-radius:16px;padding:12px;cursor:pointer;text-align:left;font-family:inherit;color:#5b3a1a;box-shadow:0 3px 10px rgba(180,110,0,.12)}
+.card.sel{border-color:#ff9f1c;background:#fff8ec;box-shadow:0 0 0 3px rgba(255,159,28,.35)}
+.card .t{font-weight:800;font-size:1rem}
+.card .d{font-size:.85rem;color:#8a5a2b;margin-top:4px;line-height:1.5}
+.card .bpm{display:inline-block;margin-top:6px;background:#ffe3f1;border-radius:99px;padding:2px 9px;font-size:.8rem;font-weight:800;color:#c2185b}
+.card.wide{grid-column:1/-1}
+.chip{display:inline-block;background:#fff3d6;border-radius:99px;padding:2px 9px;font-size:.8rem;font-weight:700;margin:2px 2px 0 0}
+/* ---- 預覽舞台 ---- */
+#stage{position:relative;height:min(58vh,420px);border-radius:20px;overflow:hidden;border:4px solid #fff;box-shadow:0 8px 24px rgba(180,110,0,.25);margin-top:6px}
+#stage.living{background:linear-gradient(180deg,#ffd9a0,#ffb26b)}
+#stage.stage{background:linear-gradient(180deg,#241533,#12081f)}
+#stage .sofa{position:absolute;left:6%;right:6%;bottom:8%;height:26%;background:#e2725b;border-radius:18px 18px 8px 8px;box-shadow:inset 0 -14px 0 rgba(0,0,0,.12)}
+#stage .sofa:before{content:"";position:absolute;left:4%;right:4%;top:-38%;height:44%;background:#f08a73;border-radius:16px 16px 0 0}
+#stage .sofa:after{content:"🛋️";position:absolute;left:50%;top:-52%;transform:translateX(-50%);font-size:1.4rem}
+#stage .rug{position:absolute;left:12%;right:12%;bottom:2%;height:7%;background:#fff3d6;border-radius:99px;opacity:.85}
+#stage .beam{position:absolute;top:-10%;width:70px;height:120%;opacity:.35;filter:blur(2px);transform:rotate(18deg)}
+#stage .beam.b1{left:12%;background:linear-gradient(#ffd166,transparent)}
+#stage .beam.b2{left:44%;background:linear-gradient(#ef476f,transparent)}
+#stage .beam.b3{right:12%;background:linear-gradient(#06d6a0,transparent)}
+#stage .floor{position:absolute;left:0;right:0;bottom:0;height:14%;background:rgba(255,255,255,.08)}
+#stage .spot{position:absolute;top:6%;left:50%;transform:translateX(-50%);width:150px;height:34px;background:radial-gradient(ellipse,rgba(255,255,255,.5),transparent 70%);border-radius:50%}
+#stage .title{position:absolute;top:10px;left:12px;z-index:5;color:#fff;font-weight:900;text-shadow:0 2px 6px rgba(0,0,0,.5);font-size:.95rem}
+#stage .beatdot{position:absolute;top:10px;right:12px;z-index:5;display:flex;gap:5px}
+#stage .beatdot i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.4)}
+#stage .beatdot i.on{background:#ffd166;box-shadow:0 0 10px #ffd166}
+/* 焗米 SVG 舞者 */
+#dancer{position:absolute;left:50%;bottom:12%;width:200px;height:220px;transform:translateX(-50%);z-index:4;transform-origin:50% 90%}
+#dancer svg{width:100%;height:100%;overflow:visible}
+#dancer .pawL,#dancer .pawR{transform-origin:50% 20%}
+#dancer .tail{transform-origin:90% 90%}
+#dancer .head{transform-origin:50% 80%}
+/* 狂野：大幅度張牙舞爪、快速擺動 */
+#dancer.wild{animation:wildBounce .5s ease-in-out infinite alternate}
+#dancer.wild .pawL{animation:wildPawL .25s ease-in-out infinite alternate}
+#dancer.wild .pawR{animation:wildPawR .25s ease-in-out infinite alternate}
+#dancer.wild .head{animation:wildHead .5s ease-in-out infinite alternate}
+#dancer.wild .tail{animation:wildTail .3s ease-in-out infinite alternate}
+@keyframes wildBounce{from{transform:translateX(-50%) rotate(-9deg) scale(1)}to{transform:translateX(-50%) rotate(9deg) scale(1.12) translateY(-14px)}}
+@keyframes wildPawL{from{transform:rotate(-38deg) translateY(0)}to{transform:rotate(28deg) translateY(-16px)}}
+@keyframes wildPawR{from{transform:rotate(38deg) translateY(-16px)}to{transform:rotate(-28deg) translateY(0)}}
+@keyframes wildHead{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+@keyframes wildTail{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
+/* 翻肚：躺著踢腿、翻滾 */
+#dancer.belly{animation:bellyRoll 1.6s ease-in-out infinite}
+#dancer.belly .legL{animation:bellyKickL .4s ease-in-out infinite alternate}
+#dancer.belly .legR{animation:bellyKickR .4s ease-in-out infinite alternate}
+#dancer.belly .pawL{animation:bellyPaw .5s ease-in-out infinite alternate}
+#dancer.belly .pawR{animation:bellyPaw .5s ease-in-out infinite alternate-reverse}
+#dancer.belly .tail{animation:wildTail .5s ease-in-out infinite alternate}
+@keyframes bellyRoll{0%,100%{transform:translateX(-50%) rotate(-14deg)}50%{transform:translateX(-50%) rotate(14deg) translateY(-6px)}}
+@keyframes bellyKickL{from{transform:rotate(-18deg)}to{transform:rotate(26deg)}}
+@keyframes bellyKickR{from{transform:rotate(22deg)}to{transform:rotate(-22deg)}}
+@keyframes bellyPaw{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+/* 慢動作：慢速優雅擺動 */
+#dancer.slow{animation:slowSway 2.4s ease-in-out infinite alternate}
+#dancer.slow .pawL{animation:slowPawL 1.2s ease-in-out infinite alternate}
+#dancer.slow .pawR{animation:slowPawR 1.2s ease-in-out infinite alternate}
+#dancer.slow .head{animation:slowHead 2.4s ease-in-out infinite alternate}
+#dancer.slow .tail{animation:slowTail 1.8s ease-in-out infinite alternate}
+@keyframes slowSway{from{transform:translateX(-56%) rotate(-4deg)}to{transform:translateX(-44%) rotate(4deg) translateY(-6px)}}
+@keyframes slowPawL{from{transform:rotate(-10deg)}to{transform:rotate(22deg) translateY(-8px)}}
+@keyframes slowPawR{from{transform:rotate(22deg) translateY(-8px)}to{transform:rotate(-10deg)}}
+@keyframes slowHead{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+@keyframes slowTail{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+/* 翻肚時整隻貓躺平 */
+#dancer.belly svg{transform:rotate(90deg) scale(.92)}
+#dancer.paused *{animation-play-state:paused!important}
+#dancer.paused{animation-play-state:paused!important}
+.controls{display:flex;gap:10px;margin-top:12px}
+.btn{flex:1;background:#ff9f1c;color:#fff;border:0;border-radius:999px;padding:14px 10px;font-size:1.05rem;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #e07f00;font-family:inherit}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.btn.alt{background:#06d6a0;box-shadow:0 4px 0 #049e77}
+.btn.pink{background:#ef476f;box-shadow:0 4px 0 #b32e50}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.progress{height:10px;background:#fff;border-radius:99px;overflow:hidden;margin-top:12px}
+.progress i{display:block;height:100%;background:#ef476f;width:0%}
+.status{text-align:center;margin-top:10px;font-weight:700;color:#8a5a2b;line-height:1.6;min-height:1.6em}
+#result{margin-top:14px;background:#fff;border-radius:16px;padding:16px;text-align:center;box-shadow:0 3px 10px rgba(180,110,0,.12)}
+#result video{width:100%;border-radius:12px;background:#000;max-height:300px}
+#result .meta{margin:8px 0 4px;color:#8a5a2b;font-size:.9rem;line-height:1.6}
+.hidden{display:none!important}
+.howto{background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 3px 10px rgba(180,110,0,.12);line-height:1.9;color:#8a5a2b}
+.howto b{color:#5b3a1a}
+.overlay{position:absolute;inset:0;background:rgba(255,250,235,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:10;color:#5b3a1a}
+.overlay h2{font-size:1.6rem;margin:12px 0 6px}
+.overlay p{color:#8a5a2b;line-height:1.7;max-width:420px}
+.footer{text-align:center;color:#b08a5a;font-size:.85rem;margin-top:18px}
+canvas{display:none}
+@media (max-width:390px){
+  h1{font-size:1.3rem}
+  .grid{grid-template-columns:1fr 1fr;gap:8px}
+  .card{padding:10px}
+  #dancer{width:170px;height:190px}
+  .btn{font-size:.98rem;padding:13px 6px}
+}
+</style>
+</head>
+<body>
+<div class="top"><a href="../">← 回首頁</a><span class="tag">🎬 焗米 MV 製作器</span></div>
+<div class="wrap">
+  <h1>🎵 焗米跳舞 MV 製作器</h1>
+  <p class="sub">選一首歌、挑一個舞風和場景，<br>看焗米跳舞，再幫牠拍一支 15 秒 MV！</p>
+
+  <h2><span class="step">1</span>選音樂</h2>
+  <div class="grid" id="tracks"></div>
+
+  <h2><span class="step">2</span>選舞風</h2>
+  <div class="grid" id="styles"></div>
+
+  <h2><span class="step">3</span>選場景</h2>
+  <div class="grid" id="scenes"></div>
+
+  <h2><span class="step">4</span>即時預覽</h2>
+  <div id="stage" class="living">
+    <div class="sofa" id="sofaEl"></div>
+    <div class="rug" id="rugEl"></div>
+    <div class="beam b1 hidden" id="beam1"></div>
+    <div class="beam b2 hidden" id="beam2"></div>
+    <div class="beam b3 hidden" id="beam3"></div>
+    <div class="floor hidden" id="floorEl"></div>
+    <div class="spot hidden" id="spotEl"></div>
+    <div class="title" id="stageTitle">🎵 陽光快板 · 狂野舞</div>
+    <div class="beatdot" id="beatDots"><i></i><i></i><i></i><i></i></div>
+    <div id="dancer" class="wild paused">
+      <!-- 焗米：橘白貓、粉紅鼻子、一深一淺藍眼、舉白爪子 -->
+      <svg viewBox="0 0 200 220" aria-label="焗米跳舞">
+        <g class="tail"><path d="M150 185 Q195 175 188 130 Q186 118 176 124 Q182 160 148 168 Z" fill="#f5a623"/></g>
+        <g class="legL"><ellipse cx="82" cy="200" rx="16" ry="10" fill="#fff"/><ellipse cx="82" cy="200" rx="16" ry="10" fill="#f5a623" opacity=".25"/></g>
+        <g class="legR"><ellipse cx="124" cy="200" rx="16" ry="10" fill="#fff"/></g>
+        <ellipse cx="103" cy="160" rx="46" ry="44" fill="#f5a623"/>
+        <ellipse cx="103" cy="172" rx="30" ry="26" fill="#fff"/>
+        <g class="pawL"><ellipse cx="52" cy="128" rx="13" ry="26" fill="#fff" transform="rotate(-18 52 128)"/><circle cx="46" cy="106" r="5" fill="#ffb6c1"/><circle cx="56" cy="106" r="5" fill="#ffb6c1"/></g>
+        <g class="pawR"><ellipse cx="154" cy="128" rx="13" ry="26" fill="#fff" transform="rotate(18 154 128)"/><circle cx="148" cy="106" r="5" fill="#ffb6c1"/><circle cx="158" cy="106" r="5" fill="#ffb6c1"/></g>
+        <g class="head">
+          <path d="M66 62 L60 22 L92 44 Z" fill="#f5a623"/><path d="M66 58 L63 30 L84 44 Z" fill="#ffb6c1"/>
+          <path d="M140 62 L146 22 L114 44 Z" fill="#f5a623"/><path d="M140 58 L143 30 L122 44 Z" fill="#ffb6c1"/>
+          <circle cx="103" cy="78" r="42" fill="#f5a623"/>
+          <path d="M103 40 Q70 44 66 74 Q64 92 74 104 L132 104 Q142 92 140 74 Q136 44 103 40 Z" fill="#fff" opacity=".85"/>
+          <ellipse cx="86" cy="76" rx="8" ry="10" fill="#1a5276"/>
+          <ellipse cx="121" cy="76" rx="8" ry="10" fill="#5dade2"/>
+          <circle cx="89" cy="73" r="2.6" fill="#fff"/><circle cx="124" cy="73" r="2.6" fill="#fff"/>
+          <path d="M98 92 L108 92 L103 99 Z" fill="#ff8fa3"/>
+          <path d="M103 99 Q103 106 96 106 M103 99 Q103 106 110 106" stroke="#8a5a2b" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M66 88 Q52 86 44 80 M66 96 Q52 98 44 102 M140 88 Q154 86 162 80 M140 96 Q154 98 162 102" stroke="#8a5a2b" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+          <ellipse cx="72" cy="94" rx="8" ry="5" fill="#ffb6c1" opacity=".6"/>
+          <ellipse cx="134" cy="94" rx="8" ry="5" fill="#ffb6c1" opacity=".6"/>
+        </g>
+      </svg>
+    </div>
+    <div class="overlay" id="startOverlay">
+      <div style="font-size:3.4rem">🎬</div>
+      <h2>焗米 MV 製作器</h2>
+      <p>挑一首免版權音樂、一個舞風、一個場景，<br>按下播放看焗米跳舞，<br>再按「生成 MV」拍一支 15 秒 MV 下載回家！</p>
+      <button class="btn" id="startBtn" style="flex:none;padding:14px 40px">開始製作 🐾</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn alt" id="playBtn">▶ 播放預覽</button>
+    <button class="btn pink" id="genBtn">🎬 生成 MV（15 秒）</button>
+  </div>
+  <div class="progress hidden" id="progWrap"><i id="progBar"></i></div>
+  <div class="status" id="status">選好音樂、舞風、場景，按播放就可以看焗米跳舞囉！</div>
+
+  <div id="result" class="hidden">
+    <h2 style="margin-top:0">🎉 你的 MV 完成了！</h2>
+    <video id="mvVideo" controls playsinline></video>
+    <div class="meta" id="mvMeta"></div>
+    <div class="controls">
+      <a class="btn alt" id="dlBtn" download="jumi-mv.webm" style="text-decoration:none;display:flex;align-items:center;justify-content:center">⬇ 下載 WebM</a>
+      <button class="btn" id="againBtn">🔄 再做一支</button>
+    </div>
+  </div>
+
+  <h2><span class="step">?</span>玩法說明</h2>
+  <div class="howto">
+    <b>1.</b> 點一首音樂（5 首都是內建合成的免版權旋律，每首 BPM 不同）<br>
+    <b>2.</b> 挑舞風：狂野、翻肚、慢動作，焗米的動作會跟著變<br>
+    <b>3.</b> 挑場景：客廳或舞台<br>
+    <b>4.</b> 按「播放預覽」，音樂和跳舞會照著 BPM 對拍<br>
+    <b>5.</b> 按「生成 MV」，等 15 秒錄完就能下載 .webm 影片<br>
+    <b>小提醒：</b>生成時請不要切換分頁，錄影需要畫面保持開啟。
+  </div>
+  <div class="footer">🐾 焗米遊戲公司 · 作者：焗米</div>
+</div>
+<canvas id="recCanvas" width="480" height="360"></canvas>
+<script>
+"use strict";
+/* ============ 資料 ============ */
+const TRACKS=[
+ {id:"sun", name:"☀️ 陽光快板", desc:"輕快明亮，像曬太陽的心情", bpm:120, root:60, scale:[0,2,4,7,9], mood:"happy", bass:[0,0,5,3]},
+ {id:"moon",name:"🌙 月光慢板", desc:"溫柔緩慢，適合優雅搖擺", bpm:100, root:57, scale:[0,2,3,7,8], mood:"slow",  bass:[0,5,3,5]},
+ {id:"pop", name:"🎈 泡泡輕快", desc:"蹦蹦跳跳的泡泡糖節奏", bpm:140, root:62, scale:[0,2,4,5,7], mood:"happy", bass:[0,3,4,5]},
+ {id:"swing",name:"🎷 搖擺爵士", desc:"搖搖晃晃的爵士小調", bpm:110, root:55, scale:[0,3,5,6,10], mood:"swing", bass:[0,0,3,5]},
+ {id:"party",name:"🎉 派對歡樂", desc:"最嗨的一首，全場一起跳", bpm:140, root:64, scale:[0,2,4,7,9,12], mood:"happy", bass:[0,5,0,3]}
+];
+const STYLES=[
+ {id:"wild", name:"😼 狂野舞", desc:"大幅度張牙舞爪、快速擺動", cls:"wild"},
+ {id:"belly",name:"🙃 翻肚舞", desc:"躺著踢腿、翻來滾去", cls:"belly"},
+ {id:"slow", name:"💃 慢動作", desc:"慢速優雅擺動", cls:"slow"}
+];
+const SCENES=[
+ {id:"living",name:"🏠 客廳", desc:"暖色背景、沙發色塊", cls:"living"},
+ {id:"stage", name:"🎤 舞台", desc:"深色背景、燈光色塊", cls:"stage"}
+];
+let sel={track:TRACKS[0], style:STYLES[0], scene:SCENES[0]};
+const DUR=(()=>{const m=new URLSearchParams(location.search).get("dur");const n=parseInt(m,10);return (n>0&&n<=60)?n:15;})();
+
+/* ============ 選單渲染 ============ */
+function renderList(el,list,key,extra){
+  el.innerHTML="";
+  list.forEach(it=>{
+    const b=document.createElement("button");
+    b.className="card"+(sel[key]===it?" sel":"");
+    b.innerHTML='<div class="t">'+it.name+"</div><div class='d'>"+it.desc+"</div>"+
+      (it.bpm?'<span class="bpm">♪ '+it.bpm+" BPM</span>":"")+
+      (extra?extra(it):"");
+    b.onclick=()=>{sel[key]=it;renderAll();if(playing)restartBeat();updateStageTitle();};
+    el.appendChild(b);
+  });
+}
+function renderAll(){
+  renderList(document.getElementById("tracks"),TRACKS,"track");
+  renderList(document.getElementById("styles"),STYLES,"style");
+  renderList(document.getElementById("scenes"),SCENES,"scene");
+  const st=document.getElementById("stage");
+  st.className=sel.scene.cls;
+  const d=document.getElementById("dancer");
+  d.className=sel.style.cls+(playing?"":" paused");
+  const isStage=sel.scene.id==="stage";
+  ["sofaEl","rugEl"].forEach(id=>document.getElementById(id).classList.toggle("hidden",isStage));
+  ["beam1","beam2","beam3","floorEl","spotEl"].forEach(id=>document.getElementById(id).classList.toggle("hidden",!isStage));
+  updateStageTitle();
+}
+function updateStageTitle(){
+  document.getElementById("stageTitle").textContent="🎵 "+sel.track.name.replace(/^[^\s]+\s/,"")+" · "+sel.style.name.replace(/^[^\s]+\s/,"");
+}
+
+/* ============ WebAudio 音樂合成 ============ */
+let actx=null, master=null, musicNodes=[], playing=false, beatTimer=null, beatCount=0, schedTimer=null, nextNoteTime=0, step16=0;
+function ensureAudio(){
+  if(!actx){
+    actx=new (window.AudioContext||window.webkitAudioContext)();
+    master=actx.createGain(); master.gain.value=.5; master.connect(actx.destination);
+  }
+  if(actx.state==="suspended") actx.resume();
+  return actx;
+}
+function midi(n){return 440*Math.pow(2,(n-69)/12);}
+function note(freq,t,dur,type,vol){
+  const o=actx.createOscillator(),g=actx.createGain();
+  o.type=type; o.frequency.value=freq;
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.01);
+  g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t+dur+.05);
+  musicNodes.push(o,g);
+}
+function kick(t){
+  const o=actx.createOscillator(),g=actx.createGain();
+  o.type="sine"; o.frequency.setValueAtTime(140,t); o.frequency.exponentialRampToValueAtTime(45,t+.12);
+  g.gain.setValueAtTime(.7,t); g.gain.exponentialRampToValueAtTime(.001,t+.18);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t+.2); musicNodes.push(o,g);
+}
+function hat(t){
+  const len=Math.floor(actx.sampleRate*.04), buf=actx.createBuffer(1,len,actx.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+  const s=actx.createBufferSource(); s.buffer=buf;
+  const g=actx.createGain(); g.gain.setValueAtTime(.18,t); g.gain.exponentialRampToValueAtTime(.001,t+.05);
+  const f=actx.createBiquadFilter(); f.type="highpass"; f.frequency.value=6000;
+  s.connect(f); f.connect(g); g.connect(master); s.start(t); musicNodes.push(s,g);
+}
+function scheduleStep(){
+  const tr=sel.track, spb=60/tr.bpm, stepDur=spb/4;
+  while(nextNoteTime < actx.currentTime + .25){
+    const t=nextNoteTime, s=step16;
+    // 鼓：每拍 kick，八分音 hat；搖擺風加一點 swing 延遲
+    const swing=(tr.mood==="swing" && s%2===1)? stepDur*.18:0;
+    if(s%4===0) kick(t+swing);
+    if(s%2===0) hat(t+swing);
+    // 低音：每拍一個
+    if(s%4===0){
+      const bar=Math.floor(s/16)%tr.bass.length;
+      note(midi(tr.root-12+tr.bass[bar]),t+swing,spb*.9,"triangle",.28);
+    }
+    // 旋律：十六分音格，依 mood 決定密度
+    const density=tr.mood==="slow"?.28:tr.mood==="swing"?.4:.5;
+    const mel = tr.mood==="slow" ? [0,-1,2,-1,4,-1,2,-1,3,-1,2,-1,0,-1,-1,-1]
+              : tr.mood==="swing"? [0,-1,-1,2,-1,4,-1,-1,5,-1,4,-1,2,-1,0,-1]
+              : [0,2,4,2,7,4,2,0,5,4,2,4,7,9,7,4];
+    const deg=mel[s];
+    if(deg>=0 && Math.random()<density+ .35){
+      const sc=tr.scale, oct=12*(deg>=sc.length?1:0);
+      note(midi(tr.root+oct+sc[deg%sc.length]),t+swing,stepDur*1.8,"square",.10);
+      note(midi(tr.root+oct+sc[deg%sc.length]),t+swing,stepDur*1.8,"sine",.14);
+    }
+    step16=(step16+1)%64; nextNoteTime+=stepDur;
+  }
+}
+function startMusic(){
+  ensureAudio();
+  stopMusicNodes();
+  nextNoteTime=actx.currentTime+.08; step16=0;
+  schedTimer=setInterval(scheduleStep,60);
+}
+function stopMusicNodes(){
+  if(schedTimer){clearInterval(schedTimer);schedTimer=null;}
+  musicNodes.forEach(n=>{try{n.stop?n.stop():n.disconnect()}catch(e){}});
+  musicNodes=[];
+}
+function startBeat(){
+  stopBeat();
+  const spb=60/sel.track.bpm*1000;
+  beatTimer=setInterval(()=>{
+    beatCount++;
+    const dots=document.querySelectorAll("#beatDots i");
+    dots.forEach((d,i)=>d.classList.toggle("on", i===beatCount%4));
+    // 每拍換一次舞姿：切換動畫方向感
+    const dn=document.getElementById("dancer");
+    dn.style.animationDirection=(beatCount%2===0)?"normal":"reverse";
+  },spb);
+}
+function stopBeat(){ if(beatTimer){clearInterval(beatTimer);beatTimer=null;} }
+function restartBeat(){ if(playing){startMusic();startBeat();} }
+
+/* ============ 預覽播放 ============ */
+const playBtn=document.getElementById("playBtn");
+playBtn.onclick=()=>{
+  if(playing){ stopPreview(); return; }
+  document.getElementById("startOverlay").classList.add("hidden");
+  playing=true; beatCount=0;
+  document.getElementById("dancer").classList.remove("paused");
+  startMusic(); startBeat();
+  playBtn.textContent="⏸ 停止預覽";
+  document.getElementById("status").textContent="♪ 播放中："+sel.track.name+"（"+sel.track.bpm+" BPM）· "+sel.style.name+" · "+sel.scene.name;
+};
+function stopPreview(){
+  playing=false; stopMusicNodes(); stopBeat();
+  document.getElementById("dancer").classList.add("paused");
+  document.querySelectorAll("#beatDots i").forEach(d=>d.classList.remove("on"));
+  playBtn.textContent="▶ 播放預覽";
+  document.getElementById("status").textContent="已停止。換個組合再播一次吧！";
+}
+document.getElementById("startBtn").onclick=()=>{
+  document.getElementById("startOverlay").classList.add("hidden");
+  playBtn.click();
+};
+
+/* ============ Canvas 錄影 ============ */
+const canvas=document.getElementById("recCanvas"), ctx=canvas.getContext("2d");
+function drawCatOnCanvas(t, beatPhase){
+  const W=480,H=360;
+  // 場景
+  if(sel.scene.id==="living"){
+    const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,"#ffd9a0"); g.addColorStop(1,"#ffb26b");
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle="#e2725b"; roundRect(30,230,420,90,18); ctx.fill();
+    ctx.fillStyle="#f08a73"; roundRect(50,205,380,40,14); ctx.fill();
+    ctx.fillStyle="#fff3d6"; ctx.beginPath(); ctx.ellipse(240,335,170,14,0,0,Math.PI*2); ctx.fill();
+  }else{
+    const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,"#241533"); g.addColorStop(1,"#12081f");
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    ctx.save(); ctx.globalAlpha=.3;
+    const cols=["#ffd166","#ef476f","#06d6a0"];
+    cols.forEach((c,i)=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(90+i*140,0);ctx.lineTo(150+i*140,0);ctx.lineTo(260+i*120,H);ctx.lineTo(160+i*120,H);ctx.closePath();ctx.fill();});
+    ctx.restore();
+    ctx.fillStyle="rgba(255,255,255,.08)"; ctx.fillRect(0,300,W,60);
+    ctx.fillStyle="rgba(255,255,255,.35)"; ctx.beginPath(); ctx.ellipse(240,60,80,16,0,0,Math.PI*2); ctx.fill();
+  }
+  // 焗米（依舞風擺姿勢）
+  const cx=240, cy=sel.style.id==="belly"?185:200, s=Math.sin(beatPhase*Math.PI*2);
+  ctx.save(); ctx.translate(cx,cy);
+  let rot=0, dy=0, squash=1;
+  if(sel.style.id==="wild"){ rot=s*.16; dy=-Math.abs(s)*14; squash=1+Math.abs(s)*.06; }
+  else if(sel.style.id==="belly"){ rot=s*.22; dy=8; }
+  else { rot=s*.07; dy=-Math.abs(s)*6; }
+  ctx.rotate(rot); ctx.translate(0,dy); ctx.scale(squash,1/squash);
+  if(sel.style.id==="belly"){ ctx.rotate(1.15); ctx.scale(.92,.92); }
+  // 尾巴
+  ctx.strokeStyle="#f5a623"; ctx.lineWidth=13; ctx.lineCap="round";
+  ctx.beginPath(); ctx.moveTo(38,28); ctx.quadraticCurveTo(78,20+s*14,72,-18+s*10); ctx.stroke();
+  // 身體
+  ctx.fillStyle="#f5a623"; ctx.beginPath(); ctx.ellipse(0,30,48,44,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle="#fff"; ctx.beginPath(); ctx.ellipse(0,42,30,26,0,0,Math.PI*2); ctx.fill();
+  // 爪子（舉高，隨節拍擺）
+  const pawSwing=sel.style.id==="wild"? s*26 : sel.style.id==="belly"? s*20 : s*12;
+  ctx.fillStyle="#fff";
+  ctx.save(); ctx.translate(-48,-8); ctx.rotate(-.5+pawSwing*Math.PI/180); ctx.beginPath(); ctx.ellipse(0,0,12,24,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(48,-8); ctx.rotate(.5-pawSwing*Math.PI/180); ctx.beginPath(); ctx.ellipse(0,0,12,24,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+  // 頭
+  ctx.fillStyle="#f5a623";
+  ctx.beginPath(); ctx.moveTo(-34,-38); ctx.lineTo(-40,-74); ctx.lineTo(-10,-52); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(34,-38); ctx.lineTo(40,-74); ctx.lineTo(10,-52); ctx.closePath(); ctx.fill();
+  ctx.fillStyle="#ffb6c1";
+  ctx.beginPath(); ctx.moveTo(-34,-44); ctx.lineTo(-37,-64); ctx.lineTo(-16,-50); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(34,-44); ctx.lineTo(37,-64); ctx.lineTo(16,-50); ctx.closePath(); ctx.fill();
+  ctx.fillStyle="#f5a623"; ctx.beginPath(); ctx.arc(0,-28,42,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.85)"; ctx.beginPath(); ctx.ellipse(0,-14,34,22,0,0,Math.PI*2); ctx.fill();
+  // 眼睛：一深一淺藍
+  ctx.fillStyle="#1a5276"; ctx.beginPath(); ctx.ellipse(-16,-30,7,9,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle="#5dade2"; ctx.beginPath(); ctx.ellipse(16,-30,7,9,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(-14,-33,2.4,0,Math.PI*2); ctx.arc(18,-33,2.4,0,Math.PI*2); ctx.fill();
+  // 粉紅鼻子 + 嘴
+  ctx.fillStyle="#ff8fa3"; ctx.beginPath(); ctx.moveTo(-5,-12); ctx.lineTo(5,-12); ctx.lineTo(0,-5); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle="#8a5a2b"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(0,-5); ctx.quadraticCurveTo(0,2,-7,2); ctx.moveTo(0,-5); ctx.quadraticCurveTo(0,2,7,2); ctx.stroke();
+  ctx.restore();
+  // 歌名浮水印
+  ctx.fillStyle="rgba(255,255,255,.9)"; ctx.font="bold 17px sans-serif"; ctx.textAlign="left";
+  ctx.fillText("🎵 "+sel.track.name+" · "+sel.style.name, 14, 28);
+  ctx.textAlign="right"; ctx.font="bold 15px sans-serif";
+  ctx.fillText("🐾 焗米 MV", W-14, H-14);
+}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+
+/* ============ 生成 MV ============ */
+const genBtn=document.getElementById("genBtn");
+let recording=false;
+genBtn.onclick=async()=>{
+  if(recording) return;
+  document.getElementById("startOverlay").classList.add("hidden");
+  document.getElementById("result").classList.add("hidden");
+  if(!window.MediaRecorder){ document.getElementById("status").textContent="這個瀏覽器不支援錄影（MediaRecorder），請用 Chrome 或 Edge 再試一次。"; return; }
+  recording=true; genBtn.disabled=true; playBtn.disabled=true;
+  const status=document.getElementById("status");
+  const progWrap=document.getElementById("progWrap"), progBar=document.getElementById("progBar");
+  progWrap.classList.remove("hidden"); progBar.style.width="0%";
+  status.textContent="🎬 錄影中…請保持頁面開啟，焗米正在跳舞！";
+  ensureAudio();
+  const dest=actx.createMediaStreamDestination();
+  master.connect(dest);
+  startMusic(); startBeat();
+  document.getElementById("dancer").classList.remove("paused");
+  playing=true; playBtn.textContent="⏸ 停止預覽";
+  const stream=canvas.captureStream(30);
+  dest.stream.getAudioTracks().forEach(tr=>stream.addTrack(tr));
+  let mime="video/webm";
+  if(!MediaRecorder.isTypeSupported("video/webm")) mime="";
+  const rec=new MediaRecorder(stream, mime?{mimeType:mime,videoBitsPerSecond:2500000}:{videoBitsPerSecond:2500000});
+  const chunks=[];
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+  const done=new Promise(res=>{rec.onstop=res;});
+  const spb=60/sel.track.bpm;
+  const t0=performance.now();
+  let raf;
+  const draw=()=>{
+    const el=(performance.now()-t0)/1000;
+    drawCatOnCanvas(el,(el/spb)%1);
+    progBar.style.width=Math.min(100,el/DUR*100)+"%";
+    status.textContent="🎬 錄影中… "+Math.min(DUR,Math.ceil(el))+" / "+DUR+" 秒";
+    if(el<DUR) raf=requestAnimationFrame(draw);
+  };
+  raf=requestAnimationFrame(draw);
+  rec.start(250);
+  setTimeout(()=>{ if(rec.state!=="inactive") rec.stop(); }, DUR*1000+300);
+  await done;
+  cancelAnimationFrame(raf);
+  stopMusicNodes(); stopBeat(); playing=false;
+  document.getElementById("dancer").classList.add("paused");
+  playBtn.textContent="▶ 播放預覽"; playBtn.disabled=false;
+  try{master.disconnect(dest);}catch(e){}
+  const blob=new Blob(chunks,{type:"video/webm"});
+  const url=URL.createObjectURL(blob);
+  const v=document.getElementById("mvVideo"); v.src=url;
+  const dl=document.getElementById("dlBtn");
+  dl.href=url; dl.download="jumi-mv-"+sel.track.id+"-"+sel.style.id+".webm";
+  document.getElementById("mvMeta").textContent="🎵 "+sel.track.name+"（"+sel.track.bpm+" BPM）· "+sel.style.name+" · "+sel.scene.name+" · "+DUR+" 秒 · "+(blob.size/1024).toFixed(0)+" KB";
+  document.getElementById("result").classList.remove("hidden");
+  status.textContent="✅ MV 完成！可以播放預覽或下載 .webm 囉！";
+  progBar.style.width="100%";
+  recording=false; genBtn.disabled=false;
+  document.getElementById("result").scrollIntoView({behavior:"smooth",block:"center"});
+};
+document.getElementById("againBtn").onclick=()=>{
+  document.getElementById("result").classList.add("hidden");
+  document.getElementById("progWrap").classList.add("hidden");
+  document.getElementById("status").textContent="換個組合，再做一支新的 MV 吧！";
+  window.scrollTo({top:0,behavior:"smooth"});
+};
+renderAll();
+</script>
+</body>
+</html>

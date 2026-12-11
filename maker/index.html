@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>焗米動態貼圖產生器 | 焗米遊戲公司</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:linear-gradient(180deg,#ffe3f1,#fff3d6);min-height:100vh;color:#5b3a1a}
+.wrap{max-width:560px;margin:0 auto;padding:12px 14px 40px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:4px 2px 10px}
+.top a{color:#8a5a2b;text-decoration:none;font-weight:700}
+.top .brand{font-weight:900;font-size:1.05rem}
+h1{font-size:1.55rem;text-align:center;line-height:1.35}
+.sub{text-align:center;color:#8a5a2b;margin:6px 0 18px;line-height:1.6}
+.step{font-size:1.15rem;font-weight:900;margin:20px 0 10px}
+.step i{display:inline-block;background:#ff9f1c;color:#fff;font-style:normal;border-radius:50%;width:26px;height:26px;line-height:26px;text-align:center;font-size:.95rem;margin-right:6px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.card{background:#fff;border:3px solid transparent;border-radius:16px;padding:8px 4px 10px;cursor:pointer;text-align:center;box-shadow:0 2px 8px rgba(180,110,0,.15)}
+.card canvas{width:100%;max-width:110px;height:auto;display:block;margin:0 auto}
+.card .name{font-weight:900;font-size:.95rem;margin-top:2px}
+.card .desc{font-size:.72rem;color:#a07a4a;line-height:1.4}
+.card.sel{border-color:#ff9f1c;box-shadow:0 0 0 3px #ffd166,0 2px 8px rgba(180,110,0,.2)}
+.card:active{transform:scale(.96)}
+#textInput{width:100%;font-size:1.1rem;padding:13px 14px;border:3px solid #ffd166;border-radius:14px;background:#fff;color:#5b3a1a;outline:none;font-family:inherit}
+#textInput:focus{border-color:#ff9f1c}
+.count{text-align:right;font-size:.8rem;color:#a07a4a;margin-top:4px}
+.row{display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap}
+.row .lab{font-weight:700;font-size:.92rem}
+.seg{display:flex;gap:6px}
+.seg button{border:2px solid #e8c98f;background:#fff;border-radius:999px;padding:8px 16px;font-size:.95rem;font-weight:700;cursor:pointer;color:#5b3a1a;font-family:inherit}
+.seg button.sel{background:#ff9f1c;border-color:#ff9f1c;color:#fff}
+.swatch{width:38px;height:38px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #ddd;cursor:pointer;padding:0}
+.swatch.sel{box-shadow:0 0 0 3px #ff9f1c}
+.swatch[data-color="#222222"]{background:#222}
+.swatch[data-color="#ffffff"]{background:#fff}
+.swatch[data-color="#ff7a00"]{background:#ff7a00}
+.preview-box{background:#fff;border-radius:20px;padding:16px 12px 12px;text-align:center;box-shadow:0 4px 16px rgba(180,110,0,.18)}
+.preview-box canvas{width:100%;max-width:320px;height:auto;display:block;margin:0 auto;border-radius:14px}
+.hint{font-size:.85rem;color:#a07a4a;margin-top:8px;line-height:1.5}
+#downloadBtn{display:block;width:100%;margin-top:14px;background:#ff9f1c;color:#fff;border:0;border-radius:999px;padding:15px;font-size:1.2rem;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #e07f00;font-family:inherit}
+#downloadBtn:active{transform:translateY(3px);box-shadow:none}
+#downloadBtn:disabled{background:#d8c9a8;box-shadow:0 4px 0 #c0ab7e;cursor:wait}
+#status{text-align:center;font-size:.9rem;color:#8a5a2b;margin-top:8px;min-height:1.3em;line-height:1.5}
+.wall{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.wall-item{background:#fff;border-radius:16px;padding:10px 8px;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(180,110,0,.15)}
+.wall-item canvas{width:100%;max-width:150px;height:auto;display:block;margin:0 auto}
+.wall-item .cap{font-weight:800;font-size:.95rem;margin-top:4px;line-height:1.4}
+.wall-item .use{font-size:.78rem;color:#e07f00;font-weight:700;margin-top:2px}
+.wall-item:active{transform:scale(.97)}
+footer{text-align:center;color:#a07a4a;font-size:.85rem;margin-top:28px;line-height:1.7}
+@media (max-width:390px){
+  h1{font-size:1.35rem}
+  .cards{gap:6px}
+  .card .desc{display:none}
+  .card .name{font-size:.85rem}
+  .wall{gap:8px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="../">← 回首頁</a><span class="brand">🐱 焗米遊戲公司</span></div>
+  <h1>焗米動態貼圖產生器</h1>
+  <p class="sub">選一個動作、打一句話，<br>馬上做出一張會動的焗米貼圖！</p>
+
+  <div class="step"><i>1</i>選動作</div>
+  <div class="cards" id="actionCards"></div>
+
+  <div class="step"><i>2</i>打一句話</div>
+  <input id="textInput" type="text" maxlength="20" placeholder="例如：今天也要跳起來！" value="今天也要跳起來！">
+  <div class="count"><span id="charCount">9</span> / 20 字</div>
+  <div class="row"><span class="lab">字體</span>
+    <div class="seg" id="fontSeg">
+      <button type="button" data-font="round" class="sel">圓體</button>
+      <button type="button" data-font="bold">黑體</button>
+    </div>
+  </div>
+  <div class="row"><span class="lab">顏色</span>
+    <button type="button" class="swatch" data-color="#222222" aria-label="黑色"></button>
+    <button type="button" class="swatch" data-color="#ffffff" aria-label="白色"></button>
+    <button type="button" class="swatch sel" data-color="#ff7a00" aria-label="橘色"></button>
+  </div>
+
+  <div class="step"><i>3</i>即時預覽</div>
+  <div class="preview-box">
+    <canvas id="preview" width="320" height="320"></canvas>
+    <p class="hint">預覽就是成品的樣子：焗米會一直動，文字固定在貼圖下方。</p>
+  </div>
+  <button id="downloadBtn" type="button">⬇ 下載 GIF 貼圖</button>
+  <p id="status">GIF 會動、可以傳到聊天室用喔！</p>
+
+  <div class="step"><i>4</i>貼圖牆：範例貼圖</div>
+  <div class="wall" id="wall"></div>
+
+  <footer>製作：焗米 🐾<br>焗米是橘白貓，不穿衣服、粉紅鼻子、一深一淺藍眼。</footer>
+</div>
+
+<script>
+"use strict";
+/* ============ 資料 ============ */
+var ACTIONS = {
+  dance: { name: "跳舞",   desc: "左右搖擺",  text: "今天也要跳起來！", bg: "#FFF3D6" },
+  belly: { name: "翻肚",   desc: "躺著踢腿",  text: "翻肚求摸摸～",     bg: "#FFE9F3" },
+  angry: { name: "生氣",   desc: "張牙舞爪",  text: "哼！不理你了！",    bg: "#FFE3DE" },
+  cute:  { name: "撒嬌",   desc: "蹭來蹭去",  text: "蹭蹭～最喜歡你了", bg: "#EAF6FF" }
+};
+var state = { action: "dance", text: "今天也要跳起來！", font: "round", color: "#ff7a00" };
+var $ = function(id){ return document.getElementById(id); };
+
+/* ============ 畫貓（Canvas，預覽與 GIF 共用同一支畫法） ============ */
+/* phase: 0..1 一個動作循環；w/h 為畫布尺寸，內部以 320 座標系繪製後縮放 */
+function drawCat(ctx, action, phase, w, h, text, font, color) {
+  var S = w / 320;
+  ctx.save();
+  ctx.scale(S, S);
+  var bg = ACTIONS[action].bg;
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 320, 320);
+
+  var t = phase * Math.PI * 2;
+  ctx.save();
+  ctx.translate(160, 168);
+
+  if (action === "dance") {
+    ctx.rotate(0.16 * Math.sin(t));
+    ctx.translate(0, -6 * Math.abs(Math.sin(t)));
+  } else if (action === "belly") {
+    ctx.rotate(Math.PI + 0.08 * Math.sin(t)); /* 翻肚：整隻倒過來 */
+  } else if (action === "angry") {
+    ctx.translate(3 * Math.sin(t * 3), 1.5 * Math.sin(t * 5)); /* 氣到發抖 */
+  } else if (action === "cute") {
+    ctx.translate(16 * Math.sin(t), 2 * Math.sin(t * 2));
+    ctx.rotate(0.08 * Math.sin(t));
+  }
+
+  var ORANGE = "#FF9F1C", ORANGE_D = "#F08A00", WHITE = "#FFFDF6", PINK = "#FF8FAB";
+  var EYE_DARK = "#1450A0", EYE_LIGHT = "#6EC1F0";
+
+  /* 尾巴 */
+  ctx.strokeStyle = ORANGE; ctx.lineCap = "round";
+  ctx.lineWidth = 16;
+  ctx.beginPath();
+  var wag = action === "angry" ? 14 * Math.sin(t * 3) : 10 * Math.sin(t);
+  ctx.moveTo(-58, 52);
+  ctx.quadraticCurveTo(-105, 45 + wag, -98, -6 + wag);
+  ctx.stroke();
+  ctx.strokeStyle = WHITE; ctx.lineWidth = 9;
+  ctx.beginPath(); ctx.moveTo(-96, -2 + wag); ctx.quadraticCurveTo(-100, 6 + wag, -94, 12 + wag); ctx.stroke();
+
+  /* 身體 */
+  ctx.fillStyle = ORANGE;
+  ctx.beginPath(); ctx.ellipse(0, 58, 62, 48, 0, 0, Math.PI * 2); ctx.fill();
+  /* 白肚子（翻肚時最明顯） */
+  ctx.fillStyle = WHITE;
+  ctx.beginPath(); ctx.ellipse(0, 62, 38, 32, 0, 0, Math.PI * 2); ctx.fill();
+
+  /* 後腳 */
+  var kick = action === "belly" ? 14 * Math.sin(t * 2) : 0;
+  ctx.fillStyle = WHITE;
+  ctx.beginPath(); ctx.ellipse(-42, 92 + (action === "belly" ? -kick : 0), 18, 13, -0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(42, 92 + (action === "belly" ? kick : 0), 18, 13, 0.3, 0, Math.PI * 2); ctx.fill();
+
+  /* 前爪（舉起的白爪子） */
+  var pawUp = action === "dance" ? 10 * Math.sin(t) : (action === "angry" ? 6 * Math.sin(t * 3) : 0);
+  ctx.fillStyle = WHITE;
+  ctx.beginPath(); ctx.ellipse(-72, -6 - pawUp, 17, 24, -0.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(72, -6 + pawUp, 17, 24, 0.5, 0, Math.PI * 2); ctx.fill();
+  /* 爪子肉墊 */
+  ctx.fillStyle = PINK;
+  ctx.beginPath(); ctx.arc(-72, -14 - pawUp, 3.4, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(72, -14 + pawUp, 3.4, 0, Math.PI * 2); ctx.fill();
+
+  /* 生氣：爪子旁的抓痕 */
+  if (action === "angry") {
+    ctx.strokeStyle = "#D90429"; ctx.lineWidth = 4; ctx.lineCap = "round";
+    [-1, 0, 1].forEach(function(i){
+      ctx.beginPath();
+      ctx.moveTo(-96 + i * 8, -38); ctx.lineTo(-88 + i * 8, -18); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(88 + i * 8, -38); ctx.lineTo(96 + i * 8, -18); ctx.stroke();
+    });
+  }
+
+  /* 耳朵 */
+  function ear(x, flip){
+    ctx.fillStyle = ORANGE;
+    ctx.beginPath();
+    ctx.moveTo(x - 24, -52); ctx.lineTo(x + (flip ? 6 : -6), -102); ctx.lineTo(x + 26, -58);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = PINK;
+    ctx.beginPath();
+    ctx.moveTo(x - 12, -58); ctx.lineTo(x + (flip ? 2 : -2), -86); ctx.lineTo(x + 13, -60);
+    ctx.closePath(); ctx.fill();
+  }
+  ear(-42, false); ear(42, true);
+
+  /* 頭 */
+  ctx.fillStyle = ORANGE;
+  ctx.beginPath(); ctx.arc(0, -18, 62, 0, Math.PI * 2); ctx.fill();
+  /* 白色口鼻區 */
+  ctx.fillStyle = WHITE;
+  ctx.beginPath(); ctx.ellipse(0, 2, 36, 24, 0, 0, Math.PI * 2); ctx.fill();
+
+  /* 眼睛：一深一淺藍眼 */
+  function eye(x, col, open){
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.ellipse(x, -30, 13, open, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(x, -30, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#222";
+    ctx.beginPath(); ctx.arc(x, -30, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(x + 2.5, -33, 1.8, 0, Math.PI * 2); ctx.fill();
+  }
+  var eyeOpen = action === "angry" ? 11 : 13;
+  eye(-24, EYE_DARK, eyeOpen);
+  eye(24, EYE_LIGHT, eyeOpen);
+
+  /* 生氣：倒八字眉 */
+  if (action === "angry") {
+    ctx.strokeStyle = "#7A3B00"; ctx.lineWidth = 5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-38, -52); ctx.lineTo(-12, -44); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(38, -52); ctx.lineTo(12, -44); ctx.stroke();
+    /* 生氣紅暈 */
+    ctx.fillStyle = "rgba(217,4,41,.28)";
+    ctx.beginPath(); ctx.arc(-44, -6, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(44, -6, 10, 0, Math.PI * 2); ctx.fill();
+  }
+
+  /* 粉紅鼻子 */
+  ctx.fillStyle = PINK;
+  ctx.beginPath();
+  ctx.moveTo(-9, -12); ctx.lineTo(9, -12); ctx.lineTo(0, -2);
+  ctx.closePath(); ctx.fill();
+  /* 嘴 */
+  ctx.strokeStyle = "#7A3B00"; ctx.lineWidth = 3; ctx.lineCap = "round";
+  if (action === "angry") {
+    ctx.fillStyle = "#7A1F1F";
+    ctx.beginPath(); ctx.ellipse(0, 8, 9, 7, 0, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.moveTo(0, -2); ctx.quadraticCurveTo(0, 6, -9, 5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -2); ctx.quadraticCurveTo(0, 6, 9, 5); ctx.stroke();
+  }
+
+  /* 鬍鬚 */
+  ctx.strokeStyle = "rgba(122,59,0,.55)"; ctx.lineWidth = 2;
+  [-1, 1].forEach(function(s){
+    ctx.beginPath(); ctx.moveTo(s * 34, -6); ctx.lineTo(s * 58, -12); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(s * 34, 0); ctx.lineTo(s * 58, 2); ctx.stroke();
+  });
+
+  /* 撒嬌：愛心 */
+  if (action === "cute") {
+    ctx.fillStyle = "#FF5D8F";
+    [[-58, -58, 0.7], [58, -72, 0.5], [0, -96, 0.6]].forEach(function(h, i){
+      var yy = h[1] + 8 * Math.sin(t + i * 2);
+      var s = h[2];
+      ctx.save(); ctx.translate(h[0], yy); ctx.scale(s, s);
+      ctx.beginPath();
+      ctx.moveTo(0, 8);
+      ctx.bezierCurveTo(-12, -4, -6, -14, 0, -6);
+      ctx.bezierCurveTo(6, -14, 12, -4, 0, 8);
+      ctx.fill(); ctx.restore();
+    });
+  }
+  /* 生氣：青筋 */
+  if (action === "angry") {
+    ctx.strokeStyle = "#D90429"; ctx.lineWidth = 4; ctx.lineCap = "round";
+    ctx.save(); ctx.translate(52, -88);
+    ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(7, 0); ctx.moveTo(0, -7); ctx.lineTo(0, 7); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+
+  /* 文字：固定在貼圖下方 */
+  var label = text || ACTIONS[action].text;
+  var fontFamily = font === "bold"
+    ? "700 30px \"PingFang TC\",\"Microsoft JhengHei\",\"Noto Sans TC\",sans-serif"
+    : "700 30px \"Yuanti TC\",\"PingFang TC\",\"Microsoft JhengHei\",\"Noto Sans TC\",sans-serif";
+  ctx.font = fontFamily;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  var size = 30;
+  while (ctx.measureText(label).width > 296 && size > 15) {
+    size -= 2;
+    ctx.font = fontFamily.replace("30px", size + "px");
+  }
+  ctx.lineWidth = 5;
+  /* 白字用深色描邊，否則在淺色背景上看不見；其他顏色用白描邊 */
+  ctx.strokeStyle = color === "#ffffff" ? "rgba(91,58,26,.9)" : "rgba(255,255,255,.9)";
+  ctx.strokeText(label, 160, 292);
+  ctx.fillStyle = color;
+  ctx.fillText(label, 160, 292);
+  ctx.restore();
+}
+
+/* ============ 動作卡片 + 貼圖牆 ============ */
+var miniCanvases = [];
+function buildCards() {
+  var box = $("actionCards");
+  Object.keys(ACTIONS).forEach(function(key){
+    var a = ACTIONS[key];
+    var d = document.createElement("div");
+    d.className = "card" + (key === state.action ? " sel" : "");
+    d.dataset.action = key;
+    d.innerHTML = '<canvas width="160" height="160"></canvas><div class="name">' + a.name + '</div><div class="desc">' + a.desc + '</div>';
+    d.addEventListener("click", function(){ selectAction(key); });
+    box.appendChild(d);
+    miniCanvases.push({ cv: d.querySelector("canvas"), action: key, text: "", font: "round", color: "#222222" });
+  });
+}
+function buildWall() {
+  var wall = $("wall");
+  Object.keys(ACTIONS).forEach(function(key){
+    var a = ACTIONS[key];
+    var d = document.createElement("div");
+    d.className = "wall-item";
+    d.innerHTML = '<canvas width="160" height="160"></canvas><div class="cap">' + a.text + '</div><div class="use">點我套用這個動作＋文案 ↩</div>';
+    d.addEventListener("click", function(){
+      selectAction(key);
+      $("textInput").value = a.text;
+      state.text = a.text;
+      updateCount();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    wall.appendChild(d);
+    miniCanvases.push({ cv: d.querySelector("canvas"), action: key, text: a.text, font: "round", color: "#ff7a00" });
+  });
+}
+function selectAction(key) {
+  state.action = key;
+  document.querySelectorAll(".card").forEach(function(c){
+    c.classList.toggle("sel", c.dataset.action === key);
+  });
+}
+
+/* ============ 即時預覽動畫 ============ */
+var preview = $("preview");
+var pctx = preview.getContext("2d");
+var startTime = performance.now();
+function loop(now) {
+  var phase = ((now - startTime) / 1200) % 1; /* 1.2 秒一個循環 */
+  drawCat(pctx, state.action, phase, 320, 320, state.text, state.font, state.color);
+  miniCanvases.forEach(function(m){
+    var c = m.cv.getContext("2d");
+    drawCat(c, m.action, phase, 160, 160, m.text, m.font, m.color);
+  });
+  requestAnimationFrame(loop);
+}
+
+/* ============ 文字 / 字體 / 顏色 ============ */
+function updateCount(){ $("charCount").textContent = $("textInput").value.length; }
+$("textInput").addEventListener("input", function(){
+  state.text = this.value;
+  updateCount();
+});
+$("fontSeg").addEventListener("click", function(e){
+  var b = e.target.closest("button"); if (!b) return;
+  state.font = b.dataset.font;
+  document.querySelectorAll("#fontSeg button").forEach(function(x){ x.classList.toggle("sel", x === b); });
+});
+document.querySelectorAll(".swatch").forEach(function(s){
+  s.addEventListener("click", function(){
+    state.color = s.dataset.color;
+    document.querySelectorAll(".swatch").forEach(function(x){ x.classList.toggle("sel", x === s); });
+  });
+});
+
+/* ============ GIF 編碼（純前端手寫，不依賴外部 CDN） ============ */
+/* 中位切分法產生 256 色調色盤 */
+function buildPalette(samples) {
+  var boxes = [samples.slice()];
+  while (boxes.length < 256) {
+    var bi = -1, bestRange = 0;
+    for (var i = 0; i < boxes.length; i++) {
+      var b = boxes[i];
+      if (b.length < 2) continue;
+      var mn = [255, 255, 255], mx = [0, 0, 0];
+      for (var j = 0; j < b.length; j++) {
+        for (var c = 0; c < 3; c++) {
+          if (b[j][c] < mn[c]) mn[c] = b[j][c];
+          if (b[j][c] > mx[c]) mx[c] = b[j][c];
+        }
+      }
+      var range = Math.max(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]);
+      if (range > bestRange) { bestRange = range; bi = i; }
+    }
+    if (bi < 0) break;
+    var box = boxes[bi];
+    var mn2 = [255, 255, 255], mx2 = [0, 0, 0];
+    box.forEach(function(p){ for (var c = 0; c < 3; c++) { if (p[c] < mn2[c]) mn2[c] = p[c]; if (p[c] > mx2[c]) mx2[c] = p[c]; } });
+    var ch = 0;
+    if (mx2[1] - mn2[1] > mx2[ch] - mn2[ch]) ch = 1;
+    if (mx2[2] - mn2[2] > mx2[ch] - mn2[ch]) ch = 2;
+    box.sort(function(a, b){ return a[ch] - b[ch]; });
+    var mid = box.length >> 1;
+    boxes.splice(bi, 1, box.slice(0, mid), box.slice(mid));
+  }
+  var palette = boxes.map(function(b){
+    var s = [0, 0, 0];
+    b.forEach(function(p){ s[0] += p[0]; s[1] += p[1]; s[2] += p[2]; });
+    var n = b.length || 1;
+    return [Math.round(s[0] / n), Math.round(s[1] / n), Math.round(s[2] / n)];
+  });
+  while (palette.length < 256) palette.push([0, 0, 0]);
+  return palette;
+}
+/* 最近色快取：5 bit/通道 */
+function makeIndexer(palette) {
+  var cache = new Int16Array(32768);
+  cache.fill(-1);
+  return function(r, g, b) {
+    var key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+    var hit = cache[key];
+    if (hit >= 0) return hit;
+    var best = 0, bestD = Infinity;
+    for (var i = 0; i < palette.length; i++) {
+      var p = palette[i];
+      var d = (r - p[0]) * (r - p[0]) + (g - p[1]) * (g - p[1]) + (b - p[2]) * (b - p[2]);
+      if (d < bestD) { bestD = d; best = i; if (d === 0) break; }
+    }
+    cache[key] = best;
+    return best;
+  };
+}
+/* GIF LZW 壓縮（min code size 8） */
+function lzwEncode(indices, minCodeSize) {
+  var clear = 1 << minCodeSize, eoi = clear + 1;
+  var out = [], cur = 0, bits = 0;
+  function emit(code, size) {
+    cur |= code << bits; bits += size;
+    while (bits >= 8) { out.push(cur & 255); cur >>= 8; bits -= 8; }
+  }
+  var codeSize = minCodeSize + 1;
+  var dict = new Map(), nextCode = eoi + 1;
+  emit(clear, codeSize);
+  var prev = indices[0];
+  for (var i = 1; i < indices.length; i++) {
+    var k = indices[i];
+    var key = prev * 256 + k;
+    if (dict.has(key)) { prev = dict.get(key); continue; }
+    emit(prev, codeSize);
+    dict.set(key, nextCode++);
+    if (nextCode - 1 === (1 << codeSize) && codeSize < 12) codeSize++;
+    if (nextCode > 4095) { emit(clear, codeSize); dict = new Map(); nextCode = eoi + 1; codeSize = minCodeSize + 1; }
+    prev = k;
+  }
+  emit(prev, codeSize);
+  emit(eoi, codeSize);
+  if (bits > 0) out.push(cur & 255);
+  return out;
+}
+function encodeGIF(framesRGBA, w, h, delayCs) {
+  /* 取樣做調色盤 */
+  var samples = [];
+  framesRGBA.forEach(function(img){
+    for (var i = 0; i < img.length; i += 16) samples.push([img[i], img[i + 1], img[i + 2]]);
+  });
+  var palette = buildPalette(samples);
+  var indexOf = makeIndexer(palette);
+  var framesIdx = framesRGBA.map(function(img){
+    var idx = new Uint8Array(w * h);
+    for (var p = 0; p < w * h; p++) idx[p] = indexOf(img[p * 4], img[p * 4 + 1], img[p * 4 + 2]);
+    return idx;
+  });
+  var bytes = [];
+  function str(s){ for (var i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); }
+  function u16(v){ bytes.push(v & 255, (v >> 8) & 255); }
+  str("GIF89a");
+  u16(w); u16(h);
+  bytes.push(0xF7, 0, 0); /* 256 色全域調色盤 */
+  palette.forEach(function(p){ bytes.push(p[0], p[1], p[2]); });
+  /* 無限循環 */
+  bytes.push(0x21, 0xFF, 11);
+  str("NETSCAPE2.0");
+  bytes.push(3, 1, 0, 0, 0);
+  framesIdx.forEach(function(idx){
+    bytes.push(0x21, 0xF9, 4, 0x04, delayCs & 255, (delayCs >> 8) & 255, 0, 0); /* GCE：處置 1 */
+    bytes.push(0x2C);
+    u16(0); u16(0); u16(w); u16(h);
+    bytes.push(0);
+    bytes.push(8); /* LZW 最小碼長 */
+    var data = lzwEncode(idx, 8);
+    for (var i = 0; i < data.length; i += 255) {
+      var chunk = data.slice(i, i + 255);
+      bytes.push(chunk.length);
+      for (var j = 0; j < chunk.length; j++) bytes.push(chunk[j]);
+    }
+    bytes.push(0);
+  });
+  bytes.push(0x3B);
+  return { bytes: new Uint8Array(bytes), paletteSize: palette.length, frames: framesIdx.length };
+}
+
+/* ============ 匯出 GIF ============ */
+var exportCanvas = document.createElement("canvas");
+exportCanvas.width = 320; exportCanvas.height = 320;
+var ectx = exportCanvas.getContext("2d");
+var FRAMES = 12, DELAY_CS = 10; /* 12 幀 × 0.1 秒 = 1.2 秒循環 */
+
+function exportGIF() {
+  var btn = $("downloadBtn"), status = $("status");
+  btn.disabled = true;
+  status.textContent = "編碼 GIF 中，請稍候…（12 幀）";
+  return new Promise(function(resolve){
+    setTimeout(function(){
+      try {
+        var framesRGBA = [];
+        for (var i = 0; i < FRAMES; i++) {
+          drawCat(ectx, state.action, i / FRAMES, 320, 320, state.text, state.font, state.color);
+          framesRGBA.push(ectx.getImageData(0, 0, 320, 320).data.slice());
+        }
+        var gif = encodeGIF(framesRGBA, 320, 320, DELAY_CS);
+        var blob = new Blob([gif.bytes], { type: "image/gif" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "jumi-sticker-" + state.action + ".gif";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(url); }, 5000);
+        window.__lastExport = { type: "gif", size: gif.bytes.length, frames: gif.frames,
+          header: String.fromCharCode.apply(null, gif.bytes.slice(0, 6)), filename: a.download };
+        status.textContent = "✅ 已下載 GIF（" + gif.frames + " 幀、" + (gif.bytes.length / 1024).toFixed(0) + " KB，會動喔！）";
+        btn.disabled = false;
+        resolve(window.__lastExport);
+      } catch (err) {
+        /* 備案：PNG 靜態貼圖 */
+        try {
+          drawCat(ectx, state.action, 0.25, 320, 320, state.text, state.font, state.color);
+          var dataUrl = exportCanvas.toDataURL("image/png");
+          var a2 = document.createElement("a");
+          a2.href = dataUrl; a2.download = "jumi-sticker-" + state.action + ".png";
+          document.body.appendChild(a2); a2.click(); a2.remove();
+          window.__lastExport = { type: "png-fallback", size: dataUrl.length, frames: 1, error: String(err) };
+          status.textContent = "⚠️ GIF 編碼失敗，已改下載 PNG 靜態貼圖（" + String(err).slice(0, 60) + "）";
+        } catch (err2) {
+          window.__lastExport = { type: "failed", error: String(err2) };
+          status.textContent = "❌ 下載失敗：" + String(err2).slice(0, 80);
+        }
+        btn.disabled = false;
+        resolve(window.__lastExport);
+      }
+    }, 30);
+  });
+}
+$("downloadBtn").addEventListener("click", exportGIF);
+
+/* ============ 啟動 ============ */
+buildCards();
+buildWall();
+updateCount();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
