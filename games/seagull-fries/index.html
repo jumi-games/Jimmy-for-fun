@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>焗米與海鷗｜薯條是我的！</title>
+<meta name="description" content="海邊市場搶薯條。躲俯衝、揮爪反擊，或丟一根薯條跟海鷗談判交朋友。">
+<meta property="og:title" content="焗米與海鷗"><meta property="og:description" content="薯條是我的！喵！！">
+<link rel="icon" href="../../assets/favicon.png"><link rel="manifest" href="../../manifest.webmanifest">
+<meta name="theme-color" content="#ff9a5c"><link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="stylesheet" href="../../assets/motion.css"><link rel="stylesheet" href="../../assets/jumi-ui.css"><link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:#3a2a1a;background:linear-gradient(180deg,#ffb37a,#ffe9d2);min-height:100vh;overflow-x:hidden}
+.wrap{max-width:860px;margin:0 auto;padding:10px 12px 40px;text-align:center}
+.top{display:flex;align-items:center;gap:8px}.logo{font-weight:900;font-size:19px;text-align:left}.logo small{display:block;font-size:11px;color:#a85a00;letter-spacing:3px}
+.pill{margin-left:auto;background:rgba(255,255,255,.75);border:2px solid #f39c3c;font-weight:900;padding:5px 12px;border-radius:999px}
+h1{font-size:32px;margin:10px 0 2px}.lede{line-height:1.6;margin:4px 0 8px;font-weight:700}
+#msg{font-size:21px;font-weight:900;min-height:1.5em;color:#c25e00;margin:4px}
+canvas{width:100%;max-width:800px;aspect-ratio:8/5;border:4px solid #f39c3c;border-radius:18px;touch-action:none;cursor:grab;background:#ffd9ae;box-shadow:0 12px 30px rgba(160,90,20,.35)}
+button{min-height:54px;padding:10px 24px;border:0;border-radius:16px;font-family:inherit;font-weight:900;font-size:19px;cursor:pointer;background:#ff8c1a;color:#3a2a1a;box-shadow:0 5px 0 #b35c00;margin:10px 4px}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #b35c00}
+#feed{background:#3aa6a0;box-shadow:0 5px 0 #23706b;color:#fff}
+#end-screen{display:none;background:rgba(255,248,236,.97);border:3px solid #ffb347;border-radius:20px;padding:18px;margin:14px auto;max-width:520px}
+#final-score{font-size:46px;font-weight:900;color:#c25e00}
+</style><link rel="canonical" href="https://jumi-games.pages.dev/games/seagull-fries/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="焗米與海鷗｜薯條是我的！">
+<meta property="og:description" content="海邊市場搶薯條。躲俯衝、揮爪反擊，或丟一根薯條跟海鷗談判交朋友。">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/seagull-fries/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/seagull-fries.webp">
+<meta name="twitter:card" content="summary_large_image">
+</head><body><div class="wrap">
+<div class="top"><div class="logo">焗米遊戲公司<small>JUMI GAMES</small></div><div class="pill" id="hud">🍟 18｜⏱ 90｜分數 0</div></div>
+<h1>🕊️ 焗米與海鷗</h1>
+<p class="lede">拖曳移動守薯條。海鷗俯衝時按揮爪打回去！<br>或丟一根薯條談判。餵兩次，變朋友，牠會帶薯條回來。</p>
+<div id="msg">薯條是我的。海鷗不要來。</div>
+<canvas id="cv" width="800" height="500" aria-label="焗米與海鷗遊戲畫面"></canvas>
+<div><button id="start">守薯條！喵</button><button id="swat" style="display:none">🐾 揮爪！</button><button id="feed" style="display:none">🍟 丟薯條談判</button></div>
+<div id="end-screen"><h2 id="end-title">打完了！</h2><div id="final-score">0</div>
+<p id="end-line"></p><button id="again">再守一次</button></div>
+<p><a href="../../" style="color:#a85a00;font-weight:900">← 回首頁，陪我一下</a></p>
+</div>
+<script src="../../assets/sfx.js"></script><script src="../../assets/jumi-juice.js"></script>
+<script src="../../assets/motion.js"></script><script src="../../assets/mobile.js"></script>
+<script>
+'use strict';
+var $=function(id){return document.getElementById(id)},cv=$('cv'),ctx=cv.getContext('2d');
+var W=800,H=500,GROUND=428;
+var phase='idle',time=90,fries=18,score=0,trust=0,friends=0,swats=0,stolen=0,combo=0,spawnT=0,kingT=28,shake=0,last=0,raf=0,elapsed=0;
+var cat={x:400,vx:0,face:1,swatT:0,swatCd:0,hurtT:0};
+var gulls=[],throws=[],parts=[],floats=[],keys={},drag=null;
+var best=+(localStorage.getItem('jumi-seagull-fries-best')||0);
+function img(src){var i=new Image();i.src=src;return i}
+var bg=img('../../assets/sprites/bg-seaside-market.webp');
+var catImg=img('../../assets/sprites/jumi-hungry.png'),tiltImg=img('../../assets/sprites/jumi-tilt.png');
+var gullImg=img('../../assets/sprites/seagull.png'),kingImg=img('../../assets/sprites/seagull-king.png');
+var friesImg=img('../../assets/sprites/fries.png'),fryImg=img('../../assets/sprites/fry.png');
+function sfx(n){try{if(window.JumiSFX)JumiSFX.play(n)}catch(e){}}
+function msg(s){$('msg').textContent=s}
+function hud(){$('hud').textContent='🍟 '+fries+'｜⏱ '+Math.ceil(Math.max(0,time))+'｜🤝 '+friends+'｜分數 '+score}
+function float(x,y,text,col){floats.push({x:x,y:y,text:text,col:col||'#c25e00',t:1.4})}
+function burst(x,y,n,col){for(var i=0;i<n;i++){var a=Math.random()*6.28,s=50+Math.random()*220;
+ parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,t:.4+Math.random()*.5,col:col||'#fff'})}}
+function trayX(){return cat.x+58*cat.face}
+function spawn(king){
+ var side=Math.random()<.5?-60:W+60;
+ gulls.push({x:side,y:70+Math.random()*110,vx:0,vy:0,state:'circle',t:1.2+Math.random()*2.2,
+  cx:140+Math.random()*520,cy:85+Math.random()*95,ph:Math.random()*6.28,king:!!king,
+  hp:king?3:1,fed:0,tx:0,ty:0,bringT:6+Math.random()*5,carry:false,spin:0});
+ if(king)msg('海鷗王來了！！好大隻！喵！！');
+}
+function start(){phase='play';time=90;fries=18;score=0;trust=0;friends=0;swats=0;stolen=0;combo=0;elapsed=0;
+ gulls=[];throws=[];cat.x=400;spawnT=.4;kingT=26;
+ $('end-screen').style.display='none';$('start').style.display='none';
+ $('swat').style.display='inline-block';$('feed').style.display='inline-block';
+ msg('來了！守住薯條！');sfx('meow-hungry');hud()}
+function end(){
+ phase='end';var bonus=fries*100+friends*300;score+=bonus;
+ if(score>best){best=score;localStorage.setItem('jumi-seagull-fries-best',best)}
+ $('final-score').textContent=score;
+ $('end-title').textContent=friends>=3?'海鷗變朋友了！🤝':(fries>=12?'薯條守住了！🍟':'薯條被搶光了…');
+ $('end-line').textContent='剩薯條 '+fries+'（+'+(fries*100)+'）｜朋友 '+friends+'（+'+(friends*300)+'）｜揮爪命中 '+swats+'｜被偷 '+stolen+' 根。最高分 '+best;
+ $('end-screen').style.display='block';$('swat').style.display='none';$('feed').style.display='none';
+ msg('分薯條。交朋友。喵。');sfx(friends>=2?'meow-happy':'fanfare');hud();
+}
+function hitGull(g){
+ g.hp--;swats++;combo++;
+ var pts=(g.state==='dive'?150:80)+combo*10;score+=pts;
+ float(g.x,g.y-40,'啪！+'+pts,'#c25e00');burst(g.x,g.y,14,'#ffffff');
+ if(g.hp<=0){g.state='dizzy';g.vx=(g.x<cat.x?-1:1)*260;g.vy=-190;g.spin=9;
+  if(g.carry){fries+=2;float(g.x,g.y-70,'薯條回來了！+2🍟','#23706b');g.carry=false}
+  msg(g.king?'海鷗王被打飛了！！喵！！':'打飛了！不要搶！');sfx('bonk')}
+ else{g.state='circle';g.t=1.6;msg('海鷗王還沒倒！再打！');sfx('bonk')}
+ hud();
+}
+function swatCheck(){
+ var hit=false;
+ gulls.slice().forEach(function(g){
+  if(g.state==='friend'||g.state==='leave'||g.state==='dizzy')return;
+  if(Math.hypot(g.x-cat.x,g.y-(GROUND-55))<175){hit=true;hitGull(g)}});
+ return hit;
+}
+function swat(){
+ if(phase!=='play'||cat.swatCd>0)return;
+ cat.swatT=.28;cat.swatCd=.45;sfx('scratch');
+ if(!swatCheck()){combo=0;float(cat.x,GROUND-130,'揮空了…','#888')}
+ hud();
+}
+function feed(){
+ if(phase!=='play')return;
+ if(fries<=1){msg('只剩一根了。不給。');return}
+ var cand=gulls.filter(function(g){return g.state!=='friend'&&g.state!=='leave'&&g.state!=='dizzy'});
+ if(!cand.length){msg('沒有海鷗。先等一下。');return}
+ cand.sort(function(a,b){return (b.fed-a.fed)||(Math.hypot(a.x-cat.x,a.y-GROUND)-Math.hypot(b.x-cat.x,b.y-GROUND))});
+ fries--;var g=cand[0];
+ throws.push({x:trayX(),y:GROUND-70,t:0,g:g,sx:trayX(),sy:GROUND-70});
+ msg('給你一根。不要搶了，好嗎？');sfx('pop');hud();
+}
+function befriend(g){
+ g.state='friend';friends++;trust+=20;score+=250;
+ float(g.x,g.y-50,'朋友！+250','#23706b');burst(g.x,g.y,18,'#ffb7c9');
+ msg('交到朋友了！牠會帶薯條回來。喵。');sfx('meow-happy');hud();
+}
+function step(dt){
+ if(phase!=='play')return;
+ elapsed+=dt;time-=dt;if(time<=0){time=0;end();return}
+ cat.swatCd=Math.max(0,cat.swatCd-dt);cat.swatT=Math.max(0,cat.swatT-dt);cat.hurtT=Math.max(0,cat.hurtT-dt);
+ if(cat.swatT>0)swatCheck();
+ var mv=0;if(keys.ArrowLeft||keys.KeyA)mv-=1;if(keys.ArrowRight||keys.KeyD)mv+=1;
+ if(drag!=null){var dx=drag-cat.x;cat.x+=dx*Math.min(1,dt*10);if(Math.abs(dx)>4)cat.face=dx>0?1:-1}
+ else if(mv){cat.x+=mv*340*dt;cat.face=mv}
+ cat.x=Math.max(70,Math.min(W-70,cat.x));
+ spawnT-=dt;kingT-=dt;
+ var hostile=gulls.filter(function(g){return g.state!=='friend'&&g.state!=='leave'}).length;
+ if(spawnT<=0&&hostile<3+Math.floor(elapsed/25)){spawn(false);spawnT=Math.max(2.2,4.6-elapsed*.025)}
+ if(kingT<=0){spawn(true);kingT=30}
+ throws=throws.filter(function(th){
+  th.t+=dt*1.7;var g=th.g;
+  th.x=th.sx+(g.x-th.sx)*th.t;th.y=th.sy+(g.y-th.sy)*th.t-Math.sin(Math.min(1,th.t)*Math.PI)*90;
+  if(th.t>=1){g.fed++;trust+=15;score+=60;float(g.x,g.y-45,'好吃嗎？+60','#23706b');sfx('chew');
+   if(g.fed>=2&&g.state!=='friend')befriend(g);
+   else{g.state='circle';g.t=2.6;msg('牠吃到了。再一根就成朋友？')}
+   hud();return false}
+  return true});
+ gulls=gulls.filter(function(g){
+  g.ph+=dt*7;
+  if(g.state==='circle'){
+   var tx=g.cx+Math.cos(g.ph*.55)*95,ty=g.cy+Math.sin(g.ph*.8)*26;
+   g.x+=(tx-g.x)*Math.min(1,dt*2.2);g.y+=(ty-g.y)*Math.min(1,dt*2.2);
+   g.t-=dt;if(g.t<=0){g.state='telegraph';g.t=g.king?.55:.75;g.tx=trayX();g.ty=GROUND-62;sfx('hiss')}
+  }else if(g.state==='telegraph'){
+   g.x+=Math.sin(g.ph*3)*22*dt;g.t-=dt;
+   if(g.t<=0){g.state='dive';var dx=g.tx-g.x,dy=g.ty-g.y,len=Math.hypot(dx,dy)||1,sp=g.king?560:470+elapsed*1.6;
+    g.vx=dx/len*sp;g.vy=dy/len*sp}
+  }else if(g.state==='dive'){
+   g.x+=g.vx*dt;g.y+=g.vy*dt;
+   if(Math.hypot(g.x-g.tx,g.y-g.ty)<34||g.y>GROUND-30){
+    var steal=Math.min(fries,g.king?4:2);
+    if(steal>0){fries-=steal;stolen+=steal;g.carry=true;combo=0;shake=.35;cat.hurtT=.5;
+     float(trayX(),GROUND-120,'被偷 '+steal+' 根！！','#d33');msg('我的薯條！！回來！！');sfx('meow-angry')}
+    g.state='leave';g.vx=(g.x<W/2?-1:1)*300;g.vy=-260;hud();
+    if(fries<=0){msg('薯條沒了…');end()}
+   }
+  }else if(g.state==='dizzy'||g.state==='leave'){
+   g.x+=g.vx*dt;g.y+=g.vy*dt;g.vy+=620*dt;g.spin+=dt*8;
+   if(g.x<-90||g.x>W+90||g.y>H+60)return false;
+  }else if(g.state==='friend'){
+   var fx=cat.x+Math.cos(g.ph*.4)*170,fy=105+Math.sin(g.ph*.7)*30;
+   g.x+=(fx-g.x)*Math.min(1,dt*1.8);g.y+=(fy-g.y)*Math.min(1,dt*1.8);
+   g.bringT-=dt;
+   if(g.bringT<=0){g.bringT=9+Math.random()*5;fries+=1;score+=100;
+    float(g.x,g.y+42,'朋友帶薯條！+1🍟','#23706b');sfx('coin');hud()}
+  }
+  return true});
+ parts=parts.filter(function(p){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;p.t-=dt;return p.t>0});
+ floats=floats.filter(function(f){f.y-=42*dt;f.t-=dt;return f.t>0});
+ shake=Math.max(0,shake-dt);hud();
+}
+function drawImg(im,x,y,w,h,flip,rot){
+ if(!im.complete||!im.naturalWidth)return;
+ ctx.save();ctx.translate(x,y);if(rot)ctx.rotate(rot);if(flip)ctx.scale(-1,1);
+ ctx.drawImage(im,-w/2,-h/2,w,h);ctx.restore();
+}
+function draw(){
+ ctx.save();
+ if(shake>0)ctx.translate((Math.random()-.5)*shake*22,(Math.random()-.5)*shake*16);
+ if(bg.complete&&bg.naturalWidth)ctx.drawImage(bg,0,0,W,H);
+ else{ctx.fillStyle='#ffd9ae';ctx.fillRect(0,0,W,H)}
+ // telegraph lines
+ gulls.forEach(function(g){if(g.state==='telegraph'){
+  ctx.save();ctx.strokeStyle='rgba(220,50,40,.75)';ctx.lineWidth=3;ctx.setLineDash([9,8]);
+  ctx.beginPath();ctx.moveTo(g.x,g.y);ctx.lineTo(g.tx,g.ty);ctx.stroke();
+  ctx.fillStyle='rgba(220,50,40,.9)';ctx.font='900 26px sans-serif';ctx.textAlign='center';
+  ctx.fillText('！',g.x,g.y-52);ctx.restore()}});
+ // tray + fries count
+ ctx.save();ctx.fillStyle='rgba(90,55,25,.35)';ctx.beginPath();ctx.ellipse(trayX(),GROUND+24,52,11,0,0,6.29);ctx.fill();ctx.restore();
+ drawImg(friesImg,trayX(),GROUND-42,86,86,cat.face<0);
+ ctx.save();ctx.font='900 19px sans-serif';ctx.textAlign='center';
+ ctx.fillStyle='#fff';ctx.strokeStyle='#8a4b12';ctx.lineWidth=5;
+ ctx.strokeText('🍟×'+fries,trayX(),GROUND+42);ctx.fillText('🍟×'+fries,trayX(),GROUND+42);ctx.restore();
+ // cat shadow + cat
+ ctx.save();ctx.fillStyle='rgba(90,55,25,.35)';ctx.beginPath();ctx.ellipse(cat.x,GROUND+26,58,12,0,0,6.29);ctx.fill();ctx.restore();
+ var bob=phase==='play'?Math.sin(elapsed*9)*3:0;
+ drawImg(cat.swatT>0?tiltImg:catImg,cat.x,GROUND-58+bob,128,128,cat.face<0,cat.swatT>0?-.14*cat.face:0);
+ if(cat.swatT>0){ctx.save();ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=7;ctx.lineCap='round';
+  ctx.beginPath();ctx.arc(cat.x,GROUND-60,105,cat.face>0?-1.1:Math.PI-1.1,cat.face>0?.5:Math.PI+.5);ctx.stroke();ctx.restore()}
+ if(cat.hurtT>0){ctx.save();ctx.font='900 30px sans-serif';ctx.textAlign='center';ctx.fillText('💢',cat.x+44,GROUND-128);ctx.restore()}
+ // gulls
+ gulls.forEach(function(g){
+  var size=g.king?132:96,flap=Math.sin(g.ph)*.12;
+  ctx.save();ctx.fillStyle='rgba(90,55,25,.22)';ctx.beginPath();ctx.ellipse(g.x,GROUND+24,size*.34,8,0,0,6.29);ctx.fill();ctx.restore();
+  drawImg(g.king?kingImg:gullImg,g.x,g.y,size,size,g.vx>10||(g.state==='circle'&&g.cx>g.x),g.state==='dizzy'?g.spin:flap*.5);
+  if(g.carry)drawImg(fryImg,g.x-24,g.y+26,34,34);
+  ctx.save();ctx.font='900 17px sans-serif';ctx.textAlign='center';
+  if(g.state==='friend')ctx.fillText('💗',g.x,g.y-size/2-4);
+  else if(g.fed===1)ctx.fillText('🍟?',g.x,g.y-size/2-4);
+  if(g.king&&g.hp>0&&g.state!=='friend'){ctx.fillStyle='#d33';ctx.fillText('♥'.repeat(g.hp),g.x,g.y-size/2-22)}
+  ctx.restore()});
+ throws.forEach(function(th){drawImg(fryImg,th.x,th.y,40,40,false,th.t*7)});
+ parts.forEach(function(p){ctx.save();ctx.globalAlpha=Math.min(1,p.t*2);ctx.fillStyle=p.col;
+  ctx.beginPath();ctx.arc(p.x,p.y,4,0,6.29);ctx.fill();ctx.restore()});
+ floats.forEach(function(f){ctx.save();ctx.globalAlpha=Math.min(1,f.t);ctx.font='900 21px sans-serif';
+  ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='rgba(255,255,255,.9)';
+  ctx.strokeText(f.text,f.x,f.y);ctx.fillStyle=f.col;ctx.fillText(f.text,f.x,f.y);ctx.restore()});
+ // trust bar
+ if(phase==='play'){ctx.save();ctx.fillStyle='rgba(255,255,255,.75)';
+  ctx.beginPath();ctx.roundRect(14,12,196,34,17);ctx.fill();
+  ctx.fillStyle='#3aa6a0';ctx.beginPath();ctx.roundRect(18,16,Math.min(188,trust*1.88),26,13);ctx.fill();
+  ctx.fillStyle='#17403d';ctx.font='900 15px sans-serif';ctx.fillText('🤝 信任 '+Math.min(100,trust)+'%',26,34);ctx.restore()}
+ ctx.restore();
+}
+function loop(ts){var dt=Math.min(.033,(ts-last)/1000||.016);last=ts;step(dt);draw();raf=requestAnimationFrame(loop)}
+function pos(e){var r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
+cv.addEventListener('pointerdown',function(e){if(phase!=='play')return;drag=pos(e).x;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',function(e){if(drag!=null)drag=pos(e).x});
+cv.addEventListener('pointerup',function(){drag=null});cv.addEventListener('pointercancel',function(){drag=null});
+document.addEventListener('keydown',function(e){keys[e.code]=true;
+ if(e.code==='Space'){e.preventDefault();phase==='play'?swat():start()}
+ if(e.code==='KeyF')feed()});
+document.addEventListener('keyup',function(e){keys[e.code]=false});
+$('start').onclick=start;$('again').onclick=start;$('swat').onclick=swat;$('feed').onclick=feed;
+hud();raf=requestAnimationFrame(loop);
+window.__seagull={state:function(){return{phase:phase,time:time,fries:fries,score:score,friends:friends,trust:trust,swats:swats,stolen:stolen,gulls:gulls.length,catX:cat.x,gullList:gulls.map(function(g){return{state:g.state,x:Math.round(g.x),y:Math.round(g.y),fed:g.fed}})}},
+ start:start,swat:swat,feed:feed,spawn:spawn,
+ step:function(n){for(var i=0;i<(n||60);i++)step(1/60);draw()},
+ forceDive:function(){var g=gulls.filter(function(x){return x.state!=='friend'&&x.state!=='leave'&&x.state!=='dizzy'})[0];if(g){g.state='telegraph';g.t=.01;g.tx=trayX();g.ty=GROUND-62}},
+ moveTo:function(x){cat.x=x}};
+</script>
+<script src="../../assets/leaderboard.js"></script>
+<script>JumiBoard.init({game:'seagull-fries',scoreEl:'#final-score'});</script>
+</body></html>
