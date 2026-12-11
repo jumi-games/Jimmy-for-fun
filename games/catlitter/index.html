@@ -7,11 +7,14 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#ffe8c2,#fff6e0 55%,#ffe3c2);min-height:100vh;color:#5b3a1a}
-.top{max-width:560px;margin:0 auto;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.top{max-width:560px;margin:0 auto;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
 .top a{color:#8a5a2b;text-decoration:none;font-weight:700;white-space:nowrap}
+.iconbtn{background:#fff;border:0;border-radius:999px;width:38px;height:38px;font-size:1.05rem;cursor:pointer;box-shadow:0 2px 8px rgba(180,110,0,.15);color:#5b3a1a;font-family:inherit;font-weight:800;position:relative;z-index:20}
+.topbtns{display:flex;gap:6px}
 .hud{display:flex;gap:6px;font-weight:700;flex-wrap:wrap;justify-content:flex-end}
 .hud span{background:#fff;border-radius:999px;padding:6px 10px;box-shadow:0 2px 8px rgba(180,110,0,.15);font-size:.9rem;white-space:nowrap}
 .hud .heart{color:#ff5a7a}
+.hud .wavepill{background:#ff9f1c;color:#fff}
 .build{max-width:560px;margin:0 auto;padding:0 14px;display:flex;gap:8px}
 .tbtn{flex:1;border:3px solid transparent;background:#fff;border-radius:14px;padding:8px 4px;cursor:pointer;text-align:center;box-shadow:0 2px 8px rgba(180,110,0,.15);font-family:inherit;color:#5b3a1a}
 .tbtn.sel{border-color:#ff9f1c;background:#fff3d6}
@@ -31,7 +34,10 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .tower{position:absolute;inset:6px;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .tower svg{width:100%;height:100%}
-.sellbtn{position:absolute;top:2px;right:2px;z-index:6;background:#ff5a7a;color:#fff;border:0;border-radius:999px;padding:3px 8px;font-size:.72rem;font-weight:800;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.tower .lvl{position:absolute;bottom:0;left:50%;transform:translateX(-50%);background:#ff9f1c;color:#fff;font-size:.62rem;font-weight:900;border-radius:999px;padding:1px 6px;white-space:nowrap}
+.sellbtn,.upbtn{position:absolute;right:2px;z-index:6;color:#fff;border:0;border-radius:999px;padding:4px 8px;font-size:.72rem;font-weight:800;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.3);font-family:inherit}
+.sellbtn{top:2px;background:#ff5a7a}
+.upbtn{bottom:2px;background:#06a67a}
 .den{width:64px;flex:none;background:#f7e3c2;border-left:4px solid #7a5230;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 2px;position:relative;z-index:2}
 .den svg{width:56px;height:52px}
 .den .lbl{font-size:.7rem;font-weight:800;color:#8a5a2b}
@@ -39,11 +45,13 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
 .enemies{position:absolute;inset:0;pointer-events:none;z-index:4}
 .enemy{position:absolute;transform:translate(-50%,-50%);pointer-events:none}
 .enemy .body{position:relative;width:100%;height:100%}
-.enemy.flash .body{filter:brightness(2.2)}
+.enemy.flash .body{filter:brightness(1.7)}
 .enemy .hp{position:absolute;left:0;right:0;top:-9px;height:5px;background:rgba(0,0,0,.3);border-radius:99px;overflow:hidden}
 .enemy .hp i{display:block;height:100%;background:#ff5a5a}
-.enemy.dust .body{background:radial-gradient(circle at 35% 30%,#cfcfcf,#8f8f8f 70%);border-radius:50% 50% 46% 46%;box-shadow:inset -3px -4px 0 rgba(0,0,0,.15)}
-.enemy.dust.big .body{background:radial-gradient(circle at 35% 30%,#b9b9b9,#6f6f6f 70%)}
+.enemy.dust .body,.enemy.big .body,.enemy.boss .body{background:radial-gradient(circle at 35% 30%,#bdbdbd,#7d7d7d 70%);border-radius:50% 50% 46% 46%;box-shadow:inset -3px -4px 0 rgba(0,0,0,.15)}
+.enemy.big .body{background:radial-gradient(circle at 35% 30%,#b9b9b9,#6f6f6f 70%)}
+.enemy.boss .body{background:radial-gradient(circle at 35% 30%,#9a8fb5,#4a3f66 72%)}
+.enemy .crown{position:absolute;top:-24px;left:50%;transform:translateX(-50%);font-size:1.3rem}
 .enemy .eye{position:absolute;top:34%;width:16%;height:20%;background:#fff;border-radius:50%}
 .enemy .eye::after{content:"";position:absolute;left:30%;top:30%;width:55%;height:55%;background:#333;border-radius:50%}
 .enemy .eye.l{left:22%}.enemy .eye.r{right:22%}
@@ -56,24 +64,44 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
 .float{position:absolute;font-weight:900;font-size:1rem;color:#ff6b35;text-shadow:0 2px 0 #fff;animation:floatUp .9s ease forwards;pointer-events:none;white-space:nowrap;transform:translate(-50%,0)}
 .float.gold{color:#d9930d}
 .float.bad{color:#ff5a7a}
+.float.big{font-size:1.5rem;color:#7a3fa0}
 @keyframes floatUp{to{transform:translate(-50%,-44px);opacity:0}}
+#wave-banner{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:8;pointer-events:none;font-size:2rem;font-weight:900;color:#fff;text-shadow:0 3px 0 #e07f00,0 5px 14px rgba(0,0,0,.35);opacity:0;transition:opacity .25s;text-align:center;padding:0 10px}
+#wave-banner.show{opacity:1}
 .status{margin-top:8px;text-align:center;font-weight:700;color:#8a5a2b;min-height:1.4em;font-size:.95rem}
-.overlay{position:fixed;inset:0;background:rgba(255,250,235,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:10}
+.nextwrap{text-align:center;margin-top:6px;min-height:52px}
+#next-wave-btn{background:#06a67a;color:#fff;border:0;border-radius:999px;padding:12px 30px;font-size:1.1rem;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #047a5a;font-family:inherit}
+#next-wave-btn:active{transform:translateY(3px);box-shadow:none}
+.overlay{position:fixed;inset:0;background:rgba(255,250,235,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:10;overflow-y:auto}
 .overlay h2{font-size:1.6rem;margin:12px 0 6px}
 .overlay p{color:#8a5a2b;line-height:1.7;max-width:440px}
-.overlay .catface{width:130px;height:120px}
+.overlay .catface{width:130px;height:120px;flex:none}
 .btn{background:#ff9f1c;color:#fff;border:0;border-radius:999px;padding:14px 34px;font-size:1.15rem;font-weight:800;margin-top:16px;cursor:pointer;box-shadow:0 4px 0 #e07f00;font-family:inherit}
 .btn:active{transform:translateY(3px);box-shadow:none}
 .hidden{display:none!important}
-.bar{height:8px;background:#fff;border-radius:99px;overflow:hidden;max-width:560px;margin:10px auto 0}
-.bar i{display:block;height:100%;background:#06d6a0;width:100%}
+.bar{height:8px;background:#fff;border-radius:99px;overflow:hidden;margin:8px 0 0}
+.bar i{display:block;height:100%;background:#06d6a0;width:0%}
 table.score{margin:10px auto 0;border-collapse:collapse;font-size:.95rem}
 table.score td{padding:2px 10px;text-align:left}
 table.score td:last-child{text-align:right;font-weight:800}
+.rating{font-size:2.2rem;font-weight:900;color:#ff9f1c;line-height:1.2}
 </style>
 </head>
 <body>
-<div class="top"><a href="../../">← 回首頁</a><div class="hud"><span>⭐ <b id="score">0</b></span><span>⏱ <b id="time">75</b>s</span><span>🪙 <b id="gold">100</b></span><span class="heart" id="hearts">♥♥♥</span></div></div>
+<div class="top">
+  <a href="../../">← 回首頁</a>
+  <div class="topbtns"><button class="iconbtn" id="mute-btn" aria-label="靜音切換">🔊</button>
+  <button class="iconbtn" id="speed-btn" aria-label="遊戲速度">1×</button>
+  <button class="iconbtn" id="pause-btn" aria-label="暫停">⏸</button></div>
+  <div class="hud">
+    <span class="wavepill">🌊 第 <b id="wave">1</b>/5 波</span>
+    <span>👾 剩 <b id="remaining">0</b></span>
+    <span>⭐ <b id="score">0</b></span>
+    <span>⏱ <b id="time">0</b>s</span>
+    <span>🪙 <b id="gold">100</b></span>
+    <span class="heart" id="hearts">♥♥♥</span>
+  </div>
+</div>
 <div class="build" id="buildbar">
   <button class="tbtn sel" data-type="sand"><span class="ic">⛰️</span><span class="nm">貓砂堆</span><br><span class="pr">30 金幣</span><br><span class="ds">傷害 10 / 1.5 秒<br>範圍 1 格</span></button>
   <button class="tbtn" data-type="box"><span class="ic">📦</span><span class="nm">紙箱</span><br><span class="pr">20 金幣</span><br><span class="ds">路障 血量 100<br>擋住敵人</span></button>
@@ -85,27 +113,30 @@ table.score td:last-child{text-align:right;font-weight:800}
     <div class="den" id="den"></div>
     <div class="enemies" id="enemies"></div>
     <div class="fx" id="fx"></div>
+    <div id="wave-banner"></div>
   </div>
+  <div class="bar"><i id="bar"></i></div>
   <div class="status" id="status">點格子放防禦，守住右邊的貓窩！</div>
+  <div class="nextwrap"><button id="next-wave-btn" class="hidden">開始第 1 波</button></div>
 </div>
-<div class="bar"><i id="bar"></i></div>
 
 <div class="overlay" id="start-screen">
   <div class="catface" id="startCat"></div>
   <h2>🐾 貓砂大戰</h2>
-  <p>灰塵怪和蒼蠅從左邊三條路進攻貓窩！<br>
-  點格子放防禦守住貓窩，撐過 1 波就贏。<br>
+  <p>灰塵怪和蒼蠅從左邊三條路進攻貓窩，要守住 <b>5 波</b>，第 5 波還有大魔王！<br>
   ⛰️ 貓砂堆 30 金幣：傷害 10 / 1.5 秒，範圍 1 格<br>
   📦 紙箱 20 金幣：血量 100 的路障，擋住敵人<br>
   🎣 逗貓棒 40 金幣：傷害 5 / 0.5 秒，射程 2 格<br>
-  殺敵 +10 金幣；點已放的防禦可以賣掉（退一半）。<br>
-  貓窩只有 3 顆愛心，敵人碰到扣 1 顆！</p>
+  殺敵 +10 金幣（大魔王 +50）；點已放的防禦可以升級（傷害變強）或賣掉（退一半）。<br>
+  每守住一波：金幣獎勵 + 愛心 +1（最多 5 顆）。<br>
+  貓窩愛心歸零就輸了，敵人碰到扣 1 顆！</p>
   <button class="btn" id="start-btn">開始守窩</button>
   <p style="margin-top:10px">最高分：<b id="bestStart">0</b></p>
 </div>
 <div class="overlay hidden" id="end-screen">
   <div class="catface" id="endCat"></div>
   <h2 id="endTitle">守住了！</h2>
+  <div class="rating" id="rating"></div>
   <p id="endText"></p>
   <table class="score" id="scoreTable"></table>
   <p>最高分：<b id="bestEnd">0</b></p>
@@ -115,53 +146,62 @@ table.score td:last-child{text-align:right;font-weight:800}
 
 <script>
 "use strict";
-// ---------- 焗米貓臉（橘白、粉紅鼻子、一深一淺藍眼，不穿衣服） ----------
-const CAT_FACE = '<svg viewBox="0 0 120 110" xmlns="http://www.w3.org/2000/svg">'
+// ---------- 焗米貓臉（橘白、不穿衣服、歪頭、一隻深色眼、一隻霧霧的淺藍白內障眼） ----------
+const CAT_FACE = '<svg viewBox="0 0 120 110" xmlns="http://www.w3.org/2000/svg"><g transform="rotate(-7 60 58)">'
  + '<path d="M16 40 L24 6 L50 26 Z" fill="#f5a623"/><path d="M104 40 L96 6 L70 26 Z" fill="#f5a623"/>'
  + '<path d="M24 34 L28 16 L42 26 Z" fill="#ffb3c1"/><path d="M96 34 L92 16 L78 26 Z" fill="#ffb3c1"/>'
  + '<ellipse cx="60" cy="62" rx="47" ry="43" fill="#f5a623"/>'
  + '<ellipse cx="60" cy="84" rx="27" ry="19" fill="#fff"/>'
  + '<path d="M44 24 Q60 14 76 24 Q66 30 60 28 Q54 30 44 24 Z" fill="#fff" opacity=".85"/>'
- + '<ellipse cx="41" cy="58" rx="7.5" ry="9.5" fill="#1b62c4"/><circle cx="41" cy="58" r="3.5" fill="#10243f"/>'
- + '<ellipse cx="79" cy="58" rx="7.5" ry="9.5" fill="#7cc4f5"/><circle cx="79" cy="58" r="3.5" fill="#123a5c"/>'
- + '<circle cx="38.5" cy="55" r="2" fill="#fff"/><circle cx="76.5" cy="55" r="2" fill="#fff"/>'
+ + '<ellipse cx="41" cy="58" rx="7.5" ry="9.5" fill="#33241a"/><circle cx="38.5" cy="55" r="2" fill="#fff"/>'
+ + '<ellipse cx="79" cy="58" rx="7.5" ry="9.5" fill="#cfeaf7"/>'
+ + '<ellipse cx="76" cy="54" rx="5" ry="4" fill="#fff" opacity=".75"/><ellipse cx="82" cy="62" rx="4.5" ry="3.5" fill="#fff" opacity=".65"/>'
+ + '<circle cx="79" cy="58" r="3" fill="#7fa8bf" opacity=".45"/>'
  + '<path d="M53 72 L67 72 L60 80 Z" fill="#ff8fab"/>'
  + '<path d="M60 80 Q54 88 47 84 M60 80 Q66 88 73 84" stroke="#8a5a2b" stroke-width="2" fill="none" stroke-linecap="round"/>'
- + '<g stroke="#c98a2e" stroke-width="1.6" stroke-linecap="round"><line x1="14" y1="66" x2="34" y2="70"/><line x1="15" y1="76" x2="34" y2="74"/><line x1="106" y1="66" x2="86" y2="70"/><line x1="105" y1="76" x2="86" y2="74"/></g></svg>';
-const CAT_SLEEP = '<svg viewBox="0 0 120 110" xmlns="http://www.w3.org/2000/svg">'
+ + '<g stroke="#c98a2e" stroke-width="1.6" stroke-linecap="round"><line x1="14" y1="66" x2="34" y2="70"/><line x1="15" y1="76" x2="34" y2="74"/><line x1="106" y1="66" x2="86" y2="70"/><line x1="105" y1="76" x2="86" y2="74"/></g></g></svg>';
+const CAT_SLEEP = '<svg viewBox="0 0 120 110" xmlns="http://www.w3.org/2000/svg"><g transform="rotate(-7 60 58)">'
  + '<path d="M16 40 L24 6 L50 26 Z" fill="#f5a623"/><path d="M104 40 L96 6 L70 26 Z" fill="#f5a623"/>'
  + '<path d="M24 34 L28 16 L42 26 Z" fill="#ffb3c1"/><path d="M96 34 L92 16 L78 26 Z" fill="#ffb3c1"/>'
  + '<ellipse cx="60" cy="62" rx="47" ry="43" fill="#f5a623"/>'
  + '<ellipse cx="60" cy="84" rx="27" ry="19" fill="#fff"/>'
  + '<path d="M34 58 Q41 52 48 58" stroke="#5b3a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
- + '<path d="M72 58 Q79 52 86 58" stroke="#5b3a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
+ + '<path d="M72 58 Q79 52 86 58" stroke="#7fa8bf" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
  + '<path d="M53 72 L67 72 L60 80 Z" fill="#ff8fab"/>'
- + '<path d="M60 80 Q54 88 47 84 M60 80 Q66 88 73 84" stroke="#8a5a2b" stroke-width="2" fill="none" stroke-linecap="round"/>'
+ + '<path d="M60 80 Q54 88 47 84 M60 80 Q66 88 73 84" stroke="#8a5a2b" stroke-width="2" fill="none" stroke-linecap="round"/></g>'
  + '<text x="96" y="26" font-size="18" font-weight="900" fill="#8a5a2b">Z</text>'
  + '<text x="104" y="12" font-size="13" font-weight="900" fill="#8a5a2b">z</text></svg>';
 document.getElementById('startCat').innerHTML = CAT_FACE;
 document.getElementById('endCat').innerHTML = CAT_FACE;
 document.getElementById('den').innerHTML = CAT_SLEEP + '<div class="lbl">貓窩</div>';
 
-// ---------- 常數（照設計稿寫死） ----------
+// ---------- 常數 ----------
 const LANES = 3, CELLS = 4;
 const TOWERS = {
   sand: {cost:30, dmg:10, interval:1.5, range:1, name:'貓砂堆'},
   box:  {cost:20, hp:100, name:'紙箱'},
   wand: {cost:40, dmg:5,  interval:0.5, range:2, name:'逗貓棒'}
 };
+const LVL_DMG = [1, 1.35, 1.8];            // Lv1/2/3 傷害倍率
+const upCost = (type, lvl) => Math.round(TOWERS[type].cost * (lvl === 1 ? 1.0 : 1.6));
 const ENEMIES = {
-  dust: {hp:30, speed:15, dps:10, size:44, score:10, name:'灰塵怪'},
-  fly:  {hp:20, speed:25, dps:5,  size:32, score:10, name:'蒼蠅'},
-  big:  {hp:80, speed:14, dps:20, size:60, score:30, name:'大灰塵怪'}
+  dust: {hp:30,  speed:15, dps:10, size:44, score:10,  gold:10, name:'灰塵怪'},
+  fly:  {hp:20,  speed:25, dps:5,  size:32, score:10,  gold:10, name:'蒼蠅'},
+  big:  {hp:80,  speed:14, dps:20, size:60, score:30,  gold:10, name:'大灰塵怪'},
+  boss: {hp:1100,speed:11, dps:30, size:76, score:100, gold:50, name:'灰塵大魔王'}
 };
-const SQUADS = [
-  {t:0,  list:[{type:'dust', lane:0}, {type:'dust', lane:2}]},
-  {t:15, list:[{type:'dust', lane:0}, {type:'dust', lane:2}, {type:'fly', lane:1}, {type:'fly', lane:0}]},
-  {t:30, list:[{type:'dust', lane:0}, {type:'dust', lane:1}, {type:'dust', lane:2}, {type:'big', lane:1}]}
+// 5 波：出怪間隔 / 血量倍率 / 速度倍率 / 過波金幣獎勵 / 編成 [種類, 路]
+const WAVES = [
+  {interval:4.5, hp:1.0,  spd:1.0,  reward:30, comp:[['dust',0],['dust',2],['dust',1],['fly',1],['dust',0],['dust',2]]},
+  {interval:3.4, hp:2.05, spd:1.08, reward:40, comp:[['dust',1],['fly',0],['dust',2],['dust',0],['fly',2],['dust',1],['dust',2],['fly',1],['dust',0]]},
+  {interval:2.8, hp:3.45, spd:1.16, reward:50, comp:[['dust',0],['dust',2],['fly',1],['dust',1],['fly',0],['dust',2],['dust',0],['fly',2],['dust',1],['dust',2],['fly',1],['big',1],['dust',0],['fly',2]]},
+  {interval:2.4, hp:5.25, spd:1.24, reward:60, comp:[['fly',0],['dust',1],['dust',2],['fly',2],['dust',0],['big',0],['dust',1],['fly',1],['dust',2],['dust',0],['fly',0],['dust',1],['big',2],['fly',2],['dust',1],['dust',2],['fly',1],['dust',0]]},
+  {interval:2.1, hp:7.6,  spd:1.32, reward:0,  comp:[['dust',1],['fly',0],['dust',2],['dust',0],['fly',2],['big',1],['dust',1],['fly',1],['dust',0],['dust',2],['fly',0],['big',2],['dust',1],['fly',2],['dust',0],['dust',2],['dust',1],['fly',0],['dust',2],['boss',1]]}
 ];
-const START_GOLD = 100, MAX_HEARTS = 3, WAVE_TIME = 75;
+const START_GOLD = 100, START_HEARTS = 3, MAX_HEARTS = 5;
+const PREP_TIME = 15, BREAK_TIME = 20;
 const BEST_KEY = 'jumi-catlitter-best';
+const MUTE_KEY = 'jumi-catlitter-muted';
 
 // ---------- DOM ----------
 const lanesEl = document.getElementById('lanes');
@@ -170,7 +210,9 @@ const fxEl = document.getElementById('fx');
 const fieldEl = document.getElementById('field');
 const scoreEl = document.getElementById('score'), timeEl = document.getElementById('time'),
       goldEl = document.getElementById('gold'), heartsEl = document.getElementById('hearts'),
-      statusEl = document.getElementById('status'), barEl = document.getElementById('bar');
+      waveEl = document.getElementById('wave'), remainEl = document.getElementById('remaining'),
+      statusEl = document.getElementById('status'), barEl = document.getElementById('bar'),
+      nextBtn = document.getElementById('next-wave-btn'), bannerEl = document.getElementById('wave-banner');
 const cells = [];
 for (let l = 0; l < LANES; l++) {
   const lane = document.createElement('div');
@@ -189,12 +231,16 @@ for (let l = 0; l < LANES; l++) {
 }
 
 // ---------- 狀態 ----------
-let gold = START_GOLD, hearts = MAX_HEARTS, killScore = 0, kills = 0, bigKills = 0;
-let playing = false, elapsed = 0, timeLeft = WAVE_TIME;
-let towers = {};   // "lane,cell" -> {type, hp?, cd}
-let enemies = [];  // {type, lane, x, hp, maxHp, el, hpBar, blockedBy}
-let spawnedSquads = 0, loopT = null, selectedType = 'sand', selectedCell = null;
-let audio = null;
+let gold = START_GOLD, hearts = START_HEARTS, killScore = 0, waveBonus = 0;
+let kills = 0, bigKills = 0, leaks = 0, wavesCleared = 0;
+let playing = false, paused = false, phase = 'idle'; // idle | break | wave | done
+let wave = 0;                 // 目前波次 1..5（break 時為下一波-1）
+let elapsed = 0, waveElapsed = 0, breakLeft = 0;
+let spawnQueue = [], waveTotal = 0, waveDone = 0;
+let towers = {};              // "lane,cell" -> {type, hp, maxHp, cd, lvl, invested}
+let enemies = [];
+let loopT = null, selectedType = 'sand', selectedCell = null;
+let speedMul = 1;
 
 const best = () => +(localStorage.getItem(BEST_KEY) || 0);
 function showBest() {
@@ -202,105 +248,142 @@ function showBest() {
   document.getElementById('bestEnd').textContent = best();
 }
 showBest();
-function tone(f, d, type) {
+
+// ---------- 音效（WebAudio） ----------
+let audio = null, muted = localStorage.getItem(MUTE_KEY) === '1', lastKillSfx = 0;
+const muteBtn = document.getElementById('mute-btn');
+function showMute() { muteBtn.textContent = muted ? '🔇' : '🔊'; }
+showMute();
+muteBtn.addEventListener('click', () => {
+  muted = !muted;
+  localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+  showMute();
+  if (!muted) tone(660, .08);
+});
+function tone(f, d, type, delay, vol) {
+  if (muted) return;
   try {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    const t0 = audio.currentTime + (delay || 0);
     const o = audio.createOscillator(), g = audio.createGain();
     o.type = type || 'sine'; o.frequency.value = f;
-    g.gain.setValueAtTime(.16, audio.currentTime);
-    g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + (d || .1));
-    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + (d || .1));
+    g.gain.setValueAtTime(vol || .16, t0);
+    g.gain.exponentialRampToValueAtTime(.001, t0 + (d || .1));
+    o.connect(g).connect(audio.destination); o.start(t0); o.stop(t0 + (d || .1));
   } catch (e) {}
 }
-function key(l, c) { return l + ',' + c; }
-function cellEl(l, c) { return cells[l * CELLS + c]; }
-function cellCenterX(c) {
-  const r = cellEl(0, c).getBoundingClientRect();
-  const fr = fieldEl.getBoundingClientRect();
-  return r.left - fr.left + r.width / 2;
-}
-function cellLeftX(c) {
-  const r = cellEl(0, c).getBoundingClientRect();
-  const fr = fieldEl.getBoundingClientRect();
-  return r.left - fr.left;
-}
-function laneCenterY(l) {
-  const r = cellEl(l, 0).getBoundingClientRect();
-  const fr = fieldEl.getBoundingClientRect();
-  return r.top - fr.top + r.height / 2;
-}
-function denX() {
-  const fr = fieldEl.getBoundingClientRect();
-  const dr = document.getElementById('den').getBoundingClientRect();
-  return dr.left - fr.left;
-}
-function cellW() {
-  const r = cellEl(0, 0).getBoundingClientRect();
-  return r.width;
-}
+const sfx = {
+  place:  () => { tone(520, .08); tone(780, .08, 'sine', .06); },
+  upgrade:() => { tone(660, .09); tone(880, .09, 'sine', .08); tone(1100, .12, 'sine', .16); },
+  sell:   () => tone(300, .1),
+  error:  () => tone(180, .15, 'sawtooth'),
+  kill:   (big) => { const n = Date.now(); if (n - lastKillSfx < 90) return; lastKillSfx = n; tone(big ? 880 : 700, .12); },
+  leak:   () => { tone(160, .3, 'sawtooth'); tone(120, .35, 'sawtooth', .1); },
+  wave:   () => { tone(440, .14); tone(554, .14, 'sine', .13); tone(659, .2, 'sine', .26); },
+  boss:   () => { tone(196, .3, 'sawtooth'); tone(185, .3, 'sawtooth', .28); tone(196, .45, 'sawtooth', .56); },
+  clear:  () => { tone(784, .12); tone(988, .12, 'sine', .11); tone(1175, .2, 'sine', .22); },
+  win:    () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .25, 'sine', i * .16)),
+  lose:   () => [392, 330, 262, 196].forEach((f, i) => tone(f, .3, 'sawtooth', i * .2, .12))
+};
 
-// ---------- 防禦圖示（SVG 手繪風） ----------
+// ---------- 幾何 ----------
+const key = (l, c) => l + ',' + c;
+const cellEl = (l, c) => cells[l * CELLS + c];
+function cellCenterX(c) { const r = cellEl(0, c).getBoundingClientRect(), fr = fieldEl.getBoundingClientRect(); return r.left - fr.left + r.width / 2; }
+function cellLeftX(c) { const r = cellEl(0, c).getBoundingClientRect(), fr = fieldEl.getBoundingClientRect(); return r.left - fr.left; }
+function laneCenterY(l) { const r = cellEl(l, 0).getBoundingClientRect(), fr = fieldEl.getBoundingClientRect(); return r.top - fr.top + r.height / 2; }
+function denX() { const fr = fieldEl.getBoundingClientRect(), dr = document.getElementById('den').getBoundingClientRect(); return dr.left - fr.left; }
+function cellW() { return cellEl(0, 0).getBoundingClientRect().width; }
+
+// ---------- 防禦 ----------
 function towerSVG(type) {
   if (type === 'sand') return '<svg viewBox="0 0 60 60"><ellipse cx="30" cy="48" rx="26" ry="9" fill="#d9b380"/><path d="M6 48 Q14 20 30 16 Q46 20 54 48 Z" fill="#e8c88f"/><circle cx="22" cy="34" r="3" fill="#c9a06a"/><circle cx="36" cy="28" r="2.5" fill="#c9a06a"/><circle cx="42" cy="38" r="2" fill="#c9a06a"/><circle cx="18" cy="42" r="2" fill="#c9a06a"/></svg>';
   if (type === 'box') return '<svg viewBox="0 0 60 60"><rect x="10" y="14" width="40" height="34" rx="3" fill="#d9a05b" stroke="#a8743a" stroke-width="2"/><line x1="30" y1="14" x2="30" y2="48" stroke="#a8743a" stroke-width="2"/><line x1="10" y1="31" x2="50" y2="31" stroke="#a8743a" stroke-width="2"/><path d="M14 18 L20 14 M46 18 L40 14" stroke="#a8743a" stroke-width="2"/></svg>';
   return '<svg viewBox="0 0 60 60"><line x1="12" y1="50" x2="46" y2="16" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/><circle cx="48" cy="14" r="7" fill="#ff8fab"/><circle cx="50" cy="10" r="4" fill="#ff5a7a"/><path d="M44 8 Q40 4 36 8 M52 18 Q56 14 58 10" stroke="#ff8fab" stroke-width="2" fill="none"/></svg>';
 }
-function placeTower(l, c, type, silent) {
+function renderTower(l, c) {
+  const cell = cellEl(l, c), tw = towers[key(l, c)];
+  let d = cell.querySelector('.tower');
+  if (!tw) { if (d) d.remove(); return; }
+  if (!d) { d = document.createElement('div'); d.className = 'tower'; cell.appendChild(d); }
+  d.innerHTML = towerSVG(tw.type) + (tw.lvl > 1 ? '<span class="lvl">' + '★'.repeat(tw.lvl) + '</span>' : '');
+  d.style.opacity = tw.type === 'box' ? Math.max(.25, tw.hp / tw.maxHp) : 1;
+}
+function placeTower(l, c, type) {
   const t = TOWERS[type];
-  if (gold < t.cost) return false;
+  if (gold < t.cost || towers[key(l, c)]) return false;
   gold -= t.cost;
-  towers[key(l, c)] = {type: type, hp: t.hp || 0, cd: 0};
-  const cell = cellEl(l, c);
-  const d = document.createElement('div');
-  d.className = 'tower';
-  d.innerHTML = towerSVG(type);
-  cell.appendChild(d);
-  if (!silent) { tone(520, .08); updateHUD(); }
+  towers[key(l, c)] = {type: type, hp: t.hp || 0, maxHp: t.hp || 0, cd: 0, lvl: 1, invested: t.cost};
+  renderTower(l, c);
+  sfx.place();
+  updateHUD();
   return true;
 }
 function removeTower(l, c) {
   delete towers[key(l, c)];
-  const cell = cellEl(l, c);
-  const tw = cell.querySelector('.tower');
-  if (tw) tw.remove();
-  clearSellBtn();
+  renderTower(l, c);
+  clearSelBtns();
 }
-function clearSellBtn() {
-  document.querySelectorAll('.sellbtn').forEach(b => b.remove());
+function clearSelBtns() {
+  document.querySelectorAll('.sellbtn,.upbtn').forEach(b => b.remove());
   cells.forEach(cl => cl.classList.remove('sel'));
   selectedCell = null;
 }
-function showSellBtn(l, c) {
-  clearSellBtn();
+function showSelBtns(l, c) {
+  clearSelBtns();
+  const tw = towers[key(l, c)];
+  if (!tw) return;
   const cell = cellEl(l, c);
   cell.classList.add('sel');
   selectedCell = key(l, c);
-  const b = document.createElement('button');
-  b.className = 'sellbtn';
-  b.textContent = '賣掉 +' + Math.floor(TOWERS[towers[key(l, c)].type].cost / 2);
-  b.addEventListener('pointerdown', (e) => {
+  const sell = document.createElement('button');
+  sell.className = 'sellbtn';
+  sell.textContent = '賣掉 +' + Math.floor(tw.invested / 2);
+  sell.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
-    const tw = towers[key(l, c)];
-    if (!tw) return;
-    gold += Math.floor(TOWERS[tw.type].cost / 2);
+    const cur = towers[key(l, c)];
+    if (!cur) return;
+    gold += Math.floor(cur.invested / 2);
     removeTower(l, c);
-    tone(300, .1);
-    statusEl.textContent = '賣掉了 ' + TOWERS[tw.type].name + '，退回一半金幣。';
+    sfx.sell();
+    statusEl.textContent = '賣掉了 ' + TOWERS[cur.type].name + '，退回一半金幣。';
     updateHUD();
   });
-  cell.appendChild(b);
+  cell.appendChild(sell);
+  if (tw.lvl < 3) {
+    const up = document.createElement('button');
+    up.className = 'upbtn';
+    up.textContent = '升級 Lv' + (tw.lvl + 1) + ' 🪙' + upCost(tw.type, tw.lvl);
+    up.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      const cur = towers[key(l, c)];
+      if (!cur || cur.lvl >= 3) return;
+      const cost = upCost(cur.type, cur.lvl);
+      if (gold < cost) { sfx.error(); floatText(cellCenterX(c), laneCenterY(l) - 20, '金幣不夠！', 'bad'); return; }
+      gold -= cost;
+      cur.invested += cost;
+      cur.lvl++;
+      if (cur.type === 'box') { cur.maxHp += 100; cur.hp += 100; }
+      renderTower(l, c);
+      sfx.upgrade();
+      statusEl.textContent = TOWERS[cur.type].name + ' 升級到 Lv' + cur.lvl + '！';
+      showSelBtns(l, c);
+      updateHUD();
+    });
+    cell.appendChild(up);
+  }
 }
 function onCellClick(l, c, cell) {
-  if (!playing) return;
-  const k = key(l, c);
-  if (towers[k]) { showSellBtn(l, c); return; }
-  clearSellBtn();
+  if (!playing || paused) return;
+  if (towers[key(l, c)]) { showSelBtns(l, c); return; }
+  clearSelBtns();
   const t = TOWERS[selectedType];
   if (gold < t.cost) {
     cell.classList.add('cant');
     setTimeout(() => cell.classList.remove('cant'), 300);
     floatText(cellCenterX(c), laneCenterY(l) - 20, '金幣不夠！', 'bad');
-    tone(180, .15, 'sawtooth');
+    sfx.error();
     return;
   }
   placeTower(l, c, selectedType);
@@ -316,20 +399,30 @@ document.querySelectorAll('.tbtn').forEach(b => {
 });
 
 // ---------- 敵人 ----------
-function spawnEnemy(type, lane) {
+function spawnEnemy(type, lane, w) {
   const def = ENEMIES[type];
   const el = document.createElement('div');
-  el.className = 'enemy ' + type + (type === 'big' ? ' big' : '');
+  el.className = 'enemy ' + type;
   el.style.width = def.size + 'px';
   el.style.height = def.size + 'px';
   let inner = '<div class="hp"><i></i></div><div class="body">';
   if (type === 'fly') inner += '<div class="wing l"></div><div class="wing r"></div>';
+  if (type === 'boss') inner += '<div class="crown">👑</div>';
   inner += '<div class="eye l"></div><div class="eye r"></div></div>';
   el.innerHTML = inner;
   enemiesEl.appendChild(el);
-  const e = {type: type, lane: lane, x: -def.size / 2, hp: def.hp, maxHp: def.hp,
-             el: el, hpBar: el.querySelector('.hp i'), blockedBy: null};
+  const hp = Math.round(def.hp * (type === 'boss' ? 1 : w.hp));
+  const e = {type: type, lane: lane, x: -def.size / 2, hp: hp, maxHp: hp,
+             speedMul: w.spd * (0.95 + Math.random() * 0.1),
+             el: el, hpBar: el.querySelector('.hp i')};
+  e.el.style.left = e.x + 'px';
+  e.el.style.top = laneCenterY(lane) + 'px';
   enemies.push(e);
+  if (type === 'boss') {
+    sfx.boss();
+    showBanner('👑 灰塵大魔王來了！');
+    statusEl.textContent = '大魔王從中路來了，集中火力！';
+  }
   return e;
 }
 function damageEnemy(e, dmg) {
@@ -345,14 +438,31 @@ function killEnemy(e) {
   enemies.splice(i, 1);
   e.el.remove();
   const def = ENEMIES[e.type];
-  gold += 10;
+  gold += def.gold;
   killScore += def.score;
   kills++;
-  if (e.type === 'big') bigKills++;
-  floatText(e.x, laneCenterY(e.lane) - 24, '喵！ +' + def.score, '');
-  floatText(e.x, laneCenterY(e.lane) + 6, '+10 金幣', 'gold');
-  tone(e.type === 'big' ? 880 : 700, .12);
+  waveDone++;
+  if (e.type === 'big' || e.type === 'boss') bigKills++;
+  floatText(e.x, laneCenterY(e.lane) - 24, '喵！ +' + def.score, e.type === 'boss' ? 'big' : '');
+  floatText(e.x, laneCenterY(e.lane) + 6, '+' + def.gold + ' 金幣', 'gold');
+  sfx.kill(e.type === 'big' || e.type === 'boss');
   updateHUD();
+}
+function leakEnemy(e) {
+  const i = enemies.indexOf(e);
+  if (i < 0) return;
+  enemies.splice(i, 1);
+  e.el.remove();
+  hearts = Math.max(0, hearts - 1);
+  leaks++;
+  waveDone++;
+  const den = document.getElementById('den');
+  den.classList.add('hit');
+  setTimeout(() => den.classList.remove('hit'), 350);
+  sfx.leak();
+  floatText(denX() - 10, laneCenterY(e.lane) - 20, '愛心 -1', 'bad');
+  updateHUD();
+  if (hearts <= 0) endGame(false, '貓窩的愛心被搶光了…（倒在第 ' + wave + ' 波）');
 }
 function floatText(x, y, text, cls) {
   const f = document.createElement('div');
@@ -363,45 +473,87 @@ function floatText(x, y, text, cls) {
   fxEl.appendChild(f);
   setTimeout(() => f.remove(), 950);
 }
-function leakEnemy(e) {
-  const i = enemies.indexOf(e);
-  if (i < 0) return;
-  enemies.splice(i, 1);
-  e.el.remove();
-  hearts = Math.max(0, hearts - 1);
-  const den = document.getElementById('den');
-  den.classList.add('hit');
-  setTimeout(() => den.classList.remove('hit'), 350);
-  tone(160, .3, 'sawtooth');
-  floatText(denX() - 10, laneCenterY(e.lane) - 20, '愛心 -1', 'bad');
-  updateHUD();
-  if (hearts <= 0) endGame(false, '貓窩的愛心被搶光了…');
+let bannerT = null;
+function showBanner(text) {
+  bannerEl.textContent = text;
+  bannerEl.classList.add('show');
+  clearTimeout(bannerT);
+  bannerT = setTimeout(() => bannerEl.classList.remove('show'), 1600);
 }
 
-// ---------- 主迴圈 ----------
+// ---------- HUD ----------
+function remaining() { return phase === 'wave' ? spawnQueue.length + enemies.length : 0; }
 function updateHUD() {
-  scoreEl.textContent = killScore;
+  scoreEl.textContent = killScore + waveBonus;
   goldEl.textContent = gold;
   heartsEl.textContent = '♥'.repeat(hearts) + '♡'.repeat(Math.max(0, MAX_HEARTS - hearts));
-  timeEl.textContent = Math.max(0, Math.ceil(timeLeft));
-  barEl.style.width = Math.max(0, timeLeft / WAVE_TIME * 100) + '%';
-}
-function tick() {
-  const dt = 0.1;
-  elapsed += dt;
-  timeLeft = WAVE_TIME - elapsed;
-  // 出兵
-  while (spawnedSquads < SQUADS.length && elapsed >= SQUADS[spawnedSquads].t) {
-    const sq = SQUADS[spawnedSquads];
-    sq.list.forEach(m => spawnEnemy(m.type, m.lane));
-    statusEl.textContent = spawnedSquads === 0 ? '第 1 隊來了！只有 2 隻慢怪，先放防禦。'
-      : spawnedSquads === 1 ? '第 2 隊來了！蒼蠅飛得很快，小心！'
-      : '最後一隊！中路有隻大灰塵怪！';
-    tone(440, .15);
-    spawnedSquads++;
+  waveEl.textContent = Math.min(5, Math.max(1, phase === 'break' ? wave + 1 : wave));
+  remainEl.textContent = remaining();
+  timeEl.textContent = Math.floor(elapsed);
+  barEl.style.width = (waveTotal ? Math.min(100, waveDone / waveTotal * 100) : 0) + '%';
+  if (phase === 'break') {
+    nextBtn.classList.remove('hidden');
+    nextBtn.textContent = '▶ 開始第 ' + (wave + 1) + ' 波（' + Math.ceil(breakLeft) + ' 秒後自動開始）';
+  } else {
+    nextBtn.classList.add('hidden');
   }
-  const dx = denX(), cw = cellW();
-  // 敵人移動 / 打箱子
+}
+
+// ---------- 波次流程 ----------
+function startWave() {
+  if (phase !== 'break' || wave >= 5) return;
+  wave++;
+  const w = WAVES[wave - 1];
+  phase = 'wave';
+  waveElapsed = 0;
+  waveDone = 0;
+  waveTotal = w.comp.length;
+  spawnQueue = w.comp.map((m, i) => ({t: i * w.interval * (0.92 + Math.random() * 0.16), type: m[0], lane: m[1]}));
+  clearSelBtns();
+  sfx.wave();
+  showBanner(wave === 5 ? '🌊 最後一波！' : '🌊 第 ' + wave + ' 波');
+  statusEl.textContent = wave === 1 ? '第 1 波來了！先守住三條路。'
+    : wave === 2 ? '第 2 波：敵人變硬了，記得補防禦。'
+    : wave === 3 ? '第 3 波：大灰塵怪出現！'
+    : wave === 4 ? '第 4 波：兩隻大灰塵怪，火力全開！'
+    : '最後一波：大魔王壓軸登場！';
+  updateHUD();
+}
+function waveCleared() {
+  const w = WAVES[wave - 1];
+  wavesCleared = wave;
+  waveBonus += 50;
+  if (wave >= 5) { endGame(true, '5 波全守住了，貓窩平安無事，焗米繼續睡覺！'); return; }
+  gold += w.reward;
+  const heartGain = hearts < MAX_HEARTS ? 1 : 0;
+  hearts = Math.min(MAX_HEARTS, hearts + 1);
+  phase = 'break';
+  breakLeft = BREAK_TIME;
+  sfx.clear();
+  showBanner('🎉 第 ' + wave + ' 波守住了！');
+  statusEl.textContent = '第 ' + wave + ' 波守住了！獎勵 🪙+' + w.reward + (heartGain ? '、愛心 +1' : '') +
+    '。趁喘息補強防禦，準備第 ' + (wave + 1) + ' 波。';
+  updateHUD();
+}
+nextBtn.addEventListener('click', () => { if (playing && !paused) startWave(); });
+
+// ---------- 主迴圈 ----------
+function step(dt) {
+  elapsed += dt;
+  if (phase === 'break') {
+    breakLeft -= dt;
+    if (breakLeft <= 0) startWave();
+    updateHUD();
+    return;
+  }
+  if (phase !== 'wave') return;
+  waveElapsed += dt;
+  const w = WAVES[wave - 1];
+  while (spawnQueue.length && waveElapsed >= spawnQueue[0].t) {
+    const s = spawnQueue.shift();
+    spawnEnemy(s.type, s.lane, w);
+  }
+  const dx = denX(), cw = cellW(), spdScale = cw / 110;
   enemies.slice().forEach(e => {
     const def = ENEMIES[e.type];
     let blocked = null;
@@ -413,26 +565,21 @@ function tick() {
       }
     }
     if (blocked) {
-      e.blockedBy = blocked;
       blocked.tw.hp -= def.dps * dt;
-      const cell = cellEl(blocked.l, blocked.c);
-      const twEl = cell.querySelector('.tower');
-      if (twEl) twEl.style.opacity = Math.max(.25, blocked.tw.hp / 100);
+      renderTower(blocked.l, blocked.c);
       if (blocked.tw.hp <= 0) {
         floatText(blocked.bx + cw / 2, laneCenterY(blocked.l) - 20, '紙箱被打爛了！', 'bad');
         tone(220, .2, 'sawtooth');
         removeTower(blocked.l, blocked.c);
-        e.blockedBy = null;
       }
     } else {
-      e.blockedBy = null;
-      e.x += def.speed * dt;
+      e.x += def.speed * e.speedMul * spdScale * dt;
       if (e.x >= dx - 6) { leakEnemy(e); return; }
     }
     e.el.style.left = e.x + 'px';
     e.el.style.top = laneCenterY(e.lane) + 'px';
   });
-  // 防禦攻擊
+  if (!playing) return; // 漏怪可能已結束遊戲
   Object.keys(towers).forEach(k => {
     const tw = towers[k];
     if (tw.type === 'box') return;
@@ -451,42 +598,42 @@ function tick() {
       }
     });
     if (target) {
-      damageEnemy(target, def.dmg);
+      damageEnemy(target, def.dmg * LVL_DMG[tw.lvl - 1]);
       tw.cd = def.interval;
     }
   });
   updateHUD();
-  // 波次結束
-  if (spawnedSquads >= SQUADS.length && enemies.length === 0) {
-    endGame(true, '整波敵人都被打跑了！');
-    return;
-  }
-  if (timeLeft <= 0) {
-    enemies.slice().forEach(e => { e.el.remove(); });
-    enemies = [];
-    endGame(hearts > 0, '時間到，剩下的敵人跑掉了。');
+  if (phase === 'wave' && spawnQueue.length === 0 && enemies.length === 0 && hearts > 0) waveCleared();
+}
+function tick() {
+  if (!playing || paused) return;
+  let remain = 0.1 * speedMul;
+  while (remain > 0 && playing) {
+    const dt = Math.min(0.1, remain);
+    step(dt);
+    remain -= dt;
   }
 }
 
 // ---------- 開始 / 結束 ----------
 function resetBoard() {
-  Object.keys(towers).forEach(k => {
-    const p = k.split(',');
-    removeTower(+p[0], +p[1]);
-  });
   towers = {};
+  cells.forEach((cell, i) => renderTower(Math.floor(i / CELLS), i % CELLS));
   enemies.slice().forEach(e => e.el.remove());
   enemies = [];
   fxEl.innerHTML = '';
-  clearSellBtn();
+  clearSelBtns();
 }
 function startGame() {
   resetBoard();
-  gold = START_GOLD; hearts = MAX_HEARTS; killScore = 0; kills = 0; bigKills = 0;
-  elapsed = 0; timeLeft = WAVE_TIME; spawnedSquads = 0; playing = true;
+  gold = START_GOLD; hearts = START_HEARTS;
+  killScore = 0; waveBonus = 0; kills = 0; bigKills = 0; leaks = 0; wavesCleared = 0;
+  wave = 0; elapsed = 0; waveElapsed = 0; waveTotal = 0; waveDone = 0; spawnQueue = [];
+  playing = true; paused = false; phase = 'break'; breakLeft = PREP_TIME;
+  document.getElementById('pause-btn').textContent = '⏸';
   document.getElementById('start-screen').classList.add('hidden');
   document.getElementById('end-screen').classList.add('hidden');
-  statusEl.textContent = '第 1 隊快來了，趕快放防禦！';
+  statusEl.textContent = '先放防禦！放好按「開始第 1 波」，或等倒數自動開始。';
   updateHUD();
   clearInterval(loopT);
   loopT = setInterval(tick, 100);
@@ -494,44 +641,61 @@ function startGame() {
 function endGame(won, reason) {
   if (!playing) return;
   playing = false;
+  phase = 'done';
   clearInterval(loopT);
-  let bonus = 0, winBonus = 0, heartBonus = 0, goldBonus = 0;
+  let heartBonus = 0, goldBonus = 0;
   if (won) {
-    winBonus = 50;
     heartBonus = hearts * 20;
     goldBonus = Math.floor(gold / 10) * 5;
-    bonus = winBonus + heartBonus + goldBonus;
   }
-  const finalScore = killScore + bonus;
+  const finalScore = killScore + waveBonus + heartBonus + goldBonus;
   const isBest = finalScore > best();
   if (isBest) localStorage.setItem(BEST_KEY, String(finalScore));
   scoreEl.textContent = finalScore;
-  document.getElementById('endTitle').textContent = won ? '守住了！' : '貓窩失守了…';
+  const rating = won ? (leaks === 0 ? 'S' : leaks <= 2 ? 'A' : leaks <= 4 ? 'B' : 'C')
+                     : (wavesCleared >= 4 ? 'B' : wavesCleared >= 2 ? 'C' : 'D');
+  document.getElementById('endTitle').textContent = won ? '🎉 5 波全守住了！' : '貓窩失守了…';
+  document.getElementById('rating').textContent = '評價 ' + rating;
   document.getElementById('endText').textContent = reason + (isBest ? ' 新紀錄！' : '');
   const rows = [
-    ['殺敵得分', killScore + ' 分（' + kills + ' 隻' + (bigKills ? '，含大怪 ' + bigKills + ' 隻' : '') + '）'],
-    ['守住整波', won ? '+50 分' : '—'],
+    ['殺敵得分', killScore + ' 分（' + kills + ' 隻' + (bigKills ? '，含大怪/魔王 ' + bigKills + ' 隻' : '') + '）'],
+    ['守住波次', wavesCleared + ' / 5 波（+' + waveBonus + ' 分）'],
     ['剩餘愛心 ' + hearts + ' 顆', won ? '+' + heartBonus + ' 分' : '—'],
     ['剩餘金幣 ' + gold, won ? '+' + goldBonus + ' 分' : '—'],
+    ['用時', Math.floor(elapsed) + ' 秒'],
     ['總分', finalScore + ' 分']
   ];
   document.getElementById('scoreTable').innerHTML = rows.map(r => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('');
   document.getElementById('endCat').innerHTML = won ? CAT_FACE : CAT_SLEEP;
+  nextBtn.classList.add('hidden');
   showBest();
   document.getElementById('end-screen').classList.remove('hidden');
-  tone(won ? 880 : 220, .4, won ? 'sine' : 'sawtooth');
+  if (won) sfx.win(); else sfx.lose();
 }
 document.getElementById('start-btn').addEventListener('click', startGame);
 document.getElementById('restart-btn').addEventListener('click', startGame);
+document.getElementById('pause-btn').addEventListener('click', (e) => {
+  if (!playing) return;
+  paused = !paused;
+  e.currentTarget.textContent = paused ? '▶' : '⏸';
+  statusEl.textContent = paused ? '暫停中，按 ▶ 繼續。' : '繼續守窩！';
+});
+document.getElementById('speed-btn').addEventListener('click', (e) => {
+  speedMul = speedMul === 1 ? 2 : 1;
+  e.currentTarget.textContent = speedMul + '×';
+});
 updateHUD();
 
 // 測試用（不影響玩法）：讓自動測試可以讀取狀態
 window.__catlitter = {
-  state: () => ({gold: gold, hearts: hearts, score: killScore, kills: kills,
-    playing: playing, elapsed: +elapsed.toFixed(1), timeLeft: Math.ceil(timeLeft),
+  state: () => ({gold: gold, hearts: hearts, score: killScore + waveBonus, kills: kills,
+    leaks: leaks, playing: playing, phase: phase, wave: wave, wavesCleared: wavesCleared,
+    remaining: remaining(), elapsed: +elapsed.toFixed(1),
     enemies: enemies.length, towers: Object.keys(towers).length,
-    spawnedSquads: spawnedSquads}),
-  start: startGame
+    towerList: Object.keys(towers).map(k => { const p = k.split(','); return {lane: +p[0], cell: +p[1], type: towers[k].type, lvl: towers[k].lvl}; }),
+    muted: muted}),
+  start: startGame,
+  setSpeed: (n) => { speedMul = n; }
 };
 </script>
 </body>

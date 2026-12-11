@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>焗米大胃王 | 焗米小遊戲</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#fff3d6,#ffe3ae);min-height:100vh;color:#5b3a12;overflow-x:hidden}
+.top{max-width:560px;margin:0 auto;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top a{color:#a35b00;text-decoration:none;font-weight:700;white-space:nowrap}
+.hud{display:flex;gap:6px;font-weight:700;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.hud span{background:#fff;border-radius:999px;padding:6px 11px;box-shadow:0 2px 8px rgba(140,80,0,.18);white-space:nowrap}
+#combo-badge{background:#ffe066;color:#8a5a00}
+.icon-btn{background:#fff;border:0;border-radius:999px;width:44px;height:44px;font-size:1.2rem;cursor:pointer;box-shadow:0 2px 8px rgba(140,80,0,.18)}
+.progress{height:8px;background:#fff;border-radius:99px;overflow:hidden;width:min(560px,calc(100% - 16px));margin:2px auto 8px}
+.progress i{display:block;height:100%;background:#ff9f1c;width:100%}
+#game{position:relative;width:min(560px,calc(100% - 16px));height:min(74vh,600px);min-height:520px;margin:0 auto;background:linear-gradient(180deg,#fff8ea 0%,#ffe9c4 52%,#f7c873 53%,#eaa94e 100%);border:4px solid #fff;border-radius:20px;overflow:hidden;touch-action:manipulation;box-shadow:0 8px 24px rgba(140,80,0,.25)}
+/* 餐廳牆面裝飾 */
+.wall-deco{position:absolute;top:10px;right:14px;font-size:30px;letter-spacing:6px;opacity:.85;z-index:1}
+.lamp{position:absolute;top:0;width:54px;height:44px;background:radial-gradient(ellipse at 50% 100%,#ffe9a3,#ffb347);border-radius:0 0 40px 40px;z-index:1}
+.lamp.a{left:60px}.lamp.b{right:120px}
+/* 訂單票 */
+#order{position:absolute;left:12px;top:12px;z-index:6;background:#fff;border:3px dashed #ff9f1c;border-radius:16px;padding:8px 12px;box-shadow:0 4px 14px rgba(140,80,0,.25);text-align:center;min-width:132px}
+#order .order-title{font-size:.85rem;font-weight:900;color:#a35b00;letter-spacing:2px}
+#order-now{font-size:2.6rem;line-height:1.15}
+#order-name{font-size:1.25rem;font-weight:900;color:#7a3b00}
+#order-next{font-size:1.15rem;color:#8a6a3b;margin-top:2px}
+#order.flash{animation:orderFlash .35s ease}
+@keyframes orderFlash{0%{transform:scale(1.14) rotate(-2deg);background:#fff3bf}100%{transform:scale(1)}}
+/* 階段徽章 */
+#phase{position:absolute;right:12px;top:126px;z-index:6;background:#5b3a12;color:#ffe9a3;border-radius:999px;padding:7px 14px;font-weight:900;font-size:1rem;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+#phase.sprint{background:#d9480f;color:#fff;animation:phasePulse .5s ease infinite alternate}
+@keyframes phasePulse{from{transform:scale(1)}to{transform:scale(1.09)}}
+/* 焗米坐在餐桌前 */
+#jumi-wrap{position:absolute;left:50%;top:6%;transform:translateX(-50%);width:250px;z-index:3;text-align:center}
+#jumi-wrap svg{width:230px;height:230px;display:block;margin:0 auto;overflow:visible}
+#jumi-head{transform-origin:100px 105px;transform:rotate(-6deg);transition:transform .18s ease}
+#jumi-wrap.eating #jumi-head{transform:rotate(-2deg) translateY(7px) scale(1.05)}
+#jumi-wrap.hurt #jumi-head{transform:rotate(-13deg) translateX(-6px)}
+#mouth-open{opacity:0;transition:opacity .12s}
+#jumi-wrap.eating #mouth-open{opacity:1}
+#jumi-wrap.eating #mouth-closed{opacity:0}
+#speech{position:absolute;left:calc(50% + 92px);top:9%;z-index:6;background:#fff;border:3px solid #ff9f1c;border-radius:18px;padding:8px 14px;font-size:1.25rem;font-weight:900;color:#7a3b00;box-shadow:0 4px 12px rgba(140,80,0,.3);white-space:nowrap;max-width:46%}
+#speech::after{content:"";position:absolute;left:-14px;top:55%;border:8px solid transparent;border-right-color:#ff9f1c;border-left:0}
+#speech.pop{animation:speechPop .3s ease}
+@keyframes speechPop{0%{transform:scale(1.18) rotate(2deg)}100%{transform:scale(1)}}
+/* 餐桌 */
+#table{position:absolute;left:50%;top:43%;transform:translateX(-50%);width:78%;height:34px;background:linear-gradient(180deg,#c47b3a,#9c5a24);border-radius:12px;z-index:4;box-shadow:0 6px 0 #7a451a,0 12px 18px rgba(0,0,0,.2)}
+#table::before{content:"🍽️";position:absolute;left:50%;top:-30px;transform:translateX(-50%);font-size:38px}
+/* 傳送帶 */
+#belt{position:absolute;left:0;right:0;bottom:0;height:196px;z-index:5;background:linear-gradient(180deg,#6b6f76,#4a4e55);border-top:8px solid #8a8f98;overflow:hidden}
+#belt::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(255,255,255,.22) 46px 54px);animation:beltMove .7s linear infinite}
+#belt.sprint::before{animation-duration:.32s}
+#belt.breather::before{animation-duration:1.3s}
+@keyframes beltMove{from{background-position:0 0}to{background-position:-54px 0}}
+#belt-label{position:absolute;left:12px;bottom:8px;z-index:2;color:#ffe9a3;font-weight:900;font-size:.95rem;letter-spacing:2px;text-shadow:0 1px 3px #000}
+.plate{position:absolute;width:88px;height:88px;margin-left:-44px;border:0;border-radius:50%;background:radial-gradient(circle,#fff 58%,#e8e2d4 72%,#fff 100%);box-shadow:0 5px 12px rgba(0,0,0,.4),inset 0 0 0 4px #f3ead8;cursor:pointer;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;font-family:inherit}
+.plate .food-emoji{font-size:44px;line-height:1.05;pointer-events:none}
+.plate .food-name{font-size:.82rem;font-weight:900;color:#5b3a12;pointer-events:none;line-height:1.1}
+.plate:active{transform:scale(.92)}
+.plate.eaten{animation:eatenFly .38s ease forwards;pointer-events:none}
+@keyframes eatenFly{to{transform:translateY(-190px) scale(.35) rotate(18deg);opacity:0}}
+.plate.rejected{animation:rejectShake .38s ease forwards;pointer-events:none}
+@keyframes rejectShake{0%{transform:translateX(0)}25%{transform:translateX(-10px) rotate(-7deg)}55%{transform:translateX(10px) rotate(7deg)}100%{transform:translateY(26px) scale(.6);opacity:0}}
+.float-score{position:absolute;white-space:nowrap;font-size:1.7rem;font-weight:900;z-index:9;pointer-events:none;transform:translateX(-50%);animation:floatUp 1.05s ease-out forwards;text-shadow:0 2px 0 #fff,0 0 10px #fff}
+.float-score.good{color:#e67700}
+.float-score.bad{color:#c92a2a}
+@keyframes floatUp{from{opacity:1;margin-top:0}to{opacity:0;margin-top:-84px}}
+#game.shake{animation:gameShake .35s ease}
+@keyframes gameShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}60%{transform:translateX(7px)}}
+/* overlay */
+.overlay{position:absolute;inset:0;background:rgba(255,248,234,.97);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;padding:18px;z-index:10;overflow-y:auto}
+.overlay>*:first-child{margin-top:auto}
+.overlay>*:last-child{margin-bottom:auto}
+.overlay h2{font-size:1.7rem;margin:10px 0 6px;color:#7a3b00}
+.overlay p{color:#7a5a2b;line-height:1.75;max-width:450px}
+.overlay .menu-table{background:#fff;border-radius:14px;padding:10px 18px;margin-top:10px;line-height:2;box-shadow:0 2px 10px rgba(140,80,0,.15);font-weight:700}
+.btn{background:#ff9f1c;color:#fff;border:0;border-radius:999px;padding:16px 40px;font-size:1.25rem;font-weight:900;margin-top:16px;cursor:pointer;box-shadow:0 5px 0 #d97a00;min-height:64px;letter-spacing:2px}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.hidden{display:none!important}
+.hint{text-align:center;color:#a35b00;font-size:.92rem;padding:9px 12px;font-weight:700}
+#jumi-face svg{width:118px;height:118px;display:block;margin:0 auto}
+#jumi-face-end svg{width:92px;height:92px;display:block;margin:0 auto}
+#final-title{font-size:1.45rem;font-weight:900;color:#e67700}
+@media (max-width:430px){
+  #jumi-wrap{width:205px;top:11%}
+  #jumi-wrap svg{width:190px;height:190px}
+  #speech{left:auto;right:10px;top:19%;font-size:1.05rem;padding:6px 10px}
+  #order{min-width:112px;padding:6px 9px}
+  #order-now{font-size:2.2rem}
+  #order-name{font-size:1.1rem}
+  #phase{top:150px;font-size:.9rem}
+  .plate{width:80px;height:80px;margin-left:-40px}
+  .plate .food-emoji{font-size:40px}
+  .hud span{padding:5px 8px;font-size:.88rem}
+  .wall-deco{display:none}
+  #jumi-wrap{top:15%}
+  #jumi-face svg{width:82px;height:82px}
+  .overlay{padding:12px 14px;justify-content:flex-start}
+  .overlay>*:first-child{margin-top:auto}
+.overlay>*:last-child{margin-bottom:auto}
+.overlay h2{font-size:1.45rem;margin:6px 0 4px}
+  .overlay p{line-height:1.55;font-size:.95rem}
+  .overlay .menu-table{line-height:1.75;padding:8px 12px;margin-top:8px;font-size:.95rem}
+  .btn{margin-top:12px;padding:14px 36px}
+}
+</style>
+</head>
+<body>
+<div class="top"><a href="../../">← 回首頁</a><div class="hud"><span>⭐ <b id="score">0</b></span><span>⏱ <b id="time">60</b>s</span><span id="combo-badge">🔥 連擊 <b id="combo">0</b></span><span id="hearts" aria-label="愛心">❤️❤️❤️❤️❤️</span><button class="icon-btn" id="mute-btn" aria-label="靜音開關" title="靜音開關">🔊</button></div></div>
+<div class="progress"><i id="bar"></i></div>
+<div id="game">
+  <div class="lamp a"></div><div class="lamp b"></div>
+  <div class="wall-deco" aria-hidden="true">🍜🍔🍰</div>
+  <div id="order" aria-live="polite">
+    <div class="order-title">📋 焗米想吃</div>
+    <div id="order-now">🐟</div>
+    <div id="order-name">魚</div>
+    <div id="order-next">接著：—</div>
+  </div>
+  <div id="phase">😌 喘息段</div>
+  <div id="jumi-wrap" aria-label="焗米坐在餐桌前">
+    <svg viewBox="0 0 200 210" role="img" aria-label="焗米，一隻橘白貓，歪著頭坐在餐桌前">
+      <ellipse cx="100" cy="188" rx="58" ry="34" fill="#ff9f1c" stroke="#e07f00" stroke-width="3"/>
+      <ellipse cx="100" cy="196" rx="34" ry="24" fill="#fff"/>
+      <ellipse cx="48" cy="176" rx="17" ry="13" fill="#fff" stroke="#e07f00" stroke-width="3"/>
+      <ellipse cx="152" cy="176" rx="17" ry="13" fill="#fff" stroke="#e07f00" stroke-width="3"/>
+      <path d="M150 196 q38 4 34 -22" fill="none" stroke="#ff9f1c" stroke-width="13" stroke-linecap="round"/>
+      <path d="M172 182 q10 -2 12 -10" fill="none" stroke="#e07f00" stroke-width="6" stroke-linecap="round"/>
+      <g id="jumi-head">
+        <path d="M52 62 L44 12 L92 34 Z" fill="#ff9f1c" stroke="#e07f00" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M58 52 L54 24 L80 36 Z" fill="#ffb6c1"/>
+        <path d="M148 62 L156 12 L108 34 Z" fill="#ff9f1c" stroke="#e07f00" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M142 52 L146 24 L120 36 Z" fill="#ffb6c1"/>
+        <circle cx="100" cy="105" r="62" fill="#ff9f1c" stroke="#e07f00" stroke-width="3"/>
+        <path d="M78 52 q6 14 0 24 q-6 -10 0 -24" fill="#e07f00"/>
+        <path d="M100 46 q6 14 0 24 q-6 -10 0 -24" fill="#e07f00"/>
+        <path d="M122 52 q6 14 0 24 q-6 -10 0 -24" fill="#e07f00"/>
+        <ellipse cx="100" cy="134" rx="38" ry="26" fill="#fff"/>
+        <ellipse cx="74" cy="96" rx="11" ry="13" fill="#1e3a5f"/>
+        <circle cx="77" cy="92" r="3.5" fill="#fff"/>
+        <ellipse cx="126" cy="96" rx="12" ry="14" fill="#a8d4f0"/>
+        <ellipse cx="126" cy="96" rx="12" ry="14" fill="#eaf6ff" opacity=".55"/>
+        <circle cx="121" cy="90" r="6" fill="#fff" opacity=".75"/>
+        <circle cx="131" cy="102" r="5" fill="#fff" opacity=".6"/>
+        <circle cx="127" cy="94" r="3" fill="#fff" opacity=".9"/>
+        <path d="M92 118 h16 l-8 10 z" fill="#ff7fa5" stroke="#e85d8a" stroke-width="2" stroke-linejoin="round"/>
+        <g id="mouth-closed"><path d="M100 128 q0 8 -10 8 M100 128 q0 8 10 8" fill="none" stroke="#8a5a2b" stroke-width="2.5" stroke-linecap="round"/></g>
+        <g id="mouth-open"><ellipse cx="100" cy="140" rx="15" ry="12" fill="#7a2e2e"/><ellipse cx="100" cy="146" rx="9" ry="5" fill="#ff8fa3"/></g>
+        <g stroke="#d9a05b" stroke-width="2" stroke-linecap="round"><line x1="34" y1="118" x2="60" y2="124"/><line x1="34" y1="132" x2="60" y2="130"/><line x1="166" y1="118" x2="140" y2="124"/><line x1="166" y1="132" x2="140" y2="130"/></g>
+        <circle cx="58" cy="128" r="7" fill="#ffb6c1" opacity=".7"/>
+        <circle cx="142" cy="128" r="7" fill="#ffb6c1" opacity=".7"/>
+      </g>
+    </svg>
+  </div>
+  <div id="speech">飯呢？喵！</div>
+  <div id="table"></div>
+  <div id="belt"><div id="belt-label">🍽️ 傳送帶送餐中 →</div></div>
+
+  <div class="overlay" id="start-screen">
+    <div id="jumi-face"></div>
+    <h2>焗米大胃王</h2>
+    <p>焗米坐在餐桌前，食物從傳送帶一盤盤送來！看左上角的<b>訂單</b>，點焗米<b>現在想吃的那一道</b>餵他吃。吃對連擊加分，吃錯順序扣 15 分，目標盤子溜走扣 10 分。</p>
+    <div class="menu-table">🐟🍗🥫🦐🧀🍣 吃對 <b>+20 分</b>，連擊越高加越多<br>🧅 洋蔥 🍫 巧克力 🍇 葡萄：對貓有毒！<b>扣 1 顆愛心 + 扣 30 分</b><br>🔥 衝刺段送餐變快，😌 喘息段可以喘口氣</div>
+    <p>⏱ 60 秒一局，5 顆愛心。點盤子吃，也可以用鍵盤 1～5 吃最左邊的盤子。</p>
+    <button class="btn" id="start-btn">開吃！</button>
+  </div>
+
+  <div class="overlay hidden" id="end-screen">
+    <div id="jumi-face-end"></div>
+    <h2 id="end-heading">吃飽了！</h2>
+    <p id="final-title">大胃王焗米</p>
+    <p>本局分數：<b id="final-score">0</b> 分<br>吃掉 <b id="final-eaten">0</b> 份，最高連擊 <b id="final-combo">0</b><br>吃錯 <b id="final-wrong">0</b> 次，碰到有毒食物 <b id="final-toxic">0</b> 次<br>🏆 最高分：<b id="best-score">0</b> 分</p>
+    <button class="btn" id="restart-btn">再吃一局</button>
+  </div>
+</div>
+<p class="hint">作者：焗米 🐱　照訂單順序吃，看到洋蔥巧克力葡萄千萬別點！</p>
+
+<script>
+(function(){
+"use strict";
+var TOTAL = 60;
+var BEST_KEY = "jumi-big-eater-best";
+var MUTE_KEY = "jumi-big-eater-muted";
+var FOODS = {
+  fish:    {emoji:"🐟", name:"魚",     good:true},
+  chicken: {emoji:"🍗", name:"雞腿",   good:true},
+  can:     {emoji:"🥫", name:"罐頭",   good:true},
+  shrimp:  {emoji:"🦐", name:"蝦子",   good:true},
+  cheese:  {emoji:"🧀", name:"起司",   good:true},
+  sushi:   {emoji:"🍣", name:"壽司",   good:true},
+  onion:   {emoji:"🧅", name:"洋蔥",   good:false},
+  choco:   {emoji:"🍫", name:"巧克力", good:false},
+  grape:   {emoji:"🍇", name:"葡萄",   good:false}
+};
+var GOOD_KEYS = ["fish","chicken","can","shrimp","cheese","sushi"];
+var BAD_KEYS = ["onion","choco","grape"];
+var YUMMY = ["好吃喵！","再來一份！","喵嗚～香！","這個讚！","飯飯飯！","還要還要！"];
+var WRONG_SAY = ["不是這個喵！","順序錯了啦！","喵？這不是我要的！"];
+var TOXIC_SAY = ["有毒！不要！","喵嗚…肚子痛","這個不能吃！"];
+
+var $ = function(id){ return document.getElementById(id); };
+var gameEl=$("game"), beltEl=$("belt"), scoreEl=$("score"), timeEl=$("time"),
+    comboEl=$("combo"), heartsEl=$("hearts"), bar=$("bar"),
+    orderEl=$("order"), orderNow=$("order-now"), orderName=$("order-name"),
+    orderNext=$("order-next"), phaseEl=$("phase"), speechEl=$("speech"),
+    jumiWrap=$("jumi-wrap"), startScr=$("start-screen"), endScr=$("end-screen"),
+    muteBtn=$("mute-btn");
+
+/* 開始/結束畫面的焗米臉（跟場上同一隻：深色眼 + 霧霧淺藍白內障眼、歪頭） */
+function jumiFaceSVG(){
+  return '<svg viewBox="0 0 200 200" role="img" aria-label="焗米，一隻橘白貓">'
+    + '<g transform="rotate(-6 100 105)">'
+    + '<path d="M52 62 L44 12 L92 34 Z" fill="#ff9f1c" stroke="#e07f00" stroke-width="3" stroke-linejoin="round"/>'
+    + '<path d="M58 52 L54 24 L80 36 Z" fill="#ffb6c1"/>'
+    + '<path d="M148 62 L156 12 L108 34 Z" fill="#ff9f1c" stroke="#e07f00" stroke-width="3" stroke-linejoin="round"/>'
+    + '<path d="M142 52 L146 24 L120 36 Z" fill="#ffb6c1"/>'
+    + '<circle cx="100" cy="105" r="62" fill="#ff9f1c" stroke="#e07f00" stroke-width="3"/>'
+    + '<path d="M78 52 q6 14 0 24 q-6 -10 0 -24" fill="#e07f00"/>'
+    + '<path d="M100 46 q6 14 0 24 q-6 -10 0 -24" fill="#e07f00"/>'
+    + '<path d="M122 52 q6 14 0 24 q-6 -10 0 -24" fill="#e07f00"/>'
+    + '<ellipse cx="100" cy="134" rx="38" ry="26" fill="#fff"/>'
+    + '<ellipse cx="74" cy="96" rx="11" ry="13" fill="#1e3a5f"/><circle cx="77" cy="92" r="3.5" fill="#fff"/>'
+    + '<ellipse cx="126" cy="96" rx="12" ry="14" fill="#a8d4f0"/>'
+    + '<ellipse cx="126" cy="96" rx="12" ry="14" fill="#eaf6ff" opacity=".55"/>'
+    + '<circle cx="121" cy="90" r="6" fill="#fff" opacity=".75"/>'
+    + '<circle cx="131" cy="102" r="5" fill="#fff" opacity=".6"/>'
+    + '<path d="M92 118 h16 l-8 10 z" fill="#ff7fa5" stroke="#e85d8a" stroke-width="2" stroke-linejoin="round"/>'
+    + '<ellipse cx="100" cy="140" rx="14" ry="11" fill="#7a2e2e"/><ellipse cx="100" cy="146" rx="8" ry="5" fill="#ff8fa3"/>'
+    + '<g stroke="#d9a05b" stroke-width="2" stroke-linecap="round"><line x1="34" y1="118" x2="60" y2="124"/><line x1="34" y1="132" x2="60" y2="130"/><line x1="166" y1="118" x2="140" y2="124"/><line x1="166" y1="132" x2="140" y2="130"/></g>'
+    + '<circle cx="58" cy="128" r="7" fill="#ffb6c1" opacity=".7"/><circle cx="142" cy="128" r="7" fill="#ffb6c1" opacity=".7"/>'
+    + '</g></svg>';
+}
+$("jumi-face").innerHTML = jumiFaceSVG();
+$("jumi-face-end").innerHTML = jumiFaceSVG();
+
+var score=0, timeLeft=TOTAL, combo=0, maxCombo=0, hearts=5;
+var eaten=0, wrongCount=0, toxicCount=0, missedCount=0;
+var order=[];           /* 接下來要吃的順序，order[0] 是現在的目標 */
+var plates=[];          /* {el, kind, x, lane, dead} */
+var playing=false, lastTs=0, spawnIn=0, elapsed=0, rafId=null, timerId=null;
+var audioCtx=null, muted=false;
+try{ muted = localStorage.getItem(MUTE_KEY) === "1"; }catch(e){}
+function paintMute(){ muteBtn.textContent = muted ? "🔇" : "🔊"; }
+paintMute();
+muteBtn.addEventListener("click", function(){
+  muted = !muted;
+  try{ localStorage.setItem(MUTE_KEY, muted ? "1" : "0"); }catch(e){}
+  paintMute();
+});
+
+/* ---------- WebAudio 音效 ---------- */
+function tone(fFrom, fTo, dur, type, vol, delay){
+  if(muted) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    var t0 = audioCtx.currentTime + (delay||0);
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(fFrom, t0);
+    o.frequency.exponentialRampToValueAtTime(Math.max(30,fTo), t0+dur);
+    g.gain.setValueAtTime(vol||0.15, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0+dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t0); o.stop(t0+dur+0.05);
+  }catch(e){/* 沒音效也照玩 */}
+}
+function sndChew(){ /* 咀嚼：兩下短促低音 + 吞嚥滑音 */
+  tone(320,140,0.09,"square",0.07,0);
+  tone(300,130,0.09,"square",0.07,0.13);
+  tone(520,180,0.22,"sine",0.16,0.28);
+}
+function sndMeow(){ tone(680,1050,0.16,"triangle",0.16,0); tone(1050,620,0.2,"triangle",0.14,0.15); }
+function sndWrong(){ tone(240,150,0.2,"sawtooth",0.09,0); }
+function sndToxic(){ tone(880,880,0.12,"square",0.1,0); tone(880,880,0.12,"square",0.1,0.16); tone(520,220,0.3,"sawtooth",0.1,0.3); }
+function sndCombo(){ [660,880,1100,1320].forEach(function(f,i){ tone(f,f,0.12,"triangle",0.15,i*0.08); }); }
+function sndMiss(){ tone(500,260,0.25,"triangle",0.1,0); }
+function sndEnd(){ [523,659,784,1047].forEach(function(f,i){ tone(f,f,0.2,"triangle",0.16,i*0.14); }); }
+
+/* ---------- 畫面更新 ---------- */
+function paintHUD(){
+  scoreEl.textContent = score;
+  comboEl.textContent = combo;
+  var h = "";
+  for(var i=0;i<5;i++) h += i < hearts ? "❤️" : "🖤";
+  heartsEl.textContent = h;
+}
+function paintOrder(flash){
+  var cur = FOODS[order[0]];
+  orderNow.textContent = cur.emoji;
+  orderName.textContent = cur.name;
+  orderNext.textContent = "接著：" + FOODS[order[1]].emoji + " → " + FOODS[order[2]].emoji;
+  if(flash){
+    orderEl.classList.remove("flash"); void orderEl.offsetWidth;
+    orderEl.classList.add("flash");
+  }
+}
+function say(text){
+  speechEl.textContent = text;
+  speechEl.classList.remove("pop"); void speechEl.offsetWidth;
+  speechEl.classList.add("pop");
+}
+function floatScore(text, x, y, good){
+  var s = document.createElement("div");
+  s.className = "float-score " + (good ? "good" : "bad");
+  s.textContent = text;
+  s.style.left = x + "px";
+  s.style.top = y + "px";
+  gameEl.appendChild(s);
+  setTimeout(function(){ s.remove(); }, 1100);
+}
+function addScore(delta){
+  score = Math.max(0, score + delta);
+  paintHUD();
+}
+
+/* ---------- 難度：鋸齒（衝刺段 + 喘息段），整體隨時間加快 ---------- */
+function phaseAt(t){
+  /* 每 12 秒一個循環：前 8 秒衝刺、後 4 秒喘息；開局先喘息 4 秒暖身 */
+  if(t < 4) return "breather";
+  return ((t - 4) % 12) < 8 ? "sprint" : "breather";
+}
+function plateSpeed(){
+  var base = 78 + elapsed * 1.15;              /* 78 → 約 147 px/s */
+  return base * (phaseAt(elapsed) === "sprint" ? 1.4 : 0.72);
+}
+function spawnInterval(){
+  var base = Math.max(0.62, 1.05 - elapsed * 0.006);
+  return base * (phaseAt(elapsed) === "sprint" ? 0.82 : 1.45);
+}
+
+/* ---------- 盤子 ---------- */
+function randomGood(){ return GOOD_KEYS[Math.floor(Math.random()*GOOD_KEYS.length)]; }
+function pickKind(){
+  var r = Math.random();
+  if(r < 0.46) return order[0];                                   /* 目標盤 */
+  if(r < 0.80){ var k; do{ k = randomGood(); }while(k === order[0]); return k; }
+  return BAD_KEYS[Math.floor(Math.random()*BAD_KEYS.length)];    /* 有毒 */
+}
+function spawnPlate(){
+  var kind = pickKind();
+  var lane = Math.random() < 0.5 ? 0 : 1;
+  var el = document.createElement("button");
+  el.className = "plate";
+  el.type = "button";
+  el.dataset.kind = kind;
+  el.setAttribute("aria-label", FOODS[kind].name);
+  el.innerHTML = '<span class="food-emoji">' + FOODS[kind].emoji + '</span>'
+               + '<span class="food-name">' + FOODS[kind].name + '</span>';
+  el.style.top = (lane === 0 ? 14 : 100) + "px";
+  var plate = {el:el, kind:kind, x:-60, lane:lane, dead:false};
+  el.style.left = plate.x + "px";
+  el.addEventListener("click", function(){ eatPlate(plate); });
+  beltEl.appendChild(el);
+  plates.push(plate);
+}
+function removePlate(plate){
+  plate.dead = true;
+  if(plate.el.parentNode) plate.el.parentNode.removeChild(plate.el);
+  plates = plates.filter(function(p){ return p !== plate; });
+}
+function plateGamePos(plate){
+  var gr = gameEl.getBoundingClientRect(), br = beltEl.getBoundingClientRect();
+  return {x: plate.x, y: (br.top - gr.top) + (plate.lane === 0 ? 14 : 100)};
+}
+
+function eatPlate(plate){
+  if(!playing || plate.dead) return;
+  var pos = plateGamePos(plate);
+  var kind = plate.kind;
+  if(!FOODS[kind].good){
+    /* 有毒：扣愛心（下限 0）+ 扣分 + 連擊歸零 */
+    toxicCount++;
+    hearts = Math.max(0, hearts - 1);
+    combo = 0;
+    addScore(-30);
+    floatScore("-30 💔", pos.x, pos.y, false);
+    say(TOXIC_SAY[Math.floor(Math.random()*TOXIC_SAY.length)]);
+    jumiWrap.classList.add("hurt");
+    setTimeout(function(){ jumiWrap.classList.remove("hurt"); }, 450);
+    gameEl.classList.remove("shake"); void gameEl.offsetWidth;
+    gameEl.classList.add("shake");
+    sndToxic();
+    plate.el.classList.add("rejected");
+    plate.dead = true;
+    setTimeout(function(){ removePlate(plate); }, 400);
+    paintHUD();
+    if(hearts <= 0) endGame(true);
+    return;
+  }
+  if(kind === order[0]){
+    /* 吃對：連擊加分，訂單往前推 */
+    combo++;
+    if(combo > maxCombo) maxCombo = combo;
+    eaten++;
+    var pts = 20 + Math.min(combo - 1, 10) * 2;
+    addScore(pts);
+    floatScore("+" + pts, pos.x, pos.y, true);
+    say(combo > 0 && combo % 5 === 0 ? ("連擊 " + combo + "！喵！") : YUMMY[Math.floor(Math.random()*YUMMY.length)]);
+    jumiWrap.classList.add("eating");
+    setTimeout(function(){ jumiWrap.classList.remove("eating"); }, 420);
+    sndChew();
+    if(combo % 5 === 0){ sndCombo(); sndMeow(); }
+    order.shift();
+    order.push(randomGood());
+    paintOrder(true);
+    plate.el.classList.add("eaten");
+    plate.dead = true;
+    setTimeout(function(){ removePlate(plate); }, 400);
+    paintHUD();
+    return;
+  }
+  /* 吃錯順序：扣分、連擊歸零，盤子被退回 */
+  wrongCount++;
+  combo = 0;
+  addScore(-15);
+  floatScore("-15", pos.x, pos.y, false);
+  say(WRONG_SAY[Math.floor(Math.random()*WRONG_SAY.length)]);
+  sndWrong();
+  plate.el.classList.add("rejected");
+  plate.dead = true;
+  setTimeout(function(){ removePlate(plate); }, 400);
+  paintHUD();
+}
+
+function missPlate(plate){
+  /* 盤子溜走：只有目標盤溜走才扣分 */
+  if(plate.kind === order[0] && FOODS[plate.kind].good){
+    missedCount++;
+    combo = 0;
+    addScore(-10);
+    var pos = plateGamePos(plate);
+    floatScore("-10 溜走了", Math.min(pos.x, gameEl.clientWidth - 70), pos.y, false);
+    say("我的" + FOODS[plate.kind].name + "跑了喵！");
+    sndMiss();
+    paintHUD();
+  }
+  removePlate(plate);
+}
+
+/* ---------- 主迴圈 ---------- */
+function loop(ts){
+  if(!playing) return;
+  if(!lastTs) lastTs = ts;
+  var dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  elapsed += dt;
+
+  var phase = phaseAt(elapsed);
+  phaseEl.textContent = phase === "sprint" ? "🔥 衝刺段" : "😌 喘息段";
+  phaseEl.classList.toggle("sprint", phase === "sprint");
+  beltEl.className = phase;
+
+  spawnIn -= dt;
+  if(spawnIn <= 0){
+    spawnPlate();
+    spawnIn = spawnInterval() * (0.85 + Math.random() * 0.3);
+  }
+
+  var speed = plateSpeed();
+  var limit = gameEl.clientWidth + 70;
+  plates.slice().forEach(function(plate){
+    if(plate.dead) return;
+    plate.x += speed * dt;
+    plate.el.style.left = plate.x + "px";
+    if(plate.x > limit) missPlate(plate);
+  });
+
+  rafId = requestAnimationFrame(loop);
+}
+function tick(){
+  timeLeft = Math.max(0, timeLeft - 1);
+  timeEl.textContent = timeLeft;
+  bar.style.width = (timeLeft / TOTAL * 100) + "%";
+  if(timeLeft <= 0) endGame(false);
+}
+
+/* ---------- 開始 / 結束 ---------- */
+function titleFor(s){
+  if(s >= 650) return "👑 大胃王焗米！";
+  if(s >= 450) return "🍽️ 超級吃貨焗米";
+  if(s >= 280) return "😋 吃貨焗米";
+  if(s >= 130) return "🐱 小胃口焗米";
+  return "🥺 還在等飯的焗米";
+}
+function startGame(){
+  score = 0; timeLeft = TOTAL; combo = 0; maxCombo = 0; hearts = 5;
+  eaten = 0; wrongCount = 0; toxicCount = 0; missedCount = 0;
+  elapsed = 0; spawnIn = 0.35; lastTs = 0;
+  order = [randomGood(), randomGood(), randomGood()];
+  plates.slice().forEach(removePlate);
+  plates = [];
+  timeEl.textContent = TOTAL;
+  bar.style.width = "100%";
+  paintHUD();
+  paintOrder(false);
+  say("飯呢？喵！");
+  startScr.classList.add("hidden");
+  endScr.classList.add("hidden");
+  playing = true;
+  clearInterval(timerId);
+  timerId = setInterval(tick, 1000);
+  cancelAnimationFrame(rafId);
+  rafId = requestAnimationFrame(loop);
+}
+function endGame(outOfHearts){
+  if(!playing) return;
+  playing = false;
+  clearInterval(timerId);
+  cancelAnimationFrame(rafId);
+  var best = 0;
+  try{ best = parseInt(localStorage.getItem(BEST_KEY) || "0", 10) || 0; }catch(e){}
+  if(score > best){
+    best = score;
+    try{ localStorage.setItem(BEST_KEY, String(best)); }catch(e){}
+  }
+  $("end-heading").textContent = outOfHearts ? "肚子痛…先休息" : "吃飽了！";
+  $("final-title").textContent = titleFor(score);
+  $("final-score").textContent = score;
+  $("final-eaten").textContent = eaten;
+  $("final-combo").textContent = maxCombo;
+  $("final-wrong").textContent = wrongCount;
+  $("final-toxic").textContent = toxicCount;
+  $("best-score").textContent = best;
+  say(outOfHearts ? "喵嗚…吃不下了" : "好飽喵～");
+  sndEnd();
+  if(!outOfHearts) sndMeow();
+  endScr.classList.remove("hidden");
+}
+
+$("start-btn").addEventListener("click", startGame);
+$("restart-btn").addEventListener("click", startGame);
+document.addEventListener("keydown", function(e){
+  if(!playing) return;
+  var n = parseInt(e.key, 10);
+  if(n >= 1 && n <= 5){
+    var alive = plates.filter(function(p){ return !p.dead; })
+                      .sort(function(a,b){ return a.x - b.x; });
+    if(alive[n-1]) eatPlate(alive[n-1]);
+  }
+});
+
+/* 測試用小掛鉤（不影響玩法）：讓自動測試能讀狀態與目前目標 */
+window.__bigEater = {
+  playing: function(){ return playing; },
+  score: function(){ return score; },
+  hearts: function(){ return hearts; },
+  combo: function(){ return combo; },
+  eaten: function(){ return eaten; },
+  target: function(){ return order[0]; },
+  timeLeft: function(){ return timeLeft; }
+};
+paintHUD();
+})();
+</script>
+</body>
+</html>
