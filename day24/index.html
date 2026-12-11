@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>焗米的 24 小時 | 焗米小遊戲</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;min-height:100vh;color:#5b3a1a;transition:background 1s ease}
+/* 時段背景：跟著時間換天色 */
+body.t-dawn{background:linear-gradient(180deg,#ffe9c9,#ffd9a0 60%,#ffc98a)}
+body.t-morning{background:linear-gradient(180deg,#fff3d6,#ffe0a8 60%,#ffd18a)}
+body.t-noon{background:linear-gradient(180deg,#fff8d6,#ffedb0 60%,#ffe08a)}
+body.t-afternoon{background:linear-gradient(180deg,#ffe8c9,#ffd9a0 60%,#ffb98a)}
+body.t-evening{background:linear-gradient(180deg,#ffd9c2,#f7b98a 60%,#e89a7a)}
+body.t-night{background:linear-gradient(180deg,#8a6bb8,#5b4a8a 60%,#3d2f66);color:#f5ecff}
+body.t-night .top a,body.t-night .hint,body.t-night .clock-sub{color:#d9c8f5}
+body.t-night .slot-now{color:#ffe9a8}
+body.t-night footer{color:#cbb8ea}
+body.t-night .timeline li{color:#e8ddff}
+body.t-night .timeline li small{color:#cbb8ea}
+.top{max-width:560px;margin:0 auto;padding:14px 16px 0;display:flex;justify-content:space-between;align-items:center}
+.top a{color:#8a5a2b;text-decoration:none;font-weight:700}
+.top .live{font-size:.85rem;color:#b07a2a;font-weight:700}
+main{max-width:560px;margin:0 auto;padding:10px 16px 40px}
+h1{text-align:center;font-size:1.7rem;margin-top:6px}
+.clock{text-align:center;font-size:2.2rem;font-weight:800;letter-spacing:2px;margin-top:8px;font-variant-numeric:tabular-nums}
+.clock-sub{text-align:center;color:#8a5a2b;margin-top:2px;font-weight:700}
+.card{background:#fffdf7;border-radius:24px;box-shadow:0 8px 24px rgba(180,110,0,.2);padding:24px 20px 20px;margin-top:18px;text-align:center;color:#5b3a1a}
+.stage{position:relative;width:220px;height:220px;margin:0 auto}
+.cat{width:220px;height:220px;display:block}
+/* 動作：重用現成動作庫（眨眼、伸懶腰、玩玩具、跳舞、睡覺） */
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}
+@keyframes stretch{0%,100%{transform:scaleY(1)}30%{transform:scaleY(1.12) translateY(-4px)}60%{transform:scaleY(.96)}}
+@keyframes play{0%,100%{transform:rotate(-6deg) translateY(0)}25%{transform:rotate(5deg) translateY(-10px)}50%{transform:rotate(-3deg) translateY(0)}75%{transform:rotate(6deg) translateY(-6px)}}
+@keyframes dance{0%{transform:rotate(-10deg) translateY(0)}25%{transform:rotate(10deg) translateY(-14px)}50%{transform:rotate(-10deg) translateY(0)}75%{transform:rotate(10deg) translateY(-14px)}100%{transform:rotate(-10deg) translateY(0)}}
+@keyframes sleepy{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+@keyframes floatZ{0%{opacity:0;transform:translate(0,0) scale(.8)}25%{opacity:1}100%{opacity:0;transform:translate(14px,-28px) scale(1.2)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+.anim-bob{animation:bob 2.4s ease-in-out infinite}
+.anim-stretch{animation:stretch 2.8s ease-in-out infinite}
+.anim-play{animation:play 1.1s ease-in-out infinite}
+.anim-dance{animation:dance .9s ease-in-out infinite}
+.anim-sleepy{animation:sleepy 3.2s ease-in-out infinite}
+.eyes{transform-origin:center;transform-box:fill-box;animation:blink 4.5s ease-in-out infinite}
+.sleeping .eyes{animation:none;transform:scaleY(.08)}
+.zzz{position:absolute;top:6px;right:18px;font-size:1.5rem;font-weight:800;color:#7ec8f0;display:none}
+.sleeping .zzz{display:block;animation:floatZ 3.2s ease-in-out infinite}
+.prop{position:absolute;display:none}
+.prop.show{display:block}
+.prop-sun{top:-6px;left:6px;font-size:2.2rem}
+.prop-moon{top:-6px;left:6px;font-size:2rem}
+.prop-bowl{bottom:2px;left:50%;transform:translateX(-50%);font-size:2.4rem}
+.prop-toy{bottom:8px;right:8px;font-size:2.2rem}
+.tag{display:inline-block;background:#ff9f1c;color:#fff;font-size:.85rem;font-weight:700;border-radius:999px;padding:4px 14px;margin-top:10px}
+.slot-now{font-size:1.45rem;line-height:1.6;font-weight:800;margin-top:12px;min-height:2.4em;display:flex;align-items:center;justify-content:center}
+.slot-line{font-size:1rem;line-height:1.7;margin-top:6px;color:#8a5a2b}
+.hint{color:#b07a2a;font-size:.85rem;margin-top:10px}
+.timeline{margin-top:18px;text-align:left}
+.timeline h2{font-size:1.05rem;text-align:center;margin-bottom:10px}
+.timeline ul{list-style:none}
+.timeline li{background:#fffdf7;border-radius:14px;padding:10px 14px;margin-bottom:8px;font-weight:700;color:#5b3a1a;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.timeline li small{color:#8a5a2b;font-weight:400}
+.timeline li.now{outline:3px solid #ff9f1c;background:#fff3d6}
+.timeline li.now::after{content:"◀ 現在";color:#e07f00;font-size:.85rem;white-space:nowrap}
+.links{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.links a{display:block;background:#fff;border:2px solid #ffd18a;border-radius:16px;padding:14px 10px;text-decoration:none;color:#5b3a1a;text-align:center;font-weight:700;line-height:1.5}
+.links a small{display:block;color:#8a5a2b;font-weight:400;font-size:.85rem}
+.links a:active{transform:scale(.97)}
+footer{text-align:center;color:#8a5a2b;font-size:.85rem;padding:0 16px 28px;line-height:1.7}
+</style>
+</head>
+<body class="t-morning">
+<div class="top"><a href="../">← 回首頁</a><span class="live">● 直播中</span></div>
+<main>
+  <h1>🐱 焗米的 24 小時</h1>
+  <div class="clock" id="clock">--:--:--</div>
+  <p class="clock-sub" id="dateLine"></p>
+  <div class="card">
+    <div class="stage" id="stage">
+      <span class="zzz" id="zzz">Z z z</span>
+      <span class="prop prop-sun" id="propSun">☀️</span>
+      <span class="prop prop-moon" id="propMoon">🌙</span>
+      <span class="prop prop-bowl" id="propBowl">🥣</span>
+      <!-- 綠色玩具：深綠，是焗米的玩具本體，絕對不去背 -->
+      <span class="prop prop-toy" id="propToy">🟢</span>
+      <!-- 焗米：橘白貓，粉紅鼻子，一深一淺藍眼睛，舉起白爪子 -->
+      <svg class="cat anim-bob" id="catSvg" viewBox="0 0 200 200" role="img" aria-label="焗米">
+        <ellipse cx="160" cy="128" rx="26" ry="34" fill="#fff" stroke="#f0c98a" stroke-width="3" transform="rotate(-18 160 128)"/>
+        <circle cx="150" cy="100" r="7" fill="#ffb6c1"/>
+        <circle cx="161" cy="96" r="7" fill="#ffb6c1"/>
+        <circle cx="172" cy="100" r="7" fill="#ffb6c1"/>
+        <path d="M52 62 L44 12 L92 34 Z" fill="#ff9f1c" stroke="#e07f00" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M58 52 L54 24 L80 36 Z" fill="#ffb6c1"/>
+        <path d="M148 62 L156 12 L108 34 Z" fill="#ff9f1c" stroke="#e07f00" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M142 52 L146 24 L120 36 Z" fill="#ffb6c1"/>
+        <circle cx="100" cy="105" r="62" fill="#ff9f1c" stroke="#e07f00" stroke-width="3"/>
+        <path d="M78 52 q6 14 0 24 q-6 -10 0 -24" fill="#e07f00"/>
+        <path d="M100 46 q6 14 0 24 q-6 -10 0 -24" fill="#e07f00"/>
+        <path d="M122 52 q6 14 0 24 q-6 -10 0 -24" fill="#e07f00"/>
+        <ellipse cx="100" cy="132" rx="38" ry="26" fill="#fff"/>
+        <g class="eyes">
+          <ellipse cx="74" cy="96" rx="11" ry="13" fill="#1e5aa8"/>
+          <ellipse cx="126" cy="96" rx="11" ry="13" fill="#7ec8f0"/>
+          <circle cx="77" cy="92" r="3.5" fill="#fff"/>
+          <circle cx="129" cy="92" r="3.5" fill="#fff"/>
+        </g>
+        <path d="M92 118 h16 l-8 10 z" fill="#ff7fa5" stroke="#e85d8a" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M100 128 q0 8 -10 8 M100 128 q0 8 10 8" fill="none" stroke="#8a5a2b" stroke-width="2.5" stroke-linecap="round"/>
+        <g stroke="#d9a05b" stroke-width="2" stroke-linecap="round">
+          <line x1="34" y1="118" x2="60" y2="124"/><line x1="34" y1="132" x2="60" y2="130"/>
+          <line x1="166" y1="118" x2="140" y2="124"/><line x1="166" y1="132" x2="140" y2="130"/>
+        </g>
+        <circle cx="58" cy="128" r="7" fill="#ffb6c1" opacity=".7"/>
+        <circle cx="142" cy="128" r="7" fill="#ffb6c1" opacity=".7"/>
+      </svg>
+    </div>
+    <div><span class="tag" id="slotTag"></span></div>
+    <p class="slot-now" id="slotNow"></p>
+    <p class="slot-line" id="slotLine"></p>
+    <p class="hint">不是影片，是跟著你現在的時間即時算出來的。半夜 2 點打開，他真的在睡覺打呼，喵。</p>
+  </div>
+  <div class="timeline">
+    <h2>🕐 焗米今天的時間表</h2>
+    <ul id="timeline"></ul>
+  </div>
+  <div class="links">
+    <a href="../daily/">💬 每日一句<small>今天焗米說了什麼</small></a>
+    <a href="../chat/">😺 聊天小夥伴<small>跟焗米說說話</small></a>
+  </div>
+</main>
+<footer>焗米的 24 小時 · 作者：焗米<br>橘白貓，不穿衣服，會張牙舞爪跳舞。早上 9 點他在吃早餐，半夜 2 點他在睡覺打呼。</footer>
+<script>
+"use strict";
+// 7 個時段：跟著真實時間走。動作全部重用現成動作庫（伸懶腰、吃飯、曬太陽、玩玩具、跳舞、睡覺）。
+var SLOTS = [
+  {id:"wake",    start:6,  end:8,  tag:"06:00–08:00 起床",  title:"伸懶腰，起床了", line:"伸個懶腰，新的一天開始了，喵。", anim:"anim-stretch", bg:"t-dawn",     sleeping:false, props:[]},
+  {id:"breakfast",start:8, end:10, tag:"08:00–10:00 吃早餐", title:"吃早餐",        line:"早餐時間！罐罐快點來，喵。",        anim:"anim-bob",     bg:"t-morning",  sleeping:false, props:["bowl"]},
+  {id:"sun",     start:10, end:14, tag:"10:00–14:00 曬太陽", title:"曬太陽，睡午覺", line:"太陽正好，先睡個午覺，喵。",       anim:"anim-sleepy",  bg:"t-noon",     sleeping:true,  props:["sun"]},
+  {id:"play",    start:14, end:17, tag:"14:00–17:00 玩玩具", title:"玩綠色玩具",    line:"那顆綠色球今天必須輸給本喵，喵。", anim:"anim-play",    bg:"t-afternoon",sleeping:false, props:["toy"]},
+  {id:"dinner",  start:17, end:19, tag:"17:00–19:00 吃晚餐", title:"吃晚餐",        line:"晚餐！吃飽了才有力氣跳舞，喵。",     anim:"anim-bob",     bg:"t-evening",  sleeping:false, props:["bowl"]},
+  {id:"dance",   start:19, end:23, tag:"19:00–23:00 跳舞",  title:"張牙舞爪跳舞",  line:"音樂一下，本喵就是全場最會跳的貓，喵。", anim:"anim-dance", bg:"t-evening", sleeping:false, props:[]},
+  {id:"sleep",   start:23, end:30, tag:"23:00–06:00 睡覺",  title:"睡覺打呼",      line:"呼……Zzz……明天再玩，喵。",           anim:"anim-sleepy",  bg:"t-night",    sleeping:true,  props:["moon"]}
+];
+var WEEKDAY = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
+
+function slotForHour(h) {
+  for (var i = 0; i < SLOTS.length; i++) {
+    var s = SLOTS[i];
+    var end = s.end > 24 ? s.end - 24 : s.end;
+    if (s.start <= 23 && s.end <= 24) {
+      if (h >= s.start && h < s.end) return s;
+    } else {
+      // 睡覺時段 23:00–06:00 跨午夜
+      if (h >= s.start || h < end) return s;
+    }
+  }
+  return SLOTS[0];
+}
+window.__jumiDay24 = { SLOTS: SLOTS, slotForHour: slotForHour };
+
+// 測試用：?time=HH:MM 可指定時間；不帶參數就用瀏覽器現在時間。
+function getTime() {
+  var m = /[?&]time=(\d{1,2}):(\d{2})/.exec(location.search);
+  if (m) {
+    var d = new Date();
+    d.setHours(+m[1], +m[2], 0, 0);
+    return d;
+  }
+  return new Date();
+}
+
+var now = getTime();
+var slot = slotForHour(now.getHours());
+
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function tick() {
+  var d = getTime();
+  // ?time 固定時不走秒數；正常模式每秒更新
+  if (!/[?&]time=/.test(location.search)) d = new Date();
+  document.getElementById("clock").textContent =
+    pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+  var cur = slotForHour(d.getHours());
+  if (cur.id !== slot.id) { slot = cur; renderSlot(); renderTimeline(); }
+}
+document.getElementById("dateLine").textContent =
+  now.getFullYear() + "年" + (now.getMonth() + 1) + "月" + now.getDate() + "日 " + WEEKDAY[now.getDay()];
+
+function renderSlot() {
+  document.body.className = slot.bg;
+  document.getElementById("slotTag").textContent = slot.tag;
+  document.getElementById("slotNow").textContent = "他現在在" + slot.title + "，喵。";
+  document.getElementById("slotLine").textContent = slot.line;
+  var svg = document.getElementById("catSvg");
+  svg.className.baseVal = "cat " + slot.anim;
+  document.getElementById("stage").classList.toggle("sleeping", slot.sleeping);
+  ["sun","moon","bowl","toy"].forEach(function(p){
+    document.getElementById("prop" + p.charAt(0).toUpperCase() + p.slice(1))
+      .classList.toggle("show", slot.props.indexOf(p) !== -1);
+  });
+}
+function renderTimeline() {
+  var ul = document.getElementById("timeline");
+  ul.innerHTML = "";
+  SLOTS.forEach(function(s){
+    var li = document.createElement("li");
+    if (s.id === slot.id) li.className = "now";
+    var time = pad(s.start % 24) + ":00–" + pad(s.end % 24) + ":00";
+    li.innerHTML = "<span>" + time + " " + s.title + "</span><small>" + s.line + "</small>";
+    ul.appendChild(li);
+  });
+}
+renderSlot();
+renderTimeline();
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>

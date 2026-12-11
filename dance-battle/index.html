@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>焗米 vs 你 跳舞對決 | 焗米小遊戲</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#ffe3f1,#fff3d6);min-height:100vh;color:#5b3a1a}
+.top{max-width:560px;margin:0 auto;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.top a{color:#8a5a2b;text-decoration:none;font-weight:700;white-space:nowrap}
+.hud{display:flex;gap:6px;font-weight:700;flex-wrap:wrap;justify-content:flex-end}
+.hud span{background:#fff;border-radius:999px;padding:6px 10px;box-shadow:0 2px 8px rgba(180,110,0,.15);font-size:.9rem;white-space:nowrap}
+.hud span.me{background:#ffe3f1}
+.hud span.jumi{background:#fff3d6}
+#game{position:relative;max-width:560px;height:min(62vh,520px);margin:0 auto;background:#2b1a3d;border:4px solid #fff;border-radius:20px;overflow:hidden;box-shadow:0 8px 24px rgba(180,110,0,.25)}
+.stage-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-around;padding:8px 10px 0;z-index:3}
+.dancer{width:120px;text-align:center}
+.dancer .face{width:96px;height:96px;margin:0 auto;border-radius:50%;border:5px solid #fff;box-shadow:0 0 24px rgba(255,159,28,.7);overflow:hidden;background:#ffb347}
+.dancer .face svg{width:100%;height:100%;display:block}
+.dancer .name{color:#fff;font-weight:800;font-size:.85rem;margin-top:4px;text-shadow:0 1px 4px #000}
+.dancer .dscore{color:#ffd166;font-weight:900;font-size:1.15rem;text-shadow:0 2px 6px #000}
+.dancer.dance .face{animation:shake .3s ease}
+.dancer.dance{animation:bounce .3s ease}
+@keyframes shake{0%{transform:rotate(-14deg) scale(1.08)}50%{transform:rotate(14deg) scale(1.15)}100%{transform:rotate(0) scale(1)}}
+@keyframes bounce{50%{transform:translateY(-8px)}}
+.vs{position:absolute;left:50%;top:56px;transform:translateX(-50%);font-size:1.8rem;font-weight:900;color:#ff6b9d;text-shadow:0 2px 8px #000;z-index:3}
+#roundTag{position:absolute;top:150px;left:50%;transform:translateX(-50%);color:#ffd166;font-weight:900;font-size:1.1rem;text-shadow:0 2px 8px #000;z-index:3;white-space:nowrap}
+#combo{position:absolute;top:176px;left:50%;transform:translateX(-50%);color:#ffd166;font-weight:900;font-size:1.2rem;text-shadow:0 2px 8px #000;z-index:3}
+.lane{position:absolute;top:210px;bottom:0;left:0;right:0;display:flex}
+.col{flex:1;position:relative;border-left:1px solid rgba(255,255,255,.15)}
+.col:first-child{border-left:0}
+.target{position:absolute;left:8%;right:8%;bottom:96px;height:10px;background:#ffd166;border-radius:99px;box-shadow:0 0 14px #ffd166;z-index:2}
+.note{position:absolute;left:50%;transform:translateX(-50%);width:58px;height:58px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:1.8rem;color:#fff;font-weight:900;z-index:2;box-shadow:0 4px 10px rgba(0,0,0,.4)}
+.note.hit{animation:hitpop .2s ease}
+@keyframes hitpop{50%{transform:translateX(-50%) scale(1.5);opacity:.6}}
+#judge{position:absolute;top:44%;left:50%;transform:translate(-50%,-50%);font-size:2rem;font-weight:900;color:#fff;text-shadow:0 3px 10px #000;z-index:4;pointer-events:none}
+.float-good{position:absolute;top:36%;left:50%;transform:translateX(-50%);font-size:1.6rem;font-weight:900;color:#ffd166;text-shadow:0 2px 8px #000;z-index:5;pointer-events:none;animation:floatUp .9s ease-out forwards}
+@keyframes floatUp{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-64px)}}
+.pads{max-width:560px;margin:12px auto 0;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:0 14px}
+.pad{height:72px;border-radius:18px;border:0;font-size:2rem;font-weight:900;color:#fff;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.pad:active{transform:translateY(3px);box-shadow:none}
+.pad.l{background:#ef476f}.pad.d{background:#06d6a0}.pad.u{background:#118ab2}.pad.r{background:#ff9f1c}
+.overlay{position:absolute;inset:0;background:rgba(255,250,235,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:10;color:#5b3a1a;overflow-y:auto}
+.overlay h2{font-size:1.6rem;margin:12px 0 6px}
+.overlay p{color:#8a5a2b;line-height:1.7;max-width:420px}
+.btn{background:#ff9f1c;color:#fff;border:0;border-radius:999px;padding:14px 34px;font-size:1.15rem;font-weight:800;margin-top:14px;cursor:pointer;box-shadow:0 4px 0 #e07f00}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.btn.ghost{background:#fff;color:#8a5a2b;box-shadow:0 4px 0 #e0c9a8}
+.hidden{display:none!important}
+.bar{height:8px;background:#fff;border-radius:99px;overflow:hidden;max-width:560px;margin:8px auto 0}
+.bar i{display:block;height:100%;background:#ef476f;width:100%}
+.rounds{display:flex;gap:8px;margin-top:10px}
+.rounds span{background:#fff;border-radius:999px;padding:5px 12px;font-weight:800;font-size:.9rem}
+.rounds span.win{background:#06d6a0;color:#fff}
+.rounds span.lose{background:#ef476f;color:#fff}
+.rounds span.draw{background:#ffd166;color:#5b3a1a}
+#confetti{position:absolute;inset:0;pointer-events:none;z-index:9;overflow:hidden}
+#confetti i{position:absolute;top:-12px;width:10px;height:16px;opacity:.9;animation:fall 2.6s linear forwards}
+@keyframes fall{to{transform:translateY(560px) rotate(720deg);opacity:.2}}
+.cat-big{width:130px;height:130px;border-radius:50%;border:5px solid #fff;overflow:hidden;background:#ffb347;box-shadow:0 0 30px rgba(255,159,28,.7)}
+.cat-big svg{width:100%;height:100%;display:block}
+.share{font-size:.85rem;color:#8a5a2b;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="top"><a href="../">← 回首頁</a><div class="hud"><span class="me">😺 你 <b id="score">0</b></span><span class="jumi">🐱 焗米 <b id="jumiScore">0</b></span><span>🥊 第 <b id="roundN">1</b>/3 回合</span><span>⏱ <b id="time">20</b>s</span></div></div>
+<div class="bar"><i id="bar"></i></div>
+<div id="game">
+  <div id="confetti"></div>
+  <div class="stage-top">
+    <div class="dancer" id="meDancer"><div class="face"><svg viewBox="0 0 100 100"><circle cx="50" cy="55" r="42" fill="#ffb347"/><path d="M18 30 L26 8 L40 24 Z" fill="#ffb347"/><path d="M82 30 L74 8 L60 24 Z" fill="#ffb347"/><path d="M22 26 L27 13 L36 23 Z" fill="#ff8fa3"/><path d="M78 26 L73 13 L64 23 Z" fill="#ff8fa3"/><ellipse cx="50" cy="62" rx="26" ry="18" fill="#fff"/><circle cx="36" cy="48" r="6" fill="#3a2a1a"/><circle cx="64" cy="48" r="6" fill="#7ec8e3"/><circle cx="38" cy="46" r="2" fill="#fff"/><circle cx="66" cy="46" r="2" fill="#fff"/><path d="M44 62 Q50 68 56 62" stroke="#e87a90" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="58" rx="5" ry="3.5" fill="#ff8fa3"/></svg></div><div class="name">你</div><div class="dscore" id="meScoreBig">0</div></div>
+    <div class="dancer" id="jumiDancer"><div class="face"><svg viewBox="0 0 100 100"><circle cx="50" cy="55" r="42" fill="#ffb347"/><path d="M18 30 L26 8 L40 24 Z" fill="#ffb347"/><path d="M82 30 L74 8 L60 24 Z" fill="#ffb347"/><path d="M22 26 L27 13 L36 23 Z" fill="#ff8fa3"/><path d="M78 26 L73 13 L64 23 Z" fill="#ff8fa3"/><ellipse cx="50" cy="62" rx="26" ry="18" fill="#fff"/><circle cx="36" cy="48" r="6" fill="#3a2a1a"/><circle cx="64" cy="48" r="6" fill="#7ec8e3"/><circle cx="38" cy="46" r="2" fill="#fff"/><circle cx="66" cy="46" r="2" fill="#fff"/><path d="M44 62 Q50 68 56 62" stroke="#e87a90" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="58" rx="5" ry="3.5" fill="#ff8fa3"/><path d="M78 70 Q92 60 90 44" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/></svg></div><div class="name">焗米 🐾</div><div class="dscore" id="jumiScoreBig">0</div></div>
+  </div>
+  <div class="vs">VS</div>
+  <div id="roundTag">第 1 回合・跟上節拍！</div>
+  <div id="combo"></div>
+  <div class="lane" id="lane">
+    <div class="col" data-dir="left"><div class="target"></div></div>
+    <div class="col" data-dir="down"><div class="target"></div></div>
+    <div class="col" data-dir="up"><div class="target"></div></div>
+    <div class="col" data-dir="right"><div class="target"></div></div>
+  </div>
+  <div id="judge"></div>
+
+  <div class="overlay" id="start-screen">
+    <div class="cat-big"><svg viewBox="0 0 100 100"><circle cx="50" cy="55" r="42" fill="#ffb347"/><path d="M18 30 L26 8 L40 24 Z" fill="#ffb347"/><path d="M82 30 L74 8 L60 24 Z" fill="#ffb347"/><path d="M22 26 L27 13 L36 23 Z" fill="#ff8fa3"/><path d="M78 26 L73 13 L64 23 Z" fill="#ff8fa3"/><ellipse cx="50" cy="62" rx="26" ry="18" fill="#fff"/><circle cx="36" cy="48" r="6" fill="#3a2a1a"/><circle cx="64" cy="48" r="6" fill="#7ec8e3"/><circle cx="38" cy="46" r="2" fill="#fff"/><circle cx="66" cy="46" r="2" fill="#fff"/><path d="M44 62 Q50 68 56 62" stroke="#e87a90" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="58" rx="5" ry="3.5" fill="#ff8fa3"/><path d="M78 70 Q92 60 90 44" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/></svg></div>
+    <h2>🥊 焗米 vs 你 跳舞對決</h2>
+    <p>你跟焗米輪流跳，3 回合比總分！<br>音符掉到黃線時按對應方向鍵（或點下方按鈕）：<br>Perfect 100 分、Good 50 分，連擊有加分。<br>判定很寬：Perfect 45px、Good 90px。<br>前 10 秒暖身，失誤不扣連擊。<br>焗米每回合越跳越厲害，小心！</p>
+    <p>🏆 你的最高分：<b id="bestStart">0</b></p>
+    <button class="btn" id="start-btn">開始對決！</button>
+  </div>
+
+  <div class="overlay hidden" id="round-screen">
+    <h2 id="roundTitle">第 1 回合結束！</h2>
+    <p id="roundText"></p>
+    <div class="rounds" id="roundDots"></div>
+    <button class="btn" id="next-btn">下一回合！</button>
+  </div>
+
+  <div class="overlay hidden" id="end-screen">
+    <div class="cat-big" id="endCat"></div>
+    <h2 id="endTitle">你贏了焗米！🎉</h2>
+    <p id="endText"></p>
+    <div class="rounds" id="endDots"></div>
+    <p class="share" id="shareText"></p>
+    <button class="btn" id="share-btn">📋 複製戰績分享</button>
+    <button class="btn" id="restart-btn">再戰一次！</button>
+  </div>
+</div>
+<div class="pads">
+  <button class="pad l" data-dir="left">←</button>
+  <button class="pad d" data-dir="down">↓</button>
+  <button class="pad u" data-dir="up">↑</button>
+  <button class="pad r" data-dir="right">→</button>
+</div>
+
+<script>
+const DIRS={left:{ch:'←',c:'#ef476f'},down:{ch:'↓',c:'#06d6a0'},up:{ch:'↑',c:'#118ab2'},right:{ch:'→',c:'#ff9f1c'}};
+const ROUND_LEN=20, ROUNDS=3;
+// 焗米每回合命中率越來越高（第 1 回合 60%、第 2 回合 70%、第 3 回合 80%）
+const JUMI_HIT=[0.60,0.70,0.80], JUMI_PERFECT=[0.45,0.5,0.55];
+const scoreEl=document.getElementById('score'),jumiEl=document.getElementById('jumiScore'),
+  meBig=document.getElementById('meScoreBig'),jumiBig=document.getElementById('jumiScoreBig'),
+  roundEl=document.getElementById('roundN'),timeEl=document.getElementById('time'),bar=document.getElementById('bar');
+let score=0,jumiScore=0,combo=0,maxCombo=0,perfect=0,good=0,miss=0,
+    jumiPerfect=0,jumiGood=0,jumiMiss=0,round=1,roundScore=0,roundJumi=0,
+    playing=false,notes=[],spawnT=null,tickT=null,timeLeft=ROUND_LEN,
+    audio=null,startAt=0,lastMissAt=0,roundResults=[];
+const BEST='jumi-dance-battle-best';
+const best=()=>+(localStorage.getItem(BEST)||0);
+function showBest(){document.getElementById('bestStart').textContent=best();}
+showBest();
+function tone(f,d=.1,type='sine'){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.15,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d);}catch(e){}}
+function judge(txt,color){const j=document.getElementById('judge');j.textContent=txt;j.style.color=color;j.style.opacity=1;setTimeout(()=>j.style.opacity=0,450);}
+function floatGood(txt){const g=document.getElementById('game');const s=document.createElement('div');s.className='float-good';s.textContent=txt;s.style.left=(34+Math.random()*32)+'%';g.appendChild(s);setTimeout(()=>s.remove(),950);}
+function danceAnim(who){const d=document.getElementById(who==='jumi'?'jumiDancer':'meDancer');d.classList.remove('dance');void d.offsetWidth;d.classList.add('dance');}
+function jumiHit(){
+  // 焗米跟著同一個音符跳：命中率隨回合上升
+  const r=Math.random();
+  if(r<JUMI_HIT[round-1]){
+    const p=Math.random()<JUMI_PERFECT[round-1];
+    if(p){jumiPerfect++;jumiScore+=100;roundJumi+=100;}
+    else{jumiGood++;jumiScore+=50;roundJumi+=50;}
+    danceAnim('jumi');
+  }else{jumiMiss++;}
+  jumiEl.textContent=jumiScore;jumiBig.textContent=jumiScore;
+}
+function spawn(){
+  if(!playing)return;
+  const dirs=Object.keys(DIRS);const dir=dirs[Math.floor(Math.random()*dirs.length)];
+  const col=document.querySelector(`.col[data-dir="${dir}"]`);
+  const el=document.createElement('div');el.className='note';el.dataset.dir=dir;el.textContent=DIRS[dir].ch;el.style.background=DIRS[dir].c;el.style.top='-70px';
+  col.appendChild(el);notes.push({el,dir,y:-70,speed:3.4+Math.random()*1.2});
+  jumiHit();
+  if(Math.random()<.3)setTimeout(spawn,180);
+}
+function loop(){
+  if(!playing)return;
+  const lane=document.getElementById('lane').getBoundingClientRect();
+  notes=notes.filter(n=>{
+    n.y+=n.speed;n.el.style.top=n.y+'px';
+    if(n.y>lane.height+20){n.el.remove();registerMiss();return false;}
+    return true;
+  });
+  requestAnimationFrame(loop);
+}
+function registerMiss(){
+  const now=Date.now();
+  if(now-lastMissAt<500)return; // 0.5 秒冷卻：同一失誤不連扣
+  lastMissAt=now;
+  miss++;tone(120,.2,'sawtooth');
+  const elapsed=(now-startAt)/1000;
+  if(elapsed<10){judge('MISS・暖身中','#fff');return;} // 前 10 秒暖身：不扣連擊
+  combo=0;document.getElementById('combo').textContent='';judge('MISS','#fff');
+}
+function hit(dir){
+  if(!playing)return;
+  const target=document.querySelector('.target').getBoundingClientRect();
+  let bestN=null,bestD=1e9;
+  notes.forEach(n=>{if(n.dir!==dir)return;const r=n.el.getBoundingClientRect();const d=Math.abs((r.top+r.height/2)-(target.top+target.height/2));if(d<bestD){bestD=d;bestN=n;}});
+  if(bestN&&bestD<90){
+    notes=notes.filter(n=>n!==bestN);bestN.el.classList.add('hit');setTimeout(()=>bestN.el.remove(),180);
+    combo++;maxCombo=Math.max(maxCombo,combo);document.getElementById('combo').textContent=combo>=2?combo+' 連擊！':'';
+    danceAnim('me');
+    if(bestD<45){perfect++;score+=100+combo*5;roundScore+=100+combo*5;tone(880,.12);judge('PERFECT!','#ffd166');floatGood(combo>=5?'太棒了！':'好！');}
+    else{good++;score+=50+combo*3;roundScore+=50+combo*3;tone(660,.1);judge('GOOD','#06d6a0');floatGood('好！');}
+    scoreEl.textContent=score;meBig.textContent=score;
+  }else{registerMiss();}
+}
+function startRound(){
+  roundScore=0;roundJumi=0;timeLeft=ROUND_LEN;playing=true;notes=[];startAt=Date.now();lastMissAt=0;
+  roundEl.textContent=round;timeEl.textContent=ROUND_LEN;bar.style.width='100%';
+  document.getElementById('roundTag').textContent=`第 ${round} 回合・跟上節拍！`;
+  document.querySelectorAll('.note').forEach(e=>e.remove());
+  document.getElementById('start-screen').classList.add('hidden');
+  document.getElementById('round-screen').classList.add('hidden');
+  document.getElementById('end-screen').classList.add('hidden');
+  tone(523,.12);setTimeout(()=>tone(659,.12),120);setTimeout(()=>tone(784,.15),240);
+  spawnT=setInterval(spawn,780);
+  tickT=setInterval(()=>{
+    timeLeft--;timeEl.textContent=timeLeft;bar.style.width=(timeLeft/ROUND_LEN*100)+'%';
+    if(timeLeft<=0)endRound();
+  },1000);
+  requestAnimationFrame(loop);
+}
+function start(){
+  score=0;jumiScore=0;combo=0;maxCombo=0;perfect=0;good=0;miss=0;
+  jumiPerfect=0;jumiGood=0;jumiMiss=0;round=1;roundResults=[];
+  scoreEl.textContent=0;jumiEl.textContent=0;meBig.textContent=0;jumiBig.textContent=0;
+  document.getElementById('combo').textContent='';
+  document.getElementById('confetti').innerHTML='';
+  startRound();
+}
+function dotsHtml(){
+  return roundResults.map((r,i)=>`<span class="${r}">${i+1}回 ${r==='win'?'勝':r==='lose'?'敗':'平'}</span>`).join('');
+}
+function endRound(){
+  if(!playing)return;
+  playing=false;clearInterval(spawnT);clearInterval(tickT);
+  notes.forEach(n=>n.el.remove());notes=[];
+  const res=roundScore>roundJumi?'win':roundScore<roundJumi?'lose':'draw';
+  roundResults.push(res);
+  document.getElementById('roundTitle').textContent=`第 ${round} 回合結束！`;
+  document.getElementById('roundText').innerHTML=
+    `你 <b>${roundScore}</b> 分 vs 焗米 <b>${roundJumi}</b> 分<br>`+
+    (res==='win'?'🎉 這回合你贏了！':res==='lose'?'😿 焗米這回合比較厲害…':'🤝 平手！')+
+    `<br>總分：你 ${score} vs 焗米 ${jumiScore}`;
+  document.getElementById('roundDots').innerHTML=dotsHtml();
+  if(round<ROUNDS){
+    document.getElementById('next-btn').textContent=`第 ${round+1} 回合！`;
+    document.getElementById('round-screen').classList.remove('hidden');
+  }else{
+    endGame();
+  }
+}
+function confetti(){
+  const c=document.getElementById('confetti');const colors=['#ef476f','#06d6a0','#ffd166','#118ab2','#ff9f1c'];
+  for(let i=0;i<40;i++){const s=document.createElement('i');s.style.left=Math.random()*100+'%';s.style.background=colors[i%5];s.style.animationDelay=(Math.random()*0.8)+'s';c.appendChild(s);}
+}
+function endGame(){
+  if(score>best())localStorage.setItem(BEST,score);
+  const win=score>jumiScore, draw=score===jumiScore;
+  const total=perfect+good+miss,acc=total?Math.round((perfect+good)/total*100):100;
+  document.getElementById('endTitle').textContent=win?'你贏了焗米！🎉':draw?'平手！再戰一次！🤝':'焗米贏了…😿';
+  document.getElementById('endCat').innerHTML=document.getElementById('jumiDancer').querySelector('svg').outerHTML;
+  document.getElementById('endText').innerHTML=
+    `總分：你 <b style="font-size:1.4rem">${score}</b> vs 焗米 <b style="font-size:1.4rem">${jumiScore}</b><br>`+
+    `Perfect ${perfect}・Good ${good}・Miss ${miss}・最高連擊 ${maxCombo}・準確率 ${acc}%<br>`+
+    (win?'焗米氣到翻肚了！你是舞王！':draw?'差一點點，再跳一次就贏了！':'焗米得意地甩尾巴：「喵，再練練吧！」')+
+    (score>=best()&&score>0?' 🎉 新紀錄！':'');
+  document.getElementById('endDots').innerHTML=dotsHtml();
+  const share=`🥊 焗米 vs 你 跳舞對決：我 ${score} 分 vs 焗米 ${jumiScore} 分，${win?'我贏了焗米！':draw?'平手！':'焗米贏了…'} #焗米挑戰`;
+  document.getElementById('shareText').textContent=share;
+  document.getElementById('share-btn').onclick=()=>{
+    const t=share;
+    const fallback=()=>{document.getElementById('share-btn').textContent='戰績：'+t;};
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(()=>{
+        document.getElementById('share-btn').textContent='✅ 已複製！';
+        setTimeout(()=>document.getElementById('share-btn').textContent='📋 複製戰績分享',1500);
+      }).catch(fallback); // headless / 無權限時改顯示文字，不丟 console error
+    }
+    else{fallback();}
+  };
+  if(win)confetti();
+  showBest();
+  document.getElementById('end-screen').classList.remove('hidden');
+}
+document.getElementById('start-btn').onclick=start;
+document.getElementById('next-btn').onclick=()=>{round++;startRound();};
+document.getElementById('restart-btn').onclick=start;
+document.querySelectorAll('.pad').forEach(b=>b.addEventListener('pointerdown',()=>hit(b.dataset.dir)));
+document.addEventListener('keydown',e=>{const m={ArrowLeft:'left',ArrowDown:'down',ArrowUp:'up',ArrowRight:'right'};if(m[e.key]){e.preventDefault();hit(m[e.key]);}});
+// 測試用掛鉤
+window.__battle={state:function(){return {score,jumiScore,round,roundScore,roundJumi,perfect,good,miss,combo,maxCombo,timeLeft,playing,roundResults:roundResults.slice()};}};
+</script>
+</body>
+</html>
