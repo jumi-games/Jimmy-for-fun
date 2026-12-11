@@ -26,6 +26,19 @@ html,body{width:100%;height:100%;overflow:hidden;background:#1b2340;font-family:
 #fact.show{opacity:1;transform:translateX(-50%) translateY(0)}
 #fact h3{font-size:19px;font-weight:900}
 #fact p{font-size:15px;font-weight:700;line-height:1.5;margin-top:3px}
+#mission{position:fixed;left:12px;top:74px;z-index:6;background:rgba(27,35,64,.78);border:2px solid rgba(255,201,60,.75);border-radius:14px;padding:8px 11px;font-size:13px;font-weight:800;line-height:1.55;max-width:250px;pointer-events:none}
+#mission b{color:#ffc93c}
+#actionBtn{position:fixed;right:16px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:9;min-width:96px;min-height:52px;border:3px solid #fff;border-radius:16px;background:linear-gradient(180deg,#3ddc84,#159a52);color:#fff;font-weight:900;font-size:16px;font-family:inherit;box-shadow:0 5px 0 #0b5c30;cursor:pointer}
+#atlasBtn{position:fixed;right:16px;top:74px;z-index:11;min-height:44px;padding:8px 14px;border:2px solid #fff;border-radius:99px;background:rgba(27,35,64,.85);color:#fff;font-weight:900;font-family:inherit;cursor:pointer}
+#atlas{position:fixed;inset:0;z-index:30;background:rgba(20,14,40,.88);display:flex;align-items:center;justify-content:center;padding:18px}
+#atlasCard{background:#fff6e9;color:#3a2a1a;border-radius:22px;border:4px solid #f39c3c;max-width:560px;width:100%;max-height:88vh;overflow:auto;padding:18px;text-align:center}
+.atlasGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.atlasItem{background:#fff;border:2px solid #f0d9b8;border-radius:14px;padding:10px 4px;font-weight:900;font-size:14px}
+.atlasItem .e{font-size:34px;display:block}.atlasItem.locked{opacity:.38;filter:grayscale(1)}
+.rar-rare{border-color:#3a8ad8!important}.rar-epic{border-color:#b45ae0!important;background:#faf0ff!important}
+.btn.alt{background:linear-gradient(180deg,#4aa8e0,#2470b8);box-shadow:0 7px 0 #174a7a}
+.btn.small{font-size:17px;min-height:50px;padding:11px 24px}
+@media(max-width:600px){#mission{top:112px;font-size:12px;max-width:190px}#atlasBtn{top:112px}}
 #speech{position:fixed;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:flex-end;gap:8px;pointer-events:none;max-width:62vw}
 #speech img{width:72px;height:72px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
 #bubble{background:#fff;color:#3a2a1a;font-weight:900;font-size:15px;padding:9px 12px;border-radius:16px;border-bottom-right-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.35);line-height:1.35}
@@ -55,6 +68,10 @@ h1{font-size:clamp(32px,8.5vw,54px);font-weight:900;letter-spacing:1px;text-shad
   </div>
 </div>
 <div id="country">🌏 焗米環遊世界</div>
+<div id="mission"><b>📅 今日任務</b><div id="missionList"></div><div id="wallet">🪙 100 · 背包空</div></div>
+<button id="atlasBtn">📖 圖鑑</button>
+<button id="actionBtn" class="hidden">💬 互動</button>
+<div id="atlas" class="hidden"><div id="atlasCard"><h2>📖 食物圖鑑</h2><p id="atlasCount" style="font-weight:800"></p><div class="atlasGrid" id="atlasGrid"></div><button class="btn small" id="atlasClose">關閉</button></div></div>
 <div id="fact"><h3 id="factTitle"></h3><p id="factText"></p></div>
 <div id="speech"><div id="bubble">飯呢？全世界的飯呢？</div><img src="../../assets/jumi-head-keyed.webp" alt="焗米"></div>
 <div id="joy"><div id="stick"></div></div>
@@ -63,15 +80,15 @@ h1{font-size:clamp(32px,8.5vw,54px);font-weight:900;letter-spacing:1px;text-shad
   <h1>🌏 焗米環遊世界</h1>
   <div class="route"><span>🇹🇼 台灣夜市</span><span>🇯🇵 日本祭典</span><span>🇬🇧 英國茶館</span><span>🇰🇷 韓國市場</span></div>
   <p class="sub">120 秒逛四國，收集 12 道食物蓋滿護照。<br>每吃一道，學一個文化小知識。搖桿或 WASD 移動，撞到食物就開吃！</p>
-  <button class="btn" id="startBtn">✈️ 出發！</button>
-  <p class="sub" style="font-size:13px;opacity:.9">集滿一國 +300 蓋章獎勵，全收集再加剩餘時間獎勵。</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn" id="startBtn">✈️ 環遊 120 秒</button><button class="btn alt" id="sprintBtn">⚡ 競速 60 秒</button></div>
+  <p class="sub" style="font-size:13px;opacity:.9">集滿一國 +300。還有每日任務、隱藏寶箱、浣熊小偷、海鷗搶食、NPC 委託、跨國套利！靠近 NPC/攤位按綠色互動鈕。</p>
 </div>
 
 <div class="overlay hidden" id="end-screen">
   <h1 id="endTitle">🏁 旅行結束</h1>
   <div id="final-score">0</div>
   <div id="endDetail"></div>
-  <button class="btn" id="restartBtn">再飛一次</button>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn" id="restartBtn">再飛一次</button><button class="btn alt" id="shareBtn">🛂 護照分享卡</button></div>
 </div>
 
 <script src="../../assets/three.min.js"></script>
@@ -93,6 +110,9 @@ var FOODS=[
  {c:'kr',e:'🍚',n:'石鍋拌飯',f:'拌飯要把所有料拌在一起，象徵五色五行、營養均衡。鍋巴是精華。'},
  {c:'kr',e:'🍢',n:'辣炒年糕',f:'韓國街頭小吃代表，甜辣醬汁配 Q 彈年糕，冬天站在攤邊吃最過癮。'}
 ];
+var RARITY=['rare','common','epic','common','common','rare','epic','rare','common','rare','common','common'];
+var RAR={common:{n:'普通',score:100,color:0xffc93c,stars:'★'},rare:{n:'稀有',score:180,color:0x3a8ad8,stars:'★★'},epic:{n:'史詩',score:320,color:0xb45ae0,stars:'★★★'}};
+FOODS.forEach(function(f,i){f.rarity=RARITY[i];});
 var COUNTRIES={
  tw:{name:'🇹🇼 台灣夜市',x:-19,z:-19,ground:0x8a4a3a,accent:0xe5484d},
  jp:{name:'🇯🇵 日本祭典',x:19,z:-19,ground:0x5a6e8a,accent:0xf2a7c3},
@@ -163,9 +183,9 @@ function labelSprite(emoji,name){
 var spots={tw:[[-24,-24],[-13,-19],[-19,-10]],jp:[[14,-24],[25,-17],[19,-10]],uk:[[-19,25],[-11,19],[-25,17]],kr:[[23,25],[14,24],[24,15]]};
 var items=[];
 FOODS.forEach(function(f,i){var p=spots[f.c][i%3];
- var ring=new THREE.Mesh(new THREE.TorusGeometry(1.15,0.12,10,28),mat(0xffc93c));
+ var ring=new THREE.Mesh(new THREE.TorusGeometry(1.15,0.12,10,28),mat(RAR[f.rarity].color));
  ring.rotation.x=Math.PI/2;ring.position.set(p[0],0.18,p[1]);scene.add(ring);
- var sp=labelSprite(f.e,f.n);sp.position.set(p[0],2.1,p[1]);scene.add(sp);
+ var sp=labelSprite(f.e,f.n+' '+RAR[f.rarity].stars);sp.position.set(p[0],2.1,p[1]);scene.add(sp);
  items.push({food:f,x:p[0],z:p[1],sp:sp,ring:ring,got:false,phase:i*0.9});});
 
 // Jumi cat (geometric, no clothes, one dark eye + one cloudy light-blue cataract eye)
@@ -192,7 +212,32 @@ var tail=new THREE.Group();tail.position.set(0,1.25,-1.1);cat.add(tail);
 for(var ti=0;ti<4;ti++){var seg=sph(0.24-ti*0.03,ti===3?WHITE:ORANGE,0,ti*0.34,-ti*0.22,tail);}
 cat.position.set(0,0,6);
 
-var S={playing:false,score:0,time:120,got:0,per:{tw:0,jp:0,uk:0,kr:0},best:+(localStorage.getItem('jumi-world-tour-best')||0)};
+var S={playing:false,mode:'tour',score:0,time:120,got:0,per:{tw:0,jp:0,uk:0,kr:0},best:+(localStorage.getItem('jumi-world-tour-best')||0),
+ coins:100,carry:null,gotFoods:{},combo:0,comboT:0,stats:{chest:0,trade:0,catch:0,dodge:0,npc:0}};
+var atlasGot={};try{atlasGot=JSON.parse(localStorage.getItem('jumi-world-atlas')||'{}');}catch(e){}
+// daily missions seeded by Taipei date
+var todayKey=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'});
+var seed=0;for(var si=0;si<todayKey.length;si++)seed=(seed*31+todayKey.charCodeAt(si))>>>0;
+function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
+var MPOOL=[
+ {id:'chest',text:'開 1 個隱藏寶箱',goal:1,get:function(){return S.stats.chest;}},
+ {id:'trade',text:'跨國交易獲利 1 次',goal:1,get:function(){return S.stats.trade;}},
+ {id:'catch',text:'抓到浣熊小偷 1 次',goal:1,get:function(){return S.stats.catch;}},
+ {id:'npc',text:'完成 1 個 NPC 委託',goal:1,get:function(){return S.stats.npc;}},
+ {id:'dodge',text:'躲開海鷗搶食 1 次',goal:1,get:function(){return S.stats.dodge;}},
+ {id:'eat8',text:'吃 8 道食物',goal:8,get:function(){return S.got;}}];
+var missions=[];var mpool=MPOOL.slice();
+for(var mi=0;mi<3;mi++)missions.push(mpool.splice(Math.floor(rnd()*mpool.length),1)[0]);
+var missionDone={};try{missionDone=JSON.parse(localStorage.getItem('jumi-world-missions-'+todayKey)||'{}');}catch(e){}
+function renderMissions(){
+ $('missionList').innerHTML=missions.map(function(m){var done=missionDone[m.id];
+  return (done?'✅ ':'⬜ ')+m.text+(m.goal>1?' ('+Math.min(m.get(),m.goal)+'/'+m.goal+')':'');}).join('<br>');
+ $('wallet').textContent='🪙 '+S.coins+' · '+(S.carry?('背包：'+S.carry.e+S.carry.n+'（成本 '+S.carry.cost+'）'):'背包空');
+}
+function checkMissions(){missions.forEach(function(m){
+ if(!missionDone[m.id]&&m.get()>=m.goal){missionDone[m.id]=1;
+  localStorage.setItem('jumi-world-missions-'+todayKey,JSON.stringify(missionDone));
+  S.score+=500;say('今日任務完成 +500！'+m.text);sfx('powerup');}});renderMissions();}
 var vel={x:0,z:0},keys={},joyVec={x:0,z:0},factTimer=null,walkPhase=0,tiltTimer=0;
 var $=function(id){return document.getElementById(id);};
 function say(t){$('bubble').textContent=t;}
@@ -211,32 +256,43 @@ function showFact(f){
 }
 function collect(it){
  it.got=true;scene.remove(it.sp);scene.remove(it.ring);S.got++;S.per[it.food.c]++;
- S.score+=100;showFact(it.food);sfx('coin');
+ S.gotFoods[it.food.n]=1;atlasGot[it.food.n]=1;localStorage.setItem('jumi-world-atlas',JSON.stringify(atlasGot));
+ var gain=RAR[it.food.rarity].score;
+ if(S.mode==='sprint'){S.combo=S.comboT>0?S.combo+1:1;S.comboT=8;gain+=Math.min(200,(S.combo-1)*25);}
+ S.score+=gain;showFact(it.food);$('factTitle').textContent=it.food.e+' '+it.food.n+' '+RAR[it.food.rarity].stars+' '+RAR[it.food.rarity].n+' +'+gain+(S.mode==='sprint'&&S.combo>1?' · 連擊 x'+S.combo:'');sfx('coin');
+ checkMissions();
  try{if(window.JumiJuice)JumiJuice.burst(innerWidth/2,innerHeight*0.55);}catch(e){}
  if(navigator.vibrate)navigator.vibrate(25);
  if(S.per[it.food.c]===3){S.score+=300;say(COUNTRIES[it.food.c].name+' 蓋章！+300，喵！');sfx('powerup');}
  else say(['好吃！下一道！','飯呢？這裡！','喵嗚——再來！','這趟值了！'][S.got%4]);
  syncHUD();
- if(S.got>=12)endGame(true);
+ if(S.mode==='sprint'){setTimeout(function(){if(!S.playing||!it.got)return;
+   var q=COUNTRIES[it.food.c];it.x=q.x+(Math.random()*24-12);it.z=q.z+(Math.random()*24-12);
+   it.sp.position.set(it.x,2.1,it.z);it.ring.position.set(it.x,0.18,it.z);
+   it.got=false;scene.add(it.sp);scene.add(it.ring);},600);}
+ else if(S.got>=12)endGame(true);
 }
-function startGame(){
- S.playing=true;S.score=0;S.time=120;S.got=0;S.per={tw:0,jp:0,uk:0,kr:0};
+function startGame(mode){
+ S.mode=mode==='sprint'?'sprint':'tour';
+ S.playing=true;S.score=0;S.time=S.mode==='sprint'?60:120;S.got=0;S.per={tw:0,jp:0,uk:0,kr:0};
+ S.coins=100;S.carry=null;S.gotFoods={};S.combo=0;S.comboT=0;S.stats={chest:0,trade:0,catch:0,dodge:0,npc:0};
+ resetExtras();renderMissions();
  items.forEach(function(it){if(it.got){scene.add(it.sp);scene.add(it.ring);}it.got=false;});
  cat.position.set(0,0,6);cat.rotation.y=Math.PI;
  $('start-screen').classList.add('hidden');$('end-screen').classList.add('hidden');
- say('出發！四國的飯，我全都要！');syncHUD();sfx('start');
+ say(S.mode==='sprint'?'競速！60 秒吃爆，連擊加分！':'出發！四國的飯，我全都要！');syncHUD();sfx('start');
 }
 function endGame(win){
  if(!S.playing)return;S.playing=false;
- var bonus=win?Math.ceil(S.time)*10:0;S.score+=bonus;
+ var bonus=(win&&S.mode==='tour')?Math.ceil(S.time)*10:0;S.score+=bonus;
  if(S.score>S.best){S.best=S.score;localStorage.setItem('jumi-world-tour-best',S.best);}
- $('endTitle').textContent=win?'🎉 護照蓋滿！':'🏁 時間到，回家吃罐頭';
+ $('endTitle').textContent=S.mode==='sprint'?'⚡ 競速結束！':(win?'🎉 護照蓋滿！':'🏁 時間到，回家吃罐頭');
  $('final-score').textContent=S.score;
  $('endDetail').innerHTML='收集 '+S.got+'/12 道食物 · 台灣 '+S.per.tw+'/3 · 日本 '+S.per.jp+'/3 · 英國 '+S.per.uk+'/3 · 韓國 '+S.per.kr+'/3'
   +(win?'<br>全收集時間獎勵 +'+bonus:'')+'<br>最高分 '+S.best+(S.got>=12?'<br>焗米：世界真好吃。罐頭呢？':'<br>焗米：還沒吃夠，再飛一次！');
  $('end-screen').classList.remove('hidden');sfx(win?'win':'lose');syncHUD();
 }
-$('startBtn').onclick=startGame;$('restartBtn').onclick=startGame;
+$('startBtn').onclick=function(){startGame('tour');};$('sprintBtn').onclick=function(){startGame('sprint');};$('restartBtn').onclick=function(){startGame(S.mode);};
 addEventListener('keydown',function(e){keys[e.key.toLowerCase()]=true;});
 addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;});
 
@@ -251,6 +307,169 @@ joy.addEventListener('pointerdown',function(e){joyId=e.pointerId;joy.setPointerC
 joy.addEventListener('pointermove',function(e){if(e.pointerId===joyId)joyMove(e);});
 function joyEnd(e){if(e.pointerId!==joyId)return;joyId=null;joyVec.x=joyVec.z=0;stick.style.transform='translate(-50%,-50%)';}
 joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+
+
+// ===== v2 extras: chests / NPC quests / raccoon / seagull / trade / atlas / share =====
+var chests=[],npcs=[],raccoon=null,gull=null,extraT={raccoon:14,gull:20};
+[[-33,-33],[33,-33],[-33,33],[33,33]].forEach(function(pos,i){
+ var g=new THREE.Group();g.position.set(pos[0],0,pos[1]);scene.add(g);
+ box(1.7,1,1.2,0x8a5a2e,0,0.5,0,g);var lid=box(1.8,0.45,1.3,0xb45ae0,0,1.15,0,g);
+ box(0.35,0.5,0.15,0xffc93c,0,0.85,0.65,g);
+ var sp=labelSprite('✨','');sp.scale.set(1.6,1.6,1);sp.position.set(0,2.2,0);g.add(sp);
+ chests.push({g:g,lid:lid,x:pos[0],z:pos[1],open:false,phase:i*1.7});});
+var NPCDEF=[
+ {c:'tw',e:'🧑‍🍳',name:'夜市阿姨',x:-20,z:-27,food:'鳳梨酥',reward:400,ask:'少年仔，幫我找鳳梨酥試味道！',done:'旺來！這批可以賣了！'},
+ {c:'jp',e:'👵',name:'祭典婆婆',x:24,z:-24,food:'抹茶',reward:400,ask:'祭典太熱，幫婆婆找杯抹茶。',done:'一期一會，謝謝你。'},
+ {c:'uk',e:'🎩',name:'茶館管家',x:-20,z:28,food:'司康',reward:400,ask:'下午茶少了司康，拜託了。',done:'果醬奶油一起塗，完美。'},
+ {c:'kr',e:'🧑‍🌾',name:'市場大叔',x:20,z:27,food:'泡菜',reward:400,ask:'幫我確認今年泡菜夠不夠味！',done:'金長成功！'}];
+NPCDEF.forEach(function(d){
+ var g=new THREE.Group();g.position.set(d.x,0,d.z);scene.add(g);
+ sph(0.75,0x4a6e8a,0,0.85,0,g);sph(0.52,0xf2c9a0,0,1.95,0,g);
+ var sp=labelSprite(d.e,'❗'+d.name);sp.scale.set(2.6,2.6,1);sp.position.set(0,3.6,0);g.add(sp);
+ npcs.push({def:d,g:g,sp:sp,stage:0});collide(d.x,d.z,1);});
+function makeRaccoon(){
+ var g=new THREE.Group();scene.add(g);
+ var b=sph(0.8,0x8a8f98,0,0.8,0,g);b.scale.set(1,0.9,1.25);
+ sph(0.62,0xb8bcc4,0,1.55,0.75,g);
+ sph(0.16,0x2a2a2a,-0.24,1.65,1.28,g);sph(0.16,0x2a2a2a,0.24,1.65,1.28,g); // mask
+ sph(0.12,0x2a2a2a,0,1.4,1.35,g);
+ var tail=sph(0.42,0x6a6e78,0,1,-1.15,g);tail.scale.set(0.8,0.8,1.6);
+ var sp=labelSprite('🦝','小偷！');sp.scale.set(2.2,2.2,1);sp.position.set(0,3,0);g.add(sp);
+ return {g:g,x:34,z:0,state:'steal',target:null,timer:0};}
+function makeGull(){
+ var g=new THREE.Group();scene.add(g);
+ var b=sph(0.55,0xffffff,0,0,0,g);b.scale.set(0.9,0.8,1.5);
+ sph(0.38,0xffffff,0,0.3,0.75,g);var beak=cyl(0.02,0.12,0.55,0xff8c1a,0,0.25,1.25,g,8);beak.rotation.x=Math.PI/2;
+ var wl=box(2.2,0.08,0.7,0xe8ecf2,-1.25,0.25,0,g),wr=box(2.2,0.08,0.7,0xe8ecf2,1.25,0.25,0,g);
+ var sp=labelSprite('🕊️','搶食！');sp.scale.set(2,2,1);sp.position.set(0,1.6,0);g.add(sp);
+ return {g:g,wl:wl,wr:wr,x:-40,z:0,y:9,tx:0,tz:0,t:0,hit:false};}
+var GOODS={tw:{e:'🍵',n:'高山茶葉',base:40},jp:{e:'🌸',n:'櫻花餅',base:45},uk:{e:'🫖',n:'伯爵紅茶',base:50},kr:{e:'🌶️',n:'泡菜禮盒',base:42}};
+var MULT={tw:{tw:0.7,jp:1.6,uk:1.3,kr:1.45},jp:{tw:1.5,jp:0.7,uk:1.55,kr:1.25},uk:{tw:1.35,jp:1.5,uk:0.7,kr:1.6},kr:{tw:1.55,jp:1.3,uk:1.45,kr:0.7}};
+function priceOf(goodKey,countryKey,t){var g=GOODS[goodKey];
+ return Math.max(10,Math.round(g.base*MULT[goodKey][countryKey]*(1+Math.sin(t/9+goodKey.length)*0.15)));}
+function curCountryKey(){var x=cat.position.x,z=cat.position.z;
+ if(Math.abs(x)<2.4||Math.abs(z)<2.4)return null;
+ return x<0?(z<0?'tw':'uk'):(z<0?'jp':'kr');}
+function nearNPC(){for(var i=0;i<npcs.length;i++){var n=npcs[i];
+ if(Math.hypot(cat.position.x-n.def.x,cat.position.z-n.def.z)<4.2)return n;}return null;}
+function updateActionBtn(){
+ var btn=$('actionBtn');if(!S.playing){btn.classList.add('hidden');return;}
+ var n=nearNPC(),ck=curCountryKey(),t=performance.now()/1000;
+ if(n){btn.textContent='💬 '+n.def.name;btn.classList.remove('hidden');return;}
+ if(ck&&!S.carry){var pr=priceOf(ck,ck,t);btn.textContent='🛒 買'+GOODS[ck].n+' '+pr+'🪙';btn.classList.remove('hidden');return;}
+ if(ck&&S.carry){var sell=priceOf(S.carry.key,ck,t);btn.textContent='💰 賣'+S.carry.n+' '+sell+'🪙';btn.classList.remove('hidden');return;}
+ btn.classList.add('hidden');}
+$('actionBtn').onclick=function(){
+ var n=nearNPC(),ck=curCountryKey(),t=performance.now()/1000;
+ if(n){var d=n.def;
+  if(n.stage===0){n.stage=1;say(d.name+'：'+d.ask+'（吃到'+d.food+'再回來）');sfx('pop');}
+  else if(n.stage===1&&S.gotFoods[d.food]){n.stage=2;S.score+=d.reward;S.stats.npc++;
+   say(d.name+'：'+d.done+' +'+d.reward);sfx('powerup');checkMissions();syncHUD();}
+  else if(n.stage===1)say(d.name+'：還沒吃到'+d.food+'喔，在'+COUNTRIES[d.c].name+'找找！');
+  else say(d.name+'：謝謝你，焗米！');return;}
+ if(!ck)return;
+ if(!S.carry){var pr=priceOf(ck,ck,t);
+  if(S.coins<pr){say('金幣不夠！先去賣東西或開寶箱。');return;}
+  S.coins-=pr;S.carry={key:ck,e:GOODS[ck].e,n:GOODS[ck].n,cost:pr};
+  say('買了'+GOODS[ck].n+'，拿去別國賣更貴！');sfx('coin');}
+ else{var sell=priceOf(S.carry.key,ck,t),profit=sell-S.carry.cost;
+  S.coins+=sell;if(profit>0){S.score+=profit*3;S.stats.trade++;}
+  say('賣出 '+sell+'🪙，'+(profit>0?'套利獲利 +'+profit+'！分數 +'+(profit*3):profit===0?'沒賺沒賠。':'虧了 '+(-profit)+'，下次看準再賣！'));
+  S.carry=null;sfx(profit>0?'powerup':'pop');checkMissions();syncHUD();}
+ renderMissions();};
+function resetExtras(){
+ chests.forEach(function(ch){ch.open=false;ch.lid.rotation.x=0;ch.g.visible=true;});
+ npcs.forEach(function(n){n.stage=0;});
+ if(raccoon){scene.remove(raccoon.g);raccoon=null;}
+ if(gull){scene.remove(gull.g);gull=null;}
+ extraT={raccoon:14,gull:20};}
+function tickExtras(dt,t){
+ if(S.comboT>0)S.comboT-=dt;
+ chests.forEach(function(ch){if(ch.open)return;
+  ch.g.position.y=Math.sin(t*2+ch.phase)*0.12;
+  if(Math.hypot(cat.position.x-ch.x,cat.position.z-ch.z)<2.4){
+   ch.open=true;ch.lid.rotation.x=-1.9;S.stats.chest++;
+   var bonus=300;S.score+=bonus;S.coins+=60;S.time+=S.mode==='sprint'?3:5;
+   say('隱藏寶箱！+'+bonus+' 分、+60🪙、時間 +'+(S.mode==='sprint'?3:5)+' 秒！');sfx('powerup');
+   if(navigator.vibrate)navigator.vibrate([30,40,30]);checkMissions();syncHUD();}});
+ npcs.forEach(function(n){n.sp.position.y=3.6+Math.sin(t*2.6+n.def.x)*0.18;});
+ // raccoon thief
+ extraT.raccoon-=dt;
+ if(!raccoon&&extraT.raccoon<=0&&S.time>12){
+  var avail=items.filter(function(it){return !it.got;});
+  if(avail.length){raccoon=makeRaccoon();
+   raccoon.target=avail[Math.floor(Math.random()*avail.length)];
+   raccoon.x=raccoon.target.x>0?36:-36;raccoon.z=raccoon.target.z;
+   say('🦝 浣熊小偷來了！它要偷'+raccoon.target.food.n+'，追上它！');sfx('alarm');}}
+ if(raccoon){var r=raccoon;r.timer+=dt;
+  var tx,tz,spd=8.2;
+  if(r.state==='steal'){tx=r.target.x;tz=r.target.z;
+   if(Math.hypot(r.x-tx,r.z-tz)<1.6&&!r.target.got){
+    r.target.got=true;scene.remove(r.target.sp);scene.remove(r.target.ring);
+    r.state='flee';say('浣熊偷走'+r.target.food.n+'了！追回來！');}}
+  else{tx=r.x>0?38:-38;tz=r.z;spd=9.4;}
+  var dx=tx-r.x,dz=tz-r.z,dl=Math.hypot(dx,dz)||1;
+  r.x+=dx/dl*spd*dt;r.z+=dz/dl*spd*dt;
+  r.g.position.set(r.x,Math.abs(Math.sin(t*11))*0.22,r.z);r.g.rotation.y=Math.atan2(dx,dz);
+  if(Math.hypot(cat.position.x-r.x,cat.position.z-r.z)<2){
+   S.score+=400;S.stats.catch++;
+   if(r.state==='flee'&&r.target){r.target.got=false;scene.add(r.target.sp);scene.add(r.target.ring);}
+   say('抓到浣熊！+400，食物拿回來了！');sfx('powerup');scene.remove(r.g);raccoon=null;extraT.raccoon=26;
+   checkMissions();syncHUD();}
+  else if(Math.abs(r.x)>=37.5||r.timer>22){
+   if(r.state==='flee'&&r.target&&S.mode==='tour'){/* stolen for good this run */}
+   if(r.state==='flee')say('浣熊跑掉了…那道菜沒了。');
+   scene.remove(r.g);raccoon=null;extraT.raccoon=26;}}
+ // seagull swoop
+ extraT.gull-=dt;
+ if(!gull&&extraT.gull<=0&&S.time>10){gull=makeGull();
+  gull.x=cat.position.x-34;gull.z=cat.position.z;gull.tx=cat.position.x+34;gull.tz=cat.position.z;
+  say('🕊️ 海鷗俯衝搶食！快閃開！');sfx('alarm');}
+ if(gull){var gu=gull;gu.t+=dt;
+  gu.x+=13*dt;gu.y=Math.max(1.4,9-Math.sin(Math.min(1,gu.t/5.2)*Math.PI)*7.6);
+  gu.g.position.set(gu.x,gu.y,gu.z);gu.g.rotation.y=Math.PI/2;
+  gu.wl.rotation.z=Math.sin(t*16)*0.55;gu.wr.rotation.z=-Math.sin(t*16)*0.55;
+  if(!gu.hit&&gu.y<2.6&&Math.hypot(cat.position.x-gu.x,cat.position.z-gu.z)<1.7){
+   gu.hit=true;var loss=Math.min(80,S.score);S.score-=loss;
+   cat.position.x+=2.2;say('海鷗搶走 '+loss+' 分！可惡！');sfx('hit');
+   if(navigator.vibrate)navigator.vibrate(60);syncHUD();}
+  if(gu.x>cat.position.x+36||gu.t>7){
+   if(!gu.hit){S.score+=50;S.stats.dodge++;say('躲開海鷗！+50');checkMissions();syncHUD();}
+   scene.remove(gu.g);gull=null;extraT.gull=24;}}
+ updateActionBtn();
+}
+// atlas
+function renderAtlas(){
+ var got=FOODS.filter(function(f){return atlasGot[f.n];}).length;
+ $('atlasCount').textContent='已收集 '+got+'/12 · ★普通100 ★★稀有180 ★★★史詩320';
+ $('atlasGrid').innerHTML=FOODS.map(function(f){var has=atlasGot[f.n];
+  return '<div class="atlasItem rar-'+f.rarity+(has?'':' locked')+'"><span class="e">'+(has?f.e:'❓')+'</span>'+(has?f.n:'???')+'<br>'+RAR[f.rarity].stars+' '+RAR[f.rarity].n+'<br><small>'+COUNTRIES[f.c].name+'</small></div>';}).join('');}
+$('atlasBtn').onclick=function(){renderAtlas();$('atlas').classList.remove('hidden');};
+$('atlasClose').onclick=function(){$('atlas').classList.add('hidden');};
+// passport share card
+$('shareBtn').onclick=function(){
+ var cv=document.createElement('canvas');cv.width=1080;cv.height=1350;var g=cv.getContext('2d');
+ var grad=g.createLinearGradient(0,0,0,1350);grad.addColorStop(0,'#2a3560');grad.addColorStop(1,'#f07d12');
+ g.fillStyle=grad;g.fillRect(0,0,1080,1350);
+ g.fillStyle='#fff6e9';g.beginPath();g.roundRect(70,90,940,1170,48);g.fill();
+ g.textAlign='center';g.fillStyle='#3a2a1a';
+ g.font='900 76px "PingFang TC","Microsoft JhengHei",sans-serif';g.fillText('🛂 焗米護照',540,230);
+ g.font='900 44px sans-serif';g.fillText('環遊世界 '+(S.mode==='sprint'?'⚡競速60秒':'120秒'),540,310);
+ g.font='900 130px sans-serif';g.fillStyle='#f07d12';g.fillText(S.score+' 分',540,480);
+ g.font='900 46px sans-serif';g.fillStyle='#3a2a1a';
+ var rows=[['🇹🇼 台灣夜市',S.per.tw],['🇯🇵 日本祭典',S.per.jp],['🇬🇧 英國茶館',S.per.uk],['🇰🇷 韓國市場',S.per.kr]];
+ rows.forEach(function(r,i){var y=600+i*105;
+  g.textAlign='left';g.fillText(r[0],170,y);g.textAlign='right';
+  g.fillText('●'.repeat(r[1])+'○'.repeat(3-r[1])+(r[1]>=3?' 蓋章!':''),910,y);});
+ g.textAlign='center';g.font='800 40px sans-serif';
+ g.fillText('收集 '+S.got+'/12 道食物 · '+todayKey,540,1060);
+ g.font='900 48px sans-serif';g.fillText('飯呢？全世界的飯呢？🐱',540,1150);
+ cv.toBlob(function(blob){
+  var file=new File([blob],'jumi-passport.png',{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'焗米護照'}).catch(function(){});}
+  else{var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='jumi-passport.png';a.click();
+   say('護照卡下載好了！');}},'image/png');};
+renderMissions();
 
 function resize(){var w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);
  camera.aspect=w/h;camera.updateProjectionMatrix();}
@@ -289,6 +508,7 @@ function animate(now){
  head.rotation.z=(tiltTimer>0)?0.38:Math.sin(t*1.4)*0.05;
  if(tiltTimer<-4-Math.random()*3)tiltTimer=1.1;
  if(S.playing){
+  tickExtras(dt,t);
   S.time-=dt;if(S.time<=0){S.time=0;endGame(false);}
   items.forEach(function(it){if(!it.got&&Math.hypot(cat.position.x-it.x,cat.position.z-it.z)<2.1)collect(it);});
   var qk=(cat.position.x<0?(cat.position.z<0?'tw':'uk'):(cat.position.z<0?'jp':'kr'));
@@ -309,13 +529,13 @@ syncHUD();
 requestAnimationFrame(animate);
 window.__world={start:startGame,state:function(){return S;},cat:cat,items:items,
  teleport:function(x,z){cat.position.x=x;cat.position.z=z;},
- finish:function(){if(S.playing)endGame(S.got>=12);}};
+ finish:function(){if(S.playing)endGame(S.got>=12);},chests:chests,npcs:npcs,missions:missions,action:function(){$('actionBtn').click();},extras:function(){return{raccoon:!!raccoon,gull:!!gull};}};
 })();
 </script>
 <script src="../../assets/leaderboard.js"></script>
 <script>JumiBoard.init({game:'world-tour',scoreEl:'#final-score'});</script>
 <script src="../../assets/jumi-juice.js"></script>
-<script>JumiJuice.tutorial({"id":"world-tour","title":"焗米環遊世界","steps":["搖桿或 WASD 移動，逛台灣夜市、日本祭典、英國茶館、韓國市場","撞到食物就開吃，每道都有一則文化小知識","120 秒收集 12 道蓋滿護照，集滿一國 +300"]});</script>
+<script>JumiJuice.tutorial({"id":"world-tour","title":"焗米環遊世界","steps":["搖桿或 WASD 移動，逛台灣夜市、日本祭典、英國茶館、韓國市場","撞到食物就開吃，每道都有一則文化小知識","120 秒收集 12 道蓋滿護照，集滿一國 +300；或⚡競速60秒連擊吃爆","每日任務/隱藏寶箱/NPC委託/跨國套利加分；浣熊偷菜要追回，海鷗俯衝要閃開"]});</script>
 <script src="../../assets/motion.js" defer></script>
 <script src="../../assets/mobile.js" defer></script>
 </body>
