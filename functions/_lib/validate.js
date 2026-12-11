@@ -58,11 +58,13 @@ export const GAMES = {
 // 且不接受未來日期（台北時間）——防先佔明天的榜；過去日期放行（補傳昨天的成績無害，
 // 榜已封存不影響今天）。60 秒接罐頭玩法理論上限約 4000，上限取 10000。
 export const DAILY_CAP = 10000;
-const DAILY_RE = /^(?:daily|can|fate)-(\d{4})-(\d{2})-(\d{2})$/;
+const DAILY_RE = /^(?:daily|can|fate|street)-(\d{4})-(\d{2})-(\d{2})$/;
 // can-YYYY-MM-DD = 《焗米今日罐頭》rare-answer 每日題，60 秒答題理論上限約 1500，上限取 3000。
 export const CAN_DAILY_CAP = 3000;
 // fate-YYYY-MM-DD = 《焗米命運罐頭》每日蛇形選罐，理論上限約 1270，上限取 1500。
 export const FATE_DAILY_CAP = 1500;
+// street-YYYY-MM-DD = 《焗米大街》每日3關連擊,每關1000x倍率最高1.4,理論約3400,上限5000。
+export const STREET_DAILY_CAP = 5000;
 
 export function validateDailyGame(game, now = new Date()) {
   const m = typeof game === 'string' && game.match(DAILY_RE);
@@ -79,7 +81,7 @@ export function validateDailyGame(game, now = new Date()) {
   if (`${y}-${mo}-${d}` > today) {
     return { ok: false, error: 'unknown_game', message: '明天的挑戰還沒開始，急什麼，喵。' };
   }
-  return { ok: true, game, cap: game.startsWith('can-') ? CAN_DAILY_CAP : game.startsWith('fate-') ? FATE_DAILY_CAP : DAILY_CAP };
+  return { ok: true, game, cap: game.startsWith('can-') ? CAN_DAILY_CAP : game.startsWith('fate-') ? FATE_DAILY_CAP : game.startsWith('street-') ? STREET_DAILY_CAP : DAILY_CAP };
 }
 
 // 暱稱黑名單（小寫比對，含子字串即擋）。只擋明顯髒話/廣告/冒充官方。
@@ -155,6 +157,7 @@ export function jsonResponse(data, status = 200) {
     headers: {
       'content-type': 'application/json; charset=utf-8',
       'cache-control': 'no-store',
+      'access-control-allow-origin': '*', // 大街獨立站跨域讀寫榜;無憑證,POST有頻率限制
     },
   });
 }
