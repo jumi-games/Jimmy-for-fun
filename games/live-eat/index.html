@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#160a1e;color:#fff;overflow-x:hidden}
+body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:radial-gradient(100% 60% at 50% 0%,#33104a 0%,#160a1e 70%);color:#fff;overflow-x:hidden;min-height:100vh}
 .wrap{max-width:520px;margin:0 auto;padding:8px 10px 16px}
 .topbar{display:flex;align-items:center;gap:8px;padding:6px 2px}
 .live{background:#e62117;color:#fff;font-weight:900;padding:3px 10px;border-radius:6px;letter-spacing:1px;animation:blink 1.2s infinite}
@@ -20,7 +20,7 @@ body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-seri
 .delta{font-size:14px;font-weight:900;min-width:64px}
 .delta.up{color:#3dff8e}.delta.down{color:#ff5d5d}
 .timer{margin-left:auto;font-size:20px;font-weight:900;background:#2b1240;padding:3px 12px;border-radius:999px}
-.stage{position:relative;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#3b1654,#1d0b2e);border:3px solid #ff4fa3;box-shadow:0 0 24px rgba(255,79,163,.35)}
+.stage{position:relative;border-radius:18px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#5b2478 0%,#3b1654 48%,#1d0b2e 100%);border:3px solid #ff4fa3;box-shadow:0 0 32px rgba(255,79,163,.45),inset 0 0 60px rgba(255,79,163,.18)}
 canvas{display:block;width:100%;height:auto}
 #danmaku{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .dm{position:absolute;white-space:nowrap;font-weight:800;font-size:16px;text-shadow:0 2px 4px rgba(0,0,0,.8);animation:fly linear forwards}
@@ -35,7 +35,8 @@ canvas{display:block;width:100%;height:auto}
 .label{font-size:13px;color:#ffb3d9;font-weight:800;margin:10px 2px 5px;letter-spacing:2px}
 .row{display:flex;gap:8px}
 .pick{flex:1;border:3px solid #5b2a7a;background:#2b1240;color:#fff;border-radius:14px;padding:9px 2px;font-size:15px;font-weight:900;cursor:pointer;font-family:inherit;line-height:1.25}
-.pick .ic{font-size:26px;display:block}
+.pick .ic{font-size:26px;display:block}.pick .ic img{width:38px;height:38px;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+.gift img{width:36px;height:36px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
 .pick.sel{border-color:#ffcf3f;background:#4a1e63;box-shadow:0 0 12px rgba(255,207,63,.5)}
 .pick:active{transform:scale(.96)}
 #feedBtn{width:100%;margin-top:14px;border:0;border-radius:999px;padding:16px;font-size:24px;font-weight:900;font-family:inherit;color:#fff;background:linear-gradient(90deg,#ff4fa3,#ff8c1a);cursor:pointer;box-shadow:0 6px 20px rgba(255,79,163,.45)}
@@ -57,6 +58,8 @@ a.home{color:#ffb3d9;font-size:14px}
 <link rel="stylesheet" href="../../assets/motion.css"></head>
 <link rel="stylesheet" href="../../assets/jumi-ui.css"><!--jumi-design-v1--></head>
 <body class="jumi-scene--live">
+<link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#f59e0b"><link rel="apple-touch-icon" href="../../assets/icon-192.png"><link rel="stylesheet" href="../../assets/mobile.css"></head>
+<body>
 <div class="wrap">
   <div class="topbar">
     <span class="live">● LIVE</span>
@@ -111,12 +114,12 @@ a.home{color:#ffb3d9;font-size:14px}
 'use strict';
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var ING=[
- {id:'can',ic:'🥫',name:'罐頭',love:3},
- {id:'fish',ic:'🐟',name:'魚',love:3},
- {id:'grass',ic:'🌿',name:'貓草',love:2},
- {id:'lemon',ic:'🍋',name:'檸檬',love:0},
- {id:'tomato',ic:'🍅',name:'番茄',love:1},
- {id:'box',ic:'📦',name:'紙箱',love:-2}
+ {id:'can',ic:'🥫',spr:'can',name:'罐頭',love:3},
+ {id:'fish',ic:'🐟',spr:'fish',name:'魚',love:3},
+ {id:'grass',ic:'🌿',spr:'catgrass',name:'貓草',love:2},
+ {id:'lemon',ic:'🍋',spr:'lemon',name:'檸檬',love:0},
+ {id:'tomato',ic:'🍅',spr:'tomato',name:'番茄',love:1},
+ {id:'box',ic:'📦',spr:'box',name:'紙箱',love:-2}
 ];
 var METH=[
  {id:'raw',ic:'🍣',name:'生吃',love:1},
@@ -148,6 +151,20 @@ var DM={
  gift:['小小心意','罐頭基金','主播加菜','拿去買罐頭']
 };
 var S=null;
+var SPR={};
+['can','can-gold','fish','catgrass','lemon','tomato','box','heart','star','coin','paw','fish-dried']
+ .forEach(function(n){var i=new Image();i.src='../../assets/sprites/'+n+'.png';SPR[n]=i;});
+function spr(name,x,y,sz,rot,alpha){var i=SPR[name];if(!i||!i.complete||!i.naturalWidth)return false;
+ ctx.save();ctx.translate(x,y);if(rot)ctx.rotate(rot);if(alpha!==undefined)ctx.globalAlpha=alpha;
+ ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=8;ctx.shadowOffsetY=4;
+ ctx.drawImage(i,-sz/2,-sz/2,sz,sz);ctx.restore();return true;}
+var particles=[];
+function burst(x,y,names,n){for(var i=0;i<n;i++){var a=Math.random()*6.28,sp=46+Math.random()*150;
+ particles.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-110,t:.9+Math.random()*.6,
+  name:names[i%names.length],sz:20+Math.random()*24,rot:Math.random()*6.28});}}
+function stepParticles(dt){particles=particles.filter(function(p){
+ p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=(p.name==='heart'?-60:240)*dt;p.rot+=dt*3;
+ return (p.t-=dt)>0;});}
 function newState(){return{playing:false,time:60,viewers:128,peak:128,coins:0,novel:0,fails:0,feeds:0,
  ing:'can',meth:'fry',mood:MOODS[0],moodT:12,seen:{},lastCombo:'',repeat:0,
  reaction:'idle',reactT:0,stomach:[],event:null,eventT:0,nextEvent:16,dmT:0,shake:0,heartT:0};}
@@ -167,7 +184,7 @@ syncMute();
 function buildRow(el,items,key){
  items.forEach(function(it){
   var b=document.createElement('button');b.className='pick';b.dataset.id=it.id;
-  b.innerHTML='<span class="ic">'+it.ic+'</span>'+it.name;
+  b.innerHTML='<span class="ic">'+(it.spr?'<img src="../../assets/sprites/'+it.spr+'.png" alt="">':it.ic)+'</span>'+it.name;
   b.onclick=function(){S[key]=it.id;syncPicks();tone(800,900,.06,'triangle',.08);};
   el.appendChild(b);
  });
@@ -198,7 +215,7 @@ function danmaku(kind,n){
 function giftAnim(){
  var box=document.getElementById('danmaku');
  var g=document.createElement('div');g.className='gift';
- g.textContent=pick(['🎁','🥫','🐟','💎','🚀','❤️']);
+ g.innerHTML='<img src="../../assets/sprites/'+pick(['can-gold','can','fish','heart','coin','star'])+'.png" alt="">';
  g.style.left=(8+Math.random()*80)+'%';
  box.appendChild(g);setTimeout(function(){g.remove();},1700);
 }
@@ -242,7 +259,7 @@ function feed(){
  if(S.ing==='box'&&S.meth==='ferment')score-=3;
  score+=(Math.random()*4-2);
  var dish=DISH[S.ing][S.meth];
- S.stomach.push({ic:ing.ic,x:(Math.random()-.5)*90,y:Math.random()*36,b:Math.random()*6.28});
+ S.stomach.push({ic:ing.ic,spr:ing.spr,x:(Math.random()-.5)*90,y:Math.random()*36,b:Math.random()*6.28});
  if(S.stomach.length>7)S.stomach.shift();
  var pct=0,reaction,line;
  var eventHit=false;
@@ -264,6 +281,9 @@ function feed(){
  S.peak=Math.max(S.peak,S.viewers);
  S.reaction=reaction;S.reactT=1.6;if(reaction==='purr')S.heartT=1.6;
  document.getElementById('dish').textContent=line;
+ if(reaction==='purr')burst(250,150,['heart','star'],18);
+ else if(reaction==='viral')burst(250,150,['star','coin','heart'],26);
+ else if(reaction==='fail')burst(250,170,['paw'],8);
  danmaku(reaction==='viral'?'viral':reaction,reaction==='purr'||reaction==='viral'?5:3);
  if(reaction==='purr'){purrSnd();meow(true);}else if(reaction==='fail'||reaction==='viral'){meow(false);tone(200,60,.4,'sawtooth',.12);}else meow(false);
  // 打賞：觀眾越多、反應越好機率越高
@@ -281,24 +301,69 @@ document.getElementById('feedBtn').onclick=feed;
 function drawCat(t){
  var W=500,H=420;
  ctx.clearRect(0,0,W,H);
- // 舞台燈
- var g=ctx.createRadialGradient(250,180,40,250,180,320);
- g.addColorStop(0,'rgba(255,180,220,.35)');g.addColorStop(1,'rgba(0,0,0,0)');
+ // 直播間：牆面漸層 + 霓虹招牌 + 層架 + 地板反光
+ var wall=ctx.createLinearGradient(0,0,0,H);
+ wall.addColorStop(0,'#4a1e63');wall.addColorStop(.68,'#33124a');wall.addColorStop(1,'#200a33');
+ ctx.fillStyle=wall;ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='rgba(255,179,217,.10)';ctx.lineWidth=2;
+ for(var px=0;px<=W;px+=62){ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,318);ctx.stroke();}
+ var neon=ctx.createRadialGradient(250,64,8,250,64,240);
+ neon.addColorStop(0,'rgba(255,79,163,.4)');neon.addColorStop(1,'rgba(255,79,163,0)');
+ ctx.fillStyle=neon;ctx.fillRect(0,0,W,190);
+ ctx.font='900 34px sans-serif';ctx.textAlign='center';
+ ctx.shadowColor='#ff4fa3';ctx.shadowBlur=20+6*Math.sin(t*3);
+ ctx.fillStyle='#ffd7ec';ctx.fillText('焗米吃播 LIVE',250,58);ctx.shadowBlur=0;
+ spr('paw',66,50,50,-.2);spr('paw',434,50,50,.2);
+ // 層架：罐頭/魚乾展示
+ ctx.fillStyle='#5b2a7a';ctx.fillRect(14,168,96,8);ctx.fillRect(390,168,96,8);
+ spr('can',40,142,50);spr('can-gold',84,140,52);
+ spr('fish-dried',416,144,56,.08);spr('fish',462,142,54);
+ ctx.fillStyle='#5b2a7a';ctx.fillRect(14,258,80,8);ctx.fillRect(406,258,80,8);
+ spr('box',54,226,58);spr('catgrass',446,224,58);
+ // 串燈
+ for(var sl=0;sl<15;sl++){var sx2=16+sl*33,sy2=86+Math.sin(sl/14*Math.PI)*16;
+   ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=1.5;
+   if(sl>0){ctx.beginPath();ctx.moveTo(sx2-33,86+Math.sin((sl-1)/14*Math.PI)*16);ctx.lineTo(sx2,sy2);ctx.stroke();}
+   ctx.fillStyle=['#ffcf3f','#ff4fa3','#9be7ff'][sl%3];
+   ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=12;
+   ctx.globalAlpha=.65+.35*Math.sin(t*4+sl*1.4);
+   ctx.beginPath();ctx.arc(sx2,sy2+5,4.6,0,7);ctx.fill();}
+ ctx.globalAlpha=1;ctx.shadowBlur=0;
+ // 地板 + 反光
+ var floor=ctx.createLinearGradient(0,318,0,H);
+ floor.addColorStop(0,'#3d1660');floor.addColorStop(1,'#1a0729');
+ ctx.fillStyle=floor;ctx.fillRect(0,318,W,H-318);
+ ctx.fillStyle='rgba(255,79,163,.22)';ctx.fillRect(0,318,W,3);
+ var refl=ctx.createRadialGradient(250,352,10,250,352,215);
+ refl.addColorStop(0,'rgba(255,180,220,.34)');refl.addColorStop(1,'rgba(255,180,220,0)');
+ ctx.fillStyle=refl;ctx.beginPath();ctx.ellipse(250,356,215,44,0,0,7);ctx.fill();
+ // 聚光燈錐
+ [[70,190],[430,310]].forEach(function(L){
+   var cone=ctx.createLinearGradient(L[0],0,L[1],340);
+   cone.addColorStop(0,'rgba(255,220,240,.20)');cone.addColorStop(1,'rgba(255,220,240,0)');
+   ctx.fillStyle=cone;ctx.beginPath();
+   ctx.moveTo(L[0]-12,0);ctx.lineTo(L[0]+12,0);
+   ctx.lineTo(L[1]+130,348);ctx.lineTo(L[1]-130,348);ctx.closePath();ctx.fill();});
+ var g=ctx.createRadialGradient(250,190,40,250,190,320);
+ g.addColorStop(0,'rgba(255,180,220,.30)');g.addColorStop(1,'rgba(0,0,0,0)');
  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
- ctx.fillStyle='#ff4fa3';
- for(var i=0;i<14;i++){ctx.globalAlpha=.25+.2*Math.sin(t*3+i);ctx.beginPath();ctx.arc(24+i*35,18,5,0,7);ctx.fill();}
- ctx.globalAlpha=1;
  var shx=S.shake>0?(Math.random()-.5)*S.shake:0;
  var bob=Math.sin(t*2.2)*4;
  var tilt=S.reaction==='eyeroll'?.16:Math.sin(t*1.3)*.05;
+ ctx.fillStyle='rgba(0,0,0,.45)';
+ ctx.beginPath();ctx.ellipse(250+shx,392,118,20,0,0,7);ctx.fill();
  ctx.save();ctx.translate(250+shx,215+bob);ctx.rotate(tilt);
  var fail=S.reaction==='fail'||S.reaction==='viral';
  // 尾巴
  ctx.strokeStyle='#f59e0b';ctx.lineWidth=20;ctx.lineCap='round';
  ctx.beginPath();ctx.moveTo(95,105);ctx.quadraticCurveTo(165,80,150+Math.sin(t*4)*14,10);ctx.stroke();
  // 身體
- ctx.fillStyle='#fb923c';
+ var bodyG=ctx.createLinearGradient(0,-6,0,178);
+ bodyG.addColorStop(0,'#ffb35c');bodyG.addColorStop(1,'#f07f1e');
+ ctx.fillStyle=bodyG;
  ctx.beginPath();ctx.ellipse(0,85,105,92,0,0,7);ctx.fill();
+ ctx.strokeStyle='rgba(255,230,190,.55)';ctx.lineWidth=4;
+ ctx.beginPath();ctx.ellipse(0,85,102,89,0,Math.PI*1.08,Math.PI*1.55);ctx.stroke();
  ctx.fillStyle='#fff7ed';
  ctx.beginPath();ctx.ellipse(0,112,66,62,0,0,7);ctx.fill();
  // 條紋
@@ -314,7 +379,7 @@ function drawCat(t){
  ctx.font='26px serif';ctx.textAlign='center';ctx.textBaseline='middle';
  S.stomach.forEach(function(s,i){
    var yy=112+s.y*.7+Math.sin(t*3+s.b)*5;
-   ctx.fillText(s.ic,s.x*.62,yy);
+   if(!spr(s.spr,s.x*.62,yy,46,Math.sin(t*2+s.b)*.2))ctx.fillText(s.ic,s.x*.62,yy);
  });
  // 泡泡
  ctx.fillStyle='rgba(180,240,255,.75)';
@@ -342,6 +407,9 @@ function drawCat(t){
    ctx.fillStyle='#fda4af';ctx.beginPath();ctx.moveTo(e[0]-15,e[1]+22);ctx.lineTo(e[0],e[1]-18);ctx.lineTo(e[0]+16,e[1]+20);ctx.closePath();ctx.fill();
    ctx.fillStyle='#fb923c';
  });
+ var headG=ctx.createLinearGradient(0,-122,0,38);
+ headG.addColorStop(0,'#ffb35c');headG.addColorStop(1,'#f58a26');
+ ctx.fillStyle=headG;
  ctx.beginPath();ctx.ellipse(0,-42,92,80,0,0,7);ctx.fill();
  ctx.fillStyle='#fff7ed';
  ctx.beginPath();ctx.ellipse(0,-8,56,44,0,0,7);ctx.fill();
@@ -382,11 +450,22 @@ function drawCat(t){
    ctx.moveTo(side*44,-30+w*9);ctx.lineTo(side*108,-40+w*13);ctx.stroke();}});
  ctx.restore();
  if(S.heartT>0){
-   ctx.font='30px serif';ctx.textAlign='center';
-   for(var h=0;h<6;h++){ctx.globalAlpha=Math.min(1,S.heartT);
-     ctx.fillText('💗',90+h*64,120-Math.sin(t*4+h)*16-((1.6-S.heartT)*36));}
-   ctx.globalAlpha=1;
+   for(var h=0;h<6;h++){
+     spr('heart',90+h*64,120-Math.sin(t*4+h)*16-((1.6-S.heartT)*36),
+       34+6*Math.sin(t*6+h),Math.sin(t*3+h)*.25,Math.min(1,S.heartT));
+   }
  }
+ // 前景：桌邊金罐頭 + 蒸氣
+ spr('can-gold',58,378,74,-.05);spr('can',446,382,66,.06);
+ ctx.fillStyle='rgba(255,255,255,.5)';
+ for(var st=0;st<4;st++){var sty=338-((t*26+st*17)%44);
+   ctx.globalAlpha=.34*(1-(338-sty)/44);
+   ctx.beginPath();ctx.arc(58+Math.sin(t*3+st*2)*7,sty,6+st*1.6,0,7);ctx.fill();}
+ ctx.globalAlpha=1;
+ particles.forEach(function(p){spr(p.name,p.x,p.y,p.sz,p.rot,Math.min(1,p.t*1.8));});
+ var v=ctx.createRadialGradient(250,210,190,250,210,400);
+ v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(10,2,20,.5)');
+ ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
 }
 var last=performance.now();
 function loop(now){
@@ -413,6 +492,7 @@ function loop(now){
  if(S.reactT>0){S.reactT-=dt;if(S.reactT<=0)S.reaction='idle';}
  if(S.heartT>0)S.heartT-=dt;
  if(S.shake>0)S.shake*=.88;
+ stepParticles(dt);
  drawCat(t);
  requestAnimationFrame(loop);
 }
@@ -452,4 +532,6 @@ syncHUD(0);
 <script>JumiBoard.init({game:'live-eat',scoreEl:'#final-score'});</script>
 <script src="../../assets/motion.js" defer></script>
 <!--jumi-design-v1--><script src="../../assets/jumi-juice.js"></script><script>JumiJuice.tutorial({"id": "live-eat", "title": "焗米吃播直播間", "steps": ["選食材 × 烹調法餵焗米，看 X 光胃", "呼嚕漲粉、翻白眼搞笑、炸毛可能爆紅", "同菜餵太多次觀眾會膩；翻車事件餵對食材解除"]});</script></body>
+<script src="../../assets/motion.js" defer></script></body>
+<script src="../../assets/mobile.js" defer></script></body>
 </html>

@@ -41,6 +41,8 @@
 <link rel="stylesheet" href="../../assets/motion.css"></head>
 <link rel="stylesheet" href="../../assets/jumi-ui.css"><!--jumi-design-v1--></head>
 <body class="jumi-scene--night">
+<link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#f59e0b"><link rel="apple-touch-icon" href="../../assets/icon-192.png"><link rel="stylesheet" href="../../assets/mobile.css"></head>
+<body>
 <div class="top">
   <a href="../../">← 回首頁</a>
   <div class="hud">
@@ -97,6 +99,17 @@ const FURN=[
 const HOLES=[{x:14,y:14},{x:W-14,y:14},{x:14,y:H-14},{x:W-14,y:H-14},{x:W/2,y:12}];
 let state='start',score=0,caught=0,escaped=0,timeLeft=90,lastT=0,combo=0;
 let cat,mice=[],keys={},pointer=null,muted=false,speechT=0;
+const SPR={};['mouse','star','heart','paw','box','yarn-green'].forEach(n=>{const i=new Image();i.src='../../assets/sprites/'+n+'.png';SPR[n]=i;});
+function spr(name,x,y,sz,rot,alpha){const i=SPR[name];if(!i||!i.complete||!i.naturalWidth)return false;
+ ctx.save();ctx.translate(x,y);if(rot)ctx.rotate(rot);if(alpha!==undefined)ctx.globalAlpha=alpha;
+ ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=8;ctx.shadowOffsetY=4;
+ ctx.drawImage(i,-sz/2,-sz/2,sz,sz);ctx.restore();return true;}
+let particles=[];
+function burst(x,y,names,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,sp=40+Math.random()*130;
+ particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-50,t:.7+Math.random()*.5,
+  name:names[i%names.length],sz:16+Math.random()*18,rot:Math.random()*6.28});}}
+function stepParticles(dt){particles=particles.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=260*dt;p.rot+=dt*4;return(p.t-=dt)>0;});}
+function drawParticles(){for(const p of particles)spr(p.name,p.x,p.y,p.sz,p.rot,Math.min(1,p.t*2));}
 function newCat(){return{x:W/2,y:H-70,face:-Math.PI/2,speed:0,crouch:true,pounce:0,pounceCd:0,px:0,py:0,stepT:0};}
 function spawnMouse(){
   const h=HOLES[Math.floor(Math.random()*HOLES.length)];
@@ -148,7 +161,7 @@ function collide(e,r){
 // ---- 撲擊 ----
 function pounce(){
   if(state!=='play'||cat.pounceCd>0||cat.pounce>0)return;
-  cat.pounce=.26;cat.pounceCd=.9;cat.px=Math.cos(cat.face);cat.py=Math.sin(cat.face);
+  cat.pounce=.26;cat.pounceCd=.9;burst(cat.x,cat.y,['paw'],5);cat.px=Math.cos(cat.face);cat.py=Math.sin(cat.face);
   sfx.pounce();say('喵！！！');
   // 判定：撲擊路徑 150px 內、角度 50 度內的老鼠
   let best=null,bd=1e9;
@@ -161,6 +174,7 @@ function pounce(){
     combo++;const pts=300+stealth+(combo-1)*50;
     score+=pts;caught++;sfx.catch();if(window.JumiJuice){var _r=cv.getBoundingClientRect();JumiJuice.hit(_r.left+best.x/560*_r.width,_r.top+best.y/560*_r.height,{text:'+'+pts,power:best.alert<25?2:1.2,sfx:null,vibrate:true});}
     say(best.alert<25?'完美潛行！+'+pts:'抓到了！+'+pts);
+    burst(best.x,best.y,['star','heart','paw'],16);
     mice.splice(mice.indexOf(best),1);mice.push(spawnMouse());
   }else{
     combo=0;sfx.miss();say('撲空！老鼠呢？');if(window.JumiJuice)JumiJuice.shake(1.2);
@@ -242,12 +256,17 @@ function finish(){
 // ---- 繪圖 ----
 function drawCat(){
   const{x,y}=cat,sq=cat.crouch?.78:1;
+  ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(x,y+30,34,11,0,0,6.29);ctx.fill();
+  const glow=ctx.createRadialGradient(x,y,4,x,y,74);
+  glow.addColorStop(0,'rgba(255,190,110,.20)');glow.addColorStop(1,'rgba(255,190,110,0)');
+  ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y,74,0,6.29);ctx.fill();
   ctx.save();ctx.translate(x,y);ctx.rotate(cat.face+Math.PI/2);ctx.scale(1,sq);
   // 尾巴
   ctx.strokeStyle='#e67e22';ctx.lineWidth=9;ctx.lineCap='round';
   ctx.beginPath();ctx.moveTo(0,26);ctx.quadraticCurveTo(20,44,8,58);ctx.stroke();
   // 身體橘白
-  ctx.fillStyle='#f39c3c';ctx.beginPath();ctx.ellipse(0,8,24,30,0,0,6.29);ctx.fill();
+  {const bg=ctx.createLinearGradient(0,-24,0,38);bg.addColorStop(0,'#ffb35c');bg.addColorStop(1,'#e67e22');ctx.fillStyle=bg;}
+  ctx.beginPath();ctx.ellipse(0,8,24,30,0,0,6.29);ctx.fill();
   ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,16,15,20,0,0,6.29);ctx.fill();
   // 爪子（撲擊時張開）
   ctx.fillStyle='#fff';
@@ -274,20 +293,23 @@ function drawMouse(m){
   // 視野錐
   const a=m.alert/100;
   ctx.save();
-  ctx.fillStyle=m.mode==='flee'?'rgba(255,60,60,.30)':
-    'rgba('+(255)+','+Math.round(220-160*a)+',60,'+(.13+.2*a)+')';
+  const cg=ctx.createRadialGradient(m.x,m.y,10,m.x,m.y,185);
+  const cc=m.mode==='flee'?'255,60,60':'255,'+Math.round(220-160*a)+',60';
+  cg.addColorStop(0,'rgba('+cc+','+(.34+.25*a)+')');
+  cg.addColorStop(1,'rgba('+cc+',0)');
+  ctx.fillStyle=cg;
   ctx.beginPath();ctx.moveTo(m.x,m.y);
   ctx.arc(m.x,m.y,185,m.face-.95,m.face+.95);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba('+cc+',.35)';ctx.lineWidth=2;ctx.stroke();
   ctx.restore();
-  ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.face+Math.PI/2);
-  ctx.strokeStyle='#c9a0b4';ctx.lineWidth=4;ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(0,16);ctx.quadraticCurveTo(-14,34,-4,46);ctx.stroke();
-  ctx.fillStyle='#9e9eab';ctx.beginPath();ctx.ellipse(0,2,15,20,0,0,6.29);ctx.fill();
-  ctx.fillStyle='#bdbdc9';ctx.beginPath();ctx.arc(-11,-16,9,0,6.29);ctx.arc(11,-16,9,0,6.29);ctx.fill();
-  ctx.fillStyle='#f2b8c6';ctx.beginPath();ctx.arc(-11,-16,5,0,6.29);ctx.arc(11,-16,5,0,6.29);ctx.fill();
-  ctx.fillStyle='#263238';ctx.beginPath();ctx.arc(-6,-14,3,0,6.29);ctx.arc(6,-14,3,0,6.29);ctx.fill();
-  ctx.fillStyle='#ff8fab';ctx.beginPath();ctx.arc(0,-22,3.6,0,6.29);ctx.fill();
-  ctx.restore();
+  // 接觸陰影 + sprite 老鼠（sprite 朝右，轉向 face）
+  ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(m.x,m.y+14,24,8,0,0,6.29);ctx.fill();
+  if(!spr('mouse',m.x,m.y,76,m.face)){
+    ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.face+Math.PI/2);
+    ctx.fillStyle='#9e9eab';ctx.beginPath();ctx.ellipse(0,2,15,20,0,0,6.29);ctx.fill();
+    ctx.fillStyle='#263238';ctx.beginPath();ctx.arc(-6,-14,3,0,6.29);ctx.arc(6,-14,3,0,6.29);ctx.fill();
+    ctx.restore();
+  }
   // 警覺條
   if(m.alert>2||m.mode==='flee'){
     ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(m.x-26,m.y-48,52,10);
@@ -298,26 +320,123 @@ function drawMouse(m){
   }
 }
 function draw(){
-  ctx.fillStyle='#4a4066';ctx.fillRect(0,0,W,H);
-  ctx.fillStyle='#574b7a';ctx.beginPath();ctx.ellipse(W/2,H/2,210,170,0,0,6.29);ctx.fill();
-  ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=2;
-  for(let i=0;i<=W;i+=56){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,H);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(W,i);ctx.stroke();}
-  for(const h of HOLES){ctx.fillStyle='#17122b';ctx.beginPath();ctx.arc(h.x,h.y,17,0,6.29);ctx.fill();
-    ctx.strokeStyle='#8a7bb8';ctx.lineWidth=3;ctx.stroke();}
-  for(const m of mice)drawMouse(m);
-  for(const f of FURN){
-    ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.roundRect(f.x+5,f.y+7,f.w,f.h,14);ctx.fill();
-    ctx.fillStyle=f.c;ctx.beginPath();ctx.roundRect(f.x,f.y,f.w,f.h,14);ctx.fill();
-    ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=3;ctx.stroke();
-    ctx.fillStyle='#fff';ctx.font='900 19px sans-serif';ctx.textAlign='center';
-    ctx.fillText(f.label,f.x+f.w/2,f.y+f.h/2+7);
+  const t=performance.now()/1000;
+  // 夜晚木地板：漸層 + 木紋板
+  const fg=ctx.createLinearGradient(0,0,0,H);
+  fg.addColorStop(0,'#4b3d6e');fg.addColorStop(.55,'#3d3159');fg.addColorStop(1,'#2c2247');
+  ctx.fillStyle=fg;ctx.fillRect(0,0,W,H);
+  for(let y=0;y<H;y+=46){
+    ctx.fillStyle=(y/46)%2?'rgba(255,255,255,.028)':'rgba(0,0,0,.06)';
+    ctx.fillRect(0,y,W,46);
+    ctx.strokeStyle='rgba(16,10,32,.55)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
+    ctx.strokeStyle='rgba(255,220,180,.05)';ctx.lineWidth=1;
+    for(let gLine=0;gLine<3;gLine++){ctx.beginPath();
+      ctx.moveTo(0,y+10+gLine*13);ctx.bezierCurveTo(180,y+7+gLine*13,380,y+14+gLine*13,W,y+10+gLine*13);ctx.stroke();}
   }
+  // 月光窗：右上窗框 + 斜射光斑
+  const shaft=ctx.createLinearGradient(300,0,110,430);
+  shaft.addColorStop(0,'rgba(190,225,255,.34)');shaft.addColorStop(1,'rgba(190,225,255,0)');
+  ctx.fillStyle=shaft;ctx.beginPath();
+  ctx.moveTo(238,0);ctx.lineTo(362,0);ctx.lineTo(300,452);ctx.lineTo(66,452);ctx.closePath();ctx.fill();
+  ctx.save();ctx.translate(300,4);
+  const wg=ctx.createLinearGradient(0,0,0,86);wg.addColorStop(0,'#cfeaff');wg.addColorStop(1,'#7fb6e8');
+  ctx.fillStyle=wg;ctx.beginPath();ctx.roundRect(-64,0,128,84,8);ctx.fill();
+  ctx.fillStyle='#fff8dc';ctx.shadowColor='#ffeeb0';ctx.shadowBlur=20;
+  ctx.beginPath();ctx.arc(34,26,15,0,6.29);ctx.fill();ctx.shadowBlur=0;
+  ctx.fillStyle='#fff';for(let i=0;i<9;i++){ctx.globalAlpha=.5+.5*Math.sin(t*2+i*2.1);
+    ctx.beginPath();ctx.arc(-50+((i*29)%104),10+((i*17)%62),1.7,0,6.29);ctx.fill();}
+  ctx.globalAlpha=1;ctx.strokeStyle='#241a3e';ctx.lineWidth=7;
+  ctx.beginPath();ctx.roundRect(-64,0,128,84,8);ctx.stroke();
+  ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,84);
+  ctx.moveTo(-64,42);ctx.lineTo(64,42);ctx.stroke();
+  ctx.restore();
+  // 月光塵
+  ctx.fillStyle='rgba(220,240,255,.7)';
+  for(let d=0;d<22;d++){const dx=120+((d*67+t*9)%360),dy=(d*89+t*13)%440;
+    ctx.globalAlpha=.1+.25*Math.abs(Math.sin(t*.8+d));ctx.beginPath();ctx.arc(dx,dy,1.6,0,6.29);ctx.fill();}
+  ctx.globalAlpha=1;
+  // 地毯（同心紋）
+  const rg=ctx.createRadialGradient(W/2,H/2,20,W/2,H/2,215);
+  rg.addColorStop(0,'#6d558f');rg.addColorStop(.75,'#574375');rg.addColorStop(1,'#46335f');
+  ctx.fillStyle=rg;ctx.beginPath();ctx.ellipse(W/2,H/2,212,172,0,0,6.29);ctx.fill();
+  ctx.strokeStyle='rgba(255,210,122,.28)';ctx.lineWidth=3;
+  [.88,.68,.46].forEach(k=>{ctx.beginPath();ctx.ellipse(W/2,H/2,212*k,172*k,0,0,6.29);ctx.stroke();});
+  spr('yarn-green',W-52,H-56,58,.4,.95);spr('box',52,H-54,62,-.06,.95);
+  // 老鼠洞
+  for(const h of HOLES){
+    const hg=ctx.createRadialGradient(h.x,h.y,2,h.x,h.y,19);
+    hg.addColorStop(0,'#05030d');hg.addColorStop(.8,'#17122b');hg.addColorStop(1,'rgba(23,18,43,0)');
+    ctx.fillStyle=hg;ctx.beginPath();ctx.arc(h.x,h.y,19,0,6.29);ctx.fill();
+    ctx.strokeStyle='rgba(160,140,205,.65)';ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(h.x,h.y,15,Math.PI*.15,Math.PI*.9);ctx.stroke();
+  }
+  for(const m of mice)drawMouse(m);
+  // 家具：漸層 + 頂光 + 細節
+  FURN.forEach((f,fi)=>{
+    ctx.fillStyle='rgba(0,0,0,.42)';ctx.beginPath();ctx.roundRect(f.x+6,f.y+10,f.w,f.h,14);ctx.fill();
+    const g2=ctx.createLinearGradient(0,f.y,0,f.y+f.h);
+    g2.addColorStop(0,shade(f.c,38));g2.addColorStop(.5,f.c);g2.addColorStop(1,shade(f.c,-34));
+    ctx.fillStyle=g2;ctx.beginPath();ctx.roundRect(f.x,f.y,f.w,f.h,14);ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=2.5;ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.16)';
+    ctx.beginPath();ctx.roundRect(f.x+5,f.y+4,f.w-10,Math.min(16,f.h*.3),10);ctx.fill();
+    ctx.save();ctx.beginPath();ctx.roundRect(f.x,f.y,f.w,f.h,14);ctx.clip();
+    if(fi===0){ // 沙發坐墊
+      ctx.strokeStyle='rgba(0,0,0,.3)';ctx.lineWidth=3;
+      for(let i=1;i<3;i++){ctx.beginPath();ctx.moveTo(f.x+f.w*i/3,f.y+8);ctx.lineTo(f.x+f.w*i/3,f.y+f.h-8);ctx.stroke();}
+      ctx.fillStyle='rgba(255,210,122,.75)';
+      ctx.beginPath();ctx.roundRect(f.x+14,f.y+14,34,30,8);ctx.fill();
+      ctx.beginPath();ctx.roundRect(f.x+f.w-48,f.y+14,34,30,8);ctx.fill();
+    }else if(fi===1){ // 書脊
+      const cols=['#e63946','#4361ee','#ffb703','#2a9d8f','#c77dff','#ff8c1a'];
+      for(let i=0;i<9;i++){ctx.fillStyle=cols[i%6];
+        ctx.fillRect(f.x+10+i*((f.w-20)/9),f.y+10,(f.w-20)/9-3,f.h-20);}
+    }else if(fi===2){ // 被爐毯 + 桌面
+      ctx.fillStyle='rgba(255,240,214,.28)';
+      for(let i=0;i<4;i++)ctx.fillRect(f.x+8,f.y+12+i*24,f.w-16,9);
+      ctx.fillStyle='#7a4a21';ctx.beginPath();ctx.roundRect(f.x+22,f.y+24,f.w-44,f.h-48,10);ctx.fill();
+      ctx.fillStyle='#ffb347';ctx.beginPath();ctx.arc(f.x+f.w/2,f.y+f.h/2,13,0,6.29);ctx.fill();
+    }else if(fi===3){ // 電視螢幕光
+      const tg=ctx.createLinearGradient(f.x,f.y,f.x+f.w,f.y+f.h);
+      tg.addColorStop(0,'#9be7ff');tg.addColorStop(.6,'#3a7bd5');tg.addColorStop(1,'#1d3a6e');
+      ctx.fillStyle=tg;ctx.beginPath();ctx.roundRect(f.x+12,f.y+10,f.w-24,f.h-30,8);ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.35)';
+      ctx.beginPath();ctx.moveTo(f.x+24,f.y+f.h-22);ctx.lineTo(f.x+64,f.y+12);ctx.lineTo(f.x+92,f.y+12);ctx.lineTo(f.x+52,f.y+f.h-22);ctx.fill();
+    }else if(fi===4){ // 盆栽葉
+      ctx.fillStyle='#b3541e';ctx.beginPath();
+      ctx.moveTo(f.x+26,f.y+f.h-8);ctx.lineTo(f.x+f.w-26,f.y+f.h-8);
+      ctx.lineTo(f.x+f.w-36,f.y+f.h-38);ctx.lineTo(f.x+36,f.y+f.h-38);ctx.closePath();ctx.fill();
+      for(let i=0;i<9;i++){const a=-Math.PI/2+(i-4)*.34;
+        ctx.strokeStyle=i%2?'#2e9e5b':'#3fbf72';ctx.lineWidth=7;ctx.lineCap='round';
+        ctx.beginPath();ctx.moveTo(f.x+f.w/2,f.y+f.h-34);
+        ctx.quadraticCurveTo(f.x+f.w/2+Math.cos(a)*26,f.y+f.h-62,
+          f.x+f.w/2+Math.cos(a)*42,f.y+16+Math.abs(i-4)*5);ctx.stroke();}
+    }else{ // 洗衣籃條紋
+      ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=4;
+      for(let i=1;i<6;i++){ctx.beginPath();ctx.moveTo(f.x+f.w*i/6,f.y+6);ctx.lineTo(f.x+f.w*i/6,f.y+f.h-6);ctx.stroke();}
+      ctx.fillStyle='rgba(255,255,255,.8)';
+      ctx.beginPath();ctx.ellipse(f.x+f.w/2,f.y+14,f.w*.34,12,0,0,6.29);ctx.fill();
+    }
+    ctx.restore();
+    ctx.fillStyle='rgba(255,255,255,.92)';ctx.font='900 14px sans-serif';ctx.textAlign='center';
+    ctx.shadowColor='rgba(0,0,0,.7)';ctx.shadowBlur=4;
+    ctx.fillText(f.label.replace(/^\S+\s/,''),f.x+f.w/2,f.y+f.h-7);ctx.shadowBlur=0;
+  });
   if(cat)drawCat();
+  drawParticles();
+  const v=ctx.createRadialGradient(W/2,H/2,H*.4,W/2,H/2,H*.82);
+  v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(8,4,22,.55)');
+  ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+}
+function shade(hex,amt){
+  const n=parseInt(hex.slice(1),16);
+  const c=v=>Math.max(0,Math.min(255,v+amt));
+  return 'rgb('+c(n>>16)+','+c((n>>8)&255)+','+c(n&255)+')';
 }
 function loop(t){
   const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;
-  update(dt);draw();requestAnimationFrame(loop);
+  update(dt);stepParticles(dt);draw();requestAnimationFrame(loop);
 }
 reset();requestAnimationFrame(loop);
 // ---- 輸入 ----
@@ -349,4 +468,6 @@ window.__hunt={start,finish,pounce,
 <script>JumiBoard.init({game:'mouse-hunt',scoreEl:'#final-score'});</script>
 <script src="../../assets/motion.js" defer></script>
 <!--jumi-design-v1--><script src="../../assets/jumi-juice.js"></script><script>JumiJuice.tutorial({"id": "mouse-hunt", "title": "焗米抓老鼠", "steps": ["拖近蹲伏安靜、拖遠跑步有噪音", "黃色扇形是老鼠視野錐，躲家具後面", "靠近按「撲！」越沒被發現分越高；撲空嚇到老鼠"]});</script></body>
+<script src="../../assets/motion.js" defer></script></body>
+<script src="../../assets/mobile.js" defer></script></body>
 </html>
