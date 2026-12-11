@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>焗米賽車｜漂移、煞車點、切彎，喵！！</title>
+<meta name="description" content="焗米開賽車。3圈計時。漂移過彎、抓煞車點、切彎心、追自己的幽靈車。很考驗技巧，喵！！">
+<meta property="og:title" content="焗米賽車"><meta property="og:description" content="漂移！煞車點！切彎心！3圈計時排行榜，喵！！">
+<link rel="icon" href="../../assets/favicon.png"><link rel="manifest" href="../../manifest.webmanifest">
+<meta name="theme-color" content="#1d2b1a"><link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="stylesheet" href="../../assets/motion.css"><link rel="stylesheet" href="../../assets/jumi-ui.css"><link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:#fff;background:#1d2b1a;overflow:hidden;height:100dvh}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:fixed;z-index:5;font-weight:900;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+#topbar{top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+.pill{background:rgba(20,26,16,.72);border:2px solid #ffb347;color:#ffe3b3;padding:6px 14px;border-radius:999px;font-size:15px}
+#timepill{margin-left:auto;text-align:right}
+#timepill b{font-size:22px;color:#fff}
+#speed{right:14px;bottom:118px;text-align:right;font-size:15px}
+#speed b{font-size:44px;line-height:1;color:#fff}
+#msg{top:18%;left:0;right:0;text-align:center;font-size:clamp(26px,6vw,46px);color:#ffd166;pointer-events:none}
+#submsg{top:calc(18% + 58px);left:0;right:0;text-align:center;font-size:18px;color:#fff;pointer-events:none}
+#drift{left:14px;bottom:118px;color:#ffd166;font-size:20px}
+#minimap{position:fixed;z-index:5;left:12px;top:64px;width:118px;height:118px;background:rgba(20,26,16,.55);border:2px solid rgba(255,179,71,.7);border-radius:16px}
+#progress{position:fixed;z-index:5;top:56px;left:50%;transform:translateX(-50%);width:min(46vw,420px);height:10px;background:rgba(0,0,0,.45);border-radius:99px;border:1px solid rgba(255,255,255,.4)}
+#progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff8c1a,#ffd166);border-radius:99px}
+.panel{position:fixed;z-index:10;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,20,12,.45)}
+.card{background:rgba(255,248,236,.97);color:#3a2a1a;border:3px solid #ffb347;border-radius:22px;padding:20px 22px;max-width:520px;width:100%;text-align:center;box-shadow:0 16px 44px rgba(0,0,0,.45);max-height:92dvh;overflow-y:auto}
+.card h1{margin:0 0 6px;font-size:34px}.card h2{margin:0 0 6px}
+.card p{line-height:1.65;margin:6px 0}
+.keys{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}
+.keys span{background:#fff;border:2px solid #e8c890;border-radius:10px;padding:4px 10px;font-weight:800;font-size:14px}
+button{font-family:inherit;font-weight:900;cursor:pointer}
+.big{min-height:56px;padding:12px 34px;border:0;border-radius:16px;font-size:21px;background:#ff8c1a;color:#fff;box-shadow:0 5px 0 #b35c00;margin:10px 4px}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #b35c00}
+#final-score{font-size:48px;font-weight:900;color:#c25e00;line-height:1.1}
+.stats{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;font-weight:800}
+.stats div b{display:block;font-size:22px}
+.touch{position:fixed;z-index:6;bottom:14px;display:none;gap:10px}
+.touch button{width:72px;height:72px;border-radius:50%;border:3px solid rgba(255,179,71,.9);background:rgba(20,26,16,.55);color:#fff;font-size:15px;touch-action:none;user-select:none;-webkit-user-select:none}
+.touch button.on{background:rgba(255,140,26,.85)}
+#touchL{left:12px}#touchR{right:12px}
+#touchR button{width:64px;height:64px}
+@media(pointer:coarse){.touch{display:flex}#speed{bottom:100px}#drift{bottom:100px}}
+@media(max-width:520px){.touch{gap:6px;bottom:78px}#speed{bottom:148px}#drift{bottom:148px}.touch button{width:56px;height:56px;font-size:13px}#touchR button{width:56px;height:56px}#minimap{width:84px;height:84px}}
+#home{position:fixed;z-index:7;left:12px;bottom:12px;color:#ffe3b3;font-weight:800;text-shadow:0 2px 6px #000}
+@media(pointer:coarse){#home{bottom:96px}}
+</style></head><body>
+<canvas id="cv" aria-label="焗米賽車 3D 畫面"></canvas>
+<div class="hud" id="topbar">
+  <div class="pill" id="lappill">🏁 第 1 / 3 圈</div>
+  <div class="pill" id="bestpill">最佳圈 —</div>
+  <div class="pill" id="timepill">總時間<br><b id="clock">0:00.00</b></div>
+</div>
+<div id="progress"><i id="progress-fill"></i></div>
+<canvas id="minimap" width="236" height="236" aria-label="賽道小地圖"></canvas>
+<div class="hud" id="msg"></div><div class="hud" id="submsg"></div>
+<div class="hud" id="drift"></div>
+<div class="hud" id="speed"><b id="kmh">0</b> km/h</div>
+<div class="touch" id="touchL"><button id="t-left" aria-label="左轉">◀</button><button id="t-right" aria-label="右轉">▶</button></div>
+<div class="touch" id="touchR"><button id="t-drift">漂移</button><button id="t-brake">煞車</button><button id="t-gas">油門</button></div>
+<a id="home" href="../../">← 回首頁，陪我一下</a>
+
+<div class="panel" id="start-panel"><div class="card">
+  <h1>🏎️ 焗米賽車</h1>
+  <p>喵！！我開車。眼睛霧霧。手不霧。<br><b>3 圈計時。</b>漂移、煞車點、切彎心。技巧決勝負！</p>
+  <div class="keys"><span>↑ / W 油門</span><span>↓ / S 煞車</span><span>←→ 轉向</span><span>空白鍵 漂移</span><span>R 回賽道</span></div>
+  <p>看路邊<b>煞車牌 100／50</b>。綠線是路線，變紅就煞！<br>切過橘色彎心錐 +150。漂移連鎖加分。衝出草地變慢，乾淨圈 +300。<br>你的最佳紀錄會變成<b>幽靈車</b>陪你跑。追上自己，喵！</p>
+  <button class="big" id="start">出發！喵</button>
+  <p id="best-line" style="font-weight:800"></p>
+</div></div>
+
+<div class="panel" id="end-panel" style="display:none"><div class="card" id="end-screen">
+  <h2 id="end-title">完賽！喵！！</h2>
+  <div id="final-score">0</div>
+  <div class="stats">
+    <div>總時間<b id="st-time">—</b></div>
+    <div>最佳圈<b id="st-lap">—</b></div>
+    <div>漂移分<b id="st-drift">0</b></div>
+    <div>切彎<b id="st-apex">0</b></div>
+  </div>
+  <p id="end-line"></p>
+  <button class="big" id="again">再跑一次</button>
+</div></div>
+
+<script src="../../assets/three.min.js"></script>
+<script src="../../assets/jumi-3d.js"></script>
+<script src="../../assets/sfx.js"></script>
+<script src="../../assets/mobile.js"></script>
+<script>
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var clamp=function(v,a,b){return Math.max(a,Math.min(b,v))};
+var lerp=function(a,b,t){return a+(b-a)*t};
+var params=new URLSearchParams(location.search);
+var LAPS=clamp(parseInt(params.get('laps')||'3',10)||3,1,3);
+var assisted=LAPS!==3||!!params.get('fast'); // debug 短局不進排行榜
+var TIME_SCALE=clamp(parseFloat(params.get('fast')||'1')||1,1,6);
+
+/* ---------- 賽道 ---------- */
+var CTRL=[[0,0],[60,-8],[115,-30],[150,-75],[140,-125],[95,-150],[70,-118],[35,-135],[5,-175],[-30,-165],[-45,-118],[-85,-108],[-120,-140],[-155,-108],[-150,-52],[-110,-28],[-70,-45],[-40,-14]];
+var curve=new THREE.CatmullRomCurve3(CTRL.map(function(p){return new THREE.Vector3(p[0],0,p[1])}),true,'catmullrom',0.6);
+var N=720, PTS=curve.getSpacedPoints(N); PTS.pop();
+var trackLen=curve.getLength(), HALF=6.5;
+var TAN=[],NOR=[],CURV=[];
+for(var i=0;i<N;i++){
+  var a=PTS[(i-1+N)%N],b=PTS[(i+1)%N];
+  var t=new THREE.Vector3().subVectors(b,a).normalize(); TAN.push(t);
+  NOR.push(new THREE.Vector3(t.z,0,-t.x)); // 右側法線
+}
+for(var i=0;i<N;i++){
+  var t0=TAN[(i-6+N)%N],t1=TAN[(i+6)%N];
+  var cross=t0.z*t1.x-t0.x*t1.z; // y 分量(符號=轉向)
+  var dot=clamp(t0.x*t1.x+t0.z*t1.z,-1,1);
+  CURV.push(Math.atan2(cross,dot)); // >0 右彎? 實測校正於 apex 側
+}
+function smooth(arr,r){var o=[];for(var i=0;i<N;i++){var s=0;for(var k=-r;k<=r;k++)s+=arr[(i+k+N)%N];o.push(s/(2*r+1))}return o}
+CURV=smooth(CURV,8);
+var segLen=trackLen/N;
+
+/* 彎心:曲率局部極大 */
+var APEX=[];
+for(var i=0;i<N;i++){
+  var c=Math.abs(CURV[i]);
+  if(c<0.16)continue;
+  var isMax=true;
+  for(var k=-26;k<=26;k++){if(Math.abs(CURV[(i+k+N)%N])>c){isMax=false;break}}
+  if(isMax&&APEX.every(function(x){return Math.min(Math.abs(x.i-i),N-Math.abs(x.i-i))>40}))
+    APEX.push({i:i,curv:CURV[i],side:CURV[i]>0?1:-1,hitLap:-1});
+}
+
+/* ---------- Three 場景 ---------- */
+var renderer=new THREE.WebGLRenderer({canvas:$('cv'),antialias:true});
+renderer.setPixelRatio(window.Jumi3D?Jumi3D.pixelRatio():Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=false;
+var scene=new THREE.Scene();
+scene.background=new THREE.Color(0x87c5e8);
+scene.fog=new THREE.Fog(0x87c5e8,120,340);
+var camera=new THREE.PerspectiveCamera(62,1,0.1,600);
+scene.add(new THREE.HemisphereLight(0xcfe8ff,0x4a7a3a,0.95));
+var sun=new THREE.DirectionalLight(0xfff2d8,1.15); sun.position.set(80,120,40); scene.add(sun);
+
+function resize(){var w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+if(window.Jumi3D)Jumi3D.watch(renderer,resize);
+
+/* 草地 */
+var grass=new THREE.Mesh(new THREE.CircleGeometry(330,40),new THREE.MeshLambertMaterial({color:0x4c8a3e}));
+grass.rotation.x=-Math.PI/2;grass.position.set(-5,-0.05,-85);scene.add(grass);
+
+/* 路面 ribbon + 路緣 */
+function ribbon(halfIn,halfOut,y,colorFn){
+  var pos=[],col=[],idx=[];
+  for(var i=0;i<=N;i++){
+    var j=i%N,p=PTS[j],n=NOR[j];
+    pos.push(p.x+n.x*halfIn,y,p.z+n.z*halfIn, p.x+n.x*halfOut,y,p.z+n.z*halfOut);
+    var c=colorFn(j);col.push(c[0],c[1],c[2],c[0],c[1],c[2]);
+    if(i<N){var a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}
+  }
+  var g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  g.setIndex(idx);g.computeVertexNormals();
+  return new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));
+}
+scene.add(ribbon(-HALF,HALF,0,function(j){var s=(Math.floor(j/6)%2)?0.30:0.33;return[s,s,s+0.02]}));
+scene.add(ribbon(HALF,HALF+0.9,0.01,function(j){return Math.floor(j/4)%2?[0.85,0.15,0.15]:[0.95,0.95,0.95]}));
+scene.add(ribbon(-HALF-0.9,-HALF,0.01,function(j){return Math.floor(j/4)%2?[0.85,0.15,0.15]:[0.95,0.95,0.95]}));
+/* 中線虛線 */
+scene.add(ribbon(-0.18,0.18,0.02,function(j){return (j%12<6)?[0.95,0.9,0.6]:[0.32,0.32,0.34]}));
+
+/* 起跑線棋盤 */
+(function(){
+  var p=PTS[0],t=TAN[0],n=NOR[0];
+  for(var r=0;r<2;r++)for(var c=0;c<8;c++){
+    var m=new THREE.Mesh(new THREE.PlaneGeometry(HALF*2/8,1.1),
+      new THREE.MeshBasicMaterial({color:(r+c)%2?0x111111:0xffffff}));
+    var off=-HALF+(c+0.5)*(HALF*2/8);
+    m.position.set(p.x+n.x*off+t.x*(r-0.5)*1.1,0.03,p.z+n.z*off+t.z*(r-0.5)*1.1);
+    m.rotation.x=-Math.PI/2;m.rotation.z=Math.atan2(t.x,t.z)+Math.PI/2;
+    scene.add(m);
+  }
+  /* 龍門 */
+  var mat=new THREE.MeshLambertMaterial({color:0xff8c1a});
+  [-1,1].forEach(function(s){
+    var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,7,8),mat);
+    pole.position.set(p.x+n.x*s*(HALF+1.6),3.5,p.z+n.z*s*(HALF+1.6));scene.add(pole);
+  });
+  var beam=new THREE.Mesh(new THREE.BoxGeometry(HALF*2+3.2,1.1,0.6),mat);
+  beam.position.set(p.x,7,p.z);beam.rotation.y=Math.atan2(t.x,t.z)+Math.PI/2;scene.add(beam);
+})();
+
+/* 樹、罐頭塔、輪胎牆 */
+(function(){
+  var trunkG=new THREE.CylinderGeometry(0.3,0.45,2.2,6),trunkM=new THREE.MeshLambertMaterial({color:0x7a4a22});
+  var leafG=new THREE.ConeGeometry(2.1,4.6,8),leafM=new THREE.MeshLambertMaterial({color:0x2e7a35});
+  var leafM2=new THREE.MeshLambertMaterial({color:0xe07b2a});
+  var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+  for(var i=0;i<N;i+=9){
+    [-1,1].forEach(function(s){
+      if(rnd()<0.35)return;
+      var d=HALF+5+rnd()*26,p=PTS[i],n=NOR[i];
+      var x=p.x+n.x*s*d,z=p.z+n.z*s*d,sc=0.8+rnd()*0.9;
+      var tr=new THREE.Mesh(trunkG,trunkM);tr.position.set(x,1.1*sc,z);tr.scale.setScalar(sc);scene.add(tr);
+      var lf=new THREE.Mesh(leafG,rnd()<0.18?leafM2:leafM);lf.position.set(x,(2.2+2.3)*sc,z);lf.scale.setScalar(sc);scene.add(lf);
+    });
+  }
+  /* 大罐頭地標 */
+  [[-8,-88],[118,-98],[-128,-78]].forEach(function(p){
+    var can=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.4,6.5,20),new THREE.MeshLambertMaterial({color:0xe8a33d}));
+    can.position.set(p[0],3.25,p[1]);scene.add(can);
+    var lid=new THREE.Mesh(new THREE.CylinderGeometry(3.5,3.5,0.5,20),new THREE.MeshLambertMaterial({color:0xc0c8d0}));
+    lid.position.set(p[0],6.7,p[1]);scene.add(lid);
+    var label=new THREE.Mesh(new THREE.CylinderGeometry(3.45,3.45,2.4,20,1,true),new THREE.MeshLambertMaterial({color:0xff8c1a,side:THREE.DoubleSide}));
+    label.position.set(p[0],3.4,p[1]);scene.add(label);
+  });
+})();
+
+/* 彎心錐 + 煞車牌 */
+function textSprite(txt,bg,fg){
+  var c=document.createElement('canvas');c.width=128;c.height=128;
+  var x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,128,128);
+  x.strokeStyle=fg;x.lineWidth=8;x.strokeRect(4,4,120,120);
+  x.fillStyle=fg;x.font='900 56px sans-serif';x.textAlign='center';x.textBaseline='middle';
+  x.fillText(txt,64,68);
+  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));
+  sp.scale.set(3.2,3.2,1);return sp;
+}
+var coneG=new THREE.ConeGeometry(0.55,1.3,10),coneM=new THREE.MeshLambertMaterial({color:0xff6a00});
+APEX.forEach(function(ap){
+  var p=PTS[ap.i],n=NOR[ap.i];
+  var cone=new THREE.Mesh(coneG,coneM);
+  cone.position.set(p.x+n.x*ap.side*(HALF-0.7),0.65,p.z+n.z*ap.side*(HALF-0.7));
+  scene.add(cone);ap.cone=cone;
+  if(Math.abs(ap.curv)>0.30){ /* 急彎才有煞車牌 */
+    [100,50].forEach(function(dist){
+      var j=((ap.i-Math.round(dist/segLen))%N+N)%N;
+      var bp=PTS[j],bn=NOR[j];
+      var board=textSprite(String(dist),'#ffffff','#d90429');
+      board.position.set(bp.x+bn.x*(-ap.side)*(HALF+2.2),2.2,bp.z+bn.z*(-ap.side)*(HALF+2.2));
+      scene.add(board);
+      var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,2.2,6),new THREE.MeshLambertMaterial({color:0x555555}));
+      pole.position.set(board.position.x,1.1,board.position.z);scene.add(pole);
+    });
+  }
+});
+
+/* 路線提示點(綠=全油門 黃=收油 紅=煞車) */
+var LINE_STEP=4,lineCount=Math.floor(N/LINE_STEP);
+var linePos=new Float32Array(lineCount*3),lineCol=new Float32Array(lineCount*3);
+var lineOff=[];
+for(var li=0;li<lineCount;li++){
+  var j=li*LINE_STEP;
+  /* 外-內-外:用前方曲率決定偏移 */
+  var ahead=CURV[(j+18)%N],here=CURV[j];
+  var off=clamp(here*16-ahead*8,-4.3,4.3); /* 進彎外側→彎心內側→出彎放開 */
+  lineOff.push(off);
+  var p=PTS[j],n=NOR[j];
+  linePos[li*3]=p.x+n.x*off;linePos[li*3+1]=0.12;linePos[li*3+2]=p.z+n.z*off;
+}
+var lineGeo=new THREE.BufferGeometry();
+lineGeo.setAttribute('position',new THREE.BufferAttribute(linePos,3));
+lineGeo.setAttribute('color',new THREE.BufferAttribute(lineCol,3));
+var linePts=new THREE.Points(lineGeo,new THREE.PointsMaterial({size:0.8,vertexColors:true,sizeAttenuation:true,transparent:true,opacity:0.9,depthWrite:false}));
+scene.add(linePts);
+function updateLineColors(speed){
+  for(var li=0;li<lineCount;li++){
+    var j=li*LINE_STEP;
+    var maxCurv=0;
+    for(var k=0;k<26;k+=4)maxCurv=Math.max(maxCurv,Math.abs(CURV[(j+k)%N]));
+    var targetSpeed=clamp(55-maxCurv*106,15,55); /* 該路段建議速度 */
+    var r,g;
+    if(speed>targetSpeed+7){r=1;g=0.15}else if(speed>targetSpeed+1){r=1;g=0.8}else{r=0.25;g=0.95}
+    lineCol[li*3]=r;lineCol[li*3+1]=g;lineCol[li*3+2]=0.25;
+  }
+  lineGeo.attributes.color.needsUpdate=true;
+}
+
+/* ---------- 車 ---------- */
+function buildCar(bodyColor,ghost){
+  var car=new THREE.Group();
+  var mat=function(c){return ghost?new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0.35,depthWrite:false}):new THREE.MeshLambertMaterial({color:c})};
+  var body=new THREE.Mesh(new THREE.BoxGeometry(2.0,0.62,4.3),mat(bodyColor));body.position.y=0.55;car.add(body);
+  var nose=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.42,1.1),mat(bodyColor));nose.position.set(0,0.42,2.35);car.add(nose);
+  var cabin=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.62,1.9),mat(0x2a3a4a));cabin.position.set(0,1.08,-0.25);car.add(cabin);
+  var wing=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.12,0.7),mat(0x333333));wing.position.set(0,1.25,-2.15);car.add(wing);
+  [-0.8,0.8].forEach(function(x){var post=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.55,0.14),mat(0x333333));post.position.set(x,0.95,-2.1);car.add(post)});
+  var stripe=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.06,4.32),mat(0xffffff));stripe.position.y=0.89;car.add(stripe);
+  /* 焗米駕駛:橘白頭+耳朵,一深眼一霧藍眼,不穿衣服 */
+  var head=new THREE.Mesh(new THREE.SphereGeometry(0.52,18,14),mat(0xf39c3c));head.position.set(0,1.62,-0.25);car.add(head);
+  var muzzle=new THREE.Mesh(new THREE.SphereGeometry(0.34,14,10),mat(0xffffff));muzzle.position.set(0,1.48,0.14);muzzle.scale.set(1,0.75,0.8);car.add(muzzle);
+  [-0.34,0.34].forEach(function(x){
+    var ear=new THREE.Mesh(new THREE.ConeGeometry(0.2,0.42,4),mat(0xf39c3c));
+    ear.position.set(x,2.08,-0.25);ear.rotation.y=Math.PI/4;car.add(ear);
+  });
+  var eyeD=new THREE.Mesh(new THREE.SphereGeometry(0.085,10,8),mat(0x2a1a0a));eyeD.position.set(-0.2,1.7,0.24);car.add(eyeD);
+  var eyeC=new THREE.Mesh(new THREE.SphereGeometry(0.095,10,8),mat(0xbfe0ee));eyeC.position.set(0.2,1.7,0.24);car.add(eyeC);
+  var nose2=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,6),mat(0xf28ba8));nose2.position.set(0,1.54,0.42);car.add(nose2);
+  var wheels=[];
+  var wheelG=new THREE.CylinderGeometry(0.42,0.42,0.34,14);
+  [[-0.95,1.45],[0.95,1.45],[-0.95,-1.45],[0.95,-1.45]].forEach(function(w){
+    var wh=new THREE.Mesh(wheelG,mat(0x1a1a1a));
+    wh.rotation.z=Math.PI/2;wh.position.set(w[0],0.42,w[1]);
+    car.add(wh);wheels.push(wh);
+    var hub2=new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.19,0.37,10),mat(0xffd166));
+    hub2.rotation.z=Math.PI/2;hub2.position.copy(wh.position);car.add(hub2);wheels.push(hub2);
+  });
+  car.userData.wheels=wheels;
+  return car;
+}
+var carMesh=buildCar(0xff8c1a,false);scene.add(carMesh);
+var ghostMesh=buildCar(0x9fd8ff,true);ghostMesh.visible=false;scene.add(ghostMesh);
+
+/* 漂移煙 */
+var SMOKE=140,smokePos=new Float32Array(SMOKE*3),smokeLife=new Float32Array(SMOKE),smokeIdx=0;
+var smokeGeo=new THREE.BufferGeometry();
+smokeGeo.setAttribute('position',new THREE.BufferAttribute(smokePos,3));
+var smoke=new THREE.Points(smokeGeo,new THREE.PointsMaterial({color:0xf2f2f2,size:1.6,transparent:true,opacity:0.5,depthWrite:false}));
+scene.add(smoke);
+for(var si=0;si<SMOKE;si++)smokePos[si*3+1]=-10;
+
+/* ---------- 狀態 ---------- */
+var input={left:false,right:false,gas:false,brake:false,drift:false};
+var car={x:0,z:0,h:0,vx:0,vz:0,steer:0};
+var state='menu'; /* menu count race end */
+var countT=0,raceT=0,lapStart=0,lapTimes=[],penalty=0;
+var nearIdx=0,totalProg=0,lastProg=0,latOff=0,offTrack=false,dirty=false,dirtyT=0;
+var driftChain=0,driftScore=0,driftIdle=0,apexHits=0,cleanLaps=0,score=0;
+var ghostRec=[],ghostPlay=null,ghostT=0,recT=0;
+var bestTotal=+(localStorage.getItem('jumi-racing-best-time')||0);
+var bestScore=+(localStorage.getItem('jumi-racing-best')||0);
+try{ghostPlay=JSON.parse(localStorage.getItem('jumi-racing-ghost')||'null')}catch(e){ghostPlay=null}
+if(bestTotal)$('best-line').textContent='最佳總時間 '+fmt(bestTotal)+'。幽靈車在等你。喵。';
+$('lappill').textContent='🏁 第 1 / '+LAPS+' 圈';
+
+function fmt(s){if(!s&&s!==0)return'—';var m=Math.floor(s/60),ss=s-m*60;return m+':'+(ss<10?'0':'')+ss.toFixed(2)}
+function placeAtStart(){
+  var p=PTS[0],t=TAN[0];
+  car.x=p.x-t.x*6;car.z=p.z-t.z*6;car.h=Math.atan2(t.x,t.z);
+  car.vx=0;car.vz=0;car.steer=0;nearIdx=0;totalProg=-6;lastProg=-6;
+}
+placeAtStart();
+
+function nearestIdx(){
+  var best=nearIdx,bd=1e9;
+  for(var k=-46;k<=46;k++){
+    var j=((nearIdx+k)%N+N)%N;
+    var dx=car.x-PTS[j].x,dz=car.z-PTS[j].z,d=dx*dx+dz*dz;
+    if(d<bd){bd=d;best=j}
+  }
+  nearIdx=best;
+  var dx2=car.x-PTS[best].x,dz2=car.z-PTS[best].z;
+  latOff=dx2*NOR[best].x+dz2*NOR[best].z;
+  var along=dx2*TAN[best].x+dz2*TAN[best].z;
+  return best*segLen+along;
+}
+function unwrapProg(raw){
+  var d=raw-lastProg;
+  if(d>trackLen/2)d-=trackLen;if(d<-trackLen/2)d+=trackLen;
+  totalProg+=d;lastProg=raw;
+}
+
+/* ---------- 音效:引擎 ---------- */
+var AC=null,engOsc=null,engGain=null;
+function initAudio(){
+  if(AC)return;
+  try{
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    engOsc=AC.createOscillator();engOsc.type='sawtooth';
+    var f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=900;
+    engGain=AC.createGain();engGain.gain.value=0;
+    engOsc.connect(f);f.connect(engGain);engGain.connect(AC.destination);
+    engOsc.start();
+  }catch(e){}
+}
+function beep(freq,dur){
+  if(!AC)return;
+  var o=AC.createOscillator(),g=AC.createGain();
+  o.type='square';o.frequency.value=freq;
+  g.gain.setValueAtTime(0.12,AC.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+dur);
+  o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+dur);
+}
+
+/* ---------- 輸入 ---------- */
+var KEYMAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'gas',KeyW:'gas',ArrowDown:'brake',KeyS:'brake',Space:'drift',ShiftLeft:'drift',ShiftRight:'drift'};
+addEventListener('keydown',function(e){
+  if(KEYMAP[e.code]){input[KEYMAP[e.code]]=true;e.preventDefault()}
+  if(e.code==='KeyR'&&state==='race')resetToTrack();
+  if(e.code==='Enter'&&state==='menu')startRace();
+});
+addEventListener('keyup',function(e){if(KEYMAP[e.code])input[KEYMAP[e.code]]=false});
+[['t-left','left'],['t-right','right'],['t-gas','gas'],['t-brake','brake'],['t-drift','drift']].forEach(function(pair){
+  var el=$(pair[0]);
+  var on=function(e){e.preventDefault();input[pair[1]]=true;el.classList.add('on')};
+  var off=function(e){e.preventDefault();input[pair[1]]=false;el.classList.remove('on')};
+  el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);
+  el.addEventListener('pointerleave',off);el.addEventListener('pointercancel',off);
+});
+
+function msg(main,sub,hold){
+  $('msg').textContent=main;$('submsg').textContent=sub||'';
+  clearTimeout(msg._t);
+  if(hold!==0)msg._t=setTimeout(function(){$('msg').textContent='';$('submsg').textContent=''},hold||1600);
+}
+function resetToTrack(){
+  var p=PTS[nearIdx],t=TAN[nearIdx];
+  car.x=p.x;car.z=p.z;car.h=Math.atan2(t.x,t.z);car.vx=0;car.vz=0;
+  penalty+=3;dirty=true;
+  msg('回賽道！+3秒','喵…穩住。');
+  if(window.JumiSFX)JumiSFX.play('meow-hungry');
+}
+
+/* ---------- 自動駕駛(menu 展示 / bot 測試) ---------- */
+var autopilot=false;
+function autoInput(){
+  var look=Math.round(clamp((isFinite(speedF())?speedF():0)*0.8,14,58)/segLen);
+  var j=(nearIdx+look)%N;
+  var off=clamp(CURV[j]*16-CURV[(j+16)%N]*8,-4.2,4.2);
+  var tx=PTS[j].x+NOR[j].x*off,tz=PTS[j].z+NOR[j].z*off;
+  var want=Math.atan2(tx-car.x,tz-car.z);
+  var diff=((want-car.h+Math.PI*3)%(Math.PI*2))-Math.PI;
+  input.left=diff>0.045;input.right=diff<-0.045; /* diff>0 目標在畫面左 */
+  var maxCurv=0;
+  for(var k=4;k<64;k+=4)maxCurv=Math.max(maxCurv,Math.abs(CURV[(nearIdx+k)%N]));
+  var target=clamp(56-maxCurv*104,16,56); if(state==='menu')target=Math.min(target,27);
+  input.gas=speedF()<target;input.brake=speedF()>target+4;
+  input.drift=Math.abs(diff)>0.55&&speedF()>24;
+}
+function speedF(){return car.vx*Math.sin(car.h)+car.vz*Math.cos(car.h)}
+
+/* ---------- 物理 ---------- */
+function stepPhysics(dt,drive){
+  var steerTarget=(input.left?-1:0)+(input.right?1:0);
+  car.steer+=(steerTarget-car.steer)*Math.min(1,dt*9);
+  var fx=Math.sin(car.h),fz=Math.cos(car.h);
+  var rx=fz,rz=-fx;
+  var vF=car.vx*fx+car.vz*fz, vL=car.vx*rx+car.vz*rz;
+  var speed=Math.hypot(car.vx,car.vz);
+  var drifting=drive&&input.drift&&Math.abs(car.steer)>0.25&&vF>11;
+  /* 轉向:速度越快越鈍,漂移時更靈活 */
+  var yawMax=drifting?2.6:1.72;
+  var yawFactor=clamp(vF/9,-1,1)/(1+Math.max(0,vF-18)*0.022);
+  car.h-=car.steer*yawMax*yawFactor*dt; /* h 增=畫面左轉,故右轉輸入減 h;倒車 yawFactor 反號自動反打 */
+  /* 油門/煞車 */
+  var maxSpeed=offTrack?22:56;
+  if(drive&&input.gas){
+    var acc=20*(1-clamp(vF/maxSpeed,0,1)*0.82);
+    car.vx+=fx*acc*dt;car.vz+=fz*acc*dt;
+  }
+  if(drive&&input.brake){
+    if(vF>0.6){car.vx-=fx*27*dt;car.vz-=fz*27*dt}
+    else if(vF>-9){car.vx-=fx*9*dt;car.vz-=fz*9*dt} /* 倒車 */
+  }
+  if(drifting){car.vx-=fx*4.5*dt;car.vz-=fz*4.5*dt}
+  /* 抓地:側向速度衰減(漂移=低抓地) */
+  fx=Math.sin(car.h);fz=Math.cos(car.h);rx=fz;rz=-fx;
+  vF=car.vx*fx+car.vz*fz;vL=car.vx*rx+car.vz*rz;
+  var grip=drifting?2.1:(offTrack?4.5:10.5);
+  vL*=Math.exp(-grip*dt);
+  /* 阻力 */
+  var drag=offTrack?0.55:0.12;
+  vF*=Math.exp(-drag*dt*(0.4+Math.abs(vF)/56));
+  car.vx=fx*vF+rx*vL;car.vz=fz*vF+rz*vL;
+  car.x+=car.vx*dt;car.z+=car.vz*dt;
+  return {vF:vF,vL:vL,drifting:drifting,speed:Math.hypot(car.vx,car.vz)};
+}
+
+/* ---------- 流程 ---------- */
+function startRace(){
+  initAudio();if(AC&&AC.state==='suspended')AC.resume();
+  placeAtStart();
+  raceT=0;lapStart=0;lapTimes=[];penalty=0;
+  driftChain=0;driftScore=0;apexHits=0;cleanLaps=0;dirty=false;
+  ghostRec=[];recT=0;ghostT=0;
+  APEX.forEach(function(a){a.hitLap=-1});
+  $('start-panel').style.display='none';
+  $('end-panel').style.display='none';
+  ghostMesh.visible=!!(ghostPlay&&ghostPlay.length>10);
+  state='count';countT=3.6;
+  msg('準備…','煞車牌看好。喵。',0);
+}
+$('start').addEventListener('click',startRace);
+$('again').addEventListener('click',startRace);
+
+function finishRace(){
+  state='end';
+  var total=raceT+penalty;
+  var bestLap=Math.min.apply(null,lapTimes);
+  var timeScore=Math.max(0,Math.round(11500-total*58));
+  score=timeScore+driftScore+apexHits*150+cleanLaps*300;
+  $('st-time').textContent=fmt(total)+(penalty?' (+'+penalty+'秒罰)':'');
+  $('st-lap').textContent=fmt(bestLap);
+  $('st-drift').textContent=driftScore;
+  $('st-apex').textContent=apexHits+' 次';
+  $('final-score').textContent=score;
+  var isBest=false;
+  if(!assisted&&!autopilot){
+    if(!bestTotal||total<bestTotal){
+      isBest=true;bestTotal=total;
+      localStorage.setItem('jumi-racing-best-time',String(total));
+      localStorage.setItem('jumi-racing-ghost',JSON.stringify(ghostRec));
+    }
+    if(score>bestScore){bestScore=score;localStorage.setItem('jumi-racing-best',String(score))}
+  }
+  $('end-title').textContent=isBest?'新紀錄！喵！！':'完賽！喵！！';
+  $('end-line').textContent=isBest?'幽靈車更新了。下次追自己。':
+    (assisted||autopilot?'測試局。不進排行榜。':'再快一點。煞車晚一點。喵。');
+  $('end-panel').style.display='flex';
+  msg('','',1);
+  if(window.JumiSFX)JumiSFX.play('meow-hungry');
+  beep(880,0.25);setTimeout(function(){beep(1174,0.35)},180);
+}
+
+/* ---------- 小地圖 ---------- */
+var mm=$('minimap').getContext('2d');
+var mmBox={minX:1e9,maxX:-1e9,minZ:1e9,maxZ:-1e9};
+PTS.forEach(function(p){mmBox.minX=Math.min(mmBox.minX,p.x);mmBox.maxX=Math.max(mmBox.maxX,p.x);mmBox.minZ=Math.min(mmBox.minZ,p.z);mmBox.maxZ=Math.max(mmBox.maxZ,p.z)});
+function mmXY(x,z){
+  var s=Math.min(210/(mmBox.maxX-mmBox.minX),210/(mmBox.maxZ-mmBox.minZ));
+  return [118+(x-(mmBox.minX+mmBox.maxX)/2)*s,118+(z-(mmBox.minZ+mmBox.maxZ)/2)*s];
+}
+function drawMinimap(){
+  mm.clearRect(0,0,236,236);
+  mm.beginPath();
+  PTS.forEach(function(p,i){var q=mmXY(p.x,p.z);i?mm.lineTo(q[0],q[1]):mm.moveTo(q[0],q[1])});
+  mm.closePath();mm.strokeStyle='rgba(255,255,255,.85)';mm.lineWidth=7;mm.stroke();
+  mm.strokeStyle='#3a3a3e';mm.lineWidth=4;mm.stroke();
+  var s=mmXY(PTS[0].x,PTS[0].z);mm.fillStyle='#ffd166';mm.fillRect(s[0]-4,s[1]-4,8,8);
+  if(ghostMesh.visible){var g=mmXY(ghostMesh.position.x,ghostMesh.position.z);mm.fillStyle='#9fd8ff';mm.beginPath();mm.arc(g[0],g[1],5,0,7);mm.fill()}
+  var c=mmXY(car.x,car.z);mm.fillStyle='#ff8c1a';mm.strokeStyle='#fff';mm.lineWidth=2;
+  mm.beginPath();mm.arc(c[0],c[1],7,0,7);mm.fill();mm.stroke();
+}
+
+/* ---------- 主迴圈 ---------- */
+var lastT=performance.now(),camPos=new THREE.Vector3(0,8,-16),lineT=0;
+function frame(now){
+  requestAnimationFrame(frame);
+  var dt=Math.min(0.05,Math.max(0,(now-lastT)/1000))*TIME_SCALE;lastT=now;
+  if(!isFinite(dt))dt=0.016;
+  if(!isFinite(car.x+car.z+car.h+car.vx+car.vz)){placeAtStart();lastProg=nearestIdx()}
+  var drive=false;
+  if(state==='menu'){autoInput();drive=true}
+  else if(state==='count'){
+    countT-=dt;
+    var n=Math.ceil(countT-0.6);
+    if(countT>0.6){msg(String(clamp(n,1,3)),'油門準備…',0);if(frame._cn!==n){frame._cn=n;beep(440,0.15)}}
+    else if(countT>0){msg('GO！喵！！','',700);if(frame._cn!==0){frame._cn=0;beep(880,0.3)}}
+    else{state='race';raceT=0;lapStart=0;frame._cn=-1}
+  }
+  else if(state==='race'){
+    drive=true;raceT+=dt;
+    if(autopilot)autoInput();
+    /* 幽靈錄製 */
+    recT+=dt;
+    if(recT>0.1){recT=0;ghostRec.push([Math.round(car.x*10)/10,Math.round(car.z*10)/10,Math.round(car.h*100)/100])}
+    ghostT+=dt;
+  }
+  var phys={vF:0,vL:0,drifting:false,speed:0};
+  if(state!=='end'){
+    /* 子步進,高速不穿牆感 */
+    var steps=Math.round(3*TIME_SCALE);
+    for(var s2=0;s2<steps;s2++)phys=stepPhysics(dt/steps,drive);
+  }
+  var raw=nearestIdx();
+  if(state==='race'||state==='menu')unwrapProg(raw);
+  offTrack=Math.abs(latOff)>HALF+0.4;
+  if(state==='menu'){if(totalProg>trackLen)totalProg-=trackLen;if(Math.abs(latOff)>26){placeAtStart();lastProg=nearestIdx()}} /* 展示模式繞圈,迷路就回起點 */
+
+  if(state==='race'){
+    /* 漂移計分 */
+    if(phys.drifting&&Math.abs(phys.vL)>2.6){
+      driftChain+=Math.abs(phys.vL)*dt*11;driftIdle=0;
+      /* 煙 */
+      for(var q=0;q<2;q++){
+        smokePos[smokeIdx*3]=car.x-Math.sin(car.h)*1.6+(Math.random()-0.5);
+        smokePos[smokeIdx*3+1]=0.35;
+        smokePos[smokeIdx*3+2]=car.z-Math.cos(car.h)*1.6+(Math.random()-0.5);
+        smokeLife[smokeIdx]=0.7;smokeIdx=(smokeIdx+1)%SMOKE;
+      }
+    }else{
+      driftIdle+=dt;
+      if(driftChain>0&&driftIdle>1.1){
+        var banked=Math.round(driftChain);
+        if(banked>=40){driftScore+=banked;msg('漂移 +'+banked,'帥。喵。',1100)}
+        driftChain=0;
+      }
+    }
+    /* 出界弄髒乾淨圈 */
+    if(Math.abs(latOff)>HALF+2.6){dirtyT+=dt;if(dirtyT>0.45)dirty=true}else dirtyT=0;
+    /* 切彎心 */
+    var lapNow=Math.floor(Math.max(0,totalProg)/trackLen);
+    APEX.forEach(function(ap){
+      if(ap.hitLap===lapNow)return;
+      var dIdx=Math.min(Math.abs(nearIdx-ap.i),N-Math.abs(nearIdx-ap.i));
+      if(dIdx<=3&&latOff*ap.side>HALF-2.6&&phys.vF>15&&!offTrack){
+        ap.hitLap=lapNow;apexHits++;
+        msg('切彎漂亮！+150','彎心吃到了。喵！',1200);
+        beep(990,0.12);
+      }
+    });
+    /* 圈數 */
+    var lapDone=Math.floor(Math.max(0,totalProg)/trackLen);
+    if(lapDone>lapTimes.length&&totalProg>10){
+      var lapTime=raceT-lapStart;lapStart=raceT;
+      lapTimes.push(lapTime);
+      if(!dirty){cleanLaps++}
+      if(lapDone>=LAPS){finishRace()}
+      else{
+        msg('第 '+(lapDone+1)+' 圈！','上一圈 '+fmt(lapTime)+(dirty?'':'・乾淨圈 +300'),1800);
+        beep(740,0.18);
+      }
+      dirty=false;dirtyT=0;
+    }
+    /* 幽靈回放 */
+    if(ghostMesh.visible&&ghostPlay){
+      var gi=ghostT*10,i0=Math.floor(gi),fr=gi-i0;
+      if(i0<ghostPlay.length-1){
+        var g0=ghostPlay[i0],g1=ghostPlay[i0+1];
+        ghostMesh.position.set(lerp(g0[0],g1[0],fr),0,lerp(g0[1],g1[1],fr));
+        var dh=((g1[2]-g0[2]+Math.PI*3)%(Math.PI*2))-Math.PI;
+        ghostMesh.rotation.y=g0[2]+dh*fr;
+      }else ghostMesh.visible=false;
+    }
+  }
+
+  /* 煙衰減 */
+  for(var si2=0;si2<SMOKE;si2++){
+    if(smokeLife[si2]>0){smokeLife[si2]-=dt;smokePos[si2*3+1]+=dt*1.4;if(smokeLife[si2]<=0)smokePos[si2*3+1]=-10}
+  }
+  smokeGeo.attributes.position.needsUpdate=true;
+
+  /* 車體姿態 */
+  carMesh.position.set(car.x,offTrack&&phys.speed>8?Math.random()*0.07:0,car.z);
+  carMesh.rotation.y=car.h;
+  carMesh.rotation.z=clamp(-phys.vL*0.012,-0.16,0.16);
+  carMesh.rotation.x=clamp((input.gas?-0.02:0)+(input.brake&&phys.vF>2?0.035:0),-0.05,0.06);
+  carMesh.userData.wheels.forEach(function(w){w.rotation.x+=phys.vF*dt/0.42});
+
+  /* 相機追逐 */
+  var back=11+phys.speed*0.09,height=4.6+phys.speed*0.02;
+  var wantCam=new THREE.Vector3(
+    car.x-Math.sin(car.h)*back,height,
+    car.z-Math.cos(car.h)*back);
+  camPos.lerp(wantCam,Math.min(1,dt*4.2));
+  camera.position.copy(camPos);
+  camera.lookAt(car.x+Math.sin(car.h)*9,1.3,car.z+Math.cos(car.h)*9);
+  var wantFov=62+clamp(phys.speed-24,0,23)*0.55+(phys.drifting?4:0);
+  if(Math.abs(camera.fov-wantFov)>0.1){camera.fov+=(wantFov-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix()}
+
+  /* 路線顏色(煞車提示)節流更新 */
+  lineT+=dt;
+  if(lineT>0.18){lineT=0;updateLineColors(Math.max(0,phys.vF))}
+
+  /* HUD */
+  var lapShow=clamp(Math.floor(Math.max(0,totalProg)/trackLen)+1,1,LAPS);
+  $('lappill').textContent='🏁 第 '+lapShow+' / '+LAPS+' 圈'+(offTrack&&state==='race'?'・草地！':'');
+  $('clock').textContent=fmt(state==='race'||state==='end'?raceT+penalty:0);
+  $('bestpill').textContent='最佳圈 '+(lapTimes.length?fmt(Math.min.apply(null,lapTimes)):(bestTotal?'—':'—'));
+  $('kmh').textContent=Math.round(Math.abs(phys.vF)*3.6);
+  $('drift').textContent=driftChain>=20?'🔥 漂移連鎖 '+Math.round(driftChain):'';
+  $('progress-fill').style.width=clamp(Math.max(0,totalProg)/(trackLen*LAPS)*100,0,100)+'%';
+  drawMinimap();
+
+  /* 引擎聲 */
+  if(AC&&engGain){
+    var on=(state==='race'||state==='count');
+    engGain.gain.value+= ((on?0.028+Math.abs(phys.vF)*0.0011:0)-engGain.gain.value)*0.2;
+    engOsc.frequency.value=55+Math.abs(phys.vF)*4.6+(input.gas?14:0);
+  }
+  renderer.render(scene,camera);
+}
+updateLineColors(0);
+requestAnimationFrame(frame);
+
+/* debug / bot 介面 */
+window.JumiRacing={
+  state:function(){return{state:state,raceT:raceT,totalProg:totalProg,trackLen:trackLen,lapTimes:lapTimes.slice(),score:score,apexHits:apexHits,driftScore:driftScore,cleanLaps:cleanLaps,car:{x:car.x,z:car.z,h:car.h},speed:speedF(),offTrack:offTrack,apexCount:APEX.length}},
+  setAutopilot:function(v){autopilot=!!v;if(v)assisted=true},
+  start:startRace
+};
+</script>
+<script src="../../assets/leaderboard.js"></script>
+<script>if(!assisted&&window.JumiBoard)JumiBoard.init({game:'racing',scoreEl:'#final-score'});</script>
+<script src="../../assets/motion.js"></script>
+</body></html>
