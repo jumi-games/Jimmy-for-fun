@@ -69,6 +69,7 @@ button{font-family:inherit;font-weight:900;cursor:pointer}
 <a id="home" href="../../">← 回首頁，陪我一下</a>
 
 <div class="panel" id="start-panel"><div class="card">
+  <img src="../../assets/jumi-stand.webp" alt="焗米全身" style="height:120px;width:auto;display:block;margin:0 auto">
   <h1>🏎️ 焗米賽車</h1>
   <p>喵！！我開車。眼睛霧霧。手不霧。<br><b>3 圈計時。</b>漂移、煞車點、切彎心。技巧決勝負！</p>
   <div class="keys"><span>↑ / W 油門</span><span>↓ / S 煞車</span><span>←→ 轉向</span><span>空白鍵 漂移</span><span>R 回賽道</span></div>
@@ -284,6 +285,7 @@ function updateLineColors(speed){
 }
 
 /* ---------- 車 ---------- */
+var jumiTex=new THREE.TextureLoader().load('../../assets/jumi-sit.webp');
 function buildCar(bodyColor,ghost){
   var car=new THREE.Group();
   var mat=function(c){return ghost?new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0.35,depthWrite:false}):new THREE.MeshLambertMaterial({color:c})};
@@ -293,16 +295,9 @@ function buildCar(bodyColor,ghost){
   var wing=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.12,0.7),mat(0x333333));wing.position.set(0,1.25,-2.15);car.add(wing);
   [-0.8,0.8].forEach(function(x){var post=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.55,0.14),mat(0x333333));post.position.set(x,0.95,-2.1);car.add(post)});
   var stripe=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.06,4.32),mat(0xffffff));stripe.position.y=0.89;car.add(stripe);
-  /* 焗米駕駛:橘白頭+耳朵,一深眼一霧藍眼,不穿衣服 */
-  var head=new THREE.Mesh(new THREE.SphereGeometry(0.52,18,14),mat(0xf39c3c));head.position.set(0,1.62,-0.25);car.add(head);
-  var muzzle=new THREE.Mesh(new THREE.SphereGeometry(0.34,14,10),mat(0xffffff));muzzle.position.set(0,1.48,0.14);muzzle.scale.set(1,0.75,0.8);car.add(muzzle);
-  [-0.34,0.34].forEach(function(x){
-    var ear=new THREE.Mesh(new THREE.ConeGeometry(0.2,0.42,4),mat(0xf39c3c));
-    ear.position.set(x,2.08,-0.25);ear.rotation.y=Math.PI/4;car.add(ear);
-  });
-  var eyeD=new THREE.Mesh(new THREE.SphereGeometry(0.085,10,8),mat(0x2a1a0a));eyeD.position.set(-0.2,1.7,0.24);car.add(eyeD);
-  var eyeC=new THREE.Mesh(new THREE.SphereGeometry(0.095,10,8),mat(0xbfe0ee));eyeC.position.set(0.2,1.7,0.24);car.add(eyeC);
-  var nose2=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,6),mat(0xf28ba8));nose2.position.set(0,1.54,0.42);car.add(nose2);
+  /* 焗米駕駛:真焗米全身去背素材,不穿衣服,一深眼一霧藍白內障眼 */
+  var driver=new THREE.Sprite(new THREE.SpriteMaterial({map:jumiTex,transparent:true,opacity:ghost?0.35:1,depthWrite:false}));
+  driver.scale.set(1.35,1.8,1);driver.position.set(0,1.95,-0.25);car.add(driver);
   var wheels=[];
   var wheelG=new THREE.CylinderGeometry(0.42,0.42,0.34,14);
   [[-0.95,1.45],[0.95,1.45],[-0.95,-1.45],[0.95,-1.45]].forEach(function(w){
