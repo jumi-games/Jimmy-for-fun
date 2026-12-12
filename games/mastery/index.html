@@ -80,7 +80,7 @@
   <div id="joystick"><div id="stick"></div></div>
   <button id="hook-btn">鉤！</button>
   <div id="start-screen" class="overlay">
-    <div class="cat-face">🐱</div>
+    <div class="cat-face"><img src="../../assets/jumi-stand-trim.webp" alt="焗米全身" style="height:110px;width:auto"></div>
     <h2>焗米專精大師</h2>
     <p>跟釣鉤大作戰一樣的鉤子玩法，但是 3 分鐘一局、可以升級！<br>
     🪙 金幣 10 分　🥫 罐頭 30 分　🐟 大金魚 50 分，撿東西還會加經驗值。<br>
@@ -638,13 +638,28 @@ function updatePlayer(dt) {
 }
 
 // ---------- 繪圖 ----------
+const JUMI_IMG=new Image(); JUMI_IMG.src='../../assets/jumi-sit-trim.webp';
 function drawCat(c) {
   ctx.save();
   ctx.translate(c.x, c.y);
   ctx.rotate(c.tilt || 0);
   const s = c.over > 0 ? 1.12 : 1;
   ctx.scale(s, s);
-  // 尾巴
+  if(c.isPlayer && JUMI_IMG.complete && JUMI_IMG.naturalWidth){
+    const h=c.r*3.1,w=h*JUMI_IMG.naturalWidth/JUMI_IMG.naturalHeight;
+    ctx.shadowColor='rgba(80,45,10,.4)';ctx.shadowBlur=10;ctx.shadowOffsetY=4;
+    ctx.drawImage(JUMI_IMG,-w/2,-h/2,w,h);ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+    if(c.stun>0){ctx.fillStyle='#ffd23f';ctx.font='bold 20px sans-serif';ctx.textAlign='center';ctx.fillText('💫',0,-h/2-4);}
+    if(c.over>0){ctx.strokeStyle='#ff7b2f';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,c.r+14,0,Math.PI*2);ctx.stroke();}
+    ctx.restore();
+    ctx.font='bold 14px sans-serif';ctx.textAlign='center';
+    const label=c.name+' '+c.score+(c.level?'  Lv'+c.level:'');
+    const li=allCats().indexOf(c);const ly=c.y-c.r*1.7-(li%2?18:0);
+    const lw=ctx.measureText(label).width;
+    ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(c.x-lw/2-4,ly-13,lw+8,17);
+    ctx.fillStyle='#5b3a1e';ctx.fillText(label,c.x,ly);return;
+  }
+  // 尾巴（機器貓）
   ctx.strokeStyle = c.color; ctx.lineWidth = 9; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(-c.r * 0.7, c.r * 0.5);
   ctx.quadraticCurveTo(-c.r * 1.5, c.r * 0.9, -c.r * 1.2, c.r * 0.1); ctx.stroke();
