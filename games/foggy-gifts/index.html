@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>焗米的霧眼送禮 | 焗米小遊戲</title>
+<meta name="description" content="聖誕夜8份禮物包裝花紋在焗米霧霧的白內障眼裡看不清，歪頭換角度認出來，送對人才算數！">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#12233f,#274b3a);min-height:100vh;color:#fff7e6}
+.top{max-width:640px;margin:auto;padding:12px;display:flex;justify-content:space-between;align-items:center}
+.top a{color:#ffd166;text-decoration:none;font-weight:800}
+.hud{display:flex;gap:6px;font-weight:800}.hud span{background:rgba(255,255,255,.15);padding:6px 12px;border-radius:99px}
+.wrap{max-width:640px;margin:auto;padding:0 12px 24px}
+.stage{position:relative;background:radial-gradient(circle at 50% 20%,#35597e,#16283f);border:4px solid #ffd166;border-radius:20px;padding:16px;text-align:center;overflow:hidden}
+.snow{position:absolute;inset:0;pointer-events:none;opacity:.7}
+#jumi{width:150px;max-width:42vw;transition:transform .15s;filter:drop-shadow(0 8px 8px rgba(0,0,0,.4))}
+#gift{width:190px;height:190px;margin:4px auto;display:block}
+#msg{font-size:1.15rem;font-weight:800;min-height:1.6em;margin:6px}
+#clarityWrap{height:16px;background:rgba(255,255,255,.2);border-radius:99px;overflow:hidden;margin:8px 4px}
+#clarity{height:100%;width:0;background:linear-gradient(90deg,#8ecae6,#ffd166);transition:width .1s}
+input[type=range]{width:100%;height:44px;accent-color:#ff9f1c}
+.lbl{display:flex;justify-content:space-between;font-weight:700}
+.people{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.person{background:#fff7e6;color:#333;border:3px solid transparent;border-radius:16px;padding:8px 4px;cursor:pointer;font:inherit;font-weight:800}
+.person img{width:64px;height:64px;object-fit:contain;display:block;margin:auto}
+.person small{display:block;color:#b3541e}
+.person.done{opacity:.35}.person.wrong{animation:shake .4s;border-color:#e63946}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.screen{position:fixed;inset:0;background:rgba(10,18,32,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;z-index:5}
+.screen img{width:190px}.screen p{line-height:1.8;max-width:480px}
+.big{background:#ff9f1c;color:#fff;border:0;border-radius:99px;padding:16px 42px;font-size:1.25rem;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #b3541e}
+.hidden{display:none!important}
+@media(max-width:480px){.people{grid-template-columns:repeat(4,1fr)}.person img{width:48px;height:48px}#gift{width:160px;height:160px}}
+</style></head><body>
+<div class="top"><a href="../../">← 焗米小遊戲</a><div class="hud"><span id="prog">禮物 0/8</span><span id="score">分數 0</span><span id="time">0:00</span></div></div>
+<div class="wrap"><div class="stage">
+<canvas class="snow" id="snow"></canvas>
+<img id="jumi" src="../../assets/sprites/jumi-stand.webp" alt="焗米全身，一隻深色眼一隻霧霧淺藍白內障眼">
+<canvas id="gift" width="380" height="380" aria-label="包裝花紋看不清的禮物"></canvas>
+<div id="msg">喵？這包花紋糊成一團…歪頭看看！</div>
+<div id="clarityWrap"><div id="clarity"></div></div>
+<div class="lbl"><span>↩ 左歪頭</span><span id="clarityTxt">清晰度 0%</span><span>右歪頭 ↪</span></div>
+<input id="tilt" type="range" min="-40" max="40" value="0" aria-label="歪頭角度">
+<div class="people" id="people"></div>
+</div></div>
+
+<div class="screen" id="startScr">
+<img src="../../assets/sprites/jumi-stand.webp" alt="焗米">
+<h1>🎁 焗米的霧眼送禮</h1>
+<p>聖誕夜，8 份禮物要送出門。可是包裝花紋在焗米霧霧的白內障眼裡糊成一團——<b>拖動滑桿歪頭換角度</b>，找到看得最清楚的角度，認出花紋，再點對收禮的人！<br>看得越清楚才送、分數越高；送錯人禮物會退回來。約 3 分鐘送完。</p>
+<button class="big" id="startBtn">開始送禮喵！</button>
+</div>
+<div class="screen hidden" id="endScr">
+<img src="../../assets/sprites/jumi-dance.webp" alt="焗米跳舞">
+<h1 id="endTitle">全部送到！</h1><p id="endTxt"></p>
+<button class="big" id="againBtn">再送一次</button>
+<a href="../../" style="color:#ffd166;font-weight:800">回首頁玩別的</a>
+</div>
+<script src="../../assets/sfx.js"></script>
+<script>
+const PATTERNS=[
+ {id:'fish',name:'小魚',color:'#e63946',who:'小狗',img:'customer-dog.png'},
+ {id:'snow',name:'雪花',color:'#457b9d',who:'企鵝',img:'customer-penguin.png'},
+ {id:'star',name:'星星',color:'#f4a261',who:'小豬',img:'customer-pig.png'},
+ {id:'carrot',name:'紅蘿蔔',color:'#2a9d8f',who:'兔子',img:'customer-rabbit.png'},
+ {id:'fries',name:'薯條',color:'#e9c46a',who:'海鷗',img:'seagull.png'},
+ {id:'moon',name:'月亮',color:'#6d597a',who:'老鼠',img:'mouse.png'},
+ {id:'paw',name:'肉球',color:'#bc6c25',who:'蒼蠅王',img:'fly.png'},
+ {id:'tree',name:'聖誕樹',color:'#1b4332',who:'吸塵器',img:'vacuum.png'}];
+let order=[],idx=0,score=0,sweet=0,clarity=0,t0=0,timer=null,wrong=0,playing=false;
+const $=id=>document.getElementById(id),gift=$('gift'),g=gift.getContext('2d');
+function shuffle(a){return a.sort(()=>Math.random()-.5)}
+function drawGift(p,blur){
+ g.clearRect(0,0,380,380);g.save();
+ g.filter=`blur(${blur}px) saturate(${1-blur/22})`;
+ g.fillStyle=p.color;g.beginPath();g.roundRect(55,110,270,230,18);g.fill();
+ g.fillStyle='rgba(255,255,255,.92)';g.font='64px serif';g.textAlign='center';
+ const icons={fish:'🐟',snow:'❄',star:'★',carrot:'🥕',fries:'🍟',moon:'☾',paw:'🐾',tree:'🎄'};
+ for(let r=0;r<3;r++)for(let c=0;c<3;c++)g.fillText(icons[p.id],110+c*80,185+r*72);
+ g.restore();
+ // ribbon stays sharp-ish: it's big, even foggy eye sees it
+ g.fillStyle='#ffd166';g.fillRect(172,110,36,230);g.fillRect(55,205,270,34);
+ g.strokeStyle='#ffd166';g.lineWidth=16;
+ g.beginPath();g.ellipse(150,88,52,30,-.6,0,7);g.stroke();
+ g.beginPath();g.ellipse(232,88,52,30,.6,0,7);g.stroke();
+ // fog overlay
+ if(blur>1){g.fillStyle=`rgba(220,235,245,${Math.min(.55,blur/26)})`;g.beginPath();g.roundRect(40,60,300,300,30);g.fill();}
+}
+function current(){return order[idx]}
+function newGift(){
+ sweet=Math.round((Math.random()*64-32));$('tilt').value=0;updateTilt();
+ $('msg').textContent=`第 ${idx+1} 份禮物…喵？花紋糊糊的，歪頭找角度！`;
+ $('prog').textContent=`禮物 ${idx}/8`;
+}
+function updateTilt(){
+ const v=+$('tilt').value;
+ clarity=Math.max(0,1-Math.abs(v-sweet)/38);
+ $('jumi').style.transform=`rotate(${v*0.7}deg)`;
+ $('clarity').style.width=(clarity*100)+'%';
+ $('clarityTxt').textContent='清晰度 '+Math.round(clarity*100)+'%'+(clarity>.92?' 看清楚了！':clarity>.6?' 快了快了…':'');
+ drawGift(current(),(1-clarity)*15);
+}
+$('tilt').addEventListener('input',updateTilt);
+function buildPeople(){
+ $('people').innerHTML='';
+ shuffle([...PATTERNS]).forEach(p=>{
+  const b=document.createElement('button');b.className='person';b.dataset.id=p.id;
+  b.innerHTML=`<img src="../../assets/sprites/${p.img}" alt="${p.who}">${p.who}<small>愛 ${p.name} 花紋</small>`;
+  b.onclick=()=>deliver(p,b);$('people').appendChild(b);
+ });
+}
+function deliver(p,btn){
+ if(!playing||btn.classList.contains('done'))return;
+ if(p.id===current().id){
+  const pts=200+Math.round(clarity*800);score+=pts;
+  btn.classList.add('done');JumiSFX.play('meow-happy');
+  $('msg').textContent=`送對了！${p.who} 開心收下 ${p.name} 花紋禮物 +${pts} 分 🎉`;
+  idx++;$('score').textContent='分數 '+score;$('prog').textContent=`禮物 ${idx}/8`;
+  if(idx>=8)return end();
+  setTimeout(newGift,900);
+ }else{
+  wrong++;score=Math.max(0,score-150);$('score').textContent='分數 '+score;
+  btn.classList.add('wrong');setTimeout(()=>btn.classList.remove('wrong'),450);
+  JumiSFX.play('meow-angry');
+  $('msg').textContent=`喵嗚！${p.who} 說這不是我的…禮物退回，-150 分。再歪頭看清楚一點！`;
+ }
+}
+function end(){
+ playing=false;clearInterval(timer);
+ const sec=Math.round((Date.now()-t0)/1000);
+ score+=Math.max(0,300-sec)*2;
+ const best=Math.max(score,+(localStorage.getItem('jumi-foggy-gifts-best')||0));
+ localStorage.setItem('jumi-foggy-gifts-best',best);
+ $('endTxt').innerHTML=`8 份禮物全部送到！用時 ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}，送錯 ${wrong} 次。<br><b>總分 ${score}</b>（最高 ${best}）<br>霧霧的眼睛，歪個頭也看得見世界。喵！`;
+ $('endScr').classList.remove('hidden');JumiSFX.play('fanfare');
+}
+function start(){
+ order=shuffle([...PATTERNS]);idx=0;score=0;wrong=0;playing=true;
+ $('score').textContent='分數 0';buildPeople();
+ $('startScr').classList.add('hidden');$('endScr').classList.add('hidden');
+ t0=Date.now();clearInterval(timer);
+ timer=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$('time').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},500);
+ newGift();
+}
+$('startBtn').onclick=start;$('againBtn').onclick=start;
+// snow
+const sn=$('snow'),sc=sn.getContext('2d');let flakes=[];
+function snowLoop(){sn.width=sn.offsetWidth;sn.height=sn.offsetHeight;
+ if(!flakes.length)flakes=Array.from({length:60},()=>({x:Math.random()*sn.width,y:Math.random()*sn.height,r:1+Math.random()*2.5,s:.4+Math.random()}));
+ sc.clearRect(0,0,sn.width,sn.height);sc.fillStyle='#fff';
+ flakes.forEach(f=>{f.y+=f.s;f.x+=Math.sin(f.y/30)*.4;if(f.y>sn.height)f.y=0;sc.beginPath();sc.arc(f.x,f.y,f.r,0,7);sc.fill()});
+ requestAnimationFrame(snowLoop)}
+snowLoop();order=[...PATTERNS];drawGift(PATTERNS[0],14);
+window.__foggy={start,deliver:()=>deliver(current(),document.querySelector(`[data-id="${current().id}"]`)),state:()=>({idx,score,clarity,playing})};
+</script>
+<script src="../../assets/mobile.js"></script>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script>
+</body></html>
