@@ -93,6 +93,7 @@ button{font-family:inherit;font-weight:900;cursor:pointer}
 
 <script src="../../assets/three.min.js"></script>
 <script src="../../assets/jumi-3d.js"></script>
+<script src="../../assets/jumi3d.js"></script>
 <script src="../../assets/sfx.js"></script>
 <script src="../../assets/mobile.js"></script>
 <script>
@@ -285,6 +286,7 @@ function updateLineColors(speed){
 }
 
 /* ---------- 車 ---------- */
+var drivers=[];
 var jumiTex=new THREE.TextureLoader().load('../../assets/jumi-sit.webp');
 function buildCar(bodyColor,ghost){
   var car=new THREE.Group();
@@ -295,9 +297,19 @@ function buildCar(bodyColor,ghost){
   var wing=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.12,0.7),mat(0x333333));wing.position.set(0,1.25,-2.15);car.add(wing);
   [-0.8,0.8].forEach(function(x){var post=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.55,0.14),mat(0x333333));post.position.set(x,0.95,-2.1);car.add(post)});
   var stripe=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.06,4.32),mat(0xffffff));stripe.position.y=0.89;car.add(stripe);
-  /* 焗米駕駛:真焗米全身去背素材,不穿衣服,一深眼一霧藍白內障眼 */
-  var driver=new THREE.Sprite(new THREE.SpriteMaterial({map:jumiTex,transparent:true,opacity:ghost?0.35:1,depthWrite:false}));
-  driver.scale.set(1.35,1.8,1);driver.position.set(0,1.95,-0.25);car.add(driver);
+  /* 焗米駕駛:新共用3D模型 assets/jumi3d.js,不穿衣服,一深眼一霧藍白內障眼;?jumi=old 用真焗米全身素材 */
+  var driver;
+  if(!/[?&]jumi=old/.test(location.search)&&window.Jumi3DModel){
+    driver=window.Jumi3DModel.createJumi({scale:0.58});
+    driver.position.set(0,0.72,-0.35);
+    driver.userData.externalPose=true;
+    if(ghost)driver.traverse(function(o){if(o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=0.35;o.material.depthWrite=false;}});
+    drivers.push(driver);
+  }else{
+    driver=new THREE.Sprite(new THREE.SpriteMaterial({map:jumiTex,transparent:true,opacity:ghost?0.35:1,depthWrite:false}));
+    driver.scale.set(1.35,1.8,1);driver.position.set(0,1.95,-0.25);
+  }
+  car.add(driver);
   var wheels=[];
   var wheelG=new THREE.CylinderGeometry(0.42,0.42,0.34,14);
   [[-0.95,1.45],[0.95,1.45],[-0.95,-1.45],[0.95,-1.45]].forEach(function(w){
@@ -670,6 +682,7 @@ function frame(now){
     engGain.gain.value+= ((on?0.028+Math.abs(phys.vF)*0.0011:0)-engGain.gain.value)*0.2;
     engOsc.frequency.value=55+Math.abs(phys.vF)*4.6+(input.gas?14:0);
   }
+  drivers.forEach(function(d){if(d.userData.update)d.userData.update(now/1000,Math.min(0.05,dt||0.016))});
   renderer.render(scene,camera);
 }
 updateLineColors(0);

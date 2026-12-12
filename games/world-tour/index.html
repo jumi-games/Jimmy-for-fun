@@ -101,6 +101,7 @@ h1{font-size:clamp(32px,8.5vw,54px);font-weight:900;letter-spacing:1px;text-shad
 
 <script src="../../assets/three.min.js"></script>
 <script src="../../assets/jumi-3d.js"></script>
+<script src="../../assets/jumi3d.js"></script>
 <script src="../../assets/sfx.js"></script>
 <script>
 (function(){
@@ -197,13 +198,21 @@ FOODS.forEach(function(f,i){var p=spots[f.c][i%3];
  var sp=labelSprite(f.e,f.n+' '+RAR[f.rarity].stars);sp.position.set(p[0],2.1,p[1]);scene.add(sp);
  items.push({food:f,x:p[0],z:p[1],sp:sp,ring:ring,got:false,phase:i*0.9});});
 
+// Jumi cat: 新共用3D模型 assets/jumi3d.js (no clothes, one dark eye + one cloudy light-blue cataract eye); ?jumi=old 用舊幾何貓
+var cat,legs=[],tail,head;
+if(!/[?&]jumi=old/.test(location.search)&&window.Jumi3DModel){
+ cat=window.Jumi3DModel.createJumi({scale:0.92});
+ cat.userData.externalPose=true;scene.add(cat);
+ legs=[cat.userData.parts.legL,cat.userData.parts.legR];
+ tail=cat.userData.parts.tail;head=cat.userData.parts.head;
+}else{
 // Jumi cat (geometric, no clothes, one dark eye + one cloudy light-blue cataract eye)
-var cat=new THREE.Group();scene.add(cat);
+cat=new THREE.Group();scene.add(cat);
 var ORANGE=0xe8862a,WHITE=0xffffff,CREAM=0xffe3c0;
 var body=sph(0.95,ORANGE,0,0.95,0,cat);body.scale.set(1,0.92,1.25);
 var belly=sph(0.72,WHITE,0,0.78,0.42,cat);belly.scale.set(0.85,0.8,1);
 sph(0.42,CREAM,-0.45,1.35,-0.55,cat);sph(0.36,CREAM,0.5,1.2,0.25,cat); // patches
-var head=new THREE.Group();head.position.set(0,1.95,0.95);cat.add(head);
+head=new THREE.Group();head.position.set(0,1.95,0.95);cat.add(head);
 sph(0.78,ORANGE,0,0,0,head);
 var muzzle=sph(0.45,WHITE,0,-0.22,0.55,head);muzzle.scale.set(1.15,0.75,0.8);
 sph(0.13,0xf28bb4,0,-0.05,0.92,head); // pink nose
@@ -213,12 +222,14 @@ sph(0.09,0xd8ecf4,0.34,0.22,0.79,head);                      // cloudy haze
 function ear(x){var e=cyl(0.02,0.34,0.62,ORANGE,x,0.78,-0.05,head,4);e.rotation.z=x<0?0.25:-0.25;
  var inner=cyl(0.01,0.18,0.4,0xf2a7c3,x*0.92,0.74,0.12,head,4);inner.rotation.z=e.rotation.z;}
 ear(-0.48);ear(0.48);
-var legs=[];
+legs=[];
 [[-0.5,0.62],[0.5,0.62],[-0.5,-0.68],[0.5,-0.68]].forEach(function(p){
  var leg=new THREE.Group();leg.position.set(p[0],0.62,p[1]);cat.add(leg);
  cyl(0.2,0.23,0.62,ORANGE,0,-0.28,0,leg);sph(0.26,WHITE,0,-0.58,0.08,leg);legs.push(leg);});
-var tail=new THREE.Group();tail.position.set(0,1.25,-1.1);cat.add(tail);
+tail=new THREE.Group();tail.position.set(0,1.25,-1.1);cat.add(tail);
 for(var ti=0;ti<4;ti++){var seg=sph(0.24-ti*0.03,ti===3?WHITE:ORANGE,0,ti*0.34,-ti*0.22,tail);}
+cat.position.set(0,0,6);
+}
 cat.position.set(0,0,6);
 
 var S={playing:false,mode:'tour',score:0,time:120,got:0,per:{tw:0,jp:0,uk:0,kr:0},best:+(localStorage.getItem('jumi-world-tour-best')||0),
@@ -510,6 +521,7 @@ function animate(now){
   cat.rotation.y+=diff*Math.min(1,dt*10);
   walkPhase+=dt*13;
  }
+ if(cat.userData.update)cat.userData.update(t,dt);
  var bob=moving?Math.abs(Math.sin(walkPhase))*0.16:Math.sin(t*2)*0.03;
  cat.position.y=bob;
  legs.forEach(function(leg,i){leg.rotation.x=moving?Math.sin(walkPhase+(i%2?Math.PI:0)+(i>1?Math.PI:0))*0.65:0;});

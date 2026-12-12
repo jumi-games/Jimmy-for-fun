@@ -81,6 +81,7 @@
 
 <script src="../../assets/three.min.js"></script>
 <script src="../../assets/jumi-3d.js"></script>
+<script src="../../assets/jumi3d.js"></script>
 <script>
 (function(){
 'use strict';
@@ -125,6 +126,13 @@ function makeCan(color){
 }
 
 var towerGroup=new THREE.Group(); scene.add(towerGroup);
+/* 新共用3D焗米坐鎮塔旁監工,不穿衣服,一深眼一霧藍白內障眼;?jumi=old 不加 */
+var jumiCat=null;
+if(!/[?&]jumi=old/.test(location.search)&&window.Jumi3DModel){
+  jumiCat=window.Jumi3DModel.createJumi({scale:0.72});
+  jumiCat.position.set(-1.85,-0.62,1.9);jumiCat.rotation.y=0.55;
+  jumiCat.userData.externalPose=true;scene.add(jumiCat);
+}
 var state='menu', cans=[], topX=0, topZ=0, leanX=0, leanZ=0, height=0, score=0, perfects=0;
 var swing=null, falling=null, toppleT=0, wind=0, windT=0, camY=3.4, elapsed=0;
 var best=0; try{best=+localStorage.getItem('jumi-can-tower-best')||0;}catch(e){}
@@ -190,14 +198,14 @@ function land(){
   if(absOff<0.13){perfects++;gained+=50;leanX*=0.55;leanZ*=0.55;toast('完美對齊 +50');say(PERFECT[perfects%PERFECT.length]);beep(880,0.14,'triangle',0.16);}
   else if(absOff>0.62){toast('好歪！');say('歪了歪了！手穩一點！');beep(180,0.18,'sawtooth',0.1);}
   else{beep(660,0.1,'triangle',0.13); if(height%4===0)say(LINES[height%LINES.length]);}
-  score+=gained;if(window.JumiJuice){if(absOff<0.13)JumiJuice.hit(innerWidth/2,innerHeight*.35,{text:'完美 +'+gained,power:1.8,sfx:null});else JumiJuice.pop('+'+gained,innerWidth/2,innerHeight*.35);}
+  score+=gained;if(jumiCat){jumiCat.userData.setState(absOff<0.13?'dance':'idle');jumiCat.userData.poke(absOff<0.13?1.4:0.7);}if(window.JumiJuice){if(absOff<0.13)JumiJuice.hit(innerWidth/2,innerHeight*.35,{text:'完美 +'+gained,power:1.8,sfx:null});else JumiJuice.pop('+'+gained,innerWidth/2,innerHeight*.35);}
   if(Math.hypot(leanX,leanZ)>1.15){gameOver();updHUD();return;}
   // 風：7 層起偶爾來一陣
   if(height>=7&&height%5===0){wind=(Math.random()<0.5?-1:1)*(0.5+Math.random()*0.5);windT=4;toast('💨 風來了！');say('風來了，抓準！');}
   updHUD(); spawnSwing();
 }
 function gameOver(){
-  state='toppling'; toppleT=0;
+  state='toppling'; toppleT=0;if(jumiCat){jumiCat.userData.setState('dance');jumiCat.userData.poke(2);}
   beep(140,0.5,'sawtooth',0.16); say('倒了！！我的罐頭！');
 }
 function finish(){
@@ -255,6 +263,7 @@ function loop(now){
     towerGroup.rotation.x=leanZ*0.16+Math.cos(elapsed*1.7)*Math.hypot(leanX,leanZ)*0.02;
   }
   toy.rotation.y+=dt*0.6;
+  if(jumiCat&&jumiCat.userData.update)jumiCat.userData.update(elapsed,dt);
   var targetY=3.4+Math.max(0,height-2)*CAN_H*0.92;
   camY+=(targetY-camY)*Math.min(1,dt*2.4);
   var sway=Math.sin(elapsed*0.24)*1.1;

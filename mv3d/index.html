@@ -106,6 +106,7 @@
 </main>
 
 <script src="../assets/three.min.js"></script>
+<script src="../assets/jumi3d.js"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
@@ -211,6 +212,18 @@ const toy=new THREE.Mesh(new THREE.SphereGeometry(0.34,24,18),
   new THREE.MeshStandardMaterial({color:0x14532d,roughness:0.55}));
 toy.position.set(1.7,0.68,2.3);toy.castShadow=true;scene.add(toy);
 
+/* ---------- 焗米 3D：新共用模型 assets/jumi3d.js（不穿衣服，一深眼一霧藍白內障眼）；?jumi=old 用舊幾何貓 ---------- */
+let cat,bodyG,arms=[],legs=[],head,tailSegs=[];
+const useNewJumi=!/\?jumi=old|&jumi=old/.test(location.search)&&!!window.Jumi3DModel;
+if(useNewJumi){
+  cat=window.Jumi3DModel.createJumi({scale:1.22});
+  cat.userData.externalPose=true;
+  cat.userData.setState('dance');
+  scene.add(cat);
+  const P=cat.userData.parts;
+  bodyG=P.body;arms=[P.armL,P.armR];legs=[P.legL,P.legR];head=P.head;tailSegs=P.tailSegs;
+  cat.position.y=0.35;
+}else{
 /* ---------- 焗米 3D（幾何拼橘白貓） ---------- */
 const ORANGE=0xf28c28,CREAM=0xfff6ea,DARK=0xd96f10;
 const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:0.75});
@@ -218,8 +231,8 @@ function ball(r,c,sx=1,sy=1,sz=1){
   const m=new THREE.Mesh(new THREE.SphereGeometry(r,28,22),mat(c));
   m.scale.set(sx,sy,sz);m.castShadow=true;return m;
 }
-const cat=new THREE.Group(); scene.add(cat);
-const bodyG=new THREE.Group(); bodyG.position.y=0.35; cat.add(bodyG);
+cat=new THREE.Group(); scene.add(cat);
+bodyG=new THREE.Group(); bodyG.position.y=0.35; cat.add(bodyG);
 
 const body=ball(0.95,ORANGE,1,1.12,0.92); body.position.y=1.05; bodyG.add(body);
 const belly=ball(0.72,CREAM,0.92,1.05,0.6); belly.position.set(0,0.95,0.48); bodyG.add(belly);
@@ -229,7 +242,7 @@ for(let i=0;i<4;i++){
   s.position.set(0,0.75+i*0.34,-0.12);s.rotation.set(0.35,0,Math.PI*0.08);bodyG.add(s);
 }
 /* 腿＋白腳掌 */
-const legs=[];
+legs=[];
 [-0.42,0.42].forEach(x=>{
   const leg=new THREE.Group();leg.position.set(x,0.42,0.1);bodyG.add(leg);
   const shin=new THREE.Mesh(new THREE.CylinderGeometry(0.21,0.24,0.55,16),mat(ORANGE));
@@ -238,7 +251,7 @@ const legs=[];
   legs.push(leg);
 });
 /* 手臂（肩膀 pivot） */
-const arms=[];
+arms=[];
 [-1,1].forEach(side=>{
   const arm=new THREE.Group();arm.position.set(side*0.88,1.62,0.05);bodyG.add(arm);
   const upper=new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.21,0.85,16),mat(ORANGE));
@@ -251,7 +264,7 @@ const arms=[];
   arms.push(arm);
 });
 /* 尾巴（一節一節） */
-const tailSegs=[];let tailParent=new THREE.Group();
+tailSegs=[];let tailParent=new THREE.Group();
 tailParent.position.set(0,0.55,-0.8);bodyG.add(tailParent);
 for(let i=0;i<6;i++){
   const seg=new THREE.Group();seg.position.z=i?-0.34:0;tailParent.add(seg);
@@ -259,7 +272,7 @@ for(let i=0;i<6;i++){
   tailSegs.push(seg);tailParent=seg;
 }
 /* 頭 */
-const head=new THREE.Group();head.position.y=2.45;bodyG.add(head);
+head=new THREE.Group();head.position.y=2.45;bodyG.add(head);
 const skull=ball(0.82,ORANGE,1.05,0.95,0.95);head.add(skull);
 const muzzle=ball(0.42,CREAM,1.15,0.72,0.8);muzzle.position.set(0,-0.3,0.55);head.add(muzzle);
 const nose=ball(0.13,0xff7d9c,1.25,0.8,0.7);nose.position.set(0,-0.14,0.92);head.add(nose);
@@ -296,6 +309,7 @@ eyeCloudy.position.set(0.32,0.14,0.74);head.add(eyeCloudy);
   head.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0.85})));
 }
 cat.position.y=0.35;
+}
 const blobShadow=new THREE.Mesh(new THREE.CircleGeometry(1.15,32),
   new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.35}));
 blobShadow.rotation.x=-Math.PI/2;blobShadow.position.y=0.37;scene.add(blobShadow);
@@ -393,13 +407,19 @@ function animate(now){
   const bounce=Math.abs(Math.sin(beats*Math.PI));
   const sway=Math.sin(beats*Math.PI);
 
-  /* 重置姿勢 */
-  cat.rotation.set(0,0,0);bodyG.rotation.set(0,0,0);bodyG.position.y=0.35;
-  head.rotation.set(0,0,0);arms[0].rotation.set(0,0,0.25);arms[1].rotation.set(0,0,-0.25);
-  legs[0].rotation.x=0;legs[1].rotation.x=0;
+  /* 重置姿勢（新模型由 userData.update 驅動肢體，這裡只管 root/body 大動作） */
+  if(useNewJumi){
+    cat.userData.setState(state.dance==="tilt"?"idle":"dance");
+    cat.userData.update(t,1/30);
+    cat.rotation.set(0,0,0);bodyG.rotation.set(0,0,0);
+  }else{
+    cat.rotation.set(0,0,0);bodyG.rotation.set(0,0,0);bodyG.position.y=0.35;
+    head.rotation.set(0,0,0);arms[0].rotation.set(0,0,0.25);arms[1].rotation.set(0,0,-0.25);
+    legs[0].rotation.x=0;legs[1].rotation.x=0;
+  }
 
   if(state.dance==="wild"){            /* 張牙舞爪 */
-    bodyG.position.y=0.35+bounce*0.42;
+    bodyG.position.y=(useNewJumi?0:0.35)+bounce*0.42;
     cat.rotation.y=Math.sin(beats*Math.PI/2)*0.85;
     bodyG.rotation.z=sway*0.16;
     arms[0].rotation.z=2.5+Math.sin(beats*Math.PI*2)*0.75;
@@ -411,7 +431,7 @@ function animate(now){
     head.rotation.z=sway*0.22;head.rotation.x=-0.12-bounce*0.14;
   }else if(state.dance==="belly"){     /* 翻肚子 */
     bodyG.rotation.x=-0.92+Math.sin(beats*Math.PI)*0.14;
-    bodyG.position.y=0.72+bounce*0.14;
+    bodyG.position.y=(useNewJumi?0.37:0.72)+bounce*0.14;
     cat.rotation.y=Math.sin(beats*Math.PI/2)*0.55;
     arms[0].rotation.z=2.9+Math.sin(beats*Math.PI*2)*0.5;
     arms[1].rotation.z=-2.9-Math.cos(beats*Math.PI*2)*0.5;
@@ -419,7 +439,7 @@ function animate(now){
     legs[1].rotation.x=-0.7-Math.sin(beats*Math.PI*2)*0.65;
     head.rotation.x=0.85;head.rotation.z=sway*0.3;
   }else{                               /* 歪頭看你 */
-    bodyG.position.y=0.35+bounce*0.14;
+    bodyG.position.y=(useNewJumi?0:0.35)+bounce*0.14;
     bodyG.rotation.z=sway*0.09;
     head.rotation.z=(bar%2?1:-1)*(0.42+Math.sin(beats*Math.PI)*0.1);
     head.rotation.y=Math.sin(beats*Math.PI/2)*0.3;

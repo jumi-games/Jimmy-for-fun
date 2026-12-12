@@ -41,6 +41,7 @@ button:active{transform:translateY(3px);box-shadow:0 2px 0 #b35c00}
 <p id="end-line"></p><button id="again">再戰五場</button></div>
 <p><a href="../../" style="color:#c9b8ff">← 回首頁，陪我一下</a></p>
 </div>
+<script src="../../assets/three.min.js"></script><script src="../../assets/jumi3d.js"></script>
 <script src="../../assets/sfx.js"></script><script src="../../assets/jumi-juice.js"></script>
 <script src="../../assets/motion.js"></script><script src="../../assets/mobile.js"></script>
 <script>
@@ -58,6 +59,25 @@ var best=+(localStorage.getItem('jumi-beyblade-best')||0);
 var drag=null,parts=[],floats=[];
 function img(src){var i=new Image();i.src=src;return i}
 var catImg=img('../../assets/jumi-stand-trim.webp');
+/* 新共用3D模型預渲染24幀旋轉精靈(2D畫布用);?jumi=old 或失敗用真焗米全身素材 */
+var catFrames=null;
+(function(){try{
+ if(/[?&]jumi=old/.test(location.search)||!window.THREE||!window.Jumi3DModel)return;
+ var cv3=document.createElement('canvas');cv3.width=160;cv3.height=200;
+ var r3=new THREE.WebGLRenderer({canvas:cv3,antialias:true,alpha:true,preserveDrawingBuffer:true});
+ r3.setSize(160,200,false);r3.setClearColor(0x000000,0);
+ var sc=new THREE.Scene();
+ sc.add(new THREE.HemisphereLight(0xffffff,0x554488,1.0));
+ var dl=new THREE.DirectionalLight(0xfff2d8,1.2);dl.position.set(3,6,5);sc.add(dl);
+ var cat3=window.Jumi3DModel.createJumi({scale:0.92});
+ cat3.userData.externalPose=true;cat3.userData.setState('dance');sc.add(cat3);
+ var cam3=new THREE.PerspectiveCamera(38,0.8,0.1,50);cam3.position.set(0,1.9,7.4);cam3.lookAt(0,1.35,0);
+ catFrames=[];
+ for(var i=0;i<24;i++){cat3.rotation.y=i/24*Math.PI*2;cat3.userData.update(i/24*1.2,0.05);r3.render(sc,cam3);
+  var fr=document.createElement('canvas');fr.width=160;fr.height=200;
+  fr.getContext('2d').drawImage(cv3,0,0);catFrames.push(fr);}
+ if(r3.forceContextLoss)r3.forceContextLoss();
+}catch(e){catFrames=null}})();
 var foeImgs={};FOES.forEach(function(f){foeImgs[f.img]=img('../../assets/sprites/'+f.img+'.png')});
 function mkTop(x,y,isPlayer){
  var f=FOES[round];
@@ -210,7 +230,8 @@ function drawTop(t){
  ctx.beginPath();ctx.arc(0,0,25,0,7);ctx.fillStyle='#2a2145';ctx.fill();
  ctx.lineWidth=4;ctx.strokeStyle=t.col;ctx.stroke();
  var im=t.player?catImg:foeImgs[FOES[Math.min(FOES.length-1,round)].img];
- if(im&&im.complete&&im.naturalWidth){if(t.player){ctx.drawImage(im,-19,-34,38,53)}else{ctx.save();ctx.beginPath();ctx.arc(0,0,21,0,7);ctx.clip();
+ if(t.player&&catFrames){var fi=((Math.round(t.rot/(Math.PI*2)*24)%24)+24)%24;ctx.drawImage(catFrames[fi],-34,-58,68,85)}
+ else if(im&&im.complete&&im.naturalWidth){if(t.player){ctx.drawImage(im,-19,-34,38,53)}else{ctx.save();ctx.beginPath();ctx.arc(0,0,21,0,7);ctx.clip();
   ctx.drawImage(im,-21,-21,42,42);ctx.restore()}}
  else{ctx.fillStyle='#fff';ctx.font='900 20px sans-serif';ctx.textAlign='center';ctx.fillText(t.player?'焗':'敵',0,7)}
  ctx.restore();
