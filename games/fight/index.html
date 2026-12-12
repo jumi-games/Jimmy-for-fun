@@ -339,8 +339,15 @@ window.__catSprite=window.JumiSprite?JumiSprite.create({pose:'stand'}):null; // 
 function drawCat(f){
  var x=f.x,y=f.y,d=f.dir,ko=f.state==='ko';
  var bob=f.state==='walk'?Math.abs(Math.sin(f.walkPhase*4))*7:Math.sin(performance.now()/300)*2;
- ctx.save();ctx.translate(x,y-bob);ctx.scale(d,1);
- if(ko)ctx.rotate(-.5);else if(f.state==='hurt')ctx.rotate(-.12);
+ /* 格鬥動態幀(canvas):蓄力壓扁後仰→出拳前衝拉長/格擋蹲護/受擊星星/KO倒地,真全身圖不換臉 */
+ var windup=f.pendingHit&&f.pendingHit.at>0&&(f.state==='heavy'||f.state==='special');
+ var strike=(f.state==='light'||f.state==='heavy'||f.state==='special')&&!windup;
+ var lunge=strike?(f.state==='special'?34:f.state==='heavy'?24:16):windup?-12:0;
+ ctx.save();ctx.translate(x+d*lunge,y-bob);ctx.scale(d,1);
+ if(ko)ctx.rotate(-1.25);else if(f.state==='hurt')ctx.rotate(-.22);
+ else if(windup){ctx.rotate(-.14);ctx.scale(1.12,.82);}
+ else if(strike)ctx.rotate(.16);
+ else if(f.blocking)ctx.scale(1.08,.88);
  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(0,4+bob,58,12,0,0,7);ctx.fill();
  if(window.__catSprite){
    var st=ko?'hurt':f.state==='walk'?'walk':(f.state==='light'||f.state==='heavy'||f.state==='special')?'attack':f.state==='hurt'?'hurt':'idle';
@@ -357,8 +364,23 @@ function drawCat(f){
    ctx.strokeStyle='#ffe066';ctx.lineWidth=5;ctx.lineCap='round';
    for(var i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(82+punch,py+i*16-12);ctx.lineTo(120+punch,py+i*16+10);ctx.stroke();}
  }
- if(f.blocking){ctx.strokeStyle='rgba(155,231,255,.9)';ctx.lineWidth=6;
-   ctx.beginPath();ctx.arc(30,-112,80,-1.1,1.1);ctx.stroke();}
+ if(f.blocking){ /* 格擋幀:雙層護盾+雙爪護臉 */
+   ctx.strokeStyle='rgba(155,231,255,.95)';ctx.lineWidth=7;
+   ctx.beginPath();ctx.arc(26,-108,84,-1.15,1.15);ctx.stroke();
+   ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=3;
+   ctx.beginPath();ctx.arc(26,-108,70,-1.0,1.0);ctx.stroke();
+   spr('paw',52,-148,40,.5);spr('paw',58,-92,40,-.5);}
+ if(f.state==='hurt'||ko){ /* 受擊/KO幀:星星繞頭+KO Zzz */
+   var tt=performance.now()/240;
+   ctx.fillStyle='#ffe066';ctx.font='900 26px sans-serif';ctx.textAlign='center';
+   for(var si=0;si<3;si++){var sa=tt+si*2.09;
+     ctx.fillText('★',Math.cos(sa)*44,-196+Math.sin(sa)*12);}
+   if(ko){ctx.fillStyle='#cfe8ff';ctx.font='900 30px sans-serif';
+     ctx.fillText('Z',30,-228+Math.sin(tt)*5);ctx.font='900 20px sans-serif';
+     ctx.fillText('z',52,-248+Math.sin(tt+1)*5);}}
+ if(windup){ /* 蓄力幀:氣場圈 */
+   ctx.strokeStyle='rgba(255,224,102,.8)';ctx.lineWidth=4;
+   ctx.beginPath();ctx.ellipse(0,-8,72+Math.sin(performance.now()/60)*6,16,0,0,7);ctx.stroke();}
  ctx.restore();
 }
 function drawOpp(f){
