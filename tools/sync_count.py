@@ -18,6 +18,9 @@ def sync(path, subs):
 sync('index.html',[(r'\d+ 個作品',f'{count} 個作品'),(r'\d+ 個免費作品',f'{count} 個免費作品'),
                    (r'\d+ 個免費網頁作品',f'{count} 個免費網頁作品')])
 sync('en/index.html',[(r'\d+ works',f'{count} works'),
+  (r'\d+ free works',f'{count} free works'),
+  (r'\d+ free browser works',f'{count} free browser works'),
+  (r'\d+ Free Browser Games',f'{count} Free Browser Games'),
   (r'<p class="stats">[^<]*</p>',f'<p class="stats">{count} works: games, interactive toys, comics &amp; stickers · phone &amp; desktop, no download</p>')])
 sync('README.md',[(r'\*\*\d+ 款免費網頁作品\*\*',f'**{count} 款免費網頁作品**')])
 print(f"works={count} en_cards={en_count}")
