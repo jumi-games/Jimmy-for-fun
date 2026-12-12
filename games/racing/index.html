@@ -43,6 +43,7 @@ button{font-family:inherit;font-weight:900;cursor:pointer}
 #touchR button{width:64px;height:64px}
 @media(pointer:coarse){.touch{display:flex}#speed{bottom:100px}#drift{bottom:100px}}
 @media(max-width:520px){.touch{gap:6px;bottom:78px}#speed{bottom:148px}#drift{bottom:148px}.touch button{width:56px;height:56px;font-size:13px}#touchR button{width:56px;height:56px}#minimap{width:84px;height:84px}}
+body.menu #topbar,body.menu #minimap,body.menu #progress,body.menu #speed,body.menu #drift{display:none}
 #home{position:fixed;z-index:7;left:12px;bottom:12px;color:#ffe3b3;font-weight:800;text-shadow:0 2px 6px #000}
 @media(pointer:coarse){#home{bottom:96px}}
 </style><link rel="canonical" href="https://jumi-games.pages.dev/games/racing/">
@@ -196,7 +197,7 @@ scene.add(ribbon(-0.18,0.18,0.02,function(j){return (j%12<6)?[0.95,0.9,0.6]:[0.3
     pole.position.set(p.x+n.x*s*(HALF+1.6),3.5,p.z+n.z*s*(HALF+1.6));scene.add(pole);
   });
   var beam=new THREE.Mesh(new THREE.BoxGeometry(HALF*2+3.2,1.1,0.6),mat);
-  beam.position.set(p.x,7,p.z);beam.rotation.y=Math.atan2(t.x,t.z)+Math.PI/2;scene.add(beam);
+  beam.position.set(p.x,7,p.z);beam.rotation.y=Math.atan2(t.x,t.z); /* 寬軸對齊法線,橫跨賽道 */scene.add(beam);
 })();
 
 /* 樹、罐頭塔、輪胎牆 */
@@ -210,6 +211,8 @@ scene.add(ribbon(-0.18,0.18,0.02,function(j){return (j%12<6)?[0.95,0.9,0.6]:[0.3
       if(rnd()<0.35)return;
       var d=HALF+5+rnd()*26,p=PTS[i],n=NOR[i];
       var x=p.x+n.x*s*d,z=p.z+n.z*s*d,sc=0.8+rnd()*0.9;
+      var clear=true;for(var q=0;q<N;q+=6){var dx=PTS[q].x-x,dz=PTS[q].z-z;if(dx*dx+dz*dz<(HALF+3.5)*(HALF+3.5)){clear=false;break}}
+      if(!clear)return;
       var tr=new THREE.Mesh(trunkG,trunkM);tr.position.set(x,1.1*sc,z);tr.scale.setScalar(sc);scene.add(tr);
       var lf=new THREE.Mesh(leafG,rnd()<0.18?leafM2:leafM);lf.position.set(x,(2.2+2.3)*sc,z);lf.scale.setScalar(sc);scene.add(lf);
     });
@@ -674,7 +677,8 @@ function frame(now){
   $('kmh').textContent=Math.round(Math.abs(phys.vF)*3.6);
   $('drift').textContent=driftChain>=20?'🔥 漂移連鎖 '+Math.round(driftChain):'';
   $('progress-fill').style.width=clamp(Math.max(0,totalProg)/(trackLen*LAPS)*100,0,100)+'%';
-  drawMinimap();
+  frame._n=(frame._n||0)+1;if(frame._n%6===0)drawMinimap();
+  document.body.classList.toggle('menu',state==='menu');
 
   /* 引擎聲 */
   if(AC&&engGain){

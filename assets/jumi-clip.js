@@ -17,7 +17,7 @@ function badge(on){
  if(on&&!b){
   b=document.createElement('div');b.id='jumi-clip-badge';
   b.textContent='● 反應時刻錄影中（只存你裝置）';
-  b.style.cssText='position:fixed;top:10px;right:10px;z-index:9999;background:rgba(20,10,5,.78);color:#ffd9ae;font:700 12px system-ui;padding:5px 10px;border-radius:99px;pointer-events:none';
+  b.style.cssText='position:fixed;top:54px;left:10px;max-width:72vw;z-index:9999;background:rgba(20,10,5,.78);color:#ffd9ae;font:700 12px system-ui;padding:5px 10px;border-radius:99px;pointer-events:none';
   document.body.appendChild(b);
  }
  if(!on&&b)b.remove();
