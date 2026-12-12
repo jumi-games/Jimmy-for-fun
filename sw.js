@@ -1,5 +1,5 @@
 // 焗米 PWA service worker：離線可玩（2026-12-12）
-const V='jumi-v2'; // v2: /assets/ stale-while-revalidate, HTML network-first
+const V='jumi-v3'; // v3: 安裝鈕只首頁; v2: /assets/ stale-while-revalidate, HTML network-first
 const CORE=['/','/index.html','/manifest.webmanifest','/assets/mobile.css','/assets/mobile.js','/assets/icon-192.png','/assets/icon-512.png','/assets/favicon.png','/assets/jumi-head.webp'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
