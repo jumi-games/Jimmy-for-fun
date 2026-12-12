@@ -28,7 +28,7 @@
     function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
     for (var i = 0; i < 2600; i++) {
       var x = rnd() * S, y = rnd() * S, l = 6 + rnd() * 14;
-      g.strokeStyle = rnd() > 0.5 ? 'rgba(255,214,160,0.16)' : 'rgba(160,84,20,0.14)';
+      g.strokeStyle = rnd() > 0.5 ? 'rgba(255,214,160,0.16)' : 'rgba(160,84,20,0.07)';
       g.lineWidth = 1.6;
       g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 2, y + l * 0.6, x, y + l); g.stroke();
     }
@@ -37,7 +37,7 @@
     var bands = kind === 'head' ? 0 : 5;
     for (var b = 0; b < bands; b++) {
       var by = 90 + b * 78;
-      g.globalAlpha = 0.55;
+      g.globalAlpha = 0.36;
       g.beginPath();
       for (var bx = 0; bx <= 10; bx++) {
         var px = 250 + bx * 26, py = by + Math.sin(bx * 1.3 + b) * 10;
@@ -92,7 +92,7 @@
   var _grad = null;
   function gradientMap() {
     if (_grad) return _grad;
-    var data = new Uint8Array([90, 150, 205, 255]);
+    var data = new Uint8Array([168, 208, 238, 255]); /* 抬亮暗階: 舊90讓橘毛變深棕 */
     _grad = new THREE.DataTexture(data, 4, 1, THREE.LuminanceFormat);
     _grad.minFilter = _grad.magFilter = THREE.NearestFilter;
     _grad.needsUpdate = true;
@@ -100,6 +100,8 @@
   }
   function toon(opts) {
     opts = opts || {}; opts.gradientMap = gradientMap();
+    if (opts.emissive == null) opts.emissive = 0x331a05; /* 暖色自發光補暗部, 不吃燈光也亮 */
+    if (opts.emissiveIntensity == null) opts.emissiveIntensity = 0.55;
     return new THREE.MeshToonMaterial(opts);
   }
   var RIM_VERT = 'varying vec3 vN; varying vec3 vV;' +
@@ -403,5 +405,5 @@
     return root;
   }
 
-  window.Jumi3DModel = { createJumi: createJumi, version: 'mvp1' };
+  window.Jumi3DModel = { createJumi: createJumi, version: 'mvp2-bright' };
 })();
