@@ -1,0 +1,165 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>焗米去烏干達吃玉米｜轉芯！啃排！分朋友！</title>
+<meta name="description" content="焗米去烏干達：Kampala市場學打招呼、路邊炭烤翻玉米、Jinja尼羅河源頭轉芯逐排啃。眼睛霧霧就歪頭聞香。貪吃還是分享，你決定。">
+<link rel="icon" href="../../assets/favicon.png"><link rel="manifest" href="../../manifest.webmanifest">
+<meta name="theme-color" content="#f2b705"><link rel="canonical" href="https://jumi-games.pages.dev/games/uganda-corn/">
+<meta property="og:title" content="焗米去烏干達吃玉米"><meta property="og:description" content="貓去烏干達啃玉米，啃到交朋友喵！！">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/uganda-corn.webp">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:#3a2a1a;background:linear-gradient(180deg,#7ec850,#f7d154 55%,#e8842c);min-height:100vh;overflow-x:hidden}
+.wrap{max-width:920px;margin:auto;padding:10px 12px 44px}.top{display:flex;color:#fff;font-weight:900}.pill{margin-left:auto;background:#fff8ec;border:2px solid #e8842c;padding:5px 12px;border-radius:999px}
+h1{text-align:center;color:#fff;font-size:34px;margin:8px 0 2px;text-shadow:0 3px 0 rgba(0,0,0,.25)}.lede{text-align:center;font-weight:800;color:#fff8ec;line-height:1.6}
+.hud{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px}.hud span{background:#fff8ec;border:2px solid #ffb347;border-radius:999px;padding:6px 13px;font-weight:900}
+.stage{display:grid;grid-template-columns:210px 1fr;gap:14px;align-items:start}.jumi{background:#fff8ec;border:3px solid #ffb347;border-radius:20px;padding:12px;text-align:center}
+.jumi img{width:160px;max-width:85%;transition:transform .35s}.jumi.tilt img{transform:rotate(-14deg) scale(1.05)}
+.bubble{background:#fff;border:2px solid #f39c3c;border-radius:16px;padding:10px;font-weight:900;line-height:1.55;min-height:72px}
+.panel{background:rgba(255,248,236,.97);border:3px solid #ffb347;border-radius:20px;padding:14px;text-align:center}
+canvas{width:100%;max-width:560px;height:auto;border-radius:16px;background:linear-gradient(180deg,#aee3ff,#7ec850 70%,#b5651d);touch-action:none;cursor:grab}
+button{font-family:inherit;font-weight:900;border:0;border-radius:14px;cursor:pointer;min-height:52px;padding:10px 18px;font-size:17px;background:#ff8c1a;color:#fff;box-shadow:0 4px 0 #c25e00;margin:4px}
+button:active{transform:translateY(3px)}button.ghost{background:#fff;color:#c25e00;border:2px solid #f39c3c}button.share{background:#2e9e5b;box-shadow:0 4px 0 #1c6b3c}
+.log{background:#3a2a1a;color:#ffe9cf;border-radius:14px;padding:10px 14px;margin-top:12px;min-height:64px;font-weight:700;line-height:1.65;text-align:left}
+.dict{text-align:left;line-height:1.7;font-weight:700}input{font-size:17px;padding:12px;border-radius:12px;border:2px solid #ffb347;width:min(260px,80%)}
+@media(max-width:640px){.stage{grid-template-columns:1fr}.jumi img{width:118px}h1{font-size:27px}}
+</style></head><body><div class="wrap">
+<div class="top"><div>🌽 焗米去烏干達吃玉米<small style="display:block;letter-spacing:3px">UGANDA CORN JUMI</small></div><div class="pill" id="best">最高分：—</div></div>
+<h1>玉米呢？在烏干達！</h1><p class="lede">先打招呼。再烤玉米。再轉芯啃排。<br>眼睛霧霧？歪頭。聞香。耳朵聽喀滋。</p>
+<div class="hud"><span>站 <b id="hud-station">1/4 Kampala市場</b></span><span>分數 <b id="hud-score">0</b></span><span>友誼 <b id="hud-friend">0</b> ❤️</span><span>時間 <b id="hud-time">—</b></span></div>
+<div class="stage"><div class="jumi" id="jumi-box"><img id="jumi-img" src="../../assets/sprites/jumi-stand.webp" alt="焗米全身，一深眼一霧藍白內障眼"><div class="bubble" id="bubble">喵！！我來了。玉米呢？先打招呼，我懂禮貌。</div></div>
+<div class="panel"><canvas id="cv" width="560" height="380" aria-label="玉米遊戲畫面，左右滑動轉玉米芯"></canvas>
+<div id="actions"></div><div class="log" id="log">攤主阿姨笑：「先打招呼，再問玉米。」</div>
+<div id="end" style="display:none"></div></div></div>
+<p style="text-align:center;font-weight:800;color:#fff">當地人是主人與老師。焗米是客人。食物用真名。Webale＝謝謝。</p>
+</div><script>
+const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d');
+let score=0,friend=0,station=1,phase='greet',q=0,angle=0,vel=0,roast=[],eaten=[],shared=[],timer=75,last=0,combo=0,tiltUntil=0,particles=[],roastT=0,flips=0;
+const ROWS=12,COLS=8;
+const best=+localStorage.getItem('jumi-uganda-corn-best')||0; if(best)$('best').textContent='最高分：'+best;
+function say(t,img){$('bubble').textContent=t;if(img)$('jumi-img').src='../../assets/sprites/'+img}
+function log(t){$('log').innerHTML=t}
+function hud(){$('hud-score').textContent=score;$('hud-friend').textContent=friend;$('hud-time').textContent=phase==='gnaw'?Math.ceil(timer)+'秒':'—';
+$('hud-station').textContent=station+'/4 '+['','Kampala市場','路邊炭烤攤','Jinja尼羅河源頭','Bwindi霧林'][station]}
+function btns(list){$('actions').innerHTML=list.map((b,i)=>`<button class="${b[2]||''}" data-i="${i}">${b[0]}</button>`).join('');
+[...$('actions').children].forEach((el,i)=>el.onclick=()=>list[i][1]())}
+let AC;function beep(f,d=.08,type='square',g=.05){try{AC=AC||new(window.AudioContext||webkitAudioContext)();const o=AC.createOscillator(),gn=AC.createGain();o.type=type;o.frequency.value=f;gn.gain.setValueAtTime(g,AC.currentTime);gn.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(gn).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function crunch(perfect){beep(perfect?900:520,.07,'square',.07);setTimeout(()=>beep(perfect?1300:700,.06,'square',.05),60)}
+// Station1 greet
+const QS=[{q:'攤主：「Oli otya?」你怎麼回？',opts:['Gyendi，我很好！','玉米全給我！','喵喵喵（跑走）'],a:0,ok:'答對！Oli otya?＝你好嗎。攤主送你試吃一口。+50'},
+{q:'吃到好吃的炭烤玉米，怎麼謝謝？',opts:['Weeraba（再見）','Webale nnyo（非常感謝）','Mwattu（請）'],a:1,ok:'Webale nnyo！攤主笑：「這隻貓懂禮貌。」+50'}];
+function greet(){phase='greet';station=1;const cur=QS[q];say(cur.q,'jumi-sit.webp');log('第1站 Kampala市場。先打招呼，再問事。這是規矩。');
+btns(cur.opts.map((o,i)=>[o,()=>{if(i===cur.a){score+=50;beep(880,.12,'sine',.06);log(cur.ok)}else{log('攤主教你，不生氣：「'+cur.opts[cur.a]+'」記住了嗎？')}q++;hud();setTimeout(()=>q<QS.length?greet():roastStation(),900)}]));hud()}
+// Station2 roast: flip when heat bar in golden zone
+function roastStation(){phase='roast';station=2;flips=0;roast=Array.from({length:ROWS},()=>.25+Math.random()*.25);eaten=roast.map(()=>0);shared=roast.map(()=>false);
+say('我自己烤！翻面！別烤焦！','jumi-dance.webp');log('第2站 路邊炭烤攤。熱度條進金黃區就按翻面，翻滿4面。烤壞了，啃的時候自己承擔。');
+btns([['🔥 翻面！',flip],['歪頭看清楚 👀',tilt,'ghost']]);hud()}
+function flip(){const h=(Math.sin(roastT*2.2)+1)/2;const good=h>.45&&h<.8;roast=roast.map(r=>Math.min(1.05,r+(good?.16:.07)+(Math.random()*.06-.03)));flips++;beep(good?760:300,.1,'triangle',.06);
+log(good?'翻得漂亮！金黃香氣出來了。':'翻太早/太晚，烤度不均……');if(flips>=4){score+=100;setTimeout(gnawStation,700)}hud()}
+function tilt(){tiltUntil=performance.now()+2600;$('jumi-box').classList.add('tilt');say('歪頭……看清楚了！金黃排在發光！','jumi-stand.webp');beep(660,.1,'sine',.05);
+setTimeout(()=>$('jumi-box').classList.remove('tilt'),2600)}
+// Station3 gnaw
+function gnawStation(){phase='gnaw';station=3;timer=75;angle=0;
+say('尼羅河源頭！灰冠鶴朋友來了。分不分？','jumi-jump.webp');
+log('第3站 Jinja。左右滑轉芯找金黃排，點啃排。分享排給灰冠鶴：友誼+1、+100分。霧霧看不清就歪頭聞香，音調越高越接近完美排。');
+btns([['🌽 啃這一排！喀滋',bite],['❤️ 分享給灰冠鶴',share,'share'],['歪頭聞香 👀',tilt,'ghost'],['◀ 轉',()=>vel-=.35,'ghost'],['轉 ▶',()=>vel+=.35,'ghost']]);hud()}
+function front(){return ((Math.round(angle)%ROWS)+ROWS)%ROWS}
+function rowState(r){if(shared[r])return'shared';if(eaten[r]>=COLS)return'done';const v=roast[r];return v>.92?'burnt':v>=.5?'perfect':'raw'}
+function bite(){if(phase!=='gnaw')return;const r=front();if(shared[r]||eaten[r]>=COLS){log('這排沒了，轉芯找下一排。');return}
+const st=rowState(r),n=Math.min(3,COLS-eaten[r]);eaten[r]+=n;let pts=st==='perfect'?30*n:st==='burnt'?-10*n:5*n;score=Math.max(0,score+pts);crunch(st==='perfect');
+for(let i=0;i<14;i++)particles.push({x:280+(Math.random()-.5)*220,y:190,vx:(Math.random()-.5)*4,vy:-Math.random()*4-1,l:1,c:st==='burnt'?'#5a3a1a':'#ffd93b'});
+if(st==='burnt'){combo=0;say('焦了！皺眉！喵嗚……','jumi-sit.webp');log('焦排 '+pts+' 分。自己烤的，自己承擔。')}
+else if(eaten[r]>=COLS){combo++;const bonus=50*combo;score+=bonus;say('整排清空！喀滋喀滋！','jumi-belly.webp');log('整排清空 combo +'+bonus+'！整排派勝利。')}
+else{say(st==='perfect'?'金黃！完美！喀滋！':'還沒熟……將就啃。','jumi-dance.webp');log((st==='perfect'?'完美排':'未熟排')+' +'+pts+' 分。')}
+checkEnd();hud()}
+function share(){if(phase!=='gnaw')return;const r=front();if(shared[r]||eaten[r]>0){log('這排啃過了，分享要整排才有誠意。轉一排新的。');return}
+shared[r]=true;friend++;score+=100;beep(990,.15,'sine',.06);say('給你！朋友一起吃比較香！','jumi-jump.webp');
+log('分享一排給灰冠鶴。友誼+1，+100分。牠點頭謝謝你。');checkEnd();hud()}
+function checkEnd(){if(eaten.every((e,i)=>shared[i]||e>=COLS))gorillaStation()}
+
+// Station4 Bwindi gorillas: listen, keep distance, share leaves. No touching, no fighting.
+let gorillaRound=0,gorillaDir=1,gorillaHeard=0;
+function gorillaStation(){if(phase==='gorilla'||phase==='done')return;phase='gorilla';station=4;gorillaRound=0;
+say('霧好大……眼睛看不到。耳朵聽！','jumi-sit.webp');
+log('第4站 Bwindi霧林。山地大猩猩家族在附近。規矩：保持距離、不觸摸、不大聲、不餵食野生動物。我們只遠遠看，分享的是玉米葉香氣與安靜。聽聲音從哪邊來？');
+nextGorilla();hud()}
+function nextGorilla(){gorillaDir=Math.floor(Math.random()*3);gorillaHeard=0;
+btns([['👂 聽聲音',hearGorilla,'ghost'],['◀ 左邊',()=>guessGorilla(0)],['▲ 前面',()=>guessGorilla(1)],['右邊 ▶',()=>guessGorilla(2)]])}
+function hearGorilla(){gorillaHeard++;const pan=[-1,0,1][gorillaDir];
+try{AC=AC||new(window.AudioContext||webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),p=AC.createStereoPanner?AC.createStereoPanner():null;
+o.type='sine';o.frequency.setValueAtTime(180,AC.currentTime);o.frequency.linearRampToValueAtTime(120,AC.currentTime+.35);
+g.gain.setValueAtTime(.09,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.4);
+if(p){p.pan.value=pan;o.connect(g).connect(p).connect(AC.destination)}else o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+.42)}catch(e){}
+log('低低的「嗯嗯」聲……'+(gorillaDir===0?'左耳比較大聲。':gorillaDir===2?'右耳比較大聲。':'兩耳一樣大，在前面。')+'霧眼看不清，耳朵不霧。')}
+function guessGorilla(d){if(d===gorillaDir){score+=150;friend++;beep(880,.14,'sine',.06);
+log('找到了！大猩猩家族遠遠坐著吃葉子。焗米停在安全距離外，抱著玉米葉坐下，揮揮爪。不餵食、不靠近，這就是分享安靜。友誼+1，+150分。');say('你好。我不靠近。我們遠遠交朋友。','jumi-belly.webp')}
+else{log('那邊只有霧。沒關係，嚮導說慢慢來，不追、不吵。');say('看錯了。歪頭再聽。','jumi-sit.webp')}
+gorillaRound++;hud();setTimeout(()=>gorillaRound>=3?finish():nextGorilla(),1100)}
+
+function finish(){if(phase==='done')return;phase='done';const cleared=eaten.filter(e=>e>=COLS).length;
+const ending=friend>=3?'🤝 分享大師':cleared>=8?'👑 玉米王':'😸 圓肚貓';
+say(ending+'！Webale nnyo，烏干達！','jumi-belly.webp');btns([]);
+const prev=+localStorage.getItem('jumi-uganda-corn-best')||0;if(score>prev)localStorage.setItem('jumi-uganda-corn-best',score);
+$('best').textContent='最高分：'+Math.max(prev,score);
+$('end').style.display='block';$('end').innerHTML=`<h2>${ending}</h2><p style="font-weight:900">總分 ${score}｜清空 ${cleared} 排｜分享 ${friend} 排｜友誼 ${friend}❤️</p>
+<div class="dict"><b>食物小辭典</b><br>🌽 roasted maize 炭烤玉米，路邊街頭小吃<br>🍚 posho 玉米粉硬粥，配豆子燉菜<br>🌯 rolex chapati包煎蛋捲，不是手錶<br>🍌 matoke 蒸綠香蕉；gonja 烤大蕉；muchomo 烤肉串</div>
+<p><input id="nick" maxlength="12" placeholder="暱稱上排行榜"><button id="submit">上傳分數</button></p>
+<p><button class="ghost" onclick="location.reload()">再啃一支</button> <button class="share" id="sharebtn">複製戰帖</button></p><div id="board"></div>`;
+$('sharebtn').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(`🌽焗米去烏干達吃玉米 ${score}分 ${ending} 分享${friend}排 你是整排派還是亂啃派？ https://jumi-games.pages.dev/games/uganda-corn/`);log('戰帖複製好了。嗆朋友去。')};
+$('submit').onclick=async()=>{const name=$('nick').value.trim()||'焗米粉';try{await fetch('/api/scores',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({game:'uganda-corn',name,score})});
+const d=await(await fetch('/api/scores?game=uganda-corn')).json();$('board').innerHTML='<b>排行榜</b><br>'+(d.scores||[]).slice(0,10).map((s,i)=>(i+1)+'. '+s.name+' '+s.score).join('<br>')}catch(e){$('board').textContent='排行榜暫時連不上，分數已存本機。'}};hud()}
+// drag rotate
+let drag=null;cv.addEventListener('pointerdown',e=>drag=e.clientX);
+cv.addEventListener('pointermove',e=>{if(drag===null)return;const dx=e.clientX-drag;drag=e.clientX;angle+=dx/55;vel=dx/55});
+addEventListener('pointerup',()=>drag=null);
+cv.addEventListener('click',()=>{if(phase==='gnaw'&&Math.abs(vel)<.05)bite()});
+function draw(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;roastT+=dt;
+if(phase==='gnaw'){angle+=vel;vel*=.92;timer-=dt;if(timer<=0)gorillaStation();hud();
+ // smell cue: pitch hint every ~1.2s based on distance to perfect row
+ if(Math.floor(now/1200)!==draw._s){draw._s=Math.floor(now/1200);const st=rowState(front());beep(st==='perfect'?1180:st==='burnt'?240:560,.05,'sine',.025)}}
+ctx.clearRect(0,0,560,380);
+// hills, sun, lake
+ctx.fillStyle='#ffe27a';ctx.beginPath();ctx.arc(490,58,34,0,7);ctx.fill();
+ctx.fillStyle='#5da83f';ctx.beginPath();ctx.ellipse(90,330,220,90,0,Math.PI,0);ctx.fill();ctx.beginPath();ctx.ellipse(480,340,240,100,0,Math.PI,0);ctx.fill();
+if(station===3){ctx.fillStyle='#4db8e8';ctx.fillRect(0,300,560,80);ctx.fillStyle='#fff';ctx.font='900 17px sans-serif';ctx.fillText('Jinja · 白尼羅河源頭',16,330);
+ // grey crowned crane (simple, respectful friend)
+ ctx.strokeStyle='#888';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(478,300);ctx.lineTo(478,238);ctx.stroke();
+ ctx.fillStyle='#bbb';ctx.beginPath();ctx.ellipse(478,228,30,20,-.4,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(500,205,13,0,7);ctx.fill();
+ ctx.strokeStyle='#f2b705';ctx.lineWidth=3;for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(500,194);ctx.lineTo(500+i*7,176);ctx.stroke()}
+ ctx.fillStyle='#333';ctx.font='900 14px sans-serif';ctx.fillText('灰冠鶴朋友',438,322)}
+if(station===1){ctx.fillStyle='#c0392b';ctx.fillRect(40,120,150,16);ctx.fillStyle='#f39c3c';for(let i=0;i<5;i++)ctx.fillRect(50+i*28,136,20,44);ctx.fillStyle='#3a2a1a';ctx.font='900 18px sans-serif';ctx.fillText('Kampala 市場',48,112)}
+if(station===2){ctx.fillStyle='#333';ctx.fillRect(120,300,320,18);for(let i=0;i<9;i++){ctx.fillStyle=i%2?'#ff6b1a':'#ffb347';ctx.beginPath();ctx.ellipse(150+i*34,296,13,20+Math.sin(roastT*9+i)*6,0,0,7);ctx.fill()}
+ const h=(Math.sin(roastT*2.2)+1)/2;ctx.fillStyle='#fff';ctx.fillRect(120,52,320,20);ctx.fillStyle='#2e9e5b';ctx.fillRect(120+320*.45,52,320*.35,20);ctx.fillStyle='#e33';ctx.fillRect(120+320*h-4,46,8,32);
+ ctx.fillStyle='#3a2a1a';ctx.font='900 16px sans-serif';ctx.fillText('熱度進綠區就翻面！已翻 '+flips+'/4',170,42)}
+// corn cylinder
+if(phase!=='greet'){const cx=280,cy=195,W=400,H=150;const tiltOn=now<tiltUntil;
+ for(let k=-3;k<=3;k++){const r=((front()+k)%ROWS+ROWS)%ROWS;const off=(angle-Math.round(angle)+k);const y=cy+off*34;const sc=Math.cos(off/ROWS*Math.PI*2*.9);
+  if(Math.abs(off)>3.4)continue;const h=28;
+  for(let c=0;c<COLS;c++){if(shared[r]||c<eaten[r])continue;const x=cx-W/2+c*(W/COLS);
+   const v=roast[r];ctx.fillStyle=v>.92?'#6b3a12':v>=.5?'#ffc61a':'#f7e7a0';
+   if(k===0&&v>=.5&&v<=.92&&(tiltOn||phase!=='gnaw')){ctx.shadowColor='#fff200';ctx.shadowBlur=tiltOn?22:10}else ctx.shadowBlur=0;
+   ctx.beginPath();ctx.roundRect(x+2,y-h/2,W/COLS-4,h,9);ctx.fill();ctx.shadowBlur=0;
+   ctx.fillStyle='rgba(255,255,255,.45)';ctx.beginPath();ctx.ellipse(x+16,y-h/4,7,4,-.5,0,7);ctx.fill()}
+  if(shared[r]){ctx.fillStyle='#2e9e5b';ctx.font='900 20px sans-serif';ctx.fillText('❤️ 分享排',cx-44,y+7)}
+  if(k===0){ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.beginPath();ctx.roundRect(cx-W/2-8,y-20,W+16,40,14);ctx.stroke();
+   ctx.fillStyle='#3a2a1a';ctx.font='900 16px sans-serif';const st=rowState(r);ctx.fillText(st==='perfect'?'▶ 金黃完美排！':st==='burnt'?'▶ 焦排，小心':'▶ 未熟排',cx-W/2,y-28)}}
+ ctx.fillStyle='#8a5a2b';ctx.fillRect(cx-W/2-34,cy-8,30,16);ctx.fillRect(cx+W/2+4,cy-8,30,16)}
+else{ctx.font='90px sans-serif';ctx.fillText('🌽',235,230);ctx.fillStyle='#3a2a1a';ctx.font='900 22px sans-serif';ctx.fillText('Oli otya?',238,285)}
+
+if(phase==='gorilla'){ctx.fillStyle='#1e4d2b';ctx.fillRect(0,0,560,380);
+ctx.fillStyle='#2e7d46';for(let i=0;i<7;i++){ctx.beginPath();ctx.ellipse(40+i*82,360,70,150,0,Math.PI,0);ctx.fill()}
+ctx.fillStyle='rgba(230,245,255,.35)';for(let i=0;i<5;i++){ctx.beginPath();ctx.ellipse(80+i*110,90+((i*37)%120),130,34,0,0,7);ctx.fill()}
+// gorilla family silhouettes at respectful distance
+function gorilla(x,y,sc){ctx.fillStyle='#2b2b2b';ctx.beginPath();ctx.ellipse(x,y,42*sc,48*sc,0,0,7);ctx.fill();
+ctx.beginPath();ctx.arc(x,y-52*sc,26*sc,0,7);ctx.fill();ctx.fillStyle='#4a4a4a';ctx.beginPath();ctx.ellipse(x,y-46*sc,17*sc,14*sc,0,0,7);ctx.fill();
+ctx.fillStyle='#2b2b2b';ctx.beginPath();ctx.ellipse(x-46*sc,y+8*sc,15*sc,38*sc,.4,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(x+46*sc,y+8*sc,15*sc,38*sc,-.4,0,7);ctx.fill()}
+const gx=[110,280,450][gorillaDir];gorilla(gx,255,1);gorilla(gx+72,278,.62);gorilla(gx-68,285,.5);
+ctx.fillStyle='#fff';ctx.font='900 17px sans-serif';ctx.fillText('Bwindi 霧林 · 保持距離 · 不觸摸',128,36);
+ctx.font='30px sans-serif';ctx.fillText('🌿',gx-14,340)}
+
+// foggy cataract overlay: soft fog unless tilting
+if(phase==='gnaw'&&now>=tiltUntil){const g=ctx.createRadialGradient(280,195,90,280,195,330);g.addColorStop(0,'rgba(220,235,255,0)');g.addColorStop(1,'rgba(220,235,255,.55)');ctx.fillStyle=g;ctx.fillRect(0,0,560,380);
+ctx.fillStyle='#335';ctx.font='900 15px sans-serif';ctx.fillText('霧霧的……歪頭聞香看清楚',16,28)}
+particles=particles.filter(p=>p.l>0);particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.l-=.03;ctx.globalAlpha=p.l;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,5,0,7);ctx.fill()});ctx.globalAlpha=1;
+requestAnimationFrame(draw)}
+greet();requestAnimationFrame(draw);
+window.__uganda={gorillaStation,guessGorilla,hearGorilla,get gorillaDir(){return gorillaDir},get score(){return score},get phase(){return phase},bite,share,flip,greetNext:()=>{},forceGnaw:()=>{roast=Array.from({length:ROWS},(_,i)=>i%3===0?.95:.65);eaten=roast.map(()=>0);shared=roast.map(()=>false);gnawStation()}};
+</script></body></html>
