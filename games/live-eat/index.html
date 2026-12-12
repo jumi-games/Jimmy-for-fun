@@ -137,6 +137,7 @@ a.home{color:#ffb3d9;font-size:14px}
   </div>
 </div>
 
+<script src="../../assets/jumi-sprite.js"></script>
 <script>
 'use strict';
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
@@ -326,6 +327,8 @@ function feed(){
  S.viewers=Math.max(12,S.viewers*(1+pct));
  S.peak=Math.max(S.peak,S.viewers);
  S.reaction=reaction;S.reactT=1.6;
+ if(window.__catSprite){if(reaction==='purr'){__catSprite.eat();__catSprite.celebrate();}else if(reaction==='viral'){__catSprite.hurt();__catSprite.celebrate();}else if(reaction==='fail')__catSprite.hurt();else __catSprite.eat();}
+ if(window.JumiSprite&&(reaction==='viral'||reaction==='purr'))JumiSprite.impact(250,190,reaction==='viral'?2.2:1.4,{sfx:null,hitstop:reaction==='viral'?70:0});
  if(window.JumiClip)JumiClip.mark({purr:'😻',eyeroll:'🙄',fail:'🙀',viral:'🔥'}[reaction],reaction==='viral'?3:reaction==='eyeroll'?1:2,reaction==='viral'?'翻車爆紅！':reaction==='purr'?'呼嚕時刻':reaction==='fail'?'炸毛翻車':'翻白眼');if(reaction==='purr')S.heartT=1.6;
  document.getElementById('dish').textContent=line;
  if(reaction==='purr')burst(250,150,['heart','star'],18);
@@ -426,6 +429,7 @@ document.querySelectorAll('#shoutRow button').forEach(function(b){
  };
 });
 var jumiImg=new Image();jumiImg.src='../../assets/jumi-sit.webp'; // 真焗米全身坐姿去背
+window.__catSprite=window.JumiSprite?JumiSprite.create({pose:'sit'}):null;
 function drawCat(t){
  var W=500,H=420;
  ctx.clearRect(0,0,W,H);
@@ -483,7 +487,10 @@ function drawCat(t){
  ctx.save();ctx.translate(250+shx,215+bob);ctx.rotate(tilt);
  var fail=S.reaction==='fail'||S.reaction==='viral';
  // 真焗米全身坐姿去背（裁掉素材透明邊），不畫程式橘貓
- if(jumiImg.complete&&jumiImg.naturalWidth){
+ if(window.__catSprite){
+   var _st=S.reaction==='purr'||S.reaction==='viral'?'celebrate':S.reaction==='fail'?'hurt':S.reactT>0?'eat':'idle';
+   __catSprite.draw(ctx,0,152,292,{dt:1/60,state:_st,shadow:false});
+ }else if(jumiImg.complete&&jumiImg.naturalWidth){
    var dh=292,dw=dh*200/358;
    ctx.drawImage(jumiImg,161,136,200,358,-dw/2,-140,dw,dh);
  }
@@ -524,6 +531,7 @@ function drawCat(t){
    ctx.beginPath();ctx.arc(58+Math.sin(t*3+st*2)*7,sty,6+st*1.6,0,7);ctx.fill();}
  ctx.globalAlpha=1;
  particles.forEach(function(p){spr(p.name,p.x,p.y,p.sz,p.rot,Math.min(1,p.t*1.8));});
+ if(window.JumiSprite)JumiSprite.drawFX(ctx,1/60);
  var v=ctx.createRadialGradient(250,210,190,250,210,400);
  v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(10,2,20,.5)');
  ctx.fillStyle=v;ctx.fillRect(0,0,W,H);

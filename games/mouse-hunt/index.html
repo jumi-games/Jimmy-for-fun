@@ -92,6 +92,7 @@
   </div>
 </div>
 
+<script src="../../assets/jumi-sprite.js"></script>
 <script>
 'use strict';
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
@@ -203,6 +204,7 @@ function collide(e,r){
 function pounce(){
   if(state!=='play'||cat.pounceCd>0||cat.pounce>0)return;
   cat.pounce=.26;cat.pounceCd=.9;burst(cat.x,cat.y,['paw'],5);cat.px=Math.cos(cat.face);cat.py=Math.sin(cat.face);
+  if(window.__catSprite){__catSprite.squashV-=3.4;__catSprite.attack(1,1.3);}
   sfx.pounce();say('喵！！！');
   // 判定：撲擊路徑 150px 內、角度 50 度內的老鼠
   let best=null,bd=1e9;
@@ -213,7 +215,7 @@ function pounce(){
   if(best){
     const stealth=Math.round((100-best.alert)*3);
     combo++;comboT=12;const pts=TYPE_PTS[best.type]+stealth+(combo-1)*60;
-    score+=pts;caught++;sfx.catch();if(window.JumiJuice){var _r=cv.getBoundingClientRect();JumiJuice.hit(_r.left+best.x/560*_r.width,_r.top+best.y/560*_r.height,{text:'+'+pts,power:best.alert<25?2:1.2,sfx:null,vibrate:true});}
+    score+=pts;caught++;sfx.catch();if(window.JumiSprite)JumiSprite.impact(best.x,best.y,best.alert<25?2:1.3,{sfx:null});if(window.__catSprite)__catSprite.celebrate();if(window.JumiJuice){var _r=cv.getBoundingClientRect();JumiJuice.hit(_r.left+best.x/560*_r.width,_r.top+best.y/560*_r.height,{text:'+'+pts,power:best.alert<25?2:1.2,sfx:null,vibrate:true});}
     say(best.alert<25?'完美潛行！+'+pts:'抓到了！+'+pts);
     burst(best.x,best.y,['star','heart','paw'],16);
     mice.splice(mice.indexOf(best),1);
@@ -326,6 +328,7 @@ function finish(){
 }
 // ---- 繪圖 ----
 const jumiImg=new Image();jumiImg.src='../../assets/jumi-sit.webp'; // 真焗米全身坐姿去背，不畫程式橘貓
+window.__catSprite=window.JumiSprite?JumiSprite.create({pose:'sit'}):null;
 function drawCat(){
   const{x,y}=cat,sq=cat.crouch?.78:1;
   ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(x,y+30,34,11,0,0,6.29);ctx.fill();
@@ -334,9 +337,11 @@ function drawCat(){
   ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y,74,0,6.29);ctx.fill();
   ctx.save();ctx.translate(x,y);ctx.rotate(cat.face+Math.PI/2);
   ctx.scale(1,sq*(cat.pounce>0?1.18:1)); // 蹲伏壓扁、撲擊拉長
-  if(jumiImg.complete&&jumiImg.naturalWidth){
+  if(window.__catSprite){
+    __catSprite.draw(ctx,0,48,96,{dt:1/60,state:cat.pounce>0?'attack':cat.crouch?'crouch':'walk',shadow:false});
+  }else if(jumiImg.complete&&jumiImg.naturalWidth){
     const dh=96,dw=dh*200/358;
-    ctx.drawImage(jumiImg,161,136,200,358,-dw/2,-dh/2,dw,dh); // 裁透明邊，頭朝移動方向
+    ctx.drawImage(jumiImg,161,136,200,358,-dw/2,-dh/2,dw,dh);
   }
   if(cat.pounce>0){spr('paw',-32,-40,30,-.5);spr('paw',32,-40,30,.5);}
   ctx.restore();
@@ -495,7 +500,7 @@ function draw(){
     ctx.fillText(f.label.replace(/^\S+\s/,''),f.x+f.w/2,f.y+f.h-7);ctx.shadowBlur=0;
   });
   if(cat)drawCat();
-  drawParticles();
+  drawParticles();if(window.JumiSprite)JumiSprite.drawFX(ctx,1/60);
   const v=ctx.createRadialGradient(W/2,H/2,H*.4,W/2,H/2,H*.82);
   v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(8,4,22,.55)');
   ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
@@ -506,7 +511,8 @@ function shade(hex,amt){
   return 'rgb('+c(n>>16)+','+c((n>>8)&255)+','+c(n&255)+')';
 }
 function loop(t){
-  const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;
+  let dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;
+  if(window.JumiSprite&&JumiSprite.frozen())dt*=.06; // hitstop慢動作凍幀
   update(dt);stepParticles(dt);draw();requestAnimationFrame(loop);
 }
 reset();requestAnimationFrame(loop);

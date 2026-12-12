@@ -71,6 +71,7 @@ a{color:#ffb347}
   </div>
 </div>
 <p class="keys">鍵盤 A/D 移動・W 跳・S 格擋・J 輕擊・K 重擊・L 必殺　|　<a href="../../">回首頁</a></p>
+<script src="../../assets/jumi-sprite.js"></script>
 <script>
 'use strict';
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
@@ -147,6 +148,7 @@ function attack(f,foe,kind){
  if(kind==='special'){if(f.meter<100)return;f.meter=0;sfx('special');shake=8;
    if(f.isPlayer)banner='張牙舞爪！！！';bannerT=Math.max(bannerT,55);}
  f.state=kind;f.stateT=spec.wind+8;f.atkCd=spec.cd;f.pendingHit={kind:kind,spec:spec,at:spec.wind};
+ if(f.isPlayer&&window.JumiSprite&&window.__catSprite)__catSprite.attack(f.dir,kind==='special'?2.2:kind==='heavy'?1.6:1);
 }
 function applyHit(f,foe,kind,spec){
  var dx=(foe.x-f.x)*f.dir,dy=Math.abs(foe.y-f.y);
@@ -164,6 +166,8 @@ function applyHit(f,foe,kind,spec){
  foe.meter=Math.min(100,foe.meter+7);
  shake=Math.max(shake,kind==='light'?2:6);
  spawnHit(foe.x,foe.y-95,kind);
+ if(window.JumiSprite&&!blocked)JumiSprite.impact(foe.x,foe.y-110,kind==='special'?2.2:kind==='heavy'?1.6:.9,{sfx:null,vibrate:false});
+ if(foe.isPlayer&&window.__catSprite)__catSprite.hurt();
  if(window.JumiJuice){var _r=cv.getBoundingClientRect();JumiJuice.hit(_r.left+foe.x/W*_r.width,_r.top+(foe.y-120)/H*_r.height,{power:kind==='special'?2.2:kind==='heavy'?1.6:.8,sfx:null,vibrate:f.isPlayer});}
  floaters.push({x:foe.x,y:foe.y-175,t:40,text:(blocked?'格擋 -':'-')+Math.round(dmg),color:blocked?'#9be7ff':'#ffe066'});
  if(f.isPlayer&&!blocked){combo++;comboTimer=90;maxCombo=Math.max(maxCombo,combo);
@@ -182,6 +186,7 @@ function ko(loser){
  roundWins[playerWon?0:1]++;
  if(playerWon)totalScore+=600+Math.round(P.hp*3)+combo*20;
  banner=playerWon?'K.O.！焗米拿下回合！':'K.O.！焗米倒了……';bannerT=100;
+ if(playerWon&&window.__catSprite)__catSprite.celebrate(); if(window.JumiSprite)JumiSprite.impact(loser.x,loser.y-110,2.4,{sfx:null});
  state='roundend';setTimeout(nextAfterRound,1500);
 }
 function nextAfterRound(){
@@ -199,7 +204,7 @@ function stepFighter(f,foe){
  if(f.pendingHit){f.pendingHit.at--;if(f.pendingHit.at<=0){applyHit(f,foe,f.pendingHit.kind,f.pendingHit.spec);f.pendingHit=null;}}
  if(f.state!=='ko'&&f.stateT<=0&&!f.pendingHit)f.state='idle';
  f.x+=f.vx;f.vx*=.78;if(Math.abs(f.vx)<.1)f.vx=0;
- if(!f.onGround||f.vy!==0){f.y+=f.vy;f.vy+=1.1;if(f.y>=GROUND){f.y=GROUND;f.vy=0;f.onGround=true;}}
+ if(!f.onGround||f.vy!==0){f.y+=f.vy;f.vy+=1.1;if(f.y>=GROUND){f.y=GROUND;f.vy=0;if(!f.onGround&&f.isPlayer&&window.__catSprite)__catSprite.land(1);f.onGround=true;}}
  f.x=Math.max(70,Math.min(W-70,f.x));
  if(f.state==='idle'||f.state==='walk')f.dir=foe.x>=f.x?1:-1;
 }
@@ -211,7 +216,7 @@ function playerInput(){
    if(keys.left){P.x-=sp;P.walkPhase+=.25;P.state='walk';}
    if(keys.right){P.x+=sp;P.walkPhase+=.25;P.state='walk';}
  }
- if(pressed.jump&&P.onGround&&!P.blocking){P.vy=-17;P.onGround=false;sfx('jump');}
+ if(pressed.jump&&P.onGround&&!P.blocking){P.vy=-17;P.onGround=false;sfx('jump');if(window.__catSprite)__catSprite.squashV-=2.6;}
  if(pressed.light)attack(P,E,'light');
  if(pressed.heavy)attack(P,E,'heavy');
  if(pressed.special)attack(P,E,'special');
@@ -330,17 +335,19 @@ function drawVignette(){
  ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
 }
 var jumiImg=new Image();jumiImg.src='../../assets/jumi-stand.webp'; // 真焗米全身站姿去背，不畫程式橘貓
+window.__catSprite=window.JumiSprite?JumiSprite.create({pose:'stand'}):null; // 動態sprite:果凍切片+squash彈簧+爪擊弧
 function drawCat(f){
  var x=f.x,y=f.y,d=f.dir,ko=f.state==='ko';
  var bob=f.state==='walk'?Math.abs(Math.sin(f.walkPhase*4))*7:Math.sin(performance.now()/300)*2;
  ctx.save();ctx.translate(x,y-bob);ctx.scale(d,1);
  if(ko)ctx.rotate(-.5);else if(f.state==='hurt')ctx.rotate(-.12);
  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(0,4+bob,58,12,0,0,7);ctx.fill();
- if(jumiImg.complete&&jumiImg.naturalWidth){
+ if(window.__catSprite){
+   var st=ko?'hurt':f.state==='walk'?'walk':(f.state==='light'||f.state==='heavy'||f.state==='special')?'attack':f.state==='hurt'?'hurt':'idle';
+   __catSprite.draw(ctx,0,24,228,{dt:1/60,state:st,alpha:f.state==='hurt'?.85:1,shadow:false});
+ }else if(jumiImg.complete&&jumiImg.naturalWidth){
    var h=228,w=h*jumiImg.naturalWidth/jumiImg.naturalHeight;
-   if(f.state==='hurt')ctx.globalAlpha=.82;
-   ctx.drawImage(jumiImg,-w/2,-204,w,h); // 腳底對齊地面 y=0
-   ctx.globalAlpha=1;
+   ctx.drawImage(jumiImg,-w/2,-204,w,h);
  }
  // 出拳爪印 + 爪痕（特效疊加，非程式貓身）
  var punch=f.state==='light'?44:f.state==='heavy'?58:f.state==='special'?76:0;
@@ -456,10 +463,11 @@ function draw(){
  floaters.forEach(function(f){ctx.font='900 24px sans-serif';ctx.textAlign='center';
    ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.strokeText(f.text,f.x,f.y);
    ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y);});
+ if(window.JumiSprite)JumiSprite.drawFX(ctx,1/60);
  ctx.restore();
  drawHUD();
 }
-function loop(){update();draw();requestAnimationFrame(loop);}
+function loop(){if(window.JumiSprite&&JumiSprite.frozen()){draw();requestAnimationFrame(loop);return;}update();draw();requestAnimationFrame(loop);}
 // 選單背景先擺兩隻
 P=makeFighter(240,1,true,null);E=makeFighter(720,-1,false,OPP[0]);
 loop();
