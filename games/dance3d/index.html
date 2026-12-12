@@ -143,6 +143,7 @@
   </div>
 </div>
 
+<script src="../../assets/jumi3d.js"></script>
 <script>
 (function(){
 "use strict";
@@ -909,7 +910,11 @@ function initThree(){
 
   buildLights();
   scene.add(buildStage());
-  cat = buildCat(0xf59b3c, 0xd97a1f, true);   /* 焗米: cloudy cataract eye, no clothes */
+  var useOldCat = /[?&]jumi=old/.test(location.search);
+  cat = (!useOldCat && window.Jumi3DModel)
+    ? window.Jumi3DModel.createJumi()          /* 新程序化焗米: 一深眼一霧藍白內障, 不穿衣服 */
+    : buildCat(0xf59b3c, 0xd97a1f, true);      /* ?jumi=old fallback */
+  if (cat.userData.setState) cat.userData.setState('dance');
   Object.assign(cat.userData.parts, parts);    /* keep basePixelRatio/resStep set above */
   parts = cat.userData.parts;
   scene.add(cat);
@@ -977,6 +982,15 @@ function initThree(){
 
     tickRhythm();
     animateCat(t, dt);
+    if (cat && cat.userData.update && !reducedMotion) {
+      var _sq = Math.sin(t * 7.6) * 0.035 * (G.playing ? 1 : 0.4);
+      parts.body.scale.x *= 1 + _sq; parts.body.scale.z *= 1 + _sq;
+      parts.body.scale.y *= 1 - _sq * 0.8;
+      if (parts.tailSegs) for (var _ti = 0; _ti < parts.tailSegs.length; _ti++)
+        parts.tailSegs[_ti].rotation.z = Math.sin(t * 5.2 - _ti * 0.75) * 0.30;
+      var _blink = (t % 3.7) > 3.58 ? 0.12 : 1;
+      if (parts.eyeL) { parts.eyeL.scale.y = _blink; parts.eyeR.scale.y = _blink; }
+    }
     animateFriends(t, dt);
     updateLasers(t);
     if (parts.rim) parts.rim.material.color.setHSL(feverOn() ? (t*0.9)%1 : 0.11, feverOn()?0.95:0.85, 0.62);

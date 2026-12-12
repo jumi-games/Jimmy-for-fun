@@ -71,6 +71,7 @@ html,body{height:100%;overflow:hidden}body{font-family:"PingFang TC","Microsoft 
 
 <script src="../../assets/three.min.js"></script>
 <script src="../../assets/jumi-3d.js"></script>
+<script src="../../assets/jumi3d.js"></script>
 <script src="../../assets/sfx.js"></script>
 <script>
 (function(){
@@ -147,7 +148,10 @@ function makeCan(gold){
  return g;
 }
 
-var player={mesh:makeCat(),x:0,z:4,vx:0,vz:0,r:1.05,mass:1,face:-Math.PI/2,invuln:0};
+var useOldCat=/[?&]jumi=old/.test(location.search);
+var playerMesh=(!useOldCat&&window.Jumi3DModel)?window.Jumi3DModel.createJumi():makeCat();
+if(playerMesh.userData.setState){playerMesh.userData.setState('dance');playerMesh.userData.externalPose=true;}
+var player={mesh:playerMesh,x:0,z:4,vx:0,vz:0,r:1.05,mass:1,face:-Math.PI/2,invuln:0};
 scene.add(player.mesh);
 var rivals=[],cans=[];
 var KINDS=['vacuum','dog','watergun','blob','box','toaster','fly','lemon','slipper','alarm','hairdryer','broom','laser','washer'];
@@ -309,7 +313,8 @@ function frame(now){
  // sync meshes
  player.mesh.position.set(player.x,Math.abs(Math.sin(tGlobal*7))*.1,player.z);
  player.mesh.rotation.y=player.face;player.mesh.rotation.z=.14; // head tilt, cloudy eye
- var ps=1.3*Math.sqrt(player.mass);player.mesh.scale.set(ps,ps,ps);
+ if(player.mesh.userData.update)player.mesh.userData.update(tGlobal,dt);
+ var ps=1.38*Math.sqrt(player.mass);player.mesh.scale.set(ps,ps,ps);
  player.mesh.visible=player.invuln<=0||Math.floor(tGlobal*10)%2===0;
  rivals.forEach(function(r){if(!r.falling){r.mesh.position.set(r.x,Math.abs(Math.sin(tGlobal*6+r.x))*.08+(r.hop?Math.sin(r.hop*Math.PI)*1.6:0)+(r.kind==='fly'?.7+Math.sin(tGlobal*9+r.x)*.25:0),r.z);
   r.mesh.rotation.y=Math.atan2(r.vx,r.vz);}else{r.mesh.position.x=r.x;r.mesh.position.z=r.z;}});
