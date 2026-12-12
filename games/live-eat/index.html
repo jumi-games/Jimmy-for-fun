@@ -425,6 +425,7 @@ document.querySelectorAll('#shoutRow button').forEach(function(b){
    S.viewers*=1.005;syncHUD();
  };
 });
+var jumiImg=new Image();jumiImg.src='../../assets/jumi-sit.webp'; // 真焗米全身坐姿去背
 function drawCat(t){
  var W=500,H=420;
  ctx.clearRect(0,0,W,H);
@@ -481,100 +482,33 @@ function drawCat(t){
  ctx.beginPath();ctx.ellipse(250+shx,392,118,20,0,0,7);ctx.fill();
  ctx.save();ctx.translate(250+shx,215+bob);ctx.rotate(tilt);
  var fail=S.reaction==='fail'||S.reaction==='viral';
- // 尾巴
- ctx.strokeStyle='#f59e0b';ctx.lineWidth=20;ctx.lineCap='round';
- ctx.beginPath();ctx.moveTo(95,105);ctx.quadraticCurveTo(165,80,150+Math.sin(t*4)*14,10);ctx.stroke();
- // 身體
- var bodyG=ctx.createLinearGradient(0,-6,0,178);
- bodyG.addColorStop(0,'#ffb35c');bodyG.addColorStop(1,'#f07f1e');
- ctx.fillStyle=bodyG;
- ctx.beginPath();ctx.ellipse(0,85,105,92,0,0,7);ctx.fill();
- ctx.strokeStyle='rgba(255,230,190,.55)';ctx.lineWidth=4;
- ctx.beginPath();ctx.ellipse(0,85,102,89,0,Math.PI*1.08,Math.PI*1.55);ctx.stroke();
- ctx.fillStyle='#fff7ed';
- ctx.beginPath();ctx.ellipse(0,112,66,62,0,0,7);ctx.fill();
- // 條紋
- ctx.strokeStyle='#ea580c';ctx.lineWidth=7;
- [-70,-45,45,70].forEach(function(x){ctx.beginPath();ctx.moveTo(x,30);ctx.lineTo(x*.85,58);ctx.stroke();});
- // X光透視肚子
+ // 真焗米全身坐姿去背（裁掉素材透明邊），不畫程式橘貓
+ if(jumiImg.complete&&jumiImg.naturalWidth){
+   var dh=292,dw=dh*200/358;
+   ctx.drawImage(jumiImg,161,136,200,358,-dw/2,-140,dw,dh);
+ }
+ // X光透視肚子（疊在真貓肚子上，核心機制保留）
  ctx.save();
- ctx.beginPath();ctx.ellipse(0,112,58,54,0,0,7);ctx.clip();
- ctx.fillStyle='rgba(20,60,90,.82)';ctx.fillRect(-60,55,120,115);
+ ctx.beginPath();ctx.ellipse(-4,50,46,42,0,0,7);ctx.clip();
+ ctx.fillStyle='rgba(20,60,90,.82)';ctx.fillRect(-52,5,96,92);
  ctx.strokeStyle='rgba(120,220,255,.5)';ctx.lineWidth=2;
- for(var r=0;r<4;r++){ctx.beginPath();ctx.ellipse(0,112,16+r*13,13+r*11,0,0,7);ctx.stroke();}
- // 胃裡食材
- ctx.font='26px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ for(var r=0;r<4;r++){ctx.beginPath();ctx.ellipse(-4,50,13+r*10,11+r*9,0,0,7);ctx.stroke();}
+ ctx.font='22px serif';ctx.textAlign='center';ctx.textBaseline='middle';
  S.stomach.forEach(function(s,i){
-   var yy=112+s.y*.7+Math.sin(t*3+s.b)*5;
-   if(!spr(s.spr,s.x*.62,yy,46,Math.sin(t*2+s.b)*.2))ctx.fillText(s.ic,s.x*.62,yy);
+   var yy=50+s.y*.45+Math.sin(t*3+s.b)*4;
+   if(!spr(s.spr,-4+s.x*.45,yy,38,Math.sin(t*2+s.b)*.2))ctx.fillText(s.ic,-4+s.x*.45,yy);
  });
- // 泡泡
  ctx.fillStyle='rgba(180,240,255,.75)';
  for(var b=0;b<10;b++){
-   var bx=Math.sin(b*37.7)*44,by=150-((t*26+b*23)%78);
+   var bx=-4+Math.sin(b*37.7)*34,by=83-((t*26+b*23)%64);
    ctx.beginPath();ctx.arc(bx,by,2.5+(b%3),0,7);ctx.fill();
  }
  ctx.restore();
  ctx.strokeStyle='#7dd3fc';ctx.lineWidth=3;ctx.setLineDash([7,6]);
- ctx.beginPath();ctx.ellipse(0,112,58,54,0,0,7);ctx.stroke();ctx.setLineDash([]);
- ctx.fillStyle='#bae6fd';ctx.font='bold 13px sans-serif';
- ctx.fillText('X-RAY 胃',0,182);
- // 爪子舉起
- ctx.fillStyle='#fff7ed';
- var pawY=S.reaction==='purr'?-38:-18+Math.sin(t*3)*5;
- ctx.beginPath();ctx.ellipse(-112,pawY,24,32,-.4,0,7);ctx.fill();
- ctx.beginPath();ctx.ellipse(112,-8-Math.cos(t*3)*5,24,32,.4,0,7);ctx.fill();
- ctx.fillStyle='#fda4af';
- [-8,0,8].forEach(function(dx){ctx.beginPath();ctx.arc(-112+dx,pawY-22,4.5,0,7);ctx.fill();});
- // 頭
- ctx.fillStyle='#fb923c';
- // 耳朵
- [[-62,-88],[62,-88]].forEach(function(e){
-   ctx.beginPath();ctx.moveTo(e[0]-30,e[1]+34);ctx.lineTo(e[0],e[1]-38);ctx.lineTo(e[0]+32,e[1]+30);ctx.closePath();ctx.fill();
-   ctx.fillStyle='#fda4af';ctx.beginPath();ctx.moveTo(e[0]-15,e[1]+22);ctx.lineTo(e[0],e[1]-18);ctx.lineTo(e[0]+16,e[1]+20);ctx.closePath();ctx.fill();
-   ctx.fillStyle='#fb923c';
- });
- var headG=ctx.createLinearGradient(0,-122,0,38);
- headG.addColorStop(0,'#ffb35c');headG.addColorStop(1,'#f58a26');
- ctx.fillStyle=headG;
- ctx.beginPath();ctx.ellipse(0,-42,92,80,0,0,7);ctx.fill();
- ctx.fillStyle='#fff7ed';
- ctx.beginPath();ctx.ellipse(0,-8,56,44,0,0,7);ctx.fill();
- ctx.strokeStyle='#ea580c';ctx.lineWidth=6;
- [-34,0,34].forEach(function(x){ctx.beginPath();ctx.moveTo(x,-116);ctx.lineTo(x,-92);ctx.stroke();});
- if(fail){ // 炸毛
-   ctx.strokeStyle='#ea580c';ctx.lineWidth=5;
-   for(var s=0;s<16;s++){var a=s/16*6.28;ctx.beginPath();
-     ctx.moveTo(Math.cos(a)*88,-42+Math.sin(a)*76);
-     ctx.lineTo(Math.cos(a)*112,-42+Math.sin(a)*98);ctx.stroke();}
- }
- // 眼睛：一深一霧藍白內障
- function eye(x,cloudy){
-   ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(x,-58,17,20,0,0,7);ctx.fill();
-   if(S.reaction==='purr'){ctx.strokeStyle='#333';ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,-52,12,3.4,6.0);ctx.stroke();return;}
-   var px=x,py=-58;
-   if(S.reaction==='eyeroll')py=-70;
-   if(fail){ctx.strokeStyle='#333';ctx.lineWidth=5;
-     ctx.beginPath();ctx.moveTo(x-10,-68);ctx.lineTo(x+10,-48);ctx.moveTo(x+10,-68);ctx.lineTo(x-10,-48);ctx.stroke();return;}
-   ctx.fillStyle=cloudy?'#a8c8e8':'#2b1a08';
-   ctx.beginPath();ctx.arc(px,py,cloudy?12:10,0,7);ctx.fill();
-   if(cloudy){ctx.fillStyle='rgba(230,242,255,.75)';ctx.beginPath();ctx.arc(px-3,py-3,8,0,7);ctx.fill();}
-   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(px+3,py-4,3,0,7);ctx.fill();
- }
- eye(-36,false);eye(36,true);
- // 鼻子嘴巴
- ctx.fillStyle='#f472b6';ctx.beginPath();ctx.moveTo(-8,-32);ctx.lineTo(8,-32);ctx.lineTo(0,-22);ctx.closePath();ctx.fill();
- ctx.strokeStyle='#7c2d12';ctx.lineWidth=4;ctx.lineCap='round';
- ctx.beginPath();
- if(S.reaction==='purr')ctx.arc(0,-24,17,.15,2.99);
- else if(fail){ctx.moveTo(-14,-8);ctx.lineTo(14,-14);}
- else if(S.reaction==='eyeroll'){ctx.moveTo(-13,-12);ctx.lineTo(13,-12);}
- else{ctx.arc(-8,-20,8,.2,2.6);ctx.arc(8,-20,8,.5,2.9);}
- ctx.stroke();
- // 鬍鬚
- ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=3;
- [-1,1].forEach(function(side){for(var w=0;w<3;w++){ctx.beginPath();
-   ctx.moveTo(side*44,-30+w*9);ctx.lineTo(side*108,-40+w*13);ctx.stroke();}});
+ ctx.beginPath();ctx.ellipse(-4,50,46,42,0,0,7);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle='#bae6fd';ctx.font='bold 13px sans-serif';ctx.textAlign='center';
+ ctx.fillText('X-RAY 胃',-4,109);
+ if(fail){spr('star',-72,-128,36,t*3);spr('star',72,-128,36,-t*3);}
  ctx.restore();
  if(S.heartT>0){
    for(var h=0;h<6;h++){
@@ -659,7 +593,7 @@ function endGame(){
  if(S.viewers>=8000){title='👑 貓界頂流！';line='焗米火了！罐頭代言排隊中！';}
  else if(S.viewers>=3500){title='🔥 熱門主播';line='這直播間要起飛了！';}
  else if(S.viewers>=1500){title='📈 人氣上升中';line='觀眾說下次還來。';}
- else if(S.viewers>=500){title='🐱 小有名氣';line='焗米：就這？明天再戰。';}
+ else if(S.viewers>=500){title='🐾 小有名氣';line='焗米：就這？明天再戰。';}
  else{title='💤 涼涼直播間';line='焗米罵罵咧咧下播了。飯呢？';}
  document.getElementById('endTitle').textContent=title;
  document.getElementById('endLine').textContent=line;

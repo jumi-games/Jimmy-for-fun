@@ -329,60 +329,29 @@ function drawVignette(){
  v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(8,2,16,.5)');
  ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
 }
+var jumiImg=new Image();jumiImg.src='../../assets/jumi-stand.webp'; // 真焗米全身站姿去背，不畫程式橘貓
 function drawCat(f){
  var x=f.x,y=f.y,d=f.dir,ko=f.state==='ko';
- ctx.save();ctx.translate(x,y);ctx.scale(d,1);
- if(ko)ctx.rotate(-.5);
- ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(0,4,58,12,0,0,7);ctx.fill();
- // 尾巴
- ctx.strokeStyle='#e67e22';ctx.lineWidth=13;ctx.lineCap='round';
- ctx.beginPath();ctx.moveTo(-42,-58);ctx.quadraticCurveTo(-86,-80,-78,-128+Math.sin(f.walkPhase*2)*8);ctx.stroke();
- ctx.strokeStyle='#fff';ctx.lineWidth=13;ctx.beginPath();ctx.moveTo(-80,-112);ctx.lineTo(-78,-128+Math.sin(f.walkPhase*2)*8);ctx.stroke();
- // 腿
- var lp=f.state==='walk'?Math.sin(f.walkPhase*4)*14:0;
- ctx.fillStyle='#e67e22';
- rr(-34+lp,-52,24,52,10);ctx.fill();rr(12-lp,-52,24,52,10);ctx.fill();
- ctx.fillStyle='#fff';rr(-38+lp,-14,32,14,7);ctx.fill();rr(8-lp,-14,32,14,7);ctx.fill();
- // 身體橘白
- ctx.fillStyle=vgrad(0,-128,0,-42,[[0,'#ffb35c'],[1,'#e67e22']]);rr(-46,-128,92,86,34);ctx.fill();
- ctx.strokeStyle='rgba(255,230,190,.65)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-84,44,Math.PI*1.05,Math.PI*1.62);ctx.stroke();
- ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(8,-82,30,36,0,0,7);ctx.fill();
- // 頭（歪頭）
- ctx.save();ctx.translate(6,-150);ctx.rotate(f.state==='hurt'?-.3:.12);
- ctx.fillStyle='#f39c3c';
- ctx.beginPath();ctx.moveTo(-38,-26);ctx.lineTo(-30,-66);ctx.lineTo(-6,-40);ctx.closePath();ctx.fill();
- ctx.beginPath();ctx.moveTo(38,-26);ctx.lineTo(30,-66);ctx.lineTo(6,-40);ctx.closePath();ctx.fill();
- ctx.fillStyle='#ffb6c1';
- ctx.beginPath();ctx.moveTo(-32,-34);ctx.lineTo(-28,-54);ctx.lineTo(-14,-38);ctx.closePath();ctx.fill();
- ctx.beginPath();ctx.moveTo(32,-34);ctx.lineTo(28,-54);ctx.lineTo(14,-38);ctx.closePath();ctx.fill();
- ctx.fillStyle=vgrad(0,-46,0,46,[[0,'#ffb35c'],[1,'#ef8f2e']]);ctx.beginPath();ctx.arc(0,0,46,0,7);ctx.fill();
- ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(4,18,30,24,0,0,7);ctx.fill();
- // 眼睛：一深、一霧淺藍白內障
- ctx.fillStyle='#2b1a12';ctx.beginPath();ctx.arc(-16,-6,6.5,0,7);ctx.fill();
- ctx.fillStyle='#a8c8e0';ctx.beginPath();ctx.arc(18,-6,7.5,0,7);ctx.fill();
- ctx.fillStyle='rgba(255,255,255,.75)';ctx.beginPath();ctx.arc(18,-6,5,0,7);ctx.fill();
- ctx.fillStyle='#ff8fa3';ctx.beginPath();ctx.moveTo(-3,8);ctx.lineTo(7,8);ctx.lineTo(2,15);ctx.closePath();ctx.fill();
- ctx.strokeStyle='#7a4a21';ctx.lineWidth=3;ctx.beginPath();
- if(f.state==='light'||f.state==='heavy'||f.state==='special'){ctx.arc(2,24,9,0,7);}
- else{ctx.moveTo(-8,24);ctx.quadraticCurveTo(2,30,12,24);}ctx.stroke();
- ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;
- [-1,1].forEach(function(s){for(var i=0;i<3;i++){ctx.beginPath();ctx.moveTo(s*24,10+i*6);ctx.lineTo(s*58,4+i*9);ctx.stroke();}});
- ctx.restore();
- // 爪子
- var punch=f.state==='light'?44:f.state==='heavy'?58:f.state==='special'?76:0;
- var py=f.state==='special'?-150:-112;
- ctx.strokeStyle='#e67e22';ctx.lineWidth=17;
- ctx.beginPath();ctx.moveTo(30,-108);ctx.lineTo(58+punch,py);ctx.stroke();
- ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(62+punch,py,17,0,7);ctx.fill();
- if(f.state==='special'||f.state==='heavy'){ // 爪痕
-   ctx.strokeStyle='#ffe066';ctx.lineWidth=5;
-   for(var i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(74+punch,py+i*16-12);ctx.lineTo(112+punch,py+i*16+10);ctx.stroke();}
+ var bob=f.state==='walk'?Math.abs(Math.sin(f.walkPhase*4))*7:Math.sin(performance.now()/300)*2;
+ ctx.save();ctx.translate(x,y-bob);ctx.scale(d,1);
+ if(ko)ctx.rotate(-.5);else if(f.state==='hurt')ctx.rotate(-.12);
+ ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(0,4+bob,58,12,0,0,7);ctx.fill();
+ if(jumiImg.complete&&jumiImg.naturalWidth){
+   var h=228,w=h*jumiImg.naturalWidth/jumiImg.naturalHeight;
+   if(f.state==='hurt')ctx.globalAlpha=.82;
+   ctx.drawImage(jumiImg,-w/2,-204,w,h); // 腳底對齊地面 y=0
+   ctx.globalAlpha=1;
  }
- ctx.strokeStyle='#e67e22';ctx.lineWidth=15;
- ctx.beginPath();ctx.moveTo(24,-92);ctx.lineTo(f.blocking?52:44,f.blocking?-128:-76);ctx.stroke();
- ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(f.blocking?54:46,f.blocking?-132:-74,15,0,7);ctx.fill();
+ // 出拳爪印 + 爪痕（特效疊加，非程式貓身）
+ var punch=f.state==='light'?44:f.state==='heavy'?58:f.state==='special'?76:0;
+ var py=f.state==='special'?-168:-128;
+ if(punch)spr('paw',66+punch,py,46,.6);
+ if(f.state==='special'||f.state==='heavy'){
+   ctx.strokeStyle='#ffe066';ctx.lineWidth=5;ctx.lineCap='round';
+   for(var i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(82+punch,py+i*16-12);ctx.lineTo(120+punch,py+i*16+10);ctx.stroke();}
+ }
  if(f.blocking){ctx.strokeStyle='rgba(155,231,255,.9)';ctx.lineWidth=6;
-   ctx.beginPath();ctx.arc(38,-108,72,-1.1,1.1);ctx.stroke();}
+   ctx.beginPath();ctx.arc(30,-112,80,-1.1,1.1);ctx.stroke();}
  ctx.restore();
 }
 function drawOpp(f){

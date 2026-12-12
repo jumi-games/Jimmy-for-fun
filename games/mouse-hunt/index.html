@@ -65,7 +65,7 @@
   <div id="mode">🐾 蹲伏中…安靜</div>
   <div style="display:flex;gap:8px;justify-content:center;align-items:stretch">
   <button id="bait-btn" type="button" style="border:0;border-radius:16px;background:#2e7d4f;color:#fff;font-weight:900;font-size:17px;padding:10px 14px;min-height:60px;cursor:pointer;font-family:inherit">🌿 誘餌×<b id="bait-n">2</b></button>
-  <button id="pounce-btn" type="button" style="margin:0">🐱 撲！</button>
+  <button id="pounce-btn" type="button" style="margin:0">🐾 撲！</button>
   <button id="box-btn" type="button" style="border:0;border-radius:16px;background:#8c5a2b;color:#fff;font-weight:900;font-size:17px;padding:10px 14px;min-height:60px;cursor:pointer;font-family:inherit">📦 紙箱</button>
   </div>
 
@@ -76,7 +76,7 @@
     ⌨️ WASD／方向鍵移動，Shift 蹲伏，空白鍵撲<br>
     🔺 黃色扇形是老鼠<b>視野錐</b>，被看到警覺上升<br>
     🛋️ 躲家具後面，老鼠看不到也聽不清<br>
-    🐱 靠近了按「撲！」：越沒被發現，分數越高<br>
+    🐾 靠近了按「撲！」：越沒被發現，分數越高<br>
     ❌ 撲空嚇到老鼠・警覺滿的老鼠逃走扣 150<br>
     ⏱ 90 秒，場上隨時 3 隻<br>🌿 誘餌引老鼠來吃、📦 紙箱當掩體<br>🏠 每抓 4 隻換房間 +8 秒（時間上限 45 秒），老鼠越來越精<br>👑 金老鼠稀有高分、💨 快老鼠跑得快、😤 膽大鼠不怕人</p>
     <button class="big-btn" id="start-btn" type="button">開始潛行</button>
@@ -84,7 +84,7 @@
   </div>
 
   <div class="overlay hidden" id="end-screen">
-    <h1>🐱 結算</h1>
+    <h1>🐾 結算</h1>
     <p id="end-line">喵。</p>
     <p>分數 <b id="final-score">0</b></p>
     <p id="end-detail"></p>
@@ -255,7 +255,7 @@ function update(dt){
   collide(cat,24);
   if(cat.pounceCd>0)cat.pounceCd-=dt;
   $('pounce-btn').disabled=cat.pounceCd>0;
-  $('mode').textContent=cat.pounce>0?'🐱 撲擊中！':
+  $('mode').textContent=cat.pounce>0?'🐾 撲擊中！':
     cat.speed===0?'🐾 靜止…盯著牠':
     cat.crouch?'🐾 蹲伏中…安靜':'🔊 跑步中！有噪音！';
   const noiseR=cat.speed>150?190:cat.speed>0?46:0;
@@ -325,34 +325,20 @@ function finish(){
   $('end-screen').classList.remove('hidden');
 }
 // ---- 繪圖 ----
+const jumiImg=new Image();jumiImg.src='../../assets/jumi-sit.webp'; // 真焗米全身坐姿去背，不畫程式橘貓
 function drawCat(){
   const{x,y}=cat,sq=cat.crouch?.78:1;
   ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(x,y+30,34,11,0,0,6.29);ctx.fill();
   const glow=ctx.createRadialGradient(x,y,4,x,y,74);
   glow.addColorStop(0,'rgba(255,190,110,.20)');glow.addColorStop(1,'rgba(255,190,110,0)');
   ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y,74,0,6.29);ctx.fill();
-  ctx.save();ctx.translate(x,y);ctx.rotate(cat.face+Math.PI/2);ctx.scale(1,sq);
-  // 尾巴
-  ctx.strokeStyle='#e67e22';ctx.lineWidth=9;ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(0,26);ctx.quadraticCurveTo(20,44,8,58);ctx.stroke();
-  // 身體橘白
-  {const bg=ctx.createLinearGradient(0,-24,0,38);bg.addColorStop(0,'#ffb35c');bg.addColorStop(1,'#e67e22');ctx.fillStyle=bg;}
-  ctx.beginPath();ctx.ellipse(0,8,24,30,0,0,6.29);ctx.fill();
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,16,15,20,0,0,6.29);ctx.fill();
-  // 爪子（撲擊時張開）
-  ctx.fillStyle='#fff';
-  const paw=cat.pounce>0?30:17;
-  ctx.beginPath();ctx.arc(-paw,-16,10,0,6.29);ctx.arc(paw,-16,10,0,6.29);ctx.fill();
-  // 頭
-  ctx.fillStyle='#f39c3c';ctx.beginPath();ctx.arc(0,-24,21,0,6.29);ctx.fill();
-  ctx.beginPath();ctx.moveTo(-18,-36);ctx.lineTo(-20,-54);ctx.lineTo(-4,-42);ctx.fill();
-  ctx.beginPath();ctx.moveTo(18,-36);ctx.lineTo(20,-54);ctx.lineTo(4,-42);ctx.fill();
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,-16,13,10,0,0,6.29);ctx.fill();
-  // 眼睛：一深一霧淺藍（白內障，不修）
-  ctx.fillStyle='#263238';ctx.beginPath();ctx.arc(-8,-28,4,0,6.29);ctx.fill();
-  ctx.fillStyle='#bfe3f2';ctx.beginPath();ctx.arc(8,-28,4.6,0,6.29);ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,.75)';ctx.beginPath();ctx.arc(8,-28,4.6,0,6.29);ctx.fill();
-  ctx.fillStyle='#ff8fab';ctx.beginPath();ctx.arc(0,-20,3.4,0,6.29);ctx.fill();
+  ctx.save();ctx.translate(x,y);ctx.rotate(cat.face+Math.PI/2);
+  ctx.scale(1,sq*(cat.pounce>0?1.18:1)); // 蹲伏壓扁、撲擊拉長
+  if(jumiImg.complete&&jumiImg.naturalWidth){
+    const dh=96,dw=dh*200/358;
+    ctx.drawImage(jumiImg,161,136,200,358,-dw/2,-dh/2,dw,dh); // 裁透明邊，頭朝移動方向
+  }
+  if(cat.pounce>0){spr('paw',-32,-40,30,-.5);spr('paw',32,-40,30,.5);}
   ctx.restore();
   if(cat.pounceCd<=0&&state==='play'){ // 撲擊範圍提示
     ctx.save();ctx.strokeStyle='rgba(255,210,122,.55)';ctx.lineWidth=3;ctx.setLineDash([8,8]);
