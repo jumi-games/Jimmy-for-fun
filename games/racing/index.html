@@ -178,6 +178,29 @@ scene.add(ribbon(HALF,HALF+0.9,0.01,function(j){return Math.floor(j/4)%2?[0.85,0
 scene.add(ribbon(-HALF-0.9,-HALF,0.01,function(j){return Math.floor(j/4)%2?[0.85,0.15,0.15]:[0.95,0.95,0.95]}));
 /* 中線虛線 */
 scene.add(ribbon(-0.18,0.18,0.02,function(j){return (j%12<6)?[0.95,0.9,0.6]:[0.32,0.32,0.34]}));
+/* 緩衝區(砂石)+護欄:玩家範圍到此為止,不再跑進空白 */
+var WALL_OFF=HALF+4.1; /* 車心最大橫向偏移 */
+var RAIL_OFF=HALF+5.2; /* 護欄視覺位置 */
+scene.add(ribbon(HALF+0.9,RAIL_OFF,0.005,function(j){return Math.floor(j/6)%2?[0.76,0.68,0.50]:[0.70,0.62,0.45]}));
+scene.add(ribbon(-RAIL_OFF,-HALF-0.9,0.005,function(j){return Math.floor(j/6)%2?[0.76,0.68,0.50]:[0.70,0.62,0.45]}));
+function guardrail(side){
+  var pos=[],col=[],idx=[];
+  for(var i=0;i<=N;i++){
+    var j=i%N,p=PTS[j],n=NOR[j],o=side*RAIL_OFF;
+    pos.push(p.x+n.x*o,0,p.z+n.z*o, p.x+n.x*o,0.95,p.z+n.z*o);
+    var c=Math.floor(j/4)%2?[0.95,0.45,0.08]:[0.96,0.96,0.96];
+    col.push(c[0],c[1],c[2],c[0],c[1],c[2]);
+    if(i<N){var a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}
+  }
+  var g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  g.setIndex(idx);g.computeVertexNormals();
+  return new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));
+}
+scene.add(guardrail(1));scene.add(guardrail(-1));
+scene.add(ribbon(RAIL_OFF-0.22,RAIL_OFF+0.22,0.97,function(){return[0.25,0.25,0.28]}));
+scene.add(ribbon(-RAIL_OFF-0.22,-RAIL_OFF+0.22,0.97,function(){return[0.25,0.25,0.28]}));
 
 /* 起跑線棋盤 */
 (function(){
@@ -194,9 +217,9 @@ scene.add(ribbon(-0.18,0.18,0.02,function(j){return (j%12<6)?[0.95,0.9,0.6]:[0.3
   var mat=new THREE.MeshLambertMaterial({color:0xff8c1a});
   [-1,1].forEach(function(s){
     var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,7,8),mat);
-    pole.position.set(p.x+n.x*s*(HALF+1.6),3.5,p.z+n.z*s*(HALF+1.6));scene.add(pole);
+    pole.position.set(p.x+n.x*s*(RAIL_OFF+0.8),3.5,p.z+n.z*s*(RAIL_OFF+0.8));scene.add(pole);
   });
-  var beam=new THREE.Mesh(new THREE.BoxGeometry(HALF*2+3.2,1.1,0.6),mat);
+  var beam=new THREE.Mesh(new THREE.BoxGeometry(RAIL_OFF*2+1.6,1.1,0.6),mat);
   beam.position.set(p.x,7,p.z);beam.rotation.y=Math.atan2(t.x,t.z); /* 寬軸對齊法線,橫跨賽道 */scene.add(beam);
 })();
 
@@ -209,9 +232,9 @@ scene.add(ribbon(-0.18,0.18,0.02,function(j){return (j%12<6)?[0.95,0.9,0.6]:[0.3
   for(var i=0;i<N;i+=9){
     [-1,1].forEach(function(s){
       if(rnd()<0.35)return;
-      var d=HALF+5+rnd()*26,p=PTS[i],n=NOR[i];
+      var d=RAIL_OFF+3+rnd()*24,p=PTS[i],n=NOR[i];
       var x=p.x+n.x*s*d,z=p.z+n.z*s*d,sc=0.8+rnd()*0.9;
-      var clear=true;for(var q=0;q<N;q+=6){var dx=PTS[q].x-x,dz=PTS[q].z-z;if(dx*dx+dz*dz<(HALF+3.5)*(HALF+3.5)){clear=false;break}}
+      var clear=true;for(var q=0;q<N;q+=6){var dx=PTS[q].x-x,dz=PTS[q].z-z;if(dx*dx+dz*dz<(RAIL_OFF+2.5)*(RAIL_OFF+2.5)){clear=false;break}}
       if(!clear)return;
       var tr=new THREE.Mesh(trunkG,trunkM);tr.position.set(x,1.1*sc,z);tr.scale.setScalar(sc);scene.add(tr);
       var lf=new THREE.Mesh(leafG,rnd()<0.18?leafM2:leafM);lf.position.set(x,(2.2+2.3)*sc,z);lf.scale.setScalar(sc);scene.add(lf);
@@ -249,7 +272,7 @@ APEX.forEach(function(ap){
       var j=((ap.i-Math.round(dist/segLen))%N+N)%N;
       var bp=PTS[j],bn=NOR[j];
       var board=textSprite(String(dist),'#ffffff','#d90429');
-      board.position.set(bp.x+bn.x*(-ap.side)*(HALF+2.2),2.2,bp.z+bn.z*(-ap.side)*(HALF+2.2));
+      board.position.set(bp.x+bn.x*(-ap.side)*(RAIL_OFF+1.4),2.2,bp.z+bn.z*(-ap.side)*(RAIL_OFF+1.4));
       scene.add(board);
       var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,2.2,6),new THREE.MeshLambertMaterial({color:0x555555}));
       pole.position.set(board.position.x,1.1,board.position.z);scene.add(pole);
@@ -342,6 +365,7 @@ var car={x:0,z:0,h:0,vx:0,vz:0,steer:0};
 var state='menu'; /* menu count race end */
 var countT=0,raceT=0,lapStart=0,lapTimes=[],penalty=0;
 var nearIdx=0,totalProg=0,lastProg=0,latOff=0,offTrack=false,dirty=false,dirtyT=0;
+var wallHits=0,wallMsgT=0;
 var driftChain=0,driftScore=0,driftIdle=0,apexHits=0,cleanLaps=0,score=0;
 var ghostRec=[],ghostPlay=null,ghostT=0,recT=0;
 var bestTotal=+(localStorage.getItem('jumi-racing-best-time')||0);
@@ -421,11 +445,40 @@ function msg(main,sub,hold){
   if(hold!==0)msg._t=setTimeout(function(){$('msg').textContent='';$('submsg').textContent=''},hold||1600);
 }
 function resetToTrack(){
+  if(Math.abs(latOff)>WALL_OFF+15){ /* 異常遠離:全域找最近賽道點 */
+    var bd=1e18;for(var j=0;j<N;j++){var dx=car.x-PTS[j].x,dz=car.z-PTS[j].z,d=dx*dx+dz*dz;if(d<bd){bd=d;nearIdx=j}}
+  }
   var p=PTS[nearIdx],t=TAN[nearIdx];
-  car.x=p.x;car.z=p.z;car.h=Math.atan2(t.x,t.z);car.vx=0;car.vz=0;
+  car.x=p.x;car.z=p.z;car.h=Math.atan2(t.x,t.z);car.vx=0;car.vz=0;latOff=0;
+  lastProg=nearIdx*segLen;
   penalty+=3;dirty=true;
   msg('回賽道！+3秒','喵…穩住。');
   if(window.JumiSFX)JumiSFX.play('meow-hungry');
+}
+/* 護欄碰撞:車心永遠不超出 WALL_OFF,撞牆反彈+刮擦減速 */
+function enforceBoundary(){
+  if(Math.abs(latOff)<=WALL_OFF)return;
+  var sign=latOff>0?1:-1,n=NOR[nearIdx];
+  var excess=latOff-sign*WALL_OFF;
+  car.x-=n.x*excess;car.z-=n.z*excess;latOff=sign*WALL_OFF;
+  var vn=car.vx*n.x+car.vz*n.z;
+  if(vn*sign>0){
+    var impact=vn*sign;
+    if(impact>2){ /* 重撞:反彈+減速;輕觸只消法向速度,沿牆滑行不黏牆 */
+      car.vx-=n.x*vn*1.45;car.vz-=n.z*vn*1.45;
+      car.vx*=0.85;car.vz*=0.85;
+    }else{
+      car.vx-=n.x*vn;car.vz-=n.z*vn;
+    }
+    if(impact>3){
+      wallHits++;dirty=true;
+      if(state==='race'&&performance.now()-wallMsgT>1800){
+        wallMsgT=performance.now();
+        msg('撞護欄！','喵！回賽道。',1100);beep(120,0.18);
+        if(navigator.vibrate)navigator.vibrate(60);
+      }
+    }
+  }
 }
 
 /* ---------- 自動駕駛(menu 展示 / bot 測試) ---------- */
@@ -545,7 +598,7 @@ function drawMinimap(){
   mm.strokeStyle='#3a3a3e';mm.lineWidth=4;mm.stroke();
   var s=mmXY(PTS[0].x,PTS[0].z);mm.fillStyle='#ffd166';mm.fillRect(s[0]-4,s[1]-4,8,8);
   if(ghostMesh.visible){var g=mmXY(ghostMesh.position.x,ghostMesh.position.z);mm.fillStyle='#9fd8ff';mm.beginPath();mm.arc(g[0],g[1],5,0,7);mm.fill()}
-  var c=mmXY(car.x,car.z);mm.fillStyle='#ff8c1a';mm.strokeStyle='#fff';mm.lineWidth=2;
+  var c=mmXY(car.x,car.z);c[0]=clamp(c[0],10,226);c[1]=clamp(c[1],10,226);mm.fillStyle='#ff8c1a';mm.strokeStyle='#fff';mm.lineWidth=2;
   mm.beginPath();mm.arc(c[0],c[1],7,0,7);mm.fill();mm.stroke();
 }
 
@@ -577,12 +630,13 @@ function frame(now){
   if(state!=='end'){
     /* 子步進,高速不穿牆感 */
     var steps=Math.round(3*TIME_SCALE);
-    for(var s2=0;s2<steps;s2++)phys=stepPhysics(dt/steps,drive);
+    for(var s2=0;s2<steps;s2++){phys=stepPhysics(dt/steps,drive);nearestIdx();enforceBoundary()}
   }
   var raw=nearestIdx();
   if(state==='race'||state==='menu')unwrapProg(raw);
   offTrack=Math.abs(latOff)>HALF+0.4;
-  if(state==='menu'){if(totalProg>trackLen)totalProg-=trackLen;if(Math.abs(latOff)>26){placeAtStart();lastProg=nearestIdx()}} /* 展示模式繞圈,迷路就回起點 */
+  if(state==='menu'&&totalProg>trackLen)totalProg-=trackLen;
+  if(Math.abs(latOff)>WALL_OFF+15){if(state==='race')resetToTrack();else{placeAtStart();lastProg=nearestIdx()}} /* 安全網:異常出界自動重置 */
 
   if(state==='race'){
     /* 漂移計分 */
@@ -671,7 +725,7 @@ function frame(now){
 
   /* HUD */
   var lapShow=clamp(Math.floor(Math.max(0,totalProg)/trackLen)+1,1,LAPS);
-  $('lappill').textContent='🏁 第 '+lapShow+' / '+LAPS+' 圈'+(offTrack&&state==='race'?'・草地！':'');
+  $('lappill').textContent='🏁 第 '+lapShow+' / '+LAPS+' 圈'+(offTrack&&state==='race'?'・出界！':'');
   $('clock').textContent=fmt(state==='race'||state==='end'?raceT+penalty:0);
   $('bestpill').textContent='最佳圈 '+(lapTimes.length?fmt(Math.min.apply(null,lapTimes)):(bestTotal?'—':'—'));
   $('kmh').textContent=Math.round(Math.abs(phys.vF)*3.6);
@@ -694,7 +748,7 @@ requestAnimationFrame(frame);
 
 /* debug / bot 介面 */
 window.JumiRacing={
-  state:function(){return{state:state,raceT:raceT,totalProg:totalProg,trackLen:trackLen,lapTimes:lapTimes.slice(),score:score,apexHits:apexHits,driftScore:driftScore,cleanLaps:cleanLaps,car:{x:car.x,z:car.z,h:car.h},speed:speedF(),offTrack:offTrack,apexCount:APEX.length}},
+  state:function(){return{state:state,raceT:raceT,totalProg:totalProg,trackLen:trackLen,lapTimes:lapTimes.slice(),score:score,apexHits:apexHits,driftScore:driftScore,cleanLaps:cleanLaps,car:{x:car.x,z:car.z,h:car.h},speed:speedF(),offTrack:offTrack,latOff:latOff,wallOff:WALL_OFF,wallHits:wallHits,apexCount:APEX.length}},
   setAutopilot:function(v){autopilot=!!v;if(v)assisted=true},
   start:startRace
 };
