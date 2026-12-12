@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>焗米進化論｜從單細胞進化成焗米！</title>
+<meta name="description" content="12代進化選擇：利爪、大嗓門、大肚腩、霧眼歪頭。每代環境壓力不同，專精還是均衡？進化成焗米、劍齒貓、教授貓，或滅絕。">
+<link rel="icon" href="../../assets/favicon.png"><link rel="manifest" href="../../manifest.webmanifest">
+<meta name="theme-color" content="#ff9a5c"><link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="stylesheet" href="../../assets/motion.css"><link rel="stylesheet" href="../../assets/jumi-ui.css"><link rel="stylesheet" href="../../assets/mobile.css">
+<link rel="canonical" href="https://jumi-games.pages.dev/games/evolution/">
+<meta property="og:type" content="website"><meta property="og:title" content="焗米進化論">
+<meta property="og:description" content="從單細胞進化成大嗓門橘貓。選錯突變，滅絕喵。">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/evolution/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/evolution.webp">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:#3a2a1a;background:linear-gradient(180deg,#123524,#2e7d5b 55%,#f2cc8f);min-height:100vh;overflow-x:hidden}
+.wrap{max-width:900px;margin:0 auto;padding:10px 10px 40px}
+.top{display:flex;align-items:center;color:#fff}.logo{font-weight:900;font-size:19px;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.pill{margin-left:auto;background:rgba(255,255,255,.92);border:2px solid #f39c3c;font-weight:900;padding:5px 12px;border-radius:999px}
+h1{font-size:32px;margin:6px 0 2px;text-align:center;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.3)}
+.lede{text-align:center;font-weight:800;color:#fff8ec;margin:2px 0 8px;line-height:1.55}
+.hud{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:8px 0}
+.hud span{background:#fff8ec;border:2px solid #ffb347;border-radius:999px;padding:5px 13px;font-weight:900}.hud b{color:#c25e00}
+.stage{display:grid;grid-template-columns:1fr 240px;gap:12px;align-items:start}
+.panel{background:rgba(255,248,236,.97);border:3px solid #ffb347;border-radius:20px;padding:14px}
+canvas{display:block;width:100%;height:auto;border-radius:14px;background:linear-gradient(180deg,#bfe8ff,#e8f7d8)}
+#forecast{font-weight:900;text-align:center;font-size:18px;line-height:1.6;margin:8px 0}
+#forecast small{display:block;color:#7a5a34}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px}
+.card{background:#fff;border:3px solid #d9b380;border-radius:16px;padding:12px 8px;text-align:center;cursor:pointer;font-weight:900;min-height:132px}
+.card:hover{border-color:#ff8c1a;transform:translateY(-2px)}
+.card .icon{font-size:38px}.card small{display:block;color:#7a5a34;font-weight:800;line-height:1.5;margin-top:4px}
+.card .delta{color:#2e7d32}.card .minus{color:#c62828}
+.trait{display:grid;grid-template-columns:64px 1fr 22px;gap:6px;align-items:center;font-weight:900;margin:5px 0;font-size:14px}
+.bar{height:12px;background:#f3ddc0;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff8c1a,#e33);transition:width .5s}
+#log{background:#123524;color:#d8f3dc;border-radius:14px;padding:10px 14px;margin-top:10px;height:118px;overflow-y:auto;font-weight:700;line-height:1.65;font-size:15px}
+button{font-family:inherit;font-weight:900;border:0;border-radius:14px;cursor:pointer;min-height:52px;padding:10px 20px;font-size:17px;background:#ff8c1a;color:#fff;box-shadow:0 4px 0 #c25e00}
+#end-screen{display:none;text-align:center}
+#end-screen .big{font-size:38px;font-weight:900;color:#c25e00}
+#end-screen img{width:190px;max-width:70%}
+@media(max-width:640px){.stage{grid-template-columns:1fr}h1{font-size:26px}.cards{grid-template-columns:1fr}.card{min-height:0}}
+</style></head><body>
+<div class="wrap">
+<div class="top"><div class="logo">🧬 焗米進化論</div><div class="pill" id="best-pill">最高分：—</div></div>
+<h1>從單細胞，進化成焗米！</h1>
+<p class="lede">75秒進化衝刺：前3代基因序章，之後器官拼裝——器官有重量，負重超載族群掉。專精大嗓門+大肚腩走向焗米。</p>
+<div class="hud"><span>世代 <b id="h-gen">1/12</b></span><span>族群 <b id="h-pop">50</b></span><span>分數 <b id="h-score">0</b></span><span>⏱ <b id="h-time">75</b>s</span><span>器官負重 <b id="h-load">0/6</b></span></div>
+<div class="stage">
+<div class="panel" id="play-panel">
+<canvas id="cv" width="560" height="340" aria-label="進化中的生物"></canvas>
+<div id="forecast"></div>
+<div class="cards" id="cards"></div>
+<div id="log"></div>
+</div>
+<div class="panel"><h3 style="margin:2px 0 8px;text-align:center">性狀</h3><div id="traits"></div>
+<p style="font-weight:800;color:#7a5a34;line-height:1.6;font-size:14px">焗米結局條件：大嗓門≥4、大肚腩≥3、毛≥2，再活到第12代。霧眼歪頭不是缺陷，是焗米的標誌。</p></div>
+</div>
+<div class="panel" id="end-screen"><img id="end-img" src="../../assets/sprites/jumi-stand.webp" alt="進化結果">
+<div class="big" id="end-title"></div><p id="end-desc" style="font-weight:800;line-height:1.65"></p>
+<p>分數 <b id="final-score">0</b></p><button id="btn-again">重新進化喵！</button></div>
+<p style="text-align:center"><a href="../../" style="color:#fff;font-weight:900">← 回焗米遊戲公司</a></p>
+</div>
+<script src="../../assets/sfx.js"></script>
+<script>
+'use strict';
+var AXES=[['claw','利爪'],['voice','大嗓門'],['belly','大肚腩'],['eye','眼睛'],['leg','腿'],['brain','大腦'],['fur','毛'],['whisker','鬍鬚']];
+var MUTS=[
+ {name:'利爪',icon:'🐾',d:{claw:2,belly:-1},desc:'打獵強，肚子小'},
+ {name:'大嗓門',icon:'📣',d:{voice:2,eye:-1},desc:'喊飯超大聲，眼睛霧'},
+ {name:'大肚腩',icon:'🍚',d:{belly:2,leg:-1},desc:'存糧強，跑不快'},
+ {name:'霧眼歪頭',icon:'👁️',d:{eye:1,whisker:2,voice:1},desc:'歪頭看世界，鬍鬚探路'},
+ {name:'長腿',icon:'🦵',d:{leg:2,fur:-1},desc:'逃跑快，毛變薄'},
+ {name:'大腦',icon:'🧠',d:{brain:2,belly:-1},desc:'聰明，耗能高'},
+ {name:'厚毛',icon:'🧥',d:{fur:2,leg:-1},desc:'耐寒，跑不快'},
+ {name:'長鬍鬚',icon:'〰️',d:{whisker:2,claw:-1},desc:'黑暗探路，爪鈍'},
+ {name:'橘毛',icon:'🟠',d:{fur:1,voice:1,belly:1},desc:'橘貓基因全面+1'},
+ {name:'夜視眼',icon:'🌙',d:{eye:2,voice:-1},desc:'夜裡看清，安靜'},
+ {name:'尖牙',icon:'🦷',d:{claw:1,voice:1},desc:'咬合+叫聲'},
+ {name:'小體型',icon:'🐭',d:{leg:1,brain:1,claw:-1},desc:'靈活聰明，不能打'}];
+var EVENTS=[
+ {name:'冰河期',icon:'❄️',w:{fur:2,belly:1},hint:'天氣變冷的預感…毛和肚腩重要'},
+ {name:'掠食者來襲',icon:'🦖',w:{leg:2,claw:1},hint:'遠處有腳步聲…腿和爪重要'},
+ {name:'食物短缺',icon:'🍂',w:{belly:2,brain:1},hint:'食物變少…肚腩存糧和大腦重要'},
+ {name:'黑暗洞穴',icon:'🕳️',w:{whisker:2,eye:1},hint:'要進黑暗的地方…鬍鬚和眼睛重要'},
+ {name:'人類出現',icon:'🧍',w:{voice:2,brain:1},hint:'有會開罐頭的生物…大嗓門討飯重要'},
+ {name:'吸塵器時代',icon:'🌀',w:{leg:1,voice:1,brain:1},hint:'轟隆隆的怪物…跑、喊、想辦法'},
+ {name:'罐頭文明',icon:'🥫',w:{voice:2,belly:1},hint:'罐頭的香味…喊越大聲吃越多'},
+ {name:'海鷗競爭',icon:'🕊️',w:{claw:2,leg:1},hint:'天上強盜來搶食…爪和腿重要'}];
+var ERA=['單細胞','小蟲','小魚','兩棲','小獸','野貓祖先','野貓','巷口貓','家貓','現代貓','焗米前夕','焗米時代'];
+var tr,pop,gen,score,event,over,cloudyEye,animT=0,load,timeLeft,timerId;
+var WEIGHT={'利爪':2,'大嗓門':1,'大肚腩':3,'霧眼歪頭':1,'長腿':2,'大腦':3,'厚毛':2,'長鬍鬚':1,'橘毛':1,'夜視眼':1,'尖牙':2,'小體型':0};
+function capacity(){return 5+tr.belly+tr.leg;}
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+function shuffle(a){return a.slice().sort(function(){return Math.random()-.5;});}
+function log(t){var el=document.getElementById('log');el.innerHTML+='<div>'+t+'</div>';el.scrollTop=el.scrollHeight;}
+function reset(){tr={};AXES.forEach(function(a){tr[a[0]]=1;});pop=50;gen=1;score=0;over=false;cloudyEye=false;load=0;timeLeft=75;clearInterval(timerId);timerId=setInterval(function(){if(over)return;timeLeft--;sync();if(timeLeft<=0){log('⏱ 75秒到！進化定型。');endGame(pop<=0?'extinct':ending());}},1000);
+ document.getElementById('end-screen').style.display='none';
+ document.getElementById('play-panel').style.display='block';
+ document.getElementById('log').innerHTML='';
+ log('🧬 一顆單細胞誕生了。目標：12代後進化成焗米。');nextGen();}
+function sync(){document.getElementById('h-gen').textContent=Math.min(gen,12)+'/12';
+ document.getElementById('h-pop').textContent=Math.max(0,Math.round(pop));
+ document.getElementById('h-score').textContent=score;document.getElementById('h-time').textContent=Math.max(0,timeLeft);document.getElementById('h-load').textContent=load+'/'+capacity()+(load>capacity()?' 超載！':'');
+ document.getElementById('traits').innerHTML=AXES.map(function(a){
+  return '<div class="trait"><span>'+a[1]+'</span><div class="bar"><i style="width:'+(tr[a[0]]/6*100)+'%"></i></div><span>'+tr[a[0]]+'</span></div>';}).join('');}
+function nextGen(){event=EVENTS[Math.floor(Math.random()*EVENTS.length)];
+ document.getElementById('forecast').innerHTML=(gen<=3?'🧬 基因序章・':'🔧 器官拼裝・')+'第'+gen+'代・'+ERA[gen-1]+'<small>環境預感：'+event.hint+'</small>';
+ var offers=shuffle(MUTS).slice(0,3),box=document.getElementById('cards');box.innerHTML='';
+ offers.forEach(function(m){var d=document.createElement('div');d.className='card';
+  var delta=Object.keys(m.d).map(function(k){var label=AXES.filter(function(a){return a[0]===k;})[0][1];
+   return '<span class="'+(m.d[k]>0?'delta':'minus')+'">'+label+(m.d[k]>0?'+':'')+m.d[k]+'</span>';}).join(' ');
+  d.innerHTML='<div class="icon">'+m.icon+'</div>'+m.name+'<small>'+m.desc+'</small><small>'+delta+'</small><small>⚖️ 器官重量 '+WEIGHT[m.name]+(load+WEIGHT[m.name]>capacity()?' <span class="minus">會超載!</span>':'')+'</small>';
+  d.onclick=function(){choose(m);};box.appendChild(d);});
+ sync();}
+function choose(m){if(over)return;
+ Object.keys(m.d).forEach(function(k){tr[k]=Math.max(0,Math.min(6,tr[k]+m.d[k]));});load+=WEIGHT[m.name];var overload=Math.max(0,load-capacity());
+ if(m.name==='霧眼歪頭')cloudyEye=true;
+ if(window.JumiSFX)JumiSFX.play('levelup');
+ var wsum=0,power=0;Object.keys(event.w).forEach(function(k){power+=tr[k]*event.w[k];wsum+=event.w[k];});
+ power=power/wsum+0.25*Math.min.apply(null,AXES.map(function(a){return tr[a[0]];}));
+ var diff=1.4+gen*0.24,delta=Math.round((power-diff)*11+(Math.random()*14-7));
+ if(overload>0){delta-=overload*4;log('⚖️ 器官超載'+overload+'！拖著走，族群-'+(overload*4));}pop+=delta;score+=Math.max(0,delta)*10+gen*50;
+ log(event.icon+' 第'+gen+'代選了「'+m.name+'」，遇到'+event.name+'：族群'+(delta>=0?'+':'')+delta+' → '+Math.max(0,Math.round(pop)));
+ if(window.JumiSFX)JumiSFX.play(delta>=0?'meow-happy':'meow-angry');
+ if(pop<=0){pop=0;sync();return endGame('extinct');}
+ pop=Math.min(pop,140);gen++;
+ if(gen>12)return endGame(ending());
+ nextGen();}
+function ending(){
+ if(tr.voice>=4&&tr.belly>=3&&tr.fur>=2)return 'jumi';
+ if(tr.claw>=5)return 'saber';if(tr.brain>=5)return 'professor';
+ if(tr.leg>=5)return 'runner';if(tr.whisker>=5)return 'cave';
+ if(pop>=90)return 'house';return 'wild';}
+var ENDINGS={
+ jumi:['進化成焗米喵！！','大嗓門喊飯、大肚腩、橘毛、一眼霧霧歪頭看。就是焗米本貓！飯呢？罐頭呢？','../../assets/sprites/jumi-dance.webp'],
+ saber:['劍齒貓','爪太利，統治草原。但沒人開罐頭給你。','../../assets/sprites/jumi-angry.png'],
+ professor:['教授貓','大腦進化到會寫論文。研究主題：罐頭為什麼好吃。','../../assets/sprites/jumi-sit.webp'],
+ runner:['疾風貓','腿太長，吸塵器永遠追不到。','../../assets/sprites/jumi-jump.webp'],
+ cave:['洞穴貓','鬍鬚探路，黑暗裡稱王。','../../assets/sprites/jumi-sleep.webp'],
+ house:['幸福家貓','族群繁盛，天天有罐頭。差一點就是焗米了。','../../assets/sprites/jumi-belly.webp'],
+ wild:['野貓','活下來了，在巷口稱霸。','../../assets/sprites/jumi-stand.webp'],
+ extinct:['滅絕了…','第'+'代沒撐過去。均衡一點，或看環境預感選突變。','../../assets/sprites/jumi-sleep.webp']};
+function endGame(kind){if(over)return;over=true;clearInterval(timerId);
+ var e=ENDINGS[kind];score+=Math.round(pop)*20+(kind==='jumi'?2000:kind==='extinct'?0:800);
+ var best=+localStorage.getItem('jumi-evolution-best')||0;
+ if(score>best){best=score;localStorage.setItem('jumi-evolution-best',best);}
+ document.getElementById('best-pill').textContent='最高分：'+best;
+ document.getElementById('end-img').src=e[2];
+ document.getElementById('end-title').textContent=e[0];
+ document.getElementById('end-desc').textContent=kind==='extinct'?('倒在第'+gen+'代。看環境預感選突變，均衡活最久，專精大嗓門+肚腩走向焗米。'):e[1];
+ document.getElementById('final-score').textContent=score;
+ document.getElementById('cards').innerHTML='';document.getElementById('forecast').innerHTML='進化結束';document.getElementById('end-screen').style.display='block';document.getElementById('end-screen').scrollIntoView({behavior:'smooth'});
+ if(window.JumiSFX){JumiSFX.play(kind==='extinct'?'fail':'fanfare');}
+ sync();}
+document.getElementById('btn-again').onclick=reset;
+function draw(){requestAnimationFrame(draw);animT+=0.03;
+ var g=ctx.createLinearGradient(0,0,0,340);g.addColorStop(0,'#bfe8ff');g.addColorStop(1,'#e8f7d8');
+ ctx.fillStyle=g;ctx.fillRect(0,0,560,340);
+ ctx.fillStyle='#8fce6e';ctx.fillRect(0,272,560,68);
+ ctx.fillStyle='#fff';[80,240,430].forEach(function(x,i){ctx.beginPath();
+  ctx.ellipse(x+Math.sin(animT+i)*8,52+i*16,44,17,0,0,7);ctx.fill();});
+ var cx=280,cy=196+Math.sin(animT*2)*5,stage=Math.min(gen,12);
+ var bodyR=34+stage*4+tr.belly*5;
+ var orange=Math.min(1,0.25+tr.fur*0.14);
+ ctx.fillStyle='rgb('+Math.round(190+65*orange)+','+Math.round(150-10*orange)+','+Math.round(120-70*orange)+')';
+ // legs
+ ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=9+tr.leg*2;ctx.lineCap='round';
+ [-0.55,-0.2,0.25,0.6].forEach(function(o){ctx.beginPath();
+  ctx.moveTo(cx+o*bodyR,cy+bodyR*0.55);ctx.lineTo(cx+o*bodyR,cy+bodyR*0.55+22+tr.leg*7);ctx.stroke();});
+ // tail
+ ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(cx-bodyR,cy);
+ ctx.quadraticCurveTo(cx-bodyR-46,cy-30+Math.sin(animT*3)*9,cx-bodyR-34,cy-66);ctx.stroke();
+ // body belly
+ ctx.beginPath();ctx.ellipse(cx,cy,bodyR*1.15,bodyR,0,0,7);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.88)';ctx.beginPath();
+ ctx.ellipse(cx+8,cy+bodyR*0.32,bodyR*0.62,bodyR*0.5,0,0,7);ctx.fill();
+ // stripes by fur
+ ctx.strokeStyle='rgba(160,80,20,.55)';ctx.lineWidth=5;
+ for(var i=0;i<tr.fur;i++){ctx.beginPath();ctx.arc(cx-bodyR*0.5+i*16,cy-bodyR*0.72,12,0.2,2.4);ctx.stroke();}
+ // head
+ var hx=cx+bodyR*0.95,hy=cy-bodyR*0.72,hr=26+stage*1.6+tr.brain*2;
+ var tilt=cloudyEye?0.24:0;
+ ctx.save();ctx.translate(hx,hy);ctx.rotate(tilt);
+ ctx.fillStyle='rgb('+Math.round(190+65*orange)+','+Math.round(150-10*orange)+','+Math.round(120-70*orange)+')';
+ if(stage>=3){[-0.62,0.62].forEach(function(o){ctx.beginPath();
+  ctx.moveTo(o*hr,-hr*0.72);ctx.lineTo(o*hr*1.25,-hr*1.45);ctx.lineTo(o*hr*0.18,-hr*0.95);ctx.closePath();ctx.fill();});}
+ ctx.beginPath();ctx.arc(0,0,hr,0,7);ctx.fill();
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,hr*0.42,hr*0.58,hr*0.42,0,0,7);ctx.fill();
+ // eyes: one dark, cloudy if evolved
+ ctx.fillStyle='#2b1a10';ctx.beginPath();ctx.arc(-hr*0.36,-hr*0.1,4+tr.eye,0,7);ctx.fill();
+ ctx.fillStyle=cloudyEye?'#b9d6e8':'#2b1a10';ctx.beginPath();ctx.arc(hr*0.36,-hr*0.1,4+tr.eye,0,7);ctx.fill();
+ if(cloudyEye){ctx.fillStyle='rgba(255,255,255,.75)';ctx.beginPath();ctx.arc(hr*0.36,-hr*0.1,3+tr.eye*0.7,0,7);ctx.fill();}
+ ctx.fillStyle='#ff8fab';ctx.beginPath();ctx.ellipse(0,hr*0.28,6,4.5,0,0,7);ctx.fill();
+ // mouth by voice
+ ctx.strokeStyle='#7a3b1e';ctx.lineWidth=3;ctx.beginPath();
+ ctx.arc(0,hr*0.44,5+tr.voice*2.4,0.15*Math.PI,0.85*Math.PI);ctx.stroke();
+ // whiskers
+ ctx.strokeStyle='rgba(58,42,26,.7)';ctx.lineWidth=2;
+ [-1,1].forEach(function(s){for(var wI=0;wI<3;wI++){ctx.beginPath();
+  ctx.moveTo(s*hr*0.4,hr*0.3+wI*4);ctx.lineTo(s*(hr*0.4+14+tr.whisker*7),hr*0.18+wI*8);ctx.stroke();}});
+ ctx.restore();
+ // claws
+ if(tr.claw>=3){ctx.strokeStyle='#fff';ctx.lineWidth=3;
+  for(var cI=0;cI<tr.claw;cI++){ctx.beginPath();
+   ctx.moveTo(cx+bodyR*0.6+cI*7,cy+bodyR*0.55+22+tr.leg*7);
+   ctx.lineTo(cx+bodyR*0.6+cI*7+6,cy+bodyR*0.55+34+tr.leg*7);ctx.stroke();}}
+ // voice waves
+ if(tr.voice>=3){ctx.strokeStyle='rgba(227,51,51,.65)';ctx.lineWidth=4;
+  for(var vI=0;vI<3;vI++){ctx.beginPath();
+   ctx.arc(hx+hr+8,hy,14+vI*15+Math.sin(animT*4)*3,-0.7,0.7);ctx.stroke();}}
+ ctx.fillStyle='#3a2a1a';ctx.font='bold 19px sans-serif';ctx.textAlign='center';
+ ctx.fillText('第'+Math.min(gen,12)+'代・'+ERA[Math.min(gen,12)-1],280,326);}
+var best=+localStorage.getItem('jumi-evolution-best')||0;
+if(best)document.getElementById('best-pill').textContent='最高分：'+best;
+reset();draw();
+window.__evo={state:function(){return{gen:gen,pop:pop,over:over,score:score,load:load,capacity:capacity(),timeLeft:timeLeft,tr:Object.assign({},tr)};},
+ pick:function(i){var cards=document.querySelectorAll('.card');if(cards[i])cards[i].click();}};
+</script>
+<script src="../../assets/leaderboard.js"></script>
+<script>JumiBoard.init({game:'evolution',scoreEl:'#final-score'});</script>
+<script src="../../assets/mobile.js"></script>
+</body></html>

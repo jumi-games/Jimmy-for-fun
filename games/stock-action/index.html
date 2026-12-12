@@ -1,0 +1,116 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>焗米炒股大逃殺｜K線山低買高賣跳鐮刀</title>
+<meta name="description" content="60秒焗米在股價K線山上衝：低買高賣、跳過主力鐮刀，追高殺低被割韭菜。虛擬娛樂，非投資建議。">
+<link rel="icon" href="../../assets/sprites/jumi-stand.webp">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#14100c;color:#fff8ec;font-family:system-ui,"Noto Sans TC",sans-serif;text-align:center}
+header{padding:10px}h1{margin:4px;font-size:clamp(24px,5vw,40px)}p{margin:4px auto;max-width:760px;padding:0 12px}
+#hud{font-size:clamp(14px,2.6vw,19px);padding:8px;min-height:64px;line-height:1.5}
+canvas{width:min(960px,100vw);height:auto;display:block;margin:auto;background:#1b2430;border-radius:14px;touch-action:manipulation}
+button{font-size:20px;padding:14px 24px;margin:8px 5px;border-radius:14px;border:0;font-weight:900;cursor:pointer;min-height:52px}
+.buy{background:#e33;color:#fff}.sell{background:#1a9e54;color:#fff}.jump{background:#fc3;color:#432}.start{background:#ff8c1a;color:#fff}
+button:disabled{opacity:.45}.overlay{position:fixed;inset:0;background:rgba(10,6,2,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:5;padding:18px;overflow:auto}
+.overlay img{height:min(34vh,260px);filter:drop-shadow(0 12px 24px #0009)}
+.hidden{display:none!important}.big{font-size:clamp(30px,7vw,54px);font-weight:900;margin:8px}
+a{color:#ffc46b}
+</style></head><body>
+<header><h1>📈 焗米炒股大逃殺</h1><p>60秒在K線山上衝：<b>低買高賣</b>、跳過主力鐮刀。持股被割強制賣出-8%，空手沒事。追高殺低＝韭菜喵！</p></header>
+<div id="hud">準備開盤…</div>
+<canvas id="c" width="960" height="540" aria-label="焗米炒股遊戲畫面"></canvas>
+<div><button class="buy" id="buyBtn">🔴 買入 B</button><button class="sell" id="sellBtn">🟢 賣出 S</button><button class="jump" id="jumpBtn">⬆ 跳 躲鐮刀</button></div>
+<div>槓桿 <button class="lev" data-lev="1">1x</button><button class="lev" data-lev="5">5x</button><button class="lev" data-lev="20">20x 爆倉警告</button></div>
+<p>看新聞猜牛熊（會翻臉）・交易冷卻3秒+1%手續費・撿罐頭+200・虛擬娛樂，非投資建議。<a href="../../">回首頁</a></p>
+
+<div class="overlay" id="start-screen">
+<img src="../../assets/sprites/jumi-dance.webp" alt="焗米張牙舞爪">
+<div class="big">開盤啦喵！！</div><p>本金10000。紅山牛市衝、綠坡熊市溜。<br>低點全倉買、高點賣；鐮刀來了跳！<br>槓桿1/5/20x：賺翻倍，跌破爆倉線歸零。事件預警不告訴你方向！</p>
+<button class="start" id="startBtn">🔔 開盤衝啊</button>
+</div>
+<div class="overlay hidden" id="end-screen">
+<img src="../../assets/sprites/jumi-belly.webp" alt="焗米翻肚">
+<div class="big" id="endTitle">收盤喵！</div><p id="endText"></p><p>最終資產 <b id="final-score">0</b></p>
+<button class="start" id="againBtn">再炒一盤</button>
+</div>
+
+<script src="../../assets/sfx.js"></script>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+const imgStand=new Image(),imgJump=new Image(),imgDance=new Image();
+imgStand.src='../../assets/sprites/jumi-stand.webp';imgJump.src='../../assets/sprites/jumi-jump.webp';imgDance.src='../../assets/sprites/jumi-dance.webp';
+let t=0,price=100,prices=[100],cash=10000,shares=0,avg=0,jy=0,vy=0,ground=true,over=true,started=false;
+let lev=1,borrowed=0,entryEq=0,warnT=0;let regime='side',regT=0,news='',sickles=[],cans=[],msg='',trades=0,cool=0,shake=0,parts=[],floats=[],best=+(localStorage.getItem('jumi-stock-action-best')||0);
+const newsMap={bull:'📈 利多！罐頭大廠擴廠，散戶衝啊',bear:'📉 利空！主力出貨，快跑喵',side:'😐 盤整，韭菜互割中'};
+function sfx(n){try{window.JumiSFX&&JumiSFX.play(n)}catch(e){}}
+function newRegime(){const r=Math.random();regime=r<.35?'bull':r<.7?'bear':'side';regT=240+Math.random()*240;news=newsMap[regime];}
+function reset(){t=0;price=100;prices=[100];cash=10000;shares=0;avg=0;jy=0;vy=0;ground=true;over=false;sickles=[];cans=[];msg='';trades=0;cool=0;borrowed=0;warnT=900+Math.random()*900;parts=[];floats=[];newRegime();}
+function burst(px,py,col,n){for(let i=0;i<n;i++)parts.push({x:px,y:py,vx:(Math.random()-.5)*9,vy:-Math.random()*7-2,l:36,col});}
+function floatTxt(txt,px,py,col){floats.push({txt,x:px,y:py,l:70,col});}
+function buy(){if(over||shares>0||cash<=0||cool>0)return;cool=180;entryEq=cash;borrowed=cash*(lev-1);shares=Math.floor((cash+borrowed)*.99/price);avg=price;cash=0;trades++;msg=lev+'x槓桿全倉買入 @'+price.toFixed(1)+(lev>1?' 爆倉線 '+liqPrice().toFixed(1):'')+' 衝啊喵！';sfx('coin');burst(240,300,'#ff5252',22);floatTxt('買！',240,210,'#ff8a80');}
+function liqPrice(){return lev<=1?0:avg*(1-0.9/lev)}
+function sell(){if(over||shares<=0||cool>0)return;cool=180;const p=shares*price*.99-borrowed-entryEq;cash=Math.max(0,shares*price*.99-borrowed);shares=0;borrowed=0;trades++;msg=(p>=0?'獲利 +':'虧損 ')+Math.round(p)+' 落袋喵';sfx(p>=0?'fanfare':'bonk');burst(240,300,p>=0?'#ffd54f':'#69f0ae',26);floatTxt((p>=0?'+':'')+Math.round(p),240,210,p>=0?'#ffd54f':'#69f0ae');}
+function jump(){if(!over&&ground){vy=-13.5;ground=false;sfx('jump');}}
+document.querySelectorAll('.lev').forEach(b=>b.onclick=()=>{if(shares>0){msg='持股中不能改槓桿喵';return}lev=+b.dataset.lev;msg='槓桿 '+lev+'x'+(lev==20?' 爽但一跌就爆倉！':lev==5?' 小心爆倉線':' 安全');document.querySelectorAll('.lev').forEach(o=>o.style.outline=o===b?'4px solid #fff':'')});
+document.getElementById('buyBtn').onclick=buy;document.getElementById('sellBtn').onclick=sell;document.getElementById('jumpBtn').onclick=jump;
+addEventListener('keydown',e=>{if(e.code=='Space'||e.code=='ArrowUp'){e.preventDefault();jump()}if(e.key=='b'||e.key=='B')buy();if(e.key=='s'||e.key=='S')sell();});
+cv.addEventListener('pointerdown',jump);
+function finish(){over=true;if(shares>0){cash=Math.max(0,shares*price-borrowed);shares=0;borrowed=0}const final=Math.round(cash);
+ if(final>best){best=final;localStorage.setItem('jumi-stock-action-best',best)}
+ document.getElementById('final-score').textContent=final;
+ document.getElementById('endTitle').textContent=final>12000?'🏆 股神焗米！！':final>10000?'😼 小賺，贏過定存':'🌾 被割韭菜…';
+ document.getElementById('endText').textContent='本金10000 → '+final+'（交易'+trades+'次）'+(final>10000?' 低買高賣喵！':' 下次別追高殺低喵');
+ document.getElementById('end-screen').classList.remove('hidden');sfx(final>10000?'fanfare':'meow-angry');}
+function step(){
+ if(!over){t++;if(cool>0)cool--;if(--regT<=0)newRegime();
+ const drift=regime=='bull'?.02:regime=='bear'?-.022:0;
+ price=Math.max(20,Math.min(190,price+drift+(Math.random()-.5)*2.4+Math.sin(t/40)*.12));
+ prices.push(price);if(prices.length>240)prices.shift();
+ if(--warnT==180){news='⚠️ 重大事件將至…方向不明！槓桿小心喵';sfx('meow-angry')}
+ if(warnT<=0){warnT=900+Math.random()*900;newRegime();msg='事件爆發！'+news}
+ if(shares>0&&lev>1&&price<=liqPrice()){cash=Math.max(0,shares*price-borrowed);msg='💥 爆倉了！！'+lev+'x槓桿歸零喵';floatTxt('爆倉！！',480,200,'#ff5252');shake=22;shares=0;borrowed=0;sfx('fail');if(cash<100){cash=0;finish()}}
+ if(t%150==0)sickles.push({x:980});if(t%210==0)cans.push({x:980,y:110+Math.random()*170});
+ sickles.forEach(s=>s.x-=5);cans.forEach(s=>s.x-=5);
+ const py=390-(price-100)*3.4;
+ if(!ground){jy+=vy;vy+=.7;if(jy>=0){jy=0;vy=0;ground=true;burst(240,py,'#fff3',8)}}
+ sickles=sickles.filter(s=>{if(Math.abs(s.x-240)<34&&jy>-52){shake=14;if(shares>0){const loss=Math.round(shares*price*.08);cash=Math.max(0,shares*price*.92-borrowed);shares=0;borrowed=0;msg='被主力割了！強制賣出 -'+loss;floatTxt('割！-'+loss,240,190,'#ff5252');sfx('meow-angry')}else{msg='鐮刀擦過！沒持股沒事喵';floatTxt('閃過！',240,190,'#b9f6ca');sfx('whoosh')}burst(240,py-40,'#c0ca33',24);return false}return s.x>-50});
+ cans=cans.filter(s=>{if(Math.abs(s.x-240)<42&&Math.abs((py+jy-60)-s.y)<64){cash+=200;msg='撿到罐頭 +200喵';floatTxt('+200🥫',240,180,'#ffd54f');sfx('coin');return false}return s.x>-50});
+ parts=parts.filter(p=>--p.l>0);parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.35});
+ floats=floats.filter(f=>--f.l>0);floats.forEach(f=>f.y-=1.1);
+ if(t>=3600)finish();
+ document.getElementById('hud').innerHTML='⏱ '+Math.max(0,60-t/60).toFixed(0)+'s　股價 <b>'+price.toFixed(1)+'</b>　現金 '+Math.round(cash)+'　持股 '+shares+(shares?' @'+avg.toFixed(1)+' 浮盈 '+Math.round((price-avg)*shares):'')+'　總資產 <b>'+Math.round(cash+shares*price-borrowed)+'</b>'+(cool>0?'　冷卻 '+(cool/60).toFixed(0)+'s':'')+'<br>'+news+'　'+msg;
+ draw(py);
+ } else draw(390-(price-100)*3.4);
+ requestAnimationFrame(step);
+}
+function draw(py){
+ x.save();if(shake>0){x.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.85;if(shake<.5)shake=0}
+ x.fillStyle=regime=='bull'?'#331416':regime=='bear'?'#10261a':'#1b2430';x.fillRect(-20,-20,1000,580);
+ x.strokeStyle='#ffffff1c';x.lineWidth=1;for(let i=0;i<7;i++){x.beginPath();x.moveTo(0,i*90);x.lineTo(960,i*90);x.stroke()}
+ x.font='bold 90px sans-serif';x.fillStyle='#ffffff10';x.fillText(regime=='bull'?'牛市':regime=='bear'?'熊市':'盤整',700,120);
+ x.beginPath();prices.forEach((p,i)=>{const px=i*4,yy=390-(p-100)*3.4;i?x.lineTo(px,yy):x.moveTo(px,yy)});
+ x.strokeStyle=regime=='bear'?'#3f6':'#f44';x.lineWidth=6;x.stroke();
+ x.lineTo((prices.length-1)*4,540);x.lineTo(0,540);x.closePath();x.fillStyle=regime=='bear'?'#3f62':'#f442';x.fill();
+ for(let i=0;i<prices.length;i+=12){const yy=390-(prices[i]-100)*3.4;x.fillStyle=(i/12)%2?'#f44':'#3f6';x.fillRect(i*4-4,yy-16,8,32)}
+ if(shares>0&&lev>1){const ly=390-(liqPrice()-100)*3.4;x.strokeStyle='#ff1744';x.setLineDash([10,8]);x.lineWidth=3;x.beginPath();x.moveTo(0,ly);x.lineTo(960,ly);x.stroke();x.setLineDash([]);x.fillStyle='#ff5252';x.font='bold 20px sans-serif';x.fillText('💥爆倉線 '+liqPrice().toFixed(1),760,ly-8)}
+ cans.forEach(s=>{x.font='34px serif';x.fillText('🥫',s.x-17,s.y)});
+ sickles.forEach(s=>{const yy=390-(price-100)*3.4;x.font='52px serif';x.fillText('🌾',s.x-26,yy+6);x.fillStyle='#ffeb3b';x.font='bold 16px sans-serif';x.fillText('主力鐮刀',s.x-32,yy-52)});
+ const img=!ground?imgJump:(shares>0?imgDance:imgStand);
+ const jx=240,jyy=py+jy,h=150,w=img.naturalWidth?h*img.naturalWidth/img.naturalHeight:110;
+ x.save();x.translate(jx,jyy);x.rotate(ground?Math.sin(t/6)*.05:-.18);
+ x.fillStyle='rgba(0,0,0,.35)';x.beginPath();x.ellipse(0,4,46,10,0,0,7);x.fill();
+ if(img.complete&&img.naturalWidth)x.drawImage(img,-w/2,-h,w,h);
+ x.fillStyle='#fff';x.font='bold 17px sans-serif';x.textAlign='center';
+ x.fillText(shares>0?'持股中 衝！':'空手 等低點',0,-h-12);x.restore();x.textAlign='left';
+ parts.forEach(p=>{x.globalAlpha=Math.min(1,p.l/20);x.fillStyle=p.col;x.beginPath();x.arc(p.x,p.y,4,0,7);x.fill()});x.globalAlpha=1;
+ floats.forEach(f=>{x.globalAlpha=Math.min(1,f.l/30);x.fillStyle=f.col;x.font='bold 34px sans-serif';x.textAlign='center';x.fillText(f.txt,f.x,f.y)});x.globalAlpha=1;x.textAlign='left';
+ x.restore();
+}
+document.getElementById('startBtn').onclick=()=>{document.getElementById('start-screen').classList.add('hidden');reset();sfx('fanfare')};
+document.getElementById('againBtn').onclick=()=>{document.getElementById('end-screen').classList.add('hidden');reset()};
+window.__stock={state:()=>({t,price,cash,shares,lev,borrowed,liq:shares?liqPrice():0,total:cash+shares*price-borrowed,over,trades,best}),buy,sell,jump,start:()=>{document.getElementById('start-screen').classList.add('hidden');document.getElementById('end-screen').classList.add('hidden');reset()}};
+newRegime();step();
+</script>
+<script src="../../assets/leaderboard.js"></script>
+<script>JumiBoard.init({game:'stock-action',mount:'#end-screen',score:function(){return window.__stock.state().total}});</script>
+<script src="../../assets/mobile.js"></script>
+</body></html>

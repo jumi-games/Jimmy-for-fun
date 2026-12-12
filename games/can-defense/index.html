@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>焗米守罐頭塔｜吸塵器狗海鷗都別想偷！</title>
+<meta name="description" content="塔防：貓爪塔打海鷗、罐頭炮炸吸塵器、喵聲波減速狗。10波守住罐頭塔，佈局就是決策。">
+<link rel="icon" href="../../assets/favicon.png"><link rel="manifest" href="../../manifest.webmanifest">
+<meta name="theme-color" content="#ff9a5c"><link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="stylesheet" href="../../assets/motion.css"><link rel="stylesheet" href="../../assets/jumi-ui.css"><link rel="stylesheet" href="../../assets/mobile.css">
+<link rel="canonical" href="https://jumi-games.pages.dev/games/can-defense/">
+<meta property="og:type" content="website"><meta property="og:title" content="焗米守罐頭塔">
+<meta property="og:description" content="吸塵器、狗、海鷗全來偷罐頭。佈塔守住！喵！！">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/can-defense/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/can-defense.webp">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:#3a2a1a;background:linear-gradient(180deg,#2e5e4e,#7fb069 60%,#f2cc8f);min-height:100vh;overflow-x:hidden}
+.wrap{max-width:900px;margin:0 auto;padding:10px 10px 40px}
+.top{display:flex;align-items:center;gap:8px;color:#fff}.logo{font-weight:900;font-size:19px;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.pill{margin-left:auto;background:rgba(255,255,255,.92);border:2px solid #f39c3c;font-weight:900;padding:5px 12px;border-radius:999px}
+h1{font-size:32px;margin:6px 0 2px;text-align:center;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.3)}
+.lede{text-align:center;font-weight:800;color:#fff8ec;margin:2px 0 8px;line-height:1.55}
+.hud{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:8px 0}
+.hud span{background:#fff8ec;border:2px solid #ffb347;border-radius:999px;padding:5px 13px;font-weight:900}
+.hud b{color:#c25e00}
+canvas{display:block;width:100%;height:auto;border:4px solid #3a2a1a;border-radius:16px;background:#a8d08d;touch-action:manipulation}
+.shop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.tower{background:#fff8ec;border:3px solid #d9b380;border-radius:16px;padding:9px 6px;text-align:center;cursor:pointer;font-weight:900;min-height:96px}
+.tower img{height:44px;max-width:80%}
+.tower small{display:block;color:#7a5a34;font-weight:800;line-height:1.45}
+.tower.sel{border-color:#e33;box-shadow:0 0 0 3px #ffb3b3}
+.tower.poor{opacity:.45}
+.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}
+button{font-family:inherit;font-weight:900;border:0;border-radius:14px;cursor:pointer;min-height:52px;padding:10px 20px;font-size:17px;background:#ff8c1a;color:#fff;box-shadow:0 4px 0 #c25e00}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #c25e00}
+button:disabled{background:#c9b8a3;box-shadow:0 4px 0 #a08b6d}
+button.ghost{background:#fff;color:#c25e00;border:2px solid #f39c3c;box-shadow:0 4px 0 #f0cf9f}
+#msg{text-align:center;font-weight:900;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35);min-height:1.5em;font-size:17px}
+#end-screen{display:none;background:rgba(255,248,236,.97);border:3px solid #ffb347;border-radius:20px;padding:18px;text-align:center;margin-top:12px}
+#end-screen .big{font-size:40px;font-weight:900;color:#c25e00}
+@media(max-width:560px){h1{font-size:26px}.tower small{font-size:12px}}
+</style></head><body>
+<div class="wrap">
+<div class="top"><div class="logo">🏰 焗米守罐頭塔</div><div class="pill" id="best-pill">最高分：—</div></div>
+<h1>罐頭塔，守住喵！！</h1>
+<p class="lede">吸塵器裝甲厚、狗跑超快、海鷗飛直線偷襲。<br>敵人偷到罐罐會<b>抱著往回跑</b>，回程打死牠奪回！點「信標」再點地圖，焗米衝過去喵打。混搭才活。</p>
+<div class="hud"><span>波次 <b id="h-wave">0/10</b></span><span>魚乾 <b id="h-gold">180</b></span><span>罐頭 <b id="h-lives">20</b></span><span>分數 <b id="h-score">0</b></span><span id="h-next">下一波：狗</span></div>
+<canvas id="cv" width="800" height="500" aria-label="守塔戰場"></canvas>
+<div id="msg">先選塔，再點草地蓋。蓋好按開始！</div>
+<div class="shop" id="shop"></div>
+<div class="actions">
+<button id="btn-wave">開始第1波！</button>
+<button id="btn-speed" class="ghost">速度 x1</button>
+<button id="btn-up" class="ghost" disabled>升級選中塔</button>
+<button id="btn-sell" class="ghost" disabled>賣掉</button><button id="btn-beacon" class="ghost">📍 信標引導焗米</button>
+</div>
+<div id="end-screen"><div class="big" id="end-title"></div><p id="end-desc" style="font-weight:800;line-height:1.6"></p>
+<p>分數 <b id="final-score">0</b></p><button id="btn-again">再守一次喵！</button></div>
+<p style="text-align:center"><a href="../../" style="color:#fff;font-weight:900">← 回焗米遊戲公司</a></p>
+</div>
+<script src="../../assets/sfx.js"></script>
+<script>
+'use strict';
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+var CELL=50,COLS=16,ROWS=10;
+var PATH=[[-1,2],[4,2],[4,7],[9,7],[9,2],[13,2],[13,7],[16,7]];
+var pathSet={};
+(function(){for(var i=0;i<PATH.length-1;i++){var a=PATH[i],b=PATH[i+1],x=a[0],y=a[1];
+ while(x!==b[0]||y!==b[1]){if(x>=0&&x<COLS)pathSet[x+','+y]=1;x+=Math.sign(b[0]-x);y+=Math.sign(b[1]-y);}
+ if(b[0]>=0&&b[0]<COLS)pathSet[b[0]+','+b[1]]=1;}})();
+function wpPx(p){return [(p[0]+0.5)*CELL,(p[1]+0.5)*CELL];}
+var TOWERS={
+ paw:{name:'貓爪塔',cost:40,range:128,dmg:18,rate:0.45,air:true,armor:0.35,img:'../../assets/sprites/paw.png',desc:'快攻・打海鷗・怕裝甲'},
+ cannon:{name:'罐頭炮',cost:80,range:130,dmg:46,rate:1.4,air:false,armor:1,splash:62,img:'../../assets/sprites/can.png',desc:'範圍爆炸・不能打鳥'},
+ meow:{name:'喵聲波',cost:60,range:132,dmg:9,rate:0.8,air:true,armor:0.8,slow:0.45,img:'../../assets/sprites/jumi-stand.webp',desc:'減速45%・打鳥・焗米本貓'}};
+var ENEMIES={
+ dog:{hp:50,speed:78,reward:8,leak:1,img:'../../assets/sprites/dog-fighter.png',r:22},
+ vacuum:{hp:255,speed:36,reward:30,leak:3,img:'../../assets/sprites/vacuum.png',r:28},
+ seagull:{hp:60,speed:92,reward:12,leak:1,img:'../../assets/sprites/seagull.png',r:22,fly:true}};
+var imgs={};
+Object.keys(TOWERS).concat(Object.keys(ENEMIES)).forEach(function(k){var im=new Image();im.src=(TOWERS[k]||ENEMIES[k]).img;imgs[k]=im;});
+var jumiSit=new Image();jumiSit.src='../../assets/sprites/jumi-sit.webp';
+var gold,lives,score,wave,towers,enemies,shots,parts,spawnQueue,spawnT,playing,speed,selType,selTower,shake,over,beaconMode,hero,reclaimed;
+function reset(){gold=180;lives=20;score=0;wave=0;towers=[];enemies=[];shots=[];parts=[];spawnQueue=[];spawnT=0;playing=false;speed=1;selType='paw';selTower=null;shake=0;over=false;beaconMode=false;reclaimed=0;hero={x:740,y:280,tx:740,ty:280,cd:0};
+ document.getElementById('end-screen').style.display='none';msg('先選塔，再點草地蓋。蓋好按開始！');sync();}
+function msg(t){document.getElementById('msg').textContent=t;}
+function waveComp(w){var hp=1+0.18*(w-1),c=[['dog',4+w,hp]];
+ if(w>=2)c.push(['vacuum',1+Math.floor(w/2),hp]);
+ if(w>=3)c.push(['seagull',2+Math.floor(w/2),hp]);
+ if(w===10)c.push(['vacuum',1,4.2]);return c;}
+function nextDesc(w){return waveComp(w).map(function(c){return {dog:'狗',vacuum:'吸塵器',seagull:'海鷗'}[c[0]]+'x'+c[1];}).join(' ');}
+function sync(){document.getElementById('h-wave').textContent=wave+'/10';
+ document.getElementById('h-gold').textContent=gold;document.getElementById('h-lives').textContent=lives;
+ document.getElementById('h-score').textContent=score;
+ document.getElementById('h-next').textContent=wave>=10?'最終波！':'下一波：'+nextDesc(wave+1);
+ var bw=document.getElementById('btn-wave');
+ bw.disabled=playing||over;bw.textContent=over?'結束':(wave===0?'開始第1波！':'開始第'+(wave+1)+'波！'+(wave>0?'（早開+魚乾）':''));
+ document.querySelectorAll('.tower').forEach(function(el){var t=TOWERS[el.dataset.type];
+  el.classList.toggle('sel',selType===el.dataset.type);el.classList.toggle('poor',gold<t.cost);});
+ var up=document.getElementById('btn-up'),sell=document.getElementById('btn-sell');
+ if(selTower){up.disabled=selTower.lv>=3||gold<upCost(selTower);up.textContent=selTower.lv>=3?'已滿級':'升級 '+upCost(selTower)+'魚乾';
+  sell.disabled=false;sell.textContent='賣掉 +'+Math.floor(selTower.invested*0.7);}
+ else{up.disabled=true;up.textContent='升級選中塔';sell.disabled=true;sell.textContent='賣掉';}}
+function upCost(t){return Math.floor(TOWERS[t.type].cost*0.9*t.lv);}
+var shop=document.getElementById('shop');
+Object.keys(TOWERS).forEach(function(k){var t=TOWERS[k],d=document.createElement('div');
+ d.className='tower';d.dataset.type=k;
+ d.innerHTML='<img src="'+t.img+'" alt="'+t.name+'"><div>'+t.name+' '+t.cost+'魚乾</div><small>'+t.desc+'</small>';
+ d.onclick=function(){selType=k;selTower=null;if(window.JumiSFX)JumiSFX.play('click');sync();};shop.appendChild(d);});
+cv.addEventListener('pointerdown',function(e){if(over)return;
+ if(beaconMode){var r0=cv.getBoundingClientRect();hero.tx=(e.clientX-r0.left)*800/r0.width;hero.ty=(e.clientY-r0.top)*500/r0.height;beaconMode=false;msg('信標！焗米衝過去喵！！');if(window.JumiSFX)JumiSFX.play('meow-angry');sync();return;}
+ var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*800/r.width,y=(e.clientY-r.top)*500/r.height;
+ var cx=Math.floor(x/CELL),cy=Math.floor(y/CELL);
+ var exist=towers.filter(function(t){return t.cx===cx&&t.cy===cy;})[0];
+ if(exist){selTower=exist;msg(TOWERS[exist.type].name+' Lv'+exist.lv+'，可升級或賣掉');sync();return;}
+ selTower=null;
+ if(pathSet[cx+','+cy]){msg('路上不能蓋塔喵！');sync();return;}
+ var t=TOWERS[selType];
+ if(gold<t.cost){msg('魚乾不夠！打怪賺魚乾');sync();return;}
+ gold-=t.cost;towers.push({type:selType,cx:cx,cy:cy,x:(cx+.5)*CELL,y:(cy+.5)*CELL,lv:1,cd:0,invested:t.cost,flash:0});
+ if(window.JumiSFX)JumiSFX.play('pop');burst((cx+.5)*CELL,(cy+.5)*CELL,'#ffb347',10);
+ msg(t.name+'蓋好！');sync();});
+document.getElementById('btn-up').onclick=function(){if(!selTower)return;var c=upCost(selTower);
+ if(gold<c||selTower.lv>=3)return;gold-=c;selTower.invested+=c;selTower.lv++;
+ if(window.JumiSFX)JumiSFX.play('levelup');burst(selTower.x,selTower.y,'#ffe066',18);sync();};
+document.getElementById('btn-sell').onclick=function(){if(!selTower)return;
+ gold+=Math.floor(selTower.invested*0.7);towers=towers.filter(function(t){return t!==selTower;});selTower=null;sync();};
+document.getElementById('btn-speed').onclick=function(){speed=speed===1?2:1;this.textContent='速度 x'+speed;};
+document.getElementById('btn-again').onclick=reset;
+document.getElementById('btn-beacon').onclick=function(){beaconMode=!beaconMode;msg(beaconMode?'點地圖放信標，焗米衝過去！':'取消信標');};
+document.getElementById('btn-wave').onclick=startWave;
+function startWave(){if(playing||over)return;
+ if(towers.length===0){msg('先蓋至少一座塔！罐頭會被偷光喵！');return;}
+ wave++;playing=true;spawnQueue=[];
+ waveComp(wave).forEach(function(c){for(var i=0;i<c[1];i++)spawnQueue.push({type:c[0],hpMul:c[2]});});
+ // interleave so types mix
+ spawnQueue.sort(function(){return Math.random()-0.5;});
+ spawnT=0;if(window.JumiSFX){JumiSFX.play('meow-angry');JumiSFX.bgm.play('march');}
+ msg('第'+wave+'波來了！守住罐頭！');sync();}
+function spawn(q){var e=ENEMIES[q.type],hp=Math.round(e.hp*q.hpMul);
+ var en={type:q.type,hp:hp,maxhp:hp,speed:e.speed*(0.92+Math.random()*0.16),slowT:0,dist:0,dead:false};
+ if(e.fly){en.x=-30;en.y=60+Math.random()*80;en.fly=true;}
+ else{var p=wpPx(PATH[0]);en.x=p[0];en.y=p[1];en.wp=1;}
+ enemies.push(en);}
+function burst(x,y,color,n){for(var i=0;i<n;i++)parts.push({x:x,y:y,vx:(Math.random()-.5)*220,vy:(Math.random()-.5)*220-60,life:.5+Math.random()*.4,color:color,r:2+Math.random()*4});}
+function endGame(win){over=true;playing=false;
+ if(window.JumiSFX){JumiSFX.bgm.stop();JumiSFX.play(win?'fanfare':'fail');}
+ score+=win?lives*150:wave*80;
+ var best=+localStorage.getItem('jumi-can-defense-best')||0;
+ if(score>best){best=score;localStorage.setItem('jumi-can-defense-best',best);}
+ document.getElementById('best-pill').textContent='最高分：'+best;
+ document.getElementById('end-title').textContent=win?'守住了喵！！':'罐頭被偷光了…';
+ document.getElementById('end-desc').textContent=win?'10波全守！剩'+lives+'罐。焗米今晚吃飽飽，飯呢？有！':
+  '倒在第'+wave+'波。記住：海鷗要貓爪/喵聲波、吸塵器要罐頭炮、狗要減速。混搭才活。';
+ document.getElementById('final-score').textContent=score;
+ document.getElementById('end-screen').style.display='block';sync();}
+var last=performance.now();
+function frame(now){requestAnimationFrame(frame);var dt=Math.min(.05,(now-last)/1000)*speed;last=now;
+ if(playing&&!over)update(dt);draw();}
+function update(dt){
+ if(spawnQueue.length){spawnT-=dt;if(spawnT<=0){spawn(spawnQueue.shift());spawnT=0.85;}}
+ enemies.forEach(function(en){if(en.dead)return;
+  var sp=en.speed*(en.slowT>0?0.55:1);en.slowT-=dt;
+  var rsp=en.carrying?sp*0.82:sp;
+  if(en.fly){en.x+=(en.carrying?-rsp:rsp)*dt;en.y+=Math.sin(en.x/45)*22*dt;en.dist=en.carrying?2000-en.x:en.x;
+   if(!en.carrying&&en.x>760)grab(en);else if(en.carrying&&en.x<-30)escape(en);}
+  else{var target=wpPx(PATH[en.wp]),dx=target[0]-en.x,dy=target[1]-en.y,d=Math.hypot(dx,dy);
+   if(d<rsp*dt){en.x=target[0];en.y=target[1];en.wp+=en.carrying?-1:1;
+    if(!en.carrying&&en.wp>=PATH.length)grab(en);
+    else if(en.carrying&&en.wp<0)escape(en);}
+   else{en.x+=dx/d*rsp*dt;en.y+=dy/d*rsp*dt;}en.dist+=rsp*dt;}});
+ // hero Jumi follows beacon, meow-attacks nearby (carriers first)
+ var hdx=hero.tx-hero.x,hdy=hero.ty-hero.y,hd=Math.hypot(hdx,hdy);
+ if(hd>6){hero.x+=hdx/hd*Math.min(hd,190*dt);hero.y+=hdy/hd*Math.min(hd,190*dt);}
+ hero.cd-=dt;
+ if(hero.cd<=0){var hb=null,bd2=1e9;enemies.forEach(function(en){if(en.dead)return;var d=Math.hypot(en.x-hero.x,en.y-hero.y);var pr=d-(en.carrying?120:0);if(d<105&&pr<bd2){bd2=pr;hb=en;}});
+  if(hb){hero.cd=.55;shots.push({x:hero.x,y:hero.y-30,target:hb,type:'meow',lv:2,speed:460});burst(hero.x,hero.y-40,'#7fd4ff',6);if(window.JumiSFX&&Math.random()<.5)JumiSFX.play('meow-happy');}}
+ towers.forEach(function(t){var T=TOWERS[t.type];t.cd-=dt;t.flash-=dt;
+  if(t.cd>0)return;
+  var range=T.range*(1+0.12*(t.lv-1)),best=null,bd=-1;
+  enemies.forEach(function(en){if(en.dead)return;if(en.fly&&!T.air)return;
+   if(Math.hypot(en.x-t.x,en.y-t.y)<=range&&en.dist>bd){bd=en.dist;best=en;}});
+  if(best){t.cd=T.rate;shots.push({x:t.x,y:t.y-14,target:best,type:t.type,lv:t.lv,speed:420});t.flash=.12;
+   if(t.type==='meow'&&window.JumiSFX&&Math.random()<.4)JumiSFX.play('meow-happy');}});
+ shots=shots.filter(function(s){if(s.target.dead)return false;
+  var dx=s.target.x-s.x,dy=s.target.y-s.y,d=Math.hypot(dx,dy);
+  if(d<16){hit(s);return false;}
+  s.x+=dx/d*s.speed*dt;s.y+=dy/d*s.speed*dt;return true;});
+ enemies=enemies.filter(function(e){return !e.dead;});
+ parts=parts.filter(function(p){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=300*dt;return p.life>0;});
+ shake=Math.max(0,shake-dt*14);
+ if(playing&&!spawnQueue.length&&!enemies.length){
+  playing=false;var bonus=25+wave*2;gold+=bonus;score+=wave*100;
+  if(window.JumiSFX)JumiSFX.play('coin');
+  if(wave>=10){endGame(true);return;}
+  msg('第'+wave+'波守住！+'+bonus+'魚乾。補塔，下一波：'+nextDesc(wave+1));sync();}}
+function grab(en){if(en.carrying)return;en.carrying=ENEMIES[en.type].leak;lives-=en.carrying;en.wp=PATH.length-2;en.hp=Math.min(en.maxhp,en.hp+en.maxhp*.25);
+ shake=6;if(window.JumiSFX)JumiSFX.play('meow-angry');burst(760,en.y,'#e33',18);
+ msg('偷到'+en.carrying+'罐往回跑！回程打死奪回喵！！剩'+Math.max(0,lives));sync();
+ if(lives<=0&&!enemies.some(function(e){return e.carrying&&!e.dead;})){lives=0;endGame(false);}}
+function escape(en){if(en.dead)return;en.dead=true;shake=7;
+ if(window.JumiSFX)JumiSFX.play('bonk');
+ msg('罐罐被搬走了…剩'+Math.max(0,lives)+'罐');sync();
+ if(lives<=0&&!enemies.some(function(e){return e.carrying&&!e.dead;})){lives=0;endGame(false);}}
+function hit(s){var T=TOWERS[s.type],dmg=T.dmg*Math.pow(1.8,s.lv-1);
+ var targets=[s.target];
+ if(T.splash)enemies.forEach(function(en){if(!en.dead&&!en.fly&&en!==s.target&&
+   Math.hypot(en.x-s.target.x,en.y-s.target.y)<T.splash)targets.push(en);});
+ targets.forEach(function(en){var d=dmg*(en.type==='vacuum'?T.armor:1);
+  en.hp-=d;if(T.slow)en.slowT=1.6;
+  burst(en.x,en.y,s.type==='cannon'?'#ff8c1a':s.type==='meow'?'#7fd4ff':'#ffe066',s.type==='cannon'?14:5);
+  if(en.hp<=0&&!en.dead){en.dead=true;if(en.carrying){lives+=en.carrying;reclaimed+=en.carrying;score+=en.carrying*120;msg('奪回'+en.carrying+'罐喵！！');burst(en.x,en.y,'#ffd54f',24);if(window.JumiSFX)JumiSFX.play('fanfare');}
+   gold+=ENEMIES[en.type].reward;score+=ENEMIES[en.type].reward*4;
+   burst(en.x,en.y,'#fff',16);if(window.JumiSFX&&Math.random()<.3)JumiSFX.play('pop');sync();}});
+ if(s.type==='cannon'){shake=Math.max(shake,3);if(window.JumiSFX)JumiSFX.play('land');}}
+function draw(){ctx.save();
+ if(shake)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+ for(var y=0;y<ROWS;y++)for(var x=0;x<COLS;x++){
+  ctx.fillStyle=pathSet[x+','+y]?'#e8d5ae':((x+y)%2?'#9ccc7a':'#a8d08d');
+  ctx.fillRect(x*CELL,y*CELL,CELL,CELL);}
+ ctx.strokeStyle='rgba(58,42,26,.12)';for(var i=0;i<=COLS;i++){ctx.beginPath();ctx.moveTo(i*CELL,0);ctx.lineTo(i*CELL,500);ctx.stroke();}
+ // decorations deterministic
+ for(var dy=0;dy<ROWS;dy++)for(var dx=0;dx<COLS;dx++){if(pathSet[dx+','+dy])continue;
+  var seed=(dx*31+dy*17)%13;
+  if(seed===0){ctx.fillStyle='#5b8c4a';ctx.beginPath();ctx.arc(dx*CELL+16,dy*CELL+18,11,0,7);ctx.arc(dx*CELL+30,dy*CELL+14,9,0,7);ctx.fill();
+   ctx.fillStyle='#7a4a21';ctx.fillRect(dx*CELL+20,dy*CELL+24,6,12);}
+  else if(seed===5){ctx.fillStyle='#ffb7c5';[0,1,2].forEach(function(fi){ctx.beginPath();ctx.arc(dx*CELL+14+fi*11,dy*CELL+34-(fi%2)*7,4,0,7);ctx.fill();});}}
+ // can tower at end
+ ctx.fillStyle='#8e5a2b';ctx.fillRect(738,318,56,110);
+ for(var r=0;r<4;r++)for(var c=0;c<2;c++){ctx.fillStyle=r%2?'#ff8c1a':'#e33';
+  ctx.beginPath();ctx.roundRect(744+c*24,326+r*24,20,20,4);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText('罐',754+c*24,340+r*24);}
+ if(jumiSit.complete)ctx.drawImage(jumiSit,716,238,72,84);
+ ctx.fillStyle='#3a2a1a';ctx.font='bold 15px sans-serif';ctx.textAlign='left';
+ ctx.fillText('敵人從左邊來 →',8,22);ctx.fillText('海鷗飛直線！',8,44);
+ towers.forEach(function(t){var T=TOWERS[t.type];
+  if(selTower===t){ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();
+   ctx.arc(t.x,t.y,T.range*(1+0.12*(t.lv-1)),0,7);ctx.fill();}
+  ctx.fillStyle='#fff8ec';ctx.strokeStyle='#3a2a1a';ctx.lineWidth=2;
+  ctx.beginPath();ctx.roundRect(t.x-23,t.y-23,46,46,10);ctx.fill();ctx.stroke();
+  var im=imgs[t.type],s=t.flash>0?46:40;
+  if(im.complete&&im.naturalWidth)ctx.drawImage(im,t.x-s/2,t.y-s/2,s,s);
+  ctx.fillStyle='#c25e00';ctx.font='bold 13px sans-serif';ctx.textAlign='center';
+  ctx.fillText('Lv'+t.lv,t.x,t.y+34);});
+ enemies.slice().sort(function(a,b){return a.y-b.y;}).forEach(function(en){
+  var im=imgs[en.type],s=ENEMIES[en.type].r*2.1;
+  ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(en.x,en.y+s/2-4,s/2.4,7,0,0,7);ctx.fill();
+  if(im.complete&&im.naturalWidth)ctx.drawImage(im,en.x-s/2,en.y-s/2,s,s);
+  else{ctx.fillStyle='#e33';ctx.beginPath();ctx.arc(en.x,en.y,20,0,7);ctx.fill();}
+  if(en.carrying){ctx.font='26px serif';ctx.textAlign='center';ctx.fillText('🥫',en.x,en.y-s/2-18);
+   ctx.fillStyle='#e33';ctx.font='bold 13px sans-serif';ctx.fillText('抱罐回程！',en.x,en.y-s/2-40);}
+  if(en.slowT>0){ctx.strokeStyle='#7fd4ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(en.x,en.y,s/2,0,7);ctx.stroke();}
+  ctx.fillStyle='#3a2a1a';ctx.fillRect(en.x-22,en.y-s/2-12,44,7);
+  ctx.fillStyle=en.hp/en.maxhp>.4?'#5cb85c':'#e33';
+  ctx.fillRect(en.x-21,en.y-s/2-11,42*Math.max(0,en.hp/en.maxhp),5);});
+ // beacon + hero Jumi
+ ctx.strokeStyle='#ff8c1a';ctx.lineWidth=3;ctx.setLineDash([6,6]);ctx.beginPath();ctx.arc(hero.tx,hero.ty,20+Math.sin(Date.now()/180)*4,0,7);ctx.stroke();ctx.setLineDash([]);
+ ctx.font='24px serif';ctx.textAlign='center';ctx.fillText('📍',hero.tx,hero.ty-24);
+ if(jumiSit.complete)ctx.drawImage(jumiSit,hero.x-34,hero.y-78,68,78);
+ ctx.fillStyle='#3a2a1a';ctx.font='bold 13px sans-serif';ctx.fillText('焗米',hero.x,hero.y+16);
+ shots.forEach(function(s){ctx.fillStyle=s.type==='cannon'?'#e33':s.type==='meow'?'#7fd4ff':'#ffe066';
+  ctx.beginPath();ctx.arc(s.x,s.y,s.type==='cannon'?8:5,0,7);ctx.fill();});
+ parts.forEach(function(p){ctx.globalAlpha=Math.max(0,p.life*1.6);ctx.fillStyle=p.color;
+  ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();ctx.globalAlpha=1;});
+ ctx.restore();}
+var best=+localStorage.getItem('jumi-can-defense-best')||0;
+if(best)document.getElementById('best-pill').textContent='最高分：'+best;
+reset();requestAnimationFrame(frame);
+window.__td={state:function(){return{gold:gold,lives:lives,wave:wave,towers:towers.length,enemies:enemies.length,playing:playing,over:over,score:score,reclaimed:reclaimed,carriers:enemies.filter(function(e){return e.carrying;}).length,hero:{x:hero.x,y:hero.y}};},
+ place:function(type,cx,cy){selType=type;var r=cv.getBoundingClientRect();
+  cv.dispatchEvent(new PointerEvent('pointerdown',{clientX:r.left+(cx+.5)*CELL*r.width/800,clientY:r.top+(cy+.5)*CELL*r.height/500,bubbles:true}));},
+ start:startWave,setSpeed:function(v){speed=v;}};
+</script>
+<script src="../../assets/leaderboard.js"></script>
+<script>JumiBoard.init({game:'can-defense',scoreEl:'#final-score'});</script>
+<script src="../../assets/mobile.js"></script>
+</body></html>
