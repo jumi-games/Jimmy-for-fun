@@ -127,8 +127,69 @@ def fix2(path, coords, dx_sign=+1, mode="std"):
     im.save(ROOT/path, 'PNG', optimize=True)
     print('fixed2', path, mode)
 
+# 第三批 2026-12-13 晚: stickers 16 + comics ep2-8 panel 28 = 44 盤點
+# 已修 26 (眼位逐張量測, 含鏡像: sticker-13/ep3p3/ep3p4/ep6p3/ep7p2 霧眼在 viewer 左)
+# 豁免 18: sticker-02/05/07/08/10/15 側臉單眼太小不可讀, sticker-06 眼被玩具遮,
+#   sticker-09/14 閉眼背對, ep2p3/p4, ep5p3, ep6p4 側臉小眼, ep4p2/p4 眼出框,
+#   ep7p1/p3/p4 背對眼不可見. ep1 無 panel 檔 (共用素材).
+# path -> (dark, cloudy, dx_sign, dy_sign, mode)  mode: std/small/cotton/tiny(深眼小霧減弱)
+BATCH3 = {
+ "stickers/sticker-01.png": ((198,225,22,11),(295,214,20,12),+1,+1,"std"),
+ "stickers/sticker-03.png": ((214,117,9,6),(248,117,9,6),+1,+1,"tiny"),
+ "stickers/sticker-04.png": ((193,221,24,9),(295,198,22,10),+1,+1,"small"),
+ "stickers/sticker-11.png": ((218,187,24,12),(325,188,22,13),+1,+1,"std"),
+ "stickers/sticker-12.png": ((211,271,28,15),(352,232,26,17),+1,+1,"std"),
+ "stickers/sticker-13.png": ((320,203,24,9),(210,178,24,10),-1,+1,"small"),
+ "stickers/sticker-16.png": ((156,269,15,10),(188,217,15,14),+1,-1,"std"),
+ "comics/ep2/panel1.webp": ((234,320,30,10),(357,288,28,12),+1,+1,"small"),
+ "comics/ep2/panel2.webp": ((208,299,32,10),(341,266,30,13),+1,+1,"small"),
+ "comics/ep3/panel1.webp": ((354,227,17,22),(416,220,15,22),+1,+1,"std"),
+ "comics/ep3/panel2.webp": ((477,196,26,24),(571,214,28,20),+1,+1,"std"),
+ "comics/ep3/panel3.webp": ((260,398,24,30),(308,300,22,32),+1,-1,"std"),
+ "comics/ep3/panel4.webp": ((549,291,32,40),(417,263,32,38),-1,+1,"std"),
+ "comics/ep4/panel1.webp": ((349,71,24,16),(452,55,24,16),+1,+1,"std"),
+ "comics/ep4/panel3.webp": ((625,69,34,26),(845,135,38,28),+1,+1,"small"),
+ "comics/ep5/panel1.webp": ((237,314,22,12),(326,305,20,13),+1,+1,"std"),
+ "comics/ep5/panel2.webp": ((477,245,24,10),(564,226,22,11),+1,+1,"small"),
+ "comics/ep5/panel4.webp": ((459,303,24,10),(549,274,22,11),+1,+1,"small"),
+ "comics/ep6/panel1.webp": ((279,344,30,16),(410,315,28,18),+1,+1,"std"),
+ "comics/ep6/panel2.webp": ((224,333,32,12),(368,303,30,14),+1,+1,"small"),
+ "comics/ep6/panel3.webp": ((741,335,28,16),(610,305,28,18),-1,+1,"std"),
+ "comics/ep7/panel2.webp": ((199,266,11,8),(157,272,11,8),-1,+1,"tiny"),  # 實際深眼小霧再手動減弱 (alpha70/半徑3.5), 重跑此表會變濃
+ "comics/ep8/panel1.webp": ((231,212,14,9),(290,205,14,9),+1,+1,"tiny"),
+ "comics/ep8/panel2.webp": ((263,298,19,23),(316,339,19,15),+1,+1,"std"),
+ "comics/ep8/panel3.webp": ((171,251,25,29),(247,251,27,31),+1,+1,"cotton"),
+ "comics/ep8/panel4.webp": ((118,478,16,10),(178,475,18,11),+1,+1,"small"),
+}
+
+def fix3(path, dark, cloudy, dx_sign=+1, dy_sign=+1, mode="std"):
+    """第三批: 同 fix2 壓暗加大, 支援 webp 與 dy 方向 (歪頭圖), tiny 深眼小霧減弱。"""
+    dcx,dcy,drx,dry = dark; ccx,ccy,crx,cry = cloudy
+    im = Image.open(ROOT/path).convert('RGBA')
+    if mode == "cotton":
+        fog(im, ccx, ccy, crx, cry, (64,86,110), 185)
+        fog(im, ccx, ccy, crx*0.55, cry*0.55, (150,168,184), 95)
+    elif mode in ("small","tiny"):
+        fog(im, ccx, ccy, crx, cry, (72,94,118), 125)
+        fog(im, ccx, ccy, crx*0.5, cry*0.5, (158,176,190), 50)
+    else:
+        fog(im, ccx, ccy, crx, cry, (72,94,118), 145)
+        fog(im, ccx, ccy, crx*0.55, cry*0.55, (158,176,190), 85)
+    a, f = (90, 0.38) if mode == "tiny" else (150, 0.48) if mode == "small" else (190, 0.48)
+    fog(im, dcx+dx_sign*drx*0.38, dcy+dy_sign*dry*0.38, drx*f, dry*f, (162,178,190), a)
+    if path.endswith('.webp'):
+        im.convert('RGB').save(ROOT/path, 'WEBP', quality=92)
+    else:
+        im.save(ROOT/path, 'PNG', optimize=True)
+    print('fixed3', path, mode)
+
+
 if __name__ == '__main__':
-    if sys.argv[1:] == ['batch2']:
+    if sys.argv[1:] == ['batch3']:
+        for p,(dark,cloudy,dx,dy,mode) in BATCH3.items():
+            fix3(p, dark, cloudy, dx, dy, mode)
+        print(f'done batch3 {len(BATCH3)}')
+    elif sys.argv[1:] == ['batch2']:
         for p,(coords,dx,mode) in BATCH2.items():
             fix2(p, coords, dx, mode)
         print(f'done batch2 {len(BATCH2)}')
