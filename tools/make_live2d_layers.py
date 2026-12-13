@@ -88,7 +88,16 @@ for cx, cy, rx, ry in [(96,118,25,22), (181,118,25,22), (137,176,20,24)]:
     for c, (c0, c1) in enumerate([(240,252),(186,226),(128,196)]):  # 上橘毛 -> 下奶油毛
         grad = c0 * (1 - t) + c1 * t
         head_rgb[:, :, c] = head_rgb[:, :, c] * (1 - m) + grad * m
-add('head', layer_from(mask_ellipse(137, 135, 106, 86), head_rgb), 8, (137,215), 'ParamAngleZ')
+# 頭層往下延伸頸毛裙邊 (2026-12-13 人類體驗官: 歪頭時頭像斷掉)
+# 原橢圓底 y221 與身體頂 y205 只重疊 29px(canvas), 旋轉時臉頰掀起露背景=斷頭感
+# 裙邊延伸到 y258 蓋住胸口, 底部羽化漸隱不露切線; 原圖 alpha 自然裁掉身體外側
+head_mask = mask_ellipse(137, 135, 106, 86)
+skirt = mask_poly([(48,175),(228,175),(212,258),(64,258)], feather=4)
+fade_top, fade_bot = P(0, 232)[1], P(0, 258)[1]
+fade = np.clip((fade_bot - np.arange(S)[:, None]) / max(fade_bot - fade_top, 1), 0, 1)
+skirt = skirt * np.where(np.arange(S)[:, None] > fade_top, fade, 1.0)
+head_mask = np.maximum(head_mask, skirt)
+add('head', layer_from(head_mask, head_rgb), 8, (137,215), 'ParamAngleZ')
 
 def eye_layer(cx, cy, kind):
     img = layer_from(mask_ellipse(cx, cy, 23, 20, 2))

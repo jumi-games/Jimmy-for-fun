@@ -76,8 +76,9 @@
     ctx.save();
     if (HEAD[name]) {
       // 頭組：歪頭 AngleZ（招牌）+ AngleX/Y 位移 + 呼吸浮動，繞脖子 pivot
-      ctx.translate(383 + P.ParamAngleX * 12, 446 + P.ParamAngleY * 8 - P.ParamBreath * 4);
-      ctx.rotate(P.ParamAngleZ * 0.16);
+      // 幅度刻意壓小 (2026-12-13 斷頭事件): 頭層裙邊蓋胸口 + 小角度, 臉頰不掀離肩膀
+      ctx.translate(383 + P.ParamAngleX * 6, 446 + P.ParamAngleY * 4 - P.ParamBreath * 2);
+      ctx.rotate(P.ParamAngleZ * 0.09);
       ctx.scale(1 + P.ParamCheekPuff * 0.02, 1);
       ctx.translate(-383, -446);
       if (FACE[name]) ctx.translate(P.ParamAngleX * 4, P.ParamAngleY * 3);
