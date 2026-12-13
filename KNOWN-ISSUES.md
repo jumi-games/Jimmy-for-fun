@@ -26,5 +26,27 @@
 ## 已知限制
 
 - 音效用 WebAudio 合成（無外部音檔），第一次互動後才會出聲，這是瀏覽器規定。
-- 圖片以 base64 data URI 嵌在 HTML 裡（GitHub App 連接器目前只能推送 UTF-8 文字檔、無法推送二進位圖片），所以單檔比較大（約 100–400 KB），但打開就能玩，不用另外下載圖片。
+- 部分舊遊戲仍把圖片以 base64 data URI 嵌在 HTML 裡，單檔偏大
+  （whack 1.32 MiB、feeding 0.80 MiB 等共 5 款 >500 KiB，見 `PERF-BUDGET.md`）；
+  新素材走 `assets/` 外部檔 + SW 快取，舊的排隊拆。
 - 最高分存在瀏覽器 localStorage，換瀏覽器或清除資料會不見。
+
+## 部署 / 測試基礎建設（2026-12-13）
+
+- **一鍵檢查**：`tools/deploy_check.sh` 一次跑 count（`count.json` vs 中英首頁卡片數）、
+  sweep（有 `tools/ci_check.py` 就跑全掃，否則內建本地引用掃描）、verify（JSON 合法、
+  每款遊戲有 `index.html`、JS 語法）、效能預算、線上健康（首頁 200、`/api/health`、
+  線上 `count.json`）。`--offline --quick` 是快速版（約 10 秒），全掃約 60 秒。
+- **pre-push hook 是範本、不是自動啟用**：`tools/hooks/pre-push`，安裝方式見
+  `tools/hooks/README.md`。沒裝的人 push 不會被擋，所以 CI/人工檢查不能只靠它。
+- **線上 count 剛 push 會落後**：Cloudflare Pages 部署需要時間，
+  `deploy_check.sh` 預設把「線上 count != 本機」當 WARN；部署完成後用
+  `--strict-online` 再查一次才算數。
+- **sweep 查不到執行期組的路徑**：JS 字串拼接的素材路徑
+  （如 `src="../../assets/sprites/'+name`，目前 10 處）靜態掃描只能跳過，
+  檔名打錯要靠實玩/截圖驗收抓。
+- **效能肥肉**：repo 629 檔共 58.59 MiB，PNG 占 60.2%；
+  contact-sheet 預覽圖 4 張 4.41 MiB 玩家用不到。預算與明細見 `PERF-BUDGET.md`，
+  超 WARN 線不擋 push、超 FAIL 線（單檔 >5 MB、總量 >120 MB）才擋。
+- **API 健康但 AI 未綁**：2026-12-13 線上 `/api/health` 回 `ok:true, db:ok`，
+  但 `ai:false`（該環境未綁 AI key/binding），遊戲內 AI 功能會走降級台詞，屬已知狀態。

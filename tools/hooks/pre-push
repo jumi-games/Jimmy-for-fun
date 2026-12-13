@@ -1,0 +1,34 @@
+#!/bin/sh
+# 焗米 pre-push hook 範本（不是自動啟用的，安裝方式見 tools/hooks/README.md）
+# 推之前跑快速本機檢查：count + sweep + verify + 效能預算。
+# 全掃版（ci_check，約 60 秒）: DEPLOY_CHECK_FULL=1 git push
+# 緊急跳過（自己負責）:        DEPLOY_CHECK_SKIP=1 git push
+set -u
+if [ "${DEPLOY_CHECK_SKIP:-0}" = "1" ]; then
+  echo "[pre-push] DEPLOY_CHECK_SKIP=1，跳過檢查。喵，自己負責。"
+  exit 0
+fi
+# stdin 每行: <local ref> <local sha> <remote ref> <remote sha>
+# 全部都是刪分支（local sha 全 0）就不用查。
+deleting_only=1
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
+  case "$local_sha" in
+    *[!0]*) deleting_only=0 ;;
+  esac
+done
+if [ "$deleting_only" = "1" ]; then
+  echo "[pre-push] 刪分支，跳過檢查。"
+  exit 0
+fi
+ROOT="$(git rev-parse --show-toplevel)"
+echo "[pre-push] 跑 tools/deploy_check.sh（本機）..."
+if [ "${DEPLOY_CHECK_FULL:-0}" = "1" ]; then
+  "$ROOT/tools/deploy_check.sh" --offline
+else
+  "$ROOT/tools/deploy_check.sh" --offline --quick
+fi
+rc=$?
+if [ "$rc" -ne 0 ]; then
+  echo "[pre-push] 檢查沒過，push 擋下。修好再推，或 DEPLOY_CHECK_SKIP=1 硬推（自己負責）。"
+fi
+exit "$rc"
