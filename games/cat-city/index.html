@@ -34,7 +34,7 @@ button{font:inherit;border:0;cursor:pointer}button:active{transform:scale(.95)}
 #controls{display:flex;align-items:flex-end;gap:10px;max-width:920px;margin:0 auto}
 #joy{width:118px;height:118px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff55;position:relative;touch-action:none;flex:none}
 #stick{width:52px;height:52px;border-radius:50%;background:#fff;position:absolute;left:33px;top:33px;box-shadow:0 4px 14px #0007;display:grid;place-items:center;font-size:24px}
-#acts{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#acts{flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .act{white-space:nowrap;min-height:56px;border-radius:16px;background:#ffffff2b;color:#fff;font-weight:900;font-size:14px;border:2px solid #ffffff33;padding:2px}
 .act span{display:block;font-size:23px;line-height:1.05}
 #meow{width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd84d,#ff7a1a);color:#4a2400;font-weight:1000;font-size:21px;border:4px solid #fff;box-shadow:0 8px 26px #0008;flex:none}
@@ -58,10 +58,10 @@ button{font:inherit;border:0;cursor:pointer}button:active{transform:scale(.95)}
 .chip{min-width:52px;min-height:52px;border-radius:15px;background:#f6ead6;font-weight:900;font-size:14px;color:#4a2c14;padding:4px 8px;flex:none;border:3px solid transparent}
 .chip.on{border-color:#ff7a1a;background:#ffe1c2}.chip.sw{min-width:52px;color:#0009;text-shadow:0 1px 2px #fff}
 #nameIn{flex:1;min-height:52px;border-radius:15px;border:3px solid #f0d9b5;padding:0 12px;font:inherit;font-weight:900;font-size:17px;min-width:0;color:#3d2812}
-#startBtn{width:100%;min-height:72px;border-radius:20px;background:linear-gradient(180deg,#ffb03a,#ff7a1a);color:#fff;font-weight:1000;font-size:23px;box-shadow:0 6px 0 #c2520a;margin-top:8px}
+#startBtn{position:sticky;bottom:0;width:100%;min-height:72px;border-radius:20px;background:linear-gradient(180deg,#ffb03a,#ff7a1a);color:#fff;font-weight:1000;font-size:23px;box-shadow:0 6px 0 #c2520a;margin-top:8px}
 #diceBtn{min-width:64px;min-height:52px;border-radius:15px;background:#e0f2fe;font-size:24px}
 .hidden{display:none!important}
-@media(max-width:560px){#map{width:104px;height:104px}#ticker{display:none}#meow{width:84px;height:84px}#joy{width:104px;height:104px}#stick{left:26px;top:26px}.act{font-size:12px}.pill{font-size:12px;padding:7px 8px}#district{display:none}}
+@media(max-width:560px){#controls{flex-wrap:wrap}#acts{order:3;flex-basis:100%}#meow{margin-left:auto}.icon{width:44px;height:44px;min-width:44px}#top{gap:4px}#clock{display:none}#map{width:96px;height:96px}#ticker{display:none}#meow{width:76px;height:76px;font-size:18px}#joy{width:92px;height:92px}#stick{left:20px;top:20px;width:48px;height:48px}.act{font-size:11px;min-height:52px}.act span{font-size:19px}#controls{gap:6px}#needs{grid-template-columns:repeat(6,minmax(0,1fr))}.need label{font-size:10px}.pill{font-size:12px;padding:7px 8px}#district{display:none}}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div class="hud" id="top"><button class="icon" onclick="location.href='../../'" aria-label="首頁">⌂</button>
@@ -81,10 +81,11 @@ button{font:inherit;border:0;cursor:pointer}button:active{transform:scale(.95)}
 <button class="act" data-act="tilt"><span>🫣</span>歪頭看</button>
 <button class="act" data-act="zoom"><span>💨</span>暴衝</button>
 <button class="act" data-act="call"><span>📣</span>叫家人</button>
+<button class="act" data-act="build"><span>🏠</span>蓋窩</button>
 <button class="act" data-act="edit"><span>🎨</span>捏貓</button>
 </div><button id="meow">喵！！<small>吵全城</small></button></div></div>
 <div class="hud" id="creator">
-<div id="ctitle"><h1>🏙️ 捏貓全城3D</h1><p>捏你的貓家族，住進超大城市，吵醒所有人！</p></div>
+<div id="ctitle"><h1>🏙️ 捏貓全城3D</h1><p>捏你的貓家族，住進超大城市，吵醒所有人！<br><small id="comboN"></small></p></div>
 <div id="cpanel">
 <div id="famTabs"></div>
 <div class="row"><b>名字</b><input id="nameIn" maxlength="6" value="小橘"><button id="diceBtn" aria-label="隨機捏">🎲</button></div>
@@ -177,7 +178,7 @@ const PALETTE=[0xf6e3c5,0xf2b8a0,0xa8c8e8,0xb8e0c0,0xf2d492,0xe8b8d8,0xd8d8e0,0x
    const x=cx+offs[i][0]+rr(-2.5,2.5),z=cz+offs[i][1]+rr(-2.5,2.5);
    const w=rr(11,19),dep=rr(11,19),h=d.name.includes('中央')||d.name.includes('車站')?rr(26,64):rr(12,38);
    spots.push({x,z,w,dep,h,c:pick(PALETTE)});
-   colliders.push({x,z,hw:w/2+0.6,hd:dep/2+0.6});
+   colliders.push({x,z,hw:w/2+0.6,hd:dep/2+0.6,h});
   }
  }
  const geo=new THREE.BoxGeometry(1,1,1);geo.translate(0,0.5,0);
@@ -287,6 +288,7 @@ landmark('噴水池','⛲',0,0,g=>{
  colliders.push({x:0,z:0,hw:9,hd:9});
 },'drink');
 /* POI：全城互動點 */
+const emojiTexCache={};
 const POIS=[];
 function poi(name,emoji,x,z,type){POIS.push({name,emoji,x,z,type})}
 poi('魚攤','🐟',-170,-138,'food');poi('罐頭店','🥫',-150,-170,'food');poi('夜市攤','🍢',8,-190,'food');
@@ -300,9 +302,10 @@ for(const p of POIS){ /* POI 標記柱+浮動emoji */
  p.sprite=emojiSprite(p.emoji,3.4);p.sprite.position.set(p.x,6,p.z);scene.add(p.sprite);
 }
 function emojiSprite(emoji,scale){
- const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
- g.font='96px serif';g.textAlign='center';g.textBaseline='middle';g.fillText(emoji,64,68);
- const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));
+ if(!emojiTexCache[emoji]){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+  g.font='96px serif';g.textAlign='center';g.textBaseline='middle';g.fillText(emoji,64,68);
+  emojiTexCache[emoji]=new THREE.CanvasTexture(c)}
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:emojiTexCache[emoji],transparent:true,depthWrite:false}));
  sp.scale.set(scale,scale,1);return sp;
 }
 const bubbleTex={};
@@ -339,7 +342,7 @@ function mergeParts(parts){
 }
 const catMat=new THREE.MeshLambertMaterial({vertexColors:true});
 function buildCat(cfg){
- const fur=cfg.fur,belly=cfg.belly,s=cfg.size;
+ const fur=new THREE.Color(cfg.fur).multiplyScalar(cfg.shade||1).getHex(),belly=cfg.belly,s=cfg.size;
  const P=[];
  const sph=(r,w,h)=>new THREE.SphereGeometry(r,w||9,h||7);
  P.push({geo:sph(1.05),at:[0,1.05,0],sc:[0.92,0.85,1.35],color:fur});            /* 身體 */
@@ -364,6 +367,13 @@ function buildCat(cfg){
  P.push({geo:sph(0.15,8,6),at:[0.3,1.84,1.82],color:eyeR});
  if(cfg.cloudy){P.push({geo:sph(0.09,7,5),at:[0.34,1.76,1.94],color:0xc4d2d6})} /* 右眼小塊霧 */
  P.push({geo:new THREE.ConeGeometry(0.11,0.12,4),at:[0,1.62,2.05],rot:[1.5,0,0.78],color:0xf2789a}); /* 鼻 */
+ if(!cfg.cloudy){const pr=0.07*(cfg.pupil||1);
+  P.push({geo:sph(pr,7,5),at:[-0.3,1.84,1.95],color:0x1a1410});
+  P.push({geo:sph(pr,7,5),at:[0.3,1.84,1.95],color:0x1a1410})}
+ if(cfg.whisker){const wl=0.85*cfg.whisker;
+  for(const sx of[-1,1])for(let wi=0;wi<3;wi++)
+   P.push({geo:new THREE.CylinderGeometry(0.014,0.014,wl,3),
+    at:[sx*(0.42+wl/2),1.58-wi*0.09,1.88],rot:[0,0,Math.PI/2+sx*(wi-1)*0.22],color:0xffffff})}
  /* 花紋 */
  if(cfg.pattern==='tabby'){for(let i=0;i<5;i++)
   P.push({geo:new THREE.BoxGeometry(1.12,0.14,0.3),at:[0,1.72-Math.abs(i-2)*0.12,-0.75+i*0.42],
@@ -377,10 +387,10 @@ function buildCat(cfg){
  const body=new THREE.Mesh(mergeParts(P),catMat);
  /* 尾巴獨立搖 */
  const tailLen={short:0.55,normal:1,long:1.45,fluffy:1.1}[cfg.tail]||1;
- const tailR=cfg.tail==='fluffy'?0.34:0.19;
+ const tailR=cfg.tail==='fluffy'?0.36:0.23;
  const TP=[];let tx=0,ty=0,tz=0;
  for(let i=0;i<4;i++){TP.push({geo:sph(tailR*(1-i*0.1),7,5),at:[tx,ty,tz],color:i===3?belly:fur});
-  tz-=0.42*tailLen;ty+=0.3*tailLen}
+  tz-=0.33*tailLen;ty+=0.23*tailLen}
  const tail=new THREE.Mesh(mergeParts(TP),catMat);
  tail.position.set(0,1.25,-1.35);
  const grp=new THREE.Group();grp.add(body,tail);grp.scale.setScalar(s);
@@ -420,20 +430,42 @@ const SIZES=[['小隻',0.82],['普通',1],['大隻',1.22],['巨貓',1.45]];
 const EYES=[['琥珀',0xd88a1e],['綠',0x3f9e4d],['藍',0x3a7bd8],['金',0xf2c14e],['異色',0x8a5fd8]];
 const VOICES=[['吵死人',1.5],['奶音',1.9],['低沉',0.75],['普通',1.1]];
 const TRAITS=[['📣超吵','loud'],['🍗超餓','hungry'],['😴超懶','lazy'],['💨超瘋','wild'],['🫣膽小','shy'],['💛親人','friendly'],['👑地頭','boss'],['🕵️好奇','curious']];
+const SHADES=[['原色',1],['淺',1.25],['深',0.72],['霧',0.9],['亮',1.45]];
+const PUPILS=[['圓瞳',1],['細瞳',0.45],['大瞳',1.5],['星星眼',1.25]];
+const WHISKERS=[['長鬍',1.5],['普通',1],['短鬍',0.55],['無鬍',0]];
 const CAT_NAMES=['小橘','阿福','奶茶','布丁','麻糬','豆花','黑糖','雪球','阿虎','咪咪','柚子','芝麻'];
 function defaultCfg(){return{name:pick(CAT_NAMES),fur:pick(FURS)[1],belly:0xffffff,pattern:pick(PATTERNS)[1],
- ear:pick(EARS)[1],tail:pick(TAILS)[1],size:1,eye:pick(EYES)[1],voice:1.1,traits:['loud','hungry']}}
+ ear:pick(EARS)[1],tail:pick(TAILS)[1],size:1,eye:pick(EYES)[1],voice:1.1,shade:1,pupil:1,whisker:1,traits:['loud','hungry']}}
 let family=[Object.assign(defaultCfg(),{name:'小橘',fur:0xf08a3c,pattern:'tabby'})];
 try{const saved=JSON.parse(localStorage.getItem('cat-city-family')||'null');
  if(saved&&saved.length)family=saved}catch(e){}
+function sanitizeFamily(arr){
+ if(!Array.isArray(arr))return null;
+ const out=arr.slice(0,3).map(c=>{if(!c||typeof c!=='object')return null;
+  const d=defaultCfg();
+  d.name=String(c.name||'貓').replace(/[<>&"'`]/g,'').slice(0,6)||'貓';
+  for(const k of['fur','belly','eye'])if(Number.isFinite(c[k]))d[k]=c[k]&0xffffff;
+  if(PATTERNS.some(p=>p[1]===c.pattern))d.pattern=c.pattern;
+  if(EARS.some(p=>p[1]===c.ear))d.ear=c.ear;
+  if(TAILS.some(p=>p[1]===c.tail))d.tail=c.tail;
+  d.size=clamp(Number(c.size)||1,0.6,1.6);d.voice=clamp(Number(c.voice)||1.1,0.5,2.2);
+  d.shade=clamp(Number(c.shade)||1,0.5,1.6);d.pupil=clamp(Number(c.pupil)||1,0.3,1.8);
+  d.whisker=clamp(Number(c.whisker??1),0,1.8);
+  d.traits=Array.isArray(c.traits)?c.traits.filter(t=>TRAITS.some(x=>x[1]===t)).slice(0,2):['loud'];
+  return d}).filter(Boolean);
+ return out.length?out:null;
+}
+try{const saved2=sanitizeFamily(family);if(saved2)family=saved2}catch(e){}
 try{const q=new URLSearchParams(location.search).get('cat');
- if(q)family=JSON.parse(decodeURIComponent(escape(atob(q))))}catch(e){}
+ if(q){const parsed=sanitizeFamily(JSON.parse(decodeURIComponent(escape(atob(q)))));
+  if(parsed)family=parsed}}catch(e){}
 let editIdx=0, playing=false;
 
 /* 預覽貓站在廣場 */
 let preview=null;
+function disposeGroup(g){g.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
 function refreshPreview(){
- if(preview)scene.remove(preview);
+ if(preview){scene.remove(preview);disposeGroup(preview)}
  preview=buildCat(family[editIdx]);preview.scale.multiplyScalar(1.3);preview.position.set(-9,0,14);preview.rotation.y=0.4;
  scene.add(preview);
 }
@@ -451,6 +483,8 @@ function chipRow(label,items,get,set,isSwatch){
  row.appendChild(box);return row;
 }
 function renderCreator(){
+ const combos=8*4*6*3*4*4*5*4*5*4*4*28;
+ const cn=$('#comboN');if(cn)cn.textContent='🎲 '+combos.toLocaleString()+' 種捏法，每隻都不一樣';
  const cfg=family[editIdx];
  const tabs=$('#famTabs');tabs.innerHTML='';
  family.forEach((f,i)=>{const b=document.createElement('button');
@@ -472,6 +506,9 @@ function renderCreator(){
  rows.appendChild(chipRow('體型',SIZES,()=>cfg.size,v=>cfg.size=v));
  rows.appendChild(chipRow('眼睛',EYES,()=>cfg.eye,v=>cfg.eye=v,true));
  rows.appendChild(chipRow('叫聲',VOICES,()=>cfg.voice,v=>cfg.voice=v));
+ rows.appendChild(chipRow('毛色調',SHADES,()=>cfg.shade||1,v=>cfg.shade=v));
+ rows.appendChild(chipRow('瞳孔',PUPILS,()=>cfg.pupil||1,v=>cfg.pupil=v));
+ rows.appendChild(chipRow('鬍鬚',WHISKERS,()=>cfg.whisker??1,v=>cfg.whisker=v));
  const trow=document.createElement('div');trow.className='row';trow.innerHTML='<b>個性</b>';
  const tbox=document.createElement('div');tbox.className='chips';
  TRAITS.forEach(([txt,val])=>{const b=document.createElement('button');
@@ -502,6 +539,45 @@ function meowSound(pitch,vol){
 }
 $('#soundBtn').onclick=()=>{muted=!muted;$('#soundBtn').textContent=muted?'🔇':'🔊'};
 
+/* ===== 背景人口：3000隻統計貓，1個draw call活著 ===== */
+const POP_N=3000;let popInst=null;const popCats=[];
+(function buildPopulation(){
+ const geo=mergeParts([
+  {geo:new THREE.SphereGeometry(0.62,7,5),at:[0,0.62,0],sc:[0.85,0.8,1.3],color:0xffffff},
+  {geo:new THREE.SphereGeometry(0.44,7,5),at:[0,1.05,0.72],color:0xffffff},
+  {geo:new THREE.ConeGeometry(0.18,0.4,4),at:[-0.26,1.48,0.66],color:0xffffff},
+  {geo:new THREE.ConeGeometry(0.18,0.4,4),at:[0.26,1.48,0.66],color:0xffffff},
+  {geo:new THREE.CylinderGeometry(0.09,0.09,1.0,4),at:[0,1.0,-0.85],rot:[0.7,0,0],color:0xffffff}]);
+ popInst=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({color:0xffffff}),POP_N);
+ const col=new THREE.Color();const m=new THREE.Matrix4();
+ for(let i=0;i<POP_N;i++){const d=DISTRICTS[i%DISTRICTS.length];
+  const pc={x:clamp(d.x+rr(-95,95),-248,248),z:clamp(d.z+rr(-95,95),-248,228),
+   a:rr(0,6.3),sp:rr(1.2,3.4),s:rr(.55,.95),ph:rr(0,9)};
+  collide(pc);popCats.push(pc);
+  popInst.setColorAt(i,col.setHex(pick(FURS)[1]).multiplyScalar(rr(.75,1.2)));
+  m.makeTranslation(popCats[i].x,0,popCats[i].z);popInst.setMatrixAt(i,m)}
+ popInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+ scene.add(popInst);
+})();
+let popCursor=0;
+const _pm=new THREE.Matrix4(),_pq=new THREE.Quaternion(),_pe=new THREE.Euler(),_pv=new THREE.Vector3(),_ps=new THREE.Vector3();
+function updatePopulation(dt){
+ if(!popInst)return;
+ const night=dayT>19*60||dayT<6*60, N=250;
+ for(let k=0;k<N;k++){const i=(popCursor+k)%POP_N,c=popCats[i];
+  if(!night||k%3===0){c.a+=Math.sin(simT*0.4+c.ph)*dt*0.7;
+   c.x+=Math.sin(c.a)*c.sp*dt*7.5;c.z+=Math.cos(c.a)*c.sp*dt*7.5;
+   if(c.x<-248||c.x>248||c.z<-248||c.z>228)c.a+=Math.PI}
+  const bob=night?0:Math.abs(Math.sin(simT*6+c.ph))*0.16;
+  _pe.set(0,c.a,0);_pq.setFromEuler(_pe);_pv.set(c.x,bob,c.z);_ps.set(c.s,c.s,c.s);
+  _pm.compose(_pv,_pq,_ps);popInst.setMatrixAt(i,_pm)}
+ const start=popCursor;popCursor=(popCursor+N)%POP_N;
+ if(start+N<=POP_N){popInst.instanceMatrix.updateRange.offset=start*16;
+  popInst.instanceMatrix.updateRange.count=N*16}
+ else{popInst.instanceMatrix.updateRange.offset=0;popInst.instanceMatrix.updateRange.count=-1}
+ popInst.instanceMatrix.needsUpdate=true;
+}
+
 /* ===== 實體 ===== */
 const NEEDS=[['hunger','🍗','肚子'],['energy','⚡','精神'],['fun','🎉','開心'],['clean','🫧','乾淨'],['social','💛','朋友'],['territory','🚩','地盤']];
 let players=[],npcCats=[],humans=[],dogs=[],foods=[],gulls=[],cars=[];
@@ -514,8 +590,9 @@ function makeEntity(cfg,x,z,kind){
  const e={cfg,grp,x,z,ry:rr(0,6.3),speed:0,kind,name:cfg.name||'貓',
   needs:{hunger:rr(55,90),energy:rr(55,95),fun:rr(50,90),clean:rr(60,95),social:50,territory:30},
   rel:0,state:'idle',tx:x,tz:z,timer:rr(0,3),bubble:bubbleSprite('💭'),bubbleT:0,
-  home:districtAt(x,z),phase:rr(0,9),act:null,actT:0};
- e.bubble.position.set(x,4.6*(cfg.size||1),z);scene.add(e.bubble);
+  home:districtAt(x,z),phase:rr(0,9),act:null,actT:0,lastX:x,lastZ:z,age:kind==='cat'?rr(0.4,9):0};
+ collide(e);grp.position.set(e.x,0,e.z);
+ e.bubble.position.set(e.x,4.6*(cfg.size||1),e.z);scene.add(e.bubble);
  grp.traverse(o=>o.userData.entity=e);
  return e;
 }
@@ -565,6 +642,7 @@ function spawnWorld(){
   spawnFood(p.x+rr(-9,9),p.z+rr(-9,9))}
 }
 function spawnFood(x,z){
+ while(foods.length>=60){const old=foods.shift();scene.remove(old.grp)}
  const kinds=[['🐟',0x9fd4e8],['🍗',0xc47a3a],['🥫',0xd83a2e],['🍞',0xe8c888]];
  const k=pick(kinds);
  const grp=new THREE.Group();
@@ -577,7 +655,7 @@ function spawnFood(x,z){
 function spawnPlayers(){
  players.forEach(p=>{scene.remove(p.grp);scene.remove(p.bubble)});players=[];
  family.forEach((cfg,i)=>{
-  const e=makeEntity(cfg,-4+i*4.5,27+i*1.5,'cat');e.isPlayer=true;e.grp.traverse(o=>o.castShadow=true);players.push(e);
+  const e=makeEntity(cfg,-3+i*4.5,24+i*1.5,'cat');e.isPlayer=true;e.grp.traverse(o=>o.castShadow=true);players.push(e);
  });
  activeIdx=0;
 }
@@ -592,19 +670,21 @@ function collide(e){
  }
 }
 function moveToward(e,tx,tz,speed,dt){
- if(e.detourT>0){e.detourT-=dt;tx=e.detourX;tz=e.detourZ}
+ const realD=Math.hypot(tx-e.x,tz-e.z);
+ if(e.detourT>0&&realD>2.6){e.detourT-=dt;tx=e.detourX;tz=e.detourZ}
  const dx=tx-e.x,dz=tz-e.z,d=Math.hypot(dx,dz);
  e.stuckT=(e.stuckT||0)+dt;
  if(e.stuckT>0.9){const moved=Math.hypot(e.x-(e.lastX??e.x),e.z-(e.lastZ??e.z));
   if(moved<speed*0.32&&d>4){const side=rnd()<0.5?1:-1;
    e.detourX=e.x+Math.cos(e.ry)*side*16;e.detourZ=e.z-Math.sin(e.ry)*side*16;e.detourT=1.1}
   e.lastX=e.x;e.lastZ=e.z;e.stuckT=0}
- if(d<1.6)return true;
+ if(realD<1.6)return true;
+ if(d<1.6&&e.detourT>0){e.detourT=0;return false}
  const targetRy=Math.atan2(dx,dz);
  let diff=targetRy-e.ry;while(diff>Math.PI)diff-=Math.PI*2;while(diff<-Math.PI)diff+=Math.PI*2;
  e.ry+=clamp(diff,-7*dt,7*dt);
  e.x+=Math.sin(e.ry)*speed*dt;e.z+=Math.cos(e.ry)*speed*dt;
- e.speed=speed;collide(e);return d<2.6;
+ e.speed=speed;collide(e);return realD<2.6&&e.detourT<=0;
 }
 function animateEntity(e,dt,t){
  e.grp.position.set(e.x,0,e.z);e.grp.rotation.y=e.ry;
@@ -633,7 +713,7 @@ function renderFamily(){
  const box=$('#family');box.innerHTML='';
  players.forEach((p,i)=>{const b=document.createElement('button');
   b.className='face'+(i===activeIdx?' on':'');
-  b.innerHTML='<span>🐱</span>'+p.name;
+  b.innerHTML='<span>🐱</span>';b.appendChild(document.createTextNode(p.name));
   b.onclick=()=>{activeIdx=i;queue=[];renderFamily();renderQueue();meowSound(p.cfg.voice,.7)};
   box.appendChild(b)});
 }
@@ -643,7 +723,7 @@ function renderNeeds(){
   const v=Math.round(clamp(p.needs[k],0,100));
   return '<div class="need'+(v<28?' low':'')+'"><label><span>'+e+label+'</span><span>'+v+'</span></label>'+
    '<div class="bar"><i style="width:'+v+'%"></i></div></div>'}).join('');
- $('#score').textContent='🐾 朋友'+stats.friends+' 地盤'+stats.marks+' 混亂'+stats.chaos;
+ $('#score').textContent='🐾 朋友'+stats.friends+' 地盤'+stats.marks+' 窩'+houses.length+' 全城貓'+(POP_N+npcCats.length);
 }
 function renderQueue(){
  $('#queue').innerHTML='';
@@ -686,15 +766,19 @@ function doAction(p,intent){
   }else{say(t,'🙅',1.6);say(p,'🥺',1.6);toast('🥺 '+t.name+' 現在沒空…換個人討！')}
  }
  if(intent.kind==='befriend'&&t){
-  const before=t.rel;t.rel=clamp(t.rel+rr(14,26),-100,100);
+  if(t.friendCD&&simT<t.friendCD){say(t,'💭',1.6);toast('💛 '+t.name+' 想先自己待一下，換隻貓交朋友');return}
+  t.friendCD=simT+20;
+  const before=t.rel;
+  const gain=rr(14,26)*Math.exp(-Math.max(before,0)/45); /* 好感遞減，刷不滿 */
+  t.rel=clamp(t.rel+gain,-100,100);
   p.needs.social=clamp(p.needs.social+26,0,100);p.needs.fun=clamp(p.needs.fun+14,0,100);
   say(t,'💛',2.2);say(p,'💛',2.2);meowSound(t.cfg.voice||1.2,.7);
-  if(before<40&&t.rel>=40){stats.friends++;toast('💛 跟 '+t.name+' 變朋友了！全城朋友 '+stats.friends)}
+  if(before<40&&t.rel>=40){stats.friends++;toast('💛 跟 '+t.name+' 變朋友了！全城朋友 '+stats.friends);rumorSpread(t,4)}
   else toast('💛 '+t.name+' 好感 '+Math.round(t.rel));
   if(t.isJumi&&t.rel>=60)ticker('焗米跟 '+p.name+' 變麻吉了，全城都知道！');
  }
  if(intent.kind==='share'&&t){
-  if(p.needs.hunger>35){p.needs.hunger-=22;t.rel=clamp(t.rel+30,-100,100);
+  if(p.needs.hunger>35){p.needs.hunger-=22;t.rel=clamp(t.rel+30*Math.exp(-Math.max(t.rel,0)/50),-100,100);
    p.needs.social=clamp(p.needs.social+30,0,100);say(t,'😋',2.2);say(p,'💛',2.2);
    toast('🐟 分食物給 '+t.name+'，感情大增！')}
   else toast('🍗 你自己都餓了，先找飯！');
@@ -735,14 +819,72 @@ function claimMark(p,t){
  }else toast('🚩 '+t.name+' 已經是你的地盤');
  renderNeeds();
 }
+/* ===== 建造：蓋貓窩變成全城新地點 ===== */
+let houses=[];
+function buildHouse(p){
+ if(houses.length>=12){toast('🏠 全城已經12個窩了，地頭貓都羨慕');return}
+ if(stats.marks<1&&houses.length>=1){toast('🚩 先佔一個地盤，才能蓋更多窩');return}
+ const x=clamp(p.x+4,-244,244),z=clamp(p.z+4,-244,224);
+ const g=new THREE.Group();g.position.set(x,0,z);
+ box(g,3.8,2.5,3.6,0,1.25,0,pick(PALETTE));
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(3.1,1.8,4),M(0xd83a2e));
+ roof.position.y=3.4;roof.rotation.y=Math.PI/4;roof.castShadow=true;g.add(roof);
+ box(g,1.4,1.7,0.3,0,0.85,1.85,0x5a3a22);
+ scene.add(g);colliders.push({x,z,hw:2.6,hd:2.4});
+ const poi={name:p.name+'的窩',emoji:'🏠',x:x+4,z,type:'nap',claimed:true};
+ poi.sprite=emojiSprite('🏠',3.4);poi.sprite.position.set(poi.x,6,poi.z);scene.add(poi.sprite);
+ POIS.push(poi);houses.push(poi);
+ p.needs.territory=clamp(p.needs.territory+22,0,100);p.needs.energy=clamp(p.needs.energy+10,0,100);
+ say(p,'🏠',2.4);meowSound(p.cfg.voice,1);
+ toast('🏠 蓋好 '+poi.name+'！全城窩 '+houses.length+'/12');
+ ticker(p.name+' 在'+districtAt(x,z).name+'蓋了新窩，鄰居貓都來看');
+ renderNeeds();
+}
+/* ===== AI導演：事件自己發生，城市自己演 ===== */
+let directorT=38;
+const DIRECTOR_EVENTS=[
+ ()=>{for(let i=0;i<7;i++){const poi=pick(POIS.filter(q=>q.type==='food'));
+   spawnFood(poi.x+rr(-12,12),poi.z+rr(-12,12))}
+  ticker('🐟 魚市場大豐收！食物滿街，貓群暴動');toast('🐟 魚雨來了！快去吃')},
+ ()=>{gulls.forEach(g=>g.flee=6);stats.chaos+=3;
+  ticker('🕊️ 海鷗大軍掠過夜市，攤販尖叫');toast('🕊️ 海鷗來襲！')},
+ ()=>{dogs.forEach(d=>{d.state='flee';d.timer=5;d.tx=d.x+rr(-70,70);d.tz=d.z+rr(-70,70)});
+  ticker('🐶 狗狗遊行被貓群嚇跑，全城笑翻');toast('🐶 狗跑了，貓贏了')},
+ ()=>{if(jumi){jumi.state='come';jumi.timer=10;ticker('👑 焗米巡城，聽說要來找你');toast('👑 焗米來巡城了')}},
+ ()=>{npcCats.slice(1,14).forEach(e=>{e.state='walk';const poi=pick(POIS);e.tx=poi.x;e.tz=poi.z});
+  ticker('🐱 貓群大遷徙，整條街都是貓');toast('🐱 貓群出動！')},
+ ()=>{humans.slice(0,10).forEach(h=>spawnFood(h.x+rr(-3,3),h.z+rr(-3,3)));
+  ticker('🍗 好心人類大放送，街上都是食物');toast('🍗 人類請客！')},
+];
+function directorEvent(force){
+ pick(DIRECTOR_EVENTS)();directorT=rr(42,78);
+}
+function rumorSpread(source,amount){
+ let n=0;
+ for(const e of npcCats){if(e!==source&&Math.hypot(e.x-source.x,e.z-source.z)<52){
+  e.rel=clamp(e.rel+amount,-100,100);n++}}
+ if(n>=5)ticker('👂 謠言傳開了：'+source.name+' 說你是好貓，'+n+'隻貓都聽到了');
+ return n;
+}
+/* 大喵衝擊波 */
+const shockwaves=[];
+function spawnShockwave(x,z,R){
+ const ring=new THREE.Mesh(new THREE.RingGeometry(0.92,1,40),
+  new THREE.MeshBasicMaterial({color:0xffd84d,transparent:true,opacity:0.85,side:THREE.DoubleSide,depthWrite:false}));
+ ring.rotation.x=-Math.PI/2;ring.position.set(x,0.6,z);scene.add(ring);
+ shockwaves.push({ring,t:0,R});
+}
 /* 大喵連鎖 */
-let meowCD=0;
+let meowCD=0,meowFatigue=0;
 function bigMeow(){
- if(!playing||meowCD>0)return;meowCD=2.4;
+ if(!playing||meowCD>0)return;
+ meowFatigue=Math.min(6,meowFatigue+1);
+ meowCD=2.4+meowFatigue*1.1; /* 連續狂喵冷卻拉長，degenerate無效 */
  const p=players[activeIdx];
- meowSound(p.cfg.voice,1.4);say(p,'📣',1.6);
+ meowSound(p.cfg.voice,1.4);say(p,'📣',1.6);spawnShockwave(p.x,p.z,36);
  if(navigator.vibrate)navigator.vibrate(60);
- const loud=p.cfg.traits.includes('loud')?1.5:1, R=36*loud;
+ const loud=(p.cfg.traits.includes('loud')?1.5:1)/(1+meowFatigue*0.16)*(p.needs.hunger<20?0.55:1), R=36*loud;
+ p.needs.hunger=clamp(p.needs.hunger-1.6,0,100); /* 吵也要吃飯 */
  let chain=0;
  for(const e of npcCats){const d=Math.hypot(e.x-p.x,e.z-p.z);
   if(d<R){chain++;setTimeout(()=>{say(e,'📣',1.6);meowSound(e.cfg.voice||1.2,.5)},d*22);
@@ -753,7 +895,12 @@ function bigMeow(){
  for(const g of gulls){if(Math.hypot(g.cx-p.x,g.cz-p.z)<R+16){g.flee=4;chain++}}
  for(const d of dogs){if(Math.hypot(d.x-p.x,d.z-p.z)<R){d.state='flee';d.timer=3;
   d.tx=d.x+rr(-50,50);d.tz=d.z+rr(-50,50);say(d,'😱',1.8);chain++}}
- stats.chaos+=Math.max(1,Math.round(chain/4));
+ const dName=districtAt(p.x,p.z).name;
+ if(bigMeow._d===dName&&simT-(bigMeow._t||0)<45)bigMeow._k=(bigMeow._k||0)+1;else bigMeow._k=0;
+ bigMeow._d=dName;bigMeow._t=simT;
+ const chaosGain=Math.max(0,Math.round(chain/4*Math.pow(0.55,bigMeow._k)));
+ stats.chaos+=chaosGain;
+ if(bigMeow._k>=2)toast('📣 這區已經吵翻了，換區吵才有混亂值');
  toast('📣 喵！！連鎖 '+chain+' 個反應！混亂 '+stats.chaos);
  if(chain>=14)ticker(p.name+' 一聲喵吵醒半個'+districtAt(p.x,p.z).name+'！');
  renderNeeds();
@@ -779,6 +926,7 @@ document.querySelectorAll('.act').forEach(b=>b.onclick=()=>{
  if(a==='zoom'){p.zoomT=3.2;say(p,'💨',2);stats.chaos++;meowSound(p.cfg.voice,1)}
  if(a==='call'){players.forEach((f,i)=>{if(i!==activeIdx){f.followT=14;say(f,'🐾',1.6)}});
   toast('📣 家人集合！')}
+ if(a==='build'){buildHouse(p)}
  if(a==='edit'){playing=false;editIdx=activeIdx;$('#creator').classList.remove('hidden');
   $('#bottom').classList.add('hidden');$('#map').classList.add('hidden');$('#top').classList.add('hidden');$('#ticker').classList.add('hidden');
   refreshPreview();renderCreator();$('#startBtn').textContent='🐾 回到全城！'}
@@ -864,7 +1012,7 @@ function npcThink(e,dt){
    if(e.isJumi){say(e,'🍗',2.4);meowSound(1.5,1);toast('👑 焗米來了：飯呢？！')}}
   return;
  }
- if(e.actT>0)return;
+ if(e.actT>0){e.actT-=dt;if(e.actT<=0)e.act=null;return}
  if(e.timer<=0){
   e.timer=rr(2.5,7);
   const roll=rnd();
@@ -957,9 +1105,13 @@ let lastT=performance.now(),simT=0,mapT=0,needT=0,lastDistrict='',frameN=0;
 function loop(now){
  requestAnimationFrame(loop);
  const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;simT+=dt;
- if(meowCD>0)meowCD-=dt;
+ if(meowCD>0)meowCD-=dt; if(meowFatigue>0)meowFatigue=Math.max(0,meowFatigue-dt*0.22);
  /* 日夜 */
- if(playing){dayT+=dt*2.2;if(dayT>=1440){dayT-=1440;dayN++;ticker('新的一天！全城貓都餓了')}}
+ if(playing){dayT+=dt*2.2;if(dayT>=1440){dayT-=1440;dayN++;ticker('新的一天！全城貓都餓了');
+   [...players,...npcCats].forEach(e=>{e.age=(e.age||1)+0.25;
+    const st=e.age<1?'幼貓':e.age<8?'成貓':'老貓';
+    if(e.isPlayer)ticker('🎂 '+e.name+' 長大了，現在是'+st+'（'+e.age.toFixed(1)+'歲）')});
+   directorEvent(true)}}
  const hour=dayT/60,dayness=clamp(Math.sin((hour-6)/12*Math.PI),0,1);
  const sky=new THREE.Color().setHSL(0.58,0.62,0.16+dayness*0.5);
  if(hour>16.5&&hour<19.5)sky.lerp(new THREE.Color(0xf2995c),0.45);
@@ -987,6 +1139,7 @@ function loop(now){
   if(d.name!==lastDistrict){lastDistrict=d.name;$('#district').textContent=d.name;
    toast(d.name)}
   mapT+=dt;if(mapT>0.25){mapT=0;drawMap()}
+  directorT-=dt;if(directorT<=0)directorEvent();
  }
  [...players,...npcCats,...humans,...dogs].forEach(e=>animateEntity(e,dt,simT));
  if((frameN=(frameN||0)+1)%24===0){const c=players[activeIdx]||{x:0,z:34};
@@ -1007,9 +1160,14 @@ function loop(now){
   const x=c.vertical?c.road+c.lane:c.pos,z=c.vertical?c.pos:c.road+c.lane;
   e4.set(0,c.vertical?(c.sp>0?0:Math.PI):(c.sp>0?Math.PI/2:-Math.PI/2),0);q4.setFromEuler(e4);
   m4.compose(new THREE.Vector3(x,0,z),q4,new THREE.Vector3(1,1,1));
-  c.inst.setMatrixAt(c.i,m4);c.inst.instanceMatrix.needsUpdate=true;
+  c.inst.setMatrixAt(c.i,m4);
  });
+ if(cars[0])cars[0].inst.instanceMatrix.needsUpdate=true;
  if(ferris.userData.wheel)ferris.userData.wheel.rotation.z+=dt*0.14;
+ updatePopulation(dt);
+ for(let i=shockwaves.length-1;i>=0;i--){const w=shockwaves[i];w.t+=dt*1.6;
+  const sc=1+w.t*w.R;w.ring.scale.set(sc,sc,1);w.ring.material.opacity=Math.max(0,0.85-w.t*0.85);
+  if(w.t>=1){scene.remove(w.ring);w.ring.geometry.dispose();w.ring.material.dispose();shockwaves.splice(i,1)}}
  POIS.forEach((p,i)=>{p.sprite.position.y=6+Math.sin(simT*2.4+i)*0.55});
  /* 相機 */
  if(!playing&&preview){
@@ -1021,7 +1179,9 @@ function loop(now){
   const tail=preview.userData.tail;if(tail)tail.rotation.y=Math.sin(simT*5)*0.6;
  }else if(players[activeIdx]){
   const p=players[activeIdx];
-  camera.position.lerp(new THREE.Vector3(p.x,34,p.z+35),0.08);
+  _pv.set(p.x,44,p.z+29);
+  for(const c of colliders){if(Math.abs(_pv.x-c.x)<c.hw+2&&Math.abs(_pv.z-c.z)<c.hd+2&&_pv.y<(c.h||18)+4){_pv.y=(c.h||18)+20;_pv.z=p.z+20;break}}
+  camera.position.lerp(_pv,0.12);
   camera.lookAt(p.x,1.6,p.z-3);
   sun.position.set(p.x+120,180,p.z+60);sun.target.position.set(p.x,0,p.z);
  }
@@ -1029,13 +1189,15 @@ function loop(now){
 }
 /* 開始/分享 */
 $('#startBtn').onclick=()=>{
+ ensureWorld();
  try{localStorage.setItem('cat-city-family',JSON.stringify(family))}catch(e){}
- if(preview){scene.remove(preview);preview=null}
+ if(preview){scene.remove(preview);disposeGroup(preview);preview=null}
  spawnPlayers();playing=true;
  $('#creator').classList.add('hidden');
  $('#bottom').classList.remove('hidden');$('#map').classList.remove('hidden');$('#top').classList.remove('hidden');$('#ticker').classList.remove('hidden');
  renderFamily();renderNeeds();renderQueue();drawMap();
- const p=players[0];camera.position.set(p.x,34,p.z+35);meowSound(p.cfg.voice,1.2);say(p,'📣',2);
+ const p=players[0];camera.position.set(p.x,44,p.z+29);
+ for(const c of colliders){if(Math.abs(camera.position.x-c.x)<c.hw+2&&Math.abs(camera.position.z-c.z)<c.hd+2&&camera.position.y<(c.h||18)+4){camera.position.set(p.x,(c.h||18)+20,p.z+20);break}}meowSound(p.cfg.voice,1.2);say(p,'📣',2);
  toast('🏙️ '+p.name+' 住進全城！點人討飯，大喵吵全城！');
  ticker(p.name+' 家族搬進中央廣場，焗米在魚市場等著');
  if(window.JumiCore&&JumiCore.utm)JumiCore.utm.capture();
@@ -1047,8 +1209,10 @@ $('#shareBtn').onclick=async()=>{
  if(window.JumiCore&&JumiCore.share)await JumiCore.share({text,title:'捏貓全城3D',url,medium:'share',campaign:'cat-city'});
  else{try{await navigator.clipboard.writeText(text+url);toast('↗ 連結複製好了')}catch(e){toast(url)}}
 };
-/* 初始化 */
-spawnWorld();
+/* 初始化：先出捏貓畫面，居民延後生成不擋載入 */
+let worldSpawned=false;
+function ensureWorld(){if(!worldSpawned){worldSpawned=true;spawnWorld()}}
+setTimeout(ensureWorld,60);
 $('#bottom').classList.add('hidden');$('#map').classList.add('hidden');$('#top').classList.add('hidden');$('#ticker').classList.add('hidden');
 refreshPreview();renderCreator();
 requestAnimationFrame(loop);
@@ -1056,5 +1220,7 @@ window.__catCity={get players(){return players},get npcCats(){return npcCats},
  get humans(){return humans},get queue(){return queue},get stats(){return stats},
  get playing(){return playing},family:()=>family,buildings:()=>window.__buildingCount,
  start:()=>$('#startBtn').click(),meow:bigMeow,
- intent:addIntent,pois:POIS,foods:()=>foods};
+ intent:addIntent,pois:POIS,foods:()=>foods,pop:()=>POP_N,houses:()=>houses,
+ build:()=>buildHouse(players[activeIdx]),director:directorEvent,
+ combos:8*4*6*3*4*4*5*4*5*4*4*28};
 </script></body></html>
