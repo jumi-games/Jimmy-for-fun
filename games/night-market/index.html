@@ -142,7 +142,7 @@ function sfx(ev){
   else if (ev.type==='shout' && st){ tone(st.def.freq,.09,'square',.035); tone(st.def.freq*1.25,.09,'square',.035,null,.11); tone(st.def.freq,.13,'square',.04,null,.22); }
   else if (ev.type==='rareStart' && st){ [1,1.25,1.5,2].forEach(function(m,i){ tone(st.def.freq*m,.12,'triangle',.07,null,i*.09); }); }
   else if (ev.type==='rareGot'){ tone(880,.15,'triangle',.08); tone(1320,.25,'triangle',.08,null,.12); flash('⭐ 稀有叫賣錄到了！'); }
-  else if (ev.type==='collected' && st){ tone(660,.12,'triangle',.07); tone(990,.2,'triangle',.07,null,.1); flash('🎙️ 收到「'+st.def.name+'」！'+L.collectedCount(s)+'/'+s.cfg.goalCollect); }
+  else if (ev.type==='collected' && st){ tone(660,.12,'triangle',.07); tone(990,.2,'triangle',.07,null,.1); flash('🎙️ 收到「'+st.def.name+'」！'+capped(L.collectedCount(s),s.cfg.goalCollect)+'/'+s.cfg.goalCollect); }
   else if (ev.type==='kick' && st){ tone(160,.35,'sawtooth',.09,60); shake=14; flash('🚫 被「'+st.def.name+'」趕走了！錄音受損 ('+s.kicks+'/'+s.cfg.kickLimit+')'); }
   else if (ev.type==='coverWarn'){ tone(520,.15,'square',.05); flash('📢 夜市廣播要來了，準備喵！'); }
   else if (ev.type==='coverOn'){ tone(392,.4,'sawtooth',.045,784); flash('📢 噪音掩護中！快收、快喵，免費！'); }
@@ -153,6 +153,8 @@ function sfx(ev){
   else if (ev.type==='combo'){ tone(880,.12,'triangle',.07); tone(1174,.18,'triangle',.07,null,.09); flash('🔥 '+ev.combo+' 連收 combo！加分！'); }
 }
 function flash(m){ flashMsg=m; flashT=2.2; }
+/* HUD計數封頂:8攤目標6,稀有未滿可收到第7種,顯示不可7/6(分數仍照算多收的) */
+function capped(n,goal){ return goal?Math.min(n,goal):n; }
 document.getElementById('muteBtn').addEventListener('click', function(){
   muted=!muted; this.textContent = muted?'🔇 靜音':'🔊 聲音開';
 });
@@ -298,8 +300,8 @@ function updateHud(){
   var tEl=document.getElementById('timeHud');
   tEl.textContent='⏰ '+Math.ceil(Math.max(0,s.timeLeft));
   tEl.className=s.timeLeft<=10&&running?'warn':'';
-  document.getElementById('collectHud').textContent='🎙️ '+L.collectedCount(s)+'/'+s.cfg.goalCollect;
-  document.getElementById('rareHud').textContent='⭐ 稀有 '+L.rareCount(s)+(s.cfg.goalRare?'/'+s.cfg.goalRare:'');
+  document.getElementById('collectHud').textContent='🎙️ '+capped(L.collectedCount(s),s.cfg.goalCollect)+'/'+s.cfg.goalCollect+(L.collectedCount(s)>=s.cfg.goalCollect?' ✓':'');
+  document.getElementById('rareHud').textContent='⭐ 稀有 '+capped(L.rareCount(s),s.cfg.goalRare)+(s.cfg.goalRare?'/'+s.cfg.goalRare:'')+(s.cfg.goalRare&&L.rareCount(s)>=s.cfg.goalRare?' ✓':'');
   document.getElementById('kickHud').textContent='🚫 被趕 '+s.kicks+'/'+s.cfg.kickLimit;
   document.getElementById('coverBanner').textContent =
     s.mode==='A' ? (s.coverState==='on'?'📢 掩護中！喵免費、收音加速':s.coverState==='warn'?'📢 廣播要來了，跑位！':'') :
@@ -309,17 +311,20 @@ function updateHud(){
   meowBtn.disabled = !running || s.meowCd>0;
 }
 
+var endShown=false;
 function endGame(){
+  if(endShown)return; endShown=true;
   running=false;
+  if(window.JumiPlay)JumiPlay.complete(); /* 有效遊玩:完成1局 */
   var title, txt;
   if (s.win){ title='🎉 收滿啦！模式'+mode+'畢業！';
     txt=L.collectedCount(s)+' 種叫賣＋'+L.rareCount(s)+' 種稀有，還剩 '+Math.ceil(s.timeLeft)+' 秒。焗米的收音帶是今晚最吵的寶藏，喵！';
   } else if (s.reason==='kicks'){ title='🚫 被趕太多次，收攤！';
-    txt='攤販們聯合把焗米請出夜市了。太貪心、喵太兇，下次看耐心條先撤，喵。收到 '+L.collectedCount(s)+'/'+s.cfg.goalCollect+' 種。';
+    txt='攤販們聯合把焗米請出夜市了。太貪心、喵太兇，下次看耐心條先撤，喵。收到 '+capped(L.collectedCount(s),s.cfg.goalCollect)+'/'+s.cfg.goalCollect+' 種。';
   } else if (s.reason==='closed'){ title='🌙 攤都關了，來不及';
-    txt='收到 '+L.collectedCount(s)+'/'+s.cfg.goalCollect+' 種、稀有 '+L.rareCount(s)+' 種。'+(mode==='B'?'先收快打烊的攤，喵衝趕路！':'被趕鎖攤太多，錄音都受損了。');
+    txt='收到 '+capped(L.collectedCount(s),s.cfg.goalCollect)+'/'+s.cfg.goalCollect+' 種、稀有 '+L.rareCount(s)+' 種。'+(mode==='B'?'先收快打烊的攤，喵衝趕路！':'被趕鎖攤太多，錄音都受損了。');
   } else { title='⏰ 30秒到，夜市打烊';
-    txt='收到 '+L.collectedCount(s)+'/'+s.cfg.goalCollect+' 種、稀有 '+L.rareCount(s)+' 種。差一點點——'+(mode==='A'?'沒等到掩護窗口就硬喵？':'路線順序排錯了？')+'再逛一次，喵。';
+    txt='收到 '+capped(L.collectedCount(s),s.cfg.goalCollect)+'/'+s.cfg.goalCollect+' 種、稀有 '+L.rareCount(s)+' 種。差一點點——'+(mode==='A'?'沒等到掩護窗口就硬喵？':'路線順序排錯了？')+'再逛一次，喵。';
   }
   document.getElementById('endTitle').textContent=title;
   document.getElementById('endTxt').textContent=txt+'（被趕 '+s.kicks+' 次，喵了 '+s.meows+' 聲'+(s.maxCombo>1?'，最高 '+s.maxCombo+' 連收':'')+'）';
@@ -338,13 +343,16 @@ function loop(ts){
   L.step(s,currentInput(),dt);
   s.events.forEach(sfx);
   draw(); updateHud();
-  if (s.over){ endGame(); return; }
+  if (s.over){ /* 結算停留:先停1.4秒看最後一幕/閃字,再跳結算,不瞬間蓋掉 */
+    running=false; updateHud();
+    flash(s.win?'🎉 收滿啦！':s.reason==='kicks'?'🚫 被趕出夜市了…':'⏰ 夜市打烊…'); draw();
+    setTimeout(endGame,1400); return; }
   requestAnimationFrame(loop);
 }
 function start(m){
   if (m==='A'||m==='B') mode=m;
   audio();
-  s=L.createGame(seed,mode); running=true; lastTs=performance.now(); flashT=0;
+  s=L.createGame(seed,mode); running=true; endShown=false; lastTs=performance.now(); flashT=0;
   applyModeUi();
   document.getElementById('startScr').classList.add('hidden');
   document.getElementById('endScr').classList.add('hidden');
