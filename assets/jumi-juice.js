@@ -127,7 +127,12 @@
     if (opts.vibrate && navigator.vibrate) navigator.vibrate(power >= 2 ? 40 : 18);
   }
 
-  /* 教學：首次自動跳（localStorage 記），右上 ? 隨時重看。steps 用 textContent 防注入 */
+  /* 教學（2026-12-13 QA睜睜+爪爪 手機稽核 P0 修復）：
+     舊版首次自動跳全屏彈窗擋首屏，玩家還要再按遊戲自己的開始鈕 = 玩之前先點 2 次、
+     先讀 3-4 行字，違反「3秒看懂、首屏直接玩、邊玩邊學」。39 款共用此函式全中。
+     新版：首次只在底部浮一條不擋畫面的提示條（只講第一步），玩家一開始操作或 7 秒後
+     自動消失；點提示條或右上 ? 才開完整教學。cfg.autoModal=true 可回復舊行為（不建議）。
+     steps 用 textContent 防注入 */
   function tutorial(cfg) {
     if (!cfg || !cfg.steps || !cfg.steps.length) return;
     var key = 'jumi-tut-' + (cfg.id || location.pathname);
@@ -151,7 +156,34 @@
     document.body.appendChild(help);
     var seen = false;
     try { seen = localStorage.getItem(key) === '1'; } catch (e) {}
-    if (!seen) setTimeout(show, 350);
+    if (!seen && cfg.autoModal) { setTimeout(show, 350); return; }
+    if (!seen) setTimeout(function () {
+      if (document.querySelector('.jumi-hint-bar')) return;
+      var bar = document.createElement('button');
+      bar.className = 'jumi-hint-bar';
+      bar.textContent = '👉 ' + cfg.steps[0] + '（點我看全部）';
+      /* inline !important：各遊戲全域 button 規則不能把提示條改小/改位 */
+      var st = { position: 'fixed', left: '50%', transform: 'translateX(-50%)',
+        bottom: 'calc(14px + env(safe-area-inset-bottom))', 'z-index': '9998',
+        width: 'max-content', 'max-width': '92vw', 'min-height': '52px',
+        padding: '10px 18px', border: '2px solid #3a2a1a', 'border-radius': '999px',
+        background: '#ffc93c', color: '#3a2a1a', 'font-size': '16px',
+        'font-weight': '900', 'font-family': 'inherit', cursor: 'pointer',
+        'box-shadow': '0 4px 0 #a85a00,0 10px 24px rgba(58,42,26,.25)',
+        '-webkit-tap-highlight-color': 'transparent', 'touch-action': 'manipulation' };
+      for (var k in st) bar.style.setProperty(k, st[k], 'important');
+      var done = false;
+      function dismiss() {
+        if (done) return; done = true; bar.remove();
+        document.removeEventListener('pointerdown', onPlay, true);
+        try { localStorage.setItem(key, '1'); } catch (e) {}
+      }
+      function onPlay(e) { if (e.target !== bar) dismiss(); }
+      bar.onclick = function () { dismiss(); show(); };
+      document.addEventListener('pointerdown', onPlay, true);
+      setTimeout(dismiss, 7000);
+      document.body.appendChild(bar);
+    }, 600);
   }
 
   global.JumiJuice = { burst: burst, confetti: confetti, pop: pop, shake: shake,
