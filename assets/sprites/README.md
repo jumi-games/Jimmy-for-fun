@@ -28,3 +28,9 @@ enemy3-* 6敵人(cockroach/drone/crow/spider/monkey/jellyfish) / furn3-* 6家具
 food3-* 6食物(shrimp/salmon/egg/milk/sausage/watermelon)+prop3-* 2道具(feather/bell) /
 bg3-* 4場景(rooftop/harbor/mrt/park) / ui3-* 8 UI canvas(pause/sound/mute/home/gear/lock/check/timer)。
 PNG去背長邊512(flood-fill+去白邊+鄰格碎片移除,四角透明驗證),bg webp 800。預覽 contact-sheet-v3.png。
+
+### v3 已接入 (2026-12-13, 16/44)
+首頁 jumi3-boss / 夜市收音戰 food3-sausage+food3-watermelon+ui3-timer /
+吃播 food3-salmon+food3-shrimp+food3-egg / 午睡 jumi3-loaf+furn3-cushion+furn3-hammock /
+抓魚 enemy3-jellyfish+food3-shrimp / 抓老鼠 jumi3-crouch+enemy3-cockroach+enemy3-spider /
+守罐頭塔 enemy3-crow+enemy3-drone。其餘 28 張仍庫存未接入。
