@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拍到焗米最醜瞬間 | 焗米小遊戲</title>
+<meta name="description" content="丟魚乾引焗米、喵一聲叫他歪頭，抓準他翻肚變形的醜瞬間按快門！膠卷只有5張，醜度、大小、置中、清晰度透明評分，拍出你的醜照卡。">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#1b1426;color:#fff7e6;min-height:100vh}
+.top{max-width:640px;margin:auto;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top a{color:#ffd166;text-decoration:none;font-weight:800;min-height:48px;display:flex;align-items:center}
+.hud{display:flex;gap:6px;font-weight:800;font-size:15px}.hud span{background:rgba(255,255,255,.14);padding:8px 12px;border-radius:99px;white-space:nowrap}
+.wrap{max-width:640px;margin:auto;padding:0 10px 18px}
+h1{font-size:26px;text-align:center;line-height:1.25}
+.hint{text-align:center;font-weight:800;color:#ffd166;margin:4px 0 8px;font-size:16px}
+.stage{position:relative;border:4px solid #fff7e6;border-radius:18px;overflow:hidden;background:#333;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+canvas#scene{display:block;width:100%;height:auto;touch-action:manipulation;cursor:crosshair}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#uglyTag{position:absolute;top:10px;left:50%;transform:translateX(-50%) rotate(-3deg);background:#e63946;color:#fff;font-weight:900;font-size:22px;padding:6px 18px;border-radius:99px;display:none;box-shadow:0 4px 0 rgba(0,0,0,.35);pointer-events:none;white-space:nowrap}
+#uglyTag.on{display:block;animation:pulse .35s infinite alternate}
+@keyframes pulse{from{scale:1}to{scale:1.12}}
+#scoreCard{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(20,12,30,.92);border:2px solid #ffd166;border-radius:14px;padding:10px 14px;display:none;font-size:15px;line-height:1.55}
+#scoreCard.on{display:block}
+#scoreCard b.big{font-size:26px;color:#ffd166}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.tool{flex:1;min-height:64px!important;border:0;border-radius:16px;font:inherit;font-weight:900;font-size:17px;cursor:pointer;background:#fff7e6;color:#43260a;box-shadow:0 5px 0 #c9a86a}
+.tool:active{transform:translateY(3px);box-shadow:0 2px 0 #c9a86a}
+.tool:disabled{opacity:.45}
+#shutter{width:92px;height:92px;flex:0 0 92px;border-radius:50%;border:6px solid #fff7e6;background:#e63946;color:#fff;font:inherit;font-weight:900;font-size:19px;cursor:pointer;box-shadow:0 6px 0 #8d1d29}
+#shutter:active{transform:translateY(4px);box-shadow:0 2px 0 #8d1d29}
+#shutter.hot{animation:hot .35s infinite alternate}
+@keyframes hot{from{box-shadow:0 6px 0 #8d1d29,0 0 0 0 rgba(255,209,102,.9)}to{box-shadow:0 6px 0 #8d1d29,0 0 0 16px rgba(255,209,102,0)}}
+.film{display:flex;gap:8px;margin-top:12px;justify-content:center}
+.slot{width:18%;aspect-ratio:4/5;background:#2c2138;border:2px dashed rgba(255,255,255,.35);border-radius:8px;overflow:hidden;position:relative}
+.slot img{width:100%;height:100%;object-fit:cover;display:block}
+.slot em{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.65);color:#ffd166;font-style:normal;font-weight:900;font-size:13px;text-align:center;padding:2px}
+.note{text-align:center;opacity:.85;font-size:14px;margin-top:10px;line-height:1.6}
+.screen{position:fixed;inset:0;background:rgba(16,10,26,.94);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px;text-align:center;padding:20px 16px;z-index:5;overflow-y:auto}
+.hidden{display:none!important}
+.screen h2{font-size:30px}
+#bestPhoto{width:min(240px,62vw);background:#fff;padding:10px 10px 34px;border-radius:6px;transform:rotate(-2deg);box-shadow:0 12px 30px rgba(0,0,0,.5)}
+#bestPhoto img{width:100%;display:block}
+#bestCap{color:#333;font-weight:900;margin-top:8px;font-size:17px}
+.album{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.album figure{width:86px;background:#fff;padding:5px 5px 4px;border-radius:4px;color:#333;font-weight:900;font-size:13px}
+.album img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
+.album figure.best{outline:4px solid #ffd166;transform:rotate(-3deg) scale(1.08)}
+.bigbtn{min-height:72px;border:0;border-radius:99px;padding:16px 34px;font:inherit;font-size:20px;font-weight:900;cursor:pointer;background:#ff9f1c;color:#fff;box-shadow:0 6px 0 #b3541e}
+.bigbtn.alt{background:#e63946;box-shadow:0 6px 0 #8d1d29}
+.bigbtn.ghost{background:#fff7e6;color:#43260a;box-shadow:0 6px 0 #c9a86a}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+@media(max-width:480px){h1{font-size:23px}.hud{font-size:13px}.hud span{padding:7px 9px}#shutter{width:84px;height:84px;flex-basis:84px}.tool{font-size:15px}}
+</style><link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#f59e0b"><link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="stylesheet" href="../../assets/mobile.css"><!-- seo-p2:start -->
+<link rel="canonical" href="https://jumi-games.pages.dev/games/photo-ugly/">
+<link rel="alternate" hreflang="zh-Hant" href="https://jumi-games.pages.dev/games/photo-ugly/">
+<link rel="alternate" hreflang="x-default" href="https://jumi-games.pages.dev/games/photo-ugly/">
+<meta property="og:title" content="拍到焗米最醜瞬間">
+<meta property="og:description" content="丟魚乾引焗米、喵一聲叫他歪頭，抓準他翻肚變形的醜瞬間按快門！膠卷只有5張，醜度、大小、置中、清晰度透明評分，拍出你的醜照卡。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/photo-ugly/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/photo-ugly.webp">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/photo-ugly/#game","name":"拍到焗米最醜瞬間","description":"丟魚乾引焗米、喵一聲叫他歪頭，抓準他翻肚變形的醜瞬間按快門！膠卷只有5張，醜度、大小、置中、清晰度透明評分，拍出你的醜照卡。","url":"https://jumi-games.pages.dev/games/photo-ugly/","image":"https://jumi-games.pages.dev/assets/covers/photo-ugly.webp","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
+<!-- seo-p2:end -->
+</head><body>
+<div class="top"><a href="../../">← 焗米小遊戲</a><div class="hud"><span id="filmHud">🎞 膠卷 5</span><span id="scoreHud">總分 0</span></div></div>
+<div class="wrap">
+<h1>📸 拍到焗米最醜瞬間</h1>
+<p class="hint" id="hint">他醜了就按快門！點畫面丟魚乾引他靠近</p>
+<div class="stage" id="stage">
+<canvas id="scene" width="780" height="900" aria-label="焗米在場景裡走動，點畫面丟魚乾"></canvas>
+<div id="flash"></div><div id="uglyTag">醜了！拍！📸</div>
+<div id="scoreCard" role="status"></div>
+</div>
+<div class="controls">
+<button class="tool" id="meowBtn" type="button">喵！叫他<br><small>歪頭看鏡頭</small></button>
+<button id="shutter" type="button" aria-label="快門">快門</button>
+<button class="tool" id="fishBtn" type="button">丟魚乾 🐟<br><small id="fishLeft">剩 3 條</small></button>
+</div>
+<div class="film" id="film"></div>
+<p class="note">評分看得懂：<b>醜度</b>（翻肚/變形最高）＋<b>大小</b>（越近越大）＋<b>置中</b>＋<b>清晰</b>（他亂跑會糊）。<br>等他近分數高，但他可能睡著或跑掉；閃光燈還會把他嚇跑，越拍越難。膠卷 5 張，別亂拍喵！</p>
+</div>
+
+<div class="screen hidden" id="endScr">
+<h2 id="endTitle">醜照出爐！</h2>
+<div id="bestPhoto"><img id="bestImg" alt="你拍到最醜的焗米照片"><div id="bestCap"></div></div>
+<div class="album" id="album"></div>
+<p id="endTxt" style="line-height:1.7;font-size:17px"></p>
+<div class="btnrow">
+<button class="bigbtn" id="againBtn" type="button">再拍一卷</button>
+<button class="bigbtn alt" id="shareBtn" type="button">📣 分享醜照</button>
+<button class="bigbtn ghost" id="saveBtn" type="button">存照片卡</button>
+</div>
+<a href="../../" style="color:#ffd166;font-weight:800;min-height:48px;display:flex;align-items:center">回首頁玩別的</a>
+</div>
+
+<script src="../../assets/jumi-core.js"></script>
+<script src="../../assets/sfx.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const cv=$('scene'),ctx=cv.getContext('2d'),W=780,H=900;
+// 每日場景：夜市 / 超商 / 廟口 輪替
+const SCENES=[
+ {name:'夜市',src:'../../assets/sprites/bg2-nightmarket.webp'},
+ {name:'超商門口',src:'../../assets/sprites/bg2-convenience.webp'},
+ {name:'廟口',src:'../../assets/sprites/bg2-temple.webp'},
+ {name:'巷子',src:'../../assets/sprites/bg2-alley.webp'}];
+const dayIdx=Math.floor(Date.now()/864e5)%SCENES.length;
+const scene=SCENES[dayIdx];
+// 姿勢：只用已修霧眼的旗艦 sprite（兩眼都霧、程度不同），醜靠變形
+const POSES=[
+ {id:'stand',label:'站著發呆',src:'../../assets/sprites/jumi-stand.webp',ugly:12,sx:1,sy:1,rot:0,w:30},
+ {id:'sit',label:'坐著看你',src:'../../assets/sprites/jumi-sit.webp',ugly:18,sx:1,sy:1,rot:0,w:24},
+ {id:'loaf',label:'睡成一團',src:'../../assets/sprites/jumi3-loaf.png',ugly:22,sx:1.08,sy:.88,rot:0,w:12,sleep:true},
+ {id:'meow',label:'張嘴大喵',src:'../../assets/sprites/jumi4-meow.png',ugly:72,sx:1.12,sy:.92,rot:-8,w:14},
+ {id:'shock',label:'嚇到定格',src:'../../assets/sprites/jumi2-shock.png',ugly:84,sx:.88,sy:1.16,rot:7,w:10},
+ {id:'belly',label:'翻肚打滾',src:'../../assets/sprites/jumi-belly.webp',ugly:88,sx:1.3,sy:.72,rot:-14,w:12},
+ {id:'jelly',label:'果凍變形',src:'../../assets/sprites/jumi4-jelly.png',ugly:96,sx:1.42,sy:.62,rot:10,w:8},
+ {id:'dance',label:'張牙舞爪舞',src:'../../assets/sprites/jumi-dance.webp',ugly:80,sx:1.15,sy:.9,rot:-18,w:10},
+ {id:'jump',label:'半空劈腿',src:'../../assets/sprites/jumi-jump.webp',ugly:90,sx:1.25,sy:.8,rot:16,w:8}];
+const imgs={};let loaded=0;
+function loadImg(key,src){const i=new Image();i.onload=()=>loaded++;i.src=src;imgs[key]=i;}
+loadImg('bg',scene.src);POSES.forEach(p=>loadImg(p.id,p.src));
+loadImg('fish','../../assets/sprites/fish-dried.png');
+
+let film=5,fish=3,total=0,photos=[],playing=true,wariness=0,meowCd=0;
+let cat,fishDrop=null,lastAct=performance.now(),poseTimer=0,nextPose=performance.now()+1400,firstUglyDone=false;
+function resetCat(center){
+ cat={x:center?W/2:120+Math.random()*(W-240),y:center?640:520+Math.random()*260,
+      tx:W/2,ty:640,pose:POSES[0],poseUntil:0,speed:0,face:1,dashUntil:0,eatUntil:0};
+}
+resetCat(true);
+function scaleOf(y){return .55+((y-380)/460)*.75;} // 近大遠小
+function pickPose(forceUgly){
+ let pool=POSES.filter(p=>forceUgly?p.ugly>=70:true);
+ const tot=pool.reduce((s,p)=>s+p.w,0);let r=Math.random()*tot;
+ for(const p of pool){r-=p.w;if(r<=0)return p;}return pool[0];
+}
+function setPose(p,durMs){
+ cat.pose=p;cat.poseUntil=performance.now()+durMs;
+ $('uglyTag').classList.toggle('on',p.ugly>=70&&playing);
+ $('shutter').classList.toggle('hot',p.ugly>=70&&playing);
+ if(p.ugly>=70)$('hint').textContent='醜了醜了！快按快門！！';
+}
+function newTarget(near){
+ cat.tx=near?W/2+(Math.random()*160-80):90+Math.random()*(W-180);
+ cat.ty=near?620+Math.random()*180:430+Math.random()*380;
+}
+function step(now,dt){
+ if(!playing)return;
+ // 姿勢事件
+ if(now>cat.poseUntil){
+   $('uglyTag').classList.remove('on');$('shutter').classList.remove('hot');
+   if(cat.pose.ugly>=70)$('hint').textContent='錯過了…點畫面丟魚乾，或喵一聲引他';
+   cat.pose=cat.pose.sleep?POSES[2]:POSES[Math.random()<.5?0:1];
+ }
+ if(now>nextPose){
+   const idle=now-lastAct>12000;
+   if(idle&&!fishDrop){setPose(POSES[2],3500);$('hint').textContent='他睡著了…喵一聲叫醒他';}
+   else if(!firstUglyDone){firstUglyDone=true;setPose(POSES[5],3000);}
+   else{
+     const p=pickPose(Math.random()<.62);
+     setPose(p,Math.max(1200,2400-wariness*220));
+   }
+   nextPose=now+2600+Math.random()*2200-wariness*180;
+ }
+ // 移動
+ let tx=cat.tx,ty=cat.ty,sp=90+wariness*26;
+ if(fishDrop){tx=fishDrop.x;ty=fishDrop.y;sp=240;}
+ if(now<cat.dashUntil)sp=430;
+ if(cat.pose.sleep&&now<cat.poseUntil)sp=0;
+ if(now<cat.eatUntil)sp=0;
+ const dx=tx-cat.x,dy=ty-cat.y,d=Math.hypot(dx,dy);
+ if(d>14){const v=Math.min(d,sp*dt);cat.x+=dx/d*v;cat.y+=dy/d*v;cat.speed=v/Math.max(dt,.001);if(Math.abs(dx)>8)cat.face=dx>0?1:-1;}
+ else{cat.speed=0;
+   if(fishDrop&&Math.hypot(fishDrop.x-cat.x,fishDrop.y-cat.y)<=16){
+     fishDrop=null;cat.eatUntil=now+900;lastAct=now;
+     if(window.JumiSFX)JumiSFX.play('chew');
+     setTimeout(()=>{if(playing)setPose(pickPose(true),Math.max(1400,2500-wariness*200));},850);
+     $('hint').textContent='他吃魚乾了…醜瞬間要來了，準備快門！';
+   }else if(now>=cat.dashUntil)newTarget(false);
+ }
+ meowCd=Math.max(0,meowCd-dt);
+ $('meowBtn').disabled=meowCd>0;
+}
+function draw(now){
+ ctx.clearRect(0,0,W,H);
+ const bg=imgs.bg;
+ if(bg&&bg.complete&&bg.naturalWidth){
+   const s=Math.max(W/bg.naturalWidth,H/bg.naturalHeight);
+   ctx.drawImage(bg,(W-bg.naturalWidth*s)/2,(H-bg.naturalHeight*s)/2,bg.naturalWidth*s,bg.naturalHeight*s);
+ }else{ctx.fillStyle='#3a2b4d';ctx.fillRect(0,0,W,H);}
+ ctx.fillStyle='rgba(20,10,30,.18)';ctx.fillRect(0,0,W,H);
+ // 場景牌
+ ctx.save();ctx.fillStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.roundRect(18,18,210,52,26);ctx.fill();
+ ctx.fillStyle='#ffd166';ctx.font='900 30px sans-serif';ctx.textAlign='center';
+ ctx.fillText('📍 今日：'+scene.name,123,54);ctx.restore();
+ // 魚乾
+ if(fishDrop){const f=imgs.fish;ctx.save();ctx.translate(fishDrop.x,fishDrop.y);
+   ctx.fillStyle='rgba(255,209,102,.35)';ctx.beginPath();ctx.arc(0,0,44+Math.sin(now/150)*7,0,7);ctx.fill();
+   if(f&&f.complete)ctx.drawImage(f,-38,-38,76,76);ctx.restore();}
+ // 焗米（影子+變形）
+ const sc=scaleOf(cat.y),size=360*sc,p=cat.pose;
+ const bob=(cat.speed>10)?Math.abs(Math.sin(now/110))*10*sc:Math.sin(now/600)*3;
+ ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();
+ ctx.ellipse(cat.x,cat.y+size*.42,size*.34,size*.09,0,0,7);ctx.fill();ctx.restore();
+ const img=imgs[p.id];
+ ctx.save();ctx.translate(cat.x,cat.y-bob);ctx.rotate(p.rot*Math.PI/180);ctx.scale(cat.face*p.sx,p.sy);
+ if(img&&img.complete&&img.naturalWidth)ctx.drawImage(img,-size/2,-size/2,size,size);
+ ctx.restore();
+ if(p.sleep&&now<cat.poseUntil){ctx.save();ctx.fillStyle='#fff';ctx.font='900 44px sans-serif';
+   ctx.fillText('Z z z',cat.x+size*.28,cat.y-size*.42);ctx.restore();}
+ // 取景框
+ ctx.save();ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=5;const m=26,L=64;
+ [[m,m,1,1],[W-m,m,-1,1],[m,H-m,1,-1],[W-m,H-m,-1,-1]].forEach(([x,y,sx,sy])=>{
+   ctx.beginPath();ctx.moveTo(x+L*sx,y);ctx.lineTo(x,y);ctx.lineTo(x,y+L*sy);ctx.stroke();});
+ ctx.restore();
+}
+let prev=performance.now();
+function loop(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;step(now,dt);draw(now);requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+
+function updateHud(){
+ $('filmHud').textContent='🎞 膠卷 '+film;
+ $('scoreHud').textContent='總分 '+total;
+ $('fishLeft').textContent='剩 '+fish+' 條';
+ $('fishBtn').disabled=fish<=0;
+}
+function buildFilm(){
+ $('film').innerHTML='';
+ for(let i=0;i<5;i++){const d=document.createElement('div');d.className='slot';
+   if(photos[i])d.innerHTML='<img src="'+photos[i].url+'" alt="照片'+(i+1)+'"><em>'+photos[i].score+'</em>';
+   $('film').appendChild(d);}
+}
+buildFilm();updateHud();
+
+function throwFish(x,y){
+ if(!playing||fish<=0||fishDrop)return false;
+ fish--;lastAct=performance.now();
+ fishDrop={x:Math.max(70,Math.min(W-70,x)),y:Math.max(430,Math.min(810,y))};
+ if(window.JumiSFX)JumiSFX.play('pop');
+ $('hint').textContent='魚乾丟出去了！他跑過來吃完會醜，準備拍';
+ updateHud();return true;
+}
+cv.addEventListener('pointerdown',e=>{
+ const r=cv.getBoundingClientRect();
+ throwFish((e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H);
+});
+$('fishBtn').onclick=()=>throwFish(W/2+(Math.random()*200-100),660+Math.random()*120);
+$('meowBtn').onclick=()=>{
+ if(!playing||meowCd>0)return;
+ meowCd=4;lastAct=performance.now();wariness=Math.min(5,wariness+.4);
+ if(window.JumiSFX)JumiSFX.play('meow-hungry');
+ cat.face=cat.x<W/2?1:-1;newTarget(true);
+ setPose(POSES[3],Math.max(1300,2300-wariness*160)); // 張嘴大喵+歪頭
+ $('hint').textContent='他回喵了！歪頭張嘴——拍！';
+};
+function shoot(){
+ if(!playing||film<=0)return null;
+ const now=performance.now(),p=cat.pose,sc=scaleOf(cat.y);
+ const ugly=Math.round(p.ugly/100*400);
+ const size=Math.round(Math.max(0,Math.min(1,(sc-.55)/.75))*250);
+ const distC=Math.hypot(cat.x-W/2,cat.y-H*.55)/(W*.62);
+ const center=Math.round(Math.max(0,1-distC)*200);
+ const sharp=Math.round(Math.max(0,1-cat.speed/430)*150);
+ const score=ugly+size+center+sharp;
+ // 拍下這一幀（不含取景框外的 UI）
+ draw(now);
+ const pc=document.createElement('canvas');pc.width=390;pc.height=450;
+ pc.getContext('2d').drawImage(cv,0,0,390,450);
+ const url=pc.toDataURL('image/jpeg',.85);
+ const photo={url,score,ugly,size,center,sharp,label:p.label};
+ photos.push(photo);film--;total+=score;wariness=Math.min(5,wariness+1);lastAct=now;
+ // 閃光+嚇跑
+ const fl=$('flash');fl.style.transition='none';fl.style.opacity=.95;
+ requestAnimationFrame(()=>{fl.style.transition='opacity .45s';fl.style.opacity=0;});
+ if(window.JumiSFX)JumiSFX.play(score>=650?'score':'click');
+ cat.dashUntil=now+900;cat.tx=cat.x<W/2?90:W-90;cat.ty=450+Math.random()*200;
+ $('uglyTag').classList.remove('on');$('shutter').classList.remove('hot');
+ const card=$('scoreCard');
+ card.innerHTML='📸 <b class="big">'+score+' 分</b>「'+p.label+'」<br>醜度 '+ugly+'/400 · 大小 '+size+'/250 · 置中 '+center+'/200 · 清晰 '+sharp+'/150'
+   +(film>0?'<br>膠卷剩 '+film+' 張，他被閃光嚇跑了，越來越難拍喵':'');
+ card.classList.add('on');clearTimeout(card._t);card._t=setTimeout(()=>card.classList.remove('on'),2800);
+ $('hint').textContent=score>=650?'這張超醜！！🎉':score>=400?'不錯醜！再等更醜的':'太正常了…等他翻肚/變形再拍';
+ buildFilm();updateHud();
+ if(film<=0)setTimeout(end,1500);
+ return photo;
+}
+$('shutter').onclick=shoot;
+function grade(t){return t>=3400?'🏆 醜照大師':t>=2600?'📸 抓醜高手':t>=1800?'🐱 有拍到醜':t>=1000?'🙂 他還算可愛':'😿 全是正常照';}
+let settleRes=null;
+function end(){
+ playing=false;
+ const best=photos.reduce((a,b)=>b.score>a.score?b:a,photos[0]);
+ $('bestImg').src=best.url;
+ $('bestCap').textContent='「'+best.label+'」'+best.score+' 分 · '+scene.name;
+ $('album').innerHTML=photos.map(ph=>'<figure class="'+(ph===best?'best':'')+'"><img src="'+ph.url+'" alt="'+ph.label+'">'+ph.score+' 分</figure>').join('');
+ settleRes=window.JumiCore?JumiCore.settle({game:'photo-ugly',score:total,bestKey:'jumi-photo-ugly-best'}):null;
+ window.__jumiSettle=settleRes;
+ const bestTotal=settleRes?settleRes.best:Math.max(total,+(localStorage.getItem('jumi-photo-ugly-best')||0));
+ if(!settleRes)localStorage.setItem('jumi-photo-ugly-best',bestTotal);
+ $('endTitle').textContent=grade(total);
+ $('endTxt').innerHTML='5 張拍完，總分 <b>'+total+'</b>（最高 '+bestTotal+'）<br>最醜一張「'+best.label+'」'+best.score+' 分。焗米表示：飯呢？拍完要給罐頭喵！';
+ $('endScr').classList.remove('hidden');
+ if(window.JumiSFX)JumiSFX.play('fanfare');
+}
+function restart(){
+ film=5;fish=3;total=0;photos=[];playing=true;wariness=0;meowCd=0;fishDrop=null;
+ firstUglyDone=false;nextPose=performance.now()+1100;lastAct=performance.now();
+ resetCat(true);$('endScr').classList.add('hidden');$('scoreCard').classList.remove('on');
+ $('hint').textContent='他醜了就按快門！點畫面丟魚乾引他靠近';
+ buildFilm();updateHud();
+}
+$('againBtn').onclick=restart;
+function photoCardCanvas(){
+ const best=photos.reduce((a,b)=>b.score>a.score?b:a,photos[0]);
+ const c=document.createElement('canvas');c.width=800;c.height=1000;const g=c.getContext('2d');
+ g.fillStyle='#fff7e6';g.fillRect(0,0,800,1000);
+ return new Promise(res=>{const i=new Image();i.onload=()=>{
+   g.drawImage(i,40,40,720,720*450/390>830?830:720*450/390);
+   g.fillStyle='#43260a';g.textAlign='center';g.font='900 44px sans-serif';
+   g.fillText('📸 拍到焗米最醜瞬間',400,920);
+   g.font='700 34px sans-serif';g.fillStyle='#e63946';
+   g.fillText('「'+best.label+'」'+best.score+' 分 · 總分 '+total,400,968);
+   res(c);};i.src=best.url;});
+}
+$('saveBtn').onclick=async()=>{
+ const c=await photoCardCanvas();const a=document.createElement('a');
+ a.download='jumi-ugly-photo.png';a.href=c.toDataURL('image/png');a.click();
+};
+$('shareBtn').onclick=async()=>{
+ const best=photos.reduce((a,b)=>b.score>a.score?b:a,photos[0]);
+ const text='📸 我拍到焗米最醜瞬間「'+best.label+'」'+best.score+' 分，5張總分 '+total+'！膠卷只有5張，你拍得到更醜的嗎喵？';
+ try{
+   const c=await photoCardCanvas();
+   const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+   const file=new File([blob],'jumi-ugly-photo.png',{type:'image/png'});
+   const url=window.JumiCore?JumiCore.utm.url('result','photo-ugly'):location.href;
+   if(navigator.canShare&&navigator.canShare({files:[file]})){
+     await navigator.share({files:[file],text:text+' '+url,title:'拍到焗米最醜瞬間'});return;
+   }
+ }catch(e){if(e&&e.name==='AbortError')return;}
+ if(settleRes)settleRes.share({text});
+ else if(window.JumiCore)JumiCore.share({text,medium:'result',campaign:'photo-ugly'});
+};
+window.__photo={shoot,throwFish,restart,
+ forceUgly:()=>setPose(POSES[6],3000),
+ state:()=>({film,fish,total,photos:photos.length,playing,pose:cat.pose.id,ugly:cat.pose.ugly,scene:scene.name})};
+</script>
+<script src="../../assets/mobile.js"></script>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script>
+</body></html>
