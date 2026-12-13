@@ -14,12 +14,11 @@
   var LAYERS = [
     ['tail',650,643,712,833,1],['leg_back',188,644,263,833,2],['body',167,420,442,833,3],
     ['belly',171,441,433,707,4],['arm_l',236,627,326,671,5],['arm_r',416,627,496,671,5],
-    ['paw_l',227,878,326,905,6],['paw_r',407,878,505,905,6],
-    ['ear_l',205,61,263,213,7],['ear_r',480,60,604,213,7],['head',147,84,430,446,8],
-    ['eye_dark',269,219,340,290,9],['eye_cloudy',403,219,475,290,9],
-    ['nose',356,317,407,351,10],['mouth_open',344,344,407,392,10],['mouth_closed',326,353,407,392,10],
-    ['eyelid_l',269,215,340,231,11],['eyelid_r',404,215,475,231,11],
-    ['whisker_l',117,290,335,362,12],['whisker_r',485,290,487,362,12]
+    ['paw_l',227,878,326,905,6],['paw_r',407,878,505,905,6],['ear_l',205,61,263,213,7],
+    ['ear_r',429,60,505,213,7],['head',189,140,383,446,8],['eye_dark',263,231,310,272,9],
+    ['eye_cloudy',415,231,462,272,9],['nose',345,297,383,326,10],['mouth_open',342,328,383,362,10],
+    ['mouth_closed',329,335,383,362,10],['eyelid_l',260,224,310,236,11],['eyelid_r',413,224,462,236,11],
+    ['whisker_l',99,265,308,333,12],['whisker_r',458,265,460,333,12]
   ];
   var HEAD = {ear_l:1,ear_r:1,head:1,eye_dark:1,eye_cloudy:1,nose:1,mouth_open:1,mouth_closed:1,eyelid_l:1,eyelid_r:1,whisker_l:1,whisker_r:1};
   var FACE = {eye_dark:1,eye_cloudy:1,nose:1,mouth_open:1,mouth_closed:1,eyelid_l:1,eyelid_r:1,whisker_l:1,whisker_r:1};
@@ -77,11 +76,11 @@
     ctx.save();
     if (HEAD[name]) {
       // 頭組：歪頭 AngleZ（招牌）+ AngleX/Y 位移 + 呼吸浮動，繞脖子 pivot
-      ctx.translate(430 + P.ParamAngleX * 16, 446 + P.ParamAngleY * 10 - P.ParamBreath * 4);
+      ctx.translate(383 + P.ParamAngleX * 12, 446 + P.ParamAngleY * 8 - P.ParamBreath * 4);
       ctx.rotate(P.ParamAngleZ * 0.16);
       ctx.scale(1 + P.ParamCheekPuff * 0.02, 1);
-      ctx.translate(-430, -446);
-      if (FACE[name]) ctx.translate(P.ParamAngleX * 10, P.ParamAngleY * 6);
+      ctx.translate(-383, -446);
+      if (FACE[name]) ctx.translate(P.ParamAngleX * 4, P.ParamAngleY * 3);
     }
     if (name === 'tail') { ctx.translate(px, py); ctx.rotate(P.ParamTail * 0.09); ctx.translate(-px, -py); }
     if (name === 'ear_l' || name === 'ear_r') {
@@ -100,7 +99,7 @@
       var bx = name === 'eye_dark' ? P.ParamEyeBallX : cloudyBall.x;
       var by = name === 'eye_dark' ? P.ParamEyeBallY : cloudyBall.y;
       // 眨眼 = 眼層垂直壓扁（不用眼皮 tan patch 蓋，太醜）；霧眼壓不到全閉
-      ctx.translate(px + bx * 9, py + by * 6);
+      ctx.translate(px + bx * 4, py + by * 3);
       ctx.scale(1 + (1 - open) * 0.05, Math.max(0.07, open));
       ctx.translate(-px, -py);
     }
@@ -108,7 +107,7 @@
       // 眼皮層只當生氣/被戳時的重眼皮陰影，平常透明
       if (P.ParamBrowAngry < 0.03) { ctx.restore(); return; }
       ctx.globalAlpha = P.ParamBrowAngry * 0.55;
-      ctx.translate(0, P.ParamBrowAngry * 26);
+      ctx.translate(0, P.ParamBrowAngry * 14);
     }
     if (name === 'mouth_open') {
       if (P.ParamMouthOpenY < 0.02) { ctx.restore(); return; }

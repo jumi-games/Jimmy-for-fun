@@ -76,58 +76,83 @@ add('paw_r', layer_from(mask_poly([(155,460),(255,460),(255,512),(155,512)])), 6
 
 # --- 頭系 ---
 add('ear_l', layer_from(mask_poly([(15,0),(130,0),(120,105),(25,90)])), 7, (70,85), 'ParamEarL')
-add('ear_r', layer_from(mask_poly([(190,0),(320,0),(310,100),(205,90)])), 7, (260,85), 'ParamEarR')
+add('ear_r', layer_from(mask_poly([(160,0),(255,0),(245,100),(175,90)])), 7, (205,85), 'ParamEarR')
 # 頭: 眼/嘴下補毛色 (變形不露洞)
 head_rgb = B.copy()
-for cx, cy, rx, ry, col in [(113,128,36,36,(238,196,150)), (188,128,36,36,(238,196,150)),
-                             (150,198,32,38,(250,242,230))]:
-    m = mask_ellipse(cx, cy, rx, ry, 6)
-    for c in range(3):
-        head_rgb[:, :, c] = head_rgb[:, :, c] * (1 - m) + col[c] * m
-add('head', layer_from(mask_ellipse(163, 140, 155, 128), head_rgb), 8, (163,215), 'ParamAngleZ')
-add('eye_dark', layer_from(mask_ellipse(113, 128, 35, 35)), 9, (113,128), 'ParamEyeLOpen')
-add('eye_cloudy', layer_from(mask_ellipse(188, 128, 35, 35)), 9, (188,128), 'ParamEyeROpen')  # 霧眼獨立層, 不准修清
-add('nose', layer_from(mask_ellipse(150, 160, 24, 12)), 10, (150,162), 'ParamAngleX')
-add('mouth_open', layer_from(mask_ellipse(150, 198, 30, 36)), 10, (150,185), 'ParamMouthOpenY')
+# 眼睛實測 (2026-12-13 人類體驗官指正): 眼心 (96,118)/(181,118), 杏仁形 rx23 ry20, 不是大圓盤
+# 真焗米: 霧眼深藍灰整片霧瞳孔幾乎不見; 另一眼深色但內下側一小塊灰霧, 不是全清澈
+for cx, cy, rx, ry in [(96,118,25,22), (181,118,25,22), (137,176,20,24)]:
+    m = mask_ellipse(cx, cy, rx, ry, 5)
+    top, bot = P(0, cy-ry)[1], P(0, cy+ry)[1]
+    t = np.clip((np.arange(S)[:, None] - top) / max(bot - top, 1), 0, 1)
+    for c, (c0, c1) in enumerate([(240,252),(186,226),(128,196)]):  # 上橘毛 -> 下奶油毛
+        grad = c0 * (1 - t) + c1 * t
+        head_rgb[:, :, c] = head_rgb[:, :, c] * (1 - m) + grad * m
+add('head', layer_from(mask_ellipse(137, 135, 106, 86), head_rgb), 8, (137,215), 'ParamAngleZ')
+
+def eye_layer(cx, cy, kind):
+    img = layer_from(mask_ellipse(cx, cy, 23, 20, 2))
+    arr = np.array(img).astype(np.float32)
+    yy, xx = np.mgrid[0:S, 0:S]
+    ex, ey = P(cx, cy)
+    if kind == 'cloudy':
+        # 深藍灰整片霧: 往 (108,132,152) 混, 中央更霧, 壓掉玻璃高光
+        d = np.clip(1 - np.sqrt(((xx-ex)/(24*scale))**2 + ((yy-ey)/(21*scale))**2), 0, 1)
+        k = (0.45 + 0.35 * d)[:, :, None]
+        arr[:, :, :3] = arr[:, :, :3] * (1 - k) + np.array([108, 132, 152], np.float32) * k
+        rim = np.clip(1 - np.abs(d - 0.08) / 0.16, 0, 1)[:, :, None]  # 深色眼眶邊, 不做玻璃球
+        arr[:, :, :3] = arr[:, :, :3] * (1 - 0.45 * rim) + np.array([70, 62, 58], np.float32) * (0.45 * rim)
+    else:
+        # 深色眼內下側小塊灰霧 (靠鼻側下方)
+        hx, hy = P(cx + 9, cy + 7)
+        d = np.clip(1 - np.sqrt(((xx-hx)/(11*scale))**2 + ((yy-hy)/(9*scale))**2), 0, 1)
+        k = (0.72 * d * d)[:, :, None]
+        arr[:, :, :3] = arr[:, :, :3] * (1 - k) + np.array([140, 150, 158], np.float32) * k
+    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
+
+add('eye_dark', eye_layer(96, 118, 'dark'), 9, (96,118), 'ParamEyeLOpen')
+add('eye_cloudy', eye_layer(181, 118, 'cloudy'), 9, (181,118), 'ParamEyeROpen')  # 霧眼獨立層, 不准修清
+add('nose', layer_from(mask_ellipse(137, 146, 17, 10)), 10, (137,148), 'ParamAngleX')
+add('mouth_open', layer_from(mask_ellipse(137, 176, 18, 22)), 10, (137,168), 'ParamMouthOpenY')
 
 # 眼皮: 額頭毛色漸層橢圓 (runtime 沿 Y 縮放眨眼; 霧眼慢半拍由參數控制)
-for name, cx, param in [('eyelid_l', 113, 'ParamEyeLOpen'), ('eyelid_r', 188, 'ParamEyeROpen')]:
+for name, cx, param in [('eyelid_l', 96, 'ParamEyeLOpen'), ('eyelid_r', 181, 'ParamEyeROpen')]:
     lid = np.zeros((S, S, 4), np.float32)
-    m = mask_ellipse(cx, 126, 36, 36, 2)
-    m[int(P(0, 134)[1]):, :] = 0  # 只留上半眼皮, 閉眼讀作弧線
+    m = mask_ellipse(cx, 116, 24, 21, 2)
+    m[int(P(0, 124)[1]):, :] = 0  # 只留上半眼皮, 閉眼讀作弧線
     m = ndimage.gaussian_filter(m, 1.5)
-    top, bot = P(0, 92)[1], P(0, 164)[1]
+    top, bot = P(0, 92)[1], P(0, 140)[1]
     t = np.clip((np.arange(S)[:, None] - top) / max(bot - top, 1), 0, 1)
     for c, (c0, c1) in enumerate([(238,250),(178,232),(112,205)]):  # 額頭橘 -> 奶油
         lid[:, :, c] = c0 * (1 - t) + c1 * t
     lid[:, :, 3] = 255 * m
     lid_img = Image.fromarray(lid.astype(np.uint8))
     dl = ImageDraw.Draw(lid_img)
-    ex0, ey0 = P(cx-31, 112); ex1, ey1 = P(cx+31, 150)  # 睫毛線
+    ex0, ey0 = P(cx-20, 102); ex1, ey1 = P(cx+20, 132)  # 睫毛線
     dl.arc([ex0, ey0, ex1, ey1], 15, 165, fill=(120, 75, 45, 255), width=max(3, int(3*scale)))
     lid = np.array(lid_img).astype(np.float32)
     lid[:, :, 3] = 255 * m
-    add(name, Image.fromarray(lid.astype(np.uint8)), 11, (cx, 95), param)
+    add(name, Image.fromarray(lid.astype(np.uint8)), 11, (cx, 98), param)
 
 # 閉嘴: 奶油底 + w 形嘴線
 _arr = np.zeros((S, S, 4), np.float32)
 _arr[:, :, 0], _arr[:, :, 1], _arr[:, :, 2] = 250, 242, 230
-_arr[:, :, 3] = 255 * mask_ellipse(150, 200, 32, 24, 9)
+_arr[:, :, 3] = 255 * mask_ellipse(137, 178, 20, 15, 7)
 mc = Image.fromarray(_arr.astype(np.uint8))
 d = ImageDraw.Draw(mc)
-pts = [P(132,194), P(143,203), P(150,196), P(157,203), P(168,194)]
+pts = [P(122,172), P(131,180), P(137,174), P(144,180), P(153,172)]
 d.line(pts, fill=(150, 90, 70, 255), width=max(3, int(3*scale)), joint='curve')
 mc = mc.filter(ImageFilter.GaussianBlur(0.8))
-add('mouth_closed', mc, 10, (150,185), 'ParamMouthForm')
+add('mouth_closed', mc, 10, (137,168), 'ParamMouthForm')
 
 # 鬍鬚: 白線
-for name, sx, sgn in [('whisker_l', 110, -1), ('whisker_r', 195, 1)]:
+for name, sx, sgn in [('whisker_l', 95, -1), ('whisker_r', 180, 1)]:
     w = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(w)
     for i, dy in enumerate([-14, 0, 14]):
-        d.line([P(sx, 168+dy//2), P(sx + sgn*120, 158+dy*2)], fill=(255,255,255,220),
+        d.line([P(sx, 152+dy//2), P(sx + sgn*115, 144+dy*2)], fill=(255,255,255,220),
                width=max(2, int(2*scale)))
-    add(name, w.filter(ImageFilter.GaussianBlur(0.8)), 12, (sx,168), 'ParamAngleX')
+    add(name, w.filter(ImageFilter.GaussianBlur(0.8)), 12, (sx,152), 'ParamAngleX')
 
 manifest = {
     'model': 'jumi-live2d-v1', 'canvas': [S, S], 'base': 'assets/sprites/jumi2-shock.png',
