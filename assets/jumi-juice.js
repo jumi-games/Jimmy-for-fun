@@ -156,23 +156,50 @@
     document.body.appendChild(help);
     /* ? 不准蓋住遊戲自己的右上按鈕（2026-12-13 稽核：catlitter 暫停、beauty 靜音被蓋）：
        右上已有按鈕就往左讓位，排在它們左邊。 */
-    (function placeHelp() {
-      var vw = window.innerWidth, leftmost = vw;
-      document.querySelectorAll('button,a').forEach(function (el) {
+    /* HUD 常在 tutorial() 之後才渲染（detective/big-eater 實測 ? 蓋住分數/靜音），
+       所以 0/400/1200ms 各重測一次＋resize 重測；右上太擠就整顆降到頂欄下方。 */
+    function placeHelp() {
+      var vw = window.innerWidth;
+      help.style.removeProperty('right'); help.style.removeProperty('top');
+      var hr = help.getBoundingClientRect(), W = hr.width || 48, H = hr.height || 48;
+      var els = [];
+      document.querySelectorAll('button,a,.pill,.badge,.chip,.hud span').forEach(function (el) {
         if (el === help) return;
-        var r = el.getBoundingClientRect();
-        if (r.width && r.top < 72 && r.bottom > 0 && r.right > vw - 190 && r.left < leftmost) leftmost = r.left;
+        var r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+        if (r.width && r.height && r.top < 220 && r.right > vw - 260 &&
+            cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.05) els.push(r);
       });
-      if (leftmost < vw) help.style.setProperty('right', Math.max(12, vw - leftmost + 8) + 'px', 'important');
-    })();
+      if (!els.length) return;
+      var leftmost = Math.min.apply(null, els.filter(function (r) { return r.top < 40; }) /* 只算同排,下一排pill不算 */
+        .map(function (r) { return r.left; }).concat([vw]));
+      /* 三個候選位置評分，選跟頂欄元素重疊面積最小的（beauty 靜音同排要左移、
+         big-eater 靜音在下一排、左移反而壓分數 pill，預設位最好） */
+      var cands = [{ right: 12, top: 12 }, { right: 12, top: 76 }, { right: 68, top: 76 }, { right: 12, top: 132 }];
+      if (leftmost < vw && vw - leftmost + 8 <= vw * 0.55)
+        cands.push({ right: vw - leftmost + 8, top: 12 });
+      var best = cands[0], bestScore = Infinity;
+      cands.forEach(function (c) {
+        var x = vw - c.right - W, y = c.top, score = (c.top - 12) * 8 + (c.right - 12) * 2; /* 偏好右上原位 */
+        els.forEach(function (r) {
+          var ox = Math.min(x + W, r.right) - Math.max(x, r.left);
+          var oy = Math.min(y + H, r.bottom) - Math.max(y, r.top);
+          if (ox > 0 && oy > 0) score += ox * oy;
+        });
+        if (score < bestScore) { bestScore = score; best = c; }
+      });
+      help.style.setProperty('right', best.right + 'px', 'important');
+      help.style.setProperty('top', best.top + 'px', 'important');
+    }
+    placeHelp(); setTimeout(placeHelp, 400); setTimeout(placeHelp, 1200);
+    window.addEventListener('resize', placeHelp, { passive: true });
     var seen = false;
     try { seen = localStorage.getItem(key) === '1'; } catch (e) {}
     if (!seen && cfg.autoModal) { setTimeout(show, 350); return; }
     if (!seen) setTimeout(function () {
       if (document.querySelector('.jumi-hint-bar')) return;
-      var bar = document.createElement('button');
-      bar.className = 'jumi-hint-bar';
-      bar.textContent = '👉 ' + cfg.steps[0] + '（點我看全部）';
+      var bar = document.createElement('div');
+      bar.className = 'jumi-hint-bar'; bar.setAttribute('role', 'status');
+      bar.textContent = '👉 ' + cfg.steps[0] + '（點右上 ? 看全部）';
       /* 提示條不准蓋主 CTA（2026-12-13 稽核：beauty 開始鈕被整條蓋住、party 蓋邊）：
          首屏底部已有可見按鈕就把提示條抬到它上方；單行省略、不碰右下全螢幕鈕。 */
       var vh = window.innerHeight, lift = 14;
@@ -188,7 +215,7 @@
         'white-space': 'nowrap', overflow: 'hidden', 'text-overflow': 'ellipsis',
         padding: '10px 18px', border: '2px solid #3a2a1a', 'border-radius': '999px',
         background: '#ffc93c', color: '#3a2a1a', 'font-size': '16px',
-        'font-weight': '900', 'font-family': 'inherit', cursor: 'pointer',
+        'font-weight': '900', 'font-family': 'inherit', 'pointer-events': 'none',
         'box-shadow': '0 4px 0 #a85a00,0 10px 24px rgba(58,42,26,.25)',
         '-webkit-tap-highlight-color': 'transparent', 'touch-action': 'manipulation' };
       for (var k in st) bar.style.setProperty(k, st[k], 'important');
@@ -198,8 +225,7 @@
         document.removeEventListener('pointerdown', onPlay, true);
         try { localStorage.setItem(key, '1'); } catch (e) {}
       }
-      function onPlay(e) { if (e.target !== bar) dismiss(); }
-      bar.onclick = function () { dismiss(); show(); };
+      function onPlay() { dismiss(); } /* 提示條不擋操作：點擊穿透、第一次操作即消失 */
       document.addEventListener('pointerdown', onPlay, true);
       setTimeout(dismiss, 7000);
       document.body.appendChild(bar);
