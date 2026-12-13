@@ -8,7 +8,7 @@ paths = ['index.html', 'en/index.html']
 paths += sorted(glob.glob('games/*/index.html'))
 paths += sorted(glob.glob('comics/*/index.html'))
 paths += sorted(p for p in glob.glob('*/index.html')
-                if not p.startswith(('en/', 'games/', 'comics/', 'functions/')))
+                if not p.startswith(('en/', 'games/', 'comics/', 'functions/', 'jumi3d-demo/', 'sprite-demo/')))
 seen, urls = set(), []
 for p in paths:
     rel = p[:-len('index.html')]
