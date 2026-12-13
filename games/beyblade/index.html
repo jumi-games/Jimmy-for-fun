@@ -10,12 +10,12 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:#fff;background:linear-gradient(180deg,#241a4d,#0e0a24);min-height:100vh;overflow-x:hidden}
-.wrap{max-width:860px;margin:0 auto;padding:10px 12px 40px;text-align:center}
+.wrap{max-width:1120px;margin:0 auto;padding:8px 10px 32px;text-align:center}
 .top{display:flex;align-items:center;gap:8px}.logo{font-weight:900;font-size:19px;text-align:left}.logo small{display:block;font-size:11px;color:#c9b8ff;letter-spacing:3px}
 .pill{margin-left:auto;background:rgba(0,0,0,.4);border:2px solid #8f7bff;color:#e6deff;font-weight:900;padding:5px 12px;border-radius:999px}
-h1{font-size:32px;margin:10px 0 2px}.lede{color:#ddd4ff;line-height:1.6;margin:4px 0 8px}
-#msg{font-size:21px;font-weight:900;min-height:1.5em;color:#ffe3b3;margin:4px}
-canvas{width:100%;max-width:800px;aspect-ratio:8/5;border:4px solid #8f7bff;border-radius:18px;touch-action:none;cursor:grab;background:#1b1440;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+h1{font-size:27px;margin:4px 0 0}.lede{color:#ddd4ff;font-size:14.5px;line-height:1.45;margin:2px 0 4px}
+#msg{font-size:19px;font-weight:900;min-height:1.5em;color:#ffe3b3;margin:2px}
+canvas{display:block;margin:0 auto;width:min(1060px,100%,calc((100dvh - 245px)*1.6));max-width:1060px;aspect-ratio:8/5;border:4px solid #8f7bff;border-radius:18px;touch-action:none;cursor:grab;background:#1b1440;box-shadow:0 12px 30px rgba(0,0,0,.5)}
 button{min-height:54px;padding:10px 26px;border:0;border-radius:16px;font-family:inherit;font-weight:900;font-size:19px;cursor:pointer;background:#ff8c1a;color:#3a2a1a;box-shadow:0 5px 0 #b35c00;margin:10px 4px}
 button:active{transform:translateY(3px);box-shadow:0 2px 0 #b35c00}
 #special{background:#5a3df0;box-shadow:0 5px 0 #35208f;display:none}
@@ -23,6 +23,8 @@ button:active{transform:translateY(3px);box-shadow:0 2px 0 #b35c00}
 @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.07)}}
 #end-screen{display:none;background:rgba(255,248,236,.97);color:#3a2a1a;border:3px solid #ffb347;border-radius:20px;padding:18px;margin:14px auto;max-width:520px}
 #final-score{font-size:46px;font-weight:900;color:#c25e00}
+@media (max-width:700px){.wrap{padding:6px 4px 28px}h1{font-size:23px}.lede{font-size:13px}
+#msg{font-size:16px}canvas{border-width:3px;border-radius:12px}button{min-height:50px;font-size:17px;margin:8px 3px}}
 </style><link rel="canonical" href="https://jumi-games.pages.dev/games/beyblade/">
 <meta property="og:type" content="website">
 
@@ -52,7 +54,13 @@ button:active{transform:translateY(3px);box-shadow:0 2px 0 #b35c00}
 <script>
 'use strict';
 var $=function(id){return document.getElementById(id)},cv=$('cv'),ctx=cv.getContext('2d');
-var W=800,H=500,CX=400,CY=258,R=205;
+var W=800,H=500,CX=400,CY=258,R=205,viewScale=1;
+function fitCanvas(){var r=cv.getBoundingClientRect();if(!r.width)return;
+ var dpr=Math.min(2,window.devicePixelRatio||1);
+ var w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);
+ if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+ viewScale=cv.width/W}
+window.addEventListener('resize',fitCanvas);
 var FOES=[
  {name:'圓圓吸塵器',img:'vacuum',col:'#7fd4ff',col2:'#2b6cb0',mass:1.5,spin:88,hp:130,speed:.82,decay:1.15,aimErr:.34,line:'圓圓很重。撞不動？試試出界！'},
  {name:'檸檬怪',img:'enemy-lemon',trait:'acid',col:'#fadc3c',col2:'#b8a51e',mass:.95,spin:102,hp:105,speed:1.02,decay:1.35,aimErr:.24,line:'酸液光環！靠近它轉速掉更快！'},
@@ -248,6 +256,7 @@ function drawTop(t){
  ctx.fillText(t.player?'焗米':FOES[Math.min(FOES.length-1,round)].name,t.x,t.y-t.r-30);
 }
 function draw(){
+ ctx.setTransform(viewScale,0,0,viewScale,0,0);
  ctx.clearRect(0,0,W,H);
  var g=ctx.createRadialGradient(CX,CY,40,CX,CY,R+70);
  g.addColorStop(0,'#3d2f7a');g.addColorStop(.75,'#241a4d');g.addColorStop(1,'#120c2c');
@@ -336,7 +345,7 @@ document.addEventListener('keydown',function(e){
   else if(phase==='idle')start()}
 });
 $('start').onclick=start;$('again').onclick=start;$('special').onclick=useSpecial;
-hud();raf=requestAnimationFrame(loop);
+hud();fitCanvas();raf=requestAnimationFrame(loop);
 window.__bey={state:function(){return{phase:phase,round:round,score:score,wins:wins,gauge:gauge,
  pSpin:P.spin,eSpin:E.spin,pHp:P.hp,eHp:E.hp,hits:hits,ringouts:ringouts,
  px:P.x,py:P.y,ex:E.x,ey:E.y,pvx:P.vx,pvy:P.vy,evx:E.vx,evy:E.vy}},
