@@ -1,0 +1,95 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>焗米模擬市民｜模擬焗米</title><meta name="description" content="點家具，焗米自己生活。吃睡玩拆家，蓋房子交朋友。"><link rel="canonical" href="https://jumi-games.pages.dev/games/jumi-sims/"><meta property="og:title" content="焗米模擬市民"><meta property="og:description" content="他的需求你管，他的瘋你管不住。"><meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/jumi-sims.webp"><link rel="icon" href="../../assets/favicon.png"><style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#17212b;color:#fff;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif}button{font:inherit;color:inherit;border:0;cursor:pointer}button:active{transform:scale(.96)}
+#app{height:100dvh;display:grid;grid-template-rows:54px 1fr auto}.top{display:flex;align-items:center;gap:8px;padding:6px 10px;background:linear-gradient(90deg,#123f35,#176b52);z-index:5}.top b{font-size:19px;white-space:nowrap}.pill{background:#0007;border:1px solid #ffffff33;border-radius:999px;padding:7px 10px;font-weight:800;white-space:nowrap}.sp{flex:1}.icon{width:44px;height:44px;border-radius:14px;background:#ffffff22;font-size:21px}
+#stage{position:relative;min-height:0;background:#87c7d8}canvas{width:100%;height:100%;display:block;touch-action:none}#toast{position:absolute;left:50%;top:12px;transform:translateX(-50%) translateY(-80px);background:#111d;border:2px solid #ffd84d;color:#fff;border-radius:999px;padding:10px 16px;font-weight:900;font-size:18px;transition:.25s;pointer-events:none;z-index:4;white-space:nowrap}#toast.on{transform:translateX(-50%)}
+#queue{position:absolute;left:8px;top:8px;display:flex;gap:6px;z-index:3}.q{width:46px;height:46px;border-radius:50%;background:#fff;color:#123;display:grid;place-items:center;font-size:24px;border:3px solid #36d399;box-shadow:0 4px 14px #0006}.q:first-child{border-color:#ffd84d;animation:bob .7s infinite alternate}@keyframes bob{to{transform:translateY(-4px)}}
+#wish{position:absolute;right:8px;top:8px;background:#fff;color:#17352d;border-radius:16px;padding:8px 10px;font-weight:900;box-shadow:0 5px 18px #0005;z-index:3}
+.bottom{background:#10251f;padding:7px 8px calc(7px + env(safe-area-inset-bottom));z-index:5}.needs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.need{background:#ffffff14;border-radius:12px;padding:5px 6px}.need label{display:flex;justify-content:space-between;font-size:13px;font-weight:800}.bar{height:9px;background:#0008;border-radius:99px;overflow:hidden;margin-top:3px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#a3e635);border-radius:99px;transition:width .3s}.need.low .bar i{background:linear-gradient(90deg,#ef4444,#f59e0b)}
+.actions{display:flex;gap:7px;margin-top:7px;overflow-x:auto;padding-bottom:2px}.act{min-width:68px;height:64px;border-radius:17px;background:#fff;color:#17352d;font-weight:900;font-size:15px;box-shadow:0 4px 0 #9db8ad}.act span{display:block;font-size:25px;line-height:1}.act.primary{background:#ffd84d;box-shadow:0 4px 0 #b98b00}.act.on{outline:4px solid #36d399}.act small{display:block;font-size:11px}
+#build{display:none;gap:7px;margin-top:7px;overflow-x:auto}#build.on{display:flex}.shop{min-width:78px;height:64px;border-radius:16px;background:#dff7ec;color:#17352d;font-weight:900}.shop span{display:block;font-size:25px}.shop.on{outline:4px solid #ffd84d}
+@media(max-width:560px){.top b{font-size:16px}.pill{padding:6px 7px;font-size:13px}.need label{font-size:11px}.need{padding:4px}.act{min-width:62px;height:62px}#wish{font-size:13px}}
+</style></head><body><div id="app">
+<header class="top"><button class="icon" onclick="location.href='../../'" aria-label="首頁">⌂</button><b>🏠 模擬焗米</b><span class="pill" id="clock">☀️ Day1 08:00</span><span class="pill" id="money">🥫 120</span><span class="sp"></span><button class="icon" id="sound" aria-label="聲音">🔊</button><button class="icon" id="share" aria-label="分享">↗</button></header>
+<main id="stage"><canvas id="cv"></canvas><div id="queue"></div><div id="wish">⭐ 想吃罐頭</div><div id="toast"></div></main>
+<footer class="bottom"><section class="needs" id="needs"></section>
+<nav class="actions" id="actions"></nav><nav id="build"></nav></footer></div>
+<script src="../../assets/jumi-core.js"></script><script>
+const cv=document.querySelector('#cv'),ctx=cv.getContext('2d');let W=0,H=0,DPR=1;
+const NEEDS=[['hunger','🍗','肚子'],['energy','⚡','精神'],['fun','🎉','開心'],['hygiene','🫧','乾淨'],['bladder','🚽','尿尿'],['social','💬','朋友']];
+const OBJECTS=[
+{id:'fridge',e:'🧊',name:'冰箱',x:.13,y:.30,act:'eat',label:'吃飯',need:'hunger',amt:48,dur:3.2,room:'廚房'},
+{id:'bed',e:'🛏️',name:'床',x:.84,y:.28,act:'sleep',label:'睡覺',need:'energy',amt:55,dur:5,room:'臥室'},
+{id:'litter',e:'🚽',name:'貓砂',x:.85,y:.70,act:'pee',label:'尿尿',need:'bladder',amt:70,dur:2.4,room:'浴室'},
+{id:'bath',e:'🛁',name:'浴缸',x:.56,y:.70,act:'bath',label:'洗澡',need:'hygiene',amt:58,dur:3.6,room:'浴室'},
+{id:'sofa',e:'🛋️',name:'沙發',x:.24,y:.70,act:'tv',label:'看電視',need:'fun',amt:42,dur:4,room:'客廳'},
+{id:'scratch',e:'🪵',name:'抓板',x:.10,y:.70,act:'scratch',label:'磨爪',need:'fun',amt:34,dur:2.8,room:'客廳'},
+{id:'toy',e:'🧶',name:'玩具',x:.50,y:.36,act:'dance',label:'跳舞',need:'fun',amt:46,dur:3.4,room:'客廳'},
+{id:'pc',e:'💻',name:'電腦',x:.62,y:.27,act:'stream',label:'直播',need:'social',amt:28,dur:5,room:'書房'},
+{id:'door',e:'🚪',name:'門',x:.38,y:.17,act:'invite',label:'找鄰居',need:'social',amt:48,dur:4.5,room:'玄關'},
+{id:'plant',e:'🪴',name:'盆栽',x:.65,y:.42,act:'knock',label:'推倒',need:'fun',amt:30,dur:2,room:'客廳'}];
+const SHOP=[['box','📦','紙箱',20,'fun'],['plant2','🌿','植物',35,'fun'],['lamp','💡','燈',45,'energy'],['rug','🟠','地毯',55,'fun'],['tower','🏰','貓塔',90,'fun'],['gold','👑','金罐頭',150,'social']];
+let S=load()||{day:1,min:480,money:120,level:1,xp:0,hearts:0,chaos:0,earned:0,needs:{hunger:62,energy:78,fun:55,hygiene:72,bladder:80,social:45},placed:[],done:0};
+let cat={x:.5,y:.55,tx:.5,ty:.55,face:1,pose:'stand',bubble:'飯呢？',bubbleT:3},npc=null,queue=[],current=null,speed=1,build=false,shopSel=null,muted=false,last=performance.now(),eventT=35,particles=[];
+const imgs={};['stand','sit','sleep','dance','belly'].forEach(k=>{let i=new Image();i.src=k==='stand'?'../../assets/jumi-stand-trim.webp':k==='sit'?'../../assets/jumi-sit-trim.webp':'../../assets/sprites/jumi-'+k+'.webp';imgs[k]=i});
+function load(){try{return JSON.parse(localStorage.getItem('jumi-sims-v1'))}catch(e){return null}}function save(){try{localStorage.setItem('jumi-sims-v1',JSON.stringify(S))}catch(e){}}
+function resize(){let r=cv.parentElement.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);
+const $=s=>document.querySelector(s);function toast(t){let e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1800)}
+let AC;function beep(f=660,d=.12,type='sine',v=.08){if(muted)return;try{AC=AC||new(window.AudioContext||webkitAudioContext)();let o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,AC.currentTime);o.frequency.exponentialRampToValueAtTime(f*1.5,AC.currentTime+d);g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function meow(big){beep(big?520:700,.28,'sawtooth',.045);setTimeout(()=>beep(big?380:520,.22,'sawtooth',.04),110);navigator.vibrate&&navigator.vibrate(big?90:35)}
+function mood(){let v=Object.values(S.needs);return v.reduce((a,b)=>a+b,0)/v.length}
+function wish(){let low=NEEDS.slice().sort((a,b)=>S.needs[a[0]]-S.needs[b[0]])[0];return S.needs[low[0]]<55?'⭐ 想'+({hunger:'吃罐頭',energy:'睡覺',fun:'搞事',hygiene:'舔毛',bladder:'尿尿',social:'找朋友'}[low[0]]):'⭐ 今天也要吃飽'}
+function renderUI(){let hh=String(Math.floor(S.min/60)%24).padStart(2,'0'),mm=String(Math.floor(S.min%60)).padStart(2,'0'),icon=S.min<360||S.min>1140?'🌙':S.min<660?'☀️':S.min<1020?'🌤️':'🌇';$('#clock').textContent=`${icon} Day${S.day} ${hh}:${mm}`;$('#money').textContent=`🥫 ${S.money}　Lv${S.level}`;$('#wish').textContent=wish();
+$('#needs').innerHTML=NEEDS.map(n=>`<div class="need ${S.needs[n[0]]<35?'low':''}"><label><span>${n[1]} ${n[2]}</span><span>${Math.round(S.needs[n[0]])}</span></label><div class="bar"><i style="width:${S.needs[n[0]]}%"></i></div></div>`).join('');
+$('#queue').innerHTML=(current?[current]:[]).concat(queue).map(o=>`<div class="q" title="${o.label}">${o.e}</div>`).join('');}
+const ACTIONS=[['🍗','吃飯','fridge',1],['😴','睡覺','bed'],['🎉','跳舞','toy'],['💬','朋友','door'],['💻','直播','pc'],['🔨','建造','build'],['⏸️','暫停','pause'],['⏩','快轉','fast']];
+$('#actions').innerHTML=ACTIONS.map(a=>`<button class="act ${a[3]?'primary':''}" data-a="${a[2]}"><span>${a[0]}</span>${a[1]}</button>`).join('');
+$('#build').innerHTML=SHOP.map(s=>`<button class="shop" data-shop="${s[0]}"><span>${s[1]}</span>${s[2]}<small>🥫${s[3]}</small></button>`).join('')+'<button class="shop" data-shop="sell"><span>💸</span>賣掉<small>點家具</small></button>';
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{let a=b.dataset.a;if(a==='build'){build=!build;$('#build').classList.toggle('on',build);b.classList.toggle('on',build);toast(build?'🔨 點地板放家具':'🏠 生活模式');return}if(a==='pause'){speed=speed?0:1;b.innerHTML=speed?'<span>⏸️</span>暫停':'<span>▶️</span>繼續';return}if(a==='fast'){speed=speed===3?1:3;b.classList.toggle('on',speed===3);return}enqueue(OBJECTS.find(o=>o.id===a))});
+document.querySelectorAll('[data-shop]').forEach(b=>b.onclick=()=>{shopSel=b.dataset.shop;document.querySelectorAll('.shop').forEach(x=>x.classList.toggle('on',x===b));toast(shopSel==='sell'?'💸 點要賣的家具':'👇 點地板放這裡')});
+function enqueue(o){if(!o)return;if(queue.length>=5){toast('😵 排太多了！');return}queue.push(o);cat.bubble=o.e+'！';cat.bubbleT=1.4;beep(880,.08);renderUI()}
+function burst(x,y,e,n=14){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*.35,vy:-Math.random()*.35-.05,life:1,e})}
+function finish(o){S.needs[o.need]=Math.min(100,S.needs[o.need]+o.amt);S.done++;S.xp+=12;let msg=o.label+'！';
+ if(o.act==='eat'){if(S.money>=8){S.money-=8;msg='🍗 好吃！-8🥫'}else msg='😾 沒罐頭了！直播賺錢'}
+ if(o.act==='stream'){let gain=18+Math.floor(Math.random()*22)+S.hearts*2;S.money+=gain;S.earned+=gain;msg=`📺 直播 +${gain}🥫`;burst(cat.x,cat.y-.12,'🥫',18)}
+ if(o.act==='invite'){npc={x:.56,y:.28,t:18,e:['🐰','🐶','🐧','🐷'][Math.floor(Math.random()*4)]};S.hearts++;msg='💛 鄰居來了！'}
+ if(o.act==='knock'){S.chaos++;msg='💥 推倒了！爽！';burst(o.x,o.y,'💥',16)}
+ if(o.act==='dance')burst(cat.x,cat.y-.12,'🎵',16);
+ if(S.xp>=S.level*100){S.xp-=S.level*100;S.level++;S.money+=50;msg=`⭐ Lv${S.level}！+50🥫`;burst(cat.x,cat.y-.15,'⭐',24)}
+ cat.bubble=msg;cat.bubbleT=2.4;toast(msg);meow(o.act==='dance');save();renderUI()}
+function autonomy(){let low=NEEDS.slice().sort((a,b)=>S.needs[a[0]]-S.needs[b[0]])[0];let pool=OBJECTS.filter(o=>o.need===low[0]);if(S.needs[low[0]]>58&&Math.random()<.45)pool=OBJECTS.filter(o=>['knock','dance','scratch','invite'].includes(o.act));enqueue(pool[Math.floor(Math.random()*pool.length)]||OBJECTS[0]);cat.bubble='我自己決定！';cat.bubbleT=1.6}
+function update(dt){if(!speed)return;dt*=speed;S.min+=dt*2;if(S.min>=1440){S.min-=1440;S.day++;S.money+=30;toast(`☀️ Day${S.day} 房租補貼 +30🥫`)}
+ let decay={hunger:1.15,energy:.75,fun:.95,hygiene:.55,bladder:1.05,social:.7};for(let k in decay)S.needs[k]=Math.max(0,S.needs[k]-decay[k]*dt*.22);
+ if(npc){npc.t-=dt;npc.x+=((cat.x+.09)-npc.x)*dt*.8;npc.y+=(cat.y-npc.y)*dt*.8;if(npc.t<=0)npc=null}
+ eventT-=dt;if(eventT<=0){eventT=45+Math.random()*35;let ev=Math.random();if(ev<.34){toast('🧹 吸塵器來了！！');cat.bubble='喵啊啊！！';cat.bubbleT=2;S.needs.fun=Math.max(0,S.needs.fun-12);meow(1)}else if(ev<.67){S.money+=15;toast('📦 快遞罐頭 +15🥫')}else{toast('🌧️ 窗外下雨，好睡');S.needs.energy=Math.min(100,S.needs.energy+8)}}
+ if(!current&&queue.length){current=queue.shift();current.phase='go';current.t=0}
+ if(!current&&Math.random()<dt*.12)autonomy();
+ if(current){let dx=current.x-cat.x,dy=(current.y+.07)-cat.y,d=Math.hypot(dx,dy);if(current.phase==='go'){cat.face=dx<0?-1:1;cat.pose='stand';if(d<.035){current.phase='do';current.t=current.dur}else{let v=.28*dt;cat.x+=dx/d*Math.min(v,d);cat.y+=dy/d*Math.min(v,d)}}else{current.t-=dt;cat.pose=current.act==='sleep'?'sleep':current.act==='dance'?'dance':current.act==='eat'?'sit':'belly';if(Math.random()<dt*5)burst(cat.x,cat.y-.1,current.e,1);if(current.t<=0){finish(current);current=null;cat.pose='stand'}}}
+ cat.bubbleT-=dt;particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=.25*dt;p.life-=dt*.8});particles=particles.filter(p=>p.life>0);renderUI()}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function room(x,y,w,h,c,label){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);ctx.strokeStyle='#ffffff55';ctx.lineWidth=2;for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(x+w*i/4,y);ctx.lineTo(x+w*i/4,y+h);ctx.stroke()}ctx.fillStyle='#00000055';ctx.font='800 13px system-ui';ctx.fillText(label,x+8,y+18)}
+function draw(){ctx.clearRect(0,0,W,H);let night=S.min<360||S.min>1140;ctx.fillStyle=night?'#26364d':'#9fd7e8';ctx.fillRect(0,0,W,H);
+ let m=Math.min(W,H)*.035,x=m,y=m,w=W-m*2,h=H-m*2;ctx.save();ctx.shadowColor='#0008';ctx.shadowBlur=24;ctx.fillStyle='#f6e7c8';rr(x,y,w,h,24);ctx.fill();ctx.restore();
+ room(x,y,w*.34,h*.48,'#ffe0a3','🍳 廚房');room(x+w*.34,y,w*.34,h*.48,'#cdeac0','🛋️ 客廳');room(x+w*.68,y,w*.32,h*.48,'#d9c7ff','🛏️ 臥室');room(x,y+h*.48,w*.42,h*.52,'#ffd6c2','🎮 玩耍區');room(x+w*.42,y+h*.48,w*.28,h*.52,'#bde0fe','🛁 浴室');room(x+w*.70,y+h*.48,w*.30,h*.52,'#ffc8dd','🚽 貓砂區');
+ ctx.strokeStyle='#8a6844';ctx.lineWidth=8;rr(x,y,w,h,24);ctx.stroke();ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x+w*.34,y);ctx.lineTo(x+w*.34,y+h*.48);ctx.moveTo(x+w*.68,y);ctx.lineTo(x+w*.68,y+h*.48);ctx.moveTo(x,y+h*.48);ctx.lineTo(x+w,y+h*.48);ctx.moveTo(x+w*.42,y+h*.48);ctx.lineTo(x+w*.42,y+h);ctx.moveTo(x+w*.70,y+h*.48);ctx.lineTo(x+w*.70,y+h);ctx.stroke();
+ // windows / rug
+ ctx.font=`${Math.min(44,W*.07)}px serif`;ctx.fillText(night?'🌙':'☀️',x+w*.45,y+42);ctx.fillStyle='#ff8fab88';ctx.beginPath();ctx.ellipse(x+w*.22,y+h*.70,w*.15,h*.10,0,0,7);ctx.fill();
+ S.placed.forEach(p=>{ctx.font=`${Math.min(52,W*.085)}px serif`;ctx.textAlign='center';ctx.fillText(p.e,x+p.x*w,y+p.y*h);ctx.textAlign='left'});
+ OBJECTS.forEach(o=>{let ox=x+o.x*w,oy=y+o.y*h;ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(ox,oy+18,28,8,0,0,7);ctx.fill();ctx.font=`${Math.min(58,W*.095)}px serif`;ctx.textAlign='center';ctx.fillText(o.e,ox,oy);if(current&&current.id===o.id){ctx.strokeStyle='#ffd84d';ctx.lineWidth=4;ctx.beginPath();ctx.arc(ox,oy-12,34+Math.sin(performance.now()/150)*4,0,7);ctx.stroke()}ctx.textAlign='left'});
+ if(npc){ctx.font='52px serif';ctx.textAlign='center';ctx.fillText(npc.e,x+npc.x*w,y+npc.y*h);ctx.font='24px serif';ctx.fillText('💛',x+npc.x*w+28,y+npc.y*h-42);ctx.textAlign='left'}
+ let cx=x+cat.x*w,cy=y+cat.y*h,size=Math.min(118,W*.24);ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(cx,cy+8,size*.34,12,0,0,7);ctx.fill();
+ // plumbob
+ let mval=mood(),col=mval>65?'#22c55e':mval>40?'#facc15':'#ef4444',bob=Math.sin(performance.now()/280)*5;ctx.save();ctx.translate(cx,cy-size*.78+bob);ctx.rotate(Math.PI/4);ctx.fillStyle=col;ctx.shadowColor=col;ctx.shadowBlur=16;ctx.fillRect(-13,-13,26,26);ctx.restore();
+ let img=imgs[cat.pose]||imgs.stand;ctx.save();ctx.translate(cx,cy);ctx.scale(cat.face,1);if(img.complete&&img.naturalWidth)ctx.drawImage(img,-size/2,-size*.82,size,size);else{ctx.font=size+'px serif';ctx.textAlign='center';ctx.fillText('🐱',0,0)}ctx.restore();
+ if(cat.bubbleT>0){ctx.font='900 17px system-ui';let tw=ctx.measureText(cat.bubble).width+24,bx=Math.max(8,Math.min(W-tw-8,cx-tw/2)),by=Math.max(8,cy-size-48);ctx.fillStyle='#fff';rr(bx,by,tw,36,18);ctx.fill();ctx.fillStyle='#17352d';ctx.fillText(cat.bubble,bx+12,by+24)}
+ particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life);ctx.font='24px serif';ctx.fillText(p.e,x+p.x*w,y+p.y*h)});ctx.globalAlpha=1;
+ if(night){ctx.fillStyle='#10204033';ctx.fillRect(0,0,W,H)}}
+function loop(t){let dt=Math.min(.05,(t-last)/1000);last=t;update(dt);draw();requestAnimationFrame(loop)}
+cv.addEventListener('pointerdown',e=>{let r=cv.getBoundingClientRect(),px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height;
+ if(build&&shopSel){if(shopSel==='sell'){let i=S.placed.findIndex(p=>Math.hypot(p.x-px,p.y-py)<.09);if(i>=0){S.money+=Math.floor(S.placed[i].cost*.6);toast('💸 賣掉 +'+Math.floor(S.placed[i].cost*.6)+'🥫');S.placed.splice(i,1)}else toast('點已放的家具');save();renderUI();return}
+  let s=SHOP.find(v=>v[0]===shopSel);if(S.money<s[3]){toast('🥫 不夠！先直播');meow();return}S.money-=s[3];S.placed.push({id:s[0],e:s[1],x:px,y:py,cost:s[3]});S.needs[s[4]]=Math.min(100,S.needs[s[4]]+8);burst(px,py,'✨',16);toast(s[1]+' 放好了！');beep(990,.15);save();renderUI();return}
+ let o=OBJECTS.slice().sort((a,b)=>Math.hypot(a.x-px,a.y-py)-Math.hypot(b.x-px,b.y-py))[0];if(Math.hypot(o.x-px,o.y-py)<.16)enqueue(o);else{cat.tx=px;cat.ty=py;queue.unshift({id:'walk',e:'👣',label:'走過去',x:px,y:py,act:'walk',need:'fun',amt:2,dur:.4});renderUI()}});
+$('#sound').onclick=e=>{muted=!muted;e.target.textContent=muted?'🔇':'🔊'};
+$('#share').onclick=async()=>{let text=`🏠 我養的焗米 Day${S.day} Lv${S.level}，賺了${S.earned}罐、拆了${S.chaos}次、朋友💛${S.hearts}。他的需求我管，他的瘋我管不住。`;try{if(window.JumiCore&&JumiCore.share)await JumiCore.share({text});else if(navigator.share)await navigator.share({text,url:location.href});else{await navigator.clipboard.writeText(text+' '+location.href);toast('📋 複製好了！')}}catch(e){}};
+resize();renderUI();requestAnimationFrame(loop);setTimeout(()=>toast('👆 點家具，他自己去'),500);
+window.__sims={get state(){return S},enqueue:id=>enqueue(OBJECTS.find(o=>o.id===id)),objects:OBJECTS,queue:()=>queue.length,current:()=>current&&current.id};
+</script></body></html>
