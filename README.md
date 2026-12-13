@@ -69,3 +69,5 @@
 2. 素材放 `assets/`，一律去背，不留背景與人
 3. 根目錄 `index.html` 與 `en/index.html` 各加一張卡片
 4. 機制不能跟現有作品重複換皮。重複的，我親自殺掉。
+5. `python3 tools/sync_count.py && python3 tools/gen_sitemap.py` 同步數字與 sitemap
+6. `python3 tools/ci_check.py` 全過才 push（GitHub Actions 會跑同一支：HTML/JS 語法、身分字串、count/sitemap 一致、壞連結、檔案大小預算）

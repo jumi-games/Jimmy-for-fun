@@ -1,0 +1,410 @@
+#!/usr/bin/env python3
+"""Jumi CI gate - pure stdlib (+ node for JS syntax when available).
+
+Run locally:  python3 tools/ci_check.py [--json] [--root DIR]
+Exit 1 on any ERROR; WARNs never fail the build.
+
+Checks:
+  1. HTML structure (mismatched/unclosed tags) + inline <script> JS syntax
+  2. Standalone .js syntax (node --check; vendor *.min.js skipped)
+  3. JSON validity (*.json, *.webmanifest, ld+json / importmap blocks)
+  4. Forbidden identity strings in file contents and filenames
+     (stored encoded below so this file itself never contains them)
+  5. count.json vs homepage card counts (zh + en)
+  6. sitemap.xml vs pages on disk (same scan rules as tools/gen_sitemap.py)
+  7. Broken local references: href/src/poster/srcset + CSS url()
+  8. File-size budgets (single file / html / image / repo total)
+"""
+import argparse, base64, glob, json, os, re, shutil, subprocess, sys, tempfile
+import urllib.parse, xml.etree.ElementTree as ET
+from html.parser import HTMLParser
+from pathlib import Path
+
+# Forbidden identity strings, base64-encoded on purpose (see check 4):
+# the boss's human must never be named in this repo, including in this file.
+_FORBIDDEN_B64 = ["6YSt55qT5bqt", "aGF0aThoYWhh"]
+FORBIDDEN = [base64.b64decode(s).decode() for s in _FORBIDDEN_B64]
+
+VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link",
+        "meta", "param", "source", "track", "wbr"}
+# Tags whose end tag HTML allows omitting; never flag these as unclosed.
+OPTIONAL_CLOSE = {"p", "li", "dt", "dd", "tr", "td", "th", "thead", "tbody",
+                  "tfoot", "option", "optgroup", "rt", "rp", "caption",
+                  "colgroup", "head", "body", "html"}
+SKIP_DIRS = {".git", "node_modules", "__pycache__"}
+TEXT_EXT = {".html", ".js", ".mjs", ".css", ".json", ".xml", ".md", ".txt",
+            ".webmanifest", ".yml", ".yaml", ".py", ".sql", ".svg"}
+IMG_EXT = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif", ".svg"}
+OWN_HOSTS = {"jumi-games.pages.dev", "jumi-games.github.io"}
+
+# Size budgets (bytes): WARN = look at it, ERROR = build fails.
+BUDGETS = {  # kind: (warn, error)
+    "file":  (2_000_000, 5_000_000),
+    "html":  (1_000_000, 2_500_000),
+    "image": (1_000_000, 3_000_000),
+    "total": (80_000_000, 120_000_000),
+}
+
+errors, warnings, stats = [], [], {}
+
+
+def err(check, msg): errors.append(f"[{check}] {msg}")
+def warn(check, msg): warnings.append(f"[{check}] {msg}")
+
+
+def walk_files(root):
+    out = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+        for fn in filenames:
+            out.append(Path(dirpath) / fn)
+    return sorted(out)
+
+
+class PageParser(HTMLParser):
+    """Collect tag-balance errors, inline scripts, JSON blocks, references."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.stack, self.tag_errors = [], []
+        self.scripts, self.json_blocks, self.refs = [], [], []
+        self._script = None  # (type, [chunks], line)
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        line = self.getpos()[0]
+        for attr in ("href", "src", "poster", "data-src"):
+            if a.get(attr):
+                self.refs.append((a[attr], line))
+        if a.get("srcset"):
+            for part in a["srcset"].split(","):
+                url = part.strip().split(" ")[0]
+                if url:
+                    self.refs.append((url, line))
+        if tag == "script" and not a.get("src"):
+            self._script = ((a.get("type") or "").strip().lower(), [], line)
+        if tag not in VOID:
+            self.stack.append((tag, line))
+
+    def handle_startendtag(self, tag, attrs):
+        a = dict(attrs)
+        for attr in ("href", "src", "poster"):
+            if a.get(attr):
+                self.refs.append((a[attr], self.getpos()[0]))
+
+    def handle_data(self, data):
+        if self._script is not None:
+            self._script[1].append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "script" and self._script is not None:
+            typ, chunks, line = self._script
+            code = "".join(chunks)
+            if typ in ("application/ld+json", "importmap", "application/json"):
+                self.json_blocks.append((code, line))
+            elif typ in ("", "text/javascript", "application/javascript", "module"):
+                if code.strip():
+                    self.scripts.append((code, line, typ == "module"))
+            self._script = None
+        if tag in VOID:
+            return
+        if not self.stack:
+            self.tag_errors.append(f"line {self.getpos()[0]}: stray </{tag}>")
+            return
+        if self.stack[-1][0] == tag:
+            self.stack.pop()
+            return
+        open_tags = [t for t, _ in self.stack]
+        if tag in open_tags:  # implicitly closes everything above it
+            while self.stack and self.stack[-1][0] != tag:
+                t, ln = self.stack.pop()
+                if t not in OPTIONAL_CLOSE:
+                    self.tag_errors.append(
+                        f"line {ln}: <{t}> not closed before </{tag}> "
+                        f"(line {self.getpos()[0]})")
+            if self.stack:
+                self.stack.pop()
+        elif tag not in OPTIONAL_CLOSE:
+            self.tag_errors.append(
+                f"line {self.getpos()[0]}: </{tag}> with no matching open tag")
+
+    def finish(self):
+        for t, ln in self.stack:
+            if t not in OPTIONAL_CLOSE:
+                self.tag_errors.append(f"line {ln}: <{t}> never closed")
+        return self
+
+
+def js_syntax_ok(node, code, tmpdir, idx):
+    """True if code parses as classic script OR as module."""
+    for ext in (".js", ".mjs"):
+        f = Path(tmpdir) / f"s{idx}{ext}"
+        f.write_text(code, encoding="utf-8")
+        r = subprocess.run([node, "--check", str(f)],
+                           capture_output=True, text=True, timeout=30)
+        if r.returncode == 0:
+            return True, ""
+        lines = (r.stderr or r.stdout).strip().splitlines()
+        named = [ln.strip() for ln in lines if "Error" in ln]
+        last = named[-1] if named else (lines[-1].strip() if lines else "")
+    return False, last or "syntax error"
+
+
+def resolve_ref(root, page, url):
+    """Map a reference to a local Path, or None if not a local file ref."""
+    url = url.strip()
+    if not url or url.startswith(("#", "data:", "mailto:", "tel:", "javascript:",
+                                   "blob:", "about:")) or "${" in url or "{{" in url:
+        return None
+    if url.startswith("//"):
+        return None
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme in ("http", "https"):
+        if parsed.netloc not in OWN_HOSTS:
+            return None  # external: not checked (no network in CI gate)
+        path = parsed.path
+        if parsed.netloc == "jumi-games.github.io":
+            path = re.sub(r"^/Jimmy-for-fun(?=/|$)", "", path)
+        rel = urllib.parse.unquote(path).lstrip("/")
+        return root / rel if rel else root
+    if parsed.scheme:
+        return None
+    path = urllib.parse.unquote(parsed.path)
+    if not path:
+        return None
+    if path.startswith("/"):
+        return root / path.lstrip("/")
+    return (page.parent / path)
+
+
+def ref_exists(p):
+    if p.is_file():
+        return True
+    if p.is_dir():
+        return (p / "index.html").is_file()
+    return (p / "index.html").is_file()  # extensionless dir-style link
+
+
+def check_count(root):
+    cj = root / "count.json"
+    if not cj.is_file():
+        err("count", "count.json missing"); return
+    try:
+        data = json.loads(cj.read_text(encoding="utf-8"))
+    except Exception as e:
+        err("count", f"count.json invalid JSON: {e}"); return
+    zh = (root / "index.html").read_text(encoding="utf-8", errors="ignore")
+    zh_cards = zh.count('class="card')
+    stats["cards_zh"] = zh_cards
+    if data.get("works") != zh_cards:
+        err("count", f"count.json works={data.get('works')} but index.html "
+                     f"has {zh_cards} cards (run tools/sync_count.py)")
+    en_path = root / "en/index.html"
+    if en_path.is_file():
+        en_cards = en_path.read_text(encoding="utf-8", errors="ignore").count('class="card')
+        stats["cards_en"] = en_cards
+        if data.get("en_cards") != en_cards:
+            err("count", f"count.json en_cards={data.get('en_cards')} but "
+                         f"en/index.html has {en_cards} cards (run tools/sync_count.py)")
+        if en_cards != zh_cards:
+            warn("count", f"zh cards {zh_cards} != en cards {en_cards}")
+
+
+def expected_sitemap_paths(root):
+    """Mirror tools/gen_sitemap.py scan rules."""
+    os.chdir(root)
+    paths = ["index.html", "en/index.html"]
+    paths += sorted(glob.glob("games/*/index.html"))
+    paths += sorted(glob.glob("comics/*/index.html"))
+    paths += sorted(p for p in glob.glob("*/index.html")
+                    if not p.startswith(("en/", "games/", "comics/", "functions/",
+                                         "jumi3d-demo/", "sprite-demo/")))
+    rels, seen = [], set()
+    for p in paths:
+        if not (root / p).is_file():
+            continue
+        rel = p[:-len("index.html")]
+        if rel not in seen:
+            seen.add(rel); rels.append(rel)
+    return set(rels)
+
+
+def check_sitemap(root):
+    sm = root / "sitemap.xml"
+    if not sm.is_file():
+        err("sitemap", "sitemap.xml missing"); return
+    try:
+        tree = ET.parse(sm)
+    except Exception as e:
+        err("sitemap", f"sitemap.xml invalid XML: {e}"); return
+    locs = [el.text.strip() for el in tree.getroot().iter()
+            if el.tag.endswith("}loc") or el.tag == "loc"]
+    stats["sitemap_urls"] = len(locs)
+    if len(locs) != len(set(locs)):
+        err("sitemap", "duplicate <loc> entries")
+    actual = set()
+    for loc in locs:
+        p = resolve_ref(root, root / "index.html", loc)
+        if p is None:
+            err("sitemap", f"non-local or unparseable loc: {loc}"); continue
+        rel = os.path.relpath(p, root)
+        actual.add("" if rel == "." else rel.rstrip("/") + "/")
+        if not ref_exists(p):
+            err("sitemap", f"loc points at missing page: {loc}")
+    expected = expected_sitemap_paths(root)
+    for rel in sorted(expected - actual):
+        err("sitemap", f"page missing from sitemap: /{rel} (run tools/gen_sitemap.py)")
+    for rel in sorted(actual - expected):
+        err("sitemap", f"sitemap entry with no matching page rule: /{rel} "
+                       f"(run tools/gen_sitemap.py)")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=str(Path(__file__).resolve().parent.parent))
+    ap.add_argument("--json", action="store_true", help="machine-readable summary")
+    args = ap.parse_args()
+    root = Path(args.root).resolve()
+    node = shutil.which("node")
+    files = walk_files(root)
+    stats["files"] = len(files)
+    html_files = [f for f in files if f.suffix == ".html"]
+    js_files = [f for f in files if f.suffix in (".js", ".mjs")]
+    stats["html"] = len(html_files); stats["js_files"] = len(js_files)
+
+    # 4. forbidden identity strings (contents + filenames)
+    for f in files:
+        rel = f.relative_to(root).as_posix()
+        for bad in FORBIDDEN:
+            if bad in rel:
+                err("identity", f"forbidden string in filename: {rel}")
+        if f.suffix.lower() in TEXT_EXT:
+            text = f.read_text(encoding="utf-8", errors="ignore")
+            for bad in FORBIDDEN:
+                if bad in text:
+                    err("identity", f"forbidden string found in {rel}")
+    stats["identity_files_scanned"] = sum(
+        1 for f in files if f.suffix.lower() in TEXT_EXT)
+
+    # 1+3+7. HTML structure, inline JS/JSON, references
+    inline_scripts = []  # (code, where)
+    refs_checked = 0
+    for f in html_files:
+        rel = f.relative_to(root).as_posix()
+        text = f.read_text(encoding="utf-8", errors="ignore")
+        parser = PageParser()
+        try:
+            parser.feed(text); parser.close()
+        except Exception as e:
+            err("html", f"{rel}: parser failure {e}"); continue
+        parser.finish()
+        for te in parser.tag_errors[:5]:
+            err("html", f"{rel}: {te}")
+        if len(parser.tag_errors) > 5:
+            err("html", f"{rel}: ...and {len(parser.tag_errors) - 5} more tag errors")
+        for code, line, _mod in parser.scripts:
+            inline_scripts.append((code, f"{rel}:{line}"))
+        for code, line in parser.json_blocks:
+            try:
+                json.loads(code)
+            except Exception as e:
+                err("json", f"{rel}:{line} embedded JSON invalid: {e}")
+        css_urls = [(m.group(1), text[:m.start()].count("\n") + 1)
+                    for m in re.finditer(r"url\(\s*['\"]?([^'\")]+)['\"]?\s*\)", text)]
+        for url, line in parser.refs + css_urls:
+            p = resolve_ref(root, f, url)
+            if p is None:
+                continue
+            refs_checked += 1
+            if not ref_exists(p):
+                err("link", f"{rel}:{line} broken reference: {url}")
+    stats["inline_scripts"] = len(inline_scripts)
+    stats["refs_checked"] = refs_checked
+
+    # CSS files: url() references
+    for f in files:
+        if f.suffix != ".css":
+            continue
+        rel = f.relative_to(root).as_posix()
+        text = f.read_text(encoding="utf-8", errors="ignore")
+        for m in re.finditer(r"url\(\s*['\"]?([^'\")]+)['\"]?\s*\)", text):
+            p = resolve_ref(root, f, m.group(1))
+            if p is None:
+                continue
+            stats["refs_checked"] += 1
+            if not ref_exists(p):
+                err("link", f"{rel}: broken CSS reference: {m.group(1)}")
+
+    # 2. JS syntax (inline + standalone; vendor minified skipped)
+    standalone = [(f.read_text(encoding="utf-8", errors="ignore"),
+                   f.relative_to(root).as_posix())
+                  for f in js_files if not f.name.endswith(".min.js")]
+    stats["js_checked"] = len(inline_scripts) + len(standalone)
+    stats["js_vendor_skipped"] = len(js_files) - len(standalone)
+    if node:
+        from concurrent.futures import ThreadPoolExecutor
+        jobs = inline_scripts + standalone
+        with tempfile.TemporaryDirectory() as tmp:
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                results = list(pool.map(
+                    lambda ij: js_syntax_ok(node, ij[1][0], tmp, ij[0]),
+                    enumerate(jobs)))
+        for (code, where), (ok, why) in zip(jobs, results):
+            if not ok:
+                err("js", f"{where}: {why}")
+    else:
+        warn("js", "node not found - JS syntax check skipped")
+
+    # 3. JSON files
+    json_files = [f for f in files if f.suffix in (".json", ".webmanifest")]
+    stats["json_files"] = len(json_files)
+    for f in json_files:
+        try:
+            json.loads(f.read_text(encoding="utf-8"))
+        except Exception as e:
+            err("json", f"{f.relative_to(root).as_posix()}: {e}")
+
+    # 5+6. count / sitemap consistency
+    check_count(root)
+    check_sitemap(root)
+
+    # 8. size budgets
+    total = 0
+    for f in files:
+        size = f.stat().st_size
+        total += size
+        rel = f.relative_to(root).as_posix()
+        kinds = ["file"]
+        if f.suffix == ".html":
+            kinds.append("html")
+        if f.suffix.lower() in IMG_EXT:
+            kinds.append("image")
+        for kind in kinds:
+            w, e = BUDGETS[kind]
+            if size > e:
+                err("size", f"{rel} is {size/1e6:.2f}MB > {kind} budget {e/1e6:.1f}MB")
+            elif size > w:
+                warn("size", f"{rel} is {size/1e6:.2f}MB > {kind} warn {w/1e6:.1f}MB")
+    stats["total_mb"] = round(total / 1e6, 1)
+    w, e = BUDGETS["total"]
+    if total > e:
+        err("size", f"repo total {total/1e6:.1f}MB > budget {e/1e6:.0f}MB")
+    elif total > w:
+        warn("size", f"repo total {total/1e6:.1f}MB > warn {w/1e6:.0f}MB")
+
+    stats["errors"] = len(errors); stats["warnings"] = len(warnings)
+    if args.json:
+        print(json.dumps({"stats": stats, "errors": errors,
+                          "warnings": warnings}, ensure_ascii=False, indent=2))
+    else:
+        for msg in warnings:
+            print(f"WARN  {msg}")
+        for msg in errors:
+            print(f"ERROR {msg}")
+        print("---")
+        print(" ".join(f"{k}={v}" for k, v in stats.items()))
+        print("CI PASS" if not errors else f"CI FAIL ({len(errors)} errors)")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
