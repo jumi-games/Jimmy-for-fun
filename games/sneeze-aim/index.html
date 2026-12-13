@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>焗米噴嚏瞄準 | 焗米小遊戲</title>
+<meta name="description" content="按住蓄力、鬆開噴嚏！看風向，把噴嚏噴中罐頭。噴中3次就贏，10秒一局！">
+<link rel="canonical" href="https://jumi-games.pages.dev/games/sneeze-aim/">
+<meta property="og:title" content="焗米噴嚏瞄準"><meta property="og:description" content="按住蓄力，鬆開——哈啾！噴中罐頭3次就贏！">
+<meta property="og:type" content="website"><meta property="og:url" content="https://jumi-games.pages.dev/games/sneeze-aim/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/sneeze-aim.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#0ea5e9"><link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#bae6fd,#e0f2fe 55%,#fef9c3);min-height:100dvh;color:#173a4d;overflow:hidden}
+.top{max-width:680px;margin:auto;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top a{color:#0369a1;text-decoration:none;font-weight:900}
+.hud{display:flex;gap:6px;font-weight:900}.hud span{background:rgba(255,255,255,.75);padding:6px 12px;border-radius:99px}
+.wrap{max-width:680px;margin:auto;padding:0 10px 14px}
+h1{font-size:1.45rem;text-align:center}
+#hint{text-align:center;font-weight:900;font-size:1.1rem;margin:4px 0 8px;color:#b45309}
+#stage{position:relative;height:min(52dvh,460px);min-height:330px;background:linear-gradient(180deg,#7dd3fc,#e0f2fe 70%,#bbf7d0 70.2%);border:4px solid #0369a1;border-radius:22px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;cursor:pointer}
+#wind{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.85);font-weight:900;font-size:1.15rem;padding:6px 16px;border-radius:99px;white-space:nowrap}
+.cloud{position:absolute;font-size:44px;opacity:.9;animation:drift 9s linear infinite}
+@keyframes drift{from{transform:translateX(-70px)}to{transform:translateX(110vw)}}
+#cat{position:absolute;left:3%;bottom:6%;width:185px;max-width:42vw;object-fit:contain;filter:drop-shadow(0 10px 8px rgba(0,0,0,.3));transform-origin:bottom center}
+#target{position:absolute;bottom:6%;width:86px;transform:translateX(-50%);text-align:center;transition:left .4s}
+#target img{width:74px;height:74px;object-fit:contain;filter:drop-shadow(0 8px 6px rgba(0,0,0,.3))}
+#target .ring{width:92px;height:20px;margin:-8px auto 0;border:4px dashed #e63946;border-radius:50%}
+#shot{position:absolute;font-size:42px;opacity:0;transform:translate(-50%,-50%);pointer-events:none;z-index:3}
+#achoo{position:absolute;left:20%;top:22%;font-size:2.4rem;font-weight:900;color:#e63946;text-shadow:2px 2px 0 #fff;opacity:0;transform:rotate(-8deg)}
+#achoo.show{animation:pop .8s forwards}
+@keyframes pop{0%{opacity:0;scale:.4}30%{opacity:1;scale:1.3}100%{opacity:0;scale:1}}
+#msg{text-align:center;font-weight:900;font-size:1.12rem;min-height:1.7em;margin-top:10px}
+.barWrap{height:36px;background:#fff;border:3px solid #0369a1;border-radius:99px;position:relative;overflow:hidden;margin-top:4px}
+#sweet{position:absolute;top:0;bottom:0;background:rgba(46,230,107,.55);border-left:3px dashed #15803d;border-right:3px dashed #15803d}
+#power{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#38bdf8,#f59e0b,#e63946)}
+.lbl{display:flex;justify-content:space-between;font-weight:800;font-size:.92rem;margin-top:4px}
+#holdBtn{width:100%;min-height:76px!important;margin-top:10px;border:0;border-radius:20px;background:#f59e0b;color:#fff;font-size:1.55rem;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #b45309;touch-action:none;user-select:none;-webkit-user-select:none}
+#holdBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #b45309}
+.screen{position:fixed;inset:0;background:rgba(8,47,73,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;z-index:5;color:#fff}
+.screen img{width:210px;max-width:60vw}.screen p{line-height:1.8;max-width:480px;font-size:1.08rem}
+.big{background:#f59e0b;color:#fff;border:0;border-radius:99px;padding:16px 42px;font-size:1.25rem;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #b45309;min-height:64px}
+.hidden{display:none!important}
+.shake{animation:shk .4s}@keyframes shk{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+</style><link rel="stylesheet" href="../../assets/mobile.css"><!-- seo-p2:start -->
+<link rel="alternate" hreflang="zh-Hant" href="https://jumi-games.pages.dev/games/sneeze-aim/">
+<link rel="alternate" hreflang="x-default" href="https://jumi-games.pages.dev/games/sneeze-aim/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/sneeze-aim/#game","name":"焗米噴嚏瞄準","description":"按住蓄力、鬆開噴嚏！看風向，把噴嚏噴中罐頭。噴中3次就贏，10秒一局！","url":"https://jumi-games.pages.dev/games/sneeze-aim/","image":"https://jumi-games.pages.dev/assets/covers/sneeze-aim.webp","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
+<!-- seo-p2:end -->
+</head><body>
+<div class="top"><a href="../../">← 焗米小遊戲</a><div class="hud"><span id="prog">噴中 0/3</span><span id="score">分數 0</span></div></div>
+<div class="wrap">
+<h1>🤧 焗米噴嚏瞄準</h1>
+<div id="hint">👉 按住蓄力，力量到綠色區就鬆開！</div>
+<div id="stage">
+ <div class="cloud" style="top:8%">☁️</div><div class="cloud" style="top:26%;animation-delay:-5s">☁️</div>
+ <div id="wind">風：無風</div>
+ <div id="achoo">哈啾！！！</div>
+ <img id="cat" src="../../assets/sprites/jumi3-sneeze.png" alt="焗米全身沒穿衣服正要打噴嚏，一隻深色眼一隻霧霧淺藍白內障眼">
+ <div id="target"><img src="../../assets/sprites/can.png" alt="罐頭目標"><div class="ring"></div></div>
+ <div id="shot">💨</div>
+</div>
+<div id="msg">鼻子癢癢的…罐頭在那邊喵！</div>
+<div class="barWrap"><div id="sweet"></div><div id="power"></div></div>
+<div class="lbl"><span>小噴嚏</span><span>🟩 綠色區鬆開最準</span><span>大噴嚏</span></div>
+<button id="holdBtn">按住蓄力 🤧</button>
+</div>
+<div class="screen hidden" id="endScr">
+ <img src="../../assets/sprites/jumi4-jelly.png" alt="焗米噴完變果凍，全身沒穿衣服，一深眼一霧藍白內障眼">
+ <h1 id="endTitle">噴中啦！</h1><p id="endTxt"></p>
+ <button class="big" id="againBtn">再噴一局喵！</button>
+ <a href="../../" style="color:#fcd34d;font-weight:800">回首頁玩別的</a>
+</div>
+<script src="../../assets/sfx.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let hits=0,score=0,shots=0,power=0,holding=false,flying=false,playing=true;
+let targetX=72,wind=0,need=60,last=performance.now(),t0=Date.now();
+const bestKey='jumi-sneeze-aim-best';
+function sfx(n){try{if(window.JumiSFX)JumiSFX.play(n)}catch(e){}}
+function newRound(){
+  targetX=54+Math.random()*28;               // % of stage width
+  wind=Math.round((Math.random()*4-2));       // -2..2
+  // power needed: distance from cat (~16%) scaled, wind pushes shot
+  need=Math.max(20,Math.min(95,(targetX-16)*1.25-wind*5));
+  $('target').style.left=targetX+'%';
+  $('wind').textContent=wind===0?'🌤️ 風：無風':(wind>0?'💨 風：順風 '+'➡️'.repeat(wind):'💨 風：逆風 '+'⬅️'.repeat(-wind));
+  $('sweet').style.left=(need-9)+'%';$('sweet').style.width='18%';
+  power=0;$('power').style.width='0%';
+  $('cat').src='../../assets/sprites/jumi3-sneeze.png';
+}
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(playing&&holding&&!flying){
+    power=Math.min(100,power+dt*85);
+    $('power').style.width=power+'%';
+    const c=$('cat'),s=1+power/100*.16;
+    c.style.transform=`scale(${2-s},${s}) rotate(${-power/100*7}deg)`;
+    if(power>=100)release(true);
+  }
+  requestAnimationFrame(loop);
+}
+function release(over){
+  if(!holding||flying||!playing)return;
+  holding=false;flying=true;shots++;
+  $('cat').style.transform='scale(1.15,.85)';
+  const a=$('achoo');a.classList.remove('show');void a.offsetWidth;a.classList.add('show');
+  sfx('meow-angry');if(navigator.vibrate)navigator.vibrate(40);
+  const stage=$('stage'),W=stage.clientWidth,H=stage.clientHeight;
+  const landX=16+power/1.25+wind*4;         // % where shot lands
+  const sx=W*.20,sy=H*.62,ex=W*landX/100,ey=H*.86;
+  const shot=$('shot');shot.style.opacity=1;shot.textContent=over?'🤧💨':'💨';
+  const start=performance.now(),dur=620;
+  (function fly(now){
+    const t=Math.min(1,(now-start)/dur);
+    const x=sx+(ex-sx)*t, y=sy+(ey-sy)*t-Math.sin(t*Math.PI)*H*.34;
+    shot.style.left=x+'px';shot.style.top=y+'px';
+    shot.style.transform=`translate(-50%,-50%) rotate(${t*300}deg) scale(${1+t*.7})`;
+    if(t<1)return requestAnimationFrame(fly);
+    shot.style.opacity=0;flying=false;
+    const d=Math.abs(landX-targetX);
+    if(d<=8){
+      hits++;const pts=200+Math.round((8-d)*25)+(over?0:50);score+=pts;
+      sfx('win');$('cat').src='../../assets/sprites/jumi4-jelly.png';
+      $('msg').textContent=(d<3?'正中罐頭！！！':'噴中了！罐頭飛起來！')+` +${pts} 分`;
+      $('stage').classList.remove('shake');void $('stage').offsetWidth;$('stage').classList.add('shake');
+    }else{
+      score+=20;sfx('meow-happy');
+      $('msg').textContent=over?'蓄太滿啦！噴嚏把自己噴歪了喵！':(landX<targetX?'太小力…噴嚏半路掉下來了':'太大力！噴過頭啦！')+' +20 分，再試！';
+    }
+    $('prog').textContent=`噴中 ${hits}/3`;$('score').textContent='分數 '+score;
+    if(hits>=3)return finish();
+    setTimeout(()=>{if(playing)newRound()},650);
+  })(start);
+}
+function finish(){
+  playing=false;
+  const sec=((Date.now()-t0)/1000).toFixed(1);
+  score+=Math.max(0,300-Math.round(sec)*15);
+  const best=+localStorage.getItem(bestKey)||0;
+  if(score>best)localStorage.setItem(bestKey,score);
+  $('endTitle').textContent=shots<=3?'三發全中！噴嚏神貓！':'罐頭全噴中啦！';
+  $('endTxt').innerHTML=`用了 ${shots} 個噴嚏、${sec} 秒<br>分數 <b>${score}</b>（最高 ${Math.max(best,score)}）<br>飯呢？噴嚏噴完了，飯呢？`;
+  $('endScr').classList.remove('hidden');sfx('win');
+}
+function press(e){e.preventDefault();if(!playing||flying||holding)return;holding=true;power=0;$('holdBtn').textContent='蓄力中…到綠色區鬆開！';}
+function letGo(e){if(e)e.preventDefault();$('holdBtn').textContent='按住蓄力 🤧';release(false);}
+const btn=$('holdBtn'),stage=$('stage');
+btn.addEventListener('pointerdown',press);stage.addEventListener('pointerdown',press);
+addEventListener('pointerup',letGo);addEventListener('pointercancel',letGo);
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat)press(e)});
+addEventListener('keyup',e=>{if(e.code==='Space')letGo(e)});
+$('againBtn').onclick=()=>{hits=0;score=0;shots=0;playing=true;t0=Date.now();
+  $('prog').textContent='噴中 0/3';$('score').textContent='分數 0';
+  $('msg').textContent='鼻子又癢了…';$('endScr').classList.add('hidden');newRound();};
+newRound();requestAnimationFrame(loop);
+</script></body></html>

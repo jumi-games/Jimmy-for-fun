@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>焗米肚子發電廠 | 焗米小遊戲</title>
+<meta name="description" content="左右滑焗米的肚子！呼嚕發電，點亮3顆燈泡。滑太慢電力會漏掉，10秒發電成功！">
+<link rel="canonical" href="https://jumi-games.pages.dev/games/belly-rub/">
+<meta property="og:title" content="焗米肚子發電廠"><meta property="og:description" content="左右滑肚子，呼嚕發電，點亮3顆燈泡！">
+<meta property="og:type" content="website"><meta property="og:url" content="https://jumi-games.pages.dev/games/belly-rub/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/belly-rub.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#7c3aed"><link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#2e1065,#4c1d95);min-height:100dvh;color:#f5f0ff;overflow:hidden}
+.top{max-width:680px;margin:auto;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top a{color:#fcd34d;text-decoration:none;font-weight:900}
+.hud{display:flex;gap:6px;font-weight:900}.hud span{background:rgba(255,255,255,.16);padding:6px 12px;border-radius:99px}
+.wrap{max-width:680px;margin:auto;padding:0 10px 14px}
+h1{font-size:1.45rem;text-align:center}
+#hint{text-align:center;font-weight:900;font-size:1.12rem;margin:4px 0 8px;color:#fcd34d}
+#bulbs{text-align:center;font-size:2.6rem;letter-spacing:14px;line-height:1.2}
+#bulbs .b{filter:grayscale(1) brightness(.55);transition:filter .3s,transform .3s;display:inline-block}
+#bulbs .b.on{filter:none;transform:scale(1.25);text-shadow:0 0 26px #fde047}
+#stage{position:relative;height:min(46dvh,420px);min-height:300px;background:radial-gradient(circle at 50% 38%,#6d28d9,#3b1470 75%);border:4px solid #a78bfa;border-radius:22px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab}
+#cat{position:absolute;left:50%;bottom:4%;width:270px;max-width:72vw;object-fit:contain;transform:translateX(-50%);filter:drop-shadow(0 12px 10px rgba(0,0,0,.5));pointer-events:none}
+#purr{position:absolute;left:50%;top:6%;transform:translateX(-50%) rotate(-5deg);font-size:2rem;font-weight:900;color:#fde047;text-shadow:2px 2px 0 rgba(0,0,0,.4);opacity:0;white-space:nowrap}
+#purr.show{animation:pop .7s forwards}
+@keyframes pop{0%{opacity:0;scale:.5}30%{opacity:1;scale:1.2}100%{opacity:0;scale:1}}
+.note{position:absolute;font-size:30px;pointer-events:none;animation:rise 1s forwards;z-index:3}
+@keyframes rise{to{transform:translateY(-110px) rotate(24deg);opacity:0}}
+.arrows{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:space-between;padding:0 14px;font-size:2.2rem;font-weight:900;color:rgba(255,255,255,.75);pointer-events:none}
+#msg{text-align:center;font-weight:900;font-size:1.12rem;min-height:1.7em;margin-top:10px}
+.barWrap{height:34px;background:rgba(255,255,255,.14);border:3px solid #a78bfa;border-radius:99px;overflow:hidden;margin-top:4px}
+#power{height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#a3e635,#fde047);transition:width .15s}
+.lbl{display:flex;justify-content:space-between;font-weight:800;font-size:.92rem;margin-top:4px;color:#ddd6fe}
+#rubBtn{width:100%;min-height:72px!important;margin-top:10px;border:0;border-radius:20px;background:#f59e0b;color:#fff;font-size:1.4rem;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #b45309;touch-action:manipulation}
+#rubBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #b45309}
+.screen{position:fixed;inset:0;background:rgba(30,10,60,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;z-index:5;color:#fff}
+.screen img{width:215px;max-width:60vw}.screen p{line-height:1.8;max-width:480px;font-size:1.08rem}
+.big{background:#f59e0b;color:#fff;border:0;border-radius:99px;padding:16px 42px;font-size:1.25rem;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #b45309;min-height:64px}
+.hidden{display:none!important}
+</style><link rel="stylesheet" href="../../assets/mobile.css"><!-- seo-p2:start -->
+<link rel="alternate" hreflang="zh-Hant" href="https://jumi-games.pages.dev/games/belly-rub/">
+<link rel="alternate" hreflang="x-default" href="https://jumi-games.pages.dev/games/belly-rub/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/belly-rub/#game","name":"焗米肚子發電廠","description":"左右滑焗米的肚子！呼嚕發電，點亮3顆燈泡。滑太慢電力會漏掉，10秒發電成功！","url":"https://jumi-games.pages.dev/games/belly-rub/","image":"https://jumi-games.pages.dev/assets/covers/belly-rub.webp","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
+<!-- seo-p2:end -->
+</head><body>
+<div class="top"><a href="../../">← 焗米小遊戲</a><div class="hud"><span id="prog">燈泡 0/3</span><span id="score">分數 0</span></div></div>
+<div class="wrap">
+<h1>⚡ 焗米肚子發電廠</h1>
+<div id="hint">👉 左右滑肚子！呼嚕發電點亮燈泡！</div>
+<div id="bulbs"><span class="b" id="b0">💡</span><span class="b" id="b1">💡</span><span class="b" id="b2">💡</span></div>
+<div id="stage">
+ <div id="purr">呼嚕呼嚕～</div>
+ <img id="cat" src="../../assets/sprites/jumi2-belly.png" alt="焗米翻肚子全身沒穿衣服，一隻深色眼一隻霧霧淺藍白內障眼">
+ <div class="arrows"><span>⬅️ 滑</span><span>滑 ➡️</span></div>
+</div>
+<div id="msg">肚子在這裡。滑我。發電喵。</div>
+<div class="barWrap"><div id="power"></div></div>
+<div class="lbl"><span>⚡ 電力</span><span id="pwrTxt">0%</span><span>滑太慢會漏電</span></div>
+<button id="rubBtn">不會滑？連點我也可以 👆</button>
+</div>
+<div class="screen hidden" id="endScr">
+ <img src="../../assets/sprites/jumi4-jelly.png" alt="焗米發完電變果凍，全身沒穿衣服，一深眼一霧藍白內障眼">
+ <h1 id="endTitle">全亮啦！</h1><p id="endTxt"></p>
+ <button class="big" id="againBtn">再發一次電喵！</button>
+ <a href="../../" style="color:#fcd34d;font-weight:800">回首頁玩別的</a>
+</div>
+<script src="../../assets/sfx.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const NEED=100,PER_RUB=7;               // ~15 good rubs to full
+let power=0,score=0,rubs=0,playing=true,t0=Date.now(),last=performance.now();
+let lastX=null,dir=0,anchorX=null;
+const bestKey='jumi-belly-rub-best';
+function sfx(n){try{if(window.JumiSFX)JumiSFX.play(n)}catch(e){}}
+function litCount(){return power>=100?3:power>=66?2:power>=33?1:0}
+function render(){
+  $('power').style.width=Math.min(100,power)+'%';
+  $('pwrTxt').textContent=Math.floor(Math.min(100,power))+'%';
+  const n=litCount();
+  for(let i=0;i<3;i++)$('b'+i).classList.toggle('on',i<n);
+  $('prog').textContent=`燈泡 ${n}/3`;$('score').textContent='分數 '+score;
+  const c=$('cat'),j=1+Math.min(.14,power/100*.14);
+  c.style.transform=`translateX(-50%) scale(${j},${2-j}) rotate(${Math.sin(Date.now()/180)*Math.min(4,power/22)}deg)`;
+}
+function rub(x,y){
+  if(!playing)return;
+  rubs++;power=Math.min(NEED,power+PER_RUB);score+=30;
+  const before=litCount();
+  if(rubs%3===0){const p=$('purr');p.textContent=['呼嚕呼嚕～','呼嚕嚕嚕！','喵～發電中！'][Math.floor(Math.random()*3)];
+    p.classList.remove('show');void p.offsetWidth;p.classList.add('show');sfx('purr');}
+  const stage=$('stage'),n=document.createElement('div');
+  n.className='note';n.textContent=['🎵','⚡','💛','✨'][Math.floor(Math.random()*4)];
+  n.style.left=(x||stage.clientWidth/2)+'px';n.style.top=(y||stage.clientHeight/2)+'px';
+  stage.appendChild(n);setTimeout(()=>n.remove(),1000);
+  if(litCount()>before){sfx('win');if(navigator.vibrate)navigator.vibrate(50);
+    $('msg').textContent=`第 ${litCount()} 顆燈泡亮了！！繼續滑喵！`;}
+  else if(rubs===1)$('msg').textContent='對！就是這樣左右滑！呼嚕～';
+  render();
+  if(power>=NEED)finish();
+}
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(playing&&power>0&&power<NEED){power=Math.max(0,power-dt*3.2);render();}
+  requestAnimationFrame(loop);
+}
+function finish(){
+  playing=false;render();
+  const sec=((Date.now()-t0)/1000).toFixed(1);
+  score+=Math.max(0,400-Math.round(sec)*25);
+  const best=+localStorage.getItem(bestKey)||0;
+  if(score>best)localStorage.setItem(bestKey,score);
+  $('endTitle').textContent=sec<=10?'10秒內全亮！發電神貓！':'三顆燈泡全亮啦！';
+  $('endTxt').innerHTML=`滑了 ${rubs} 下、${sec} 秒<br>分數 <b>${score}</b>（最高 ${Math.max(best,score)}）<br>電發完了。飯呢？發電也要吃飯喵！`;
+  $('endScr').classList.remove('hidden');sfx('win');
+  if(navigator.vibrate)navigator.vibrate([60,40,60]);
+}
+const stage=$('stage');
+stage.addEventListener('pointerdown',e=>{lastX=e.clientX;anchorX=e.clientX;dir=0;stage.setPointerCapture&&stage.setPointerCapture(e.pointerId);});
+stage.addEventListener('pointermove',e=>{
+  if(lastX===null||!playing)return;
+  const dx=e.clientX-anchorX;
+  if(Math.abs(dx)>42){
+    const d=Math.sign(dx);
+    if(d!==dir||dir===0){const r=stage.getBoundingClientRect();rub(e.clientX-r.left,e.clientY-r.top);}
+    dir=d;anchorX=e.clientX;
+  }
+  lastX=e.clientX;
+});
+const endPointer=()=>{lastX=null;anchorX=null;dir=0;};
+stage.addEventListener('pointerup',endPointer);stage.addEventListener('pointercancel',endPointer);
+$('rubBtn').addEventListener('pointerdown',e=>{e.preventDefault();rub();});
+let keyDir=0;
+addEventListener('keydown',e=>{
+  const d=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;
+  if(d&&d!==keyDir){keyDir=d;rub();}
+});
+$('againBtn').onclick=()=>{power=0;score=0;rubs=0;playing=true;t0=Date.now();
+  $('msg').textContent='肚子又來了。滑我喵。';$('endScr').classList.add('hidden');render();};
+render();requestAnimationFrame(loop);
+</script></body></html>
