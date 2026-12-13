@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>焗米喊飯呢 | 焗米小遊戲</title>
+<meta name="description" content="按住大喵鈕喊「飯呢？」聲波震飛家具、嚇跑吸塵器與海鷗，天上還會掉罐頭！30 秒一局，越喊越無厘頭。">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;overflow:hidden}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#2b1a3e;color:#3a2410;touch-action:none;overscroll-behavior:none}
+#app{max-width:520px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:linear-gradient(180deg,#ffe9c9 0%,#ffd9a0 52%,#e8a86b 52.2%,#c97e45 100%);position:relative;overflow:hidden;box-shadow:0 0 40px rgba(0,0,0,.45)}
+/* 房間裝飾 */
+#room{position:absolute;inset:0;pointer-events:none}
+.window{position:absolute;top:64px;left:18px;width:104px;height:118px;background:linear-gradient(180deg,#aee3ff,#e6f7ff);border:7px solid #fff;border-radius:14px;box-shadow:0 4px 14px rgba(120,70,0,.25)}
+.window::before{content:"☀️";position:absolute;top:6px;right:8px;font-size:26px}
+.window::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:5px;background:#fff}
+.poster{position:absolute;top:70px;right:16px;background:#fff;border-radius:10px;padding:7px 10px;font-weight:900;font-size:15px;color:#c2410c;transform:rotate(4deg);box-shadow:0 4px 12px rgba(120,70,0,.25);text-align:center;line-height:1.25}
+.clock{position:absolute;top:66px;left:50%;transform:translateX(-50%);width:62px;height:62px;background:#fff;border:6px solid #b45309;border-radius:50%;font-size:34px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(120,70,0,.25)}
+.rug{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);width:330px;max-width:88%;height:96px;background:radial-gradient(ellipse at center,#ff8fa3 0 42%,#e75480 43% 68%,#c2185b 69%);border-radius:50%;opacity:.85}
+/* HUD */
+#hud{position:relative;z-index:30;display:flex;gap:6px;align-items:center;padding:10px 10px 4px}
+#hud a{color:#7c4a12;text-decoration:none;font-weight:900;background:#fff;border-radius:999px;padding:8px 11px;font-size:14px;box-shadow:0 2px 8px rgba(120,70,0,.2);white-space:nowrap}
+.pill{background:#fff;border-radius:999px;padding:8px 11px;font-weight:900;font-size:15px;box-shadow:0 2px 8px rgba(120,70,0,.2);white-space:nowrap}
+#timePill.danger{background:#e11d48;color:#fff;animation:blink .45s infinite alternate}
+@keyframes blink{from{transform:scale(1)}to{transform:scale(1.09)}}
+#scorePill{margin-left:auto;color:#b45309}
+#combo{position:absolute;z-index:31;top:118px;right:12px;font-size:30px;font-weight:1000;color:#e11d48;text-shadow:2px 2px 0 #fff,-1px -1px 0 #fff;transform:rotate(-4deg);opacity:0;transition:opacity .15s;pointer-events:none;text-align:right;line-height:1}
+#combo small{display:block;font-size:14px;color:#7c2d12}
+#combo.pop{animation:cpop .18s}
+@keyframes cpop{50%{transform:rotate(-4deg) scale(1.28)}}
+/* 舞台 */
+#stage{position:relative;flex:1;z-index:5;overflow:hidden}
+#banner{position:absolute;z-index:26;top:8px;left:50%;transform:translateX(-50%) rotate(-2deg);background:#3a2410;color:#ffe9c9;font-weight:1000;font-size:19px;padding:8px 16px;border-radius:999px;white-space:nowrap;opacity:0;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+#banner.show{animation:bannerIn 1.7s forwards}
+@keyframes bannerIn{0%{opacity:0;transform:translateX(-50%) translateY(-16px) rotate(-2deg) scale(.8)}12%{opacity:1;transform:translateX(-50%) rotate(-2deg) scale(1.06)}20%{transform:translateX(-50%) rotate(-2deg) scale(1)}80%{opacity:1}100%{opacity:0}}
+#bubble{position:absolute;z-index:24;left:50%;bottom:248px;transform:translateX(-50%);background:#fff;border-radius:20px;padding:9px 18px;font-size:30px;font-weight:1000;color:#c2410c;box-shadow:0 5px 16px rgba(120,70,0,.3);white-space:nowrap;pointer-events:none}
+#bubble::after{content:"";position:absolute;left:50%;bottom:-11px;margin-left:-9px;border:9px solid transparent;border-top-color:#fff;border-bottom:0}
+#bubble.shout{animation:bpop .16s}
+@keyframes bpop{50%{transform:translateX(-50%) scale(1.18) rotate(-2deg)}}
+#jumiWrap{position:absolute;z-index:20;left:50%;bottom:8px;transform:translateX(-50%);width:212px;height:212px;pointer-events:none;filter:drop-shadow(0 10px 8px rgba(90,45,0,.35))}
+#jumi{width:100%;height:100%;object-fit:contain}
+#jumiWrap.shouting{animation:jshake .12s infinite}
+@keyframes jshake{0%{transform:translateX(-52%) rotate(-2.4deg) scale(1.05)}50%{transform:translateX(-48%) translateY(-5px) rotate(2.4deg) scale(1.09)}100%{transform:translateX(-52%) rotate(-2.4deg) scale(1.05)}}
+#jumiWrap.eating{animation:jeat .45s}
+@keyframes jeat{40%{transform:translateX(-50%) translateY(-16px) scale(1.1) rotate(-3deg)}}
+#jumiWrap.stunned{animation:jstun .7s}
+@keyframes jstun{20%,60%{transform:translateX(-56%) rotate(-7deg)}40%,80%{transform:translateX(-44%) rotate(7deg)}}
+.obj{position:absolute;z-index:12;pointer-events:none;filter:drop-shadow(0 6px 5px rgba(90,45,0,.35));will-change:transform,left,top}
+.obj img{width:100%;height:100%;object-fit:contain;display:block}
+.obj .hp{position:absolute;top:-7px;left:50%;transform:translateX(-50%);font-size:13px;letter-spacing:1px;text-shadow:0 1px 2px #fff}
+.obj.enemy{z-index:15}
+.obj.food{z-index:18}
+.ring{position:absolute;z-index:10;border:6px solid rgba(225,29,72,.75);border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}
+.ring.r2{border-color:rgba(249,115,22,.7)}
+.ring.r3{border-color:rgba(250,204,21,.85)}
+.float{position:absolute;z-index:27;font-weight:1000;font-size:23px;color:#b45309;text-shadow:2px 2px 0 #fff,-1px -1px 0 #fff;pointer-events:none;white-space:nowrap;transform:translate(-50%,-50%)}
+.note{position:absolute;z-index:22;font-size:26px;pointer-events:none}
+#hint{position:absolute;z-index:25;left:50%;top:196px;transform:translateX(-50%);font-weight:900;font-size:16px;background:rgba(58,36,16,.88);color:#fff;padding:7px 14px;border-radius:999px;white-space:nowrap;pointer-events:none;animation:hintBob .7s infinite alternate}
+@keyframes hintBob{from{margin-bottom:0}to{margin-bottom:7px}}
+#hint.gone{display:none}
+/* 音量條 + 大喵鈕 */
+#controls{position:relative;z-index:30;padding:6px 12px calc(12px + env(safe-area-inset-bottom))}
+#volWrap{display:flex;align-items:center;gap:8px;font-weight:900;font-size:13px;color:#7c2d12;margin-bottom:7px}
+#volTrack{flex:1;height:16px;background:rgba(255,255,255,.75);border-radius:999px;overflow:hidden;box-shadow:inset 0 2px 5px rgba(120,70,0,.3)}
+#vol{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#facc15,#f97316,#e11d48);transition:width .07s}
+#meowBtn{width:100%;height:104px;border:0;border-radius:28px;background:linear-gradient(180deg,#fb7185,#e11d48);color:#fff;font-family:inherit;font-size:42px;font-weight:1000;letter-spacing:2px;box-shadow:0 9px 0 #881337,0 16px 28px rgba(136,19,55,.4);cursor:pointer;touch-action:none}
+#meowBtn small{display:block;font-size:16px;letter-spacing:1px;font-weight:800;opacity:.95;margin-top:2px}
+#meowBtn.held{transform:translateY(7px) scale(.99);box-shadow:0 2px 0 #881337,0 8px 18px rgba(136,19,55,.4);background:linear-gradient(180deg,#f43f5e,#be123c)}
+#meowBtn:disabled{opacity:.55}
+/* 結算 */
+#end{position:absolute;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(43,26,62,.62);backdrop-filter:blur(3px);padding:18px}
+#end.show{display:flex}
+.card{background:#fff8ec;border-radius:28px;padding:20px 20px 18px;width:100%;max-width:380px;text-align:center;box-shadow:0 22px 50px rgba(0,0,0,.4);animation:cardIn .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes cardIn{from{transform:translateY(40px) scale(.85);opacity:0}}
+.card img{width:150px;height:150px;object-fit:contain;margin-top:-64px;filter:drop-shadow(0 8px 8px rgba(90,45,0,.3))}
+.card h1{font-size:29px;color:#c2410c;margin:2px 0}
+#rank{font-size:19px;font-weight:1000;color:#7c2d12}
+#finalScore{font-size:52px;font-weight:1000;color:#e11d48;line-height:1.1}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin:12px 0}
+.stats div{background:#fff;border-radius:14px;padding:9px 2px;font-weight:900;font-size:19px;box-shadow:0 2px 8px rgba(120,70,0,.14)}
+.stats small{display:block;font-size:12px;color:#92600f;font-weight:800}
+.card button{width:100%;height:60px;border:0;border-radius:18px;font-family:inherit;font-size:22px;font-weight:1000;cursor:pointer;margin-top:8px}
+#againBtn{background:linear-gradient(180deg,#fb7185,#e11d48);color:#fff;box-shadow:0 6px 0 #881337}
+#shareBtn{background:#fff;color:#c2410c;border:3px solid #fdba74}
+#shareMsg{font-size:14px;font-weight:800;color:#92600f;min-height:20px;margin-top:7px}
+@media (max-height:640px){#jumiWrap{width:168px;height:168px}#bubble{bottom:202px;font-size:25px}#hint{bottom:180px}#meowBtn{height:88px;font-size:36px}.window{width:82px;height:92px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="room">
+    <div class="window"></div>
+    <div class="clock">🕐</div>
+    <div class="poster">本屋<br>禁止安靜</div>
+    <div class="rug"></div>
+  </div>
+  <div id="hud">
+    <a href="../../">← 首頁</a>
+    <span class="pill" id="timePill">⏱ 30</span>
+    <span class="pill" id="scorePill">⭐ 0</span>
+  </div>
+  <div id="combo"></div>
+  <div id="stage">
+    <div id="banner"></div>
+    <div id="bubble">飯呢？</div>
+    <div id="hint">👇 按住大喵鈕，喊！</div>
+    <div id="jumiWrap"><img id="jumi" src="../../assets/sprites/jumi2-beg.png" alt="焗米，橘白貓，一隻霧霧的淺藍白內障眼，張嘴等飯"></div>
+  </div>
+  <div id="controls">
+    <div id="volWrap"><span>🔈 音量</span><div id="volTrack"><div id="vol"></div></div><span id="volTxt">鄰居還睡著</span></div>
+    <button id="meowBtn" type="button">喵——！飯呢？<small>按住連喊 · 連點也可以</small></button>
+  </div>
+  <div id="end" role="dialog" aria-label="結算">
+    <div class="card">
+      <img src="../../assets/sprites/jumi2-cheer.png" alt="焗米開心歡呼">
+      <h1>吃飽（大概）了！</h1>
+      <div id="rank"></div>
+      <div id="finalScore">0</div>
+      <div class="stats">
+        <div><small>最高 Combo</small><span id="stCombo">0</span></div>
+        <div><small>震飛東西</small><span id="stKnock">0</span></div>
+        <div><small>吃到食物</small><span id="stEat">0</span></div>
+      </div>
+      <button id="againBtn" type="button">🔁 再喊一局</button>
+      <button id="shareBtn" type="button">📣 分享戰績</button>
+      <div id="shareMsg"></div>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const stage=$("stage"),jumiWrap=$("jumiWrap"),jumi=$("jumi"),bubble=$("bubble"),btn=$("meowBtn");
+const A="../../assets/sprites/";
+const SPR={roar:A+"jumi2-roar.png",hungry:A+"jumi2-beg.png",eat:A+"jumi2-eatcan.png",cheer:A+"jumi2-cheer.png",dizzy:A+"jumi2-dizzy.png"};
+Object.values(SPR).forEach(s=>{const i=new Image();i.src=s;});
+const FURN=[
+ {src:A+"furn2-sofa.png",w:118,h:79,name:"沙發",hp:2,pts:120},
+ {src:A+"furn2-lamp.png",w:56,h:96,name:"檯燈",hp:1,pts:100},
+ {src:A+"furn2-bookshelf.png",w:78,h:104,name:"書櫃",hp:3,pts:180},
+ {src:A+"furn2-cattree.png",w:76,h:106,name:"貓跳台",hp:2,pts:140},
+ {src:A+"furn2-kotatsu.png",w:112,h:72,name:"暖桌",hp:2,pts:130},
+ {src:A+"furn3-scratcher.png",w:64,h:88,name:"抓板",hp:1,pts:100},
+ {src:A+"prop2-box.png",w:76,h:66,name:"紙箱",hp:1,pts:90},
+];
+const ENEMY=[
+ {src:A+"enemy2-vacuum.png",w:104,h:91,name:"吸塵器",hp:2,pts:200,speed:26},
+ {src:A+"enemy2-seagull.png",w:104,h:70,name:"海鷗",hp:1,pts:200,speed:42},
+ {src:A+"enemy2-hairdryer.png",w:76,h:76,name:"吹風機",hp:1,pts:170,speed:34},
+];
+const FOOD=[
+ {src:A+"food2-can.png",w:58,h:58,name:"罐頭",pts:250},
+ {src:A+"food2-fish.png",w:74,h:52,name:"魚",pts:220},
+ {src:A+"food2-chicken.png",w:64,h:60,name:"雞腿",pts:240},
+ {src:A+"food2-bubbletea.png",w:52,h:70,name:"珍奶",pts:260},
+ {src:A+"food3-salmon.png",w:76,h:54,name:"鮭魚",pts:280},
+];
+const GOLD={src:A+"food2-goldcan.png",w:68,h:58,name:"金罐頭",pts:600};
+[...FURN,...ENEMY,...FOOD,GOLD].forEach(o=>{const i=new Image();i.src=o.src;});
+const PHRASES=["飯呢？","罐頭呢？","喵——！","飯！！！","喵喵喵喵！","肚子在打鼓！","鄰居都聽到了！","天花板，掉飯！","我這麼吵，值得一罐！","最後通牒：飯！"];
+const VOL_TXT=[[0,"鄰居還睡著"],[25,"鄰居翻身了"],[50,"鄰居敲牆了"],[75,"整棟樓醒了"],[95,"里長來了！！"]];
+const MILESTONES={5:"🛋️ 家具開始起飛！",10:"📢 鄰居敲牆抗議！",15:"🕊️ 海鷗改行送餐了！",20:"🏢 整棟樓一起醒！",30:"🌋 聲波震出罐頭雨！",40:"👑 喊飯之王誕生！"};
+
+let W=390,H=500,objs=[],rings=[],floats=[],notes=[];
+let state="ready"; // ready | playing | ended
+let timeLeft=30,score=0,combo=0,maxCombo=0,comboTimer=0,knocked=0,eaten=0,shouts=0;
+let held=false,holdTime=0,pulseAcc=0,spawnAcc=0,foodAcc=0,lastTs=0,stun=0,eatPose=0,shownMile=new Set();
+let audioCtx=null;
+
+function resize(){W=stage.clientWidth;H=stage.clientHeight;}
+addEventListener("resize",resize);
+
+function jumiCenter(){return{x:W/2,y:H-96};}
+function mult(){return Math.min(5,1+Math.floor(combo/5));}
+
+function makeObj(def,kind,x,y){
+  const el=document.createElement("div");
+  el.className="obj "+kind;
+  el.style.width=def.w+"px";el.style.height=def.h+"px";
+  el.innerHTML='<img src="'+def.src+'" alt="'+def.name+'">'+(def.hp>1?'<div class="hp">'+"❤️".repeat(def.hp)+"</div>":"");
+  stage.appendChild(el);
+  const o={def,kind,el,x,y,vx:0,vy:0,rot:(Math.random()*8-4),vr:0,hp:def.hp||1,state:"idle",wob:Math.random()*6.28,flip:x>W/2?-1:1,age:0};
+  objs.push(o);return o;
+}
+function spawnFurniture(){
+  const def=FURN[Math.floor(Math.random()*FURN.length)];
+  const side=Math.random()<0.5?0:1;
+  const x=side?W-20-def.w/2:20+def.w/2;
+  const y=H-70-Math.random()*Math.max(60,H-330);
+  makeObj(def,"furn",x+ (Math.random()*30-15),y);
+}
+function spawnEnemy(){
+  const def=ENEMY[Math.floor(Math.random()*ENEMY.length)];
+  const fromTop=def.name==="海鷗";
+  const x=fromTop?60+Math.random()*(W-120):(Math.random()<0.5?-50:W+50);
+  const y=fromTop?-40:H-110-Math.random()*120;
+  makeObj(def,"enemy",x,y);
+}
+function dropFood(gold){
+  const def=gold?GOLD:FOOD[Math.floor(Math.random()*FOOD.length)];
+  const o=makeObj(def,"food",50+Math.random()*(W-100),-50);
+  o.state="fall";o.vy=60;o.sway=Math.random()*6.28;
+  if(gold)banner("✨ 金罐頭從天而降！");
+}
+function seed(){
+  objs.forEach(o=>o.el.remove());objs=[];
+  rings.forEach(r=>r.el.remove());rings=[];
+  floats.forEach(f=>f.el.remove());floats=[];
+  notes.forEach(n=>n.el.remove());notes=[];
+  // 首屏就擺好：左右家具 + 一台吸塵器慢慢逼近，3 秒看懂要喊飛它們
+  makeObj(FURN[0],"furn",72,H-120);
+  makeObj(FURN[1],"furn",W-52,H-150);
+  makeObj(FURN[3],"furn",58,H-265);
+  makeObj(FURN[4],"furn",W-78,H-262);
+  makeObj(ENEMY[0],"enemy",W-72,H-118);
+  makeObj(ENEMY[1],"enemy",74,86);
+}
+function banner(txt){
+  const b=$("banner");b.textContent=txt;b.classList.remove("show");void b.offsetWidth;b.classList.add("show");
+}
+function floatText(x,y,txt,color){
+  const el=document.createElement("div");el.className="float";el.textContent=txt;
+  if(color)el.style.color=color;
+  el.style.left=x+"px";el.style.top=y+"px";stage.appendChild(el);
+  floats.push({el,x,y,vy:-72,life:0.95});
+}
+function updateHUD(){
+  $("timePill").textContent="⏱ "+Math.ceil(Math.max(0,timeLeft));
+  $("timePill").classList.toggle("danger",state==="playing"&&timeLeft<=5.5);
+  $("scorePill").textContent="⭐ "+score;
+  const c=$("combo");
+  if(combo>=2){c.innerHTML=combo+" 連喊！<small>分數 ×"+mult()+"</small>";c.style.opacity=1;}
+  else c.style.opacity=0;
+}
+function addCombo(){
+  combo++;maxCombo=Math.max(maxCombo,combo);comboTimer=2.5;
+  const c=$("combo");c.classList.remove("pop");void c.offsetWidth;c.classList.add("pop");
+  if(MILESTONES[combo]&&!shownMile.has(combo)){shownMile.add(combo);banner(MILESTONES[combo]);}
+  updateHUD();
+}
+function addScore(base,x,y,label){
+  const pts=base*mult();score+=pts;
+  floatText(x,y,(label?label+" ":"")+"+"+pts);
+  updateHUD();return pts;
+}
+
+/* ---------- 聲音：合成喵叫 ---------- */
+function ensureAudio(){
+  if(!audioCtx){try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}
+  if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume();
+}
+function meow(power){
+  if(!audioCtx)return;
+  const t=audioCtx.currentTime,dur=0.28+power*0.0022;
+  const osc=audioCtx.createOscillator(),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();
+  osc.type="sawtooth";f.type="bandpass";f.Q.value=2.2;
+  const base=520+power*4.5+Math.random()*90;
+  osc.frequency.setValueAtTime(base*0.82,t);
+  osc.frequency.exponentialRampToValueAtTime(base*1.55,t+dur*0.35);
+  osc.frequency.exponentialRampToValueAtTime(base*0.9,t+dur);
+  f.frequency.setValueAtTime(900+power*9,t);
+  f.frequency.exponentialRampToValueAtTime(650,t+dur);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(0.10+power*0.0016,t+0.045);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  osc.connect(f).connect(g).connect(audioCtx.destination);
+  osc.start(t);osc.stop(t+dur+0.02);
+}
+function pop(freq){
+  if(!audioCtx)return;
+  const t=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type="sine";o.frequency.setValueAtTime(freq,t);
+  o.frequency.exponentialRampToValueAtTime(freq*1.9,t+0.12);
+  g.gain.setValueAtTime(0.14,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.16);
+  o.connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+0.18);
+}
+
+/* ---------- 喊！ ---------- */
+function shout(power){
+  if(state!=="playing"||stun>0)return;
+  shouts++;
+  const c=jumiCenter();
+  bubble.textContent=PHRASES[Math.min(PHRASES.length-1,Math.floor(shouts/4))%PHRASES.length];
+  if(shouts%4===0)bubble.textContent=PHRASES[Math.floor(Math.random()*PHRASES.length)];
+  bubble.classList.remove("shout");void bubble.offsetWidth;bubble.classList.add("shout");
+  jumi.src=SPR.roar;
+  meow(power);
+  if(navigator.vibrate)navigator.vibrate(power>70?35:14);
+  // 聲波圈
+  for(let i=0;i<3;i++){
+    const el=document.createElement("div");el.className="ring r"+(i+1);
+    el.style.left=c.x+"px";el.style.top=(c.y-30)+"px";stage.appendChild(el);
+    rings.push({el,x:c.x,y:c.y-30,r:26+i*22,vr:620+power*5,life:0.55-i*0.08});
+  }
+  // 音符亂飛
+  for(let i=0;i<3;i++){
+    const el=document.createElement("div");el.className="note";
+    el.textContent=["🎵","🎶","💢","📢"][Math.floor(Math.random()*4)];
+    el.style.left=c.x+"px";el.style.top=(c.y-70)+"px";stage.appendChild(el);
+    notes.push({el,x:c.x,y:c.y-70,vx:(Math.random()*2-1)*190,vy:-170-Math.random()*130,life:0.8,rot:Math.random()*50-25});
+  }
+  // 震飛判定：半徑隨音量變大
+  const radius=170+power*2.6;
+  let hitAny=false;
+  objs.forEach(o=>{
+    if(o.state==="fly"||o.kind==="food")return;
+    const dx=o.x-c.x,dy=o.y-(c.y-30),d=Math.hypot(dx,dy);
+    if(d<radius+o.def.w*0.32){
+      hitAny=true;
+      o.hp-=(power>=75?2:1);
+      const ang=Math.atan2(dy,dx);
+      if(o.hp<=0){
+        o.state="fly";
+        const sp=430+power*4.5+Math.random()*160;
+        o.vx=Math.cos(ang)*sp+(dx>=0?130:-130);
+        o.vy=Math.sin(ang)*sp-330-Math.random()*160;
+        o.vr=(Math.random()*2-1)*720;
+        knocked++;addCombo();
+        addScore(o.def.pts,o.x,o.y-34,(o.kind==="enemy"?"嚇跑"+o.def.name+"！":o.def.name+"飛了！"));
+        pop(o.kind==="enemy"?660:440);
+      }else{
+        o.state="knock";o.knockT=0;o.vx=Math.cos(ang)*(190+power*2);o.vy=-150;o.vr=(Math.random()*2-1)*260;
+        const hpEl=o.el.querySelector(".hp");if(hpEl)hpEl.textContent="❤️".repeat(Math.max(0,o.hp));
+        floatText(o.x,o.y-40,"快飛了！","#e11d48");
+      }
+    }
+  });
+  // 喊到食物掉下來：每 5 喊保證一份，音量大更容易
+  if(shouts%9===0||Math.random()<power/1100)dropFood(shouts>0&&shouts%45===0);
+  return hitAny;
+}
+
+function startGame(){
+  score=0;combo=0;maxCombo=0;comboTimer=0;knocked=0;eaten=0;shouts=0;
+  timeLeft=30;stun=0;eatPose=0;shownMile=new Set();spawnAcc=0;foodAcc=0;
+  seed();state="playing";
+  $("end").classList.remove("show");
+  $("hint").classList.remove("gone");
+  bubble.textContent="飯呢？";jumi.src=SPR.hungry;
+  btn.disabled=false;updateHUD();setVol(0);
+}
+function endGame(){
+  state="ended";held=false;btn.classList.remove("held");btn.disabled=true;
+  jumiWrap.classList.remove("shouting");jumi.src=SPR.cheer;
+  bubble.textContent="嗝。";
+  setVol(0);
+  const rank=score>=160000?"👑 喊飯之王，里長親自送罐頭":score>=26000?"📢 整棟樓都怕你餓":score>=16000?"🛋️ 家具全飛，飯也來了":score>=8000?"🐱 喊得不錯，鄰居醒了":"😴 剛睡醒的喵，再喊大聲點";
+  $("rank").textContent=rank;
+  $("finalScore").textContent=score+" 分";
+  $("stCombo").textContent=maxCombo;
+  $("stKnock").textContent=knocked+" 件";
+  $("stEat").textContent=eaten+" 份";
+  $("shareMsg").textContent="";
+  setTimeout(()=>$("end").classList.add("show"),650);
+  pop(880);setTimeout(()=>pop(1174),140);
+}
+function setVol(p){
+  $("vol").style.width=p+"%";
+  let txt=VOL_TXT[0][1];
+  VOL_TXT.forEach(v=>{if(p>=v[0])txt=v[1];});
+  $("volTxt").textContent=txt;
+}
+
+/* ---------- 輸入：按住連喊 / 連點 ---------- */
+function pressStart(e){
+  if(e)e.preventDefault();
+  ensureAudio();
+  if(state==="ready"){state="playing";} // 首屏直接玩：第一下就開始計時
+  if(state!=="playing"||held)return;
+  held=true;holdTime=0;pulseAcc=1; // 立刻先喊一聲
+  btn.classList.add("held");jumiWrap.classList.add("shouting");
+  $("hint").classList.add("gone");
+}
+function pressEnd(e){
+  if(e)e.preventDefault();
+  if(!held)return;
+  held=false;btn.classList.remove("held");jumiWrap.classList.remove("shouting");
+  if(state==="playing"&&holdTime>0.55){ // 蓄滿放開 = 大絕招
+    const power=Math.min(100,holdTime*85);
+    banner("💥 放開大絕招！");
+    shout(Math.max(80,power));
+  }
+  if(state==="playing"&&eatPose<=0)jumi.src=SPR.hungry;
+  setVol(0);
+}
+btn.addEventListener("pointerdown",pressStart);
+addEventListener("pointerup",pressEnd);
+addEventListener("pointercancel",pressEnd);
+btn.addEventListener("contextmenu",e=>e.preventDefault());
+addEventListener("keydown",e=>{if(e.code==="Space"&&!e.repeat)pressStart(e);});
+addEventListener("keyup",e=>{if(e.code==="Space")pressEnd(e);});
+$("againBtn").addEventListener("click",()=>{ensureAudio();startGame();state="playing";$("hint").classList.add("gone");});
+$("shareBtn").addEventListener("click",async()=>{
+  const text="🐱 我在《焗米喊飯呢》喊出 "+score+" 分！最高 "+maxCombo+" 連喊、震飛 "+knocked+" 件東西、吃到 "+eaten+" 份食物。飯呢？？";
+  try{
+    if(navigator.share){await navigator.share({title:"焗米喊飯呢",text,url:location.href});$("shareMsg").textContent="分享出去了！";}
+    else{await navigator.clipboard.writeText(text+" "+location.href);$("shareMsg").textContent="戰績已複製，貼給朋友看！";}
+  }catch(err){$("shareMsg").textContent="沒分享也沒關係，再喊一局！";}
+});
+
+/* ---------- 主迴圈 ---------- */
+function step(ts){
+  requestAnimationFrame(step);
+  const dt=Math.min(0.05,(ts-lastTs)/1000||0.016);lastTs=ts;
+  if(state==="playing"){
+    timeLeft-=dt;
+    if(timeLeft<=0){timeLeft=0;updateHUD();endGame();}
+    else updateHUD();
+    if(comboTimer>0){comboTimer-=dt;if(comboTimer<=0){combo=0;updateHUD();}}
+    if(stun>0)stun-=dt;
+    if(eatPose>0){eatPose-=dt;if(eatPose<=0&&!held)jumi.src=SPR.hungry;}
+    // 按住連喊：越喊越大聲
+    if(held&&stun<=0){
+      holdTime+=dt;pulseAcc+=dt;
+      const power=Math.min(100,22+holdTime*72);
+      setVol(power);
+      if(pulseAcc>=0.21){pulseAcc=0;shout(power);}
+    }
+    // 生成：越到後面越熱鬧
+    spawnAcc+=dt;
+    const interval=Math.max(0.55,1.25-(30-timeLeft)*0.022);
+    if(spawnAcc>=interval){
+      spawnAcc=0;
+      const alive=objs.filter(o=>o.state!=="fly"&&o.kind!=="food").length;
+      if(alive<9){if(Math.random()<0.42)spawnEnemy();else spawnFurniture();}
+    }
+    foodAcc+=dt;
+    if(foodAcc>6.5){foodAcc=0;dropFood(false);} // 保底掉飯，不怕餓死
+  }
+  const c=jumiCenter();
+  // 物件物理
+  objs=objs.filter(o=>{
+    o.age+=dt;o.wob+=dt*4;
+    if(o.state==="fly"||o.state==="knock"){
+      o.vy+=980*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.rot+=o.vr*dt;
+      if(o.state==="knock"){o.knockT=(o.knockT||0)+dt;
+        o.x=Math.max(36,Math.min(W-36,o.x));o.y=Math.min(H-56,o.y);
+        if(o.knockT>0.42){o.state="idle";o.vx=0;o.vy=0;o.vr=0;o.rot=Math.max(-14,Math.min(14,o.rot));}}
+      if(o.state==="fly"&&(o.x<-190||o.x>W+190||o.y>H+220)){o.el.remove();return false;}
+    }else if(o.kind==="enemy"&&state==="playing"){
+      // 敵人逼近焗米
+      const dx=c.x-o.x,dy=(c.y+18)-o.y,d=Math.hypot(dx,dy)||1;
+      o.x+=dx/d*o.def.speed*dt;o.y+=dy/d*o.def.speed*dt;
+      o.rot=Math.sin(o.wob)*6;o.flip=dx<0?-1:1;
+      if(d<86&&stun<=0){
+        // 撞到：combo 歸零、暈一下，敵人自己也被彈走（不懲罰太重）
+        stun=0.9;combo=0;comboTimer=0;updateHUD();
+        jumi.src=SPR.dizzy;jumiWrap.classList.add("stunned");
+        setTimeout(()=>jumiWrap.classList.remove("stunned"),720);
+        bubble.textContent=o.def.name==="海鷗"?"我的薯條！！":"不要吸我！！";
+        banner(o.def.name==="海鷗"?"🕊️ 海鷗搶食！Combo 斷了":"🌀 吸塵器撞到焗米！");
+        o.state="fly";o.vx=(o.x<c.x?-1:1)*380;o.vy=-420;o.vr=540;
+        if(navigator.vibrate)navigator.vibrate([40,40,40]);
+      }
+    }else if(o.kind==="food"){
+      if(o.state==="fall"){
+        o.vy=Math.min(300,o.vy+420*dt);o.y+=o.vy*dt;
+        o.x+=Math.sin(o.age*5+o.sway)*36*dt;o.rot=Math.sin(o.age*4)*16;
+        if(o.y>c.y-190)o.state="magnet";
+      }else if(o.state==="magnet"){
+        const dx=c.x-o.x,dy=(c.y-58)-o.y,d=Math.hypot(dx,dy)||1;
+        const sp=430;o.x+=dx/d*sp*dt;o.y+=dy/d*sp*dt;o.rot+=420*dt;
+        if(d<44){
+          if(state!=="playing"){o.el.remove();return false;}
+          eaten++;addCombo();addScore(o.def.pts,c.x,c.y-150,"吃到"+o.def.name+"！");
+          jumi.src=SPR.eat;eatPose=0.55;
+          jumiWrap.classList.remove("eating");void jumiWrap.offsetWidth;jumiWrap.classList.add("eating");
+          bubble.textContent=["好吃！","再來一罐！","嗝～","這才對嘛！"][Math.floor(Math.random()*4)];
+          pop(980);
+          o.el.remove();return false;
+        }
+      }
+    }else{
+      o.rot=Math.sin(o.wob)*2.2; // 家具待命微晃
+    }
+    o.el.style.left=(o.x-o.def.w/2)+"px";
+    o.el.style.top=(o.y-o.def.h/2)+"px";
+    o.el.style.transform="rotate("+o.rot+"deg) scaleX("+(o.kind==="enemy"?o.flip:1)+")";
+    return true;
+  });
+  rings=rings.filter(r=>{
+    r.r+=r.vr*dt;r.life-=dt;
+    r.el.style.width=r.el.style.height=(r.r*2)+"px";
+    r.el.style.opacity=Math.max(0,r.life*1.7);
+    if(r.life<=0){r.el.remove();return false;}return true;
+  });
+  floats=floats.filter(f=>{
+    f.y+=f.vy*dt;f.vy*=0.92;f.life-=dt;
+    f.el.style.left=f.x+"px";f.el.style.top=f.y+"px";
+    f.el.style.opacity=Math.min(1,f.life*2.4);
+    if(f.life<=0){f.el.remove();return false;}return true;
+  });
+  notes=notes.filter(n=>{
+    n.x+=n.vx*dt;n.y+=n.vy*dt;n.vy+=260*dt;n.life-=dt;
+    n.el.style.left=n.x+"px";n.el.style.top=n.y+"px";
+    n.el.style.transform="rotate("+n.rot+"deg)";
+    n.el.style.opacity=Math.min(1,n.life*2.2);
+    if(n.life<=0){n.el.remove();return false;}return true;
+  });
+}
+resize();seed();updateHUD();
+requestAnimationFrame(step);
+// 測試掛鉤（不影響遊玩）
+window.__meow={get state(){return state},get score(){return score},get combo(){return combo},get knocked(){return knocked},get eaten(){return eaten},get shouts(){return shouts},get timeLeft(){return timeLeft},start:startGame};
+</script>
+<script src="../../assets/mobile.js"></script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics --></body>
+</html>
