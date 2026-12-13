@@ -21,3 +21,10 @@ enemy-laserbot, enemy-tape, enemy-plasticbag, enemy-mirror, enemy-alarmclock, en
 jumi2-* 12姿勢表情(真焗米參考,霧眼保留) / bg2-* 4場景 / enemy2-* 6敵人 / food2-*+prop2-* 8食物道具 / furn2-* 6家具 / ui2-* 8 UI。PNG去背512, bg webp800。
 
 2026-12-13 修邊: 鄰格殘片移除/白毛alpha回填/去白邊 (tools/clean_sprites.py)。Live2D分層原畫v1: assets/live2d/ 20層+manifest (tools/make_live2d_layers.py)。
+
+## 2026-12-13 全類別素材庫 v3 第二批 (44)
+jumi3-* 12新姿勢(run/stretch/loaf/sploot/knead/groom/sneeze/catch/crouch/wet/roll/boss,真焗米參考,霧眼保留,沒衣服) /
+enemy3-* 6敵人(cockroach/drone/crow/spider/monkey/jellyfish) / furn3-* 6家具(scratcher/litter/fountain/hammock/tunnel/cushion) /
+food3-* 6食物(shrimp/salmon/egg/milk/sausage/watermelon)+prop3-* 2道具(feather/bell) /
+bg3-* 4場景(rooftop/harbor/mrt/park) / ui3-* 8 UI canvas(pause/sound/mute/home/gear/lock/check/timer)。
+PNG去背長邊512(flood-fill+去白邊+鄰格碎片移除,四角透明驗證),bg webp 800。預覽 contact-sheet-v3.png。
