@@ -29,3 +29,14 @@ CREATE TABLE IF NOT EXISTS ai_usage (
 );
 CREATE INDEX IF NOT EXISTS idx_ai_usage_ip_time ON ai_usage (ip_hash, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_ai_usage_time ON ai_usage (created_at DESC);
+
+-- 有效遊玩量測（/api/play，程式也會 CREATE IF NOT EXISTS 兜底）
+CREATE TABLE IF NOT EXISTS play_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  game TEXT NOT NULL, event TEXT NOT NULL,
+  ip_hash TEXT NOT NULL DEFAULT '',
+  utm_source TEXT NOT NULL DEFAULT '', utm_campaign TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_play_time ON play_events (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_play_ip_game ON play_events (ip_hash, game, event, created_at DESC);

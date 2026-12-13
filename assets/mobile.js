@@ -35,3 +35,37 @@
     var w=document.getElementById('jumi-install-wrap');if(w)w.remove();});
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
+
+/* 有效遊玩量測（2026-12-13 嗡嗡+鉗鉗）：遊戲頁可見停留≥30秒 → POST /api/play stay30，
+   每 session 每遊戲只送一次；完成1局可呼叫 window.JumiPlay.complete()。
+   UTM 從網址帶入並存 session，之後同 session 進遊戲也算得到來源。 */
+(function(){
+  try{
+    var q=new URLSearchParams(location.search);
+    ['utm_source','utm_campaign'].forEach(function(k){
+      if(q.get(k))sessionStorage.setItem('jumi-'+k,q.get(k).slice(0,60));});
+    var m=location.pathname.match(/\/games\/([a-z0-9-]+)\//);
+    if(!m)return;
+    var game=m[1], sent={};
+    function send(event){
+      if(sent[event])return; sent[event]=1;
+      var key='jumi-play-'+game+'-'+event;
+      try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,'1');}catch(e){}
+      var payload=JSON.stringify({game:game,event:event,
+        utm_source:sessionStorage.getItem('jumi-utm_source')||'',
+        utm_campaign:sessionStorage.getItem('jumi-utm_campaign')||''});
+      try{
+        if(navigator.sendBeacon&&navigator.sendBeacon('/api/play',new Blob([payload],{type:'application/json'})))return;
+      }catch(e){}
+      fetch('/api/play',{method:'POST',headers:{'content-type':'application/json'},body:payload,keepalive:true}).catch(function(){});
+    }
+    window.JumiPlay={complete:function(){send('complete');}};
+    var visibleMs=0,last=Date.now();
+    var timer=setInterval(function(){
+      var now=Date.now();
+      if(document.visibilityState==='visible')visibleMs+=now-last;
+      last=now;
+      if(visibleMs>=30000){clearInterval(timer);send('stay30');}
+    },1000);
+  }catch(e){}
+})();
