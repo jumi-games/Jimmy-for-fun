@@ -116,7 +116,7 @@ function finish(mount,opts){
   var blob=S&&(S.highlight||S.lastBlob);
   var ext=S&&S.mime&&S.mime.indexOf('mp4')>=0?'mp4':'webm';
   var base=opts.filename||'jumi-clip';
-  el.innerHTML='';
+  el.replaceChildren();
   var box=document.createElement('div');
   box.style.cssText='margin:12px auto;max-width:440px;background:rgba(255,253,247,.95);border:3px dashed #f39c3c;border-radius:16px;padding:12px;color:#3a2a1a';
   var h=document.createElement('div');

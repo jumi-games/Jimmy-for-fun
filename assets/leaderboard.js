@@ -74,7 +74,7 @@
   }
 
   function renderList(listEl, scores, myName, myScore) {
-    listEl.innerHTML = '';
+    listEl.replaceChildren();
     if (!scores || !scores.length) {
       var empty = document.createElement('div');
       empty.className = 'jumi-board-empty';
@@ -183,7 +183,7 @@
     }
 
     function loadBoard(myName, myScore) {
-      list.innerHTML = '';
+      list.replaceChildren();
       var loading = document.createElement('div');
       loading.className = 'jumi-board-empty';
       loading.textContent = '排行榜載入中…喵';
@@ -191,7 +191,7 @@
       fetchBoard(opts.game).then(function (scores) {
         renderList(list, scores, myName != null ? myName : savedNick(), myScore);
       }).catch(function () {
-        list.innerHTML = '';
+        list.replaceChildren();
         var fail = document.createElement('div');
         fail.className = 'jumi-board-empty';
         fail.textContent = '排行榜連不上，本地最高分還在，喵。';
@@ -250,7 +250,7 @@
         });
       });
       input.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') btn.click();
+        if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) btn.click();
         e.stopPropagation(); // 打暱稱不要觸發遊戲快捷鍵
       });
     }
