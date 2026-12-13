@@ -23,7 +23,23 @@ canvas{display:block;width:100%;border-radius:14px;border:3px solid #ffb347;back
 .pad-btn.on{background:#ff8c1a}
 .keys{color:#cbb8e6;font-size:13px;margin:4px 0 14px;padding:0 10px}
 a{color:#ffb347}
-@media(max-width:560px){.big{font-size:21px}.overlay{gap:5px;padding:8px}.overlay p{margin:2px 0;font-size:13px}.btn{min-height:44px;font-size:16px}h1{font-size:21px}}
+/* 手機稽核修復 2026-12-13：直式畫布填滿手機寬、觸控 >=48、隱藏鍵盤說明 */
+.btn{min-height:56px !important;min-width:min(300px,82vw)}
+.pad-btn{min-height:56px !important}
+.kb-off{display:none}
+.keys a{min-height:48px !important;display:inline-flex;align-items:center;padding:0 8px;font-weight:800}
+.jumi-help-btn{width:48px !important;height:48px !important}
+@media(max-width:700px){
+ .big{font-size:24px}.overlay{gap:8px;padding:14px}
+ .overlay p{margin:2px 0;font-size:15px;line-height:1.55}
+ .btn{font-size:20px}
+ h1{font-size:21px;margin:6px 0 0;padding:0 56px}.sub{font-size:13px;margin-bottom:6px;padding:0 56px}
+ #wrap{width:100vw}
+ canvas{border:0;border-radius:0}
+ .overlay{border-radius:0}
+ #pad{width:100vw;padding:0 6px}
+ .kb{display:none}.kb-off{display:inline}
+}
 </style>
 <link rel="stylesheet" href="../../assets/motion.css"><link rel="canonical" href="https://jumi-games.pages.dev/games/fight/">
 <meta property="og:type" content="website">
@@ -53,7 +69,7 @@ a{color:#ffb347}
   輕擊快、重擊痛、格擋減傷、跳躍躲招。<br>
   怒氣滿了放必殺技「張牙舞爪」！</p>
   <button class="btn" id="start-btn">開打！</button>
-  <p style="margin:0;font-size:13px;color:#cbb8e6">鍵盤：A/D 移動、W 跳、S 格擋、J 輕擊、K 重擊、L 必殺</p>
+  <p class="kb" style="margin:0;font-size:13px;color:#cbb8e6">鍵盤：A/D 移動、W 跳、S 格擋、J 輕擊、K 重擊、L 必殺</p>
 </div>
 <div class="overlay" id="end-screen" hidden>
   <div class="big" id="end-title">冠軍！</div>
@@ -75,12 +91,14 @@ a{color:#ffb347}
     <button class="pad-btn" data-k="special" aria-label="必殺技">必殺</button>
   </div>
 </div>
-<p class="keys">鍵盤 A/D 移動・W 跳・S 格擋・J 輕擊・K 重擊・L 必殺　|　<a href="../../">回首頁</a></p>
+<p class="keys"><span class="kb">鍵盤 A/D 移動・W 跳・S 格擋・J 輕擊・K 重擊・L 必殺　|　</span><span class="kb-off">用下面大按鈕打！　</span><a href="../../">回首頁</a></p>
 <script src="../../assets/jumi-sprite.js"></script>
 <script>
 'use strict';
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-var W=960,H=540,GROUND=452;
+var PORTRAIT=window.innerWidth<=700&&window.innerHeight>window.innerWidth;
+var W=PORTRAIT?640:960,H=PORTRAIT?760:540,GROUND=PORTRAIT?640:452;
+cv.width=W;cv.height=H;
 var SPR={};['vacuum','watergun','can-gold','star','paw','heart','enemy-hairdryer','enemy-broom','enemy-laser','enemy-washer','enemy-alarm'].forEach(function(n){var i=new Image();i.src='../../assets/sprites/'+n+'.png';SPR[n]=i;});
 function spr(name,x,y,sz,rot,alpha){var i=SPR[name];if(!i||!i.complete||!i.naturalWidth)return false;
  ctx.save();ctx.translate(x,y);if(rot)ctx.rotate(rot);if(alpha!==undefined)ctx.globalAlpha=alpha;
@@ -128,8 +146,8 @@ function startStage(){
  startRound('第 '+(stage+1)+' 戰：'+OPP[stage].name+'！'+OPP[stage].taunt);
 }
 function startRound(msg){
- P=makeFighter(240,1,true,null);
- E=makeFighter(720,-1,false,OPP[stage]);
+ P=makeFighter(W*0.25,1,true,null);
+ E=makeFighter(W*0.75,-1,false,OPP[stage]);
  banner=msg;bannerT=110;state='fight';combo=0;comboTimer=0;
  document.getElementById('start-screen').hidden=true;
  document.getElementById('end-screen').hidden=true;
@@ -166,7 +184,7 @@ function applyHit(f,foe,kind,spec){
  foe.hp=Math.max(0,foe.hp-dmg);
  foe.vx=f.dir*((kind==='heavy'||kind==='special'?7:4)+(!f.isPlayer&&f.opp.trait==='wind'?7:0));
  if(!f.isPlayer&&f.opp.trait==='wind'&&!blocked)floaters.push({x:foe.x,y:foe.y-205,t:36,text:'吹飛！',color:'#9be7ff'});
- if(f.isPlayer&&!blocked&&foe.opp&&foe.opp.trait==='teleport'&&foe.hp>0&&Math.random()<.35){foe.x=Math.max(80,Math.min(W-80,P.x+(P.x<W/2?300:-300)));foe.vx=0;floaters.push({x:foe.x,y:foe.y-205,t:40,text:'瞬移！紅點跑了',color:'#ff8fa3'});sfx('jump');}
+ if(f.isPlayer&&!blocked&&foe.opp&&foe.opp.trait==='teleport'&&foe.hp>0&&Math.random()<.35){foe.x=Math.max(80,Math.min(W-80,P.x+(P.x<W/2?W*0.42:-W*0.42)));foe.vx=0;floaters.push({x:foe.x,y:foe.y-205,t:40,text:'瞬移！紅點跑了',color:'#ff8fa3'});sfx('jump');}
  if(!blocked){foe.state='hurt';foe.stateT=kind==='light'?10:16;foe.pendingHit=null;}
  f.meter=Math.min(100,f.meter+(kind==='light'?9:kind==='heavy'?14:0));
  foe.meter=Math.min(100,foe.meter+7);
@@ -456,22 +474,23 @@ function bar(x,y,w,frac,color,flip){
 }
 function drawHUD(){
  if(!P||!E)return;
+ var bw=Math.min(380,W/2-64);
  ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='900 20px sans-serif';
  ctx.fillText('焗米',28,92);
- bar(28,100,380,P.hp/P.maxhp,P.hp>30?'#57cc99':'#ff4757',false);
- bar(28,130,240,P.meter/100,P.meter>=100?'#ffe066':'#ff8c1a',false);
- ctx.font='700 14px sans-serif';ctx.fillText(P.meter>=100?'必殺就緒！按 L':'怒氣',28,166);
+ bar(28,100,bw,P.hp/P.maxhp,P.hp>30?'#57cc99':'#ff4757',false);
+ bar(28,130,bw*0.63,P.meter/100,P.meter>=100?'#ffe066':'#ff8c1a',false);
+ ctx.font='700 14px sans-serif';ctx.fillText(P.meter>=100?(PORTRAIT?'必殺就緒！按必殺鈕':'必殺就緒！按 L'):'怒氣',28,166);
  ctx.textAlign='right';ctx.font='900 20px sans-serif';
  ctx.fillText(E.opp.name,W-28,92);
- bar(W-408,100,380,E.hp/E.maxhp,E.hp/E.maxhp>.3?'#ff8c1a':'#ff4757',true);
- bar(W-268,130,240,E.meter/100,'#c77dff',true);
+ bar(W-28-bw,100,bw,E.hp/E.maxhp,E.hp/E.maxhp>.3?'#ff8c1a':'#ff4757',true);
+ bar(W-28-bw*0.63,130,bw*0.63,E.meter/100,'#c77dff',true);
  ctx.textAlign='center';ctx.font='900 24px sans-serif';ctx.fillStyle='#ffe066';
  ctx.fillText('●'.repeat(roundWins[0])+'  VS  '+'●'.repeat(roundWins[1]),W/2,104);
  ctx.font='700 15px sans-serif';ctx.fillStyle='#fff';
- ctx.fillText('第 '+(stage+1)+' 戰 / '+OPP.length+'・回合 '+roundNo+'・2 勝晉級',W/2,130);
+ ctx.fillText('第 '+(stage+1)+' 戰 / '+OPP.length+'・回合 '+roundNo+'・2 勝晉級',W/2,PORTRAIT?184:130);
  if(combo>=2){ctx.font='900 34px sans-serif';ctx.fillStyle='#ffe066';
-   ctx.fillText(combo+' 連段！',W/2,196);}
- if(bannerT>0&&banner){ctx.font='900 30px sans-serif';
+   ctx.fillText(combo+' 連段！',W/2,PORTRAIT?224:196);}
+ if(bannerT>0&&banner){ctx.font='900 '+(W<800?23:30)+'px sans-serif';
    ctx.lineWidth=6;ctx.strokeStyle='rgba(0,0,0,.65)';
    ctx.strokeText(banner,W/2,246);ctx.fillStyle='#fff';ctx.fillText(banner,W/2,246);}
 }
@@ -497,7 +516,7 @@ function draw(){
 }
 function loop(){if(window.JumiSprite&&JumiSprite.frozen()){draw();requestAnimationFrame(loop);return;}update();draw();requestAnimationFrame(loop);}
 // 選單背景先擺兩隻
-P=makeFighter(240,1,true,null);E=makeFighter(720,-1,false,OPP[0]);
+P=makeFighter(W*0.25,1,true,null);E=makeFighter(W*0.75,-1,false,OPP[0]);
 loop();
 var KEYMAP={KeyA:'left',KeyD:'right',KeyW:'jump',KeyS:'block',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ArrowDown:'block',KeyJ:'light',KeyK:'heavy',KeyL:'special'};
 document.addEventListener('keydown',function(e){

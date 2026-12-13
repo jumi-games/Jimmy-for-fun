@@ -71,6 +71,36 @@ h1{font-size:clamp(28px,7vw,42px);margin:8px 0 2px;color:#fff;text-shadow:0 3px 
 footer{color:#ddd6fe;font-weight:700;margin-top:18px;line-height:1.7}
 footer a{color:#fcd34d}
 @media(prefers-reduced-motion:reduce){.can{transition:none}}
+/* 手機稽核修復 2026-12-13：首屏開始提示、8 罐一屏、少捲動 */
+#start-hint{background:#f59e0b;color:#2b1600;font-size:20px;font-weight:900;
+ padding:13px 20px;border-radius:99px;margin:8px auto;max-width:430px;
+ box-shadow:0 4px 0 #b45309;animation:hintPulse 1s infinite alternate}
+@keyframes hintPulse{from{transform:scale(1)}to{transform:scale(1.04)}}
+.top a{min-height:48px !important;padding:0 6px}
+footer a{min-height:48px !important;display:inline-flex;align-items:center;padding:0 6px}
+@media(max-width:700px){
+ body{padding:8px 8px 24px}
+ .cat-row img{height:72px}
+ #speech{font-size:15px;padding:8px 10px}
+ h1{font-size:26px;margin:4px 0 0}
+ .seed{font-size:13px}
+ #streak{font-size:13px}
+ .how{padding:8px 10px;margin:6px 0;font-size:14px;line-height:1.5}
+ .how-more{display:none}
+ #start-hint{font-size:19px;margin:6px auto}
+ #turn{font-size:18px;margin:4px 0 0}
+ #order{margin:4px 0 8px}
+ .slot{width:30px;height:30px;font-size:13px}
+ #grid{grid-template-columns:repeat(4,1fr);gap:7px}
+ .can{padding:7px 3px 6px;border-radius:14px}
+ .can img{width:38px;height:38px}
+ .can .no{font-size:13px}
+ .clue{font-size:12px;line-height:1.55;text-align:center;padding:0}
+ .dots{letter-spacing:0}
+ .owner{font-size:12px;min-height:1.2em}
+ .value{font-size:18px}
+ .fname{font-size:12px}
+}
 </style>
 <link rel="canonical" href="https://jumi-games.pages.dev/games/fate-can/">
 <meta property="og:type" content="website">
@@ -96,10 +126,11 @@ footer a{color:#fcd34d}
  <p class="seed" id="seed-line"></p>
  <p id="streak"></p>
  <div class="how">
-  看線索選罐：<b>香味</b>越濃越好、<b>搖晃</b>越實心越好、<b>太重可能是湯</b>。<br>
+  看線索選罐：<b>👃香味</b>越濃越好、<b>🫨實心</b>越滿越好、<b>⚖️太重可能是湯</b>。<span class="how-more"><br>
   輪選順序：你→焗米→焗米→你→你→焗米→焗米→你（蛇形，公平喵）。<br>
-  選完，把你的<b>一罐送給朋友</b>：壞罐翻正、好罐分一半，都有連結分。命運分給朋友，才暖。
+  選完，把你的<b>一罐送給朋友</b>：壞罐翻正、好罐分一半，都有連結分。命運分給朋友，才暖。</span>
  </div>
+ <div id="start-hint">👇 點一罐開始！你先選</div>
  <div id="turn" aria-live="polite"></div>
  <div id="order" aria-label="輪選順序"></div>
  <div id="grid"></div>
@@ -160,7 +191,7 @@ function render(){
   return '<button class="can '+(c.owner==='me'?'mine':c.owner==='cat'?'cats':c.owner==='gift'?'gift':'')+'" data-i="'+i+'" '+(dis?'disabled':'')+
    ' aria-label="第'+(i+1)+'罐，香味'+c.smell+'，重量'+c.weight+'，實心'+c.shake+'">'+
    '<img src="../../assets/sprites/can.png" alt=""><div class="no">第 '+(i+1)+' 罐</div>'+
-   '<div class="clue">👃 香味 <span class="dots">'+dots(c.smell)+'</span><br>⚖️ 重量 <span class="dots">'+dots(c.weight)+'</span><br>🫨 實心 <span class="dots">'+dots(c.shake)+'</span></div>'+
+   '<div class="clue">👃<span class="dots">'+dots(c.smell)+'</span><br>⚖️<span class="dots">'+dots(c.weight)+'</span><br>🫨<span class="dots">'+dots(c.shake)+'</span></div>'+
    owner+val+'</button>';
  }).join('');
  Array.prototype.forEach.call(document.querySelectorAll('.can'),function(b){
@@ -172,6 +203,7 @@ function render(){
 }
 function sfx(n){try{if(window.JumiSFX&&JumiSFX.play)JumiSFX.play(n);}catch(e){}}
 function pick(i){
+ var sh=$('start-hint');if(sh)sh.style.display='none';
  if(phase==='draft'&&ORDER[turn]==='me'&&!cans[i].owner){cans[i].owner='me';sfx('pop');advance();}
  else if(phase==='gift'&&cans[i].owner==='me'){giftIdx=i;cans[i].owner='gift';sfx('coin');finish();}
 }
@@ -232,6 +264,7 @@ function finish(){
 function start(){
  makeCans();turn=0;phase='draft';giftIdx=-1;score=0;
  $('end').classList.remove('show');
+ var sh=$('start-hint');if(sh)sh.style.display='';
  speech('喵！！今天8罐。命運在裡面。跟我輪流選！');
  render();
 }
