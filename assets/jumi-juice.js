@@ -199,9 +199,12 @@
       if (document.querySelector('.jumi-hint-bar')) return;
       var bar = document.createElement('div');
       bar.className = 'jumi-hint-bar'; bar.setAttribute('role', 'status');
-      bar.textContent = '👉 ' + cfg.steps[0] + '（點右上 ? 看全部）';
+      bar.textContent = '👉 ' + cfg.steps[0] + '（點 ? 看全部）';
       /* 提示條不准蓋主 CTA（2026-12-13 稽核：beauty 開始鈕被整條蓋住、party 蓋邊）：
-         首屏底部已有可見按鈕就把提示條抬到它上方；單行省略、不碰右下全螢幕鈕。 */
+         首屏底部已有可見按鈕就把提示條抬到它上方。
+         390px 尾巴不截斷（2026-12-13 文字牆第一批 caveat，睜睜修）：後綴縮短、
+         max-width 由 100vw-128 放寬到 100vw-76 並整條左移 26px（右緣仍停在
+         右下全螢幕鈕左邊）、允許換行取代單行省略號——長 step 折 2 行，尾巴全見。 */
       var vh = window.innerHeight, lift = 14;
       document.querySelectorAll('button').forEach(function (el) {
         var r = el.getBoundingClientRect();
@@ -209,11 +212,12 @@
           lift = Math.max(lift, vh - r.top + 10);
       });
       /* inline !important：各遊戲全域 button 規則不能把提示條改小/改位 */
-      var st = { position: 'fixed', left: '50%', transform: 'translateX(-50%)',
+      var st = { position: 'fixed', left: '50%', transform: 'translateX(calc(-50% - 26px))',
         bottom: 'calc(' + lift + 'px + env(safe-area-inset-bottom))', 'z-index': '9998',
-        width: 'max-content', 'max-width': 'calc(100vw - 128px)', 'min-height': '52px',
-        'white-space': 'nowrap', overflow: 'hidden', 'text-overflow': 'ellipsis',
-        padding: '10px 18px', border: '2px solid #3a2a1a', 'border-radius': '999px',
+        width: 'max-content', 'max-width': 'calc(100vw - 76px)', 'min-height': '52px',
+        'white-space': 'normal', 'overflow-wrap': 'anywhere', 'line-height': '1.35',
+        'text-align': 'center',
+        padding: '10px 16px', border: '2px solid #3a2a1a', 'border-radius': '26px',
         background: '#ffc93c', color: '#3a2a1a', 'font-size': '16px',
         'font-weight': '900', 'font-family': 'inherit', 'pointer-events': 'none',
         'box-shadow': '0 4px 0 #a85a00,0 10px 24px rgba(58,42,26,.25)',
