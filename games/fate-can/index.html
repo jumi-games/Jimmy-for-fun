@@ -144,6 +144,7 @@ footer a{min-height:48px !important;display:inline-flex;align-items:center;paddi
  </section>
  <footer>焗米遊戲公司 · 免費 · 沒廣告 · <a href="../../partner/">品牌合作</a></footer>
 </main>
+<script src="../../assets/jumi-core.js"></script>
 <script src="../../assets/sfx.js"></script>
 <script src="../../assets/jumi-juice.js"></script>
 <script src="../../assets/motion.js"></script>
@@ -229,11 +230,11 @@ function catPick(){
 }
 function streakUpdate(){
  try{
-  var last=localStorage.getItem('jumi-fate-last'),n=+(localStorage.getItem('jumi-fate-streak')||0);
+  var last=JumiCore.store.get('jumi-fate-last'),n=JumiCore.store.num('jumi-fate-streak');
   if(last!==DATE){
    var y=new Date(Date.now()+8*3600*1000-86400000).toISOString().slice(0,10);
    n=(last===y)?n+1:1;
-   localStorage.setItem('jumi-fate-last',DATE);localStorage.setItem('jumi-fate-streak',n);
+   JumiCore.store.set('jumi-fate-last',DATE);JumiCore.store.set('jumi-fate-streak',n);
   }
   return n;
  }catch(e){return 0;}
@@ -254,10 +255,7 @@ function finish(){
  $('end').classList.add('show');
  $('end').scrollIntoView({behavior:'smooth',block:'nearest'});
  sfx(win?'fanfare':'fail');
- try{
-  var best=+(localStorage.getItem('jumi-fate-best')||0);
-  if(score>best)localStorage.setItem('jumi-fate-best',score);
- }catch(e){}
+ JumiCore.settle({game:'fate-can',score:score,bestKey:'jumi-fate-best'}); /* 結算:最高分+完成回報 */
  var n=streakUpdate();
  if(n>0)$('streak').textContent='🔥 連續 '+n+' 天開命運罐頭';
 }
@@ -270,14 +268,13 @@ function start(){
 }
 $('seed-line').textContent='📅 '+DATE+'（台北）· 全世界同一組罐頭';
 try{
- var n0=+(localStorage.getItem('jumi-fate-streak')||0);
- if(n0>0&&localStorage.getItem('jumi-fate-last')===DATE)$('streak').textContent='🔥 連續 '+n0+' 天開命運罐頭';
+ var n0=JumiCore.store.num('jumi-fate-streak');
+ if(n0>0&&JumiCore.store.get('jumi-fate-last')===DATE)$('streak').textContent='🔥 連續 '+n0+' 天開命運罐頭';
 }catch(e){}
 $('again').addEventListener('click',start);
 $('share').addEventListener('click',function(){
- var text='🔮 焗米命運罐頭 '+DATE+'\n我得了 '+score+' 分！跟焗米輪流選罐，還送一罐給朋友。\n你也來選：https://jumi-games.pages.dev/games/fate-can/?utm_source=share&utm_medium=result&utm_campaign=fate-can';
- if(navigator.share){navigator.share({text:text}).catch(function(){});}
- else if(navigator.clipboard){navigator.clipboard.writeText(text);$('share').textContent='複製好了！喵';}
+ JumiCore.share({text:'🔮 焗米命運罐頭 '+DATE+'\n我得了 '+score+' 分！跟焗米輪流選罐，還送一罐給朋友。\n你也來選：',medium:'result',campaign:'fate-can'})
+  .then(function(r){if(r==='copied')$('share').textContent='複製好了！喵';});
 });
 window.__fate={phase:function(){return phase;},score:function(){return score;},date:DATE,
  auto:function(){var iv=setInterval(function(){

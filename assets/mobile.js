@@ -1,6 +1,7 @@
 // 焗米手機升級：PWA 註冊＋震動回饋＋全螢幕＋安裝鈕（2026-12-12）
 // 安裝鈕只在首頁顯示（2026-12-12 使用者回報：遊戲頁右下角卡畫面）＋可關閉、關了記住
 (function(){
+  if(window.__jumiMobile)return; window.__jumiMobile=1; /* 重複 include 防全螢幕鈕/listener 疊加 */
   if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}
   var buzz=function(ms){try{if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}};
   window.jumiBuzz=buzz;
@@ -40,6 +41,7 @@
    每 session 每遊戲只送一次；完成1局可呼叫 window.JumiPlay.complete()。
    UTM 從網址帶入並存 session，之後同 session 進遊戲也算得到來源。 */
 (function(){
+  if(window.__jumiPlay)return; window.__jumiPlay=1;
   try{
     var q=new URLSearchParams(location.search);
     ['utm_source','utm_campaign'].forEach(function(k){
@@ -77,13 +79,16 @@
    非遊戲頁（首頁/漫畫/貼圖/合作/press 等）左下角浮出分享鈕；
    遊戲頁不加浮鈕遮畫面，結算分享走 leaderboard.js 的分享戰績鈕。 */
 (function(){
-  function slug(){
+  if(window.__jumiShareInit)return; window.__jumiShareInit=1;
+  /* 有 jumi-core.js 就用它的實作（同一套分享/UTM），這裡只負責浮鈕；沒載 core 才用下面備援 */
+  var core=window.JumiCore||null;
+  function slug(){ if(core)return core.slug();
     var m=location.pathname.match(/\/games\/([a-z0-9-]+)\//);
     if(m)return m[1];
     var p=location.pathname.replace(/\/index\.html$/,'/').replace(/^\/|\/$/g,'');
     return p?p.replace(/\//g,'-'):'home';
   }
-  function shareUrl(medium,campaign){
+  function shareUrl(medium,campaign){ if(core)return core.utm.url(medium,campaign);
     var canon=document.querySelector('link[rel="canonical"]');
     var base=(canon&&canon.href)||(location.origin+location.pathname);
     var u;
@@ -108,6 +113,7 @@
   }
   function share(opts){
     opts=opts||{};
+    if(core)return core.share(opts);
     var url=shareUrl(opts.medium,opts.campaign);
     var text=opts.text||document.title;
     if(navigator.share){

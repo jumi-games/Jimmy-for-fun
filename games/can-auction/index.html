@@ -104,6 +104,7 @@ button.taunt{background:#8e3a5c;box-shadow:0 4px 0 #5b2340}
 </div>
 <p style="text-align:center"><a href="../../" style="color:#fff;font-weight:900">← 回焗米遊戲公司</a></p>
 </div>
+<script src="../../assets/jumi-core.js"></script>
 <script>
 (function(){
 'use strict';
@@ -297,7 +298,6 @@ say('第 '+(S.round+1)+' 罐！'+S.lot.name+'！喊價！');
 render();playerTurn(tok);
 }
 function endGame(){
-if(window.JumiPlay)JumiPlay.complete(); /* 有效遊玩:完成1局 */
 stopTimer();setActions('wait');
 var sc=scoreNow();
 $('play-panel').style.display='none';
@@ -309,9 +309,8 @@ $('end-detail').innerHTML='拍到 '+S.won.length+' 罐・買賣損益 '+(S.profi
 '・剩預算 '+S.budget+'・嗆聲成功 '+S.tauntHits+' 次<br>'+
 (S.won.length?'收藏：'+S.won.map(function(w){return w.icon+w.name}).join('、'):'一罐都沒買。忍住也是本事，喵。');
 say('結束！罐頭呢？分我一罐嘛。喵！');
-try{var best=+localStorage.getItem('jumi-can-auction-best')||0;
-if(sc>best){localStorage.setItem('jumi-can-auction-best',sc);best=sc}
-$('best-pill').textContent='最高分：'+best}catch(e){}
+var _r=JumiCore.settle({game:'can-auction',score:sc,bestKey:'jumi-can-auction-best'}); /* 結算:最高分+完成回報 */
+$('best-pill').textContent='最高分：'+_r.best;
 S.finalScore=sc;
 }
 function startGame(){
@@ -350,10 +349,10 @@ say('嗆得好！牠們上頭了。喵！！');
 setActions('bid');render();
 });
 $('btn-share').addEventListener('click',function(){
-var t='🔨 焗米罐頭拍賣會：我拍到 '+S.won.length+' 罐，得分 '+scoreNow()+'！嗆聲成功 '+S.tauntHits+' 次。你敢跟我競標嗎？ https://jumi-games.pages.dev/games/can-auction/?utm_source=share&utm_medium=result&utm_campaign=can-auction';
-if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){say('戰帖複製好了！去嗆朋友。')});
+JumiCore.share({text:'🔨 焗米罐頭拍賣會：我拍到 '+S.won.length+' 罐，得分 '+scoreNow()+'！嗆聲成功 '+S.tauntHits+' 次。你敢跟我競標嗎？',medium:'result',campaign:'can-auction'})
+ .then(function(r){if(r==='copied')say('戰帖複製好了！去嗆朋友。');});
 });
-try{var b=+localStorage.getItem('jumi-can-auction-best')||0;if(b)$('best-pill').textContent='最高分：'+b}catch(e){}
+var b=JumiCore.store.num('jumi-can-auction-best');if(b)$('best-pill').textContent='最高分：'+b;
 window.__auction={state:function(){return S},score:scoreNow,start:startGame};
 })();
 </script>

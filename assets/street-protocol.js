@@ -9,7 +9,10 @@
   if (!/[?&]street=1/.test(location.search)) return;
   window.JumiStreet = {
     report: function (cfg) {
-      var done = false;
+      cfg = cfg || {};
+      if (!cfg.game || !cfg.scoreEl) return;
+      var par = isFinite(+cfg.par) && +cfg.par > 0 ? +cfg.par : 1;
+      var done = false, obs = null, timer = null;
       function check() {
         if (done) return;
         var mount = document.querySelector(cfg.mount || '#end-screen');
@@ -19,19 +22,22 @@
         var score = parseInt(String(el.textContent).replace(/[^0-9-]/g, ''), 10);
         if (!visible || !isFinite(score) || score <= 0) return;
         done = true;
+        if (obs) obs.disconnect(); /* 蓋完章就收工，不要整局 MutationObserver+interval 空轉 */
+        if (timer) clearInterval(timer);
         var date = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
-        var stars = score >= cfg.par * 1.4 ? 3 : score >= cfg.par ? 2 : 1;
+        var stars = score >= par * 1.4 ? 3 : score >= par ? 2 : 1;
         var a = document.createElement('a');
         a.href = 'https://jumi-street.pages.dev/?report=' +
-          encodeURIComponent(cfg.game + ':' + score + ':' + cfg.par + ':' + date);
+          encodeURIComponent(cfg.game + ':' + score + ':' + par + ':' + date);
         a.textContent = '🏮 回大街蓋印章 ' + '★'.repeat(stars) + '（' + score + '分）喵！';
         a.style.cssText = 'display:block;margin:14px auto;padding:14px 20px;max-width:420px;' +
           'background:#ff8c1a;color:#3a2a1a;font-weight:900;font-size:19px;text-align:center;' +
           'border-radius:16px;text-decoration:none;box-shadow:0 5px 0 #b35c00';
         mount.appendChild(a);
       }
-      new MutationObserver(check).observe(document.body, { subtree: true, attributes: true, childList: true });
-      setInterval(check, 800);
+      obs = new MutationObserver(check);
+      obs.observe(document.body, { subtree: true, attributes: true, childList: true });
+      timer = setInterval(check, 800);
     }
   };
 })();

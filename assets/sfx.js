@@ -6,8 +6,13 @@
 (function (global) {
   'use strict';
   var ctx = null, master = null, streamDest = null;
-  var volume = parseFloat(localStorage.getItem('jumi-sfx-vol') || '0.8');
-  var muted = localStorage.getItem('jumi-sfx-mute') === '1';
+  /* 隱私模式/sandbox iframe 裡 localStorage 會 throw，不能讓它殺掉整個音效庫 */
+  function lsGet(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k,v){ try { localStorage.setItem(k,v); } catch (e) {} }
+  var volume = parseFloat(lsGet('jumi-sfx-vol') || '0.8');
+  if (!isFinite(volume)) volume = 0.8;
+  volume = Math.max(0, Math.min(1, volume));
+  var muted = lsGet('jumi-sfx-mute') === '1';
   var counts = {}, total = 0;
 
   function ac() {
@@ -195,15 +200,15 @@
     counts: counts,
     total: function () { return total; },
     setVolume: function (v) {
-      volume = Math.max(0, Math.min(1, v));
-      localStorage.setItem('jumi-sfx-vol', String(volume));
+      volume = Math.max(0, Math.min(1, isFinite(+v) ? +v : 0.8));
+      lsSet('jumi-sfx-vol', String(volume));
       if (master && !muted) master.gain.value = volume;
       return volume;
     },
     getVolume: function () { return volume; },
     toggleMute: function () {
       muted = !muted;
-      localStorage.setItem('jumi-sfx-mute', muted ? '1' : '0');
+      lsSet('jumi-sfx-mute', muted ? '1' : '0');
       if (master) master.gain.value = muted ? 0 : volume;
       return muted;
     },

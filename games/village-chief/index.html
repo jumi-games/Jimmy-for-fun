@@ -128,6 +128,7 @@ button.ghost{background:#fff;border:2px solid #f39c3c;box-shadow:none}
   <h2 id="m-title"></h2><p id="m-desc"></p><div id="m-actions"></div>
 </div></div>
 
+<script src="../../assets/jumi-core.js"></script>
 <script>
 var $=function(id){return document.getElementById(id)};
 var NEEDS={
@@ -316,9 +317,8 @@ function speech(){
   $('end-desc').innerHTML=lines.join('<br>')+(lines.length?'<br>':'')+
     '得票 '+votes+'/12｜和諧 '+clamp(harmony)+'｜平均支持 '+Math.round(avg)+'｜預算剩 '+budget+
     '<br>'+(votes>=7?'里長伯上任！第一件事：每戶的路燈都修好。飯呢？慶祝罐頭呢？':'沒關係，朋友還在。明天繼續拜票喵。');
-  try{var best=+localStorage.getItem('jumi-village-chief-best')||0;
-    if(score>best){localStorage.setItem('jumi-village-chief-best',score);best=score}
-    $('best-pill').textContent='最高分：'+best}catch(e){}
+  var _r=JumiCore.settle({game:'village-chief',score:score,bestKey:'jumi-village-chief-best'});
+  $('best-pill').textContent='最高分：'+_r.best;
   beep(votes>=7?1174:392);
 }
 $('start').onclick=start;$('again').onclick=start;$('speech').onclick=speech;
@@ -327,11 +327,10 @@ $('clean').onclick=function(){
   say('掃地！里長伯帶頭掃！');msg('清潔日：全體支持+4、和諧+8');spend(2);render();
 };
 $('share').onclick=function(){
-  var t='🏮 焗米里長伯得票 '+votes+'/12，分數 '+score+'！你來選選看 https://jumi-games.pages.dev/games/village-chief/?utm_source=share&utm_medium=result&utm_campaign=village-chief';
-  if(navigator.clipboard)navigator.clipboard.writeText(t);
-  $('share').textContent='✅ 複製好了';
+  JumiCore.share({text:'🏮 焗米里長伯得票 '+votes+'/12，分數 '+score+'！你來選選看',medium:'result',campaign:'village-chief'})
+    .then(function(r){if(r==='copied')$('share').textContent='✅ 複製好了';});
 };
-try{var b=+localStorage.getItem('jumi-village-chief-best')||0;if(b)$('best-pill').textContent='最高分：'+b}catch(e){}
+var b=JumiCore.store.num('jumi-village-chief-best');if(b)$('best-pill').textContent='最高分：'+b;
 window.__chief={state:function(){return{phase:phase,day:day,ap:ap,budget:budget,harmony:clamp(harmony),cans:cans,suspicion:suspicion,votes:votes,score:score,est:estVotes(),
   houses:houses.map(function(h){return{name:h.name,need:h.need,sup:h.sup,visited:h.visited,promised:h.promised}}),
   conflicts:CONFLICTS.map(function(c){return{done:c.done,ok:c.ok}}),policies:policies.slice()}},

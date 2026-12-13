@@ -14,6 +14,7 @@
     return Math.min(window.devicePixelRatio || 1, isMobile() ? 1.5 : 2);
   }
   function watch(renderer, resize) {
+    if (!renderer || !renderer.setPixelRatio) return;
     var steps = [2, 1.5, 1.25, 1];
     var cap = pixelRatio();
     var idx = steps.findIndex(function (s) { return s <= cap; });
