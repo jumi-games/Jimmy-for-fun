@@ -6,6 +6,7 @@
 <meta property="og:title" content="焗米賽車"><meta property="og:description" content="漂移！煞車點！切彎心！3圈計時排行榜，喵！！">
 <link rel="icon" href="../../assets/favicon.png"><link rel="manifest" href="../../manifest.webmanifest">
 <meta name="theme-color" content="#1d2b1a"><link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="preload" as="script" href="../../assets/three.min.js"><link rel="preload" as="script" href="../../assets/jumi-3d.js"><link rel="preload" as="script" href="../../assets/jumi3d.js">
 <link rel="stylesheet" href="../../assets/motion.css"><link rel="stylesheet" href="../../assets/jumi-ui.css"><link rel="stylesheet" href="../../assets/mobile.css">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -76,7 +77,7 @@ body.menu #topbar,body.menu #minimap,body.menu #progress,body.menu #speed,body.m
 <a id="home" href="../../">← 回首頁，陪我一下</a>
 
 <div class="panel" id="start-panel"><div class="card">
-  <img src="../../assets/jumi-stand.webp" alt="焗米全身" style="height:120px;width:auto;display:block;margin:0 auto">
+  <img src="../../assets/jumi-stand.webp" alt="焗米全身" fetchpriority="high" decoding="async" style="height:120px;width:auto;display:block;margin:0 auto">
   <h1>🏎️ 焗米賽車</h1>
   <p>喵！！我開車。眼睛霧霧。手不霧。<br><b>3 圈計時。</b>漂移、煞車點、切彎心。技巧決勝負！</p>
   <div class="keys"><span>↑ / W 油門</span><span>↓ / S 煞車</span><span>←→ 轉向</span><span>空白鍵 漂移</span><span>R 回賽道</span></div>
@@ -98,12 +99,9 @@ body.menu #topbar,body.menu #minimap,body.menu #progress,body.menu #speed,body.m
   <button class="big" id="again">再跑一次</button>
 </div></div>
 
-<script src="../../assets/three.min.js"></script>
-<script src="../../assets/jumi-3d.js"></script>
-<script src="../../assets/jumi3d.js"></script>
-<script src="../../assets/sfx.js"></script>
-<script src="../../assets/mobile.js"></script>
 <script>
+/* 載入優化(壩壩):選單先可互動,three+建場景在首幀後非同步載入;點出發會排隊 */
+window.__initRacing=function(){
 'use strict';
 var $=function(id){return document.getElementById(id)};
 var clamp=function(v,a,b){return Math.max(a,Math.min(b,v))};
@@ -319,7 +317,7 @@ function updateLineColors(speed){
 
 /* ---------- 車 ---------- */
 var drivers=[];
-var jumiTex=new THREE.TextureLoader().load('../../assets/jumi-sit.webp');
+var jumiTex=null; /* 只在 ?jumi=old 才載,平常不浪費 15.5KB */
 function buildCar(bodyColor,ghost){
   var car=new THREE.Group();
   var mat=function(c){return ghost?new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0.35,depthWrite:false}):new THREE.MeshLambertMaterial({color:c})};
@@ -338,6 +336,7 @@ function buildCar(bodyColor,ghost){
     if(ghost)driver.traverse(function(o){if(o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=0.35;o.material.depthWrite=false;}});
     drivers.push(driver);
   }else{
+    if(!jumiTex)jumiTex=new THREE.TextureLoader().load('../../assets/jumi-sit.webp');
     driver=new THREE.Sprite(new THREE.SpriteMaterial({map:jumiTex,transparent:true,opacity:ghost?0.35:1,depthWrite:false}));
     driver.scale.set(1.35,1.8,1);driver.position.set(0,1.95,-0.25);
   }
@@ -355,7 +354,8 @@ function buildCar(bodyColor,ghost){
   return car;
 }
 var carMesh=buildCar(0xff8c1a,false);scene.add(carMesh);
-var ghostMesh=buildCar(0x9fd8ff,true);ghostMesh.visible=false;scene.add(ghostMesh);
+var ghostMesh=null;
+function ensureGhost(){if(!ghostMesh){ghostMesh=buildCar(0x9fd8ff,true);ghostMesh.visible=false;scene.add(ghostMesh)}return ghostMesh}
 
 /* 漂移煙 */
 var SMOKE=140,smokePos=new Float32Array(SMOKE*3),smokeLife=new Float32Array(SMOKE),smokeIdx=0;
@@ -552,11 +552,10 @@ function startRace(){
   APEX.forEach(function(a){a.hitLap=-1});
   $('start-panel').style.display='none';
   $('end-panel').style.display='none';
-  ghostMesh.visible=!!(ghostPlay&&ghostPlay.length>10);
+  if(ghostPlay&&ghostPlay.length>10)ensureGhost().visible=true;else if(ghostMesh)ghostMesh.visible=false;
   state='count';countT=3.6;
   msg('準備…','煞車牌看好。喵。',0);
 }
-$('start').addEventListener('click',startRace);
 $('again').addEventListener('click',startRace);
 
 function finishRace(){
@@ -603,15 +602,18 @@ function drawMinimap(){
   mm.closePath();mm.strokeStyle='rgba(255,255,255,.85)';mm.lineWidth=7;mm.stroke();
   mm.strokeStyle='#3a3a3e';mm.lineWidth=4;mm.stroke();
   var s=mmXY(PTS[0].x,PTS[0].z);mm.fillStyle='#ffd166';mm.fillRect(s[0]-4,s[1]-4,8,8);
-  if(ghostMesh.visible){var g=mmXY(ghostMesh.position.x,ghostMesh.position.z);mm.fillStyle='#9fd8ff';mm.beginPath();mm.arc(g[0],g[1],5,0,7);mm.fill()}
+  if(ghostMesh&&ghostMesh.visible){var g=mmXY(ghostMesh.position.x,ghostMesh.position.z);mm.fillStyle='#9fd8ff';mm.beginPath();mm.arc(g[0],g[1],5,0,7);mm.fill()}
   var c=mmXY(car.x,car.z);c[0]=clamp(c[0],10,226);c[1]=clamp(c[1],10,226);mm.fillStyle='#ff8c1a';mm.strokeStyle='#fff';mm.lineWidth=2;
   mm.beginPath();mm.arc(c[0],c[1],7,0,7);mm.fill();mm.stroke();
 }
 
 /* ---------- 主迴圈 ---------- */
 var lastT=performance.now(),camPos=new THREE.Vector3(0,8,-16),lineT=0;
+var lastMenuT=0;
 function frame(now){
   requestAnimationFrame(frame);
+  if(state==='menu'&&now-lastMenuT<33)return; /* 選單 30fps 就夠,省 GPU/電 */
+  lastMenuT=now;
   var dt=Math.min(0.05,Math.max(0,(now-lastT)/1000))*TIME_SCALE;lastT=now;
   if(!isFinite(dt))dt=0.016;
   if(!isFinite(car.x+car.z+car.h+car.vx+car.vz)){placeAtStart();lastProg=nearestIdx()}
@@ -690,7 +692,7 @@ function frame(now){
       dirty=false;dirtyT=0;
     }
     /* 幽靈回放 */
-    if(ghostMesh.visible&&ghostPlay){
+    if(ghostMesh&&ghostMesh.visible&&ghostPlay){
       var gi=ghostT*10,i0=Math.floor(gi),fr=gi-i0;
       if(i0<ghostPlay.length-1){
         var g0=ghostPlay[i0],g1=ghostPlay[i0+1];
@@ -758,8 +760,41 @@ window.JumiRacing={
   setAutopilot:function(v){autopilot=!!v;if(v)assisted=true},
   start:startRace
 };
+window.__racingAssisted=assisted;
+if(ghostPlay&&ghostPlay.length>10)setTimeout(function(){ensureGhost()},900);
+};
 </script>
-<script src="../../assets/leaderboard.js"></script>
-<script>if(!assisted&&window.JumiBoard)JumiBoard.init({game:'racing',scoreEl:'#final-score'});</script>
-<script src="../../assets/motion.js"></script>
-<script src="../../assets/street-protocol.js"></script><script>if(window.JumiStreet)JumiStreet.report({game:'racing',scoreEl:'#final-score',mount:'#end-screen',par:6000});</script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics --></body></html>
+<script>
+(function(){
+'use strict';
+var pendingStart=false,ready=false;
+var btn=document.getElementById('start');
+btn.addEventListener('click',function(){
+  if(ready){window.JumiRacing.start();return;}
+  pendingStart=true;btn.disabled=true;btn.textContent='載入中…喵';
+});
+window.__racingMenuReady=true;
+function loadSeq(list,done){
+  if(!list.length){done();return;}
+  var sc=document.createElement('script');sc.src=list[0];sc.async=false;
+  sc.onload=function(){loadSeq(list.slice(1),done);};
+  sc.onerror=function(){btn.disabled=false;btn.textContent='載入失敗,重新整理喵';};
+  document.head.appendChild(sc);
+}
+function loadExtras(){ /* 非關鍵:音效/手機/排行榜/動效/街區,閒置才載 */
+  loadSeq(['../../assets/sfx.js','../../assets/mobile.js','../../assets/leaderboard.js',
+           '../../assets/motion.js','../../assets/street-protocol.js'],function(){
+    if(!window.__racingAssisted&&window.JumiBoard)JumiBoard.init({game:'racing',scoreEl:'#final-score'});
+    if(window.JumiStreet)JumiStreet.report({game:'racing',scoreEl:'#final-score',mount:'#end-screen',par:6000});
+  });
+}
+function boot(){
+  loadSeq(['../../assets/three.min.js','../../assets/jumi-3d.js','../../assets/jumi3d.js'],function(){
+    window.__initRacing();ready=true;
+    if(pendingStart)window.JumiRacing.start();
+    setTimeout(loadExtras,1200); /* rIC 在弱機主執行緒飽和時可能久不觸發,timer 保底 */
+  });
+}
+requestAnimationFrame(function(){requestAnimationFrame(boot);}); /* 首幀選單先畫 */
+})();
+</script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics --></body></html>
