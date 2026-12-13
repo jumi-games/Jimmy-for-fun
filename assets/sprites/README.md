@@ -34,3 +34,9 @@ PNG去背長邊512(flood-fill+去白邊+鄰格碎片移除,四角透明驗證),b
 吃播 food3-salmon+food3-shrimp+food3-egg / 午睡 jumi3-loaf+furn3-cushion+furn3-hammock /
 抓魚 enemy3-jellyfish+food3-shrimp / 抓老鼠 jumi3-crouch+enemy3-cockroach+enemy3-spider /
 守罐頭塔 enemy3-crow+enemy3-drone。其餘 28 張仍庫存未接入。
+
+### v3 第二波接入 (2026-12-13, 累計 26/44)
+runner bg3-park+jumi3-run / catch prop3-feather+jumi3-catch / catlitter furn3-litter+furn3-scratcher /
+kitchen food3-milk / courier bg3-mrt / uganda-corn enemy3-monkey / beauty jumi3-groom。
+其餘 18 張庫存: jumi3-stretch/sploot/knead/sneeze/wet/roll、furn3-fountain/tunnel、prop3-bell、
+bg3-rooftop/harbor、ui3-pause/sound/mute/home/gear/lock/check。
