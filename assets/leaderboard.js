@@ -45,7 +45,8 @@
     '.jumi-board-item{display:flex;justify-content:space-between;gap:10px;padding:3px 8px;border-radius:8px}',
     '.jumi-board-item.me{background:#ffe3b3;font-weight:900}',
     '.jumi-board-item .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '.jumi-board-empty{text-align:center;color:#8a7358;padding:6px 0}'
+    '.jumi-board-empty{text-align:center;color:#8a7358;padding:6px 0}',
+    '.jumi-board-share{width:100%;margin-top:8px;background:#fff!important;color:#a85a00!important;border:2px solid #ff8c1a!important}'
   ].join('');
 
   function injectStyle() {
@@ -132,7 +133,7 @@
     msg.className = 'jumi-board-msg';
     board.appendChild(msg);
 
-    var input = null, btn = null;
+    var input = null, btn = null, shareBtn = null;
     if (!opts.listOnly) {
       var row = document.createElement('div');
       row.className = 'jumi-board-row';
@@ -146,6 +147,11 @@
       row.appendChild(input);
       row.appendChild(btn);
       board.appendChild(row);
+      shareBtn = document.createElement('button');
+      shareBtn.type = 'button';
+      shareBtn.className = 'jumi-board-share';
+      shareBtn.textContent = '📤 分享戰績，找人來挑戰';
+      board.appendChild(shareBtn);
     }
 
     var list = document.createElement('div');
@@ -246,6 +252,30 @@
       input.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') btn.click();
         e.stopPropagation(); // 打暱稱不要觸發遊戲快捷鍵
+      });
+    }
+
+    if (shareBtn) {
+      shareBtn.addEventListener('click', function () {
+        if (roundScore == null) roundScore = readScore();
+        var name = (document.title || '焗米小遊戲').split(/[｜|]/)[0].trim();
+        var text = roundScore == null
+          ? '我在玩《' + name + '》，焗米很吵但很好玩，來挑戰，喵！'
+          : '我在《' + name + '》拿到 ' + roundScore + ' 分！來挑戰焗米，喵！';
+        var done = function (r) {
+          if (r === 'copied') {
+            shareBtn.textContent = '已複製分享文 ✓ 貼給朋友吧';
+            setTimeout(function () { shareBtn.textContent = '📤 分享戰績，找人來挑戰'; }, 2000);
+          }
+        };
+        if (window.JumiShare) {
+          window.JumiShare.share({ text: text, medium: 'leaderboard', campaign: opts.game }).then(done);
+        } else { /* mobile.js 沒載到的頁面也要能分享，自帶 UTM 連結 */
+          var url = location.origin + location.pathname +
+            '?utm_source=share&utm_medium=leaderboard&utm_campaign=' + encodeURIComponent(opts.game);
+          if (navigator.share) navigator.share({ title: name, text: text, url: url }).catch(function () {});
+          else if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + url).then(function () { done('copied'); }).catch(function () {});
+        }
       });
     }
 

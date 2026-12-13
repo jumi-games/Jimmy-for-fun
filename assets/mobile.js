@@ -69,3 +69,79 @@
     },1000);
   }catch(e){}
 })();
+
+/* 統一分享＋UTM（2026-12-13 第一批推廣）：全站分享連結一律帶
+   utm_source=share&utm_medium=<位置>&utm_campaign=<頁面slug>，
+   /api/play 已會收 utm，分享來的玩家終於量得到。
+   window.JumiShare.share({text,medium,campaign}) → 'shared'|'copied'|'failed'
+   非遊戲頁（首頁/漫畫/貼圖/合作/press 等）左下角浮出分享鈕；
+   遊戲頁不加浮鈕遮畫面，結算分享走 leaderboard.js 的分享戰績鈕。 */
+(function(){
+  function slug(){
+    var m=location.pathname.match(/\/games\/([a-z0-9-]+)\//);
+    if(m)return m[1];
+    var p=location.pathname.replace(/\/index\.html$/,'/').replace(/^\/|\/$/g,'');
+    return p?p.replace(/\//g,'-'):'home';
+  }
+  function shareUrl(medium,campaign){
+    var canon=document.querySelector('link[rel="canonical"]');
+    var base=(canon&&canon.href)||(location.origin+location.pathname);
+    var u;
+    try{u=new URL(base);}catch(e){u=new URL(location.href);}
+    u.search='';u.hash='';
+    u.searchParams.set('utm_source','share');
+    u.searchParams.set('utm_medium',medium||'page');
+    u.searchParams.set('utm_campaign',campaign||slug());
+    return u.toString();
+  }
+  function copyText(t){
+    if(navigator.clipboard&&navigator.clipboard.writeText)
+      return navigator.clipboard.writeText(t).then(function(){return true;}).catch(function(){return false;});
+    return new Promise(function(res){
+      try{
+        var ta=document.createElement('textarea');
+        ta.value=t;ta.style.cssText='position:fixed;opacity:0';
+        document.body.appendChild(ta);ta.select();
+        var ok=document.execCommand('copy');ta.remove();res(ok);
+      }catch(e){res(false);}
+    });
+  }
+  function share(opts){
+    opts=opts||{};
+    var url=shareUrl(opts.medium,opts.campaign);
+    var text=opts.text||document.title;
+    if(navigator.share){
+      return navigator.share({title:document.title,text:text,url:url})
+        .then(function(){return 'shared';})
+        .catch(function(e){
+          if(e&&e.name==='AbortError')return 'shared'; /* 使用者自己取消，不算失敗 */
+          return copyText(text+' '+url).then(function(ok){return ok?'copied':'failed';});
+        });
+    }
+    return copyText(text+' '+url).then(function(ok){return ok?'copied':'failed';});
+  }
+  window.JumiShare={share:share,url:shareUrl,slug:slug};
+  function init(){
+    /* 遊戲頁不遮畫面（用路徑判斷：首頁 Live2D 吉祥物也是 canvas，不能用 canvas 判斷） */
+    if(/^\/games\//.test(location.pathname))return;
+    if(/^\/(daily|daily-can|daily-challenge|dance-battle)\//.test(location.pathname))return; /* 已有自己的分享卡 */
+    if(document.getElementById('jumi-share'))return;
+    var b=document.createElement('button');
+    b.id='jumi-share';b.type='button';b.textContent='📤 分享焗米';
+    b.setAttribute('aria-label','分享這一頁');
+    b.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9999;height:44px;'+
+      'padding:0 16px;border-radius:22px;border:2px solid #4a2c10;background:#ff9f1c;'+
+      'color:#3a2a1a;font-weight:900;font-size:15px;font-family:inherit;cursor:pointer;'+
+      'box-shadow:0 2px 10px rgba(0,0,0,.25)';
+    b.onclick=function(){
+      var desc=document.querySelector('meta[name="description"]');
+      share({text:(desc&&desc.content)||document.title,medium:'page'}).then(function(r){
+        if(r==='copied'){b.textContent='已複製連結 ✓';
+          setTimeout(function(){b.textContent='📤 分享焗米';},1800);}
+      });
+    };
+    document.body.appendChild(b);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
+  else init();
+})();
