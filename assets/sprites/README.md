@@ -2,7 +2,7 @@
 
 程式 sprite（Pillow，256×256 透明 PNG）：can, can-gold, fish, fish-dried, catgrass, mouse, box, yarn-green, paw, heart, coin, bowl, lemon, tomato, carrot, hook, star。
 
-AI P0 sprite（2026-12-12，256×256 透明 PNG，去背白邊檢查過，貓圖一深眼一霧霧淺藍白內障眼、沒衣服、沒文字）：
+AI P0 sprite（2026-12-12，256×256 透明 PNG，去背白邊檢查過，貓圖兩眼都霧程度不同(見文末眼睛規格)、沒衣服、沒文字）：
 dust-monster（同名升級）, dust-boss, fly, wand-tower, dog-fighter, watergun（同名升級）, sofa, vacuum（同名升級）,
 jumi-hungry, jumi-angry, jumi-tilt,
 customer-rabbit, customer-dog, customer-pig, customer-penguin,
@@ -57,3 +57,4 @@ Preview contact-sheet-v5.webp (checker+dark, eyeballed).
 不是一清一霧。兩眼都霧、程度不同: 霧眼整片深藍灰霧(中央更霧、瞳孔幾乎不見);
 另一眼深色為主, 內下側(靠鼻側下方)一小塊灰霧。之後生成 prompt 一律照此, 禁淺藍玻璃球+全清澈深眼。
 第一批已修13張(首頁head-keyed+旗艦stand/sit/dance/belly/jump/boss/loaf/meow/jelly/shock), 工具 tools/fix_eyes.py。
+第二批已修32張(2026-12-13晚,QA待修清單全清: jumi2/3/4/5+angry/hungry/tilt, jumi5棉花眼改深藍灰, shock再壓暗, 壓暗加大); 豁免: 閉眼/背對10張、jumi4-zoomie動態模糊、jumi4-dizzy螺旋眼(霧眼已修)。hungry/tilt霧眼在viewer左(疑鏡像)就地修。待後批: 貼圖16/漫畫28/封面92重截。
