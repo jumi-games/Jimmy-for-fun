@@ -93,10 +93,11 @@
     <p id="end-line">喵。</p>
     <p>分數 <b id="final-score">0</b></p>
     <p id="end-detail"></p>
-    <button class="big-btn" id="restart-btn" type="button">再抓一次</button>
+    <button class="big-btn" id="restart-btn" type="button">再抓一次</button> <button class="big-btn" id="share-btn" type="button">📣 分享戰績</button>
   </div>
 </div>
 
+<script src="../../assets/jumi-core.js"></script>
 <script src="../../assets/jumi-sprite.js"></script>
 <script>
 'use strict';
@@ -340,7 +341,9 @@ function update(dt){
   updateHud();
 }
 function finish(){
-  if(window.JumiPlay)JumiPlay.complete(); /* 有效遊玩:完成1局 */
+  const _st=window.JumiCore?JumiCore.settle({game:'mouse-hunt',score:score}):null;
+  window.__jumiSettle=_st;
+  if(!_st&&window.JumiPlay)JumiPlay.complete(); /* 有效遊玩:完成1局 */
   state='end';
   $('end-line').textContent=caught>=8?'老鼠全家都怕我。':caught>=5?'不錯。飯呢？':caught>=2?'抓太少了，我餓。':caught>=1?'才一隻？塞牙縫都不夠。':'一隻都沒有？罐頭呢？';
   $('final-score').textContent=score;
@@ -581,6 +584,7 @@ function start(){reset();state='play';$('start-screen').classList.add('hidden');
   $('end-screen').classList.add('hidden');say('老鼠呢？');}
 $('start-btn').addEventListener('click',start);
 $('restart-btn').addEventListener('click',start);
+$('share-btn').addEventListener('click',function(){var s=window.__jumiSettle;if(s)s.share({text:'🐱 我在《焗米抓老鼠》拿到 '+s.score+' 分，抓到 '+caught+' 隻！飯呢？老鼠呢？'});else if(window.JumiCore)JumiCore.share({medium:'result',campaign:'mouse-hunt'});});
 // QA 鉤子（bot 驗收用）
 window.__hunt={start,finish,pounce,
   get state(){return{state,score,caught,escaped,timeLeft,

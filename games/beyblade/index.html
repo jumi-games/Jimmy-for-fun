@@ -53,9 +53,10 @@ button{min-height:52px;font-size:17px;margin:8px 3px}}
 <canvas id="cv" width="800" height="500" aria-label="戰鬥陀螺遊戲畫面"></canvas>
 <div><button id="start">上場！喵</button><button id="special">必殺・喵喵衝刺！</button></div>
 <div id="end-screen"><h2 id="end-title">打完了！</h2><div id="final-score">0</div>
-<p id="end-line"></p><button id="again">再戰五場</button></div>
+<p id="end-line"></p><button id="again">再戰五場</button> <button id="shareBtn" type="button">📣 分享戰績</button></div>
 <p><a href="../../" style="color:#c9b8ff">← 回首頁，陪我一下</a></p>
 </div>
+<script src="../../assets/jumi-core.js"></script>
 <script src="../../assets/three.min.js"></script><script src="../../assets/jumi3d.js"></script>
 <script src="../../assets/sfx.js"></script><script src="../../assets/jumi-juice.js"></script>
 <script src="../../assets/motion.js"></script><script src="../../assets/mobile.js"></script>
@@ -226,7 +227,7 @@ function endRound(won,kind){
  setTimeout(function(){round++;if(round>=FOES.length)endGame();else setupRound()},1900);
 }
 function endGame(){
- phase='idle';best=Math.max(best,score);localStorage.setItem('jumi-beyblade-best',best);
+ phase='idle';var _st=window.JumiCore?JumiCore.settle({game:'beyblade',score:score,bestKey:'jumi-beyblade-best'}):null;window.__jumiSettle=_st;best=_st?_st.best:Math.max(best,score);if(!_st)localStorage.setItem('jumi-beyblade-best',best);
  $('final-score').textContent=score;
  $('end-title').textContent=wins===FOES.length?'陀螺冠軍貓！！喵！！！':wins>=3?'贏兩場！很強！':'再練發射。陪我再來。';
  $('end-line').textContent='勝 '+wins+'/'+FOES.length+'。出界 '+ringouts+' 次。碰撞 '+hits+' 下。最高分 '+best+'。飯呢？';
@@ -354,6 +355,7 @@ document.addEventListener('keydown',function(e){
   else if(phase==='idle')start()}
 });
 $('start').onclick=start;$('again').onclick=start;$('special').onclick=useSpecial;
+$('shareBtn').onclick=function(){var s=window.__jumiSettle;if(s)s.share({text:'🐱 我在《焗米戰鬥陀螺》拿到 '+s.score+' 分，勝 '+wins+'/'+FOES.length+' 場！飯呢？'});else if(window.JumiCore)JumiCore.share({medium:'result',campaign:'beyblade'});};
 hud();fitCanvas();raf=requestAnimationFrame(loop);
 window.__bey={state:function(){return{phase:phase,round:round,score:score,wins:wins,gauge:gauge,
  pSpin:P.spin,eSpin:E.spin,pHp:P.hp,eHp:E.hp,hits:hits,ringouts:ringouts,

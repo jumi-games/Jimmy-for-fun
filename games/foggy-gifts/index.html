@@ -65,9 +65,10 @@ input[type=range]{width:100%;height:44px;accent-color:#ff9f1c}
 <div class="screen hidden" id="endScr">
 <img src="../../assets/sprites/jumi-dance.webp" alt="焗米跳舞">
 <h1 id="endTitle">全部送到！</h1><p id="endTxt"></p>
-<button class="big" id="againBtn">再送一次</button>
+<button class="big" id="againBtn">再送一次</button> <button class="big" id="shareBtn" type="button">📣 分享戰績</button>
 <a href="../../" style="color:#ffd166;font-weight:800">回首頁玩別的</a>
 </div>
+<script src="../../assets/jumi-core.js"></script>
 <script src="../../assets/sfx.js"></script>
 <script>
 const PATTERNS=[
@@ -138,12 +139,14 @@ function deliver(p,btn){
  }
 }
 function end(){
- if(window.JumiPlay)JumiPlay.complete(); /* 有效遊玩:完成1局 */
  playing=false;clearInterval(timer);
  const sec=Math.round((Date.now()-t0)/1000);
  score+=Math.max(0,300-sec)*2;
- const best=Math.max(score,+(localStorage.getItem('jumi-foggy-gifts-best')||0));
- localStorage.setItem('jumi-foggy-gifts-best',best);
+ const _st=window.JumiCore?JumiCore.settle({game:'foggy-gifts',score:score,bestKey:'jumi-foggy-gifts-best'}):null;
+ window.__jumiSettle=_st;
+ if(!_st&&window.JumiPlay)JumiPlay.complete(); /* 有效遊玩:完成1局 */
+ const best=_st?_st.best:Math.max(score,+(localStorage.getItem('jumi-foggy-gifts-best')||0));
+ if(!_st)localStorage.setItem('jumi-foggy-gifts-best',best);
  $('endTxt').innerHTML=`8 份禮物全部送到！用時 ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}，送錯 ${wrong} 次。<br><b>總分 ${score}</b>（最高 ${best}）<br>霧霧的眼睛，歪個頭也看得見世界。喵！`;
  $('endScr').classList.remove('hidden');JumiSFX.play('fanfare');
 }
@@ -156,6 +159,7 @@ function start(){
  newGift();
 }
 $('startBtn').onclick=start;$('againBtn').onclick=start;
+$('shareBtn').onclick=function(){var s=window.__jumiSettle;if(s)s.share({text:'🐱 我在《焗米的霧眼送禮》拿到 '+s.score+' 分，送錯 '+wrong+' 次！霧霧的眼睛，歪個頭也看得見，喵！'});else if(window.JumiCore)JumiCore.share({medium:'result',campaign:'foggy-gifts'});};
 // snow
 const sn=$('snow'),sc=sn.getContext('2d');let flakes=[];
 function snowLoop(){sn.width=sn.offsetWidth;sn.height=sn.offsetHeight;

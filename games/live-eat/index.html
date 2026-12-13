@@ -138,10 +138,11 @@ a.home{color:#ffb3d9;font-size:14px}
     <p id="endLine"></p>
     <div class="big" id="final-score">0</div>
     <p id="endDetail"></p>
-    <div id="clipBox"></div><button class="btn" id="restartBtn">再開一播</button>
+    <div id="clipBox"></div><button class="btn" id="restartBtn">再開一播</button> <button class="btn" id="shareBtn" type="button">📣 分享戰績</button>
   </div>
 </div>
 
+<script src="../../assets/jumi-core.js"></script>
 <script src="../../assets/jumi-sprite.js"></script>
 <script>
 'use strict';
@@ -600,8 +601,10 @@ function startGame(){
 function endGame(){
  S.playing=false;document.getElementById('voteBox').className='vote';
  var score=Math.round(S.viewers)+S.coins*10+S.novel*200;
- var best=+(localStorage.getItem('jumi-live-eat-best')||0);
- if(score>best)localStorage.setItem('jumi-live-eat-best',score);
+ var _st=window.JumiCore?JumiCore.settle({game:'live-eat',score:score,bestKey:'jumi-live-eat-best'}):null;
+ window.__jumiSettle=_st;
+ var best=_st?_st.best:+(localStorage.getItem('jumi-live-eat-best')||0);
+ if(!_st&&score>best)localStorage.setItem('jumi-live-eat-best',score);
  var title,line;
  if(S.viewers>=8000){title='👑 貓界頂流！';line='焗米火了！罐頭代言排隊中！';}
  else if(S.viewers>=3500){title='🔥 熱門主播';line='這直播間要起飛了！';}
@@ -619,6 +622,7 @@ function endGame(){
 }
 document.getElementById('startBtn').onclick=startGame;
 document.getElementById('restartBtn').onclick=startGame;
+document.getElementById('shareBtn').onclick=function(){var s=window.__jumiSettle;if(s)s.share({text:'🐱 我在《焗米吃播直播間》拿到 '+s.score+' 分，巔峰觀眾 '+fmt(S.peak)+'！飯呢？'});else if(window.JumiCore)JumiCore.share({medium:'result',campaign:'live-eat'});};
 window.__live={feed:feed,start:startGame,voteNow:startVote,endVote:endVote,keyword:keywordDm,finish:function(){if(S.playing){S.time=0;endGame();}},state:function(){return S;}};
 syncHUD(0);
 </script>

@@ -105,12 +105,13 @@
       <div id="global-list">載入中…</div>
       <div id="global-msg"></div>
     </div>
-    <button id="restart-btn" class="bigbtn">再玩一次</button>
+    <button id="restart-btn" class="bigbtn">再玩一次</button> <button id="share-btn" class="bigbtn" type="button">📣 分享戰績</button>
   </div>
 </div>
 <div class="hint">焗米小提醒：東西要做大一點、對比強一點、不要太快，歪頭是為了看清楚，喵。</div>
 <a class="home" href="../../index.html">← 回首頁</a>
 
+<script src="../../assets/jumi-core.js"></script>
 <script>
 "use strict";
 // 焗米釣鉤大作戰 — 單機純前端版
@@ -712,12 +713,14 @@ function loop(ts) {
   raf = requestAnimationFrame(loop);
 }
 function endGame() {
-  if(window.JumiPlay)JumiPlay.complete(); /* 有效遊玩:完成1局 */
+  const _st=window.JumiCore?JumiCore.settle({game:'hook',score:player.score,bestKey:'jumi-hook-best'}):null;
+  window.__jumiSettle=_st;
+  if(!_st&&window.JumiPlay)JumiPlay.complete(); /* 有效遊玩:完成1局 */
   state = 'over';
   cancelAnimationFrame(raf);
   const ranking = [...allCats()].sort((a, b) => b.score - a.score);
   const place = ranking.findIndex(c => c.isPlayer) + 1;
-  if (player.score > best) { best = player.score; localStorage.setItem('jumi-hook-best', String(best)); }
+  if (_st) { best = _st.best; } else if (player.score > best) { best = player.score; localStorage.setItem('jumi-hook-best', String(best)); }
   $('best').textContent = best;
   $('rank-list').innerHTML = ranking.map((c, i) =>
     '<div class="' + (c.isPlayer ? 'me' : '') + '">' + (i + 1) + '. ' + c.name + ' — ' + c.score + ' 分</div>').join('');
@@ -801,6 +804,7 @@ function startGame() {
 }
 $('start-btn').addEventListener('click', startGame);
 $('restart-btn').addEventListener('click', startGame);
+$('share-btn').addEventListener('click', function(){var s=window.__jumiSettle;if(s)s.share({text:'🐱 我在《焗米釣鉤大作戰》鉤到 '+s.score+' 分！機器貓都怕我，喵！'});else if(window.JumiCore)JumiCore.share({medium:'result',campaign:'hook'});});
 resetGame();
 render();
 </script>

@@ -8,7 +8,7 @@ jumi-hungry, jumi-angry, jumi-tilt,
 customer-rabbit, customer-dog, customer-pig, customer-penguin,
 dish-soup, dish-fish, dish-salad。
 背景（1280×800 WebP）：bg-ring（擂台）, bg-foggy-room（霧中房間）。
-預覽：contact-sheet.png。
+預覽：contact-sheet.webp。
 用法：`<img src="/assets/sprites/can.png">` 或 canvas drawImage。
 
 敵人陣容 (2026-12-12, Pillow 256透明): enemy-hairdryer/broom/laser/box/lemon/washer/toaster/slipper/fly/alarm — 各有機制,見 jobs ENEMIES.md。
@@ -27,7 +27,7 @@ jumi3-* 12新姿勢(run/stretch/loaf/sploot/knead/groom/sneeze/catch/crouch/wet/
 enemy3-* 6敵人(cockroach/drone/crow/spider/monkey/jellyfish) / furn3-* 6家具(scratcher/litter/fountain/hammock/tunnel/cushion) /
 food3-* 6食物(shrimp/salmon/egg/milk/sausage/watermelon)+prop3-* 2道具(feather/bell) /
 bg3-* 4場景(rooftop/harbor/mrt/park) / ui3-* 8 UI canvas(pause/sound/mute/home/gear/lock/check/timer)。
-PNG去背長邊512(flood-fill+去白邊+鄰格碎片移除,四角透明驗證),bg webp 800。預覽 contact-sheet-v3.png。
+PNG去背長邊512(flood-fill+去白邊+鄰格碎片移除,四角透明驗證),bg webp 800。預覽 contact-sheet-v3.webp。
 
 ### v3 已接入 (2026-12-13, 16/44)
 首頁 jumi3-boss / 夜市收音戰 food3-sausage+food3-watermelon+ui3-timer /
@@ -51,4 +51,4 @@ furn5-castle / prop5-megaphone / ui5-pawcoin / bg5 3 (bathroom/balcony/fishmarke
 tex-marble/bamboo/pawprint (mirror-tiled seamless 512, Three.js via Jumi3DModel.texture) /
 jumi-motion-tumble 8 frames + animated webp/gif (original video, rembg, blanket removed).
 Wired 9 games: night-market/kitchen/courier/nap/cat-stack/meow-shout/beauty/seagull-fries/dance3d(pawprint floor).
-Preview contact-sheet-v5.png (checker+dark, eyeballed).
+Preview contact-sheet-v5.webp (checker+dark, eyeballed).
