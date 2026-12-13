@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>夜市收音戰（灰盒）| 焗米小遊戲</title>
 <link rel="icon" href="../../assets/favicon.png">
-<meta name="description" content="焗米拿著收音麥克風在夜市收集8種攤販叫賣聲。停留越久收得越完整，按喵催稀有叫賣，但太吵會被攤販趕走。90秒，賭你貪不貪心。">
+<meta name="description" content="焗米拿收音麥克風逛夜市，30秒一局兩種玩法：A噪音掩護等廣播窗口喵催稀有叫賣，B凌晨暴衝趕在攤位打烊前收滿。哪版好玩你投票，喵！">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{overflow-x:hidden}
@@ -23,43 +23,42 @@ canvas#game{display:block;width:100%;max-width:480px;margin:auto;aspect-ratio:3/
 #meowBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #b3541e}
 #meowBtn:disabled{filter:grayscale(.7);opacity:.6}
 #hint{max-width:520px;margin:auto;padding:0 12px 18px;text-align:center;font-weight:700;line-height:1.6;font-size:.92rem}
-.screen{position:fixed;inset:0;background:rgba(12,8,32,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;z-index:5;overflow-y:auto}
-.screen img{width:150px;max-width:44vw}
+.screen{position:fixed;inset:0;background:rgba(12,8,32,.96);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;text-align:center;padding:16px 20px 28px;z-index:5;overflow-y:auto}
+.screen img{width:104px;max-width:36vw}
 .screen p{line-height:1.75;max-width:460px}
 .big{background:#ff9f1c;color:#fff;border:0;border-radius:99px;padding:15px 40px;font-size:1.2rem;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #b3541e;font-family:inherit}
 .modes{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.mode{background:rgba(255,255,255,.12);border:2px dashed rgba(255,209,102,.6);border-radius:14px;padding:8px 14px;font-weight:800;font-size:.9rem;opacity:.75}
+.modeBtn{background:rgba(255,255,255,.12);border:3px solid #ffd166;border-radius:18px;padding:14px 16px;font:inherit;font-weight:900;color:#fff7e6;cursor:pointer;max-width:300px;line-height:1.55;text-align:left}
+.modeBtn b{font-size:1.15rem;color:#ffd166}
+.modeBtn:active{transform:scale(.97)}
+.subBtn{background:rgba(255,255,255,.16);color:#fff7e6;border:2px solid #ffd166;border-radius:99px;padding:11px 22px;font:inherit;font-weight:900;cursor:pointer}
+#coverBanner{max-width:520px;margin:2px auto;padding:0 12px;text-align:center;font-weight:900;min-height:1.5em;color:#ffe45e}
 .hidden{display:none!important}
 #muteBtn{background:rgba(255,255,255,.14);color:#fff7e6;border:0;border-radius:99px;padding:5px 12px;font:inherit;font-weight:800;cursor:pointer}
 </style></head><body>
 <div class="top"><a href="../../">← 焗米小遊戲</a><h1>🎙️ 夜市收音戰</h1><button id="muteBtn" aria-label="靜音切換">🔊 聲音開</button></div>
 <div class="hud">
-  <span id="timeHud">⏰ 90</span><span id="collectHud">🎙️ 0/8</span><span id="rareHud">⭐ 稀有 0/3</span>
+  <span id="modeHud">模式A 噪音掩護</span><span id="timeHud">⏰ 30</span><span id="collectHud">🎙️ 0/6</span><span id="rareHud">⭐ 稀有 0/2</span>
   <span id="kickHud">🚫 被趕 0/3</span><span id="scoreHud">分數 0</span>
 </div>
+<div id="coverBanner"></div>
 <div class="noiseWrap"><span>🔊 噪音</span><div class="noiseBar"><div id="noiseFill"></div></div><span id="seedTxt"></span></div>
 <div class="wrap">
   <canvas id="game" width="480" height="640" aria-label="夜市走道，左右各四個攤位，拖動移動焗米靠近攤位收音"></canvas>
   <button id="meowBtn" aria-label="喵，催攤販喊招牌叫賣">喵！</button>
 </div>
-<p id="hint">拖動畫面移動（桌機 WASD／方向鍵）・靠近攤位自動收音，完整度到 <b>77%</b> 算收到<br>
-按「喵！」催招牌叫賣錄<b>稀有音</b>（待滿 2.5 秒才算），但噪音↑、攤販耐心↓<br>
-耐心見底就被趕走鎖攤，被趕 3 次就完蛋。收滿 8 種＋3 稀有 = 勝！</p>
+<p id="hint"></p>
 
 <div class="screen" id="startScr">
-  <img src="../../assets/jumi-stand-trim.webp" alt="焗米全身，一隻深色眼一隻霧霧淺藍白內障眼">
+  <img src="../../assets/jumi-sit-trim.webp" alt="焗米全身沒穿衣服，一隻深色眼一隻霧霧淺藍白內障眼">
   <h1>🎙️ 夜市收音戰</h1>
-  <p>焗米拿著收音麥克風逛夜市，要收集 <b>8 種攤販叫賣聲</b>。<br>
-  靠近攤位自動收音，<b>停留越久越完整</b>，但完整度越高攤販越煩、耐心掉越快。<br>
-  按「喵！」可以催出<b>稀有招牌叫賣</b>（分數翻倍），代價是噪音上升、耐心大扣。<br>
-  耐心見底 → 被趕走、該攤鎖定。被趕 <b>3 次</b>或 90 秒到未收滿 = 敗。<br>
-  <b>多收一點，還是先撤？賭你貪不貪心，喵。</b></p>
-  <button class="big" id="startBtn">開始收音喵！</button>
+  <p>焗米拿收音麥克風逛夜市收叫賣聲。<b>30 秒一局，兩版都玩玩看，哪版好玩結算投票！</b><br>
+  靠近攤位自動收音，完整度到門檻算收到；耐心見底被趕走，錄音帶受損不算數。</p>
   <div class="modes">
-    <span class="mode">模式A 噪音掩護（下一迭代）</span>
-    <span class="mode">模式B 凌晨暴衝（下一迭代）</span>
+    <button class="modeBtn" id="startA"><b>🅰️ 噪音掩護</b><br>收 6 種＋稀有 2 種<br>等夜市廣播大噪音窗口：窗口內收音快、按喵催稀有免費；窗口外硬喵耐心大扣。等，還是硬收？</button>
+    <button class="modeBtn" id="startB"><b>🅱️ 凌晨暴衝</b><br>收 7 種，攤位依序打烊<br>按喵 = 暴衝加速趕路，連續收到有 combo，收到 95% 有稀有。先收哪攤？</button>
   </div>
-  <small>灰盒版：先證明好玩，再做美術。每日同題攤位配置。</small>
+  <small id="statsTxt">灰盒 A/B 測試：先證明好玩，再做美術。每日同題攤位配置。</small>
 </div>
 
 <div class="screen hidden" id="endScr">
@@ -67,7 +66,17 @@ canvas#game{display:block;width:100%;max-width:480px;margin:auto;aspect-ratio:3/
   <h1 id="endTitle">收滿啦！</h1>
   <p id="endTxt"></p>
   <p style="font-size:1.4rem;font-weight:900">分數 <span id="finalScore">0</span></p>
-  <button class="big" id="againBtn">再逛一次喵！</button>
+  <div class="modes">
+    <button class="big" id="againBtn">再玩一次喵！</button>
+    <button class="subBtn" id="switchBtn">換另一版玩</button>
+  </div>
+  <p style="font-weight:900">哪版比較好玩？投票幫焗米決定留哪版：</p>
+  <div class="modes">
+    <button class="subBtn" id="voteA">🅰️ 噪音掩護好玩</button>
+    <button class="subBtn" id="voteB">🅱️ 凌晨暴衝好玩</button>
+  </div>
+  <small id="voteTxt"></small>
+  <div id="boardMount"></div>
   <a href="../../" style="color:#ffd166;font-weight:800">回首頁玩別的</a>
 </div>
 
@@ -90,7 +99,27 @@ function dailySeed(){
 var seed = dailySeed();
 document.getElementById('seedTxt').textContent = '每日題 ' + seed;
 
-var s = L.createGame(seed);
+var mode = (new URLSearchParams(location.search).get('mode')||'A').toUpperCase()==='B' ? 'B' : 'A';
+var s = L.createGame(seed, mode);
+// A/B 本地紀錄：局數/勝場/最佳/投票（驗證好玩用，不上傳）
+function loadStats(){ try{ return JSON.parse(localStorage.getItem('nm-ab-stats'))||{}; }catch(e){ return {}; } }
+function saveStats(st){ try{ localStorage.setItem('nm-ab-stats', JSON.stringify(st)); }catch(e){} }
+function statsLine(){
+  var st=loadStats(), a=st.A||{}, b=st.B||{};
+  return '你的紀錄 🅰️ '+(a.plays||0)+'局 勝'+(a.wins||0)+' 最佳'+(a.best||0)+'・🅱️ '+(b.plays||0)+'局 勝'+(b.wins||0)+' 最佳'+(b.best||0)+
+         '・投票 🅰️'+(st.voteA||0)+' 🅱️'+(st.voteB||0);
+}
+function refreshStats(){ document.getElementById('statsTxt').textContent=statsLine()+'｜灰盒A/B測試，每日同題。';
+  document.getElementById('voteTxt').textContent=statsLine(); }
+var HINTS={
+ A:'拖動移動（桌機 WASD）・靠近攤位自動收音，完整度到 <b>72%</b> 算收到<br>📢 <b>廣播掩護窗口</b>內收音加速、按「喵！」催稀有免費（待滿2.2秒）；窗口外硬喵耐心大扣<br>30秒收 <b>6種＋稀有2種</b>＝勝。被趕3次完蛋，錄音帶受損不算收到！',
+ B:'拖動移動（桌機 WASD）・靠近攤位自動收音，完整度到 <b>68%</b> 算收到，<b>95%</b> 有稀有<br>🌙 攤位依序<b>打烊</b>（攤上倒數），先收快關的！按「喵！」=<b>暴衝加速</b>，7秒內連收有 combo<br>30秒收 <b>7種</b>＝勝。被趕2次完蛋！'
+};
+function applyModeUi(){
+  document.getElementById('modeHud').textContent='模式'+mode+' '+L.MODES[mode].name;
+  document.getElementById('hint').innerHTML=HINTS[mode];
+  document.getElementById('meowBtn').textContent = mode==='B' ? '喵衝！' : '喵！';
+}
 var running = false, lastTs = 0, meowQueued = false, shake = 0, flashMsg = '', flashT = 0;
 var keys = {}, joy = null;
 
@@ -113,9 +142,15 @@ function sfx(ev){
   else if (ev.type==='shout' && st){ tone(st.def.freq,.09,'square',.035); tone(st.def.freq*1.25,.09,'square',.035,null,.11); tone(st.def.freq,.13,'square',.04,null,.22); }
   else if (ev.type==='rareStart' && st){ [1,1.25,1.5,2].forEach(function(m,i){ tone(st.def.freq*m,.12,'triangle',.07,null,i*.09); }); }
   else if (ev.type==='rareGot'){ tone(880,.15,'triangle',.08); tone(1320,.25,'triangle',.08,null,.12); flash('⭐ 稀有叫賣錄到了！'); }
-  else if (ev.type==='collected' && st){ tone(660,.12,'triangle',.07); tone(990,.2,'triangle',.07,null,.1); flash('🎙️ 收到「'+st.def.name+'」！'+L.collectedCount(s)+'/8'); }
-  else if (ev.type==='kick' && st){ tone(160,.35,'sawtooth',.09,60); shake=14; flash('🚫 被「'+st.def.name+'」趕走了！('+s.kicks+'/3)'); }
-  else if (ev.type==='crowd'){ tone(220,.3,'triangle',.04,180); flash('👥 人潮擠過來了！那排收音變差！'); }
+  else if (ev.type==='collected' && st){ tone(660,.12,'triangle',.07); tone(990,.2,'triangle',.07,null,.1); flash('🎙️ 收到「'+st.def.name+'」！'+L.collectedCount(s)+'/'+s.cfg.goalCollect); }
+  else if (ev.type==='kick' && st){ tone(160,.35,'sawtooth',.09,60); shake=14; flash('🚫 被「'+st.def.name+'」趕走了！錄音受損 ('+s.kicks+'/'+s.cfg.kickLimit+')'); }
+  else if (ev.type==='coverWarn'){ tone(520,.15,'square',.05); flash('📢 夜市廣播要來了，準備喵！'); }
+  else if (ev.type==='coverOn'){ tone(392,.4,'sawtooth',.045,784); flash('📢 噪音掩護中！快收、快喵，免費！'); }
+  else if (ev.type==='coverOff'){ flash('🔇 廣播結束，安靜了…小心耐心'); }
+  else if (ev.type==='closeWarn' && st){ tone(220,.2,'square',.05,180); flash('🌙 「'+st.def.name+'」快打烊了！'); }
+  else if (ev.type==='closed' && st){ tone(180,.35,'triangle',.06,90); flash('🌙 「'+st.def.name+'」打烊關門！'); }
+  else if (ev.type==='dash'){ tone(500,.18,'sawtooth',.045,1100); }
+  else if (ev.type==='combo'){ tone(880,.12,'triangle',.07); tone(1174,.18,'triangle',.07,null,.09); flash('🔥 '+ev.combo+' 連收 combo！加分！'); }
 }
 function flash(m){ flashMsg=m; flashT=2.2; }
 document.getElementById('muteBtn').addEventListener('click', function(){
@@ -168,15 +203,12 @@ function draw(){
   for(var i=0;i<8;i++){ var lx=40+i*58, ly=26+Math.sin(s.t*2+i)*3;
     ctx.fillStyle=i%2?'#ff8c1a':'#ffd166'; ctx.beginPath(); ctx.ellipse(lx,ly,11,14,0,0,7); ctx.fill();
     ctx.fillStyle='rgba(255,180,80,.18)'; ctx.beginPath(); ctx.arc(lx,ly,24,0,7); ctx.fill(); }
-  // 人潮排
-  if (s.crowdRow>=0){
-    var cy=118+s.crowdRow*132;
-    ctx.fillStyle='rgba(120,160,255,.20)'; ctx.fillRect(0,cy-58,L.W,116);
-    ctx.fillStyle='#cfe2ff'; ctx.font='900 17px sans-serif'; ctx.textAlign='center';
-    ctx.fillText('👥 人潮！收音變差、耐心掉更快',240,cy-64);
-    for(var p=0;p<14;p++){ var px2=(p*71+s.t*90)%(L.W+40)-20, py2=cy-34+(p%3)*32;
-      ctx.fillStyle='rgba(200,215,255,.75)'; ctx.beginPath(); ctx.arc(px2,py2,9,0,7); ctx.fill();
-      ctx.fillRect(px2-8,py2+8,16,20); }
+  // A 掩護窗口：全場噪音波紋
+  if (s.coverState==='on'){
+    ctx.fillStyle='rgba(255,209,102,.13)'; ctx.fillRect(0,0,L.W,L.H);
+    ctx.strokeStyle='rgba(255,228,94,.55)'; ctx.lineWidth=3;
+    for(var wv=0;wv<3;wv++){ ctx.beginPath();
+      ctx.arc(240,60,40+((s.t*130+wv*70)%210),0,7); ctx.stroke(); }
   }
   // 攤位
   s.stalls.forEach(function(st,idx){
@@ -191,27 +223,30 @@ function draw(){
     for(var k=0;k<6;k++){ ctx.fillStyle=k%2?'rgba(255,255,255,.85)':st.def.color; ctx.fillRect(x+k*20,y,20,26); }
     ctx.restore();
     ctx.fillStyle='#2a1608'; ctx.font='900 21px sans-serif'; ctx.textAlign='center';
-    ctx.fillText(st.def.name,st.x,st.y+2);
+    ctx.fillText(st.def.name,st.x,st.y-8);
     ctx.font='800 13px sans-serif';
-    ctx.fillText(st.locked?'🚫 鎖攤了':(st.rare?'⭐稀有已錄':(st.completeness>=L.COLLECT_AT?'✓ 已收到':'')),st.x,st.y+22);
-    // 完整度條（含77%門檻刻度）
+    var closingTxt=(st.closeAt>0&&!st.locked&&st.completeness<s.cfg.collectAt)?'🌙 '+Math.max(0,st.closeAt-s.t).toFixed(0)+'秒後打烊':'';
+    if(closingTxt)ctx.fillStyle=(st.closeAt-s.t<=3)?'#c0392b':'#2a1608';
+    ctx.fillText(st.closed?'🌙 打烊了':st.locked?'🚫 被趕鎖攤':(st.rare?'⭐稀有已錄':(st.completeness>=s.cfg.collectAt?'✓ 已收到':(closingTxt||('完整 '+Math.floor(st.completeness)+'%')))),st.x,st.y+12);
+    // 完整度條（含門檻刻度）
     ctx.fillStyle='rgba(0,0,0,.45)'; roundRect(x+8,y+h-30,w-16,11,5); ctx.fill();
-    ctx.fillStyle=st.completeness>=L.COLLECT_AT?'#7be382':'#ffd166';
+    ctx.fillStyle=st.completeness>=s.cfg.collectAt?'#7be382':'#ffd166';
     if(st.completeness>0){ roundRect(x+8,y+h-30,(w-16)*st.completeness/100,11,5); ctx.fill(); }
-    ctx.fillStyle='#fff'; ctx.fillRect(x+8+(w-16)*L.COLLECT_AT/100,y+h-32,2,15);
-    ctx.font='800 11px sans-serif'; ctx.fillStyle='#fff';
-    ctx.fillText('完整 '+Math.floor(st.completeness)+'%',st.x,y+h-34);
+    ctx.fillStyle='#fff'; ctx.fillRect(x+8+(w-16)*s.cfg.collectAt/100,y+h-32,2,15);
     // 耐心條
     ctx.fillStyle='rgba(0,0,0,.45)'; roundRect(x+8,y+h-15,w-16,9,4); ctx.fill();
     ctx.fillStyle=st.patience>50?'#7be382':st.patience>25?'#ffb347':'#e63946';
     if(st.patience>0){ roundRect(x+8,y+h-15,(w-16)*st.patience/100,9,4); ctx.fill(); }
     ctx.font='800 11px sans-serif'; ctx.fillStyle='#fff';
     ctx.fillText('耐心 '+Math.max(0,Math.floor(st.patience)),st.x,y+h+13);
+    if (st.closed){ ctx.fillStyle='rgba(30,30,45,.55)'; roundRect(x,y,w,h,12); ctx.fill();
+      ctx.strokeStyle='rgba(200,210,230,.6)'; ctx.lineWidth=3;
+      for(var sh=1;sh<5;sh++){ ctx.beginPath(); ctx.moveTo(x+6,y+sh*h/5); ctx.lineTo(x+w-6,y+sh*h/5); ctx.stroke(); } }
     ctx.globalAlpha=1;
     // 稀有窗倒數圈
     if (st.rareTimer>0){
       ctx.strokeStyle='#ffe45e'; ctx.lineWidth=5;
-      ctx.beginPath(); ctx.arc(st.x,st.y-52,16,-Math.PI/2,-Math.PI/2+Math.PI*2*(st.rareTimer/2.5)); ctx.stroke();
+      ctx.beginPath(); ctx.arc(st.x,st.y-52,16,-Math.PI/2,-Math.PI/2+Math.PI*2*(st.rareTimer/s.cfg.rareWindow)); ctx.stroke();
       ctx.fillStyle='#ffe45e'; ctx.font='900 14px sans-serif'; ctx.fillText('⭐',st.x,st.y-47);
     }
     // 叫賣泡泡
@@ -236,6 +271,9 @@ function draw(){
     ctx.fillStyle='#ffd166'; ctx.font='900 13px sans-serif'; ctx.textAlign='center';
     ctx.fillText('🎙️ 收音中 '+stA.def.name,s.px,s.py-72);
   }
+  if (s.dashT>0){ ctx.strokeStyle='rgba(255,209,102,.8)'; ctx.lineWidth=4;
+    for(var dl=0;dl<4;dl++){ ctx.beginPath();
+      ctx.moveTo(s.px-30-dl*14,s.py-24+dl*16); ctx.lineTo(s.px-58-dl*14,s.py-24+dl*16); ctx.stroke(); } }
   // 焗米（真全身去背；收音時歪頭看——白內障歪頭是特色）
   ctx.save(); ctx.translate(s.px,s.py);
   if (s.stun>0) ctx.rotate(Math.sin(s.t*22)*.5);
@@ -260,9 +298,12 @@ function updateHud(){
   var tEl=document.getElementById('timeHud');
   tEl.textContent='⏰ '+Math.ceil(Math.max(0,s.timeLeft));
   tEl.className=s.timeLeft<=10&&running?'warn':'';
-  document.getElementById('collectHud').textContent='🎙️ '+L.collectedCount(s)+'/8';
-  document.getElementById('rareHud').textContent='⭐ 稀有 '+L.rareCount(s)+'/3';
-  document.getElementById('kickHud').textContent='🚫 被趕 '+s.kicks+'/3';
+  document.getElementById('collectHud').textContent='🎙️ '+L.collectedCount(s)+'/'+s.cfg.goalCollect;
+  document.getElementById('rareHud').textContent='⭐ 稀有 '+L.rareCount(s)+(s.cfg.goalRare?'/'+s.cfg.goalRare:'');
+  document.getElementById('kickHud').textContent='🚫 被趕 '+s.kicks+'/'+s.cfg.kickLimit;
+  document.getElementById('coverBanner').textContent =
+    s.mode==='A' ? (s.coverState==='on'?'📢 掩護中！喵免費、收音加速':s.coverState==='warn'?'📢 廣播要來了，跑位！':'') :
+    (s.combo>1 ? '🔥 '+s.combo+' 連收 combo 中！' : '');
   document.getElementById('scoreHud').textContent='分數 '+L.score(s);
   document.getElementById('noiseFill').style.width=s.noise+'%';
   meowBtn.disabled = !running || s.meowCd>0;
@@ -271,19 +312,23 @@ function updateHud(){
 function endGame(){
   running=false;
   var title, txt;
-  if (s.win){ title='🎉 收滿啦！夜市畢業！';
-    txt='8 種叫賣＋'+L.rareCount(s)+' 種稀有全錄到，還剩 '+Math.ceil(s.timeLeft)+' 秒。焗米的收音帶是今晚最吵的寶藏，喵！';
-  } else if (s.reason==='kicks'){ title='🚫 被趕三次，收攤！';
-    txt='攤販們聯合把焗米請出夜市了。太貪心、喵太兇，下次記得看耐心條先撤，喵。';
-  } else { title='⏰ 時間到，夜市打烊';
-    txt='收到 '+L.collectedCount(s)+'/8 種、稀有 '+L.rareCount(s)+' 種。差一點點——是太謹慎，還是路線太亂？再逛一次，喵。';
+  if (s.win){ title='🎉 收滿啦！模式'+mode+'畢業！';
+    txt=L.collectedCount(s)+' 種叫賣＋'+L.rareCount(s)+' 種稀有，還剩 '+Math.ceil(s.timeLeft)+' 秒。焗米的收音帶是今晚最吵的寶藏，喵！';
+  } else if (s.reason==='kicks'){ title='🚫 被趕太多次，收攤！';
+    txt='攤販們聯合把焗米請出夜市了。太貪心、喵太兇，下次看耐心條先撤，喵。收到 '+L.collectedCount(s)+'/'+s.cfg.goalCollect+' 種。';
+  } else if (s.reason==='closed'){ title='🌙 攤都關了，來不及';
+    txt='收到 '+L.collectedCount(s)+'/'+s.cfg.goalCollect+' 種、稀有 '+L.rareCount(s)+' 種。'+(mode==='B'?'先收快打烊的攤，喵衝趕路！':'被趕鎖攤太多，錄音都受損了。');
+  } else { title='⏰ 30秒到，夜市打烊';
+    txt='收到 '+L.collectedCount(s)+'/'+s.cfg.goalCollect+' 種、稀有 '+L.rareCount(s)+' 種。差一點點——'+(mode==='A'?'沒等到掩護窗口就硬喵？':'路線順序排錯了？')+'再逛一次，喵。';
   }
   document.getElementById('endTitle').textContent=title;
-  document.getElementById('endTxt').textContent=txt+'（被趕 '+s.kicks+' 次，喵了 '+s.meows+' 聲）';
+  document.getElementById('endTxt').textContent=txt+'（被趕 '+s.kicks+' 次，喵了 '+s.meows+' 聲'+(s.maxCombo>1?'，最高 '+s.maxCombo+' 連收':'')+'）';
   document.getElementById('finalScore').textContent=L.score(s);
+  document.getElementById('switchBtn').textContent='換模式'+(mode==='A'?'B 凌晨暴衝':'A 噪音掩護')+'玩';
   document.getElementById('endScr').classList.remove('hidden');
-  try{ var best=+localStorage.getItem('night-market-best')||0;
-    if(L.score(s)>best) localStorage.setItem('night-market-best',L.score(s)); }catch(e){}
+  var st=loadStats(); st[mode]=st[mode]||{plays:0,wins:0,best:0};
+  st[mode].plays++; if(s.win)st[mode].wins++;
+  st[mode].best=Math.max(st[mode].best,L.score(s)); saveStats(st); refreshStats();
 }
 
 function loop(ts){
@@ -296,42 +341,54 @@ function loop(ts){
   if (s.over){ endGame(); return; }
   requestAnimationFrame(loop);
 }
-function start(){
+function start(m){
+  if (m==='A'||m==='B') mode=m;
   audio();
-  s=L.createGame(seed); running=true; lastTs=performance.now(); flashT=0;
+  s=L.createGame(seed,mode); running=true; lastTs=performance.now(); flashT=0;
+  applyModeUi();
   document.getElementById('startScr').classList.add('hidden');
   document.getElementById('endScr').classList.add('hidden');
   draw(); updateHud();
   requestAnimationFrame(loop);
 }
-document.getElementById('startBtn').addEventListener('click',start);
-document.getElementById('againBtn').addEventListener('click',start);
+document.getElementById('startA').addEventListener('click',function(){start('A');});
+document.getElementById('startB').addEventListener('click',function(){start('B');});
+document.getElementById('againBtn').addEventListener('click',function(){start(mode);});
+document.getElementById('switchBtn').addEventListener('click',function(){start(mode==='A'?'B':'A');});
+['A','B'].forEach(function(m){
+  document.getElementById('vote'+m).addEventListener('click',function(){
+    var st=loadStats(); st['vote'+m]=(st['vote'+m]||0)+1; saveStats(st); refreshStats();
+    flash('投票收到：模式'+m+'！');
+  });
+});
+applyModeUi(); refreshStats();
 draw(); updateHud();
 
-if (window.JumiBoard) JumiBoard.init({ game:'night-market', mount:'#endScr', score:function(){ return L.score(s); } });
+if (window.JumiBoard) JumiBoard.init({ game:'night-market', mount:'#endScr', before:'#boardMount', score:function(){ return L.score(s); } });
 
-// 測試鉤子：謹慎 bot 打完一局（與 sim.js 同策略），Playwright 驗證用
+// 測試鉤子：懂機制的 bot 打完一局（與 sim.js 謹慎策略同邏輯），Playwright 驗證用
 window.__NM={ state:function(){return s;}, start:start,
-  autoplay:function(){
-    start(); running=false; // 停 rAF，同步步進
+  autoplay:function(m){
+    start(m||mode); running=false;
     function front(st){ return {x:st.x<L.W/2?st.x+62:st.x-62,y:st.y}; }
     var guard=0;
-    while(!s.over && guard++<30*200){
-      var target=-1,bd=1e9;
+    while(!s.over && guard++<30*60){
+      var cfg=s.cfg, target=-1, best=1e9;
       var inRare=s.stalls.findIndex(function(st){return st.rareTimer>0;});
       if(inRare>=0)target=inRare;
-      s.stalls.forEach(function(st,i){
-        if(target>=0||st.locked||st.completeness>=L.COLLECT_AT+4)return;
-        var d=Math.hypot(st.x-s.px,st.y-s.py);
-        if(s.crowdRow>=0&&Math.floor(i/2)===s.crowdRow)d+=260;
-        if(d<bd){bd=d;target=i;}
-      });
-      if(target<0)s.stalls.forEach(function(st,i){
-        if(st.locked||st.completeness>=92)return;
-        if(L.rareCount(s)<L.RARE_NEED&&st.rare)return;
-        var d=Math.hypot(st.x-s.px,st.y-s.py)-st.patience;
-        if(d<bd){bd=d;target=i;}
-      });
+      else{
+        s.stalls.forEach(function(st,i){
+          if(st.locked||st.completeness>=cfg.collectAt+3)return;
+          var cost=Math.hypot(st.x-s.px,st.y-s.py);
+          if(st.closeAt>0)cost-=Math.max(0,30-(st.closeAt-s.t))*22;
+          if(cost<best){best=cost;target=i;}
+        });
+        if(target<0)s.stalls.forEach(function(st,i){
+          if(st.locked||st.rare||st.completeness>=92)return;
+          var cost=Math.hypot(st.x-s.px,st.y-s.py)-st.patience;
+          if(cost<best){best=cost;target=i;}
+        });
+      }
       var input={mx:0,my:0,meow:false};
       if(target>=0){
         var st=s.stalls[target];
@@ -341,15 +398,17 @@ window.__NM={ state:function(){return s;}, start:start,
         }else{
           var f=front(st),dx2=f.x-s.px,dy2=f.y-s.py,d3=Math.hypot(dx2,dy2);
           if(d3>6){input.mx=dx2/d3;input.my=dy2/d3;}
-          input.meow=s.activeIdx===target&&!st.rare&&st.rareTimer<=0&&
-            (L.rareCount(s)<L.RARE_NEED+1)&&st.completeness>=18&&st.patience>42;
+          if(s.mode==='A') input.meow=s.activeIdx===target&&!st.rare&&st.rareTimer<=0&&
+            L.rareCount(s)<cfg.goalRare&&st.completeness>=15&&st.patience>35&&
+            (L.coverNow(s)||s.timeLeft<6);
+          else input.meow=d3>150&&s.activeIdx<0;
         }
       }
       L.step(s,input,1/30);
     }
     draw(); updateHud(); endGame();
-    return {win:s.win,score:L.score(s),kicks:s.kicks,
-      collected:L.collectedCount(s),rare:L.rareCount(s),reason:s.reason};
+    return {mode:s.mode,win:s.win,score:L.score(s),kicks:s.kicks,
+      collected:L.collectedCount(s),rare:L.rareCount(s),reason:s.reason,time:s.t};
   }};
 })();
 </script></body></html>

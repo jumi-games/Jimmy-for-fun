@@ -1,7 +1,10 @@
-/* 《夜市收音戰》灰盒 — 純邏輯層（瀏覽器與 Node sim 共用同一份，數字不造假）
- * 核心決策：「多收一點」vs「被趕走」賭不賭。
- * 防站著不動：完整度遞減 + 耐心隨停留與完整度加速下降 + 噪音放大耐心消耗，
- * 逼玩家移動、輪換攤位、決定何時喵催稀有叫賣、何時撤退。
+/* 《夜市收音戰》灰盒 v2 — 純邏輯層（瀏覽器與 Node sim 共用同一份，數字不造假）
+ * 兩版原型，每局 30 秒，驗證哪個決策好玩：
+ *  模式A「噪音掩護」：等夜市廣播/人潮大噪音窗口，窗口內收音快、喵催稀有免費、
+ *    攤販幾乎不煩；窗口外硬收耐心掉很快。決策 = 等窗口，還是先硬收？
+ *  模式B「凌晨暴衝」：攤位一攤一攤打烊關門，喵 = 暴衝加速趕路，
+ *    連續快速收到有 combo 加分，收到 95% 才有稀有。決策 = 路線順序 + 貪不貪完整度。
+ * 防站著不動：完整度遞減 + 耐心隨停留/完整度加速下降 + 噪音放大消耗。
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -9,20 +12,30 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var W = 480, H = 640;                 // 邏輯世界（直式，手機優先）
-  var TIME_LIMIT = 90;
-  var COLLECT_AT = 77;                  // 完整度 >= 60 算收到該種叫賣
-  var RARE_NEED = 3;
-  var KICK_LIMIT = 3;
+  var W = 480, H = 640;
   var RECORD_RADIUS = 98;
-  var PLAYER_SPEED = 235;
-  var MEOW_CD = 1.2;
-  var RARE_WINDOW = 2.5;                // 喵催後招牌叫賣持續秒數，待滿才算錄到稀有
-  var MEOW_PATIENCE_COST = 14;          // 被催攤販耐心直接扣
-  var MEOW_NOISE = 18;
-  var NOISE_DECAY = 7;                  // /s
-  var KICK_PENALTY = 150;
-  var WIN_BONUS = 500, WIN_TIME_BONUS = 5; // /剩餘秒（防「故意不贏刷分」支配策略）
+  var KICK_PENALTY = 120;
+  var WIN_BONUS = 300, WIN_TIME_BONUS = 8;
+
+  var MODES = {
+    A: {
+      id: 'A', name: '噪音掩護', time: 30,
+      goalCollect: 6, goalRare: 2, kickLimit: 3,
+      speed: 255, recordRate: 28, collectAt: 72,
+      drainBase: 6.5, drainCurve: 220,
+      meowCd: 1.2, meowCost: 26, meowNoise: 30, rareWindow: 2.2,
+      coverRecordMul: 1.7, coverDrainMul: 0.3
+    },
+    B: {
+      id: 'B', name: '凌晨暴衝', time: 30,
+      goalCollect: 7, goalRare: 0, kickLimit: 2,
+      speed: 320, recordRate: 30, collectAt: 68,
+      drainBase: 9, drainCurve: 260,
+      meowCd: 2.5, meowCost: 6, meowNoise: 8, rareWindow: 0,
+      dashMul: 1.9, dashTime: 0.9, comboWindow: 7, comboBonus: 40,
+      closeTimes: [6, 10, 14, 18, 22]   // 4 攤依序打烊（順序每日種子決定）
+    }
+  };
 
   var STALL_DEFS = [
     { id: 'chicken',  name: '鹹酥雞', color: '#e07b39', freq: 330, shout: '鹹酥雞！現炸的喔！', rareShout: '鹹酥雞～九層塔多一點啦！' },
@@ -35,7 +48,6 @@
     { id: 'corn',     name: '烤玉米', color: '#e3b505', freq: 294, shout: '烤玉米！醬刷三層！', rareShout: '烤玉米～炭火現烤等一下喔！' }
   ];
 
-  // 攤位槽位：左右兩排，走道在中間
   var SLOTS = [];
   for (var r = 0; r < 4; r++) {
     SLOTS.push({ x: 72,  y: 118 + r * 132 });
@@ -51,36 +63,54 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
-
-  function createGame(seed) {
-    var rng = mulberry32(seed || 1);
-    var order = STALL_DEFS.slice();
-    for (var i = order.length - 1; i > 0; i--) {
-      var j = Math.floor(rng() * (i + 1));
-      var tmp = order[i]; order[i] = order[j]; order[j] = tmp;
+  function shuffled(arr, rng) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(rng() * (i + 1)), tmp = a[i]; a[i] = a[j]; a[j] = tmp;
     }
+    return a;
+  }
+
+  function createGame(seed, mode) {
+    var cfg = MODES[mode] || MODES.A;
+    var rng = mulberry32((seed || 1) * 31 + (cfg.id === 'B' ? 7 : 3));
+    var order = shuffled(STALL_DEFS, rng);
     var stalls = order.map(function (def, idx) {
       return {
         def: def, x: SLOTS[idx].x, y: SLOTS[idx].y,
         completeness: 0, patience: 100,
-        patienceMul: 0.82 + rng() * 0.45,   // 每日同題：攤販脾氣各異
-        locked: false, rare: false,
-        rareTimer: 0, shoutTimer: rng() * 1.6, bubble: '', bubbleT: 0
+        patienceMul: 0.78 + rng() * 0.62,
+        locked: false, closed: false, rare: false,
+        rareTimer: 0, shoutTimer: rng() * 1.6, bubble: '', bubbleT: 0,
+        closeAt: -1, closeWarned: false
       };
     });
+    // B：4 攤依序打烊
+    if (cfg.id === 'B') {
+      var idxs = shuffled(stalls.map(function (_, i) { return i; }), rng);
+      cfg.closeTimes.forEach(function (t, k) { stalls[idxs[k]].closeAt = t; });
+    }
+    // A：3 個噪音掩護窗口（種子微抖 ±1 秒，每日同題）
+    var coverWindows = [];
+    if (cfg.id === 'A') {
+      [5, 13, 21].forEach(function (t) {
+        var start = t + (rng() * 2 - 1);
+        coverWindows.push({ start: start, end: start + 3.5, warned: false, started: false });
+      });
+    }
     return {
-      seed: seed, t: 0, timeLeft: TIME_LIMIT,
-      px: W / 2, py: H - 56, stun: 0,
+      seed: seed, mode: cfg.id, cfg: cfg, t: 0, timeLeft: cfg.time,
+      px: W / 2, py: H - 56, stun: 0, dashT: 0,
       noise: 0, kicks: 0, meows: 0, meowCd: 0,
-      stalls: stalls, activeIdx: -1,
-      rng: rng, nextCrowd: 9 + rng() * 6, crowdRow: -1, crowdT: 0,
-      over: false, win: false, reason: '',
-      events: []   // 給渲染/音效層消費：{type, idx}
+      stalls: stalls, activeIdx: -1, rng: rng,
+      coverWindows: coverWindows, coverState: 'off', // off | warn | on
+      combo: 0, maxCombo: 0, lastCollectT: -99, scoreBonus: 0,
+      over: false, win: false, reason: '', events: []
     };
   }
 
   function collectedCount(s) {
-    return s.stalls.filter(function (st) { return st.completeness >= COLLECT_AT; }).length;
+    return s.stalls.filter(function (st) { return st.completeness >= s.cfg.collectAt; }).length;
   }
   function rareCount(s) {
     return s.stalls.filter(function (st) { return st.rare; }).length;
@@ -90,11 +120,10 @@
     s.stalls.forEach(function (st) {
       sum += Math.floor(st.completeness) * (st.rare ? 2 : 1);
     });
-    var sc = sum - s.kicks * KICK_PENALTY;
+    var sc = sum + s.scoreBonus - s.kicks * KICK_PENALTY;
     if (s.win) sc += WIN_BONUS + Math.floor(s.timeLeft) * WIN_TIME_BONUS;
     return Math.max(0, sc);
   }
-
   function nearestStall(s) {
     var best = -1, bd = 1e9;
     s.stalls.forEach(function (st, i) {
@@ -104,26 +133,60 @@
     });
     return { idx: best, dist: bd };
   }
+  function coverNow(s) { return s.coverState === 'on'; }
 
   function step(s, input, dt) {
     if (s.over) return s;
+    var cfg = s.cfg;
     s.events.length = 0;
     s.t += dt;
     s.timeLeft -= dt;
     if (s.meowCd > 0) s.meowCd -= dt;
     if (s.stun > 0) s.stun -= dt;
-    s.noise = Math.max(0, s.noise - NOISE_DECAY * dt);
+    if (s.dashT > 0) s.dashT -= dt;
+    s.noise = Math.max(0, s.noise - 9 * dt);
 
-    // 移動
+    // A：掩護窗口狀態機（提前 1.2 秒預告，給玩家跑位）
+    if (cfg.id === 'A') {
+      var state = 'off';
+      s.coverWindows.forEach(function (w) {
+        if (s.t >= w.start && s.t < w.end) {
+          state = 'on';
+          if (!w.started) { w.started = true; s.events.push({ type: 'coverOn', idx: -1 }); }
+        } else if (s.t >= w.start - 1.2 && s.t < w.start) {
+          if (state !== 'on') state = 'warn';
+          if (!w.warned) { w.warned = true; s.events.push({ type: 'coverWarn', idx: -1 }); }
+        }
+      });
+      if (s.coverState === 'on' && state !== 'on') s.events.push({ type: 'coverOff', idx: -1 });
+      s.coverState = state;
+    }
+
+    // B：打烊（提前 3 秒預告；已收到就不關，沒收到就鎖攤）
+    if (cfg.id === 'B') {
+      s.stalls.forEach(function (st, i) {
+        if (st.closeAt < 0 || st.locked) return;
+        if (!st.closeWarned && s.t >= st.closeAt - 3 && st.completeness < cfg.collectAt) {
+          st.closeWarned = true;
+          s.events.push({ type: 'closeWarn', idx: i });
+        }
+        if (s.t >= st.closeAt && st.completeness < cfg.collectAt) {
+          st.locked = true; st.closed = true; st.rareTimer = 0;
+          st.bubble = '打烊啦！明天再來！'; st.bubbleT = 2;
+          s.events.push({ type: 'closed', idx: i });
+        }
+      });
+    }
+
+    // 移動（B 暴衝中加速）
     if (s.stun <= 0 && input) {
       var mx = input.mx || 0, my = input.my || 0;
       var len = Math.hypot(mx, my);
       if (len > 1) { mx /= len; my /= len; }
-      s.px = Math.max(26, Math.min(W - 26, s.px + mx * PLAYER_SPEED * dt));
-      s.py = Math.max(64, Math.min(H - 26, s.py + my * PLAYER_SPEED * dt));
+      var spd = cfg.speed * (s.dashT > 0 ? cfg.dashMul : 1);
+      s.px = Math.max(26, Math.min(W - 26, s.px + mx * spd * dt));
+      s.py = Math.max(64, Math.min(H - 26, s.py + my * spd * dt));
     }
-
-    // 攤位碰撞：不能走進攤子裡，只能站在攤前收音
     s.stalls.forEach(function (st) {
       var dx = s.px - st.x, dy = s.py - st.y;
       if (Math.abs(dx) < 60 && Math.abs(dy) < 54) {
@@ -131,42 +194,44 @@
         else s.py = st.y + (dy >= 0 ? 54 : -54);
       }
     });
+    s.px = Math.max(36, Math.min(W - 36, s.px));
+    s.py = Math.max(64, Math.min(H - 26, s.py));
 
-    // 目前收音攤（半徑內最近、未鎖）
     var near = nearestStall(s);
     s.activeIdx = (near.idx >= 0 && near.dist <= RECORD_RADIUS) ? near.idx : -1;
 
-    // 喵：催稀有叫賣，代價是噪音 + 該攤耐心
+    // 喵：A=催稀有叫賣（掩護中免費）／B=暴衝加速（近攤會吵到人）
     if (input && input.meow && s.meowCd <= 0 && s.stun <= 0) {
-      s.meowCd = MEOW_CD; s.meows++;
+      s.meowCd = cfg.meowCd; s.meows++;
       s.events.push({ type: 'meow', idx: s.activeIdx });
-      if (s.activeIdx >= 0) {
+      if (cfg.id === 'B') {
+        s.dashT = cfg.dashTime;
+        s.events.push({ type: 'dash', idx: s.activeIdx });
+        if (s.activeIdx >= 0) {
+          s.noise = Math.min(100, s.noise + cfg.meowNoise);
+          s.stalls[s.activeIdx].patience -= cfg.meowCost;
+        }
+      } else if (s.activeIdx >= 0) {
         var st0 = s.stalls[s.activeIdx];
-        s.noise = Math.min(100, s.noise + MEOW_NOISE);
-        st0.patience -= MEOW_PATIENCE_COST;
+        var free = coverNow(s);
+        if (!free) {
+          s.noise = Math.min(100, s.noise + cfg.meowNoise);
+          st0.patience -= cfg.meowCost;
+          s.stalls.forEach(function (o, i) {
+            if (i !== s.activeIdx && !o.locked &&
+                Math.hypot(o.x - st0.x, o.y - st0.y) < 150) o.patience -= 2.5;
+          });
+        }
         if (!st0.rare && st0.rareTimer <= 0) {
-          st0.rareTimer = RARE_WINDOW;
-          st0.bubble = st0.def.rareShout; st0.bubbleT = RARE_WINDOW;
+          st0.rareTimer = cfg.rareWindow;
+          st0.bubble = st0.def.rareShout; st0.bubbleT = cfg.rareWindow;
           s.events.push({ type: 'rareStart', idx: s.activeIdx });
         } else {
           st0.bubble = '喵什麼啦！'; st0.bubbleT = 1.2;
         }
-        // 鄰攤也煩
-        s.stalls.forEach(function (o, i) {
-          if (i !== s.activeIdx && !o.locked &&
-              Math.hypot(o.x - st0.x, o.y - st0.y) < 150) o.patience -= 2.5;
-        });
       } else {
         s.noise = Math.min(100, s.noise + 10);
       }
-    }
-
-    // 人潮事件：隨機一排攤位被人群擠，收音變差、耐心掉更快，逼改路線
-    if (s.crowdT > 0) { s.crowdT -= dt; if (s.crowdT <= 0) s.crowdRow = -1; }
-    else if (s.t >= s.nextCrowd) {
-      s.crowdRow = Math.floor(s.rng() * 4); s.crowdT = 3.5;
-      s.nextCrowd = s.t + 10 + s.rng() * 7;
-      s.events.push({ type: 'crowd', idx: s.crowdRow });
     }
 
     // 收音 + 耐心
@@ -174,27 +239,38 @@
       if (st.bubbleT > 0) st.bubbleT -= dt;
       if (st.locked) return;
       if (i === s.activeIdx) {
-        // 完整度遞減：越接近滿，收得越慢（防站著等滿）
-        var inCrowd = s.crowdRow >= 0 && Math.floor(i / 2) === s.crowdRow;
-        var rate = 17 * (1 - st.completeness / 135);
+        var rate = cfg.recordRate * (1 - st.completeness / 150);
         if (st.rareTimer > 0) rate *= 1.5;
-        if (inCrowd) rate *= 0.55;
+        if (coverNow(s)) rate *= cfg.coverRecordMul;
         var before = st.completeness;
         st.completeness = Math.min(100, st.completeness + rate * dt);
-        if (before < COLLECT_AT && st.completeness >= COLLECT_AT) {
+        if (before < cfg.collectAt && st.completeness >= cfg.collectAt) {
           s.events.push({ type: 'collected', idx: i });
+          if (cfg.id === 'B') {
+            s.combo = (s.t - s.lastCollectT <= cfg.comboWindow) ? s.combo + 1 : 1;
+            s.maxCombo = Math.max(s.maxCombo, s.combo);
+            if (s.combo > 1) {
+              s.scoreBonus += cfg.comboBonus * (s.combo - 1);
+              s.events.push({ type: 'combo', idx: i, combo: s.combo });
+            }
+            s.lastCollectT = s.t;
+          }
         }
-        // 耐心：停留越久、完整度越高、噪音越大，掉越快
-        var drain = (4.5 + st.completeness * st.completeness / 450) * st.patienceMul * (1 + s.noise / 50) * (inCrowd ? 1.7 : 1);
+        // B 稀有：貪到 95% 才有
+        if (cfg.id === 'B' && !st.rare && st.completeness >= 95) {
+          st.rare = true;
+          s.events.push({ type: 'rareGot', idx: i });
+        }
+        var drain = (cfg.drainBase + st.completeness * st.completeness / cfg.drainCurve) *
+                    st.patienceMul * (1 + s.noise / 45);
+        if (coverNow(s)) drain *= cfg.coverDrainMul;
         st.patience -= drain * dt;
-        // 一般叫賣節奏（泡泡 + 程序音）
         st.shoutTimer -= dt;
         if (st.shoutTimer <= 0) {
           st.shoutTimer = 1.7;
           if (st.bubbleT <= 0) { st.bubble = st.def.shout; st.bubbleT = 1.3; }
           s.events.push({ type: 'shout', idx: i });
         }
-        // 稀有窗待滿 = 錄到稀有
         if (st.rareTimer > 0) {
           st.rareTimer -= dt;
           if (st.rareTimer <= 0 && !st.rare) {
@@ -203,9 +279,8 @@
           }
         }
       } else {
-        // 離開後耐心慢慢回、稀有窗作廢（喵了就得待滿，風險自付）
-        st.patience = Math.min(100, st.patience + 4.5 * dt);
-        if (st.rareTimer > 0) st.rareTimer = 0;
+        st.patience = Math.min(100, st.patience + 5 * dt);
+        if (st.rareTimer > 0) st.rareTimer = 0;   // 喵了就得待滿
       }
     });
 
@@ -213,31 +288,38 @@
     s.stalls.forEach(function (st, i) {
       if (!st.locked && st.patience <= 0) {
         st.locked = true; st.patience = 0; st.rareTimer = 0;
+        st.completeness = Math.min(st.completeness, cfg.collectAt - 15); // 被趕走錄音帶受損，不算收到
+        st.rare = false;
         st.bubble = '走開啦！吵死了！'; st.bubbleT = 2;
         s.kicks++;
         s.noise = Math.min(100, s.noise + 10);
-        s.px = W / 2; s.stun = 0.8;   // 被趕回走道中間
+        s.px = W / 2; s.stun = 0.8;
         s.events.push({ type: 'kick', idx: i });
       }
     });
 
     // 勝負
-    if (collectedCount(s) >= 8 && rareCount(s) >= RARE_NEED) {
+    var remaining = s.stalls.filter(function (st) {
+      return !st.locked && st.completeness < cfg.collectAt;
+    }).length;
+    if (collectedCount(s) >= cfg.goalCollect && rareCount(s) >= cfg.goalRare) {
       s.over = true; s.win = true; s.reason = 'collect';
-    } else if (s.kicks >= KICK_LIMIT) {
+    } else if (s.kicks >= cfg.kickLimit) {
       s.over = true; s.win = false; s.reason = 'kicks';
     } else if (s.timeLeft <= 0) {
-      s.timeLeft = 0; s.over = true; s.win = false; s.reason = 'time';
+      // 不提早判死：就算目標已不可能，也打滿 30 秒拚分數/combo
+      s.timeLeft = 0; s.over = true; s.win = false;
+      s.reason = (collectedCount(s) + remaining < cfg.goalCollect) ? 'closed' : 'time';
     }
     if (s.over) s.events.push({ type: 'over', idx: -1 });
     return s;
   }
 
   return {
-    W: W, H: H, TIME_LIMIT: TIME_LIMIT, COLLECT_AT: COLLECT_AT,
-    RARE_NEED: RARE_NEED, KICK_LIMIT: KICK_LIMIT, RECORD_RADIUS: RECORD_RADIUS,
+    W: W, H: H, MODES: MODES, RECORD_RADIUS: RECORD_RADIUS,
     STALL_DEFS: STALL_DEFS,
     createGame: createGame, step: step, score: score,
-    collectedCount: collectedCount, rareCount: rareCount, nearestStall: nearestStall
+    collectedCount: collectedCount, rareCount: rareCount,
+    nearestStall: nearestStall, coverNow: coverNow
   };
 });
