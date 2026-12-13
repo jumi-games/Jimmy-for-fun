@@ -59,6 +59,15 @@
 可選：`GEMINI_MODEL`（預設 gemini-2.5-flash-lite）、`OPENROUTER_API_KEY` + `OPENROUTER_MODEL`、
 Workers AI binding 名 `AI` + `CF_AI_MODEL`。都沒設也沒關係，全站回罐頭台詞照常玩。
 
+## 現況（2026-12-13 鑽鑽+壩壩實測）
+
+- Workers AI binding `AI` 已用 CF API 綁上 jumi-games（Production+Preview），redeploy 後
+  `GET /api/health` → `ai:true`，`GET /api/ai` → `providers:["cloudflare-ai"]`。免費 10,000 Neurons/天。
+- 踩坑：舊預設模型 `@cf/meta/llama-3.1-8b-instruct` 已於 2026-05-30 停用（410 / error 5028），
+  binding 綁好也只會默默降級罐頭。已改預設 `@cf/meta/llama-3.1-8b-instruct-fast`，
+  備援 `@cf/meta/llama-3.3-70b-instruct-fp8-fast`，失敗會 console.error 留 log。
+- Gemini/OpenRouter key 還沒設進 CF Secret，之後補上會自動排在 Workers AI 前面。
+
 ## 安全邊界
 
 - key 只存在 CF Secret；前端、repo、log 都沒有。回應不回 key、不回 provider 錯誤細節。

@@ -78,15 +78,30 @@ async function callOpenRouter(env, system, user) {
 }
 
 async function callCloudflareAi(env, system, user) {
-  const model = env.CF_AI_MODEL || '@cf/meta/llama-3.1-8b-instruct';
-  const out = await env.AI.run(model, {
-    max_tokens: 160,
-    messages: [
-      { role: 'system', content: system },
-      { role: 'user', content: user },
-    ],
-  });
-  return out?.response || null;
+  // 注意：@cf/meta/llama-3.1-8b-instruct 已於 2026-05-30 停用（410/5028），
+  // -fast 版仍在線。主模型掛了自動換備援，不要再寫死單一模型。
+  const models = env.CF_AI_MODEL
+    ? [env.CF_AI_MODEL]
+    : ['@cf/meta/llama-3.1-8b-instruct-fast', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'];
+  let lastErr;
+  for (const model of models) {
+    try {
+      const out = await env.AI.run(model, {
+        max_tokens: 160,
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: user },
+        ],
+      });
+      const text = out?.response || out?.choices?.[0]?.message?.content || null;
+      if (text) return text;
+      lastErr = new Error('cf_ai_empty:' + model);
+    } catch (e) {
+      lastErr = e;
+      console.error('cf-ai model failed', model, String(e?.message || e).slice(0, 200));
+    }
+  }
+  throw lastErr || new Error('cf_ai_failed');
 }
 
 // 額度保護：D1 ai_usage 計數。DB 沒綁/表沒建 → 不擋（但全域額度靠 provider 自己爆了降級）。
@@ -148,8 +163,9 @@ export async function onRequestPost({ request, env }) {
     try {
       const text = sanitizeOutput(await callers[name](env, system, user), v.spec.maxOutput);
       if (text) return jsonResponse({ ok: true, task: v.task, text, source: name });
-    } catch {
-      // 下一家；全部失敗就罐頭，永遠不報錯給玩家
+    } catch (e) {
+      // 下一家；全部失敗就罐頭，永遠不報錯給玩家。log 留證據方便查（不含 key）。
+      console.error('ai provider failed', name, String(e?.message || e).slice(0, 200));
     }
   }
   return canned();
