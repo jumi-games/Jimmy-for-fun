@@ -40,3 +40,6 @@ runner bg3-park+jumi3-run / catch prop3-feather+jumi3-catch / catlitter furn3-li
 kitchen food3-milk / courier bg3-mrt / uganda-corn enemy3-monkey / beauty jumi3-groom。
 其餘 18 張庫存: jumi3-stretch/sploot/knead/sneeze/wet/roll、furn3-fountain/tunnel、prop3-bell、
 bg3-rooftop/harbor、ui3-pause/sound/mute/home/gear/lock/check。
+
+## Batch4 2026-12-13
+jumi4 warped poses12 (original photo+AI, cloudy cataract kept), enemy4 8, prop4 12, bg4 4, jumi-motion reach/roll 8+8 frames + animated webp/gif from original videos. Wired dont-press/meow-shout/cat-stack.

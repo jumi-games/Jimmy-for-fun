@@ -83,6 +83,8 @@
       g.globalAlpha = 1;
     }
     var tex = new THREE.CanvasTexture(cv);
+    /* AI fur texture blend (batch4): soft overlay, canvas markings stay */
+    try{var _img=new Image();_img.onload=function(){g.globalAlpha=0.28;g.globalCompositeOperation='overlay';g.drawImage(_img,0,0,S,S);g.globalAlpha=1;g.globalCompositeOperation='source-over';tex.needsUpdate=true;};_img.src='/assets/textures/tex-fur.webp';}catch(e){}
     tex.encoding = THREE.sRGBEncoding;
     tex.anisotropy = 4;
     return tex;
@@ -405,5 +407,6 @@
     return root;
   }
 
-  window.Jumi3DModel = { createJumi: createJumi, version: 'mvp2-bright' };
+  function aiTexture(name,rx,ry){var tx=new THREE.TextureLoader().load('/assets/textures/tex-'+name+'.webp');tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(rx||1,ry||1);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=4;return tx;}
+  window.Jumi3DModel = { createJumi: createJumi, texture: aiTexture, version: 'mvp3-aitex' };
 })();
