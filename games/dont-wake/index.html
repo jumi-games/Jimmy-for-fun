@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>凌晨三點不要吵醒人類 | 焗米小遊戲</title>
+<meta name="description" content="凌晨三點焗米想喵。指針到綠色區點下去，小小聲喵；點到紅色就爆發大叫，人類會醒！">
+<link rel="canonical" href="https://jumi-games.pages.dev/games/dont-wake/">
+<meta property="og:title" content="凌晨三點不要吵醒人類"><meta property="og:description" content="綠色區點下去小小聲喵，紅色區人類就醒了！">
+<meta property="og:type" content="website"><meta property="og:url" content="https://jumi-games.pages.dev/games/dont-wake/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/dont-wake.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#312e81"><link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#171233,#2b2358);min-height:100vh;color:#f5f0ff;overflow-x:hidden}
+.top{max-width:680px;margin:auto;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top a{color:#ffd166;text-decoration:none;font-weight:900}
+.hud{display:flex;gap:6px;font-weight:900}.hud span{background:rgba(255,255,255,.14);padding:6px 12px;border-radius:99px}
+.wrap{max-width:680px;margin:auto;padding:0 10px 18px}
+h1{font-size:1.4rem;text-align:center}
+#hint{text-align:center;font-weight:900;font-size:1.08rem;margin:4px 0 8px;color:#ffd166}
+#stage{position:relative;height:min(56vh,480px);min-height:360px;background:radial-gradient(circle at 78% 14%,#3d348b,#1d1845 70%);border:4px solid #6d5bd0;border-radius:22px;overflow:hidden;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.moon{position:absolute;right:26px;top:16px;font-size:52px}
+.clock{position:absolute;left:16px;top:14px;font-size:1.5rem;font-weight:900;background:rgba(0,0,0,.35);padding:4px 14px;border-radius:12px;color:#ff6b6b;font-variant-numeric:tabular-nums}
+.bed{position:absolute;left:4%;bottom:9%;width:56%;height:64px;background:#4c3a8f;border-radius:16px 16px 8px 8px}
+.blanket{position:absolute;left:4%;bottom:9%;width:56%;height:40px;background:#7b5ea7;border-radius:14px}
+#human{position:absolute;left:7%;bottom:calc(9% + 34px);font-size:54px;transition:transform .25s;transform-origin:bottom left}
+#zzz{position:absolute;left:19%;bottom:calc(9% + 96px);font-size:26px;font-weight:900;color:#a5b4fc;animation:float 2s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-10px);opacity:.55}}
+#cat{position:absolute;right:5%;bottom:7%;width:190px;max-width:44vw;object-fit:contain;filter:drop-shadow(0 10px 10px rgba(0,0,0,.5));transition:transform .12s}
+#meowTxt{position:absolute;right:6%;top:16%;font-size:2rem;font-weight:900;color:#ffd166;text-shadow:0 3px 0 rgba(0,0,0,.4);opacity:0;transform:rotate(-6deg)}
+#meowTxt.show{animation:meowpop .8s forwards}
+@keyframes meowpop{0%{opacity:0;scale:.5}25%{opacity:1;scale:1.25}100%{opacity:0;scale:1}}
+#msg{text-align:center;font-weight:900;font-size:1.12rem;min-height:1.7em;margin-top:10px}
+.barWrap{height:34px;background:#241d52;border:3px solid #6d5bd0;border-radius:99px;position:relative;overflow:hidden;margin-top:6px}
+#zone{position:absolute;top:0;bottom:0;background:#2ee66b;box-shadow:0 0 18px #2ee66b}
+#zoneY{position:absolute;top:0;bottom:0;background:rgba(255,209,102,.55)}
+#needle{position:absolute;top:-2px;bottom:-2px;width:8px;background:#fff;border-radius:4px;box-shadow:0 0 10px #fff;transform:translateX(-50%)}
+.lbl{display:flex;justify-content:space-between;font-weight:800;font-size:.92rem;margin-top:4px}
+#wakeWrap{height:16px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden;margin-top:8px}
+#wakeBar{height:100%;width:0;background:linear-gradient(90deg,#ffd166,#e63946);transition:width .3s}
+#tapBtn{width:100%;min-height:72px;margin-top:12px;border:0;border-radius:20px;background:#ff9f1c;color:#fff;font-size:1.5rem;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #b3541e}
+#tapBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #b3541e}
+.screen{position:fixed;inset:0;background:rgba(16,12,44,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;z-index:5}
+.screen img{width:200px;max-width:60vw}.screen p{line-height:1.8;max-width:480px;font-size:1.05rem}
+.big{background:#ff9f1c;color:#fff;border:0;border-radius:99px;padding:16px 42px;font-size:1.25rem;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #b3541e;min-height:60px}
+.hidden{display:none!important}
+.shake{animation:shk .45s}@keyframes shk{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+</style></head><body>
+<div class="top"><a href="../../">← 焗米小遊戲</a><div class="hud"><span id="prog">小聲喵 0/10</span><span id="score">分數 0</span></div></div>
+<div class="wrap">
+<h1>🌙 凌晨三點不要吵醒人類</h1>
+<div id="hint">👉 指針到「綠色」就點！小小聲喵！</div>
+<div id="stage">
+ <div class="clock">03:00</div><div class="moon">🌕</div>
+ <div class="bed"></div><div class="blanket"></div>
+ <div id="human">😴</div><div id="zzz">Z z z</div>
+ <div id="meowTxt">喵…</div>
+ <img id="cat" src="../../assets/sprites/jumi4-meow.png" alt="焗米全身張嘴想喵，一隻深色眼一隻霧霧淺藍白內障眼，沒穿衣服">
+</div>
+<div id="msg">焗米憋不住了…但人類在睡覺喵…</div>
+<div class="barWrap"><div id="zoneY"></div><div id="zone"></div><div id="needle"></div></div>
+<div class="lbl"><span>🤫 小小聲</span><span id="zoneTxt">綠色區點下去！</span><span>📢 爆發大叫</span></div>
+<div id="wakeWrap"><div id="wakeBar"></div></div>
+<div class="lbl"><span>人類熟睡中</span><span id="wakeTxt">快醒了 0%</span></div>
+<button id="tapBtn">喵！（點我）</button>
+</div>
+<div class="screen hidden" id="endScr">
+ <img id="endImg" src="../../assets/sprites/jumi-dance.webp" alt="焗米">
+ <h1 id="endTitle">天亮了！</h1><p id="endTxt"></p>
+ <button class="big" id="againBtn">再憋一晚喵！</button>
+ <a href="../../" style="color:#ffd166;font-weight:800">回首頁玩別的</a>
+</div>
+<script src="../../assets/sfx.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let quiet=0,score=0,wake=0,combo=0,playing=true;
+let pos=0,dir=1,speed=55,zoneC=50,zoneW=26,last=performance.now(),louds=0;
+function sfx(n){try{if(window.JumiSFX)JumiSFX.play(n)}catch(e){}}
+function newZone(){
+ zoneW=Math.max(11,26-quiet*1.6);
+ zoneC=18+Math.random()*64;
+ speed=55+quiet*9+Math.random()*14;
+ $('zone').style.left=(zoneC-zoneW/2)+'%';$('zone').style.width=zoneW+'%';
+ $('zoneY').style.left=Math.max(0,zoneC-zoneW*1.15)+'%';$('zoneY').style.width=(zoneW*2.3)+'%';
+}
+function loop(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(playing){
+   pos+=dir*speed*dt;
+   if(pos>=100){pos=100;dir=-1} if(pos<=0){pos=0;dir=1}
+   $('needle').style.left=pos+'%';
+   const cat=$('cat');
+   cat.style.transform=`scale(${1+Math.sin(now/160)*.025}) rotate(${Math.sin(now/300)*1.6}deg)`;
+ }
+ requestAnimationFrame(loop);
+}
+function showMeow(txt,big){
+ const m=$('meowTxt');m.textContent=txt;m.style.fontSize=big?'3.2rem':'2rem';
+ m.classList.remove('show');void m.offsetWidth;m.classList.add('show');
+}
+function tap(){
+ if(!playing)return;
+ const d=Math.abs(pos-zoneC);
+ if(d<=zoneW/2){
+   quiet++;combo++;const pts=150+combo*30+(d<zoneW/6?150:0);score+=pts;
+   wake=Math.max(0,wake-7);
+   showMeow(combo>=4?'喵喵喵…':'喵…',false);sfx('purr');
+   $('cat').src=quiet>=7?'../../assets/sprites/jumi4-bighead.png':'../../assets/sprites/jumi4-meow.png';
+   $('msg').textContent=(d<zoneW/6?'完美的小小聲！人類沒動！':'小小聲成功！')+` +${pts} 分（連續 ${combo} 次）`;
+   if(quiet>=10)return finish(true);
+   newZone();
+ }else if(d<=zoneW*1.15){
+   combo=0;wake+=16;score+=30;
+   showMeow('喵！',false);sfx('meow-happy');
+   $('human').textContent='🥱';$('zzz').textContent='z…?';
+   $('msg').textContent='有點大聲！人類翻身了… +30 分';
+ }else{
+   combo=0;louds++;wake+=34;
+   showMeow('喵！！！',true);sfx('meow-angry');if(navigator.vibrate)navigator.vibrate(80);
+   $('cat').src='../../assets/sprites/jumi2-roar.png';
+   $('human').textContent='😳';$('zzz').textContent='！！';
+   const st=$('stage');st.classList.remove('shake');void st.offsetWidth;st.classList.add('shake');
+   $('msg').textContent='爆發大叫！！人類快醒了喵！！';
+   setTimeout(()=>{if(playing&&wake<100){$('cat').src='../../assets/sprites/jumi4-meow.png'}},800);
+ }
+ $('score').textContent='分數 '+score;
+ $('prog').textContent='小聲喵 '+quiet+'/10';
+ $('wakeBar').style.width=Math.min(100,wake)+'%';
+ $('wakeTxt').textContent='快醒了 '+Math.round(Math.min(100,wake))+'%';
+ if(wake>=100)finish(false);
+ else if(wake<40){$('human').textContent='😴';$('zzz').textContent='Z z z'}
+}
+function finish(win){
+ playing=false;if(window.JumiPlay)JumiPlay.complete();
+ if(win)score+=Math.max(0,100-wake)*10;
+ $('score').textContent='分數 '+score;
+ const best=Math.max(score,+(localStorage.getItem('jumi-dont-wake-best')||0));
+ localStorage.setItem('jumi-dont-wake-best',best);
+ $('human').textContent=win?'☀️😊':'😡';$('zzz').textContent=win?'早安':'焗米！！！';
+ $('endImg').src=win?'../../assets/sprites/jumi-dance.webp':'../../assets/sprites/jumi4-splat.png';
+ $('endTitle').textContent=win?'天亮了！人類睡飽了！':'人類醒了！！！';
+ $('endTxt').innerHTML=win
+  ?`10 次小小聲喵全部成功，爆發大叫 ${louds} 次。<br><b>總分 ${score}</b>（最高 ${best}）<br>人類睡飽，心情好，早餐加罐頭。喵！`
+  :`小小聲喵 ${quiet}/10，爆發大叫 ${louds} 次。<br><b>總分 ${score}</b>（最高 ${best}）<br>凌晨三點被吵醒的人類，臉很臭。焗米先躲起來。`;
+ $('endScr').classList.remove('hidden');sfx(win?'fanfare':'fail');
+}
+function start(){
+ quiet=0;score=0;wake=0;combo=0;louds=0;playing=true;pos=0;dir=1;
+ $('score').textContent='分數 0';$('prog').textContent='小聲喵 0/10';
+ $('wakeBar').style.width='0%';$('wakeTxt').textContent='快醒了 0%';
+ $('human').textContent='😴';$('zzz').textContent='Z z z';
+ $('cat').src='../../assets/sprites/jumi4-meow.png';
+ $('msg').textContent='焗米憋不住了…但人類在睡覺喵…';
+ $('endScr').classList.add('hidden');newZone();
+}
+$('tapBtn').addEventListener('pointerdown',e=>{e.preventDefault();tap()});
+$('stage').addEventListener('pointerdown',tap);
+$('againBtn').onclick=start;
+start();requestAnimationFrame(loop);
+window.__game={state:()=>({quiet,score,wake,playing,pos,zoneC,zoneW}),start,
+ tapGreen:()=>{pos=zoneC;tap()},tapRed:()=>{pos=zoneC>50?0:100;tap()}};
+</script>
+<script src="../../assets/mobile.js"></script>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script>
+</body></html>

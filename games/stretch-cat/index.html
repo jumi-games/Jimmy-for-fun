@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>焗米拉長了！ | 焗米小遊戲</title>
+<meta name="description" content="按住拖，把焗米整隻拉長去勾高處的魚，放開抓！拉太長會彈回去變果凍。">
+<link rel="canonical" href="https://jumi-games.pages.dev/games/stretch-cat/">
+<meta property="og:title" content="焗米拉長了！"><meta property="og:description" content="按住拖，把焗米拉長勾魚。拉太長彈回去！">
+<meta property="og:type" content="website"><meta property="og:url" content="https://jumi-games.pages.dev/games/stretch-cat/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/stretch-cat.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#f59e0b"><link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#ffe8c2,#ffd1a9);min-height:100vh;color:#4a2c14;overflow-x:hidden}
+.top{max-width:680px;margin:auto;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top a{color:#b3541e;text-decoration:none;font-weight:900}
+.hud{display:flex;gap:6px;font-weight:900;font-size:.95rem}.hud span{background:#fff8ec;padding:6px 12px;border-radius:99px;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.wrap{max-width:680px;margin:auto;padding:0 10px 18px}
+h1{font-size:1.45rem;text-align:center}
+#hint{text-align:center;font-weight:900;font-size:1.08rem;margin:4px 0 8px}
+#stage{position:relative;height:min(62vh,520px);min-height:380px;background:linear-gradient(180deg,#fff3d6 0 68%,#e8b07d 68% 100%);border:4px solid #b3541e;border-radius:22px;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.shelf{position:absolute;height:12px;background:#a05a2c;border-radius:6px;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+#fish{position:absolute;width:92px;height:92px;object-fit:contain;transform:translate(-50%,-50%);filter:drop-shadow(0 6px 6px rgba(0,0,0,.25));animation:bob 1s ease-in-out infinite alternate;pointer-events:none}
+#cuke{position:absolute;width:84px;height:84px;object-fit:contain;transform:translate(-50%,-50%);display:none;pointer-events:none}
+@keyframes bob{from{margin-top:-5px}to{margin-top:5px}}
+#cat{position:absolute;width:150px;object-fit:contain;transform-origin:50% 92%;pointer-events:none;filter:drop-shadow(0 8px 8px rgba(0,0,0,.25))}
+#ring{position:absolute;width:118px;height:118px;border:5px dashed #ff9f1c;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;animation:spin 6s linear infinite}
+@keyframes spin{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+#msg{text-align:center;font-weight:900;font-size:1.12rem;min-height:1.7em;margin-top:10px}
+#stretchWrap{height:18px;background:#fff8ec;border-radius:99px;overflow:hidden;border:2px solid #b3541e;margin-top:4px}
+#stretchBar{height:100%;width:0;background:linear-gradient(90deg,#ffb703,#fb8500,#e63946)}
+.lbl{display:flex;justify-content:space-between;font-weight:800;font-size:.9rem;margin-top:3px}
+.screen{position:fixed;inset:0;background:rgba(60,32,8,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;z-index:5;color:#fff7e6}
+.screen img{width:200px;max-width:60vw}.screen p{line-height:1.8;max-width:480px;font-size:1.05rem}
+.big{background:#ff9f1c;color:#fff;border:0;border-radius:99px;padding:16px 42px;font-size:1.25rem;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #b3541e;min-height:60px}
+.hidden{display:none!important}
+.pop{position:absolute;font-weight:900;font-size:1.5rem;color:#e63946;pointer-events:none;animation:up 1s forwards;text-shadow:0 2px 0 #fff}
+@keyframes up{to{transform:translateY(-70px);opacity:0}}
+.shake{animation:shk .45s}@keyframes shk{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+</style></head><body>
+<div class="top"><a href="../../">← 焗米小遊戲</a><div class="hud"><span id="prog">魚 0/8</span><span id="score">分數 0</span><span id="time">60</span></div></div>
+<div class="wrap">
+<h1>🐱 焗米拉長了！</h1>
+<div id="hint">👉 按住拖！把焗米拉長勾魚，放開抓！</div>
+<div id="stage">
+ <div class="shelf" style="left:46%;top:56%;width:48%"></div>
+ <div class="shelf" style="left:8%;top:30%;width:42%"></div>
+ <div class="shelf" style="left:52%;top:12%;width:44%"></div>
+ <div id="ring"></div>
+ <img id="cuke" src="../../assets/sprites/enemy-cucumber.png" alt="小黃瓜">
+ <img id="fish" src="../../assets/sprites/fish.png" alt="魚">
+ <img id="cat" src="../../assets/sprites/jumi-stand.webp" alt="焗米全身，一隻深色眼一隻霧霧淺藍白內障眼，沒穿衣服">
+</div>
+<div id="msg">魚在那邊！拉我過去喵！！</div>
+<div id="stretchWrap"><div id="stretchBar"></div></div>
+<div class="lbl"><span>短短的</span><span id="stretchTxt">拉長度 0%</span><span>⚠️ 太長會彈回去</span></div>
+</div>
+<div class="screen hidden" id="endScr">
+ <img id="endImg" src="../../assets/sprites/jumi-dance.webp" alt="焗米跳舞">
+ <h1 id="endTitle">吃飽了！</h1><p id="endTxt"></p>
+ <button class="big" id="againBtn">再拉一次喵！</button>
+ <a href="../../" style="color:#ffd166;font-weight:800">回首頁玩別的</a>
+</div>
+<script src="../../assets/sfx.js"></script>
+<script>
+const $=id=>document.getElementById(id),stage=$('stage'),cat=$('cat'),fishEl=$('fish'),ring=$('ring'),cuke=$('cuke');
+// fish spots as % of stage, near -> far/high; cucumber guard from #4
+const SPOTS=[[.62,.50],[.30,.24],[.78,.40],[.72,.08],[.16,.48],[.86,.22],[.44,.14],[.80,.06]];
+const CUKES=[null,null,null,[.58,.20],null,[.68,.34],null,[.62,.16]];
+let idx=0,score=0,timeLeft=60,playing=true,dragging=false,head=null,splats=0,timer=null;
+function sfx(n){try{if(window.JumiSFX)JumiSFX.play(n)}catch(e){}}
+function anchor(){const r=stage.getBoundingClientRect();return{x:r.width*.20,y:r.height*.86,w:r.width,h:r.height}}
+function place(){
+ const a=anchor(),s=SPOTS[idx];
+ fishEl.style.left=(s[0]*a.w)+'px';fishEl.style.top=(s[1]*a.h)+'px';
+ ring.style.left=(s[0]*a.w)+'px';ring.style.top=(s[1]*a.h)+'px';
+ const c=CUKES[idx];
+ if(c){cuke.style.display='block';cuke.style.left=(c[0]*a.w)+'px';cuke.style.top=(c[1]*a.h)+'px'}else cuke.style.display='none';
+ restCat();
+}
+function restCat(){const a=anchor();cat.src='../../assets/sprites/jumi-stand.webp';
+ cat.style.left=(a.x-75)+'px';cat.style.top=(a.y-150)+'px';cat.style.transform='rotate(0deg) scale(1,1)';
+ $('stretchBar').style.width='0%';$('stretchTxt').textContent='拉長度 0%';head=null}
+function maxLen(){const a=anchor();return Math.hypot(a.w,a.h)*.78}
+function onMove(e){
+ if(!playing||!dragging)return;
+ const r=stage.getBoundingClientRect(),a=anchor();
+ let px=e.clientX-r.left,py=e.clientY-r.top;
+ let dx=px-a.x,dy=py-a.y,len=Math.hypot(dx,dy),ml=maxLen();
+ const ratio=len/ml;
+ if(len>ml){dx*=ml/len;dy*=ml/len;len=ml;px=a.x+dx;py=a.y+dy}
+ head={x:px,y:py,len,ratio};
+ const ang=Math.atan2(dy,dx)*180/Math.PI;
+ cat.src='../../assets/sprites/jumi-stand.webp';
+ cat.style.left=(a.x-75)+'px';cat.style.top=(a.y-150)+'px';
+ // stretch along direction: scaleX grows, squash Y — noodle cat
+ cat.style.transform=`rotate(${ang+90}deg) scale(${Math.max(.6,1-len/1100)},${1+len/270})`;
+ $('stretchBar').style.width=Math.min(100,ratio*100)+'%';
+ $('stretchTxt').textContent='拉長度 '+Math.round(ratio*100)+'%'+(ratio>.92?' 要斷啦喵！！':ratio>.7?' 好長好長！':'');
+ if(ratio>=1){splat('拉太長了！！彈回去啦喵——');dragging=false}
+}
+function pop(txt,x,y){const d=document.createElement('div');d.className='pop';d.textContent=txt;d.style.left=x+'px';d.style.top=y+'px';stage.appendChild(d);setTimeout(()=>d.remove(),1000)}
+function splat(why){
+ splats++;score=Math.max(0,score-100);$('score').textContent='分數 '+score;
+ cat.src='../../assets/sprites/jumi4-splat.png';cat.style.transform='rotate(0deg) scale(1.25,.7)';
+ stage.classList.remove('shake');void stage.offsetWidth;stage.classList.add('shake');
+ $('msg').textContent=why+' -100 分';sfx('bonk');if(navigator.vibrate)navigator.vibrate(60);
+ setTimeout(()=>{if(playing)restCat()},700);
+}
+function release(){
+ if(!playing||!dragging)return;dragging=false;
+ if(!head||head.len<40){restCat();return}
+ const a=anchor(),s=SPOTS[idx],fx=s[0]*a.w,fy=s[1]*a.h;
+ const dFish=Math.hypot(head.x-fx,head.y-fy);
+ const c=CUKES[idx];
+ if(c&&Math.hypot(head.x-c[0]*a.w,head.y-c[1]*a.h)<62){splat('小黃瓜！！嚇死貓了喵！！');return}
+ if(dFish<78){
+   const pts=200+Math.round(head.len/2)+(dFish<34?200:0);score+=pts;idx++;
+   pop('+'+pts,fx-30,fy-60);sfx('meow-happy');setTimeout(()=>sfx('chew'),180);
+   $('score').textContent='分數 '+score;$('prog').textContent='魚 '+idx+'/8';
+   cat.src='../../assets/sprites/jumi2-cheer.png';cat.style.transform='rotate(-6deg) scale(1.1,1.1)';
+   $('msg').textContent=idx>=8?'全部勾到了！！':'勾到了！好吃！下一條更遠喵！';
+   if(idx>=8)return setTimeout(end,650);
+   setTimeout(place,650);
+ }else{
+   $('msg').textContent=dFish<150?'差一點點！再拉準一點喵！':'沒勾到…魚在發光圈圈裡！';
+   sfx('pop');restCat();
+ }
+}
+stage.addEventListener('pointerdown',e=>{dragging=true;stage.setPointerCapture(e.pointerId);onMove(e)});
+stage.addEventListener('pointermove',onMove);
+stage.addEventListener('pointerup',release);
+stage.addEventListener('pointercancel',()=>{dragging=false;restCat()});
+function end(){
+ if(!playing)return;playing=false;clearInterval(timer);
+ if(window.JumiPlay)JumiPlay.complete();
+ const win=idx>=8;if(win)score+=timeLeft*10;
+ const best=Math.max(score,+(localStorage.getItem('jumi-stretch-cat-best')||0));
+ localStorage.setItem('jumi-stretch-cat-best',best);
+ $('endImg').src=win?'../../assets/sprites/jumi-dance.webp':'../../assets/sprites/jumi4-jelly.png';
+ $('endTitle').textContent=win?'8 條全勾到！拉長大師！':'時間到…還餓著喵';
+ $('endTxt').innerHTML=`勾到 <b>${idx}/8</b> 條魚，彈回去變果凍 ${splats} 次。<br><b>總分 ${score}</b>（最高 ${best}）<br>${win?'焗米現在是一條很長很長的貓。':'再拉一次，這次別拉到斷掉。'}`;
+ $('endScr').classList.remove('hidden');sfx(win?'fanfare':'meow-hungry');
+}
+function start(){
+ idx=0;score=0;splats=0;timeLeft=60;playing=true;dragging=false;
+ $('score').textContent='分數 0';$('prog').textContent='魚 0/8';$('time').textContent='60';
+ $('msg').textContent='魚在那邊！拉我過去喵！！';
+ $('endScr').classList.add('hidden');place();
+ clearInterval(timer);
+ timer=setInterval(()=>{timeLeft--;$('time').textContent=Math.max(0,timeLeft);if(timeLeft<=0)end()},1000);
+}
+$('againBtn').onclick=start;
+window.addEventListener('resize',()=>{if(playing&&!dragging)place()});
+start();
+window.__game={state:()=>({idx,score,playing,timeLeft,splats}),start,
+ catchFish:()=>{const a=anchor(),s=SPOTS[idx];dragging=true;head={x:s[0]*a.w,y:s[1]*a.h,len:200,ratio:.5};release()}};
+</script>
+<script src="../../assets/mobile.js"></script>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script>
+</body></html>

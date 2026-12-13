@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>焗米秤重騙局 | 焗米小遊戲</title>
+<meta name="description" content="獸醫說焗米要5公斤。按住讓尾巴偷偷壓地，數字掉進綠色區就鎖定——壓太兇會被獸醫抓到！">
+<link rel="canonical" href="https://jumi-games.pages.dev/games/vet-scale/">
+<meta property="og:title" content="焗米秤重騙局"><meta property="og:description" content="尾巴偷偷壓地騙秤，壓太兇被獸醫抓到！">
+<meta property="og:type" content="website"><meta property="og:url" content="https://jumi-games.pages.dev/games/vet-scale/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/vet-scale.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#0f766e"><link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#ccfbf1,#99f6e4);min-height:100vh;color:#134e4a;overflow-x:hidden}
+.top{max-width:680px;margin:auto;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top a{color:#0f766e;text-decoration:none;font-weight:900}
+.hud{display:flex;gap:6px;font-weight:900}.hud span{background:#f0fdfa;padding:6px 12px;border-radius:99px;box-shadow:0 2px 0 rgba(0,0,0,.1)}
+.wrap{max-width:680px;margin:auto;padding:0 10px 18px}
+h1{font-size:1.45rem;text-align:center}
+#hint{text-align:center;font-weight:900;font-size:1.05rem;margin:4px 0 8px}
+#stage{position:relative;height:min(50vh,440px);min-height:340px;background:linear-gradient(180deg,#f0fdfa 0 72%,#5eead4 72% 100%);border:4px solid #0f766e;border-radius:22px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;cursor:pointer}
+#vet{position:absolute;right:4%;top:6%;text-align:center;font-size:64px;line-height:1}
+#vet small{display:block;font-size:.85rem;font-weight:900;background:#fff;border-radius:99px;padding:3px 10px;margin-top:4px;color:#134e4a}
+#cat{position:absolute;left:50%;bottom:17%;width:185px;max-width:48vw;object-fit:contain;transform:translateX(-50%);filter:drop-shadow(0 10px 10px rgba(0,0,0,.25));transition:transform .1s;pointer-events:none}
+#scale{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);width:250px;max-width:64vw;height:58px;background:#134e4a;border-radius:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 0 rgba(0,0,0,.2)}
+#kg{font-size:2rem;font-weight:900;color:#5eead4;font-variant-numeric:tabular-nums;letter-spacing:1px}
+#tail{position:absolute;left:16%;bottom:8%;font-size:1rem;font-weight:900;background:#fff;border-radius:99px;padding:5px 12px;opacity:0;transition:opacity .15s;transform:rotate(-6deg)}
+#tail.on{opacity:1}
+#msg{text-align:center;font-weight:900;font-size:1.12rem;min-height:1.7em;margin-top:10px}
+.barWrap{height:36px;background:#f0fdfa;border:3px solid #0f766e;border-radius:99px;position:relative;overflow:hidden;margin-top:6px}
+#zone{position:absolute;top:0;bottom:0;background:#2ee66b;box-shadow:0 0 16px #2ee66b}
+#danger{position:absolute;top:0;bottom:0;left:0;background:repeating-linear-gradient(45deg,#e63946 0 10px,#ff8fa3 10px 20px)}
+#needle{position:absolute;top:-2px;bottom:-2px;width:9px;background:#134e4a;border-radius:5px;transform:translateX(-50%)}
+.lbl{display:flex;justify-content:space-between;font-weight:800;font-size:.9rem;margin-top:4px}
+.btns{display:grid;grid-template-columns:1.35fr 1fr;gap:10px;margin-top:12px}
+button{border:0;border-radius:20px;color:#fff;font-weight:900;cursor:pointer;min-height:74px;font-size:1.22rem;touch-action:none}
+#holdBtn{background:#ff9f1c;box-shadow:0 6px 0 #b3541e}
+#holdBtn:active,#holdBtn.held{transform:translateY(4px);box-shadow:0 2px 0 #b3541e;background:#fb8500}
+#lockBtn{background:#0f766e;box-shadow:0 6px 0 #042f2e}
+#lockBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #042f2e}
+.screen{position:fixed;inset:0;background:rgba(4,47,46,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;z-index:5;color:#f0fdfa}
+.screen img{width:200px;max-width:60vw}.screen p{line-height:1.8;max-width:480px;font-size:1.05rem}
+.big{background:#ff9f1c;color:#fff;border-radius:99px;padding:16px 42px;font-size:1.25rem;box-shadow:0 6px 0 #b3541e;min-height:60px}
+.hidden{display:none!important}
+.shake{animation:shk .45s}@keyframes shk{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+</style></head><body>
+<div class="top"><a href="../../">← 焗米小遊戲</a><div class="hud"><span id="prog">第 1/3 秤</span><span id="score">分數 0</span></div></div>
+<div class="wrap">
+<h1>⚖️ 焗米秤重騙局</h1>
+<div id="hint">👉 按住＝尾巴壓地變輕，綠色區按「鎖定」！</div>
+<div id="stage">
+ <div id="vet">🧑‍⚕️<small id="vetSay">醫生：目標 5.0 公斤</small></div>
+ <div id="tail">🐾 尾巴偷偷壓地中…</div>
+ <img id="cat" src="../../assets/sprites/jumi-sit.webp" alt="焗米全身趴在秤上，一隻深色眼一隻霧霧淺藍白內障眼，沒穿衣服">
+ <div id="scale"><span id="kg">5.90 kg</span></div>
+</div>
+<div id="msg">真實體重 5.9…醫生說要 5.0。尾巴，靠你了喵。</div>
+<div class="barWrap"><div id="danger"></div><div id="zone"></div><div id="needle"></div></div>
+<div class="lbl"><span>🚨 太輕會被抓</span><span id="zoneTxt">綠色區鎖定！</span><span>太重啦</span></div>
+<div class="btns">
+ <button id="holdBtn">🐾 按住：尾巴壓地</button>
+ <button id="lockBtn">就這樣！鎖定</button>
+</div>
+</div>
+<div class="screen hidden" id="endScr">
+ <img id="endImg" src="../../assets/sprites/jumi-dance.webp" alt="焗米">
+ <h1 id="endTitle">騙過醫生了！</h1><p id="endTxt"></p>
+ <button class="big" id="againBtn">再秤一次喵！</button>
+ <a href="../../" style="color:#5eead4;font-weight:800">回首頁玩別的</a>
+</div>
+<script src="../../assets/sfx.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+// reading range shown on bar: 4.2 .. 6.4 kg
+const LO=4.2,HI=6.4;
+const ROUNDS=[{trueW:5.9,target:5.0,half:.22},{trueW:6.05,target:4.95,half:.17},{trueW:6.2,target:4.9,half:.13}];
+let round=0,score=0,reading=5.9,vel=0,holding=false,playing=true,caught=0,locked=[],last=performance.now(),lockCooldown=0;
+function sfx(n){try{if(window.JumiSFX)JumiSFX.play(n)}catch(e){}}
+function pct(kg){return (kg-LO)/(HI-LO)*100}
+function setupRound(){
+ const r=ROUNDS[round];reading=r.trueW;vel=0;holding=false;
+ $('prog').textContent='第 '+(round+1)+'/3 秤';
+ $('vetSay').textContent='醫生：目標 '+r.target.toFixed(1)+' 公斤';
+ $('zone').style.left=pct(r.target-r.half)+'%';$('zone').style.width=(pct(r.target+r.half)-pct(r.target-r.half))+'%';
+ $('danger').style.width=pct(r.target-r.half-.45)+'%';
+ $('cat').src='../../assets/sprites/jumi-sit.webp';
+ $('msg').textContent='真實體重 '+r.trueW.toFixed(2)+'…目標 '+r.target.toFixed(1)+'。尾巴，靠你了喵。';
+}
+function loop(now){
+ const dt=Math.min(.04,(now-last)/1000);last=now;
+ if(playing){
+   const r=ROUNDS[round];
+   // spring back to true weight; holding pushes reading down
+   const accel=(r.trueW-reading)*7 - vel*2.6 + (holding?-4.6:0) + Math.sin(now/90)*.35;
+   vel+=accel*dt;reading+=vel*dt;
+   reading=Math.max(4.25,Math.min(6.35,reading));
+   $('kg').textContent=reading.toFixed(2)+' kg';
+   $('needle').style.left=pct(reading)+'%';
+   const inZone=Math.abs(reading-r.target)<=r.half;
+   $('kg').style.color=inZone?'#2ee66b':(reading<r.target-r.half-.45?'#ff8fa3':'#5eead4');
+   $('zoneTxt').textContent=inZone?'就是現在！鎖定！！':(holding?'尾巴用力…再輕一點…':'按住尾巴壓地！');
+   const squash=holding?0.86:1;
+   $('cat').style.transform=`translateX(-50%) scale(${2-squash>1.14?1.14:1.06},${squash}) rotate(${holding?-2:0}deg)`;
+   if(reading<r.target-r.half-.45&&lockCooldown<=0){caughtRound()}
+   if(lockCooldown>0)lockCooldown-=dt;
+ }
+ requestAnimationFrame(loop);
+}
+function caughtRound(){
+ caught++;lockCooldown=1.25;holding=false;$('tail').classList.remove('on');$('holdBtn').classList.remove('held');
+ const st=$('stage');st.classList.remove('shake');void st.offsetWidth;st.classList.add('shake');
+ $('vetSay').textContent='醫生：尾巴！我看到了！！';
+ $('cat').src='../../assets/sprites/jumi2-shock.png';
+ $('msg').textContent='壓太兇被抓到了！！這秤作廢，下一秤喵… -0 分';
+ sfx('meow-angry');if(navigator.vibrate)navigator.vibrate(80);
+ locked.push(null);
+ setTimeout(next,1300);
+}
+function lock(){
+ if(!playing||lockCooldown>0)return;
+ const r=ROUNDS[round],diff=Math.abs(reading-r.target);
+ let pts,txt;
+ if(diff<=r.half){pts=600+Math.round((1-diff/r.half)*600);txt='完美！醫生點頭：很標準！';sfx('fanfare');$('cat').src='../../assets/sprites/jumi2-cheer.png'}
+ else if(diff<=r.half*2.4){pts=300;txt=reading<r.target?'有點太輕…醫生眯起眼睛。':'還是太重…醫生搖頭。';sfx('meow-happy');$('cat').src='../../assets/sprites/jumi-tilt.png'}
+ else{pts=80;txt='這數字醫生根本不信喵…';sfx('fail');$('cat').src='../../assets/sprites/jumi4-jelly.png'}
+ score+=pts;locked.push(reading);
+ $('score').textContent='分數 '+score;
+ $('msg').textContent=`鎖定 ${reading.toFixed(2)} kg！${txt} +${pts} 分`;
+ lockCooldown=1.25;holding=false;$('tail').classList.remove('on');$('holdBtn').classList.remove('held');
+ setTimeout(next,1300);
+}
+function next(){
+ round++;
+ if(round>=3)return finish();
+ setupRound();lockCooldown=0;
+}
+function finish(){
+ playing=false;if(window.JumiPlay)JumiPlay.complete();
+ const best=Math.max(score,+(localStorage.getItem('jumi-vet-scale-best')||0));
+ localStorage.setItem('jumi-vet-scale-best',best);
+ const good=locked.filter((v,i)=>v!==null&&Math.abs(v-ROUNDS[i].target)<=ROUNDS[i].half).length;
+ $('endImg').src=good>=2?'../../assets/sprites/jumi-dance.webp':'../../assets/sprites/jumi4-flat.png';
+ $('endTitle').textContent=good>=2?'騙過醫生了！罐頭保住！':(caught?'尾巴被抓包了…':'醫生說要減肥喵…');
+ $('endTxt').innerHTML=`3 秤鎖定：${locked.map(v=>v===null?'被抓包':v.toFixed(2)+'kg').join('、')}<br>完美 ${good}/3，被抓 ${caught} 次。<br><b>總分 ${score}</b>（最高 ${best}）<br>${good>=2?'焗米是 5 公斤的標準貓（尾巴說的）。':'回家少吃一口…才怪，飯呢？'}`;
+ $('endScr').classList.remove('hidden');sfx(good>=2?'fanfare':'meow-hungry');
+}
+function setHold(v){if(!playing)return;holding=v;$('tail').classList.toggle('on',v);$('holdBtn').classList.toggle('held',v);if(v)sfx('pop')}
+const hb=$('holdBtn');
+hb.addEventListener('pointerdown',e=>{e.preventDefault();hb.setPointerCapture(e.pointerId);setHold(true)});
+hb.addEventListener('pointerup',()=>setHold(false));
+hb.addEventListener('pointercancel',()=>setHold(false));
+$('stage').addEventListener('pointerdown',e=>{e.preventDefault();setHold(true)});
+window.addEventListener('pointerup',()=>setHold(false));
+$('lockBtn').addEventListener('click',lock);
+function start(){
+ round=0;score=0;caught=0;locked=[];playing=true;lockCooldown=0;
+ $('score').textContent='分數 0';$('endScr').classList.add('hidden');setupRound();
+}
+$('againBtn').onclick=start;
+start();requestAnimationFrame(loop);
+window.__game={state:()=>({round,score,reading,playing,caught,locked}),start,lock,
+ setReading:v=>{reading=v;vel=0},hold:setHold};
+</script>
+<script src="../../assets/mobile.js"></script>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script>
+</body></html>
