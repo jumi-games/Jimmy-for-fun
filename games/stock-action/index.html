@@ -32,7 +32,7 @@ a{color:#ffc46b}
 <canvas id="c" width="960" height="540" aria-label="焗米炒股遊戲畫面"></canvas>
 <div><button class="buy" id="buyBtn">🔴 買入 B</button><button class="sell" id="sellBtn">🟢 賣出 S</button><button class="jump" id="jumpBtn">⬆ 跳 躲鐮刀</button></div>
 <div>槓桿 <button class="lev" data-lev="1">1x</button><button class="lev" data-lev="5">5x</button><button class="lev" data-lev="20">20x 爆倉警告</button></div>
-<p>看新聞猜牛熊（會翻臉）・交易冷卻3秒+1%手續費・撿罐頭+200・虛擬娛樂，非投資建議。<a href="../../">回首頁</a></p>
+<p>看新聞猜牛熊（會翻臉）・交易冷卻3秒+1%手續費・撿罐頭+50・虛擬娛樂，非投資建議。<a href="../../">回首頁</a></p>
 
 <div class="overlay" id="start-screen">
 <img src="../../assets/sprites/jumi-dance.webp" alt="焗米張牙舞爪">
@@ -69,13 +69,13 @@ cv.addEventListener('pointerdown',jump);
 function finish(){over=true;if(shares>0){cash=Math.max(0,shares*price-borrowed);shares=0;borrowed=0}const final=Math.round(cash);
  if(final>best){best=final;localStorage.setItem('jumi-stock-action-best',best)}
  document.getElementById('final-score').textContent=final;
- document.getElementById('endTitle').textContent=final>12000?'🏆 股神焗米！！':final>10000?'😼 小賺，贏過定存':'🌾 被割韭菜…';
+ document.getElementById('endTitle').textContent=final>14000?'🏆 股神焗米！！':final>10000?'😼 小賺，贏過定存':'🌾 被割韭菜…';
  document.getElementById('endText').textContent='本金10000 → '+final+'（交易'+trades+'次）'+(final>10000?' 低買高賣喵！':' 下次別追高殺低喵');
  document.getElementById('end-screen').classList.remove('hidden');sfx(final>10000?'fanfare':'meow-angry');}
 function step(){
  if(!over){t++;if(cool>0)cool--;if(--regT<=0)newRegime();
  const drift=regime=='bull'?.02:regime=='bear'?-.022:0;
- price=Math.max(20,Math.min(190,price+drift+(Math.random()-.5)*2.4+Math.sin(t/40)*.12));
+ price=Math.max(20,Math.min(190,price+drift+(Math.random()-.5)*1.5+Math.sin(t/40)*.12));
  prices.push(price);if(prices.length>240)prices.shift();
  if(--warnT==180){news='⚠️ 重大事件將至…方向不明！槓桿小心喵';sfx('meow-angry')}
  if(warnT<=0){warnT=900+Math.random()*900;newRegime();msg='事件爆發！'+news}
@@ -85,7 +85,7 @@ function step(){
  const py=390-(price-100)*3.4;
  if(!ground){jy+=vy;vy+=.7;if(jy>=0){jy=0;vy=0;ground=true;burst(240,py,'#fff3',8)}}
  sickles=sickles.filter(s=>{if(Math.abs(s.x-240)<34&&jy>-52){shake=14;if(shares>0){const loss=Math.round(shares*price*.08);cash=Math.max(0,shares*price*.92-borrowed);shares=0;borrowed=0;msg='被主力割了！強制賣出 -'+loss;floatTxt('割！-'+loss,240,190,'#ff5252');sfx('meow-angry')}else{msg='鐮刀擦過！沒持股沒事喵';floatTxt('閃過！',240,190,'#b9f6ca');sfx('whoosh')}burst(240,py-40,'#c0ca33',24);return false}return s.x>-50});
- cans=cans.filter(s=>{if(Math.abs(s.x-240)<42&&Math.abs((py+jy-60)-s.y)<64){cash+=200;msg='撿到罐頭 +200喵';floatTxt('+200🥫',240,180,'#ffd54f');sfx('coin');return false}return s.x>-50});
+ cans=cans.filter(s=>{if(Math.abs(s.x-240)<42&&Math.abs((py+jy-60)-s.y)<64){cash+=50;msg='撿到罐頭 +50喵';floatTxt('+50🥫',240,180,'#ffd54f');sfx('coin');return false}return s.x>-50});
  parts=parts.filter(p=>--p.l>0);parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.35});
  floats=floats.filter(f=>--f.l>0);floats.forEach(f=>f.y-=1.1);
  if(t>=3600)finish();
@@ -123,6 +123,6 @@ window.__stock={state:()=>({t,price,cash,shares,lev,borrowed,liq:shares?liqPrice
 newRegime();step();
 </script>
 <script src="../../assets/leaderboard.js"></script>
-<script>JumiBoard.init({game:'stock-action',mount:'#end-screen',score:function(){return window.__stock.state().total}});</script>
+<script>JumiBoard.init({game:'stock-action',mount:'#end-screen',score:function(){return Math.min(30000,window.__stock.state().total)}});</script>
 <script src="../../assets/mobile.js"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics --></body></html>
