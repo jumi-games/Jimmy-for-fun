@@ -45,7 +45,7 @@
 - **sweep 查不到執行期組的路徑**：JS 字串拼接的素材路徑
   （如 `src="../../assets/sprites/'+name`，目前 10 處）靜態掃描只能跳過，
   檔名打錯要靠實玩/截圖驗收抓。
-- **效能肥肉**：repo 629 檔共 58.59 MiB，PNG 占 60.2%；
+- **效能肥肉**：repo 636 檔共 58.63 MiB，PNG 占 60.2%；
   contact-sheet 預覽圖 4 張 4.41 MiB 玩家用不到。預算與明細見 `PERF-BUDGET.md`，
   超 WARN 線不擋 push、超 FAIL 線（單檔 >5 MB、總量 >120 MB）才擋。
 - **API 健康但 AI 未綁**：2026-12-13 線上 `/api/health` 回 `ok:true, db:ok`，

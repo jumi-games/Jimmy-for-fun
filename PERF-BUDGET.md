@@ -5,7 +5,7 @@
 
 ## 快照（2026-12-13，HEAD blob 實量）
 
-- 追蹤檔案 **629** 個，總量 **58.59 MiB**（61,436,476 bytes）
+- 追蹤檔案 **636** 個，總量 **58.63 MiB**（61,474,951 bytes）
 - 首頁核心（index.html + mobile.css/js + icon + favicon + jumi-head.webp）約 **258 KiB**；
   92 張封面圖 `loading="lazy"`，不擋首屏
 - 遊戲入口 `games/*/index.html` 共 63 款：中位數 **28 KiB**、平均 97 KiB、>500 KiB 有 5 款
