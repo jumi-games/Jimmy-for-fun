@@ -19,3 +19,5 @@ enemy-laserbot, enemy-tape, enemy-plasticbag, enemy-mirror, enemy-alarmclock, en
 
 ## 2026-12-13 全類別素材庫 v2 (44)
 jumi2-* 12姿勢表情(真焗米參考,霧眼保留) / bg2-* 4場景 / enemy2-* 6敵人 / food2-*+prop2-* 8食物道具 / furn2-* 6家具 / ui2-* 8 UI。PNG去背512, bg webp800。
+
+2026-12-13 修邊: 鄰格殘片移除/白毛alpha回填/去白邊 (tools/clean_sprites.py)。Live2D分層原畫v1: assets/live2d/ 20層+manifest (tools/make_live2d_layers.py)。
