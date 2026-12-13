@@ -43,3 +43,12 @@ bg3-rooftop/harbor、ui3-pause/sound/mute/home/gear/lock/check。
 
 ## Batch4 2026-12-13
 jumi4 warped poses12 (original photo+AI, cloudy cataract kept), enemy4 8, prop4 12, bg4 4, jumi-motion reach/roll 8+8 frames + animated webp/gif from original videos. Wired dont-press/meow-shout/cat-stack.
+
+## Batch5 2026-12-13 (32)
+jumi5 warped6 (spiral/noodle/balloon/accordion/tornado/puddle, original photo ref, cloudy cataract kept, no clothes) /
+enemy5 6 (ricecooker/kettle/printer/fridge/microwave/scooter) / food5 3 (stinkytofu/oyster/wheelcake) /
+furn5-castle / prop5-megaphone / ui5-pawcoin / bg5 3 (bathroom/balcony/fishmarket) /
+tex-marble/bamboo/pawprint (mirror-tiled seamless 512, Three.js via Jumi3DModel.texture) /
+jumi-motion-tumble 8 frames + animated webp/gif (original video, rembg, blanket removed).
+Wired 9 games: night-market/kitchen/courier/nap/cat-stack/meow-shout/beauty/seagull-fries/dance3d(pawprint floor).
+Preview contact-sheet-v5.png (checker+dark, eyeballed).
