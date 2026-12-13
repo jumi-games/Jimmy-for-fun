@@ -154,6 +154,17 @@
     help.setAttribute('aria-label', '怎麼玩');
     help.onclick = show;
     document.body.appendChild(help);
+    /* ? 不准蓋住遊戲自己的右上按鈕（2026-12-13 稽核：catlitter 暫停、beauty 靜音被蓋）：
+       右上已有按鈕就往左讓位，排在它們左邊。 */
+    (function placeHelp() {
+      var vw = window.innerWidth, leftmost = vw;
+      document.querySelectorAll('button,a').forEach(function (el) {
+        if (el === help) return;
+        var r = el.getBoundingClientRect();
+        if (r.width && r.top < 72 && r.bottom > 0 && r.right > vw - 190 && r.left < leftmost) leftmost = r.left;
+      });
+      if (leftmost < vw) help.style.setProperty('right', Math.max(12, vw - leftmost + 8) + 'px', 'important');
+    })();
     var seen = false;
     try { seen = localStorage.getItem(key) === '1'; } catch (e) {}
     if (!seen && cfg.autoModal) { setTimeout(show, 350); return; }
@@ -162,10 +173,19 @@
       var bar = document.createElement('button');
       bar.className = 'jumi-hint-bar';
       bar.textContent = '👉 ' + cfg.steps[0] + '（點我看全部）';
+      /* 提示條不准蓋主 CTA（2026-12-13 稽核：beauty 開始鈕被整條蓋住、party 蓋邊）：
+         首屏底部已有可見按鈕就把提示條抬到它上方；單行省略、不碰右下全螢幕鈕。 */
+      var vh = window.innerHeight, lift = 14;
+      document.querySelectorAll('button').forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        if (r.width > 60 && r.bottom > vh - 120 && r.top > vh * 0.45 && r.top < vh)
+          lift = Math.max(lift, vh - r.top + 10);
+      });
       /* inline !important：各遊戲全域 button 規則不能把提示條改小/改位 */
       var st = { position: 'fixed', left: '50%', transform: 'translateX(-50%)',
-        bottom: 'calc(14px + env(safe-area-inset-bottom))', 'z-index': '9998',
-        width: 'max-content', 'max-width': '92vw', 'min-height': '52px',
+        bottom: 'calc(' + lift + 'px + env(safe-area-inset-bottom))', 'z-index': '9998',
+        width: 'max-content', 'max-width': 'calc(100vw - 128px)', 'min-height': '52px',
+        'white-space': 'nowrap', overflow: 'hidden', 'text-overflow': 'ellipsis',
         padding: '10px 18px', border: '2px solid #3a2a1a', 'border-radius': '999px',
         background: '#ffc93c', color: '#3a2a1a', 'font-size': '16px',
         'font-weight': '900', 'font-family': 'inherit', cursor: 'pointer',
