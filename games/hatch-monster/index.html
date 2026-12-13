@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>輸入一句話，孵一隻怪焗米 | 焗米小遊戲</title>
+<meta name="description" content="輸入一句話，孵出一隻全世界只有你這句話才孵得出來的怪焗米！同一句話永遠孵同一隻，分享連結朋友打開就是同一隻。稀有度、五維能力、專屬技能全部由你的話決定。">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#241536,#17102a);color:#fff7e6;min-height:100vh}
+.top{max-width:640px;margin:auto;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top a{color:#ffd166;text-decoration:none;font-weight:800;min-height:48px;display:flex;align-items:center}
+.hud{font-weight:800;font-size:14px;background:rgba(255,255,255,.14);padding:8px 12px;border-radius:99px;white-space:nowrap}
+.wrap{max-width:640px;margin:auto;padding:0 12px 22px}
+h1{font-size:26px;text-align:center;line-height:1.3}
+.hint{text-align:center;font-weight:800;color:#ffd166;margin:4px 0 10px;font-size:15px}
+.inrow{display:flex;gap:8px}
+#phrase{flex:1;min-width:0;min-height:64px;border:3px solid #ffd166;border-radius:16px;background:#fff7e6;color:#43260a;font:inherit;font-size:18px;font-weight:800;padding:10px 14px}
+#hatchBtn{min-height:64px;border:0;border-radius:16px;padding:10px 22px;font:inherit;font-size:20px;font-weight:900;cursor:pointer;background:#ff9f1c;color:#fff;box-shadow:0 6px 0 #b3541e;white-space:nowrap}
+#hatchBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #b3541e}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;justify-content:center}
+.chip{min-height:48px;border:2px solid rgba(255,209,102,.7);background:transparent;color:#ffd166;border-radius:99px;padding:8px 16px;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.stage{position:relative;margin-top:14px;border:4px solid #fff7e6;border-radius:20px;overflow:hidden;background:#2b1d47;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+canvas#scene{display:block;width:100%;height:auto;touch-action:manipulation;cursor:pointer}
+#rarityTag{position:absolute;top:12px;left:12px;font-weight:900;font-size:18px;padding:6px 16px;border-radius:99px;background:#8d99ae;color:#fff;transform:rotate(-4deg);box-shadow:0 4px 0 rgba(0,0,0,.35);display:none}
+#nameTag{position:absolute;top:12px;right:12px;font-weight:900;font-size:18px;padding:6px 16px;border-radius:99px;background:rgba(20,12,30,.85);color:#ffd166;display:none;max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card{background:rgba(255,247,230,.08);border:2px solid rgba(255,209,102,.45);border-radius:18px;padding:14px 16px;margin-top:14px;display:none}
+.card.on{display:block}
+.card h2{font-size:22px;line-height:1.35}
+.card .line{font-size:16px;line-height:1.65;margin-top:4px}
+.card .line b{color:#ffd166}
+.stat{display:flex;align-items:center;gap:10px;margin-top:8px;font-weight:900;font-size:15px}
+.stat .lab{width:52px;flex:0 0 52px}
+.stat .bar{flex:1;height:16px;background:rgba(255,255,255,.16);border-radius:99px;overflow:hidden}
+.stat .fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#ff9f1c,#ffd166);transition:width .6s}
+.stat .val{width:64px;flex:0 0 64px;text-align:right}
+.stat .val em{font-style:normal;color:#7bf1a8}
+.feedrow{display:flex;gap:8px;margin-top:14px}
+.feed{flex:1;min-height:64px;border:0;border-radius:16px;font:inherit;font-weight:900;font-size:16px;cursor:pointer;background:#fff7e6;color:#43260a;box-shadow:0 5px 0 #c9a86a}
+.feed:active{transform:translateY(3px);box-shadow:0 2px 0 #c9a86a}
+.btnrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.bigbtn{flex:1;min-width:140px;min-height:64px;border:0;border-radius:99px;padding:14px 18px;font:inherit;font-size:18px;font-weight:900;cursor:pointer;background:#e63946;color:#fff;box-shadow:0 6px 0 #8d1d29}
+.bigbtn.ghost{background:#fff7e6;color:#43260a;box-shadow:0 6px 0 #c9a86a}
+.bigbtn:active{transform:translateY(3px)}
+.dex{margin-top:16px;font-size:14px;line-height:1.8;opacity:.92}
+.dex b{color:#ffd166}
+.note{text-align:center;opacity:.85;font-size:14px;margin-top:12px;line-height:1.7}
+@media(max-width:480px){h1{font-size:23px}#phrase{font-size:16px}#hatchBtn{padding:10px 16px;font-size:18px}}
+</style><link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#f59e0b"><link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<link rel="canonical" href="https://jumi-games.pages.dev/games/hatch-monster/">
+<meta property="og:title" content="輸入一句話，孵一隻怪焗米">
+<meta property="og:description" content="同一句話永遠孵同一隻怪焗米。你的話，決定他的稀有度、五維能力和專屬技能。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/hatch-monster/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/hatch-monster.webp">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/hatch-monster/#game","name":"輸入一句話，孵一隻怪焗米","description":"同一句話永遠孵同一隻怪焗米。你的話，決定他的稀有度、五維能力和專屬技能。","url":"https://jumi-games.pages.dev/games/hatch-monster/","image":"https://jumi-games.pages.dev/assets/covers/hatch-monster.webp","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
+</head><body>
+<div class="top"><a href="../../">← 焗米小遊戲</a><div class="hud" id="dexHud">🥚 已孵 0 隻</div></div>
+<div class="wrap">
+<h1>🥚 輸入一句話，孵一隻怪焗米</h1>
+<p class="hint">同一句話，永遠孵同一隻。想清楚再孵，喵。</p>
+<div class="inrow">
+<input id="phrase" type="text" maxlength="40" placeholder="例如：飯呢罐頭呢" aria-label="輸入一句話孵怪焗米" autocomplete="off">
+<button id="hatchBtn" type="button">孵！</button>
+</div>
+<div class="chips" id="chips"></div>
+<div class="stage">
+<canvas id="scene" width="780" height="720" aria-label="蛋和孵出來的怪焗米，點他會喵"></canvas>
+<div id="rarityTag"></div><div id="nameTag"></div>
+</div>
+<section class="card" id="card" aria-live="polite">
+<h2 id="mName"></h2>
+<p class="line" id="mSkill"></p>
+<p class="line" id="mLine"></p>
+<div id="stats"></div>
+<div class="feedrow">
+<button class="feed" type="button" data-feed="0">🥫 餵罐頭<br><small>餓餓 +5</small></button>
+<button class="feed" type="button" data-feed="1">🐟 餵魚乾<br><small>吵鬧 +5</small></button>
+<button class="feed" type="button" data-feed="2">🌿 貓草<br><small>翻肚 +5</small></button>
+</div>
+<p class="line" id="bondLine" style="margin-top:10px"></p>
+<div class="btnrow">
+<button class="bigbtn" id="shareBtn" type="button">📣 分享這隻</button>
+<button class="bigbtn ghost" id="cardBtn" type="button">🖼 存圖卡</button>
+</div>
+</section>
+<p class="dex" id="dex"></p>
+<p class="note">點怪焗米他會喵。分享連結裡帶著你的那句話，朋友打開，孵出來的就是同一隻。</p>
+</div>
+<script>
+"use strict";
+/* 種子生成：同一句話 -> 同一隻怪焗米。純函數，bot 可測 window.__hatch.generate */
+function xfnv1a(str){let h=2166136261>>>0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const RARITIES=[
+ {key:"mythic",label:"神話",p:0.010,color:"#e63946",glow:"#ffd166"},
+ {key:"legend",label:"傳說",p:0.043,color:"#9d4edd",glow:"#e0aaff"},
+ {key:"epic",label:"史詩",p:0.125,color:"#4361ee",glow:"#90e0ef"},
+ {key:"rare",label:"稀有",p:0.326,color:"#2a9d8f",glow:"#95d5b2"},
+ {key:"normal",label:"普通",p:1,color:"#8d99ae",glow:"#ced4da"}];
+const STAT_LABS=["吵鬧","餓餓","歪頭","爪爪","翻肚"];
+const SKILLS=["半夜三點準時開演唱會","聽到開罐聲瞬間移動","歪頭看世界，越歪越清楚","爪子只抓沙發不抓貓抓板","翻肚是陷阱，摸了就咬","睡覺佔滿整張床","對紙箱有無限熱情","喵一聲全棟樓都醒","把東西推下桌再裝無辜","餓的時候智商加倍","洗臉洗到一半睡著","追自己的尾巴追到暈"];
+const LINES=["飯呢？罐頭呢？先吃再說。","我很吵，但我很真。","看不清楚沒關係，歪頭就好。","這句話孵的我，我認了。","自由的貓，不穿衣服。","先翻肚，再談判。","喵！！（翻譯：你好）","餓了就喊，喊了就有。"];
+const SUFFIX=["焗米","米米","焗焗","小焗","米糕","焗寶"];
+function generate(raw){
+ const phrase=String(raw||"").trim()||"飯呢罐頭呢";
+ const seed=xfnv1a(phrase);
+ const rnd=mulberry32(seed);
+ const roll=rnd();let acc=0,rarity=RARITIES[4];
+ for(const r of RARITIES){acc+=r.p;if(roll<acc){rarity=r;break}}
+ /* 五維：權重正規化總和 248~252，無唯一最強 */
+ const w=STAT_LABS.map(()=>0.55+rnd()*1.1);
+ const total=248+Math.floor(rnd()*5);
+ const wsum=w.reduce((a,b)=>a+b,0);
+ let stats=w.map(x=>Math.max(18,Math.round(x/wsum*total)));
+ let diff=total-stats.reduce((a,b)=>a+b,0);
+ let guard=0;while(diff!==0&&guard++<60){const i=Math.floor(rnd()*5);if(diff>0){stats[i]++;diff--}else if(stats[i]>19){stats[i]--;diff++}}
+ const pick=a=>a[Math.floor(rnd()*a.length)];
+ const clean=phrase.replace(/\s+/g,"");
+ const name=(clean.slice(0,4)||"怪")+pick(SUFFIX);
+ return {phrase,seed,rarity:rarity.key,rarityLabel:rarity.label,rarityColor:rarity.color,glow:rarity.glow,
+  name,skill:pick(SKILLS),line:pick(LINES),stats,statTotal:stats.reduce((a,b)=>a+b,0),
+  bodyW:0.85+rnd()*0.4,headR:0.9+rnd()*0.3,ear:Math.floor(rnd()*3),horn:rnd()<0.28,wings:rnd()<0.24,
+  extraArms:rnd()<0.3,tail:Math.floor(rnd()*3),stripes:3+Math.floor(rnd()*5),hue:24+rnd()*16,
+  cream:rnd()<0.3,leaf:rnd()<0.35,fang:rnd()<0.7,bellySpot:rnd()<0.4,tilt:(rnd()-0.5)*0.34};
+}
+window.__hatch={generate,xfnv1a};
+
+/* ---- 畫怪焗米：橘白、不穿衣服、兩眼都霧程度不同 ---- */
+const cv=document.getElementById("scene"),ctx=cv.getContext("2d");
+let cur=null,hatchT=0,bond=0,boost=[0,0,0,0,0],squash=0,hearts=[],raf=0,eggOnly=true;
+function fur(m){return m.cream?`hsl(${m.hue+8},72%,74%)`:`hsl(${m.hue},88%,58%)`}
+function furDark(m){return `hsl(${m.hue},80%,44%)`}
+function ellipse(x,y,rx,ry,rot,fill){ctx.beginPath();ctx.ellipse(x,y,rx,ry,rot||0,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill()}
+function drawEye(x,y,r,foggy){
+ /* 霧眼：整片深藍灰霧、中央更霧、瞳孔幾乎不見；另一眼：深色為主、內下小塊灰霧 */
+ ellipse(x,y,r,r*0.92,0,"#fff");
+ if(foggy){
+  const g=ctx.createRadialGradient(x,y,1,x,y,r);
+  g.addColorStop(0,"#5d6d7e");g.addColorStop(0.55,"#7d8ea3");g.addColorStop(1,"#46586b");
+  ellipse(x,y,r*0.88,r*0.8,0,g);
+  ellipse(x,y,r*0.3,r*0.42,0,"rgba(40,52,66,.55)");
+ }else{
+  ellipse(x,y,r*0.82,r*0.76,0,"#3a2a18");
+  ellipse(x,y,r*0.34,r*0.5,0,"#140d06");
+  ellipse(x+r*0.34,y+r*0.42,r*0.4,r*0.3,0.5,"rgba(150,165,182,.85)"); /* 內下小塊霧 */
+  ellipse(x-r*0.3,y-r*0.34,r*0.16,r*0.16,0,"rgba(255,255,255,.9)");
+ }
+ ctx.beginPath();ctx.ellipse(x,y,r,r*0.92,0,0,Math.PI*2);ctx.strokeStyle="rgba(90,50,20,.55)";ctx.lineWidth=3;ctx.stroke();
+}
+function drawMonster(m,t,scale){
+ const cx=390,ground=640,bob=Math.sin(t/420)*7,sq=1-Math.max(0,squash)*0.16;
+ ctx.save();ctx.translate(cx,ground+bob);ctx.scale(scale*(2-sq)*0.96,scale*sq);
+ const bw=150*m.bodyW,bh=170;
+ if(m.wings){for(const s of[-1,1]){ctx.save();ctx.translate(s*bw*0.72,-bh*0.95);ctx.rotate(s*(0.5+Math.sin(t/300)*0.14));ellipse(s*58,0,72,30,s*0.5,"rgba(160,210,255,.85)");ellipse(s*44,26,52,22,s*0.7,"rgba(190,225,255,.8)");ctx.restore()}}
+ /* 尾巴 */
+ ctx.strokeStyle=furDark(m);ctx.lineWidth=30;ctx.lineCap="round";ctx.beginPath();
+ const wag=Math.sin(t/360)*22;
+ if(m.tail===0){ctx.moveTo(bw*0.8,-40);ctx.quadraticCurveTo(bw+90,-70+wag,bw+70,-190+wag)}
+ else if(m.tail===1){ctx.moveTo(bw*0.8,-30);ctx.quadraticCurveTo(bw+110,-20,bw+96,-110+wag)}
+ else{ctx.moveTo(bw*0.75,-50);ctx.quadraticCurveTo(bw+60,-150,bw+10,-215+wag)}
+ ctx.stroke();
+ ctx.strokeStyle="#fff7e6";ctx.lineWidth=30;ctx.beginPath();
+ ctx.moveTo(bw+ (m.tail===2?18:72),-178+wag);ctx.lineTo(bw+(m.tail===2?10:70),-205+wag);ctx.stroke();
+ /* 身體 */
+ ellipse(0,-bh/2,bw,bh/2+26,0,fur(m));
+ ellipse(0,-bh/2+42,bw*0.62,bh*0.36,0,"#fff7e6");
+ if(m.bellySpot)ellipse(26,-bh/2+30,30,22,0.4,furDark(m));
+ ctx.strokeStyle=furDark(m);ctx.lineWidth=11;ctx.lineCap="round";
+ for(let i=0;i<m.stripes;i++){const y=-bh+26+i*26;for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(s*bw*0.92,y);ctx.quadraticCurveTo(s*bw*0.72,y+8,s*bw*0.6,y+2);ctx.stroke()}}
+ /* 腳 */
+ ellipse(-bw*0.52,-8,52,26,0,"#fff7e6");ellipse(bw*0.52,-8,52,26,0,"#fff7e6");
+ /* 手臂（張牙舞爪） */
+ const wave=Math.sin(t/280)*0.22;
+ for(const s of[-1,1]){
+  ctx.save();ctx.translate(s*bw*0.82,-bh*0.78);ctx.rotate(s*(-0.85+wave*s));
+  ellipse(s*34,0,58,30,0,fur(m));ellipse(s*82,0,30,26,0,"#fff7e6");
+  ctx.strokeStyle="#fff7e6";ctx.lineWidth=7;
+  for(let f=-1;f<=1;f++){ctx.beginPath();ctx.moveTo(s*100,f*12);ctx.lineTo(s*122,f*18);ctx.stroke()}
+  ctx.restore();
+ }
+ if(m.extraArms)for(const s of[-1,1]){
+  ctx.save();ctx.translate(s*bw*0.9,-bh*0.42);ctx.rotate(s*(-0.25-wave*s));
+  ellipse(s*30,0,50,26,0,fur(m));ellipse(s*70,0,26,22,0,"#fff7e6");ctx.restore();
+ }
+ /* 頭（歪頭看世界） */
+ const hr=118*m.headR;
+ ctx.save();ctx.translate(0,-bh-hr*0.52);ctx.rotate(m.tilt+Math.sin(t/900)*0.04);
+ for(const s of[-1,1]){ /* 耳朵 */
+  ctx.beginPath();
+  if(m.ear===1){ctx.moveTo(s*hr*0.72,-hr*0.42);ctx.lineTo(s*hr*1.02,-hr*0.78);ctx.lineTo(s*hr*0.3,-hr*0.82)}
+  else if(m.ear===2){ctx.moveTo(s*hr*0.78,-hr*0.4);ctx.lineTo(s*hr*0.95,-hr*1.3);ctx.lineTo(s*hr*0.22,-hr*0.85)}
+  else{ctx.moveTo(s*hr*0.8,-hr*0.38);ctx.lineTo(s*hr*0.88,-hr*1.08);ctx.lineTo(s*hr*0.18,-hr*0.86)}
+  ctx.closePath();ctx.fillStyle=fur(m);ctx.fill();
+  ctx.beginPath();ctx.moveTo(s*hr*0.66,-hr*0.52);ctx.lineTo(s*hr*0.74,-hr*0.88);ctx.lineTo(s*hr*0.34,-hr*0.76);ctx.closePath();ctx.fillStyle="#ffb3c1";ctx.fill();
+ }
+ if(m.horn){ctx.beginPath();ctx.moveTo(-16,-hr*0.92);ctx.lineTo(0,-hr*1.42);ctx.lineTo(18,-hr*0.92);ctx.closePath();ctx.fillStyle="#ffd166";ctx.fill();ctx.strokeStyle="#e0a526";ctx.lineWidth=4;ctx.stroke()}
+ ellipse(0,0,hr,hr*0.9,0,fur(m));
+ ellipse(0,hr*0.42,hr*0.58,hr*0.42,0,"#fff7e6"); /* 口鼻白 */
+ ctx.strokeStyle=furDark(m);ctx.lineWidth=10;
+ for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(i*hr*0.3,-hr*0.86);ctx.lineTo(i*hr*0.3,-hr*0.6);ctx.stroke()}
+ drawEye(-hr*0.38,-hr*0.08,hr*0.21,true);   /* 左眼整片霧 */
+ drawEye(hr*0.38,-hr*0.08,hr*0.21,false);   /* 右眼深色+內下小塊霧 */
+ ellipse(0,hr*0.3,15,10,0,"#ff8fab"); /* 粉鼻 */
+ ctx.strokeStyle="#7a3b2e";ctx.lineWidth=5;ctx.lineCap="round";
+ ctx.beginPath();ctx.moveTo(0,hr*0.4);ctx.quadraticCurveTo(-14,hr*0.52,-30,hr*0.46);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(0,hr*0.4);ctx.quadraticCurveTo(14,hr*0.52,30,hr*0.46);ctx.stroke();
+ if(m.fang)for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(s*20,hr*0.48);ctx.lineTo(s*27,hr*0.66);ctx.lineTo(s*34,hr*0.47);ctx.closePath();ctx.fillStyle="#fff";ctx.fill()}
+ ctx.strokeStyle="rgba(255,255,255,.95)";ctx.lineWidth=4;
+ for(const s of[-1,1])for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(s*hr*0.5,hr*(0.22+i*0.13));ctx.lineTo(s*hr*1.12,hr*(0.1+i*0.18));ctx.stroke()}
+ if(m.leaf){ctx.save();ctx.translate(hr*0.42,-hr*0.92);ctx.rotate(0.5);ellipse(0,0,34,15,0,"#57cc99");ctx.strokeStyle="#2a9d5f";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-32,0);ctx.lineTo(32,0);ctx.stroke();ctx.restore()}
+ ctx.restore();
+ ctx.restore();
+}
+function drawEgg(t,shake){
+ const cx=390,cy=470,wob=Math.sin(t/140)*shake;
+ ctx.save();ctx.translate(cx,cy);ctx.rotate(wob*0.02);
+ ellipse(0,168,150,26,0,"rgba(0,0,0,.35)");
+ const g=ctx.createLinearGradient(0,-190,0,180);g.addColorStop(0,"#fff7e6");g.addColorStop(1,"#f2c894");
+ ellipse(0,0,148,188,0,g);
+ ctx.fillStyle="rgba(255,159,28,.5)";
+ for(const [x,y,r] of [[-70,-60,26],[56,-110,20],[78,40,30],[-52,80,22],[6,-10,16]])ellipse(x,y,r,r*0.8,0.4,ctx.fillStyle);
+ ctx.strokeStyle="rgba(122,59,46,.75)";ctx.lineWidth=5;ctx.beginPath();
+ let x=-110,y=-30;ctx.moveTo(x,y);
+ for(let i=0;i<7;i++){x+=32;y+=(i%2?26:-8);ctx.lineTo(x,y)}
+ ctx.stroke();ctx.restore();
+}
+function draw(t){
+ ctx.clearRect(0,0,780,720);
+ const g=ctx.createLinearGradient(0,0,0,720);g.addColorStop(0,"#3a2560");g.addColorStop(1,"#241536");
+ ctx.fillStyle=g;ctx.fillRect(0,0,780,720);
+ ctx.fillStyle="rgba(255,209,102,.85)";
+ for(let i=0;i<36;i++){const x=(i*197)%780,y=(i*131)%420+16;ctx.beginPath();ctx.arc(x,y,i%5===0?3.4:2,0,7);ctx.fill()}
+ ellipse(390,648,300,44,0,"rgba(0,0,0,.35)");
+ ellipse(390,640,270,38,0,"#4a3373");
+ if(eggOnly||!cur){drawEgg(t,1)}
+ else{
+  const p=Math.min(1,(t-hatchT)/850),ease=1-Math.pow(1-p,3);
+  if(p<1)drawEgg(t,2.4);
+  ctx.save();
+  if(cur.rarity==="mythic"||cur.rarity==="legend"){
+   const rg=ctx.createRadialGradient(390,380,40,390,380,330);
+   rg.addColorStop(0,cur.glow+"66");rg.addColorStop(1,"transparent");
+   ctx.fillStyle=rg;ctx.fillRect(0,0,780,720);
+  }
+  drawMonster(cur,t,0.35+0.65*ease+bond*0.012);
+  ctx.restore();
+ }
+ hearts=hearts.filter(h=>t-h.t<1100);
+ ctx.font="34px sans-serif";ctx.textAlign="center";
+ for(const h of hearts){const p=(t-h.t)/1100;ctx.globalAlpha=1-p;ctx.fillText("🧡",h.x,h.y-p*130)}
+ ctx.globalAlpha=1;
+ if(squash>0)squash=Math.max(0,squash-0.045);
+ raf=requestAnimationFrame(draw);
+}
+raf=requestAnimationFrame(draw);
+
+/* ---- 互動 ---- */
+const $=id=>document.getElementById(id);
+let audio=null;
+function meow(){
+ try{
+  audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+  const o=audio.createOscillator(),gn=audio.createGain(),now=audio.currentTime;
+  o.type="sawtooth";o.frequency.setValueAtTime(620,now);
+  o.frequency.exponentialRampToValueAtTime(980,now+0.12);
+  o.frequency.exponentialRampToValueAtTime(430,now+0.34);
+  gn.gain.setValueAtTime(0.0001,now);gn.gain.exponentialRampToValueAtTime(0.12,now+0.05);
+  gn.gain.exponentialRampToValueAtTime(0.0001,now+0.38);
+  o.connect(gn).connect(audio.destination);o.start(now);o.stop(now+0.4);
+ }catch(e){}
+}
+function dexLoad(){try{return JSON.parse(localStorage.getItem("jumi-hatch-dex")||"[]")}catch(e){return[]}}
+function dexSave(d){try{localStorage.setItem("jumi-hatch-dex",JSON.stringify(d.slice(-60)))}catch(e){}}
+function dexRender(){
+ const d=dexLoad();
+ $("dexHud").textContent=`🥚 已孵 ${d.length} 隻`;
+ $("dex").innerHTML=d.length?`<b>你的怪焗米圖鑑</b>（最近）：`+d.slice(-8).reverse().map(x=>`${x.rarityLabel}・${x.name}`).join("　"):"";
+}
+function renderCard(){
+ $("rarityTag").style.display="block";$("rarityTag").textContent=cur.rarityLabel;
+ $("rarityTag").style.background=cur.rarityColor;
+ $("nameTag").style.display="block";$("nameTag").textContent=cur.name;
+ $("card").classList.add("on");
+ $("mName").textContent=`${cur.rarityLabel}・${cur.name}`;
+ $("mSkill").innerHTML=`專屬技能：<b>${cur.skill}</b>`;
+ $("mLine").innerHTML=`他說：「${cur.line}」　種子句：「${cur.phrase}」`;
+ $("stats").innerHTML=STAT_LABS.map((lab,i)=>{
+  const v=cur.stats[i],b=boost[i];
+  return `<div class="stat"><span class="lab">${lab}</span><div class="bar"><div class="fill" style="width:${Math.min(100,v+b)}%"></div></div><span class="val">${v}${b?` <em>+${b}</em>`:""}</span></div>`;
+ }).join("");
+ $("bondLine").innerHTML=bond?`羈絆 Lv.${bond}　${"🧡".repeat(Math.min(5,bond))} 他越來越黏你了。`:"餵他吃東西，羈絆會上升。點他，他會喵。";
+}
+function hatch(phrase,fromShare){
+ cur=generate(phrase);eggOnly=false;hatchT=performance.now();bond=0;boost=[0,0,0,0,0];
+ $("phrase").value=cur.phrase;
+ renderCard();meow();
+ const d=dexLoad();
+ if(!d.some(x=>x.phrase===cur.phrase)){d.push({phrase:cur.phrase,name:cur.name,rarityLabel:cur.rarityLabel});dexSave(d)}
+ dexRender();
+ try{localStorage.setItem("jumi-hatch-monster-best",String(Math.max(cur.statTotal,+(localStorage.getItem("jumi-hatch-monster-best")||0))))}catch(e){}
+ const url=new URL(location.href);url.searchParams.set("s",cur.phrase);
+ history.replaceState(null,"",url);
+ if(!fromShare)$("card").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+$("hatchBtn").addEventListener("click",()=>hatch($("phrase").value));
+$("phrase").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229)hatch($("phrase").value)});
+const SUGGEST=["飯呢罐頭呢","半夜三點不睡覺","我超吵的","歪頭看世界","翻肚子是陷阱","自由的貓"];
+$("chips").innerHTML=SUGGEST.map(s=>`<button class="chip" type="button">${s}</button>`).join("");
+$("chips").addEventListener("click",e=>{if(e.target.classList.contains("chip"))hatch(e.target.textContent)});
+cv.addEventListener("pointerdown",e=>{
+ if(!cur||eggOnly){hatch($("phrase").value||"飯呢罐頭呢");return}
+ squash=1;meow();
+ const r=cv.getBoundingClientRect();
+ hearts.push({x:(e.clientX-r.left)/r.width*780,y:(e.clientY-r.top)/r.height*720,t:performance.now()});
+});
+document.querySelectorAll(".feed").forEach(btn=>btn.addEventListener("click",()=>{
+ if(!cur)return;
+ const map=[1,0,4],i=map[+btn.dataset.feed];
+ boost[i]=Math.min(25,boost[i]+5);bond++;squash=0.7;meow();
+ hearts.push({x:390+(Math.random()-0.5)*180,y:330,t:performance.now()});
+ renderCard();
+}));
+function shareText(){return `我用「${cur.phrase}」孵出了${cur.rarityLabel}・${cur.name}！技能：${cur.skill}。同一句話永遠孵同一隻，你也來孵：`}
+function shareUrl(){const u=new URL("https://jumi-games.pages.dev/games/hatch-monster/");u.searchParams.set("s",cur.phrase);u.searchParams.set("utm_source","share");return u.toString()}
+$("shareBtn").addEventListener("click",async()=>{
+ if(!cur)return;
+ const data={title:"輸入一句話，孵一隻怪焗米",text:shareText(),url:shareUrl()};
+ try{if(navigator.share){await navigator.share(data);return}}catch(e){if(e.name==="AbortError")return}
+ try{await navigator.clipboard.writeText(data.text+" "+data.url);$("shareBtn").textContent="✅ 連結複製好了";setTimeout(()=>$("shareBtn").textContent="📣 分享這隻",2200)}catch(e){}
+});
+$("cardBtn").addEventListener("click",()=>{
+ if(!cur)return;
+ const c=document.createElement("canvas");c.width=800;c.height=1000;const x=c.getContext("2d");
+ const g=x.createLinearGradient(0,0,0,1000);g.addColorStop(0,"#3a2560");g.addColorStop(1,"#17102a");
+ x.fillStyle=g;x.fillRect(0,0,800,1000);
+ x.drawImage(cv,10,60,780,720);
+ x.textAlign="center";x.fillStyle="#ffd166";x.font="900 44px sans-serif";
+ x.fillText(`${cur.rarityLabel}・${cur.name}`,400,830);
+ x.fillStyle="#fff7e6";x.font="700 28px sans-serif";
+ x.fillText(`「${cur.phrase}」孵的`,400,880);
+ x.font="700 24px sans-serif";x.fillText(STAT_LABS.map((l,i)=>`${l}${cur.stats[i]}`).join("　"),400,930);
+ x.fillStyle="#ffd166";x.font="900 26px sans-serif";x.fillText("jumi-games.pages.dev",400,972);
+ const a=document.createElement("a");a.download=`怪焗米-${cur.name}.png`;a.href=c.toDataURL("image/png");a.click();
+});
+dexRender();
+const q=new URLSearchParams(location.search).get("s");
+if(q)hatch(q,true);
+</script>
+</body></html>
