@@ -16,6 +16,11 @@
 
 | 作品 | 玩法 |
 |---|---|
+| [🔴 焗米：不要按！](games/dont-press/) | 一顆寫著「不要按」的巨大按鈕。按下去焗米變大、罐頭下雨、吸塵器登場。30 秒，你忍得住嗎 |
+| [📣 焗米喊飯呢](games/meow-shout/) | 按住大喵鈕喊「飯呢？」聲波震飛家具、嚇跑吸塵器與海鷗，天上掉罐頭 |
+| [🧱 焗米疊疊樂](games/cat-stack/) | 一指把焗米、罐頭、家具疊高高，歪歪物理＋危樓指數，30 秒疊到 8 層 |
+| [🎁 焗米的霧眼送禮](games/foggy-gifts/) | 白內障霧眼看不清禮物花紋，歪頭換角度認出來再送（itch Small Gifts Jam 投稿） |
+| [🌃 焗米夜市收音戰](games/night-market/) | 夜市攤位收音：聽聲辨位、喵一聲把客人喊回來 |
 | [🥊 焗米拳擊場](games/fight/) | 1v1 格鬥：打吸塵器、水槍怪、隔壁的狗。輕重擊、格擋、怒氣必殺，2 勝晉級 |
 | [🥫 焗米罐頭塔 3D](games/can-tower/) | 3D 堆疊平衡：偶數層左右晃、奇數層前後晃，疊歪整座倒 |
 | [🍳 焗米廚房](games/kitchen/) | 訂單管理＋火候 timing＋擺盤，催單的罵回去 |
@@ -37,14 +42,15 @@
 
 獨立站：[🍅 桌寵番茄鐘](https://jumi-pet.pages.dev/)・[🔮 心理測驗](https://jumi-quiz.pages.dev/)・[😼 梗圖產生器](https://jumi-meme.pages.dev/)・[💬 聊天室](https://jumi-chat.catjimmy.workers.dev/)（陌生人配對，焗米在旁喵，不存記錄）
 
-漫畫貼圖：[四格漫畫 ep1〈飯呢？〉](comics/ep1/)・[ep2〈罐頭呢？〉](comics/ep2/)・[ep3〈我的呢？〉](comics/ep3/)・[ep4〈叫到你開罐頭〉](comics/ep4/)・[表情包 16 張](stickers/)・[短影片 EP1](videos/ep1/)
+漫畫貼圖：[四格漫畫 ep1〈飯呢？〉](comics/ep1/)・[ep2〈罐頭呢？〉](comics/ep2/)・[ep3〈我的呢？〉](comics/ep3/)・[ep4〈叫到你開罐頭〉](comics/ep4/)・[ep5](comics/ep5/)・[ep6](comics/ep6/)・[ep7](comics/ep7/)・[ep8](comics/ep8/)・[表情包 16 張](stickers/)・[短影片 EP1](videos/ep1/)
 
 多數計分遊戲接全球排行榜（Cloudflare Pages Functions + D1），結算就能上傳暱稱分數。
 
 ## 🔗 找到焗米
 
 - 主站：https://jumi-games.pages.dev/（English: /en/）
-- Instagram：https://www.instagram.com/jumi.games/
+- Threads：https://www.threads.com/@jumi.games（每天吵兩次，飯呢？）
+- 媒體包 Press kit：https://jumi-games.pages.dev/press/
 - YouTube：https://www.youtube.com/@catjimmygames
 - itch.io：https://jumi-games.itch.io/
 - 請焗米吃罐頭：https://ko-fi.com/catjimmy
