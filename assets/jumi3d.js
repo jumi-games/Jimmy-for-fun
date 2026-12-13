@@ -227,16 +227,16 @@
       }
     });
 
-    /* 眼：獨立眼球。左深眼有高光；右霧藍白內障，霧面 + 霧層，不修好 */
+    /* 眼：兩眼都霧程度不同。左深眼為主+內下側小塊灰霧；右整片深藍灰霧白內障，不修好 */
     function eye(side, isCataract) {
       var gEye = new THREE.Group();
       gEye.position.set(side * 0.225, 0.10, 0.47);
       var ballGeo = organic(0.105, 28, 20, function (v) { v.y *= 1.22; v.z *= 0.72; });
       var ball;
       if (isCataract) {
-        ball = mesh(ballGeo, toon({ color: 0x86aec4, transparent: true, opacity: 0.98 }), 0, 0, 0);
+        ball = mesh(ballGeo, toon({ color: 0x5f7688, transparent: true, opacity: 0.98 }), 0, 0, 0);
         var fog = mesh(organic(0.118, 28, 20, function (v) { v.y *= 1.18; v.z *= 0.55; }),
-          toon({ color: 0xc3d9e6, transparent: true, opacity: 0.45, depthWrite: false }), 0, 0, 0.018);
+          toon({ color: 0xa9bfcc, transparent: true, opacity: 0.5, depthWrite: false }), 0, 0, 0.018);
         fog.castShadow = false;
         gEye.add(ball, fog);
       } else {
@@ -248,7 +248,11 @@
         var shine = mesh(new THREE.SphereGeometry(0.028, 12, 10),
           new THREE.MeshBasicMaterial({ color: 0xffffff }), 0.032, 0.05, 0.072);
         shine.castShadow = false;
-        gEye.add(ball, iris, shine);
+        // 深眼也不是全清澈: 內下側一小塊灰霧 (真照片規格)
+        var patch = mesh(organic(0.04, 18, 14, function (v) { v.y *= 1.1; v.z *= 0.4; }),
+          toon({ color: 0xaebfcc, transparent: true, opacity: 0.55, depthWrite: false }), 0.038, -0.042, 0.062);
+        patch.castShadow = false;
+        gEye.add(ball, iris, shine, patch);
       }
       head.add(gEye);
       return gEye;

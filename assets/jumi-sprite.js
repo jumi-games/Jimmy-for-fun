@@ -10,7 +10,7 @@
      JumiSprite.drawFX(ctx, dt);          // 每幀畫粒子（在遊戲畫面之上）
      if (JumiSprite.frozen()) skipUpdate; // hitstop 期間凍結邏輯、只畫面
      var off = JumiSprite.shakeOffset();  // ctx.translate(off.x, off.y)
-   鐵律：真焗米全身、不穿衣服、一深眼一霧藍白內障眼不修；prefers-reduced-motion 自動降級。 */
+   鐵律：真焗米全身、不穿衣服、兩眼都霧程度不同(一隻整片深藍灰霧、另一隻深色帶小塊灰霧)不修；prefers-reduced-motion 自動降級。 */
 (function (global) {
   'use strict';
   if (global.JumiSprite) return;

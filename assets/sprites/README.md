@@ -52,3 +52,8 @@ tex-marble/bamboo/pawprint (mirror-tiled seamless 512, Three.js via Jumi3DModel.
 jumi-motion-tumble 8 frames + animated webp/gif (original video, rembg, blanket removed).
 Wired 9 games: night-market/kitchen/courier/nap/cat-stack/meow-shout/beauty/seagull-fries/dance3d(pawprint floor).
 Preview contact-sheet-v5.webp (checker+dark, eyeballed).
+
+## 眼睛規格修正 2026-12-13 (體驗官看真照片指正)
+不是一清一霧。兩眼都霧、程度不同: 霧眼整片深藍灰霧(中央更霧、瞳孔幾乎不見);
+另一眼深色為主, 內下側(靠鼻側下方)一小塊灰霧。之後生成 prompt 一律照此, 禁淺藍玻璃球+全清澈深眼。
+第一批已修13張(首頁head-keyed+旗艦stand/sit/dance/belly/jump/boss/loaf/meow/jelly/shock), 工具 tools/fix_eyes.py。
