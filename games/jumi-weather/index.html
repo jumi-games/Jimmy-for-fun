@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>焗米是天氣！ | Jumi Is The Weather</title>
+<meta name="description" content="焗米變成一朵雲！點按喵雷、長按下魚雨、快滑颱風，60秒把全城弄濕、餵飽所有貓、混亂爆表。">
+<link rel="canonical" href="https://jumi-games.pages.dev/games/jumi-weather/">
+<meta property="og:title" content="焗米是天氣！">
+<meta property="og:description" content="拖著焗米雲，喵雷、魚雨、颱風全開，60秒全城濕透！">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/jumi-weather.webp">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/jumi-weather/">
+<link rel="icon" href="../../assets/favicon.png">
+
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#7ec8f7;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;touch-action:none;overscroll-behavior:none}
+  #game{position:fixed;inset:0;display:block}
+  #hud{position:fixed;top:0;left:50%;transform:translateX(-50%);width:min(100%,760px);padding:8px 10px calc(6px);pointer-events:none;z-index:5;color:#123}
+  #hud .row{display:flex;gap:6px;align-items:center;justify-content:space-between}
+  .pill{background:rgba(255,255,255,.82);border:2px solid rgba(18,51,82,.25);border-radius:999px;padding:3px 10px;font-weight:900;font-size:15px;white-space:nowrap;box-shadow:0 2px 0 rgba(18,51,82,.2)}
+  #timePill.warn{background:#ff5252;color:#fff;animation:blink .4s infinite alternate}
+  @keyframes blink{from{transform:scale(1)}to{transform:scale(1.12)}}
+  #bars{display:flex;gap:6px;margin-top:6px}
+  .bar{flex:1;background:rgba(255,255,255,.55);border:2px solid rgba(18,51,82,.25);border-radius:999px;height:20px;position:relative;overflow:hidden}
+  .bar i{position:absolute;inset:0;width:0%;border-radius:999px;transition:width .15s}
+  .bar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;text-shadow:0 1px 0 #fff}
+  #wetFill{background:linear-gradient(90deg,#29b6f6,#1565c0)}
+  #chaosFill{background:linear-gradient(90deg,#ffb300,#ff3d00,#d500f9)}
+  #hint{position:fixed;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:8px;z-index:5;pointer-events:none;transition:opacity .6s}
+  #hint div{background:rgba(18,51,82,.72);color:#fff;border-radius:999px;padding:6px 12px;font-weight:900;font-size:15px}
+  #settle{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;background:rgba(10,30,60,.45);padding:16px}
+  #settle .card{background:#fff;border-radius:24px;border:4px solid #123352;padding:20px 22px;text-align:center;max-width:360px;width:100%;box-shadow:0 12px 0 rgba(18,51,82,.35);animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{from{transform:scale(.6) rotate(-4deg)}to{transform:scale(1) rotate(0)}}
+  #grade{font-size:84px;font-weight:1000;line-height:1;color:#ff8f00;text-shadow:3px 3px 0 #123352}
+  #settle h1{font-size:26px;color:#123352;margin:4px 0 10px}
+  #stats{font-size:18px;font-weight:800;color:#234;line-height:1.75;text-align:left;display:inline-block}
+  #settle .btns{display:flex;gap:10px;margin-top:16px}
+  #settle button{flex:1;font-size:19px;font-weight:1000;padding:13px 6px;border-radius:16px;border:3px solid #123352;cursor:pointer;box-shadow:0 4px 0 #123352}
+  #settle button:active{transform:translateY(3px);box-shadow:0 1px 0 #123352}
+  #again{background:#ffb300;color:#123352}
+  #share{background:#29b6f6;color:#fff}
+  #toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:11;background:#123352;color:#fff;font-weight:900;padding:8px 16px;border-radius:999px;display:none;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div class="row">
+    <div class="pill" id="timePill">⏱ 60</div>
+    <div class="pill">⭐ <span id="score">0</span></div>
+    <div class="pill">🐱 <span id="fed">0</span>/8</div>
+    <div class="pill" id="comboPill">🔥 x1</div>
+  </div>
+  <div id="bars">
+    <div class="bar"><i id="wetFill"></i><span>💧 全城濕透 <b id="wetTxt">0%</b></span></div>
+    <div class="bar"><i id="chaosFill"></i><span>🌪 混亂 <b id="chaosTxt">0%</b></span></div>
+  </div>
+</div>
+<div id="hint"><div>👆⚡ 喵雷</div><div>✋🐟 魚雨</div><div>💨🌪 颱風</div></div>
+<div id="settle"><div class="card">
+  <div id="grade">S</div>
+  <h1 id="verdict">全城濕透！喵！！</h1>
+  <div id="stats"></div>
+  <div class="btns"><button onclick="location.href='../../'">🏠 回首頁</button><button id="again">🔁 再來一次</button><button id="share">📣 分享戰績</button></div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* 《焗米是天氣》B版瘋原型
+   手感詞彙實作：
+   - input buffering：喵雷冷卻中按下的點按先排隊，冷卻一好立刻放，不吞輸入
+   - hit confirmation：命中閃圈 + 跳分 + hitstop + 震動 + 音效，四重確認
+   - audio ducking：打雷/颱風時背景風聲自動壓低，雷聲才夠大
+   - pity timer：9秒沒貓吃飽就天降金魚；12秒沒混亂就海鷗叼罐頭飛過來送頭
+*/
+const cv=document.getElementById('game'),ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1,GROUND=0;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0);GROUND=H-Math.max(86,H*0.16);}
+addEventListener('resize',resize);resize();
+
+const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),CL=(v,a,b)=>Math.max(a,Math.min(b,v));
+const catImg=new Image();catImg.src='../../assets/jumi-body.webp';
+
+/* ---------- 音效：WebAudio 全合成 ---------- */
+let AC=null,master,bgmBus,sfxBus,windGain;
+function initAudio(){
+  if(AC){if(AC.state==='suspended')AC.resume();return;}
+  try{
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    const comp=AC.createDynamicsCompressor();comp.connect(AC.destination);
+    master=AC.createGain();master.gain.value=.9;master.connect(comp);
+    bgmBus=AC.createGain();bgmBus.gain.value=.5;bgmBus.connect(master);
+    sfxBus=AC.createGain();sfxBus.gain.value=1;sfxBus.connect(master);
+    // 背景風聲（audio ducking 的對象）
+    const len=AC.sampleRate*2,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+    let last=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;last=(last+.02*w)/1.02;d[i]=last*3.2;}
+    const src=AC.createBufferSource();src.buffer=buf;src.loop=true;
+    const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=480;f.Q.value=.6;
+    windGain=AC.createGain();windGain.gain.value=.16;
+    src.connect(f);f.connect(windGain);windGain.connect(bgmBus);src.start();
+    const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=.13;lg.gain.value=220;
+    lfo.connect(lg);lg.connect(f.frequency);lfo.start();
+    // 簡單瘋旋律（五聲音階亂跳）
+    const notes=[523,587,659,784,880,1046];let step=0;
+    setInterval(()=>{if(!AC||G.state!=='play')return;if(step++%2&&Math.random()<.4)return;
+      tone(notes[RI(0,notes.length-1)],.16,'triangle',.05,bgmBus);},240);
+  }catch(e){AC=null;}
+}
+function duck(amount=.12,dur=.35){if(!AC)return;const t=AC.currentTime;
+  bgmBus.gain.cancelScheduledValues(t);bgmBus.gain.setValueAtTime(amount,t);
+  bgmBus.gain.linearRampToValueAtTime(.5,t+dur);}
+function tone(fr,dur,type='sine',vol=.2,bus,slideTo){if(!AC)return;const t=AC.currentTime;
+  const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(fr,t);
+  if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g);g.connect(bus||sfxBus);o.start(t);o.stop(t+dur+.02);}
+function noise(dur,vol,fType,fFr,fEnd){if(!AC)return;const t=AC.currentTime;
+  const len=AC.sampleRate*dur,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+  const s=AC.createBufferSource();s.buffer=buf;const f=AC.createBiquadFilter();
+  f.type=fType;f.frequency.setValueAtTime(fFr,t);
+  if(fEnd)f.frequency.exponentialRampToValueAtTime(fEnd,t+dur);
+  const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  s.connect(f);f.connect(g);g.connect(sfxBus);s.start(t);}
+function sfxMeow(big){if(!AC)return;const t=AC.currentTime; // 喵：鋸齒波滑音+共振峰
+  const o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();
+  o.type='sawtooth';const base=big?520:680;
+  o.frequency.setValueAtTime(base,t);o.frequency.linearRampToValueAtTime(base*1.7,t+.09);
+  o.frequency.exponentialRampToValueAtTime(base*.62,t+(big?.42:.28));
+  f.type='bandpass';f.frequency.setValueAtTime(1100,t);f.frequency.linearRampToValueAtTime(700,t+.3);f.Q.value=2.2;
+  g.gain.setValueAtTime(big?.5:.32,t);g.gain.exponentialRampToValueAtTime(.001,t+(big?.45:.3));
+  o.connect(f);f.connect(g);g.connect(sfxBus);o.start(t);o.stop(t+.5);}
+const sfxThunder=()=>{duck(.08,.5);noise(.55,.85,'lowpass',2600,90);tone(120,.5,'sine',.7,null,34);sfxMeow(true);};
+const sfxPlop=()=>tone(R(420,640),.12,'sine',.16,null,180);
+const sfxPop=()=>tone(R(760,980),.09,'square',.1,null,1400);
+const sfxWhoosh=()=>{duck(.15,.8);noise(.9,.5,'bandpass',300,2400);};
+const sfxEat=()=>{tone(880,.1,'triangle',.18);setTimeout(()=>tone(1320,.14,'triangle',.18),70);};
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms);}catch(e){}};
+
+/* ---------- 遊戲狀態 ---------- */
+const G={state:'ready',time:60,score:0,wet:0,chaos:0,chaosBursts:0,combo:1,comboT:0,
+  thunders:0,fishEaten:0,sucked:0,shake:0,flash:0,hitstop:0,slowmo:1,
+  lastFedAt:0,lastChaosAt:0,elapsed:0,hintFadeAt:0};
+const cloud={x:0,y:0,tx:0,ty:0,vx:0,squish:0,tilt:0,charge:0,raining:false,tornado:0,tornadoCd:0,thunderCd:0,bufferedThunder:0,speech:'飯呢？',speechT:0};
+let citizens=[],cats=[],gulls=[],signs=[],cans=[],stalls=[],fishes=[],parts=[],popups=[],bolts=[],rings=[],buildings=[];
+const CAT_COLORS=['#f5a623','#8d6e63','#eceff1','#455a64','#ffb74d','#a1887f','#fff3e0','#78909c'];
+const SIGN_TXT=['麵','茶','罐頭','魚','喵','飯','夜市','珍奶'];
+
+function buildCity(){
+  buildings=[];signs=[];
+  let x=-10;
+  while(x<W+40){const bw=R(56,96),bh=R(H*.28,H*.5);
+    buildings.push({x,w:bw,h:bh,c:['#ffd9a0','#ffc4d6','#b8e0ff','#d7f0c2','#ffe9a8','#e3d4ff'][RI(0,5)],winSeed:Math.random()*99});
+    if(Math.random()<.85)signs.push({x:x+bw/2,y:GROUND-bh+R(26,60),homeX:x+bw/2,homeY:0,txt:SIGN_TXT[RI(0,SIGN_TXT.length-1)],
+      c:['#ff5252','#ff9800','#e91e63','#00acc1','#7b1fa2'][RI(0,4)],state:'home',ang:0,orbitR:0,orbitA:0,vx:0,vy:0,rot:0});
+    x+=bw+R(2,10);}
+  signs.forEach(s=>s.homeY=s.y);
+  stalls=[.16,.5,.84].map(p=>({x:W*p,tilt:0,down:0,emoji:['🍜','🧋','🐟'][RI(0,2)]}));
+  citizens=Array.from({length:10},(_,i)=>({x:R(20,W-20),dir:Math.random()<.5?-1:1,sp:R(14,30),
+    c:['#ef5350','#42a5f5','#66bb6a','#ab47bc','#ffa726','#26a69a'][i%6],flee:0,wet:0,slip:0,phase:R(0,9),heart:0}));
+  cats=Array.from({length:8},(_,i)=>({x:R(30,W-30),c:CAT_COLORS[i],belly:0,full:false,dir:1,phase:R(0,9),target:null,hop:0,nap:0}));
+  gulls=Array.from({length:5},()=>({x:R(0,W),y:R(H*.12,H*.3),vx:R(30,60)*(Math.random()<.5?-1:1),phase:R(0,9),state:'fly',orbitA:0,orbitR:0,scare:0}));
+  cans=Array.from({length:7},()=>({x:R(20,W-20),y:GROUND+R(6,26),state:'ground',orbitA:0,orbitR:0,vx:0,vy:0,rot:R(0,6)}));
+  fishes=[];parts=[];popups=[];bolts=[];rings=[];
+}
+function reset(){
+  Object.assign(G,{state:'ready',time:60,score:0,wet:0,chaos:0,chaosBursts:0,combo:1,comboT:0,
+    thunders:0,fishEaten:0,sucked:0,shake:0,flash:0,hitstop:0,lastFedAt:0,lastChaosAt:0,elapsed:0});
+  cloud.x=cloud.tx=W/2;cloud.y=cloud.ty=H*.24;cloud.raining=false;cloud.tornado=0;
+  cloud.thunderCd=0;cloud.tornadoCd=0;cloud.bufferedThunder=0;cloud.speech='飯呢？';cloud.speechT=2.4;
+  buildCity();document.getElementById('settle').style.display='none';
+  document.getElementById('hint').style.opacity=1;syncHUD();
+}
+function addScore(n,x,y,label){
+  const v=Math.round(n*G.combo);G.score+=v;G.combo=Math.min(4,G.combo+.12);G.comboT=2.6;
+  popups.push({x,y,txt:(label||'')+'+'+v,t:0,c:'#fff'});
+}
+function addChaos(n){G.chaos+=n;G.lastChaosAt=G.elapsed;
+  if(G.chaos>=100){G.chaos=58;G.chaosBursts++;G.score+=500;G.flash=Math.max(G.flash,.55);G.shake=Math.max(G.shake,16);
+    popups.push({x:W/2,y:H*.36,txt:'🌪 混亂爆表 +500',t:0,c:'#ffe082',big:1});
+    burst(W/2,H*.4,70,['#ffeb3b','#ff4081','#40c4ff','#69f0ae']);buzz([60,40,120]);sfxMeow(true);duck(.1,.6);}}
+function burst(x,y,n,colors,sp=260){for(let i=0;i<n&&parts.length<650;i++){const a=R(0,6.28),s=R(sp*.25,sp);
+  parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-70,life:R(.35,.95),t:0,r:R(2,5),c:colors[RI(0,colors.length-1)],grav:520});}}
+function ring(x,y,c){rings.push({x,y,r:6,t:0,c:c||'#fff'});} // hit confirmation 閃圈
+
+/* ---------- 三大瘋招 ---------- */
+function thunder(){
+  if(G.state!=='play')return;
+  if(cloud.thunderCd>0){cloud.bufferedThunder=.22;return;} // input buffering：先記住，不吞
+  cloud.thunderCd=.45;G.thunders++;
+  const tx=CL(cloud.x+R(-26,26),16,W-16);
+  bolts.push({x1:cloud.x,y1:cloud.y+34,x2:tx,y2:GROUND+8,t:0,seed:Math.random()*99});
+  G.flash=.75;G.shake=Math.max(G.shake,13);G.hitstop=.045;cloud.squish=1;
+  cloud.speech='喵！！';cloud.speechT=1.1;
+  sfxThunder();buzz(70);ring(tx,GROUND-6,'#fff59d');
+  burst(tx,GROUND-4,26,['#fff59d','#ffffff','#90caf9'],320);
+  let hits=0;
+  citizens.forEach(c=>{if(Math.abs(c.x-tx)<118){c.flee=1.6;c.dir=c.x<tx?-1:1;c.wet=Math.min(1,c.wet+.55);
+    if(Math.random()<.3)c.slip=.8;hits++;ring(c.x,GROUND-30,'#ffecb3');}});
+  stalls.forEach(s=>{if(Math.abs(s.x-tx)<105){s.down=2.2;hits++;popups.push({x:s.x,y:GROUND-96,txt:'😱 攤販崩潰!',t:0,c:'#ffccbc'});}});
+  gulls.forEach(g=>{if(g.state==='fly'&&Math.abs(g.x-tx)<150){g.scare=1.4;g.vx=(g.x<tx?-1:1)*R(190,280);hits++;}});
+  cats.forEach(c=>{if(Math.abs(c.x-tx)<90)c.hop=1;});
+  G.wet=CL(G.wet+2.2+hits*.5,0,100);addChaos(5+hits*2.2);
+  addScore(30+hits*22,tx,GROUND-70,'⚡');
+}
+function spawnFish(golden){
+  fishes.push({x:cloud.x+R(-52,52),y:cloud.y+30,vx:R(-36,36),vy:R(30,90),rot:R(0,6),vr:R(-6,6),
+    golden:!!golden,landed:false,t:0});
+  if(Math.random()<.5)sfxPlop();
+}
+function startTornado(dir){
+  if(G.state!=='play'||cloud.tornadoCd>0||cloud.tornado>0)return;
+  cloud.tornado=2.4;cloud.tornadoCd=3.4;G.shake=Math.max(G.shake,9);
+  cloud.speech='罐頭呢？';cloud.speechT=1.2;sfxWhoosh();buzz([40,30,90]);
+  popups.push({x:cloud.x,y:cloud.y-74,txt:'🌪 颱風喵！！',t:0,c:'#b3e5fc',big:1});
+  addChaos(9);
+}
+
+/* ---------- 輸入：拖 / 點 / 長按 / 快滑 ---------- */
+let ptr=null,keys={};
+function startGame(){if(G.state==='ready'){G.state='play';G.hintFadeAt=G.elapsed+9;
+  cloud.speech='喵！！';cloud.speechT=1.2;sfxMeow(true);}}
+cv.addEventListener('pointerdown',e=>{initAudio();startGame();
+  ptr={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),moved:0,lastX:e.clientX,lastY:e.clientY,lastT:performance.now(),rained:false,trail:[{x:e.clientX,y:e.clientY,t:performance.now()}]};
+  cloud.tx=CL(e.clientX,74,W-74);cloud.ty=CL(e.clientY,H*.13,H*.55);cloud.charge=1;cloud.squish=.55;
+  ring(e.clientX,e.clientY,'#ffffff');tone(980,.07,'triangle',.12,null,1500); // 100ms內先給聲光回饋
+  cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{if(!ptr||e.pointerId!==ptr.id)return;
+  const now=performance.now(),dt=Math.max(1,now-ptr.lastT);
+  const vx=(e.clientX-ptr.lastX)/dt*1000,vy=(e.clientY-ptr.lastY)/dt*1000;
+  ptr.moved+=Math.abs(e.clientX-ptr.x)+Math.abs(e.clientY-ptr.y);
+  cloud.tx=CL(e.clientX,74,W-74);cloud.ty=CL(e.clientY,H*.13,H*.55);
+  ptr.trail.push({x:e.clientX,y:e.clientY,t:now});
+  while(ptr.trail.length&&now-ptr.trail[0].t>260)ptr.trail.shift();
+  const t0=ptr.trail[0],swipeDist=t0?Math.hypot(e.clientX-t0.x,e.clientY-t0.y):0;
+  if(Math.hypot(vx,vy)>800||swipeDist>150)startTornado(Math.sign(vx)||1); // 快滑=颱風（速度或260ms內位移）
+  ptr.lastX=e.clientX;ptr.lastY=e.clientY;ptr.lastT=now;ptr.x=e.clientX;ptr.y=e.clientY;});
+function ptrEnd(e){if(!ptr||e.pointerId!==ptr.id)return;
+  const held=performance.now()-ptr.t;
+  if(held<400&&!ptr.rained)thunder(); // 點按=喵雷（冷卻中會被buffer）
+  cloud.raining=false;cloud.charge=0;ptr=null;}
+cv.addEventListener('pointerup',ptrEnd);cv.addEventListener('pointercancel',ptrEnd);
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;initAudio();
+  if(e.key===' '){e.preventDefault();startGame();if(!e.repeat)thunder();}
+  if((e.key.toLowerCase()==='t'||e.key==='Shift')&&!e.repeat){startGame();startTornado(1);}});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+
+/* ---------- 更新 ---------- */
+function update(dt){
+  G.elapsed+=dt;
+  if(G.state==='play'){
+    G.time-=dt;if(G.time<=10.05&&Math.ceil(G.time)!==Math.ceil(G.time+dt))tone(1180,.09,'square',.12);
+    if(G.time<=0){G.time=0;finish();}
+    if(G.elapsed>G.hintFadeAt)document.getElementById('hint').style.opacity=.38;
+    // pity timer
+    if(G.elapsed-G.lastFedAt>9&&cats.some(c=>!c.full)){G.lastFedAt=G.elapsed;
+      spawnFish(true);popups.push({x:cloud.x,y:cloud.y-70,txt:'✨ 金魚天降!',t:0,c:'#ffe082'});sfxPop();}
+    if(G.elapsed-G.lastChaosAt>12){G.lastChaosAt=G.elapsed;
+      for(let i=0;i<3;i++)gulls.push({x:-30-i*36,y:R(H*.14,H*.28),vx:R(120,170),phase:R(0,9),state:'fly',orbitA:0,orbitR:0,scare:0});
+      cans.push({x:cloud.x+R(-70,70),y:cloud.y+44,state:'fall',orbitA:0,orbitR:0,vx:R(-30,30),vy:20,rot:0});
+      popups.push({x:W/2,y:H*.3,txt:'🕊 海鷗送罐頭來了!',t:0,c:'#e1f5fe'});}
+    G.chaos=Math.max(0,G.chaos-1.15*dt);
+    G.comboT-=dt;if(G.comboT<=0)G.combo=1;
+  }
+  // 鍵盤移動（桌面）
+  const ks=430*dt;
+  if(keys['arrowleft']||keys['a']){startGame();cloud.tx=CL(cloud.tx-ks,74,W-74);}
+  if(keys['arrowright']||keys['d']){startGame();cloud.tx=CL(cloud.tx+ks,74,W-74);}
+  if(keys['arrowup']||keys['w'])cloud.ty=CL(cloud.ty-ks,H*.13,H*.55);
+  if(keys['arrowdown']||keys['s'])cloud.ty=CL(cloud.ty+ks,H*.13,H*.55);
+  const keyRain=!!keys['f']&&G.state==='play';
+  if(keyRain)startGame();
+
+  // 雲跟隨（彈簧手感）
+  const px=cloud.x;cloud.x+=(cloud.tx-cloud.x)*Math.min(1,dt*11);
+  cloud.y+=(cloud.ty-cloud.y)*Math.min(1,dt*9)+Math.sin(G.elapsed*2.2)*.35;
+  cloud.vx=(cloud.x-px)/Math.max(dt,.001);
+  cloud.tilt=CL(cloud.vx*.00022,-.34,.34)+Math.sin(G.elapsed*1.7)*.07; // 歪頭看世界
+  cloud.squish=Math.max(0,cloud.squish-dt*4.5);
+  cloud.speechT-=dt;
+  if(cloud.speechT<-R(2.5,5)){cloud.speech=['飯呢？','罐頭呢？','喵！'][RI(0,2)];cloud.speechT=1.6;}
+  cloud.thunderCd-=dt;cloud.tornadoCd-=dt;
+  if(cloud.bufferedThunder>0){cloud.bufferedThunder-=dt;
+    if(cloud.thunderCd<=0){cloud.bufferedThunder=0;thunder();}} // buffer 到期前放出來
+
+  // 長按魚雨
+  const longPress=ptr&&(performance.now()-ptr.t>400);
+  cloud.raining=G.state==='play'&&!!(longPress||keyRain);
+  if(cloud.raining){if(ptr)ptr.rained=true;cloud.charge=0;
+    if(fishes.length<24&&Math.random()<dt*7)spawnFish(false);
+    for(let i=0;i<3;i++)parts.push({x:cloud.x+R(-64,64),y:cloud.y+30,vx:R(-14,14),vy:R(380,560),
+      life:.75,t:0,r:1.6,c:'#4fc3f7',grav:0,rain:1});
+    G.wet=CL(G.wet+dt*4.0,0,100);addChaos(dt*2.4);
+    citizens.forEach(c=>{if(Math.abs(c.x-cloud.x)<78){c.wet=Math.min(1,c.wet+dt*.8);
+      if(Math.random()<dt*1.4){c.flee=.8;c.dir=c.x<cloud.x?-1:1;}}});
+    if(Math.random()<dt*7)noise(.07,.05,'highpass',2400);
+  }
+
+  // 颱風吸東西
+  if(cloud.tornado>0){cloud.tornado-=dt;G.shake=Math.max(G.shake,4.5);
+    G.wet=CL(G.wet+dt*3.4,0,100);addChaos(dt*6.5);
+    for(let i=0;i<4;i++){const a=R(0,6.28),r=R(14,66);
+      parts.push({x:cloud.x+Math.cos(a)*r,y:cloud.y+60+R(0,GROUND-cloud.y-70),
+        vx:-Math.sin(a)*R(200,380),vy:R(-160,-40),life:R(.3,.7),t:0,r:R(2,4.5),c:'#e1f5fe',grav:-160});}
+    const suck=(o,kind)=>{if(o.state==='orbit')return;
+      if(Math.abs(o.x-cloud.x)<152&&o.y>cloud.y-70){o.state='orbit';o.orbitA=Math.atan2(o.y-(cloud.y+90),o.x-cloud.x);
+        o.orbitR=R(34,86);G.sucked++;addScore(kind==='sign'?40:kind==='gull'?55:25,o.x,o.y-16,'🌪');
+        ring(o.x,o.y,'#b3e5fc');sfxPop();buzz(18);}};
+    signs.forEach(s=>suck(s,'sign'));gulls.forEach(g=>suck(g,'gull'));cans.forEach(c=>suck(c,'can'));
+    citizens.forEach(c=>{if(Math.abs(c.x-cloud.x)<96){c.flee=1.2;c.dir=c.x<cloud.x?-1:1;c.wet=1;
+      if(Math.random()<dt*2.2)popups.push({x:c.x,y:GROUND-58,txt:'☂️💨',t:0,c:'#fff'});}});
+    stalls.forEach(s=>{if(Math.abs(s.x-cloud.x)<110)s.down=Math.max(s.down,1.6);});
+    if(cloud.tornado<=0){ // 颱風結束：全部甩飛
+      [...signs,...gulls,...cans].forEach(o=>{if(o.state==='orbit'){o.state='fall';
+        o.vx=Math.cos(o.orbitA)*R(160,330);o.vy=R(-260,-90);}});
+      burst(cloud.x,cloud.y+110,36,['#ffffff','#b3e5fc','#ffe082'],360);sfxMeow(false);}
+  }
+  // 被吸住的東西繞圈
+  [...signs,...gulls,...cans].forEach(o=>{
+    if(o.state==='orbit'){o.orbitA+=dt*7.5;o.orbitR=CL(o.orbitR+Math.sin(G.elapsed*6+o.orbitA)*22*dt,24,96);
+      o.x=cloud.x+Math.cos(o.orbitA)*o.orbitR;o.y=cloud.y+96+Math.sin(o.orbitA)*o.orbitR*.82;o.rot=(o.rot||0)+dt*9;}
+    else if(o.state==='fall'){o.vy+=640*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.rot=(o.rot||0)+dt*6;
+      if(o.y>=GROUND+10){o.y=GROUND+10;o.state=o.txt?'return':(o.vx!==undefined&&o.phase!==undefined?'fly':'ground');
+        if(o.state==='fly'){o.y=R(H*.14,H*.28);o.vx=R(40,80)*(Math.random()<.5?-1:1);}
+        burst(o.x,o.y,7,['#ffffff','#cfd8dc'],130);}}
+    else if(o.state==='return'){o.x+=(o.homeX-o.x)*dt*2.4;o.y+=(o.homeY-o.y)*dt*2.4;o.rot*=.86;
+      if(Math.hypot(o.homeX-o.x,o.homeY-o.y)<4){o.state='home';o.rot=0;}}
+  });
+
+  // 市民
+  citizens.forEach(c=>{c.phase+=dt*(c.flee>0?17:7);
+    let sp=c.sp;if(c.flee>0){c.flee-=dt;sp=175;}
+    if(c.slip>0){c.slip-=dt;sp=0;}
+    c.x+=c.dir*sp*dt;
+    if(c.x<16){c.x=16;c.dir=1;}if(c.x>W-16){c.x=W-16;c.dir=-1;}
+    if(Math.random()<dt*.12)c.dir*=-1;
+    // 愛蹭人：雲壓低靠近市民，焗米蹭過去冒愛心
+    if(G.state==='play'&&cloud.y>H*.4&&Math.abs(c.x-cloud.x)<56){c.heart-=dt;
+      if(c.heart<=0){c.heart=.9;popups.push({x:c.x,y:GROUND-66,txt:'💛',t:0,c:'#fff'});
+        addScore(18,c.x,GROUND-80,'蹭');cloud.squish=Math.max(cloud.squish,.7);sfxPop();}}
+  });
+  stalls.forEach(s=>{s.down=Math.max(0,s.down-dt);s.tilt+=(((s.down>0)?.5:0)-s.tilt)*dt*6;});
+
+  // 魚 + 貓追魚
+  fishes.forEach(f=>{f.t+=dt;
+    if(!f.landed){f.vy+=560*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.rot+=f.vr*dt;
+      if(f.y>=GROUND+14){f.y=GROUND+14;f.landed=true;burst(f.x,f.y,5,['#b3e5fc','#fff'],110);}}
+  });
+  cats.forEach(c=>{c.phase+=dt*10;c.hop=Math.max(0,c.hop-dt*2.4);
+    if(c.full){c.nap+=dt;return;}
+    let best=null,bd=1e9;
+    fishes.forEach(f=>{const d=Math.abs(f.x-c.x)+(f.landed?0:60);if(d<bd){bd=d;best=f;}});
+    if(best){c.dir=best.x>c.x?1:-1;
+      if(Math.abs(best.x-c.x)>12)c.x+=c.dir*CL(bd*2.2,60,215)*dt;
+      else if(best.landed||best.y>GROUND-46){ // 吃到！
+        fishes.splice(fishes.indexOf(best),1);G.fishEaten++;G.lastFedAt=G.elapsed;
+        c.belly+=best.golden?2:1;c.hop=1;sfxEat();ring(c.x,GROUND-24,'#c8e6c9');
+        burst(c.x,GROUND-26,12,['#ffecb3','#c8e6c9','#fff'],170);
+        if(c.belly>=2&&!c.full){c.full=true;addScore(150,c.x,GROUND-64,'🐱吃飽');
+          popups.push({x:c.x,y:GROUND-92,txt:'😻 飽了!',t:0,c:'#c8e6c9'});buzz(45);
+          if(cats.every(k=>k.full)){G.score+=600;popups.push({x:W/2,y:H*.34,txt:'🐱 全城貓吃飽 +600',t:0,c:'#c8e6c9',big:1});
+            burst(W/2,H*.42,80,['#ffecb3','#a5d6a7','#fff59d']);sfxMeow(true);}}
+        else addScore(best.golden?90:45,c.x,GROUND-56,'🐟');
+        addChaos(1.6);
+      }}
+    else{c.x+=c.dir*22*dt;if(c.x<22)c.dir=1;if(c.x>W-22)c.dir=-1;}
+    c.x=CL(c.x,16,W-16);
+  });
+  fishes=fishes.filter(f=>f.t<7);
+
+  gulls.forEach(g=>{if(g.state!=='fly')return;g.phase+=dt*13;g.scare=Math.max(0,g.scare-dt);
+    g.x+=g.vx*dt;g.y+=Math.sin(g.phase*.7)*22*dt;
+    if(g.scare<=0)g.vx+=((g.vx>0?52:-52)-g.vx)*dt;
+    if(g.x<-50)g.x=W+50;if(g.x>W+50)g.x=-50;g.y=CL(g.y,H*.08,H*.42);});
+  cans.forEach(c=>{if(c.state==='ground')c.y=GROUND+10+((c.x*7)%18);});
+
+  bolts.forEach(b=>b.t+=dt);bolts=bolts.filter(b=>b.t<.22);
+  rings.forEach(r=>{r.t+=dt;r.r+=340*dt;});rings=rings.filter(r=>r.t<.38);
+  popups.forEach(p=>{p.t+=dt;p.y-=44*dt;});popups=popups.filter(p=>p.t<1.15);
+  parts.forEach(p=>{p.t+=dt;p.vy+=(p.grav||0)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;});
+  parts=parts.filter(p=>p.t<p.life&&p.y<H+20);
+  G.shake*=Math.pow(.0018,dt);if(G.shake<.05)G.shake=0;
+  G.flash=Math.max(0,G.flash-dt*3.2);
+  syncHUD();
+}
+
+/* ---------- 畫面 ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
+function draw(){
+  ctx.save();
+  if(G.shake)ctx.translate(R(-G.shake,G.shake),R(-G.shake,G.shake));
+  const dark=CL(G.chaos/130,0,.55)+(cloud.tornado>0?.18:0);
+  const sky=ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,dark>.3?'#546e9e':'#6ec3f7');sky.addColorStop(.65,'#a8dcff');sky.addColorStop(1,'#e3f4ff');
+  ctx.fillStyle=sky;ctx.fillRect(-24,-24,W+48,H+48);
+  // 太陽被嚇到
+  ctx.font='38px serif';ctx.textAlign='center';ctx.fillText(G.chaos>55?'😱':'🌞',W-40,124);
+  // 遠山+建築
+  buildings.forEach(b=>{ctx.fillStyle=b.c;rr(b.x,GROUND-b.h,b.w,b.h+8,5);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.75)';
+    for(let wy=GROUND-b.h+14;wy<GROUND-18;wy+=24)for(let wx=b.x+8;wx<b.x+b.w-12;wx+=20)
+      if(((wx*13+wy*7+b.winSeed*31)%10)>3.4)ctx.fillRect(wx,wy,10,13);
+    if(G.wet>4){ctx.fillStyle=`rgba(21,101,192,${G.wet/100*.34})`;rr(b.x,GROUND-b.h,b.w,b.h+8,5);ctx.fill();}
+  });
+  // 招牌
+  signs.forEach(s=>{ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.rot||0);
+    ctx.fillStyle=s.c;rr(-26,-15,52,30,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font='900 16px sans-serif';ctx.fillText(s.txt,0,6);ctx.restore();});
+  // 地面（越濕越像水塘）
+  ctx.fillStyle='#8d9db6';ctx.fillRect(-24,GROUND,W+48,H-GROUND+24);
+  ctx.fillStyle=`rgba(41,182,246,${.14+G.wet/100*.6})`;ctx.fillRect(-24,GROUND,W+48,H-GROUND+24);
+  ctx.fillStyle='rgba(255,255,255,.55)';
+  for(let i=0;i<7;i++){const px=(i*W/6.3+((G.elapsed*22)%37))%W;
+    ctx.beginPath();ctx.ellipse(px,GROUND+22+(i%3)*18,26+G.wet*.35,4.5,0,0,6.29);ctx.fill();}
+  // 攤販
+  stalls.forEach(s=>{ctx.save();ctx.translate(s.x,GROUND+16);ctx.rotate(s.tilt);
+    ctx.fillStyle='#8d5a2b';ctx.fillRect(-40,-38,80,40);
+    ctx.fillStyle=s.down>0?'#b71c1c':'#ff7043';
+    ctx.beginPath();ctx.moveTo(-50,-38);ctx.lineTo(0,-70);ctx.lineTo(50,-38);ctx.closePath();ctx.fill();
+    ctx.font='26px serif';ctx.fillText(s.down>0?'😱':s.emoji,0,-6);ctx.restore();});
+  // 罐頭
+  cans.forEach(c=>{ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.rot||0);
+    ctx.fillStyle='#90a4ae';rr(-8,-11,16,22,3);ctx.fill();
+    ctx.fillStyle='#ff7043';ctx.fillRect(-8,-4,16,9);ctx.font='10px serif';ctx.fillText('🐟',0,4);ctx.restore();});
+  // 魚
+  fishes.forEach(f=>{ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);
+    ctx.font=(f.golden?'34px':'27px')+' serif';
+    if(f.golden){ctx.shadowColor='#ffd600';ctx.shadowBlur=18;}
+    ctx.fillText('🐟',0,9);ctx.restore();});
+  // 市民撐傘逃
+  citizens.forEach(c=>{const run=c.flee>0,leg=Math.sin(c.phase)*(run?11:6);
+    ctx.save();ctx.translate(c.x,GROUND+16);if(c.slip>0)ctx.rotate(.9*c.dir);
+    ctx.strokeStyle='#37474f';ctx.lineWidth=4.5;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(0,-22);ctx.lineTo(leg,-2);ctx.moveTo(0,-22);ctx.lineTo(-leg,-2);ctx.stroke();
+    ctx.fillStyle=c.c;rr(-8,-44,16,24,6);ctx.fill();
+    ctx.fillStyle='#ffcc9e';ctx.beginPath();ctx.arc(0,-52,9,0,6.29);ctx.fill();
+    ctx.fillStyle='#263238';ctx.beginPath();ctx.arc(3*c.dir,-53,1.6,0,6.29);ctx.fill();
+    if(c.wet>.15){ctx.fillStyle=`rgba(21,101,192,${c.wet*.45})`;rr(-8,-44,16,24,6);ctx.fill();}
+    // 傘（颱風時被吹翻）
+    const flip=cloud.tornado>0&&Math.abs(c.x-cloud.x)<110;
+    ctx.save();ctx.translate(7*c.dir,-46);ctx.rotate(flip?2.6:c.dir*.16);
+    ctx.strokeStyle='#263238';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(0,4);ctx.lineTo(0,-22);ctx.stroke();
+    ctx.fillStyle=c.c;ctx.beginPath();ctx.arc(0,-20,21,Math.PI,0);ctx.closePath();ctx.fill();ctx.restore();
+    ctx.restore();
+    if(run&&Math.random()<.3)parts.push({x:c.x,y:GROUND+12,vx:-c.dir*R(20,70),vy:R(-60,-10),life:.4,t:0,r:2.4,c:'#b3e5fc',grav:300});
+  });
+  // 貓
+  cats.forEach(c=>{const hopY=Math.abs(Math.sin(c.hop*Math.PI))*16,bob=c.full?0:Math.abs(Math.sin(c.phase))*-3;
+    ctx.save();ctx.translate(c.x,GROUND+18-hopY+bob);ctx.scale(c.dir,1);
+    ctx.fillStyle=c.c;ctx.beginPath();ctx.ellipse(0,-11,17,11,0,0,6.29);ctx.fill(); // 身體
+    ctx.beginPath();ctx.arc(14,-20,10.5,0,6.29);ctx.fill(); // 頭
+    ctx.beginPath();ctx.moveTo(6,-27);ctx.lineTo(8,-37);ctx.lineTo(13,-29);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(15,-29);ctx.lineTo(20,-37);ctx.lineTo(22,-27);ctx.closePath();ctx.fill();
+    ctx.strokeStyle=c.c;ctx.lineWidth=5;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(-16,-14);ctx.quadraticCurveTo(-27,-26+Math.sin(c.phase)*5,-24,-36);ctx.stroke();
+    ctx.fillStyle='#263238';ctx.beginPath();ctx.arc(17,-21,1.8,0,6.29);ctx.fill();
+    ctx.strokeStyle='#263238';ctx.lineWidth=2;
+    [-9,9].forEach(lx=>{ctx.beginPath();ctx.moveTo(lx,-3);ctx.lineTo(lx+Math.sin(c.phase+lx)*4,3);ctx.stroke();});
+    ctx.restore();
+    if(c.full){ctx.font='15px serif';ctx.fillText('💤',c.x+16,GROUND-26-Math.sin(G.elapsed*2+c.phase)*3);}
+    else if(c.belly>0){ctx.font='13px serif';ctx.fillText('🐟',c.x,GROUND-40);}
+  });
+  // 海鷗
+  gulls.forEach(g=>{ctx.save();ctx.translate(g.x,g.y);ctx.scale(g.vx>=0?1:-1,1);
+    const flap=Math.sin(g.phase)*9;
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,0,15,7.5,0,0,6.29);ctx.fill();
+    ctx.beginPath();ctx.arc(13,-4,6,0,6.29);ctx.fill();
+    ctx.fillStyle='#ffa726';ctx.beginPath();ctx.moveTo(18,-4);ctx.lineTo(27,-2);ctx.lineTo(18,0);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#cfd8dc';ctx.lineWidth=5;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(-2,-3);ctx.quadraticCurveTo(-12,-14-flap,-24,-10-flap);ctx.stroke();
+    ctx.fillStyle='#263238';ctx.beginPath();ctx.arc(14,-5,1.5,0,6.29);ctx.fill();ctx.restore();});
+  // 颱風漏斗
+  if(cloud.tornado>0){const topY=cloud.y+38,botY=GROUND+6;
+    for(let i=0;i<16;i++){const p=i/16,y=topY+(botY-topY)*p;
+      const wdt=18+p*72+Math.sin(G.elapsed*22+i)*7;
+      ctx.fillStyle=`rgba(236,248,255,${.32-p*.13})`;
+      ctx.beginPath();ctx.ellipse(cloud.x+Math.sin(G.elapsed*9+i*1.3)*p*26,y,wdt,11,0,0,6.29);ctx.fill();}
+    ctx.font='30px serif';ctx.fillText('🌪',cloud.x,cloud.y+66);}
+  // 閃電
+  bolts.forEach(b=>{ctx.save();ctx.globalAlpha=1-b.t/.22;
+    ctx.strokeStyle='#fff59d';ctx.lineWidth=7;ctx.shadowColor='#ffeb3b';ctx.shadowBlur=24;
+    ctx.beginPath();let x=b.x1,y=b.y1;ctx.moveTo(x,y);
+    const seg=7;for(let i=1;i<=seg;i++){const p=i/seg;
+      x=b.x1+(b.x2-b.x1)*p+Math.sin(b.seed+i*12.9)*(i<seg?26:0);y=b.y1+(b.y2-b.y1)*p;ctx.lineTo(x,y);}
+    ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=2.6;ctx.stroke();ctx.restore();});
+  // 焗米雲
+  drawCloud();
+  // 粒子/閃圈/跳字
+  parts.forEach(p=>{ctx.globalAlpha=1-p.t/p.life;ctx.fillStyle=p.c;
+    if(p.rain)ctx.fillRect(p.x,p.y,2,13);else{ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.29);ctx.fill();}});
+  ctx.globalAlpha=1;
+  rings.forEach(r=>{ctx.globalAlpha=1-r.t/.38;ctx.strokeStyle=r.c;ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,6.29);ctx.stroke();});
+  ctx.globalAlpha=1;
+  popups.forEach(p=>{ctx.globalAlpha=1-p.t/1.15;ctx.font=`900 ${p.big?27:19}px sans-serif`;
+    ctx.lineWidth=4;ctx.strokeStyle='rgba(18,51,82,.85)';ctx.strokeText(p.txt,p.x,p.y);
+    ctx.fillStyle=p.c;ctx.fillText(p.txt,p.x,p.y);});
+  ctx.globalAlpha=1;
+  if(G.state==='ready'){
+    ctx.font='1000 46px sans-serif';ctx.lineWidth=8;ctx.strokeStyle='#123352';
+    const ty=H*.52+Math.sin(G.elapsed*3)*5;
+    ctx.strokeText('焗米是天氣！',W/2,ty);ctx.fillStyle='#fff';ctx.fillText('焗米是天氣！',W/2,ty);
+    ctx.font='900 21px sans-serif';ctx.lineWidth=5;
+    ctx.strokeText('👆 拖我！點我！喵！！',W/2,ty+40);ctx.fillStyle='#ffe082';
+    ctx.fillText('👆 拖我！點我！喵！！',W/2,ty+40);
+  }
+  ctx.restore();
+  if(G.flash>0){ctx.fillStyle=`rgba(255,255,240,${G.flash*.8})`;ctx.fillRect(0,0,W,H);}
+}
+function drawCloud(){
+  const {x,y}=cloud,sq=1-cloud.squish*.16,charge=cloud.charge&&ptr?1+Math.sin(G.elapsed*30)*.03:1;
+  ctx.save();ctx.translate(x,y);ctx.rotate(cloud.tilt*.55);ctx.scale(charge,sq*charge);
+  // 雲朵身體（打雷前變灰、魚雨時變藍）
+  const tint=cloud.raining?'#b3e5fc':(ptr&&performance.now()-ptr.t>140?'#b0bec5':'#ffffff');
+  ctx.fillStyle=tint;
+  [[-52,16,34],[-24,2,42],[8,-4,48],[42,6,40],[64,20,28],[0,22,46]].forEach(([cx,cy,r])=>{
+    ctx.beginPath();ctx.arc(cx,cy,r,0,6.29);ctx.fill();});
+  ctx.fillRect(-78,8,156,34);
+  ctx.fillStyle='rgba(144,202,249,.5)';ctx.beginPath();ctx.ellipse(0,38,72,13,0,0,6.29);ctx.fill();
+  // 焗米本貓趴在雲上（橘白、不穿衣服、張牙舞爪）
+  if(catImg.complete&&catImg.naturalWidth){
+    ctx.save();ctx.rotate(cloud.tilt); // 歪頭
+    ctx.drawImage(catImg,-82,-104,164,161);
+    // 兩眼都霧、程度不同：看得見的那隻大片霧，另一隻小塊霧（不可修好）
+    const fog=ctx.createRadialGradient(-47,-43,1,-47,-43,8);
+    fog.addColorStop(0,'rgba(220,242,255,.9)');fog.addColorStop(1,'rgba(220,242,255,0)');
+    ctx.fillStyle=fog;ctx.beginPath();ctx.arc(-47,-43,8,0,6.29);ctx.fill();
+    const fog2=ctx.createRadialGradient(-38,-46,0,-38,-46,4.5);
+    fog2.addColorStop(0,'rgba(220,242,255,.55)');fog2.addColorStop(1,'rgba(220,242,255,0)');
+    ctx.fillStyle=fog2;ctx.beginPath();ctx.arc(-38,-46,4.5,0,6.29);ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+  // 對話泡泡：只喊飯呢/罐頭呢/喵（不講人話）
+  if(cloud.speechT>0){ctx.save();ctx.translate(x+86,y-92+Math.sin(G.elapsed*5)*3);
+    ctx.fillStyle='#fff';rr(-42,-22,84,40,16);ctx.fill();
+    ctx.beginPath();ctx.moveTo(-26,14);ctx.lineTo(-40,30);ctx.lineTo(-8,17);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#123352';ctx.font='1000 20px sans-serif';ctx.fillText(cloud.speech,0,7);ctx.restore();}
+}
+
+/* ---------- 結算 ---------- */
+function finish(){
+  G.state='done';cloud.raining=false;
+  const fed=cats.filter(c=>c.full).length;
+  const total=G.wet+fed/8*100+G.chaosBursts*34;
+  const grade=total>=215?'S':total>=160?'A':total>=105?'B':'C';
+  document.getElementById('grade').textContent=grade;
+  document.getElementById('verdict').textContent=
+    grade==='S'?'全城濕透！貓全飽！喵！！':grade==='A'?'市民全濕！攤販哭了！':
+    grade==='B'?'有點濕…再瘋一點！':'焗米還沒吃飽…飯呢？';
+  document.getElementById('stats').innerHTML=
+    `⭐ 分數 <b>${G.score}</b><br>💧 全城濕透 <b>${Math.round(G.wet)}%</b><br>`+
+    `🐱 貓吃飽 <b>${fed}/8</b>（吃了 ${G.fishEaten} 條魚）<br>`+
+    `🌪 混亂爆表 <b>${G.chaosBursts} 次</b>・捲走 ${G.sucked} 樣東西<br>⚡ 喵雷 <b>${G.thunders} 發</b>`;
+  document.getElementById('settle').style.display='flex';
+  burst(W/2,H*.35,90,['#ffeb3b','#ff4081','#40c4ff','#69f0ae','#fff'],380);
+  sfxMeow(true);buzz([70,50,140]);
+}
+document.getElementById('again').onclick=()=>{initAudio();reset();};
+document.getElementById('share').onclick=async()=>{
+  const fed=cats.filter(c=>c.full).length;
+  const text=`《焗米是天氣》我讓全城濕透 ${Math.round(G.wet)}%、餵飽 ${fed}/8 隻貓、混亂爆表 ${G.chaosBursts} 次，得分 ${G.score}！喵！！`;
+  try{if(navigator.share)await navigator.share({title:'焗米是天氣',text});
+    else{await navigator.clipboard.writeText(text);toast('📋 戰績已複製！');}}
+  catch(e){toast('分享取消了喵');}};
+function toast(s){const t=document.getElementById('toast');t.textContent=s;t.style.display='block';
+  setTimeout(()=>t.style.display='none',2200);}
+
+/* ---------- HUD ---------- */
+const el=id=>document.getElementById(id);
+function syncHUD(){
+  el('score').textContent=G.score;
+  el('fed').textContent=cats.filter(c=>c.full).length;
+  el('comboPill').textContent='🔥 x'+G.combo.toFixed(G.combo%1?1:0);
+  const t=Math.ceil(G.time);el('timePill').textContent='⏱ '+t;
+  el('timePill').classList.toggle('warn',G.state==='play'&&t<=10);
+  el('wetFill').style.width=G.wet+'%';el('wetTxt').textContent=Math.round(G.wet)+'%';
+  el('chaosFill').style.width=CL(G.chaos,0,100)+'%';el('chaosTxt').textContent=Math.round(CL(G.chaos,0,100))+'%';
+}
+
+/* ---------- 主迴圈（hitstop 時幾乎凍結） ---------- */
+let last=performance.now();
+function loop(now){
+  requestAnimationFrame(loop);
+  let dt=Math.min(.08,(now-last)/1000);last=now;
+  if(G.hitstop>0){G.hitstop-=dt;dt*=.06;} // hitstop：命中瞬間頓一下
+  update(dt);draw();
+}
+reset();requestAnimationFrame(loop);
+
+/* 給 bot 實測讀狀態（唯讀數字 + 縮短時間測結算） */
+window.__game={get state(){return G.state},get score(){return G.score},
+  get wet(){return Math.round(G.wet)},get chaos(){return Math.round(G.chaos)},
+  get chaosBursts(){return G.chaosBursts},get fed(){return cats.filter(c=>c.full).length},
+  get fishEaten(){return G.fishEaten},get thunders(){return G.thunders},
+  get sucked(){return G.sucked},get time(){return +G.time.toFixed(1)},
+  debugSetTime(s){G.time=s;}};
+</script>
+</body>
+</html>
