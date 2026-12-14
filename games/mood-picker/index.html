@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>今天心情選遊戲 | 焗米小遊戲</title>
+<meta name="description" content="打一句今天的心情，焗米用中文語意向量從 76 款遊戲裡幫你挑一款。累、餓、生氣、無聊、想跳舞，都有一款等你。">
+<link rel="canonical" href="https://jumi-games.pages.dev/games/mood-picker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="焗米小遊戲 Jumi Games">
+<meta property="og:title" content="今天心情選遊戲 | 焗米小遊戲">
+<meta property="og:description" content="打一句心情，焗米幫你從 76 款遊戲挑一款。飯呢？先玩再說。">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/mood-picker/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/og-jumi.jpg">
+<meta name="theme-color" content="#ff9f1c">
+<link rel="icon" type="image/png" href="../../assets/favicon.png">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+:root{--ink:#4a2c10;--paper:#fff6e3;--card:#fffdf7;--orange:#ff9f1c;--orange-d:#a85a00;--line:#4a2c10}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.55;overflow-x:hidden}
+.wrap{max-width:640px;margin:0 auto;padding:18px 16px 48px}
+.back{font-weight:900;color:var(--orange-d);text-decoration:none}
+.hero{text-align:center;margin-top:6px}
+.hero img{width:150px;height:150px;object-fit:contain;animation:dance .9s ease-in-out infinite;filter:drop-shadow(0 8px 0 rgba(255,159,28,.45))}
+@keyframes dance{0%,100%{transform:rotate(-5deg) translateY(0)}50%{transform:rotate(5deg) translateY(-12px)}}
+h1{font-size:clamp(2rem,8vw,3rem);line-height:1.15;margin-top:4px}
+.sub{font-weight:700;margin-top:6px}
+.sub b{background:#ffe1a8;padding:0 5px}
+.ask{margin-top:20px;background:var(--card);border:3px solid var(--line);border-radius:20px;box-shadow:6px 6px 0 var(--orange);padding:16px}
+.ask label{font-weight:900;font-size:1.05rem}
+.row{display:flex;gap:10px;margin-top:10px}
+#mood{flex:1;min-width:0;font-size:1.1rem;font-weight:700;padding:13px 14px;border:3px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
+#mood:focus{outline:3px solid var(--orange);outline-offset:1px}
+button{font-family:inherit;cursor:pointer}
+#go{flex:0 0 auto;font-size:1.1rem;font-weight:900;padding:13px 18px;border:3px solid var(--line);border-radius:14px;background:var(--orange);color:#fff;box-shadow:0 4px 0 var(--line);transition:transform .08s}
+#go:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{font-size:.95rem;font-weight:800;padding:8px 13px;border:2.5px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);transition:transform .08s,background .12s}
+.chip:active{transform:scale(.94)}
+.chip.on{background:var(--orange);color:#fff}
+#result{margin-top:22px;display:none}
+#result.show{display:block;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.8) rotate(-2deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+.card{background:var(--card);border:3px solid var(--line);border-radius:22px;box-shadow:7px 7px 0 var(--orange);overflow:hidden}
+.card img.cover{width:100%;aspect-ratio:8/5;object-fit:cover;display:block;background:#ffe1a8}
+.card .body{padding:16px}
+.badge{display:inline-block;font-weight:900;background:#ffe1a8;border:2.5px solid var(--line);border-radius:999px;padding:3px 12px;font-size:.9rem}
+.card h2{font-size:1.7rem;line-height:1.25;margin-top:10px}
+.reason{margin-top:8px;font-size:1.05rem;font-weight:700}
+.desc{margin-top:6px;color:#7a5a33}
+.meter{margin-top:14px;height:16px;border:2.5px solid var(--line);border-radius:999px;background:#fff;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:repeating-linear-gradient(45deg,var(--orange) 0 12px,#ffb84d 12px 24px);transition:width .7s cubic-bezier(.2,1.2,.4,1)}
+.meter-lab{font-size:.88rem;font-weight:800;margin-top:5px;color:var(--orange-d)}
+.actions{display:flex;gap:10px;margin-top:16px}
+.play{flex:1;text-align:center;text-decoration:none;font-size:1.2rem;font-weight:900;padding:15px;border:3px solid var(--line);border-radius:14px;background:var(--orange);color:#fff;box-shadow:0 4px 0 var(--line)}
+.play:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+#again{flex:0 0 auto;font-size:1.05rem;font-weight:900;padding:15px 16px;border:3px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--line)}
+#again:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.also{margin-top:14px;font-size:.92rem;font-weight:700;color:#7a5a33}
+.also a{color:var(--orange-d)}
+.note{margin-top:26px;font-size:.82rem;color:#97794e;line-height:1.6}
+.paw{position:fixed;pointer-events:none;font-size:26px;z-index:9;animation:fly 1s ease-out forwards}
+@keyframes fly{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--rot));opacity:0}}
+.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media (max-width:420px){.row{flex-direction:column}#go{width:100%}.hero img{width:124px;height:124px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../../">← 回焗米遊戲站</a>
+  <div class="hero">
+    <img src="../../assets/jumi-dance-keyed.webp" alt="焗米，橘白貓，兩眼都霧、程度不同，舉爪跳舞大叫">
+    <h1>今天心情<br>選遊戲</h1>
+    <p class="sub">打一句心情，焗米從 <b>76 款</b>幫你挑一款。喵！</p>
+  </div>
+
+  <div class="ask">
+    <label for="mood">你今天怎樣？</label>
+    <div class="row">
+      <input id="mood" type="text" maxlength="60" placeholder="例：累死了想躺平" autocomplete="off" enterkeyhint="go">
+      <button id="go" type="button">焗米幫我選！</button>
+    </div>
+    <div class="chips" id="chips" aria-label="快速選心情"></div>
+  </div>
+
+  <section id="result" aria-live="polite">
+    <div class="card">
+      <img class="cover" id="r-cover" alt="">
+      <div class="body">
+        <span class="badge" id="r-mood"></span>
+        <h2 id="r-title"></h2>
+        <p class="reason" id="r-reason"></p>
+        <p class="desc" id="r-desc"></p>
+        <div class="meter"><i id="r-meter"></i></div>
+        <p class="meter-lab" id="r-meter-lab"></p>
+        <div class="actions">
+          <a class="play" id="r-play" href="#">開始玩 →</a>
+          <button id="again" type="button">換一款</button>
+        </div>
+        <p class="also" id="r-also"></p>
+      </div>
+    </div>
+  </section>
+
+  <p class="note">怎麼挑的（老實說）：76 款遊戲的標題＋一句描述、20 種心情範例，先在焗米公司本機用中文語意模型 bge-small-zh-v1.5 算好向量，烘成靜態檔。你的手機不跑模型（太重），只把你打的字跟心情關鍵詞比對，選出最接近的心情，再用預烘向量算相似度排名。打得越具體，挑得越準。</p>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let DATA = null, ranked = [], rankIdx = 0, curMood = null;
+
+function decodeVec(b64){
+  const bin = atob(b64), v = new Float32Array(bin.length);
+  let norm = 0;
+  for(let i=0;i<bin.length;i++){ let q = bin.charCodeAt(i); if(q>127) q-=256; v[i]=q/127; norm+=v[i]*v[i]; }
+  norm = Math.sqrt(norm) || 1;
+  for(let i=0;i<v.length;i++) v[i]/=norm;
+  return v;
+}
+function cos(a,b){ let s=0; for(let i=0;i<a.length;i++) s+=a[i]*b[i]; return s; }
+function bigrams(s){
+  s = s.replace(/[\s，。！？、,.!?~～…·:：;；「」『』（）()]/g,"");
+  const out = new Set();
+  for(let i=0;i<s.length-1;i++) out.add(s.slice(i,i+2));
+  if(s.length===1) out.add(s);
+  return out;
+}
+// Score typed text against a mood prototype: keyword hits weigh most,
+// shared character bigrams with the example phrases catch phrasing variants.
+function moodScore(text, mood){
+  let score = 0;
+  for(const kw of mood.keywords){
+    if(text.includes(kw)) score += kw.length >= 2 ? 3 : 1.5;
+  }
+  const tb = bigrams(text);
+  const moodText = mood.label + mood.phrases.join("");
+  const mb = bigrams(moodText);
+  for(const g of tb) if(mb.has(g)) score += 1;
+  return score;
+}
+function gameBonus(text, mood, game){
+  const hay = game.title + game.desc + game.tag + (game.search||"");
+  let bonus = 0;
+  for(const kw of mood.keywords) if(hay.includes(kw)) bonus += 0.012;
+  for(const g of bigrams(text)) if(hay.includes(g)) bonus += 0.02;
+  return Math.min(bonus, 0.09);
+}
+function pick(text){
+  text = (text||"").trim();
+  if(!text){ $("mood").classList.remove("shake"); void $("mood").offsetWidth; $("mood").classList.add("shake"); $("mood").focus(); return; }
+  let best = null, bestScore = -1;
+  for(const m of DATA.moods){
+    const s = moodScore(text, m);
+    if(s > bestScore){ bestScore = s; best = m; }
+  }
+  curMood = best;
+  ranked = DATA.games
+    .map(g => ({g, s: cos(best.vecF, g.vecF) + gameBonus(text, best, g)}))
+    .sort((a,b) => b.s - a.s);
+  rankIdx = 0;
+  document.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c.dataset.mood === best.id));
+  show(bestScore);
+  burst(); meow();
+}
+function show(moodScoreVal){
+  const {g, s} = ranked[rankIdx];
+  const pct = Math.max(38, Math.min(99, Math.round((s - 0.35) / 0.45 * 100)));
+  $("r-cover").src = "../../" + g.cover;
+  $("r-cover").alt = g.title + " 實際畫面";
+  $("r-mood").textContent = curMood.icon + " " + curMood.label + (rankIdx ? " · 第 " + (rankIdx+1) + " 推薦" : "");
+  $("r-title").textContent = g.title;
+  $("r-reason").textContent = curMood.reason;
+  $("r-desc").textContent = g.desc;
+  $("r-play").href = g.url;
+  $("r-meter-lab").textContent = "焗米契合度 " + pct + "%（語意相似度 " + s.toFixed(2) + "）";
+  const also = ranked.slice(rankIdx+1, rankIdx+4)
+    .map(r => '<a href="' + r.g.url + '">' + r.g.title + "</a>").join("、");
+  $("r-also").innerHTML = also ? "也可以玩：" + also : "";
+  const sec = $("result");
+  sec.classList.remove("show"); void sec.offsetWidth; sec.classList.add("show");
+  $("r-meter").style.width = "0";
+  requestAnimationFrame(() => requestAnimationFrame(() => { $("r-meter").style.width = pct + "%"; }));
+  sec.scrollIntoView({behavior:"smooth", block:"nearest"});
+}
+function burst(){
+  const emojis = ["🐾","⭐","🎉","🐱"];
+  for(let i=0;i<16;i++){
+    const el = document.createElement("span");
+    el.className = "paw"; el.textContent = emojis[i % emojis.length];
+    el.style.left = (50 + (Math.random()*30-15)) + "vw";
+    el.style.top = "38vh";
+    el.style.setProperty("--dx", (Math.random()*320-160) + "px");
+    el.style.setProperty("--dy", (-80 - Math.random()*220) + "px");
+    el.style.setProperty("--rot", (Math.random()*260-130) + "deg");
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1050);
+  }
+}
+let audioCtx = null;
+function meow(){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = audioCtx.currentTime, o = audioCtx.createOscillator(), gn = audioCtx.createGain();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(620, t);
+    o.frequency.exponentialRampToValueAtTime(980, t + 0.12);
+    o.frequency.exponentialRampToValueAtTime(520, t + 0.32);
+    gn.gain.setValueAtTime(0.0001, t);
+    gn.gain.exponentialRampToValueAtTime(0.08, t + 0.05);
+    gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+    o.connect(gn).connect(audioCtx.destination);
+    o.start(t); o.stop(t + 0.4);
+  }catch(e){ /* sound is a bonus, never a blocker */ }
+}
+
+fetch("vectors.json").then(r => r.json()).then(d => {
+  DATA = d;
+  for(const g of d.games) g.vecF = decodeVec(g.vec);
+  for(const m of d.moods) m.vecF = decodeVec(m.vec);
+  const chips = $("chips");
+  for(const m of d.moods){
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.dataset.mood = m.id;
+    b.textContent = m.icon + " " + m.label;
+    b.addEventListener("click", () => { $("mood").value = m.phrases[0]; pick(m.phrases[0]); });
+    chips.appendChild(b);
+  }
+  const q = new URLSearchParams(location.search).get("mood");
+  if(q){ $("mood").value = q; pick(q); }
+}).catch(() => { $("go").textContent = "向量載入失敗，重新整理試試"; });
+
+$("go").addEventListener("click", () => { if(DATA) pick($("mood").value); });
+$("mood").addEventListener("keydown", e => { if(e.key === "Enter" && DATA) pick($("mood").value); });
+$("again").addEventListener("click", () => {
+  if(!ranked.length) return;
+  rankIdx = (rankIdx + 1) % Math.min(ranked.length, 12);
+  show(); burst(); meow();
+});
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>
