@@ -1,80 +1,260 @@
-# 焗米世界素材風格聖經（單一真相，2026-12-14 起生效）
+# 焗米美術史風格圖鑑＋每款選風格制度（單一真相，2026-12-14 晚修訂）
 
-> 起因：首席人類體驗官 2026-12-14 批「很多素材像是狗 豬 電器 動物 都很不符合焗米的風格」。
-> 問題不是焗米本人，是配角/敵人/動物/電器/道具每批各畫各的：emoji 大頭、泛用吉祥物、亮面生氣臉電器。
-> 本檔是生成與驗收的唯一標準。每日素材排程、任何員工生成素材前必讀本檔；交件沒附並排 contact sheet = 未交件。
+> 起因兩段：體驗官先批「狗豬電器動物不符合焗米風格」，修完 17 件後再修正——
+> 「不同遊戲不同風格也可以啊／古典美術史到後現代超抽象 普普藝術全部都是你可以參考的素材」。
+> 所以制度不是全公司一種畫風。**跨遊戲可以完全不同；同一款遊戲內，焗米、配角、敵人、道具、電器、背景、UI 必須是同一個世界。**
+> 禁止的只有一種東西：**無意識的預設風**——泛用 AI 插畫、兒童繪本、3D 塑膠、emoji 大頭、cute cartoon / flat colorful mobile game art。沒選風格就生成 = 退回。
+> 上一批 17 件手作拼貼水粉不推翻，它是圖鑑裡的「達達拼貼（焗米家風）」，適合日常巷口類遊戲，不是全公司制服。
 
-## 一句話定義
+## 派工第一欄：美術方向（缺欄退回）
 
-**焗米世界的每個角色與物件，都是從同一間舊公寓、同一條巷口跑出來的鄰居與舊物：手作拼貼 + 粗糙水粉/墨線，奶油/褪橘/深綠，歪斜不完美，表情誇張但不賣萌。**
+每款新遊戲/大改版派工單第一欄先寫：
+`美術方向：<圖鑑流派>｜理由：<玩法/情緒/傳播一句話>｜錨點保留法：<焗米怎麼認得出>｜混搭規則：<若混搭，寫明規則；沒寫=不准混>`
+生成前上傳：真焗米參考 + 該流派 1-2 張參考 + 本款已合格素材。交件附並排 contact sheet（焗米+配角+電器+背景+UI 同框），親眼驗同一世界，沒附退回。
 
-## 硬規則（違反任一條 = 退回，不入庫）
+## 跨風格不變的身分錨點（任何流派都不准丟）
 
-1. **媒材**：手作拼貼質感 + 粗糙 gouache/水彩 + 墨線。看得到筆觸、紙紋、撕邊、膠帶/補丁痕跡。
-2. **線條**：手繪抖線、粗細不均、輪廓歪斜。禁止乾淨向量線、等寬描邊、完美對稱。
-3. **色票**（主色只能從這裡出，輔色壓低飽和）：
-   - 奶油 `#F3E5C8` / 舊紙 `#E8D9B8`
-   - 焗米橘（褪）`#E08A3C`、深橘 `#B85C28`
-   - 深綠玩具綠 `#1F5C46` / 苔綠 `#4A7A5C`
-   - 墨色 `#2E2620`、灰藍霧 `#7A8A94`（只給霧眼與冷霧）
-   - 粉只准低飽和髒粉（豬皮、鼻子），禁糖果粉/螢光色/高飽和藍紫。
-4. **全身鄰居，不是大頭**：動物一律全身（或 3/4 身）有姿態、有個性動作；禁止只有一顆頭、禁止 emoji 臉、禁止流口水賣萌、禁止腮紅圓點。
-5. **電器是舊物，不是吉祥物**：有鏽、刮痕、貼紙（無可讀文字）、膠帶修補、積灰、水垢；表情藏在旋鈕/門縫/燈號裡，禁止亮面新品、禁止手腳、禁止通用生氣眉毛臉。
-6. **表情誇張但有身分**：餓、吵、累、得意、驚慌、討好——每隻鄰居一個可講出口的個性；禁止全員同一張生氣臉/同一張可愛臉。
-7. **不完美**：一耳折、一耳歪、毛斑駁、翅膀羽毛亂、物件歪一邊。完美 = 素材網站 = 退回。
-8. **焗米專屬不可借**：兩眼都霧程度不同、橘白花色、粉鼻長鬍鬚、不穿衣服，只屬於焗米；配角不准霧眼、不准橘白虎斑冒充。
-9. **去背**：透明 PNG，長邊 512，四角透明，無鄰格碎片、無綠邊/白邊；生成用純綠 `#00FF00` 背景切圖時，深綠玩具色必須保留（只去亮綠）。
+橘白花色、不穿衣服、**兩眼都霧程度不同**（一隻很霧、另一隻小塊霧，不是淺藍、不是一深一霧）、粉鼻長鬍鬚、歪頭、吵/餓/蹭人。造型可歪、可抽象、可碎面，但玩家 3 秒內要認得出「這是焗米」。配角不准借霧眼與橘白虎斑冒充。超抽象款靠橘/霧藍/深綠三色+喵聲認貓，只准用在氛圍段，不准用在需要辨識的操作段。
 
-## 禁止清單（負面詞，生成 prompt 必帶）
+## 通用負面詞（每批必帶，再加各流派專屬）
 
 ```
-NOT emoji, NOT cute mascot head, NOT children's picture book, NOT glossy 3D plastic,
-NOT clean vector, NOT generic AI sticker illustration, NOT shiny new product render,
-no drooling, no blush dots, no clothes, no accessories, no crown (except seagull king),
-no arms/legs on appliances, no angry mascot eyebrows, no readable text
+NOT generic AI illustration, NOT children's picture book, NOT glossy 3D plastic,
+NOT emoji head, NOT cute cartoon mascot, NOT flat colorful mobile game art,
+no clothes on the cat, no readable text unless the style is poster/typography based
 ```
 
-## 生成流程（缺一不可）
+## 圖鑑（18 種方向）
 
-1. **上傳參考**：真焗米照片/合格焗米素材（如 `assets/sprites/jumi6-rubcheek.png`）+ 本批合格範例（2026-12-14 修復批：customer-dog/pig、vacuum、enemy5-fridge）。
-2. **Prompt 模板**（把主體換掉，其餘不准刪）：
 
-```
-Create a 2x2 sprite sheet on a perfectly solid bright green #00FF00 background,
-four separate full-body subjects with wide green gaps, no text, no shadows, no frames.
-[逐格描述：誰、姿態、個性表情、斑駁/舊物細節]
-STYLE, matching the reference cat's world: hand-made paper collage plus rough
-gouache and ink, visible brush texture, torn imperfect edges, wobbly hand-drawn
-outlines, muted cream / faded orange / deep green palette, exaggerated funny
-expressions, crooked proportions, neighbors and worn objects from an old Taiwan
-apartment alley. [貼上禁止清單負面詞]
-```
+### 1. 古典油畫／巴洛克
+- **視覺特徵**：明暗對比強、聚光燈式構圖、人物有戲劇姿態
+- **色票/線條/材質**：深棕/酒紅/金箔、厚塗油彩、裂紋畫布、無硬描邊
+- **適合**：老闆審判、莊嚴搞笑、結局肖像
+- **不適合**：快節奏辨識、大量小圖示
+- **焗米錨點保留**：聚光打在橘白毛與霧眼，歪頭如聖人沉思，罐頭當聖物
+- **Prompt 模板**：`[主體與姿態], baroque oil painting, chiaroscuro spotlight, cracked canvas, gold-brown palette, orange-white cat with both eyes cloudy to different degrees, pink nose, long whiskers, no clothes, head tilted` + 通用負面詞 + `NOT cartoon, NOT flat vector, NOT cute mascot`
 
-3. **切圖**：象限切 → 亮綠去背+despill → 只留最大連通塊（鄰格碎片清掉，蒸氣等大塊可留）→ 長邊 512 透明 PNG。
-4. **並排驗收**：新素材與焗米錨點（jumi6-rubcheek）+ 上批合格素材拼同一張 contact sheet，親眼看：像不像同一條巷子出來的？不像就重生，不准「先入庫再說」。
-5. **接入**：新素材必須接入實際遊戲或替換正式路徑；只新增沒人用的圖 = 未交件。重複世代（enemy/enemy2/enemy4 同主題）留最好、刪爛版，不准三代並存。
 
-## 合格 / 不合格範例（2026-12-14 實例）
+### 2. 洛可可
+- **視覺特徵**：粉嫩曲線、貝殼捲草、輕浮奢華、滿版裝飾
+- **色票/線條/材質**：粉/奶油/淡金、細膩水彩、捲曲線條
+- **適合**：美容、下午茶、被寵壞的焗米
+- **不適合**：恐怖、硬派競速
+- **焗米錨點保留**：橘白毛融進奶油粉，霧眼保留，蹭人如貴婦撒嬌
+- **Prompt 模板**：`[主體與姿態], rococo pastel ornament, shell scrollwork, delicate watercolor, orange-white cat with both eyes cloudy to different degrees, pink nose, long whiskers, no clothes, head tilted` + 通用負面詞 + `NOT neon, NOT emoji, NOT glossy 3D`
 
-| 判定 | 範例 | 理由 |
-|---|---|---|
-| ✅ 合格 | customer-dog（新） | 全身巷狗、毛斑駁、一耳翻、拼貼水粉 |
-| ✅ 合格 | vacuum（新） | 舊筒式吸塵器、深綠+奶油、補丁刮痕、表情在旋鈕 |
-| ✅ 合格 | enemy5-fridge（新） | 舊冰箱鏽斑貼紙冷霧，累臉藏在門上 |
-| ❌ 不合格 | customer-dog（舊） | emoji 大頭、流口水、腮紅、乾淨向量 |
-| ❌ 不合格 | enemy2-blackdog（舊） | 寫實龐克黑狗、釘 collar，與世界無關 |
-| ❌ 不合格 | enemy5-microwave（舊） | 亮面吉祥物、手腳、生氣眉毛 |
-| ❌ 不合格 | enemy-toaster / enemy-washer（舊） | 平面 emoji 家電，待修佇列 |
-| ❌ 不合格 | enemy3-jellyfish / spider / cockroach（舊） | 泛用吉祥物敵人，待修佇列 |
 
-## 待修佇列（2026-12-14 盤點後，依引用量排序）
+### 3. 新藝術 Art Nouveau
+- **視覺特徵**：流動藤蔓線、女性化曲線、海報式平面、裝飾邊框
+- **色票/線條/材質**：芥末黃/橄欖綠/磚紅、平塗+金線、石版印刷
+- **適合**：收集、戀愛、貓與植物共生
+- **不適合**：機械、像素玩法
+- **焗米錨點保留**：鬍鬚與尾巴變藤蔓線，霧眼是兩顆霧珠
+- **Prompt 模板**：`[主體與姿態], art nouveau lithograph poster, flowing vine lines, flat color, gold contour, orange-white cat with both eyes cloudy to different degrees, pink nose, long whiskers, no clothes, head tilted` + 通用負面詞 + `NOT children's book, NOT clean corporate vector`
 
-- P1 已引用未修：enemy3-jellyfish（fishing）、enemy3-spider+cockroach（mouse-hunt）、mouse（4 款）、enemy2-vacuum+enemy2-seagull+enemy2-hairdryer（meow-shout/open-world）、enemy-cucumber（stretch-cat）、enemy5-scooter（courier）、village-chief 的 enemy-lemon/slipper/fly/hairdryer/alarmclock/box
-- P2 未引用庫存：enemy-toaster、enemy-washer、enemy2-washer、enemy4-* 全批、enemy6-*、enemy-boxtrap/broom/ceilingfan/laserbot/mirror/plasticbag/tape/thundercloud
-- 原則：未引用且不合風格的庫存，修不如刪；要留就照本檔重生並接入。
+
+### 4. 浮世繪
+- **視覺特徵**：平塗色塊、粗墨線、留白、浪/雲紋樣、斜構圖
+- **色票/線條/材質**：靛藍/朱紅/米紙、木刻版畫、水性顏料暈染
+- **適合**：海邊、夜市、旅行、季節事件
+- **不適合**：寫實3D、霓虹科幻
+- **焗米錨點保留**：橘白對靛藍最跳，歪頭看浪，霧眼如霧中月
+- **Prompt 模板**：`[主體與姿態], ukiyo-e woodblock print, indigo and vermilion, bold ink contour, washi paper, orange-white cat with both eyes cloudy to different degrees, pink nose, long whiskers, no clothes, head tilted` + 通用負面詞 + `NOT anime, NOT cute sticker, NOT gradient plastic`
+
+
+### 5. 印象派
+- **視覺特徵**：碎筆觸、光影閃爍、輪廓融化、戶外空氣感
+- **色票/線條/材質**：藍紫陰影/暖黃光、短筆觸厚塗、無黑邊
+- **適合**：散步、找光、霧眼視角、療癒探索
+- **不適合**：精確點擊、文字密集
+- **焗米錨點保留**：霧眼世界本來就印象派：橘白身影在光斑中歪頭
+- **Prompt 模板**：`[主體與姿態], impressionist broken brushstrokes, dappled light, no black outline, orange-white cat with both eyes cloudy to different degrees, pink nose, long whiskers, no clothes, head tilted` + 通用負面詞 + `NOT sharp vector, NOT emoji, NOT photo`
+
+
+### 6. 野獸派
+- **視覺特徵**：非自然色、色塊咆哮、簡化形體、情緒先行
+- **色票/線條/材質**：螢光橘/紫/綠對撞、粗筆平塗、黑線
+- **適合**：吵鬧、打架、情緒爆發、街頭
+- **不適合**：溫柔日常、精細辨識
+- **焗米錨點保留**：橘毛更橘、綠玩具更綠，張牙舞爪天生野獸派
+- **Prompt 模板**：`[主體與姿態], fauvism, wild non-natural color blocks, expressive thick paint, orange-white cat with both eyes cloudy to different degrees, pink nose, long whiskers, no clothes, head tilted` + 通用負面詞 + `NOT pastel cute, NOT muted corporate`
+
+
+### 7. 表現主義
+- **視覺特徵**：扭曲透視、尖銳線條、焦慮天空、木刻感
+- **色票/線條/材質**：黑/血紅/病黃、粗刻線、刮擦質感
+- **適合**：恐怖喜劇、吸塵器追殺、凌晨三點
+- **不適合**：溫馨治癒、嬰兒向
+- **焗米錨點保留**：歪頭+霧眼+大叫，影子比身體大
+- **Prompt 模板**：`[主體與姿態], german expressionist woodcut, distorted perspective, jagged lines, orange-white cat with both eyes cloudy to different degrees, pink nose, long whiskers, no clothes, head tilted` + 通用負面詞 + `NOT cute, NOT smooth 3D, NOT mascot`
+
+
+### 8. 立體派
+- **視覺特徵**：多視角同時、幾何碎面、形體拆解重組
+- **色票/線條/材質**：赭石/灰褐/橄欖、碎面平塗、直線切割
+- **適合**：拼圖、組裝、看東西多角度（霧眼！）
+- **不適合**：快速辨識敵我、寫實情感
+- **焗米錨點保留**：一隻眼霧大一隻霧小正好多視角，橘白碎面保留
+- **Prompt 模板**：`[主體與姿態], cubism, fragmented geometric planes, multiple viewpoints, ochre palette, orange-white cat with both eyes cloudy to different degrees, pink nose, long whiskers, no clothes, head tilted` + 通用負面詞 + `NOT smooth cartoon, NOT single-viewpoint photo`
+
+
+### 9. 達達拼貼（焗米家風）
+- **視覺特徵**：照片剪貼+水粉墨線、撕邊膠帶、舊物鄰居、歪斜不完美
+- **色票/線條/材質**：奶油/褪橘/深綠、手作拼貼、抖線
+- **適合**：日常巷口、便利商店、顧客鄰居、預設家風
+- **不適合**：莊嚴史詩、極簡高級
+- **焗米錨點保留**：真焗米錨點最完整：橘白/粉鼻/霧眼/不穿衣
+- **Prompt 模板**：`[主體與姿態], hand-made paper collage, rough gouache ink, torn edges, faded orange cream deep green, orange-white cat with both eyes cloudy to different degrees, pink nose, long whiskers, no clothes, head tilted` + 通用負面詞 + `NOT emoji head, NOT glossy mascot, NOT clean vector`
+
+
+### 10. 超現實主義
+- **視覺特徵**：夢境邏輯、比例錯置、荒原地平線、物件漂浮
+- **色票/線條/材質**：沙漠黃/夢藍、平滑油彩、長影子
+- **適合**：夢、罐頭變月亮、無厘頭事件
+- **不適合**：規則清楚的競賽、教學
+- **焗米錨點保留**：焗米睡著做夢，霧眼看夢最合理，蹭雲
+- **Prompt 模板**：`[主體與姿態], surrealist dreamscape, floating objects, long shadows, desert horizon, orange-white cat with both eyes cloudy to different degrees, pink nose, long whiskers, no clothes, head tilted` + 通用負面詞 + `NOT cute cartoon, NOT logic poster`
+
+
+### 11. 包浩斯
+- **視覺特徵**：幾何原色、功能主義、圓三角方、排版即設計
+- **色票/線條/材質**：紅黃藍黑白、平塗幾何、無裝飾線
+- **適合**：建造、排程、UI主導、教學
+- **不適合**：毛茸茸情感、自然場景
+- **焗米錨點保留**：橘白身形簡化成圓+三角耳，霧眼兩顆霧圓
+- **Prompt 模板**：`[主體與姿態], bauhaus geometric design, primary colors, circle triangle square, orange-white cat with both eyes cloudy to different degrees, pink nose, long whiskers, no clothes, head tilted` + 通用負面詞 + `NOT decorative, NOT mascot, NOT gradient`
+
+
+### 12. 構成主義
+- **視覺特徵**：斜線動勢、紅黑白、蒙太奇、海報宣言感
+- **色票/線條/材質**：紅/黑/米紙、粗斜線、剪貼照片+色塊
+- **適合**：擠捷運、衝刺、革命式搞笑、宣傳
+- **不適合**：慢節奏療癒
+- **焗米錨點保留**：焗米衝鋒姿態+紅色斜線，喊飯呢如宣言
+- **Prompt 模板**：`[主體與姿態], constructivist poster, red black diagonal montage, bold typography shapes, orange-white cat with both eyes cloudy to different degrees, pink nose, long whiskers, no clothes, head tilted` + 通用負面詞 + `NOT pastel, NOT cute, NOT rounded UI`
+
+
+### 13. 普普藝術
+- **視覺特徵**：網點、漫畫分格、高飽和對撞、消費文化符號、重複排列
+- **色票/線條/材質**：螢光粉/黃/青、粗黑線、半調網點、絲網印刷
+- **適合**：面試、直播、廣告、罐頭商品化、分享圖
+- **不適合**：沉浸敘事、恐怖
+- **焗米錨點保留**：橘白+網點最上鏡，霧眼做成漫畫特寫格，吵=對話框爆字
+- **Prompt 模板**：`[主體與姿態], pop art screen print, halftone dots, comic panels, saturated clash, thick black outline, orange-white cat with both eyes cloudy to different degrees, pink nose, long whiskers, no clothes, head tilted` + 通用負面詞 + `NOT muted, NOT children's book, NOT glossy 3D`
+
+
+### 14. 歐普藝術
+- **視覺特徵**：黑白幾何錯視、振動圖案、視覺眩暈
+- **色票/線條/材質**：黑白/雙色、精確幾何、無筆觸
+- **適合**：霧眼模擬、迷宮、視覺陷阱
+- **不適合**：長時間盯看、文字閱讀
+- **焗米錨點保留**：霧眼看世界天生歐普，橘白身影是唯一暖色
+- **Prompt 模板**：`[主體與姿態], op art optical illusion, black white geometric vibration, orange-white cat with both eyes cloudy to different degrees, pink nose, long whiskers, no clothes, head tilted` + 通用負面詞 + `NOT colorful mascot, NOT soft watercolor`
+
+
+### 15. 極簡主義
+- **視覺特徵**：大量留白、一形一色、克制、禪意
+- **色票/線條/材質**：白/灰/單一橘、細線、霧面
+- **適合**：冥想、等待、睡覺、少即是多笑點
+- **不適合**：資訊密集、熱鬧派對
+- **焗米錨點保留**：只剩橘白輪廓+霧眼兩點+一聲喵
+- **Prompt 模板**：`[主體與姿態], minimalism, vast negative space, single orange accent, matte, orange-white cat with both eyes cloudy to different degrees, pink nose, long whiskers, no clothes, head tilted` + 通用負面詞 + `NOT busy, NOT decorative, NOT emoji`
+
+
+### 16. 後現代拼貼
+- **視覺特徵**：引用混搭、廣告/漫畫/照片/塗鴉同框、故意不一致但有規則
+- **色票/線條/材質**：撞色+新聞紙+貼紙、剪貼邊、塗鴉線
+- **適合**：便利商店、直播間、都市生活、迷因
+- **不適合**：單一時代沉浸
+- **焗米錨點保留**：焗米是唯一不變錨點，周圍全世界亂拼
+- **Prompt 模板**：`[主體與姿態], postmodern collage, mixed media advertising comic photo graffiti, deliberate clash with rules, orange-white cat with both eyes cloudy to different degrees, pink nose, long whiskers, no clothes, head tilted` + 通用負面詞 + `NOT random AI illustration, NOT uniform cute style`
+
+
+### 17. 色域／超抽象
+- **視覺特徵**：大色面、邊緣暈染、無形體、情緒即畫面
+- **色票/線條/材質**：整片橘/深綠/霧藍、色面呼吸、無線條
+- **適合**：情緒結算、夢境過場、氛圍段落
+- **不適合**：需要辨識角色的操作段
+- **焗米錨點保留**：橘色色域=焗米在場，霧藍=霧眼，綠=玩具，靠顏色認貓
+- **Prompt 模板**：`[主體與姿態], color field painting, huge breathing color planes, soft edges, abstract, orange-white cat with both eyes cloudy to different degrees, pink nose, long whiskers, no clothes, head tilted` + 通用負面詞 + `NOT figurative cartoon, NOT detailed character`
+
+
+### 18. 故障藝術 Glitch
+- **視覺特徵**：像素撕裂、RGB分離、掃描線、資料損壞美學
+- **色票/線條/材質**：螢光青/洋紅/黑、像素塊、錯位切片
+- **適合**：直播、AI出錯、駭客、夜間電視
+- **不適合**：溫馨日常、古典敘事
+- **焗米錨點保留**：焗米訊號不良，霧眼=畫面霧化，喵聲斷訊
+- **Prompt 模板**：`[主體與姿態], glitch art, RGB split, pixel tearing, scanlines, datamosh, orange-white cat with both eyes cloudy to different degrees, pink nose, long whiskers, no clothes, head tilted` + 通用負面詞 + `NOT clean, NOT cute, NOT smooth`
+
+
+
+## 藝術家武器庫（來者不拒，2026-12-14 晚擴大）
+
+> 世界上獨特風格的藝術家那麼多，焗米家的美術指導來者不拒。不只流派，個別藝術家的視覺語言也可作每款遊戲的美術方向。
+> **邊界**：學視覺語言（構圖/色票/筆觸/材質/符號）並轉化進焗米世界；不複製招牌作品構圖、不冒充藝術家本人、不把在世藝術家名字當行銷賣點。對外文案用流派/技法描述（如「無限圓點」「漫畫網點」），不寫「某某大師聯名」。派工單內部可寫參考藝術家，對外只寫技法。
+> 用法：派工第一欄寫 `美術方向：<流派>＋<藝術家語言>｜轉化點：<焗米進去變什麼>`，生成 prompt 用下表英文描述，不直接寫藝術家名字生圖（避免仿作與冒充）。
+
+| 藝術家 | 視覺語言拆解 | 適合焗米玩法 | 焗米進去變成什麼 | Prompt 寫法（技法描述，不寫名字） |
+|---|---|---|---|---|
+| 波希 Hieronymus Bosch | 怪誕生物滿版、微型場景拼貼、地獄喜劇 | 罐頭地獄/夢境關卡 | 焗米在怪獸市集找飯，鄰居全變半獸 | `medieval grotesque miniature scenes, hybrid creatures, dense moral chaos` + 錨點句 + 通用負面詞 |
+| 老布魯蓋爾 Bruegel | 農民群像、俯瞰村莊、季節勞動全景 | 里長伯/夜市群像 | 焗米混在百人市集偷魚 | `flemish village panorama, many tiny busy figures, seasonal earth tones` + 錨點句 + 通用負面詞 |
+| 葛飾北齋 Hokusai | 巨浪爪形、富士留白、靛藍木刻 | 海邊/天氣大浪 | 焗米站在浪尖喊飯呢 | `hokusai-inspired woodblock, claw wave, indigo, mount silhouette, washi` + 錨點句 + 通用負面詞 |
+| 歌川廣重 Hiroshige | 雨線、旅行驛站、斜雨與橋 | 旅行/擠捷運前身驛站 | 焗米淋雨趕車 | `hiroshige rain lines, travel station, muted woodblock` + 錨點句 + 通用負面詞 |
+| 吉田博 Hiroshi Yoshida | 新版畫光影、山湖晨霧、細膩漸層 | 探索/療癒散步 | 焗米在霧湖邊歪頭 | `shin-hanga woodblock, morning mist lake, soft gradation` + 錨點句 + 通用負面詞 |
+| 齊白石 Qi Baishi | 寫意水墨、蝦蟲蔬果、留白幽默 | 食物收集/日常小品 | 焗米追一隻水墨蝦 | `chinese ink wash, playful shrimp and vegetables, vast blank paper` + 錨點句 + 通用負面詞 |
+| 梵谷 Van Gogh | 旋渦筆觸、黃藍對撞、星夜流動 | 夜晚/情緒/星空 | 焗米毛變成旋渦火焰 | `swirling impasto brushstrokes, yellow blue night, expressive` + 錨點句 + 通用負面詞 |
+| 孟克 Munch | 吶喊曲線、血紅天空、焦慮波紋 | 吵鬧/驚嚇喜劇 | 焗米大叫，整條街跟著扭 | `expressionist wavy lines, blood sky, anxious figure` + 錨點句 + 通用負面詞 |
+| 克林姆 Klimt | 金箔裝飾、幾何紋樣、擁抱構圖 | 美容/被寵/結局肖像 | 焗米躺金色罐頭海 | `gold leaf decorative patterns, geometric ornament, art nouveau` + 錨點句 + 通用負面詞 |
+| 席勒 Schiele | 扭曲身體、骨感線條、空背景 | 歪造型/身體喜劇 | 焗米拉長扭成麻花 | `contorted figure, angular line, empty background, muted flesh` + 錨點句 + 通用負面詞 |
+| 莫迪里亞尼 Modigliani | 長頸長臉、杏眼、簡化肖像 | 面試肖像/顧客特寫 | 焗米脖子伸長看罐頭 | `elongated portrait, almond eyes, simplified planes` + 錨點句 + 通用負面詞 |
+| 馬諦斯 Matisse | 剪紙色塊、野獸色彩、舞蹈律動 | 跳舞/拼貼/兒童操作 | 焗米剪紙跳舞 | `paper cut-out color shapes, dancing figures, fauvist color` + 錨點句 + 通用負面詞 |
+| 畢卡索 Picasso | 多視角、公牛線條、藍/玫瑰時期 | 拼圖/組裝/霧眼 | 焗米正側臉同時出現 | `cubist multiple viewpoints, fragmented planes` + 錨點句 + 通用負面詞 |
+| 米羅 Miró | 童趣符號、星星眼睛、漂浮線條 | 夢境收集/符號解謎 | 焗米變星星貓星座 | `playful surreal symbols, stars eyes, floating lines, primary accents` + 錨點句 + 通用負面詞 |
+| 達利 Dalí | 融化物件、荒原、精細夢境寫實 | 夢/時間/罐頭融化 | 罐頭融成時鐘，焗米餓到時間變形 | `melting objects, desert dreamscape, precise surreal detail` + 錨點句 + 通用負面詞 |
+| 馬格利特 Magritte | 日常物件錯置、藍天白雲、紳士帽 | 邏輯笑話/這不是罐頭 | 焗米頭上漂浮巨型罐頭 | `everyday object displacement, blue sky clouds, deadpan surreal` + 錨點句 + 通用負面詞 |
+| 盧梭 Rousseau | 原始叢林、平面葉片、夢幻野獸 | 叢林探索/烏干達 | 焗米在葉子牆裡露霧眼 | `naive jungle, flat leaves, dreamlike beasts` + 錨點句 + 通用負面詞 |
+| 夏卡爾 Chagall | 漂浮戀人、村莊倒置、夢幻色彩 | 戀愛/蹭人/夜空 | 焗米漂浮蹭月亮 | `floating figures, upside-down village, dreamy color` + 錨點句 + 通用負面詞 |
+| 蒙德里安 Mondrian | 紅黃藍格線、嚴格平衡 | 建造/排程/UI | 焗米住進格線公寓 | `neoplastic grid, red yellow blue black lines` + 錨點句 + 通用負面詞 |
+| 康丁斯基 Kandinsky | 音樂抽象、圓與線、色彩交響 | 音樂遊戲/喵聲視覺化 | 喵聲變成圓線爆炸 | `musical abstraction, circles lines, color symphony` + 錨點句 + 通用負面詞 |
+| 波洛克 Pollock | 滴灑顏料、全幅動勢、混沌秩序 | 拆家/颱風/混亂值 | 焗米打翻全世界顏料 | `drip painting, all-over splatter, chaotic energy` + 錨點句 + 通用負面詞 |
+| 羅斯科 Rothko | 大色域呼吸、邊緣暈染、沉浸情緒 | 結算/氛圍/睡覺 | 橘色色域就是焗米在場 | `color field, breathing rectangles, soft edges` + 錨點句 + 通用負面詞 |
+| 艾雪 Escher | 不可能建築、鑲嵌變形、黑白邏輯 | 迷宮/重力/樓梯 | 焗米爬永遠到不了的罐頭樓梯 | `impossible architecture, tessellation, black white logic` + 錨點句 + 通用負面詞 |
+| 安迪沃荷 Warhol | 絲網重複、螢光對撞、消費符號 | 罐頭商品/面試/分享圖 | 焗米罐頭四格重複變色 | `screen print repetition, fluorescent clash, consumer icon` + 錨點句 + 通用負面詞 |
+| 李奇登斯坦 Lichtenstein | 漫畫網點、粗黑線、對話框爆字 | 面試/吐槽/直播 | 焗米爆字「飯呢？！」 | `comic halftone dots, thick outline, speech burst` + 錨點句 + 通用負面詞 |
+| 草間彌生 Kusama | 無限圓點、南瓜、網紋消融 | 收集圓點/幻覺關卡 | 焗米被圓點吞沒只剩霧眼 | `infinity dots, pumpkin, net pattern, obsessive repetition` + 錨點句 + 通用負面詞 |
+| 凱斯哈林 Haring | 粗線小人、動勢符號、街頭塗鴉 | 節奏/街頭/多人混亂 | 焗米小人滿街跳舞 | `bold line figures, street graffiti, motion marks` + 錨點句 + 通用負面詞 |
+| 巴斯奇亞 Basquiat | 塗鴉文字、皇冠、原始拼貼 | 街頭老闆/宣言 | 焗米戴紙冠在牆上喊飯 | `neo-expressionist graffiti, crown symbol, raw collage text shapes` + 錨點句 + 通用負面詞 |
+
+## 現有遊戲美術方向對照表（2026-12-14，先標 14 款，不假裝 105 款標完）
+
+| 遊戲 | 指定方向 | 理由（玩法/情緒/傳播） | 目前狀態 | 佇列 |
+|---|---|---|---|---|
+| 焗米面試你 | 普普藝術 | 老闆審判=漫畫分格+爆字，分享圖天生普普 | 部分（橘白底+對話框已有，缺網點/分格） | **本批落地** |
+| 焗米擠捷運 | 構成主義 | 衝刺動勢+紅黑斜線海報，通勤即宣言 | 完全預設風 | P1 |
+| 焗米是天氣 | 表現主義 | 喵雷颱風=焦慮天空+扭曲城市 | 部分（場景活，線條太乾淨） | P1 |
+| 焗米便利商店 | 後現代拼貼 | 顧客/商品/廣告本來就混搭 | 部分（顧客已修家風，UI未拼貼） | P2 |
+| 焗米直播間 | 故障藝術＋普普 | 直播訊號+打賞爆字 | 完全預設風 | P1 |
+| 焗米抓娃娃 | 洛可可 | 玻璃櫃奢華粉嫩，焗米被寵壞 | 完全預設風 | P2 |
+| 畫線餵焗米 | 新藝術 | 畫出的線=藤蔓流動線 | 部分（線條玩法對，裝飾未到） | P2 |
+| 海鷗薯條 | 浮世繪 | 海邊浪+海鷗，朱紅靛藍 | 部分（海鷗已修家風，背景未版畫） | P2 |
+| 廚房/電器敵人 | 達達拼貼（家風） | 舊公寓舊物鄰居 | 已符合（17件修復批） | 維持 |
+| 里長伯 | 達達拼貼（家風） | 巷口鄰居群像 | 已符合（顧客全身化） | 維持 |
+| 白內障任務 | 印象派＋歐普 | 霧眼看世界=光斑+錯視 | 部分 | P2 |
+| 拳擊場 | 野獸派 | 打架情緒色塊咆哮 | 完全預設風 | P3 |
+| 偵探 | 古典油畫/巴洛克 | 審訊聚光、莊嚴搞笑 | 完全預設風 | P3 |
+| 進化/孵怪 | 超現實 | 夢境變形、比例錯置 | 部分 | P3 |
+
+改造原則：一次一款做深（主視覺+配角+背景+UI 同步），不全站換皮、不為了標表灌進度。未標的 91 款等輪到改造時再選方向，不預先亂標。
+
+## 待修佇列（沿用上批，未引用庫存修不如刪）
+
+- P1 已引用未修：enemy3-jellyfish、enemy3-spider+cockroach、mouse、enemy2-vacuum/seagull/hairdryer、enemy-cucumber、enemy5-scooter、village 小敵人——修時照該遊戲指定流派，不再一律家風。
+- P2 未引用庫存：enemy-toaster/washer、enemy4-*、enemy6-* 等，修不如刪；要留先指定流派+接入遊戲。
 
 ## 門禁
 
-- 每日素材排程生成前讀本檔；交件附 before/after 或並排 contact sheet 路徑，沒附退回。
-- 變變（美術）驗收：色票、線條、全身、舊物感四項逐件打勾；老闆抽查 contact sheet。
-- 新遊戲引用素材前先查本檔待修佇列：佇列內的舊圖不准再被新遊戲引用。
+- 每日素材排程：生成前讀本檔，先確認「這批是給哪款遊戲、該款什麼流派」，沒流派不生成。
+- 變變驗收：流派特徵、色票、錨點、款內同一世界四項逐件打勾；老闆抽查 contact sheet。
+- 新遊戲派工第一欄美術方向，缺欄退回；封面必須是實際畫面且同流派。
