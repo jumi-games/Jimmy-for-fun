@@ -41,7 +41,7 @@ const TOOLS = [
   {
     name: 'can_new_game',
     description:
-      'Start a new game of the API game "Foggy-Eye Can Hunt" (霧眼找罐頭) via POST /api/can/new and return the game_id and initial state. The can API is under development; until it launches this tool returns an error saying so.',
+      'Start a new game of the API game "Foggy-Eye Can Hunt" (霧眼找罐頭) via POST /api/can/new and return the game_id and initial state.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -158,7 +158,7 @@ async function handleRpc(msg) {
         capabilities: { tools: {} },
         serverInfo: { name: 'jumi-games', title: 'Jumi Games （焗米遊戲公司）', version: '0.1.0' },
         instructions:
-          'Tools list and sample the free browser games at jumi-games.pages.dev, read public leaderboards, and play the API game Foggy-Eye Can Hunt when its endpoints are live.',
+          'Tools list and sample the free browser games at jumi-games.pages.dev, read public leaderboards, and play the API game Foggy-Eye Can Hunt.',
       });
     }
     case 'ping':
