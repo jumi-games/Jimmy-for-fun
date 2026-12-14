@@ -40,6 +40,7 @@
   #settle button:active{transform:translateY(3px);box-shadow:0 1px 0 #123352}
   #again{background:#ffb300;color:#123352}
   #share{background:#29b6f6;color:#fff}
+  #shareText{display:none;width:100%;margin-top:12px;padding:10px;border:2px dashed #29b6f6;border-radius:12px;font:inherit;font-size:14px;font-weight:700;color:#234;resize:none;-webkit-user-select:text;user-select:text}
   #toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:11;background:#123352;color:#fff;font-weight:900;padding:8px 16px;border-radius:999px;display:none;pointer-events:none}
 </style>
 </head>
@@ -63,6 +64,7 @@
   <h1 id="verdict">全城濕透！喵！！</h1>
   <div id="stats"></div>
   <div class="btns"><button onclick="location.href='../../'">🏠 回首頁</button><button id="again">🔁 再來一次</button><button id="share">📣 分享戰績</button></div>
+  <textarea id="shareText" rows="3" readonly aria-label="戰績文字，長按複製"></textarea>
 </div></div>
 <div id="toast"></div>
 
@@ -143,7 +145,7 @@ const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms);}catch(e){}};
 /* ---------- 遊戲狀態 ---------- */
 const G={state:'ready',time:60,score:0,wet:0,chaos:0,chaosBursts:0,combo:1,comboT:0,
   thunders:0,fishEaten:0,sucked:0,shake:0,flash:0,hitstop:0,slowmo:1,
-  lastFedAt:0,lastChaosAt:0,elapsed:0,hintFadeAt:0};
+  lastFedAt:0,lastChaosAt:0,elapsed:0,hintFadeAt:0,lastInputAt:-99};
 const cloud={x:0,y:0,tx:0,ty:0,vx:0,squish:0,tilt:0,charge:0,raining:false,tornado:0,tornadoCd:0,thunderCd:0,bufferedThunder:0,speech:'飯呢？',speechT:0};
 let citizens=[],cats=[],gulls=[],signs=[],cans=[],stalls=[],fishes=[],parts=[],popups=[],bolts=[],rings=[],buildings=[];
 const CAT_COLORS=['#f5a623','#8d6e63','#eceff1','#455a64','#ffb74d','#a1887f','#fff3e0','#78909c'];
@@ -168,10 +170,10 @@ function buildCity(){
 }
 function reset(){
   Object.assign(G,{state:'ready',time:60,score:0,wet:0,chaos:0,chaosBursts:0,combo:1,comboT:0,
-    thunders:0,fishEaten:0,sucked:0,shake:0,flash:0,hitstop:0,lastFedAt:0,lastChaosAt:0,elapsed:0});
+    thunders:0,fishEaten:0,sucked:0,shake:0,flash:0,hitstop:0,lastFedAt:0,lastChaosAt:0,elapsed:0,lastInputAt:-99});
   cloud.x=cloud.tx=W/2;cloud.y=cloud.ty=H*.24;cloud.raining=false;cloud.tornado=0;
   cloud.thunderCd=0;cloud.tornadoCd=0;cloud.bufferedThunder=0;cloud.speech='飯呢？';cloud.speechT=2.4;
-  buildCity();document.getElementById('settle').style.display='none';
+  buildCity();document.getElementById('settle').style.display='none';document.getElementById('shareText').style.display='none';
   document.getElementById('hint').style.opacity=1;syncHUD();
 }
 function addScore(n,x,y,label){
@@ -223,13 +225,13 @@ function startTornado(dir){
 let ptr=null,keys={};
 function startGame(){if(G.state==='ready'){G.state='play';G.hintFadeAt=G.elapsed+9;
   cloud.speech='喵！！';cloud.speechT=1.2;sfxMeow(true);}}
-cv.addEventListener('pointerdown',e=>{if(ptr)return; // 多點觸控：忽略第二指，不重置手勢
+cv.addEventListener('pointerdown',e=>{G.lastInputAt=G.elapsed;if(ptr)return; // 多點觸控：忽略第二指，不重置手勢
   initAudio();startGame();
   ptr={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,maxDisp:0,swiped:false,t:performance.now(),moved:0,lastX:e.clientX,lastY:e.clientY,lastT:performance.now(),rained:false,trail:[{x:e.clientX,y:e.clientY,t:performance.now()}]};
   cloud.tx=CX(e.clientX);cloud.ty=CL(e.clientY,H*.13,H*.55);cloud.charge=1;cloud.squish=.55;
   ring(e.clientX,e.clientY,'#ffffff');tone(980,.07,'triangle',.12,null,1500); // 100ms內先給聲光回饋
   try{cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);}catch(err){}});
-cv.addEventListener('pointermove',e=>{if(!ptr||e.pointerId!==ptr.id)return;
+cv.addEventListener('pointermove',e=>{if(!ptr||e.pointerId!==ptr.id)return;G.lastInputAt=G.elapsed;
   const now=performance.now(),dt=Math.max(1,now-ptr.lastT);
   const vx=(e.clientX-ptr.lastX)/dt*1000,vy=(e.clientY-ptr.lastY)/dt*1000;
   ptr.moved+=Math.abs(e.clientX-ptr.x)+Math.abs(e.clientY-ptr.y);
@@ -246,7 +248,7 @@ function ptrEnd(e,cancelled){if(!ptr||e.pointerId!==ptr.id)return;
   if(!cancelled&&held<400&&!ptr.rained&&!ptr.swiped&&ptr.maxDisp<24)thunder();
   cloud.raining=false;cloud.charge=0;ptr=null;}
 cv.addEventListener('pointerup',e=>ptrEnd(e,false));cv.addEventListener('pointercancel',e=>ptrEnd(e,true));
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;initAudio();
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;G.lastInputAt=G.elapsed;initAudio();
   if(e.key===' '){e.preventDefault();startGame();if(!e.repeat)thunder();}
   if((e.key.toLowerCase()==='t'||e.key==='Shift')&&!e.repeat){startGame();startTornado(1);}});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
@@ -259,7 +261,7 @@ function update(dt){
     if(G.time<=0){G.time=0;finish();}
     if(G.elapsed>G.hintFadeAt)document.getElementById('hint').style.opacity=.38;
     // pity timer
-    if(G.elapsed-G.lastFedAt>9&&cats.some(c=>!c.full)){G.lastFedAt=G.elapsed;
+    if(G.elapsed-G.lastFedAt>9&&G.elapsed-G.lastInputAt<8&&cats.some(c=>!c.full)){G.lastFedAt=G.elapsed; // pity只幫有在玩的人,掛機不天降
       spawnFish(true);popups.push({x:cloud.x,y:cloud.y-70,txt:'✨ 金魚天降!',t:0,c:'#ffe082'});sfxPop();}
     if(G.elapsed-G.lastChaosAt>12){G.lastChaosAt=G.elapsed;
       for(let i=0;i<3;i++)gulls.push({x:-30-i*36,y:R(H*.14,H*.28),vx:R(120,170),phase:R(0,9),state:'fly',orbitA:0,orbitR:0,scare:0});
@@ -553,7 +555,7 @@ function finish(){
   G.state='done';cloud.raining=false;
   const fed=cats.filter(c=>c.full).length;
   const total=G.wet+fed/8*100+Math.min(G.chaosBursts,4)*22; // 爆表封頂，單招刷不滿
-  const grade=(total>=270&&G.wet>=80)?'S':total>=170?'A':total>=115?'B':'C'; // S須真濕>=80
+  const grade=(total>=270&&G.wet>=80&&fed>=5)?'S':(total>=170&&fed>=5)?'A':total>=115?'B':'C'; // S須真濕>=80;A/S須餵飽>=5,亂刷混亂拿不到A
   document.getElementById('grade').textContent=grade;
   document.getElementById('verdict').textContent= // 依wet實值選句，不騙人
     (grade==='S'&&fed===8)?'全城濕透！貓全飽！喵！！':
@@ -571,9 +573,20 @@ document.getElementById('again').onclick=()=>{initAudio();reset();};
 document.getElementById('share').onclick=async()=>{
   const fed=cats.filter(c=>c.full).length;
   const text=`《焗米是天氣》我把全城弄濕 ${Math.round(G.wet)}%、餵飽 ${fed}/8 隻貓、混亂爆表 ${G.chaosBursts} 次，得分 ${G.score}！喵！！`;
-  try{if(navigator.share)await navigator.share({title:'焗米是天氣',text});
-    else{await navigator.clipboard.writeText(text);toast('📋 戰績已複製！');}}
-  catch(e){toast('分享取消了喵');}};
+  if(navigator.share){ // 有分享API: 成功或使用者取消都到此為止,不死纏fallback
+    try{await navigator.share({title:'焗米是天氣',text});return;}
+    catch(e){if(e&&e.name==='AbortError'){toast('分享取消了喵');return;}} // 非取消的失敗才往下走複製
+  }
+  try{ // 無share或share失敗: 先試clipboard
+    if(!navigator.clipboard||!navigator.clipboard.writeText)throw new Error('no clipboard');
+    await navigator.clipboard.writeText(text);toast('📋 戰績已複製！');return;
+  }catch(e){}
+  // 最後防線: 可見文字框全選+execCommand,失敗也留著長按複製,戰績文不消失
+  const box=document.getElementById('shareText');
+  box.value=text;box.style.display='block';box.focus();box.select();
+  try{box.setSelectionRange(0,text.length);}catch(e){}
+  let ok=false;try{ok=document.execCommand('copy');}catch(e){}
+  toast(ok?'📋 戰績已複製！':'複製被擋了，長按上面那框複製');};
 function toast(s){const t=document.getElementById('toast');t.textContent=s;t.style.display='block';
   setTimeout(()=>t.style.display='none',2200);}
 
