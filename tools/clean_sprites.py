@@ -15,17 +15,17 @@ from scipy import ndimage
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'assets', 'sprites')
 # 鄰格殘片: 檔名 -> 要移除的 component bbox 左上角 (x,y) 清單 (親眼核對 contact sheet)
 FRAGMENTS = {
-    'enemy2-hairdryer.png': [(298, 0)],
-    'enemy2-seagull.png': [(472, 272)],
-    'furn2-cattree.png': [(441, 250)],
-    'jumi2-beg.png': [(488, 256), (116, 0)],
-    'jumi2-belly.png': [(127, 0)],
-    'jumi2-dizzy.png': [(0, 142), (189, 0), (112, 0)],
-    'jumi2-eatcan.png': [(299, 0), (113, 0)],
-    'jumi2-roar.png': [(468, 234)],
+    'enemy2-hairdryer.webp': [(298, 0)],
+    'enemy2-seagull.webp': [(472, 272)],
+    'furn2-cattree.webp': [(441, 250)],
+    'jumi2-beg.webp': [(488, 256), (116, 0)],
+    'jumi2-belly.webp': [(127, 0)],
+    'jumi2-dizzy.webp': [(0, 142), (189, 0), (112, 0)],
+    'jumi2-eatcan.webp': [(299, 0), (113, 0)],
+    'jumi2-roar.webp': [(468, 234)],
     'jumi2-tilt.png': [(445, 260), (416, 198)],
-    'jumi2-yawn.png': [(218, 0), (0, 354), (128, 0)],
-    'jumi4-boss.png': [(0, 158), (0, 270)],  # QA P2-6 interview 結算左側鄰格碎片 (2026-12-14)
+    'jumi2-yawn.webp': [(218, 0), (0, 354), (128, 0)],
+    'jumi4-boss.webp': [(0, 158), (0, 270)],  # QA P2-6 interview 結算左側鄰格碎片 (2026-12-14)
 }
 
 def clean_png(path):

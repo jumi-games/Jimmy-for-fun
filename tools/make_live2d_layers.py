@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Live2D 分層原畫 v1 (變變, 2026-12-13)
-基底: assets/sprites/jumi2-shock.png (正面坐姿/雙眼睜開/霧眼保留/無衣服)
+基底: assets/sprites/jumi2-shock.webp (正面坐姿/雙眼睜開/霧眼保留/無衣服)
 輸出: assets/live2d/layers/*.png (1024x1024 全畫布對齊) + manifest.json + preview
 三層共用: 自研 jumi-live2d.js / Inochi2D / Cubism FREE (parts<=28, params<=26)
 """
@@ -14,7 +14,7 @@ OUT = os.path.join(ROOT, 'assets', 'live2d')
 LAYERS = os.path.join(OUT, 'layers')
 os.makedirs(LAYERS, exist_ok=True)
 S = 1024
-base = Image.open(os.path.join(ROOT, 'assets/sprites/jumi2-shock.png')).convert('RGBA')
+base = Image.open(os.path.join(ROOT, 'assets/sprites/jumi2-shock.webp')).convert('RGBA')
 bw, bh = base.size  # 417x512
 scale = 920 / bh
 nw, nh = int(bw * scale), 920
@@ -164,7 +164,7 @@ for name, sx, sgn in [('whisker_l', 95, -1), ('whisker_r', 180, 1)]:
     add(name, w.filter(ImageFilter.GaussianBlur(0.8)), 12, (sx,152), 'ParamAngleX')
 
 manifest = {
-    'model': 'jumi-live2d-v1', 'canvas': [S, S], 'base': 'assets/sprites/jumi2-shock.png',
+    'model': 'jumi-live2d-v1', 'canvas': [S, S], 'base': 'assets/sprites/jumi2-shock.webp',
     'note': '霧眼 eye_cloudy 獨立層, 眨眼慢半拍幅度小; 歪頭 ParamAngleZ 招牌幅度大; 無衣服',
     'params': ['ParamAngleX','ParamAngleY','ParamAngleZ','ParamEyeLOpen','ParamEyeROpen',
                'ParamEyeBallX','ParamEyeBallY','ParamMouthOpenY','ParamMouthForm',

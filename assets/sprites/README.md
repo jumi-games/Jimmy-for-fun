@@ -9,7 +9,7 @@ customer-rabbit, customer-dog, customer-pig, customer-penguin,
 dish-soup, dish-fish, dish-salad。
 背景（1280×800 WebP）：bg-ring（擂台）, bg-foggy-room（霧中房間）。
 預覽：contact-sheet.webp。
-用法：`<img src="/assets/sprites/can.png">` 或 canvas drawImage。
+用法：`<img src="/assets/sprites/can.webp">` 或 canvas drawImage。
 
 敵人陣容 (2026-12-12, Pillow 256透明): enemy-hairdryer/broom/laser/box/lemon/washer/toaster/slipper/fly/alarm — 各有機制,見 jobs ENEMIES.md。
 新敵人12(2026-12-12,AI素材表+flood-fill去背,見 /ASSET-PIPELINE.md):

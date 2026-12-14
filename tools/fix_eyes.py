@@ -24,11 +24,11 @@ BATCH1 = {
  "assets/sprites/jumi-dance.webp":   ( 82, 92,12,10, 135, 82,12,11),
  "assets/sprites/jumi-belly.webp":   ( 62,108,12,10, 112, 88,12,11),
  "assets/sprites/jumi-jump.webp":    ( 95,118,14,12, 155,112,14,13),
- "assets/sprites/jumi3-boss.png":    (190,112,18,16, 275,118,22,14),
- "assets/sprites/jumi3-loaf.png":    (340,132,20,16, 405,125,13,16),
- "assets/sprites/jumi4-meow.png":    (155,122,38,32, 300,122,36,30),
- "assets/sprites/jumi4-jelly.png":   (135,138,24,24, 230,118,26,26),
- "assets/sprites/jumi2-shock.png":   ( 92,125,26,26, 195,122,27,27),
+ "assets/sprites/jumi3-boss.webp":    (190,112,18,16, 275,118,22,14),
+ "assets/sprites/jumi3-loaf.webp":    (340,132,20,16, 405,125,13,16),
+ "assets/sprites/jumi4-meow.webp":    (155,122,38,32, 300,122,36,30),
+ "assets/sprites/jumi4-jelly.webp":   (135,138,24,24, 230,118,26,26),
+ "assets/sprites/jumi2-shock.webp":   ( 92,125,26,26, 195,122,27,27),
 }
 
 # 第二批 2026-12-13 晚 (QA 待修清單, 依引用數; 眼位 grid 量測):
@@ -40,40 +40,40 @@ BATCH1 = {
 #   閉眼/背對 10 張 (sleep, jumi2-cheer/curl/eatcan/belly, jumi3-sneeze,
 #   jumi4-splat/upside/roll)
 BATCH2 = {
- "assets/sprites/jumi2-roar.png":    ((155, 62,14, 9, 250, 55,20,10), +1, "small"),
- "assets/sprites/jumi4-flat.png":    ((175,122,28,26, 285,122,28,26), +1, "std"),
- "assets/sprites/jumi4-dizzy.png":   ((  0,  0, 0, 0, 272,272,30,28), +1, "cloudy_only"),
- "assets/sprites/jumi3-sploot.png":  ((400,105,16,14, 455,105,10,14), +1, "std"),
- "assets/sprites/jumi2-pounce.png":  ((290,150,22,18, 385,145,16,18), +1, "std"),
- "assets/sprites/jumi2-dizzy.png":   ((128,155,18,14, 210,150,20,16), +1, "std"),
- "assets/sprites/jumi-angry.png":    (( 88,115,22,18, 170,112,22,18), +1, "std"),
+ "assets/sprites/jumi2-roar.webp":    ((155, 62,14, 9, 250, 55,20,10), +1, "small"),
+ "assets/sprites/jumi4-flat.webp":    ((175,122,28,26, 285,122,28,26), +1, "std"),
+ "assets/sprites/jumi4-dizzy.webp":   ((  0,  0, 0, 0, 272,272,30,28), +1, "cloudy_only"),
+ "assets/sprites/jumi3-sploot.webp":  ((400,105,16,14, 455,105,10,14), +1, "std"),
+ "assets/sprites/jumi2-pounce.webp":  ((290,150,22,18, 385,145,16,18), +1, "std"),
+ "assets/sprites/jumi2-dizzy.webp":   ((128,155,18,14, 210,150,20,16), +1, "std"),
+ "assets/sprites/jumi-angry.webp":    (( 88,115,22,18, 170,112,22,18), +1, "std"),
  # hungry/tilt 霧眼在 viewer 左 (與多數相反, 疑鏡像): 就地修, 深眼小霧朝左下鼻側
  "assets/sprites/jumi-hungry.png":   ((175,105,22,18,  82,102,24,16), -1, "std"),
- "assets/sprites/jumi-tilt.png":     ((175,155,20,20,  88,118,20,20), -1, "std"),
- "assets/sprites/jumi2-beg.png":     ((235, 88,16,10, 290, 72,12, 8), +1, "std"),
- "assets/sprites/jumi2-hiss.png":    ((100,112,20,12, 185,100,20,12), +1, "std"),
+ "assets/sprites/jumi-tilt.webp":     ((175,155,20,20,  88,118,20,20), -1, "std"),
+ "assets/sprites/jumi2-beg.webp":     ((235, 88,16,10, 290, 72,12, 8), +1, "std"),
+ "assets/sprites/jumi2-hiss.webp":    ((100,112,20,12, 185,100,20,12), +1, "std"),
  "assets/sprites/jumi2-tilt.png":    ((265,135,14,18, 330,180,16,12), +1, "std"),
- "assets/sprites/jumi2-yawn.png":    ((  0,  0, 0, 0, 235,135,22, 7), +1, "cloudy_small"),  # 深眼閉眼豁免
- "assets/sprites/jumi3-catch.png":   ((190, 78,16,10, 245, 58,10, 7), +1, "std"),
- "assets/sprites/jumi3-crouch.png":  ((378,125,20,18, 450,122,13,16), +1, "std"),
- "assets/sprites/jumi3-groom.png":   ((252,150,22,18, 330,128,14,18), +1, "std"),
+ "assets/sprites/jumi2-yawn.webp":    ((  0,  0, 0, 0, 235,135,22, 7), +1, "cloudy_small"),  # 深眼閉眼豁免
+ "assets/sprites/jumi3-catch.webp":   ((190, 78,16,10, 245, 58,10, 7), +1, "std"),
+ "assets/sprites/jumi3-crouch.webp":  ((378,125,20,18, 450,122,13,16), +1, "std"),
+ "assets/sprites/jumi3-groom.webp":   ((252,150,22,18, 330,128,14,18), +1, "std"),
  "assets/sprites/jumi3-knead.png":   ((350,175,24,20, 438,178,18,16), +1, "std"),
- "assets/sprites/jumi3-roll.png":    (( 97,160,12,18, 125,100,14,12), -1, "std"),
- "assets/sprites/jumi3-run.png":     ((410,102,14,12, 452,100, 6,11), +1, "small"),
+ "assets/sprites/jumi3-roll.webp":    (( 97,160,12,18, 125,100,14,12), -1, "std"),
+ "assets/sprites/jumi3-run.webp":     ((410,102,14,12, 452,100, 6,11), +1, "small"),
  "assets/sprites/jumi3-stretch.png": ((390,175,16,12, 455,172, 9,10), +1, "small"),
- "assets/sprites/jumi3-wet.png":     ((325,185,20,12, 405,192,18,10), +1, "std"),
+ "assets/sprites/jumi3-wet.webp":     ((325,185,20,12, 405,192,18,10), +1, "std"),
  "assets/sprites/jumi4-beg.png":     (( 50,102,20,24, 125,108,24,24), +1, "std"),
- "assets/sprites/jumi4-bighead.png": ((155,152,34,34, 315,152,34,34), +1, "std"),
- "assets/sprites/jumi4-boss.png":    ((222,100,22,18, 288, 95,18,16), +1, "std"),
- "assets/sprites/jumi4-long.png":    (( 95, 82,15,14, 150, 82,15,14), +1, "std"),
- "assets/sprites/jumi5-accordion.png": ((120,145,32,32, 255,140,42,36), +1, "cotton"),
- "assets/sprites/jumi5-balloon.png":   ((250,150,30,32, 370,140,42,36), +1, "cotton"),
- "assets/sprites/jumi5-noodle.png":    (( 72,262,16,18, 125,260,24,22), +1, "cotton"),
- "assets/sprites/jumi5-puddle.png":    ((225,140,22,22, 335,160,40,34), +1, "cotton"),
- "assets/sprites/jumi5-spiral.png":    ((122, 88,28,28, 228,168,40,36), +1, "cotton"),
- "assets/sprites/jumi5-tornado.png":   ((215,132,30,30, 330,125,38,34), +1, "cotton"),
+ "assets/sprites/jumi4-bighead.webp": ((155,152,34,34, 315,152,34,34), +1, "std"),
+ "assets/sprites/jumi4-boss.webp":    ((222,100,22,18, 288, 95,18,16), +1, "std"),
+ "assets/sprites/jumi4-long.webp":    (( 95, 82,15,14, 150, 82,15,14), +1, "std"),
+ "assets/sprites/jumi5-accordion.webp": ((120,145,32,32, 255,140,42,36), +1, "cotton"),
+ "assets/sprites/jumi5-balloon.webp":   ((250,150,30,32, 370,140,42,36), +1, "cotton"),
+ "assets/sprites/jumi5-noodle.webp":    (( 72,262,16,18, 125,260,24,22), +1, "cotton"),
+ "assets/sprites/jumi5-puddle.webp":    ((225,140,22,22, 335,160,40,34), +1, "cotton"),
+ "assets/sprites/jumi5-spiral.webp":    ((122, 88,28,28, 228,168,40,36), +1, "cotton"),
+ "assets/sprites/jumi5-tornado.webp":   ((215,132,30,30, 330,125,38,34), +1, "cotton"),
  # 第一批已修但 QA 說仍偏淺藍玻璃球: 只再加一層壓暗+小霧
- "assets/sprites/jumi2-shock.png":   (( 92,125,26,26, 195,122,27,27), +1, "extra"),
+ "assets/sprites/jumi2-shock.webp":   (( 92,125,26,26, 195,122,27,27), +1, "extra"),
 }
 
 def fog(im, cx, cy, rx, ry, color, alpha):
@@ -191,12 +191,12 @@ def fix3(path, dark, cloudy, dx_sign=+1, dy_sign=+1, mode="std"):
 #   rainshake 霧眼過淺 + 深眼眯眼無小霧塊 (std); chaseline 霧眼已深藍灰, 只補深眼小霧 (dark_only)
 #   jumi4-meow 深眼小霧看不出, 只輕補深眼 (dark_extra); jumi-angry 放大確認小霧看得出, 豁免不補
 BATCH4 = {
- "assets/sprites/jumi6-pointboss.png": ((238,170,32,25),(135,170,30,25),-1,+1,"cloudy_darken"),
- "assets/sprites/jumi6-highfive.png":  ((290,118,28,22),(213, 92,22,17),-1,+1,"cloudy_darken"),
- "assets/sprites/jumi6-rainshake.png": ((268,192,24,13),(171,236,30,22),-1,+1,"std"),
- "assets/sprites/jumi6-chaseline.png": ((420,252,22,28),(334,258,31,30),-1,+1,"dark_only"),
+ "assets/sprites/jumi6-pointboss.webp": ((238,170,32,25),(135,170,30,25),-1,+1,"cloudy_darken"),
+ "assets/sprites/jumi6-highfive.webp":  ((290,118,28,22),(213, 92,22,17),-1,+1,"cloudy_darken"),
+ "assets/sprites/jumi6-rainshake.webp": ((268,192,24,13),(171,236,30,22),-1,+1,"std"),
+ "assets/sprites/jumi6-chaseline.webp": ((420,252,22,28),(334,258,31,30),-1,+1,"dark_only"),
  "assets/sprites/jumi6-headbutt.png":  ((301,408,27,20),(211,409,27,21),-1,+1,"cloudy_darken"),
- "assets/sprites/jumi4-meow.png":      ((161,115,34,30),(310,116,35,29),+1,+1,"dark_extra"),
+ "assets/sprites/jumi4-meow.webp":      ((161,115,34,30),(310,116,35,29),+1,+1,"dark_extra"),
 }
 
 def fix4(path, dark, cloudy, dx_sign=+1, dy_sign=+1, mode="std"):
