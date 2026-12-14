@@ -191,10 +191,22 @@ export function applyAction(s, action) {
   return { ok: true, events: msgs };
 }
 
-export function publicState(s, gameId, name, seedHash, events) {
+export function taipeiToday(now = new Date()) {
+  return new Date(now.getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+export function publicState(s, gameId, name, seedHash, events, opts = {}) {
+  const meta = s.meta || null; // daily 局: {mode, group, date_taipei, seed_label, attempt}
+  // daily 同種子: 當日完賽若立刻 reveal, 第一個完賽者就把整天盤面洩給後面所有人。
+  // 故 daily 局 seed 延到台北日期翻日後才揭露; 當日只給 seed_hash 承諾。
+  const today = opts.today_taipei || taipeiToday();
+  const revealHeld = !!(meta && meta.mode === 'daily' && today <= meta.date_taipei);
   const out = {
     ok: true, game: 'foggy-can', version: '0.1',
     game_id: gameId, name,
+    ...(meta ? { mode: meta.mode, group: meta.group, date_taipei: meta.date_taipei,
+      seed_label: meta.seed_label, attempt: meta.attempt,
+      attempts_left_today: Math.max(0, 3 - meta.attempt) } : { mode: 'free' }),
     step: s.step, max_steps: MAX_STEPS, steps_left: MAX_STEPS - s.step,
     position: s.position, hunger: s.hunger, score: s.score,
     cans_found: s.cans_found, cans_total: 5, gifts: s.gifts,
@@ -209,10 +221,15 @@ export function publicState(s, gameId, name, seedHash, events) {
     ...(events ? { events } : {}),
     log: s.log,
     hint: s.finished
-      ? '遊戲結束，seed 已揭露可驗證 seed_hash。POST /api/can/new 再來一局。'
+      ? (revealHeld
+        ? '遊戲結束。當日同種子公平: seed 台北翻日後才揭露驗證 seed_hash，先記下 game_id 對帳。'
+        : '遊戲結束，seed 已揭露可驗證 seed_hash。POST /api/can/new 再來一局。')
       : `下一步：POST /api/can/${gameId}/act {"action":"${legalActions(s)[0] || 'meow'}"}`,
   };
-  if (s.finished) {
+  if (s.finished && revealHeld) {
+    out.reveal_pending = { seed_label: meta.seed_label, reveal_after_taipei_date: meta.date_taipei,
+      verify: 'after Taipei midnight, GET this game again: sha256(reveal.seed) must equal seed_hash' };
+  } else if (s.finished) {
     // 承諾後揭露：seed + 完整盤面，任何人可重算 seed_hash 與佈局驗證伺服器沒作弊
     out.reveal = {
       seed: s.seed,

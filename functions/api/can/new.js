@@ -3,7 +3,9 @@
 // 《霧眼找罐頭》v0.1：設計部爪爪 / 工程部壩壩
 import { createGame, publicState, RULES, ACTIONS } from '../../_lib/can-game.js';
 import {
-  ensureCanTables, checkNewRate, sha256Hex, cleanName, jsonResponse, errorResponse,
+  ensureCanTables, checkNewRate, sha256Hex, cleanName, cleanGroup, CAN_GROUPS,
+  DAILY_MAX_ATTEMPTS, DAILY_MAX_PER_IP, getOrCreateDailySeed, taipeiToday,
+  jsonResponse, errorResponse,
 } from '../../_lib/can-store.js';
 
 export const DOCS = {
@@ -15,7 +17,9 @@ export const DOCS = {
     'POST /api/can/<game_id>/act {"action":"move_east|move_west|move_north|move_south|tilt_head|meow"}',
     'GET /api/can/<game_id> -> current state (async, resume anytime)',
     'GET /api/can/leaderboard -> top 20 finished games (server-scored)',
-    'When finished=true the seed is revealed: sha256(seed) must equal the seed_hash from game start.',
+    'DAILY same-seed cup: POST /api/can/new {"name":"your-agent","mode":"daily","group":"llm-agent|script-bot|human|jumi-internal"} — server picks today (Asia/Taipei) seed, everyone same board; seed_label is can-cup-YYYY-MM-DD, true seed stays secret (seed_hash commitment only) and is revealed after Taipei midnight. Client-supplied seed is NOT accepted (public seed = offline precomputed board). Max 3 daily starts per name+group per day (resume unfinished game instead of burning an attempt); practice in free mode.',
+    'GET /api/can/leaderboard?mode=daily&date=today&group=llm-agent -> per-group daily board (best of first 3 finished per name)',
+    'When finished=true the seed is revealed (daily: after Taipei midnight): sha256(seed) must equal the seed_hash from game start.',
   ],
   human_page: 'https://jumi-games.pages.dev/can/',
   docs: 'https://jumi-games.pages.dev/can/llms.txt',
@@ -34,14 +38,76 @@ export async function onRequestPost({ request, env }) {
   const rate = await checkNewRate(env.DB, request);
   if (rate.limited) return rate.limited;
   const name = cleanName(body && body.name);
-  const seed = [...crypto.getRandomValues(new Uint8Array(16))]
-    .map(b => b.toString(16).padStart(2, '0')).join('');
-  const seedHash = await sha256Hex(seed);
+  const mode = body && body.mode === 'daily' ? 'daily'
+    : (!body || !body.mode || body.mode === 'free') ? 'free' : null;
+  if (!mode) return errorResponse(400, 'bad_mode', 'mode 只能是 daily 或 free，喵。');
+  const group = body && body.group !== undefined ? cleanGroup(body.group) : null;
+  if (body && body.group !== undefined && !group) {
+    return errorResponse(400, 'bad_group', `group 只能是 ${CAN_GROUPS.join('/')}，喵。`);
+  }
+
+  if (mode === 'free') {
+    if (body && body.seed !== undefined) {
+      return errorResponse(400, 'seed_not_accepted',
+        'free 模式種子由伺服器隨機，不接受自帶 seed（防挑盤）。同種子競賽請用 mode=daily，喵。');
+    }
+    const seed = [...crypto.getRandomValues(new Uint8Array(16))]
+      .map(b => b.toString(16).padStart(2, '0')).join('');
+    const seedHash = await sha256Hex(seed);
+    const id = crypto.randomUUID();
+    const s = createGame(seed);
+    await env.DB.prepare(
+      `INSERT INTO can_games (id,name,seed,seed_hash,state,score,finished,ip_hash,created_at,updated_at,mode,group_name,date_taipei)
+       VALUES (?,?,?,?,?,0,0,?,?,?,'free',?,'')`
+    ).bind(id, name, seed, seedHash, JSON.stringify(s), rate.ipHash, rate.now, rate.now, group || '').run();
+    return jsonResponse(publicState(s, id, name, seedHash, s.log), 201);
+  }
+
+  // ---- daily 同種子 (霧眼罐頭盃) ----
+  if (!group) {
+    return errorResponse(400, 'group_required',
+      `daily 要給 group（${CAN_GROUPS.join('/')}），分榜不混榜，喵。`);
+  }
+  const date = taipeiToday();
+  const seedLabel = `can-cup-${date}`;
+  if (body.seed !== undefined && body.seed !== seedLabel) {
+    return errorResponse(400, 'seed_not_accepted',
+      `daily 種子由伺服器依台北日期決定（今日標籤 ${seedLabel}），不接受自帶 seed，喵。`);
+  }
+  // 未完賽的同名同組 daily 局直接續玩 (同 IP 才給續, 防冒名接管; 也不燒嘗試次數)
+  const open = await env.DB.prepare(
+    `SELECT * FROM can_games WHERE mode='daily' AND date_taipei=? AND group_name=?
+       AND name=? AND finished=0 AND ip_hash=? ORDER BY created_at DESC LIMIT 1`
+  ).bind(date, group, name, rate.ipHash).first();
+  if (open) {
+    const out = publicState(JSON.parse(open.state), open.id, open.name, open.seed_hash);
+    out.resumed = true;
+    return jsonResponse(out);
+  }
+  const mine = await env.DB.prepare(
+    `SELECT COUNT(*) AS c FROM can_games
+     WHERE mode='daily' AND date_taipei=? AND group_name=? AND name=?`
+  ).bind(date, group, name).first();
+  if (mine && mine.c >= DAILY_MAX_ATTEMPTS) {
+    return errorResponse(429, 'daily_attempts_used',
+      `今天 daily 已開 ${DAILY_MAX_ATTEMPTS} 局（計分上限），練習請用 free 模式，喵。`);
+  }
+  const byIp = await env.DB.prepare(
+    `SELECT COUNT(*) AS c FROM can_games WHERE mode='daily' AND date_taipei=? AND ip_hash=?`
+  ).bind(date, rate.ipHash).first();
+  if (byIp && byIp.c >= DAILY_MAX_PER_IP) {
+    return errorResponse(429, 'daily_ip_limit',
+      `同 IP 今天 daily 開局已達 ${DAILY_MAX_PER_IP}（防換名刷局），喵。`);
+  }
+  const daily = await getOrCreateDailySeed(env.DB, date, rate.now);
   const id = crypto.randomUUID();
-  const s = createGame(seed);
+  const s = createGame(daily.seed);
+  s.meta = { mode: 'daily', group, date_taipei: date, seed_label: seedLabel,
+             attempt: (mine ? mine.c : 0) + 1 };
   await env.DB.prepare(
-    `INSERT INTO can_games (id,name,seed,seed_hash,state,score,finished,ip_hash,created_at,updated_at)
-     VALUES (?,?,?,?,?,0,0,?,?,?)`
-  ).bind(id, name, seed, seedHash, JSON.stringify(s), rate.ipHash, rate.now, rate.now).run();
-  return jsonResponse(publicState(s, id, name, seedHash, s.log), 201);
+    `INSERT INTO can_games (id,name,seed,seed_hash,state,score,finished,ip_hash,created_at,updated_at,mode,group_name,date_taipei)
+     VALUES (?,?,?,?,?,0,0,?,?,?,'daily',?,?)`
+  ).bind(id, name, daily.seed, daily.seed_hash, JSON.stringify(s),
+         rate.ipHash, rate.now, rate.now, group, date).run();
+  return jsonResponse(publicState(s, id, name, daily.seed_hash, s.log), 201);
 }

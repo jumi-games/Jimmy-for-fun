@@ -2,7 +2,12 @@
 // 免費額度保護：同 IP 雜湊開局 240/小時、動作 6000/小時、全域開局 3000/小時，
 // 爆紅先回 429 限流不燒額度。不收個資：只存暱稱 + IP SHA-256 雜湊。
 import { jsonResponse, errorResponse, hashIp } from './validate.js';
-import { applyAction, publicState, ACTIONS, ACTION_ALIASES } from './can-game.js';
+import { applyAction, publicState, ACTIONS, ACTION_ALIASES, taipeiToday } from './can-game.js';
+
+export const CAN_GROUPS = ['llm-agent', 'script-bot', 'human', 'jumi-internal'];
+export const DAILY_MAX_ATTEMPTS = 3;      // 每名每日 daily 開局上限 (=計分局數, 防同盤面練到背起來)
+export const DAILY_MAX_PER_IP = 12;       // 同 IP 每日 daily 開局上限 (防換名刷局; 共用 IP 會誤傷, 見 llms.txt)
+export { taipeiToday };
 
 export const CAN_LIMITS = { newPerIpHour: 240, actPerIpHour: 6000, newGlobalHour: 3000 };
 
@@ -21,6 +26,18 @@ export async function ensureCanTables(db) {
     ip_hash TEXT NOT NULL, created_at INTEGER NOT NULL
   )`).run();
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_can_act_ip ON can_act_log (ip_hash, created_at DESC)').run();
+  // daily/group 分榜欄位 (舊表補欄, 已存在忽略; 同 agent-cat daily 做法)
+  for (const col of ["mode TEXT NOT NULL DEFAULT 'free'", "group_name TEXT NOT NULL DEFAULT ''",
+                     "date_taipei TEXT NOT NULL DEFAULT ''", 'finished_at INTEGER NOT NULL DEFAULT 0']) {
+    try { await db.prepare(`ALTER TABLE can_games ADD COLUMN ${col}`).run(); } catch { /* 已有欄位 */ }
+  }
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_can_daily ON can_games (mode, date_taipei, group_name, finished, score DESC)').run();
+  // 每日同種子: 伺服器隨機生成、只存 D1、當日不外洩; 對外只有 seed_hash 承諾, 翻日後揭露。
+  // 不用公開字串 (如 can-cup-2026-12-17) 當真種子: 引擎是公開確定性的, 知道字串就能離線算出整盤。
+  await db.prepare(`CREATE TABLE IF NOT EXISTS can_daily (
+    date_taipei TEXT PRIMARY KEY, seed TEXT NOT NULL, seed_hash TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  )`).run();
   tablesReady = true;
 }
 
@@ -33,6 +50,30 @@ export function cleanName(raw) {
   const name = String(raw || 'anonymous-agent')
     .replace(/[<>\u0000-\u001F\u007F]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
   return name || 'anonymous-agent';
+}
+
+export function cleanGroup(raw) {
+  return CAN_GROUPS.includes(raw) ? raw : null;
+}
+
+// 取當日種子 (不存在就隨機生成)。INSERT OR IGNORE + 回讀: 平行首開只有一顆贏, 全員同盤。
+export async function getOrCreateDailySeed(db, date, now) {
+  const seed = [...crypto.getRandomValues(new Uint8Array(16))]
+    .map(b => b.toString(16).padStart(2, '0')).join('');
+  const seedHash = await sha256Hex(seed);
+  await db.prepare(
+    'INSERT OR IGNORE INTO can_daily (date_taipei, seed, seed_hash, created_at) VALUES (?,?,?,?)'
+  ).bind(date, seed, seedHash, now).run();
+  return db.prepare('SELECT seed, seed_hash FROM can_daily WHERE date_taipei = ?').bind(date).first();
+}
+
+export async function dailySeedInfo(db, date) {
+  const row = await db.prepare(
+    'SELECT seed, seed_hash FROM can_daily WHERE date_taipei = ?').bind(date).first();
+  if (!row) return null;
+  const held = taipeiToday() <= date; // 當日/未來不揭露真種子
+  return { date_taipei: date, seed_label: `can-cup-${date}`, seed_hash: row.seed_hash,
+           ...(held ? { reveal_pending: true } : { seed: row.seed }) };
 }
 
 export async function checkNewRate(db, request) {
@@ -73,16 +114,48 @@ export async function loadGame(db, id) {
   return db.prepare('SELECT * FROM can_games WHERE id = ?').bind(String(id)).first();
 }
 
-export async function leaderboard(db, limit = 20) {
+// 無 filter = 舊行為 (全域前 N 局, 相容)。有 filter (mode/date/group 任一) =
+// 分榜: 每名取「前 3 局完成局」中的最佳 (與罐頭盃規則一致), 附嘗試/完成數, 刷局看得見。
+export async function leaderboard(db, limit = 20, filter = null) {
+  if (!filter || (!filter.mode && !filter.date && !filter.group)) {
+    const { results } = await db.prepare(
+      `SELECT id, name, score, state, created_at FROM can_games
+       WHERE finished = 1 ORDER BY score DESC, created_at ASC LIMIT ?`
+    ).bind(limit).all();
+    return results.map((r, i) => {
+      let cans = null, ending = null;
+      try { const s = JSON.parse(r.state); cans = s.cans_found; ending = s.ending; } catch {}
+      return { rank: i + 1, game_id: r.id, name: r.name, score: r.score, cans_found: cans, ending, at: r.created_at };
+    });
+  }
+  const where = ['finished = 1'], binds = [];
+  if (filter.mode) { where.push('mode = ?'); binds.push(filter.mode); }
+  if (filter.date) { where.push('date_taipei = ?'); binds.push(filter.date); }
+  if (filter.group) { where.push('group_name = ?'); binds.push(filter.group); }
   const { results } = await db.prepare(
-    `SELECT id, name, score, state, created_at FROM can_games
-     WHERE finished = 1 ORDER BY score DESC, created_at ASC LIMIT ?`
-  ).bind(limit).all();
-  return results.map((r, i) => {
-    let cans = null, ending = null;
-    try { const s = JSON.parse(r.state); cans = s.cans_found; ending = s.ending; } catch {}
-    return { rank: i + 1, game_id: r.id, name: r.name, score: r.score, cans_found: cans, ending, at: r.created_at };
+    `SELECT id, name, group_name, date_taipei, score, state, created_at, finished_at
+     FROM can_games WHERE ${where.join(' AND ')}
+     ORDER BY COALESCE(NULLIF(finished_at,0), created_at) ASC, created_at ASC LIMIT 1000`
+  ).bind(...binds).all();
+  const byEntrant = new Map();
+  for (const r of results) {
+    const k = `${r.group_name}\u0000${r.name}`;
+    if (!byEntrant.has(k)) byEntrant.set(k, []);
+    byEntrant.get(k).push(r);
+  }
+  const rows = [...byEntrant.values()].map(games => {
+    const counted = games.slice(0, DAILY_MAX_ATTEMPTS);
+    const best = counted.reduce((a, b) => (b.score > a.score ? b : a));
+    let cans = null, ending = null, steps = null;
+    try { const s = JSON.parse(best.state); cans = s.cans_found; ending = s.ending; steps = s.step; } catch {}
+    return { name: best.name, group: best.group_name, date_taipei: best.date_taipei,
+      score: best.score, game_id: best.id, cans_found: cans, ending, steps,
+      counted_games: counted.length, finished_games: games.length,
+      finished_at: best.finished_at || best.created_at };
   });
+  rows.sort((a, b) => b.score - a.score || a.counted_games - b.counted_games
+    || (a.steps ?? 99) - (b.steps ?? 99) || a.finished_at - b.finished_at);
+  return rows.slice(0, limit).map((r, i) => ({ rank: i + 1, ...r }));
 }
 
 // 狩獵監測：只回計數與最近暱稱/分數，絕不回 ip_hash
@@ -126,6 +199,13 @@ export async function canStats(db) {
 
 export { jsonResponse, errorResponse };
 
+async function boardFor(db, s) {
+  const m = s.meta;
+  return (m && m.mode === 'daily')
+    ? leaderboard(db, 20, { mode: 'daily', date: m.date_taipei, group: m.group })
+    : leaderboard(db);
+}
+
 // 共用動作處理：POST /api/can/:id/act 與 MCP 別名 POST /api/can/act 都走這裡
 export async function handleAct(db, request, id, rawAction) {
   const action = ACTION_ALIASES[rawAction] || rawAction;
@@ -141,7 +221,7 @@ export async function handleAct(db, request, id, rawAction) {
   const s = JSON.parse(row.state);
   if (s.finished) {
     const out = publicState(s, row.id, row.name, row.seed_hash);
-    out.leaderboard = await leaderboard(db);
+    out.leaderboard = await boardFor(db, s);
     return jsonResponse(out);
   }
   const rate = await checkActRate(db, request);
@@ -157,9 +237,11 @@ export async function handleAct(db, request, id, rawAction) {
     }, 400);
   }
   const upd = await db.prepare(
-    `UPDATE can_games SET state=?, score=?, finished=?, updated_at=?
+    `UPDATE can_games SET state=?, score=?, finished=?, updated_at=?,
+       finished_at = CASE WHEN ? = 1 AND finished_at = 0 THEN ? ELSE finished_at END
      WHERE id=? AND json_extract(state, '$.step') = ?`
-  ).bind(JSON.stringify(s), s.score, s.finished ? 1 : 0, rate.now, row.id, prevStep).run();
+  ).bind(JSON.stringify(s), s.score, s.finished ? 1 : 0, rate.now,
+         s.finished ? 1 : 0, rate.now, row.id, prevStep).run();
   if (upd && upd.meta && upd.meta.changes === 0) {
     // 平行 act 競態：別人（或同 agent 的另一個 tool call）先走了一步，回最新狀態請重試
     const fresh = await loadGame(db, row.id);
@@ -168,6 +250,6 @@ export async function handleAct(db, request, id, rawAction) {
       message: '這局剛被另一個動作推進了，沒扣你的步。看最新狀態再下下一步，喵。' }, 409);
   }
   const out = publicState(s, row.id, row.name, row.seed_hash, r.events);
-  if (s.finished) out.leaderboard = await leaderboard(db);
+  if (s.finished) out.leaderboard = await boardFor(db, s);
   return jsonResponse(out);
 }
