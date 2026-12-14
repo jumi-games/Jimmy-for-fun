@@ -184,8 +184,44 @@ def fix3(path, dark, cloudy, dx_sign=+1, dy_sign=+1, mode="std"):
     print('fixed3', path, mode)
 
 
+# 第四批 2026-12-14 (QA-1547 P1-1 Batch6 + meow; 眼位 grid 放大實測):
+# Batch6 霧眼在 viewer 左、深眼在 viewer 右 (與前三批相反), 深眼內下 = dx -1。
+# 放大親眼確認後分工, 不盲目疊霧:
+#   pointboss/highfive/headbutt 深眼底部已有灰霧塊看得出, 只壓暗過淺的霧眼 (cloudy_darken)
+#   rainshake 霧眼過淺 + 深眼眯眼無小霧塊 (std); chaseline 霧眼已深藍灰, 只補深眼小霧 (dark_only)
+#   jumi4-meow 深眼小霧看不出, 只輕補深眼 (dark_extra); jumi-angry 放大確認小霧看得出, 豁免不補
+BATCH4 = {
+ "assets/sprites/jumi6-pointboss.png": ((238,170,32,25),(135,170,30,25),-1,+1,"cloudy_darken"),
+ "assets/sprites/jumi6-highfive.png":  ((290,118,28,22),(213, 92,22,17),-1,+1,"cloudy_darken"),
+ "assets/sprites/jumi6-rainshake.png": ((268,192,24,13),(171,236,30,22),-1,+1,"std"),
+ "assets/sprites/jumi6-chaseline.png": ((420,252,22,28),(334,258,31,30),-1,+1,"dark_only"),
+ "assets/sprites/jumi6-headbutt.png":  ((301,408,27,20),(211,409,27,21),-1,+1,"cloudy_darken"),
+ "assets/sprites/jumi4-meow.png":      ((161,115,34,30),(310,116,35,29),+1,+1,"dark_extra"),
+}
+
+def fix4(path, dark, cloudy, dx_sign=+1, dy_sign=+1, mode="std"):
+    """第四批: 依放大確認結果只補缺的那一半, 已有霧不疊。"""
+    dcx,dcy,drx,dry = dark; ccx,ccy,crx,cry = cloudy
+    im = Image.open(ROOT/path).convert('RGBA')
+    if mode in ("cloudy_darken","std"):
+        fog(im, ccx, ccy, crx, cry, (72,94,118), 160)
+        fog(im, ccx, ccy, crx*0.55, cry*0.55, (158,176,190), 70)
+    if mode in ("std","dark_only","dark_extra"):
+        # dark_only/dark_extra 首跑 alpha190/160 放大仍太淡: 還原原圖後改 235/0.55 重跑單張 (非疊加)
+        a = 170 if mode == "std" else 235
+        f = 0.48 if mode == "std" else 0.55
+        fog(im, dcx+dx_sign*drx*0.38, dcy+dy_sign*dry*0.38, drx*f, dry*f,
+            (162,178,190), a)
+    im.save(ROOT/path, 'PNG', optimize=True)
+    print('fixed4', path, mode)
+
+
 if __name__ == '__main__':
-    if sys.argv[1:] == ['batch3']:
+    if sys.argv[1:] == ['batch4']:
+        for p,(dark,cloudy,dx,dy,mode) in BATCH4.items():
+            fix4(p, dark, cloudy, dx, dy, mode)
+        print(f'done batch4 {len(BATCH4)}')
+    elif sys.argv[1:] == ['batch3']:
         for p,(dark,cloudy,dx,dy,mode) in BATCH3.items():
             fix3(p, dark, cloudy, dx, dy, mode)
         print(f'done batch3 {len(BATCH3)}')

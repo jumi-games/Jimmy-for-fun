@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>焗米便利商店！ | 焗米小遊戲</title>
+<meta name="description" content="你是便利商店店員，焗米是坐在櫃檯上的店長貓。60 秒照訂單拿商品結帳賺錢——但店長會坐上掃描器嗶自己、把商品撥到地上、討罐頭、睡在收銀機上。">
+<link rel="icon" type="image/png" href="../../assets/favicon.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--ink:#3d2410;--orange:#ff9f1c;--orange-d:#d97a00;--green:#00a86b;--red:#e63946;--cream:#fff6e5}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#0f5e46 0%,#12805c 34%,#ffd9a0 100%);min-height:100dvh;color:var(--ink);user-select:none;-webkit-user-select:none;overflow-x:hidden}
+.wrap{max-width:460px;margin:0 auto;padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
+.top{display:flex;justify-content:space-between;align-items:center;padding:2px 2px 7px}
+.top a{color:#fff;text-decoration:none;font-weight:800;text-shadow:0 2px 6px rgba(0,0,0,.35);font-size:15px}
+.top .tools{display:flex;gap:6px}
+.iconbtn{width:42px;height:42px;border:0;border-radius:12px;background:rgba(255,255,255,.94);font-size:19px;font-weight:900;color:var(--ink);box-shadow:0 3px 0 rgba(60,30,0,.4);cursor:pointer}
+.iconbtn:active{transform:translateY(2px);box-shadow:none}
+.hud{display:flex;gap:6px;font-weight:900;margin-bottom:8px}
+.hud span{flex:1;background:rgba(255,255,255,.95);border-radius:999px;padding:7px 4px;font-size:16px;box-shadow:0 2px 8px rgba(0,0,0,.25);text-align:center;white-space:nowrap}
+.hud .low{background:var(--red);color:#fff;animation:pulse .45s infinite alternate}
+.hud .combo-on{background:#ffe066}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.07)}}
+@keyframes glow{from{box-shadow:0 5px 0 #c93a68}to{box-shadow:0 5px 0 #c93a68,0 0 22px rgba(255,93,143,.95)}}
+/* ---- scene ---- */
+#scene{position:relative;border-radius:22px;overflow:hidden;box-shadow:0 14px 36px rgba(0,40,25,.45),inset 0 0 0 4px rgba(255,255,255,.5);background:linear-gradient(180deg,#fff3d6 0%,#ffe3ae 58%,#f7c873 58.2%,#e8a94e 100%);min-height:238px}
+#scene::before{content:"🏪 焗米便利商店 · 24H · 店長是貓";position:absolute;top:0;left:0;right:0;background:var(--green);color:#fff;font-weight:900;font-size:15px;text-align:center;padding:6px 4px;letter-spacing:1px;z-index:3}
+#sceneInner{display:flex;align-items:flex-end;gap:2px;padding:44px 8px 0}
+#frontCust{flex:0 0 128px;text-align:center;position:relative;z-index:2}
+#orderBubble{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:6px 4px 5px;box-shadow:3px 3px 0 rgba(61,36,16,.85);position:relative;min-height:58px}
+#orderBubble::after{content:"";position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);border:6px solid transparent;border-top:8px solid var(--ink)}
+#orderBubble .want{font-size:12px;font-weight:900;color:#8a5a2b}
+#orderItems{display:flex;justify-content:center;gap:3px;flex-wrap:wrap;margin-top:2px}
+.oi{display:inline-flex;flex-direction:column;align-items:center;background:#fff6e5;border:2px solid #f0c98a;border-radius:10px;padding:2px 5px;font-size:11px;font-weight:900;line-height:1.15}
+.oi .ic{font-size:21px}
+.oi.got{background:#d8f5e3;border-color:var(--green)}
+.oi.got::after{content:"✓";color:var(--green);font-size:12px;line-height:1}
+#custImg{width:86px;height:86px;object-fit:contain;margin-top:12px;filter:drop-shadow(0 5px 6px rgba(90,50,0,.35))}
+#custName{font-weight:900;font-size:14px;background:rgba(255,255,255,.85);display:inline-block;border-radius:999px;padding:1px 10px;margin-top:1px}
+#patienceWrap{height:13px;background:rgba(61,36,16,.22);border-radius:999px;margin:6px 4px 10px;overflow:hidden;border:2px solid rgba(61,36,16,.55)}
+#patienceBar{height:100%;width:100%;background:linear-gradient(90deg,#2ec4b6,#00a86b);border-radius:999px;transition:width .12s linear}
+#patienceBar.warn{background:linear-gradient(90deg,#ffb03a,#ff8a00)}
+#patienceBar.danger{background:linear-gradient(90deg,#ff6b6b,#e63946)}
+#queue{flex:1;display:flex;flex-direction:column;align-items:center;gap:0;padding-bottom:34px;z-index:1}
+#queue .qlabel{font-size:12px;font-weight:900;color:#7a4a16;background:rgba(255,255,255,.75);border-radius:999px;padding:1px 9px}
+.qcust{text-align:center;opacity:.92}
+.qcust img{width:44px;height:44px;object-fit:contain}
+.qcust .qorder{font-size:15px;background:rgba(255,255,255,.85);border-radius:999px;padding:0 7px;font-weight:900}
+#jumiZone{flex:0 0 138px;text-align:center;position:relative;z-index:2;cursor:pointer;background:none;border:0;font:inherit;color:inherit;padding:0}
+#jumiBubble{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:6px 7px;font-weight:900;font-size:14.5px;line-height:1.35;box-shadow:3px 3px 0 rgba(61,36,16,.85);min-height:52px;display:flex;align-items:center;justify-content:center}
+#jumiImg{width:118px;height:118px;object-fit:contain;margin-top:4px;filter:drop-shadow(0 6px 8px rgba(90,50,0,.4));animation:bob 1.6s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-5px) rotate(2deg)}}
+#jumiImg.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px) rotate(-4deg)}75%{transform:translateX(6px) rotate(4deg)}}
+#counter{height:26px;background:repeating-linear-gradient(90deg,#8a5a2b 0 34px,#7a4c22 34px 68px);border-top:4px solid #5d3a17;position:relative;z-index:2}
+#counter::after{content:"🧾 收銀機 · 掃描器 · 店長專用座位";position:absolute;inset:0;color:#ffe9c4;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;letter-spacing:1px}
+#toast{position:absolute;top:118px;left:50%;transform:translateX(-50%) rotate(-3deg) scale(.7);background:var(--red);color:#fff;font-weight:900;font-size:21px;padding:8px 20px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:0;transition:all .16s;pointer-events:none;z-index:8;white-space:nowrap;max-width:96%}
+#toast.on{opacity:1;transform:translateX(-50%) rotate(-3deg) scale(1)}
+.floater{position:absolute;font-weight:900;font-size:23px;color:var(--green);text-shadow:0 2px 0 #fff,0 4px 10px rgba(0,0,0,.3);pointer-events:none;z-index:9;animation:floatUp 1s ease-out forwards;white-space:nowrap}
+.floater.bad{color:var(--red)}
+@keyframes floatUp{from{transform:translateY(0) scale(.8);opacity:0}18%{opacity:1;transform:translateY(-10px) scale(1.12)}to{transform:translateY(-58px) scale(1);opacity:0}}
+#giveCanBtn{display:none;width:100%;margin-top:8px;height:56px;border:0;border-radius:16px;background:linear-gradient(180deg,#ff7aa8,#ff5d8f);color:#fff;font-size:20px;font-weight:900;box-shadow:0 5px 0 #c93a68;cursor:pointer;animation:glow .5s infinite alternate}
+#giveCanBtn.on{display:block}
+#giveCanBtn:active{transform:translateY(4px);box-shadow:none}
+/* ---- tray + shelf ---- */
+#trayRow{display:flex;align-items:center;gap:7px;margin-top:9px;background:rgba(255,255,255,.95);border-radius:16px;padding:7px 9px;box-shadow:0 3px 10px rgba(0,0,0,.22);min-height:58px}
+#trayRow .tlabel{font-weight:900;font-size:14px;white-space:nowrap}
+#tray{flex:1;display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+#tray .empty{color:#a07a4a;font-weight:700;font-size:14px}
+.trayItem{border:2px solid #f0c98a;background:#fff6e5;border-radius:11px;padding:3px 8px;font-size:19px;font-weight:900;cursor:pointer;font-family:inherit}
+.trayItem:active{transform:scale(.92)}
+#clearBtn{border:0;background:#ffe1a8;border-radius:11px;padding:9px 12px;font-weight:900;font-size:14px;cursor:pointer;font-family:inherit;color:var(--ink)}
+#shelf{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:9px}
+.prod{position:relative;border:3px solid rgba(61,36,16,.85);background:#fffdf7;border-radius:16px;padding:8px 2px 6px;cursor:pointer;font-family:inherit;color:var(--ink);box-shadow:0 4px 0 rgba(61,36,16,.8);transition:transform .08s}
+.prod:active{transform:translateY(3px) scale(.97);box-shadow:0 1px 0 rgba(61,36,16,.8)}
+.prod .ic{font-size:31px;line-height:1.15;display:block}
+.prod .nm{font-weight:900;font-size:15px;display:block}
+.prod .pr{font-size:12.5px;font-weight:800;color:#8a5a2b;display:block}
+.prod.needed{border-color:var(--green);background:#e9fbf1;box-shadow:0 4px 0 var(--green)}
+.prod.out{opacity:.45;filter:grayscale(.8)}
+.prod .outTag{position:absolute;inset:auto 3px 3px 3px;background:var(--red);color:#fff;font-size:11.5px;font-weight:900;border-radius:8px;padding:2px 0;display:none}
+.prod.out .outTag{display:block}
+#checkoutBtn{width:100%;min-height:68px;margin-top:10px;border:0;border-radius:18px;background:linear-gradient(180deg,#ffb03a,#ff8a00);color:#fff;font-size:22px;font-weight:900;letter-spacing:1px;padding:8px 6px;text-shadow:0 2px 3px rgba(120,50,0,.5);box-shadow:0 6px 0 #c25e00,0 10px 22px rgba(0,0,0,.3);cursor:pointer;font-family:inherit}
+#checkoutBtn:active{transform:translateY(5px);box-shadow:0 1px 0 #c25e00}
+#checkoutBtn:disabled{filter:grayscale(.55) brightness(.88);cursor:default;transform:none}
+.hint{text-align:center;color:#fff;font-weight:700;font-size:13.5px;padding:8px 4px 2px;text-shadow:0 1px 5px rgba(0,0,0,.5);line-height:1.55}
+/* ---- overlays ---- */
+.overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,45,32,.62);backdrop-filter:blur(2px)}
+.hidden{display:none!important}
+.card{background:var(--cream);border:4px solid var(--ink);border-radius:24px;box-shadow:7px 7px 0 rgba(0,0,0,.35);padding:20px 18px;width:100%;max-width:400px;text-align:center;max-height:92dvh;overflow-y:auto}
+.card h1{font-size:32px;white-space:nowrap;font-weight:900;letter-spacing:1px;transform:rotate(-1.5deg)}
+.card h2{font-size:29px;font-weight:900}
+.card .goal{font-size:17.5px;font-weight:900;margin-top:8px;line-height:1.55}
+.card .goal b{color:var(--orange-d)}
+.steps{text-align:left;background:#fff;border:3px solid #f0c98a;border-radius:16px;padding:12px 16px;margin-top:13px;font-size:16px;font-weight:700;line-height:1.75}
+.steps b{color:var(--green)}
+.warnline{margin-top:11px;font-weight:800;font-size:15px;line-height:1.6;color:#7a4a16}
+.bigbtn{background:linear-gradient(180deg,#ffb03a,#ff8a00);color:#fff;border:0;border-radius:999px;padding:16px 40px;font-size:23px;font-weight:900;margin-top:16px;cursor:pointer;box-shadow:0 6px 0 #c25e00;letter-spacing:1px;font-family:inherit;width:100%}
+.bigbtn:active{transform:translateY(5px);box-shadow:0 1px 0 #c25e00}
+.subbtn{background:#fff;color:var(--ink);border:3px solid #e8c88f;border-radius:999px;padding:13px 30px;font-size:18px;font-weight:900;margin-top:10px;cursor:pointer;font-family:inherit;width:100%}
+.best{color:#8a5a2b;font-weight:800;margin-top:11px}
+#titleJumi{width:128px;height:128px;object-fit:contain;animation:bob 1.2s ease-in-out infinite alternate}
+#resultScore{font-size:54px;font-weight:900;color:var(--orange-d);line-height:1.08}
+#resultTitle{font-size:23px;font-weight:900;color:#d6336c;margin-top:3px}
+#resultStats{font-weight:800;font-size:16px;margin-top:9px;line-height:1.7}
+#resultJumiLine{font-weight:800;font-size:15.5px;margin-top:7px;line-height:1.55}
+#shareFallback{width:100%;margin-top:11px;border:2px dashed #e0a458;border-radius:12px;padding:9px;font-size:14px;font-family:inherit;background:#fffdf6;color:var(--ink);resize:none}
+@media (max-width:360px){.card h1{font-size:31px}#jumiZone{flex-basis:118px}#frontCust{flex-basis:112px}.prod .ic{font-size:26px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a href="../../">← 回首頁</a>
+    <div class="tools">
+      <button class="iconbtn" id="pauseBtn" aria-label="暫停">⏸</button>
+      <button class="iconbtn" id="restartBtn" aria-label="重新開始">↻</button>
+    </div>
+  </div>
+  <div class="hud">
+    <span id="scoreHud">💰 $0</span>
+    <span id="timeHud">⏱ 60 秒</span>
+    <span id="comboHud">🔥 連擊 0</span>
+  </div>
+
+  <div id="scene">
+    <div id="sceneInner">
+      <div id="frontCust">
+        <div id="orderBubble">
+          <div class="want">我要這些 ↓</div>
+          <div id="orderItems"></div>
+        </div>
+        <img id="custImg" src="../../assets/sprites/customer-dog.png" alt="客人">
+        <div><span id="custName">客人</span></div>
+        <div id="patienceWrap"><div id="patienceBar"></div></div>
+      </div>
+      <div id="queue">
+        <span class="qlabel">排隊中</span>
+        <div id="queueList"></div>
+      </div>
+      <button id="jumiZone" aria-label="點焗米">
+        <div id="jumiBubble">喵！我是店長。<br>快點工作！</div>
+        <img id="jumiImg" src="../../assets/sprites/jumi3-boss.png" alt="店長焗米：橘白貓沒穿衣服，兩眼都霧程度不同，坐在櫃檯上">
+      </button>
+    </div>
+    <div id="counter"></div>
+    <div id="toast"></div>
+  </div>
+
+  <button id="giveCanBtn">🥫 給店長罐頭！（下次結帳 ×2）</button>
+
+  <div id="trayRow">
+    <span class="tlabel">🧺 托盤</span>
+    <div id="tray"><span class="empty">點下面的商品放進來</span></div>
+    <button id="clearBtn">清空</button>
+  </div>
+
+  <div id="shelf"></div>
+  <button id="checkoutBtn" disabled>🧾 結帳！</button>
+  <p class="hint">照客人頭上的訂單拿商品 → 湊齊按結帳。給錯或讓客人等太久，他會生氣走人扣分！<br>店長焗米隨時會搞事——點他屁股可以趕走他。</p>
+</div>
+
+<div class="overlay" id="titleOv">
+  <div class="card">
+    <h1>🏪 焗米便利商店！</h1>
+    <img id="titleJumi" src="../../assets/sprites/jumi3-boss.png" alt="店長焗米：橘白貓沒穿衣服，兩眼都霧程度不同">
+    <p class="goal">你是店員，焗米是店長貓。<br><b>60 秒內服務越多客人、賺越多錢越好！</b></p>
+    <div class="steps">
+      1️⃣ 看客人頭上想要什麼（1～3 樣）<br>
+      2️⃣ 點貨架商品放進托盤<br>
+      3️⃣ 湊齊了按 <b>「結帳」</b> 賺錢！<br>
+      ⚠️ 給錯、或耐心條跑完，客人生氣走人扣分。連續結對有連擊倍率！
+    </div>
+    <p class="warnline">🐱 店長警告：他會坐上掃描器嗶自己、把商品撥到地上、討罐頭、睡在收銀機上……點他屁股趕他走，給他罐頭有雙倍分！</p>
+    <button class="bigbtn" id="startBtn">開始營業！喵！</button>
+    <div class="best" id="bestLine"></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="pauseOv">
+  <div class="card">
+    <h2>⏸ 休息一下</h2>
+    <p class="goal">店長在櫃檯上盯著你。</p>
+    <button class="bigbtn" id="resumeBtn">繼續營業</button>
+    <button class="subbtn" id="pauseRestartBtn">重新開始</button>
+    <button class="subbtn" id="pauseHomeBtn">回首頁</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="resultOv">
+  <div class="card">
+    <h2>🔔 打烊啦！</h2>
+    <img id="titleJumi2" src="../../assets/sprites/jumi2-eatcan.png" alt="焗米抱著罐頭吃" style="width:104px;height:104px;object-fit:contain">
+    <div id="resultScore">$0</div>
+    <div id="resultTitle"></div>
+    <div id="resultStats"></div>
+    <div id="resultJumiLine"></div>
+    <button class="bigbtn" id="againBtn">再開一班！</button>
+    <button class="subbtn" id="shareBtn">📋 複製分享文字</button>
+    <textarea id="shareFallback" class="hidden" rows="3" readonly></textarea>
+    <button class="subbtn" id="resultHomeBtn">回首頁</button>
+  </div>
+</div>
+
+<script src="logic.js"></script>
+<script>
+(function () {
+  'use strict';
+  var L = window.JumiStore;
+  var $ = function (id) { return document.getElementById(id); };
+  var CUST = [
+    { img: 'customer-dog.png', name: '阿狗' }, { img: 'customer-rabbit.png', name: '小兔' },
+    { img: 'customer-pig.png', name: '豬豬' }, { img: 'customer-penguin.png', name: '企鵝' },
+    { img: 'customer-dog.png', name: '老黃' }, { img: 'customer-rabbit.png', name: '跳跳' },
+    { img: 'customer-pig.png', name: '圓圓' }, { img: 'customer-penguin.png', name: '冰冰' }
+  ];
+  var JUMI_IMG = {
+    idle: 'jumi3-boss.png', scanner: 'jumi3-loaf.png', knock: 'jumi2-pounce.png',
+    beg: 'jumi2-beg.png', sleep: 'jumi-sleep.webp', rub: 'jumi6-rubcheek.png'
+  };
+  var EVENT_TEXT = {
+    scanner: '嗶！嗶！嗶！我也是商品！<br>（點我屁股趕走我）',
+    knock: '啪！這個不要了喵！',
+    beg: '罐頭呢？罐頭呢？罐頭呢？',
+    sleep: '呼……收銀機好睡……<br>（點我叫醒）',
+    rub: '蹭蹭～客人開心了喵！'
+  };
+  var IDLE_LINES = ['喵！快點工作！', '飯呢？…先工作啦', '我是店長，我說了算', '客人等很久了喵！', '賺錢買罐頭！衝！'];
+
+  var game = null, running = false, paused = false, lastTs = 0;
+  var lastSig = '', lastEventType = null, lastResultAt = -1, idleTimer = 0, beepCount = 0;
+  var best = +(localStorage.getItem('jumi-store-best') || 0);
+
+  /* ---------- audio (WebAudio synth, no files) ---------- */
+  var AC = null;
+  function audio() {
+    if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } }
+    if (AC && AC.state === 'suspended') AC.resume();
+    return AC;
+  }
+  function tone(freq, dur, type, vol, slideTo) {
+    var ac = audio(); if (!ac) return;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'square'; o.frequency.setValueAtTime(freq, ac.currentTime);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, ac.currentTime + dur);
+    g.gain.setValueAtTime(vol || 0.08, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + dur);
+  }
+  function sfx(name) {
+    if (name === 'pop') tone(520, 0.09, 'sine', 0.12, 880);
+    else if (name === 'beep') tone(1560, 0.07, 'square', 0.05);
+    else if (name === 'meow') { tone(720, 0.32, 'sawtooth', 0.05, 1180); setTimeout(function () { tone(1180, 0.22, 'sawtooth', 0.045, 640); }, 130); }
+    else if (name === 'cash') { tone(988, 0.1, 'square', 0.07); setTimeout(function () { tone(1319, 0.16, 'square', 0.07); }, 90); }
+    else if (name === 'bad') tone(220, 0.3, 'sawtooth', 0.09, 130);
+    else if (name === 'purr') tone(90, 0.5, 'sine', 0.14, 70);
+  }
+
+  /* ---------- shelf ---------- */
+  var shelfBtns = {};
+  L.PRODUCTS.forEach(function (p) {
+    var b = document.createElement('button');
+    b.className = 'prod'; b.dataset.id = p.id;
+    b.innerHTML = '<span class="ic">' + p.icon + '</span><span class="nm">' + p.name +
+      '</span><span class="pr">$' + p.price + '</span><span class="outTag">缺貨中…</span>';
+    b.addEventListener('click', function () {
+      if (!running || paused) return;
+      if (game.addItem(p.id)) { sfx('pop'); render(true); }
+      else if (game.isOut(p.id)) { toast('😾 ' + p.name + '被店長撥到地上了！'); sfx('bad'); }
+    });
+    $('shelf').appendChild(b); shelfBtns[p.id] = b;
+  });
+
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.classList.add('on');
+    clearTimeout(toast._h); toast._h = setTimeout(function () { t.classList.remove('on'); }, 1300);
+  }
+  function floater(text, bad, leftPct) {
+    var d = document.createElement('div');
+    d.className = 'floater' + (bad ? ' bad' : ''); d.textContent = text;
+    d.style.left = (leftPct || 12) + '%'; d.style.top = (leftPct > 40 ? 168 : 96) + 'px';
+    $('scene').appendChild(d); setTimeout(function () { d.remove(); }, 1050);
+  }
+
+  function newGame() {
+    game = L.createGame();
+    lastSig = ''; lastEventType = null; lastResultAt = -1; beepCount = 0; idleTimer = 0;
+    render(true);
+  }
+  function start() {
+    audio(); newGame();
+    running = true; paused = false;
+    $('titleOv').classList.add('hidden'); $('resultOv').classList.add('hidden'); $('pauseOv').classList.add('hidden');
+    toast('🔔 叮咚！開始營業！'); sfx('meow');
+  }
+  function finish() {
+    running = false;
+    var s = game.state;
+    var isBest = s.score > best;
+    if (isBest) { best = s.score; localStorage.setItem('jumi-store-best', String(best)); }
+    $('resultScore').textContent = '$' + s.score;
+    $('resultTitle').textContent = L.titleFor(s.score, s.served);
+    $('resultStats').innerHTML = '服務客人 ' + s.served + ' 位 · 氣走 ' + s.lost + ' 位<br>' +
+      '最高連擊 🔥' + s.bestCombo + ' · 店長搞笑分 ' + (s.funny * 5) +
+      (isBest ? '<br>🎉 新紀錄！' : '<br>最高營業額 $' + best);
+    $('resultJumiLine').textContent = s.score >= 1700
+      ? '焗米：「喵！！賺好多！罐頭山！你是本店王牌！」'
+      : s.score >= 500 ? '焗米：「還可以啦。明天繼續，我監督你。」'
+      : '焗米：「喵……店差點被你開倒。換我當店員你當貓？」';
+    $('shareFallback').classList.add('hidden');
+    $('resultOv').classList.remove('hidden');
+    sfx('cash'); setTimeout(function () { sfx('meow'); }, 250);
+  }
+
+  function render(force) {
+    if (!game) return;
+    var s = game.state, cust = game.front();
+    $('scoreHud').textContent = '💰 $' + s.score;
+    var tl = Math.ceil(s.timeLeft);
+    $('timeHud').textContent = '⏱ ' + tl + ' 秒';
+    $('timeHud').className = tl <= 10 && running ? 'low' : '';
+    $('comboHud').textContent = '🔥 連擊 ' + s.combo + (s.combo >= 2 ? ' ×' + L.comboMult(s.combo).toFixed(2).replace(/0$/, '') : '');
+    $('comboHud').className = s.combo >= 3 ? 'combo-on' : '';
+
+    // patience bar every frame
+    if (cust) {
+      var frac = Math.max(0, cust.patience / cust.maxPatience);
+      var bar = $('patienceBar');
+      bar.style.width = (frac * 100) + '%';
+      bar.className = frac < 0.25 ? 'danger' : frac < 0.5 ? 'warn' : '';
+      bar.id = 'patienceBar';
+    }
+
+    var evType = s.event ? s.event.type : null;
+    if (evType !== lastEventType) {
+      lastEventType = evType;
+      $('jumiImg').src = '../../assets/sprites/' + (JUMI_IMG[evType] || JUMI_IMG.idle);
+      if (evType) {
+        $('jumiBubble').innerHTML = EVENT_TEXT[evType];
+        if (evType === 'scanner') { toast('😹 店長坐上掃描器了！'); sfx('meow'); }
+        if (evType === 'knock') { var p = L.PRODUCTS.filter(function (x) { return x.id === s.event.item; })[0]; toast('🐾 店長把' + p.name + '撥到地上！'); sfx('bad'); }
+        if (evType === 'beg') { toast('🥫 店長討罐頭！'); sfx('meow'); }
+        if (evType === 'sleep') { toast('💤 店長睡在收銀機上！'); }
+        if (evType === 'rub') { toast('💛 店長蹭客人，耐心回復！'); sfx('purr'); }
+      } else {
+        $('jumiBubble').innerHTML = s.boost ? '罐頭好吃！下次結帳 ×2 喵！' : IDLE_LINES[(Math.random() * IDLE_LINES.length) | 0];
+      }
+    }
+    if (evType === 'scanner' && s.funny !== beepCount) { beepCount = s.funny; sfx('beep'); floater('嗶！+$5', false, 52); }
+    $('giveCanBtn').className = evType === 'beg' ? 'on' : '';
+
+    // result feedback
+    if (s.lastResult && s.lastResult.at !== lastResultAt) {
+      lastResultAt = s.lastResult.at;
+      if (s.lastResult.kind === 'ok') { floater('+$' + s.lastResult.gain + ' 😻', false, 8); sfx('cash'); }
+      else if (s.lastResult.kind === 'wrong') { floater('給錯了！-$40 😡', true, 8); sfx('bad'); toast('😡 客人氣走了！'); }
+      else { floater('等太久走了！-$25', true, 8); sfx('bad'); }
+    }
+
+    var sig = [cust ? cust.id + ':' + cust.order.join() : '-', s.tray.join(),
+      s.queue.map(function (c) { return c.id; }).join(),
+      L.PRODUCTS.map(function (p) { return game.isOut(p.id) ? 1 : 0; }).join(),
+      s.checkoutLeft > 0 ? 1 : 0, evType || '-', s.boost ? 1 : 0].join('|');
+    if (!force && sig === lastSig) return;
+    lastSig = sig;
+
+    if (cust) {
+      var c = CUST[cust.face % CUST.length];
+      $('custImg').src = '../../assets/sprites/' + c.img;
+      $('custName').textContent = c.name;
+      var trayCopy = s.tray.slice();
+      $('orderItems').innerHTML = cust.order.map(function (id) {
+        var p = L.PRODUCTS.filter(function (x) { return x.id === id; })[0];
+        var gi = trayCopy.indexOf(id), got = gi >= 0;
+        if (got) trayCopy.splice(gi, 1);
+        return '<span class="oi' + (got ? ' got' : '') + '"><span class="ic">' + p.icon + '</span>' + p.name + '</span>';
+      }).join('');
+    }
+    $('queueList').innerHTML = s.queue.slice(1).map(function (c) {
+      var cc = CUST[c.face % CUST.length];
+      var icons = c.order.map(function (id) {
+        return L.PRODUCTS.filter(function (x) { return x.id === id; })[0].icon;
+      }).join('');
+      return '<div class="qcust"><img src="../../assets/sprites/' + cc.img + '" alt="' + cc.name +
+        '"><div class="qorder">' + icons + '</div></div>';
+    }).join('');
+
+    $('tray').innerHTML = s.tray.length ? s.tray.map(function (id, i) {
+      var p = L.PRODUCTS.filter(function (x) { return x.id === id; })[0];
+      return '<button class="trayItem" data-i="' + i + '" aria-label="拿掉' + p.name + '">' + p.icon + ' ' + p.name + ' ✕</button>';
+    }).join('') : '<span class="empty">點下面的商品放進來</span>';
+    Array.prototype.forEach.call($('tray').querySelectorAll('.trayItem'), function (el) {
+      el.addEventListener('click', function () { if (game.removeTray(+el.dataset.i)) { sfx('pop'); render(true); } });
+    });
+
+    L.PRODUCTS.forEach(function (p) {
+      var b = shelfBtns[p.id];
+      b.classList.toggle('out', game.isOut(p.id));
+      var needed = cust && cust.order.indexOf(p.id) >= 0 &&
+        s.tray.filter(function (x) { return x === p.id; }).length <
+        cust.order.filter(function (x) { return x === p.id; }).length;
+      b.classList.toggle('needed', !!needed && !game.isOut(p.id));
+      if (game.isOut(p.id)) b.querySelector('.outTag').textContent = '缺貨 ' + Math.ceil(game.outLeft(p.id)) + ' 秒';
+    });
+
+    var btn = $('checkoutBtn');
+    if (s.checkoutLeft > 0) { btn.disabled = true; btn.textContent = evType === 'sleep' ? '💤 店長睡死了…點他！' : '🧾 嗶——結帳中…'; }
+    else if (evType === 'scanner') { btn.disabled = true; btn.textContent = '😹 掃描器被店長坐住了！點他屁股'; }
+    else if (!s.tray.length) { btn.disabled = true; btn.textContent = '🧾 先把商品放進托盤'; }
+    else { btn.disabled = false; btn.textContent = '🧾 結帳！' + (s.boost ? '（×2！）' : ''); }
+  }
+
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    var dt = Math.min(0.05, (ts - lastTs) / 1000 || 0);
+    lastTs = ts;
+    if (!running || paused || !game) return;
+    game.tick(dt);
+    idleTimer += dt;
+    if (idleTimer > 6 && !game.state.event) {
+      idleTimer = 0;
+      $('jumiBubble').innerHTML = IDLE_LINES[(Math.random() * IDLE_LINES.length) | 0];
+    }
+    render(false);
+    if (game.state.over) finish();
+  }
+  requestAnimationFrame(loop);
+
+  $('startBtn').addEventListener('click', start);
+  $('againBtn').addEventListener('click', start);
+  $('restartBtn').addEventListener('click', function () { if (running) start(); });
+  $('pauseBtn').addEventListener('click', function () {
+    if (!running) return; paused = true; $('pauseOv').classList.remove('hidden');
+  });
+  $('resumeBtn').addEventListener('click', function () { paused = false; $('pauseOv').classList.add('hidden'); });
+  $('pauseRestartBtn').addEventListener('click', start);
+  $('pauseHomeBtn').addEventListener('click', function () { location.href = '../../'; });
+  $('resultHomeBtn').addEventListener('click', function () { location.href = '../../'; });
+  $('clearBtn').addEventListener('click', function () { if (game) { game.clearTray(); render(true); } });
+  $('checkoutBtn').addEventListener('click', function () {
+    if (running && !paused && game.checkout()) { sfx('beep'); render(true); }
+  });
+  $('jumiZone').addEventListener('click', function () {
+    if (!running || paused || !game) return;
+    var r = game.tapJumi();
+    var img = $('jumiImg');
+    img.classList.remove('shake'); void img.offsetWidth; img.classList.add('shake');
+    if (r === 'scanner-off') { toast('🍑 拍屁股！店長下來了'); sfx('meow'); }
+    else if (r === 'woke') { toast('⏰ 店長醒了！'); sfx('meow'); }
+    else sfx('meow');
+    render(true);
+  });
+  $('giveCanBtn').addEventListener('click', function () {
+    if (game && game.giveCan()) { toast('🥫 店長開心！下次結帳 ×2'); sfx('meow'); render(true); }
+  });
+  $('shareBtn').addEventListener('click', function () {
+    var s = game.state;
+    var text = '🏪 我在《焗米便利商店》60 秒賺了 $' + s.score + '，服務 ' + s.served +
+      ' 位客人，稱號「' + L.titleFor(s.score, s.served) + '」！店長是貓，他坐上掃描器嗶自己😹 你來試試：https://jumi-games.pages.dev/games/jumi-store/';
+    function fallback() {
+      var ta = $('shareFallback');
+      ta.value = text; ta.classList.remove('hidden'); ta.focus(); ta.select();
+      toast('📋 長按複製這段文字');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('📋 已複製！貼給朋友吧'); }, fallback);
+    } else fallback();
+  });
+
+  if (best > 0) $('bestLine').textContent = '最高營業額 $' + best;
+  newGame(); // 背景先擺好場景，標題蓋在上面
+
+  /* QA hooks（截圖/自動測試用，不影響遊玩） */
+  window.__store = {
+    start: start,
+    state: function () { return game.state; },
+    forceEvent: function (t) { game.forceEvent(t); render(true); },
+    addOrderToTray: function () {
+      game.clearTray();
+      game.front().order.forEach(function (id) { game.addItem(id); });
+      render(true);
+    },
+    finishNow: function () { game.state.t = 59.99; }
+  };
+})();
+</script>
+</body>
+</html>
