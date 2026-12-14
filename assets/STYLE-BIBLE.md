@@ -16,6 +16,14 @@
 
 橘白花色、不穿衣服、**兩眼都霧程度不同**（一隻很霧、另一隻小塊霧，不是淺藍、不是一深一霧）、粉鼻長鬍鬚、歪頭、吵/餓/蹭人。造型可歪、可抽象、可碎面，但玩家 3 秒內要認得出「這是焗米」。配角不准借霧眼與橘白虎斑冒充。超抽象款靠橘/霧藍/深綠三色+喵聲認貓，只准用在氛圍段，不准用在需要辨識的操作段。
 
+
+## 原則：致敬不是抄襲（2026-12-14 晚，體驗官原話）
+
+> 「致敬不是抄襲喔，懂得欣賞藝術的都懂。」
+> **看得出出處、但主體/笑點/玩法是焗米自己的再創作，才叫致敬。看不出出處的致敬是失敗的**——不要因為怕抄襲就把風格磨到平庸、磨到誰都不像。
+> 邊界只有兩條：不複製招牌作品的完整構圖（換主體、換笑點、換玩法），不冒充藝術家本人/不暗示背書合作。
+> 對外文案可以大方寫欣賞語氣：「向北齋的浪致敬」「向普普網點致敬」；在世藝術家用技法描述致敬、避免暗示聯名背書。
+
 ## 通用負面詞（每批必帶，再加各流派專屬）
 
 ```
@@ -196,36 +204,36 @@ no clothes on the cat, no readable text unless the style is poster/typography ba
 > **邊界**：學視覺語言（構圖/色票/筆觸/材質/符號）並轉化進焗米世界；不複製招牌作品構圖、不冒充藝術家本人、不把在世藝術家名字當行銷賣點。對外文案用流派/技法描述（如「無限圓點」「漫畫網點」），不寫「某某大師聯名」。派工單內部可寫參考藝術家，對外只寫技法。
 > 用法：派工第一欄寫 `美術方向：<流派>＋<藝術家語言>｜轉化點：<焗米進去變什麼>`，生成 prompt 用下表英文描述，不直接寫藝術家名字生圖（避免仿作與冒充）。
 
-| 藝術家 | 視覺語言拆解 | 適合焗米玩法 | 焗米進去變成什麼 | Prompt 寫法（技法描述，不寫名字） |
-|---|---|---|---|---|
-| 波希 Hieronymus Bosch | 怪誕生物滿版、微型場景拼貼、地獄喜劇 | 罐頭地獄/夢境關卡 | 焗米在怪獸市集找飯，鄰居全變半獸 | `medieval grotesque miniature scenes, hybrid creatures, dense moral chaos` + 錨點句 + 通用負面詞 |
-| 老布魯蓋爾 Bruegel | 農民群像、俯瞰村莊、季節勞動全景 | 里長伯/夜市群像 | 焗米混在百人市集偷魚 | `flemish village panorama, many tiny busy figures, seasonal earth tones` + 錨點句 + 通用負面詞 |
-| 葛飾北齋 Hokusai | 巨浪爪形、富士留白、靛藍木刻 | 海邊/天氣大浪 | 焗米站在浪尖喊飯呢 | `hokusai-inspired woodblock, claw wave, indigo, mount silhouette, washi` + 錨點句 + 通用負面詞 |
-| 歌川廣重 Hiroshige | 雨線、旅行驛站、斜雨與橋 | 旅行/擠捷運前身驛站 | 焗米淋雨趕車 | `hiroshige rain lines, travel station, muted woodblock` + 錨點句 + 通用負面詞 |
-| 吉田博 Hiroshi Yoshida | 新版畫光影、山湖晨霧、細膩漸層 | 探索/療癒散步 | 焗米在霧湖邊歪頭 | `shin-hanga woodblock, morning mist lake, soft gradation` + 錨點句 + 通用負面詞 |
-| 齊白石 Qi Baishi | 寫意水墨、蝦蟲蔬果、留白幽默 | 食物收集/日常小品 | 焗米追一隻水墨蝦 | `chinese ink wash, playful shrimp and vegetables, vast blank paper` + 錨點句 + 通用負面詞 |
-| 梵谷 Van Gogh | 旋渦筆觸、黃藍對撞、星夜流動 | 夜晚/情緒/星空 | 焗米毛變成旋渦火焰 | `swirling impasto brushstrokes, yellow blue night, expressive` + 錨點句 + 通用負面詞 |
-| 孟克 Munch | 吶喊曲線、血紅天空、焦慮波紋 | 吵鬧/驚嚇喜劇 | 焗米大叫，整條街跟著扭 | `expressionist wavy lines, blood sky, anxious figure` + 錨點句 + 通用負面詞 |
-| 克林姆 Klimt | 金箔裝飾、幾何紋樣、擁抱構圖 | 美容/被寵/結局肖像 | 焗米躺金色罐頭海 | `gold leaf decorative patterns, geometric ornament, art nouveau` + 錨點句 + 通用負面詞 |
-| 席勒 Schiele | 扭曲身體、骨感線條、空背景 | 歪造型/身體喜劇 | 焗米拉長扭成麻花 | `contorted figure, angular line, empty background, muted flesh` + 錨點句 + 通用負面詞 |
-| 莫迪里亞尼 Modigliani | 長頸長臉、杏眼、簡化肖像 | 面試肖像/顧客特寫 | 焗米脖子伸長看罐頭 | `elongated portrait, almond eyes, simplified planes` + 錨點句 + 通用負面詞 |
-| 馬諦斯 Matisse | 剪紙色塊、野獸色彩、舞蹈律動 | 跳舞/拼貼/兒童操作 | 焗米剪紙跳舞 | `paper cut-out color shapes, dancing figures, fauvist color` + 錨點句 + 通用負面詞 |
-| 畢卡索 Picasso | 多視角、公牛線條、藍/玫瑰時期 | 拼圖/組裝/霧眼 | 焗米正側臉同時出現 | `cubist multiple viewpoints, fragmented planes` + 錨點句 + 通用負面詞 |
-| 米羅 Miró | 童趣符號、星星眼睛、漂浮線條 | 夢境收集/符號解謎 | 焗米變星星貓星座 | `playful surreal symbols, stars eyes, floating lines, primary accents` + 錨點句 + 通用負面詞 |
-| 達利 Dalí | 融化物件、荒原、精細夢境寫實 | 夢/時間/罐頭融化 | 罐頭融成時鐘，焗米餓到時間變形 | `melting objects, desert dreamscape, precise surreal detail` + 錨點句 + 通用負面詞 |
-| 馬格利特 Magritte | 日常物件錯置、藍天白雲、紳士帽 | 邏輯笑話/這不是罐頭 | 焗米頭上漂浮巨型罐頭 | `everyday object displacement, blue sky clouds, deadpan surreal` + 錨點句 + 通用負面詞 |
-| 盧梭 Rousseau | 原始叢林、平面葉片、夢幻野獸 | 叢林探索/烏干達 | 焗米在葉子牆裡露霧眼 | `naive jungle, flat leaves, dreamlike beasts` + 錨點句 + 通用負面詞 |
-| 夏卡爾 Chagall | 漂浮戀人、村莊倒置、夢幻色彩 | 戀愛/蹭人/夜空 | 焗米漂浮蹭月亮 | `floating figures, upside-down village, dreamy color` + 錨點句 + 通用負面詞 |
-| 蒙德里安 Mondrian | 紅黃藍格線、嚴格平衡 | 建造/排程/UI | 焗米住進格線公寓 | `neoplastic grid, red yellow blue black lines` + 錨點句 + 通用負面詞 |
-| 康丁斯基 Kandinsky | 音樂抽象、圓與線、色彩交響 | 音樂遊戲/喵聲視覺化 | 喵聲變成圓線爆炸 | `musical abstraction, circles lines, color symphony` + 錨點句 + 通用負面詞 |
-| 波洛克 Pollock | 滴灑顏料、全幅動勢、混沌秩序 | 拆家/颱風/混亂值 | 焗米打翻全世界顏料 | `drip painting, all-over splatter, chaotic energy` + 錨點句 + 通用負面詞 |
-| 羅斯科 Rothko | 大色域呼吸、邊緣暈染、沉浸情緒 | 結算/氛圍/睡覺 | 橘色色域就是焗米在場 | `color field, breathing rectangles, soft edges` + 錨點句 + 通用負面詞 |
-| 艾雪 Escher | 不可能建築、鑲嵌變形、黑白邏輯 | 迷宮/重力/樓梯 | 焗米爬永遠到不了的罐頭樓梯 | `impossible architecture, tessellation, black white logic` + 錨點句 + 通用負面詞 |
-| 安迪沃荷 Warhol | 絲網重複、螢光對撞、消費符號 | 罐頭商品/面試/分享圖 | 焗米罐頭四格重複變色 | `screen print repetition, fluorescent clash, consumer icon` + 錨點句 + 通用負面詞 |
-| 李奇登斯坦 Lichtenstein | 漫畫網點、粗黑線、對話框爆字 | 面試/吐槽/直播 | 焗米爆字「飯呢？！」 | `comic halftone dots, thick outline, speech burst` + 錨點句 + 通用負面詞 |
-| 草間彌生 Kusama | 無限圓點、南瓜、網紋消融 | 收集圓點/幻覺關卡 | 焗米被圓點吞沒只剩霧眼 | `infinity dots, pumpkin, net pattern, obsessive repetition` + 錨點句 + 通用負面詞 |
-| 凱斯哈林 Haring | 粗線小人、動勢符號、街頭塗鴉 | 節奏/街頭/多人混亂 | 焗米小人滿街跳舞 | `bold line figures, street graffiti, motion marks` + 錨點句 + 通用負面詞 |
-| 巴斯奇亞 Basquiat | 塗鴉文字、皇冠、原始拼貼 | 街頭老闆/宣言 | 焗米戴紙冠在牆上喊飯 | `neo-expressionist graffiti, crown symbol, raw collage text shapes` + 錨點句 + 通用負面詞 |
+| 藝術家 | 視覺語言拆解 | 適合焗米玩法 | 焗米進去變成什麼 | Prompt 寫法（技法描述，不寫名字） | 致敬點（看得出出處，笑點是焗米的） |
+|---|---|---|---|---|---|
+| 波希 Hieronymus Bosch | 怪誕生物滿版、微型場景拼貼、地獄喜劇 | 罐頭地獄/夢境關卡 | 焗米在怪獸市集找飯，鄰居全變半獸 | `medieval grotesque miniature scenes, hybrid creatures, dense moral chaos` + 錨點句 + 通用負面詞 | 滿版怪獸市集一眼知出處，笑點是焗米找飯不是地獄審判 |
+| 老布魯蓋爾 Bruegel | 農民群像、俯瞰村莊、季節勞動全景 | 里長伯/夜市群像 | 焗米混在百人市集偷魚 | `flemish village panorama, many tiny busy figures, seasonal earth tones` + 錨點句 + 通用負面詞 | 百人村莊全景，焗米偷魚是自己的劇情 |
+| 葛飾北齋 Hokusai | 巨浪爪形、富士留白、靛藍木刻 | 海邊/天氣大浪 | 焗米站在浪尖喊飯呢 | `hokusai-inspired woodblock, claw wave, indigo, mount silhouette, washi` + 錨點句 + 通用負面詞 | 爪形巨浪+富士剪影，浪尖站的是喊飯的貓 |
+| 歌川廣重 Hiroshige | 雨線、旅行驛站、斜雨與橋 | 旅行/擠捷運前身驛站 | 焗米淋雨趕車 | `hiroshige rain lines, travel station, muted woodblock` + 錨點句 + 通用負面詞 | 斜雨線+驛站，趕車的是焗米 |
+| 吉田博 Hiroshi Yoshida | 新版畫光影、山湖晨霧、細膩漸層 | 探索/療癒散步 | 焗米在霧湖邊歪頭 | `shin-hanga woodblock, morning mist lake, soft gradation` + 錨點句 + 通用負面詞 | 晨霧湖光漸層，霧裡歪頭的是焗米 |
+| 齊白石 Qi Baishi | 寫意水墨、蝦蟲蔬果、留白幽默 | 食物收集/日常小品 | 焗米追一隻水墨蝦 | `chinese ink wash, playful shrimp and vegetables, vast blank paper` + 錨點句 + 通用負面詞 | 寫意蝦+留白，追蝦的是橘白貓 |
+| 梵谷 Van Gogh | 旋渦筆觸、黃藍對撞、星夜流動 | 夜晚/情緒/星空 | 焗米毛變成旋渦火焰 | `swirling impasto brushstrokes, yellow blue night, expressive` + 錨點句 + 通用負面詞 | 旋渦星夜筆觸，旋渦中心是貓毛 |
+| 孟克 Munch | 吶喊曲線、血紅天空、焦慮波紋 | 吵鬧/驚嚇喜劇 | 焗米大叫，整條街跟著扭 | `expressionist wavy lines, blood sky, anxious figure` + 錨點句 + 通用負面詞 | 血紅天空波紋，吶喊的是餓貓 |
+| 克林姆 Klimt | 金箔裝飾、幾何紋樣、擁抱構圖 | 美容/被寵/結局肖像 | 焗米躺金色罐頭海 | `gold leaf decorative patterns, geometric ornament, art nouveau` + 錨點句 + 通用負面詞 | 金箔紋樣，躺的是焗米不是貴婦 |
+| 席勒 Schiele | 扭曲身體、骨感線條、空背景 | 歪造型/身體喜劇 | 焗米拉長扭成麻花 | `contorted figure, angular line, empty background, muted flesh` + 錨點句 + 通用負面詞 | 扭曲骨感線，扭成麻花的是貓 |
+| 莫迪里亞尼 Modigliani | 長頸長臉、杏眼、簡化肖像 | 面試肖像/顧客特寫 | 焗米脖子伸長看罐頭 | `elongated portrait, almond eyes, simplified planes` + 錨點句 + 通用負面詞 | 長頸杏眼肖像，伸長脖子看罐頭 |
+| 馬諦斯 Matisse | 剪紙色塊、野獸色彩、舞蹈律動 | 跳舞/拼貼/兒童操作 | 焗米剪紙跳舞 | `paper cut-out color shapes, dancing figures, fauvist color` + 錨點句 + 通用負面詞 | 剪紙舞蹈色塊，跳舞的是焗米 |
+| 畢卡索 Picasso | 多視角、公牛線條、藍/玫瑰時期 | 拼圖/組裝/霧眼 | 焗米正側臉同時出現 | `cubist multiple viewpoints, fragmented planes` + 錨點句 + 通用負面詞 | 多視角碎面，正側臉都是同一隻貓 |
+| 米羅 Miró | 童趣符號、星星眼睛、漂浮線條 | 夢境收集/符號解謎 | 焗米變星星貓星座 | `playful surreal symbols, stars eyes, floating lines, primary accents` + 錨點句 + 通用負面詞 | 星星眼睛符號，星座主角是焗米 |
+| 達利 Dalí | 融化物件、荒原、精細夢境寫實 | 夢/時間/罐頭融化 | 罐頭融成時鐘，焗米餓到時間變形 | `melting objects, desert dreamscape, precise surreal detail` + 錨點句 + 通用負面詞 | 融化物件荒原，融的是罐頭 |
+| 馬格利特 Magritte | 日常物件錯置、藍天白雲、紳士帽 | 邏輯笑話/這不是罐頭 | 焗米頭上漂浮巨型罐頭 | `everyday object displacement, blue sky clouds, deadpan surreal` + 錨點句 + 通用負面詞 | 藍天漂浮巨物，漂的是罐頭不是蘋果 |
+| 盧梭 Rousseau | 原始叢林、平面葉片、夢幻野獸 | 叢林探索/烏干達 | 焗米在葉子牆裡露霧眼 | `naive jungle, flat leaves, dreamlike beasts` + 錨點句 + 通用負面詞 | 平面叢林葉牆，露霧眼的是焗米 |
+| 夏卡爾 Chagall | 漂浮戀人、村莊倒置、夢幻色彩 | 戀愛/蹭人/夜空 | 焗米漂浮蹭月亮 | `floating figures, upside-down village, dreamy color` + 錨點句 + 通用負面詞 | 漂浮倒置村莊，漂去蹭月亮的是貓 |
+| 蒙德里安 Mondrian | 紅黃藍格線、嚴格平衡 | 建造/排程/UI | 焗米住進格線公寓 | `neoplastic grid, red yellow blue black lines` + 錨點句 + 通用負面詞 | 紅黃藍格線，格線公寓住焗米 |
+| 康丁斯基 Kandinsky | 音樂抽象、圓與線、色彩交響 | 音樂遊戲/喵聲視覺化 | 喵聲變成圓線爆炸 | `musical abstraction, circles lines, color symphony` + 錨點句 + 通用負面詞 | 圓線色彩交響，喵聲變圖形 |
+| 波洛克 Pollock | 滴灑顏料、全幅動勢、混沌秩序 | 拆家/颱風/混亂值 | 焗米打翻全世界顏料 | `drip painting, all-over splatter, chaotic energy` + 錨點句 + 通用負面詞 | 滴灑全幅，灑的是拆家顏料 |
+| 羅斯科 Rothko | 大色域呼吸、邊緣暈染、沉浸情緒 | 結算/氛圍/睡覺 | 橘色色域就是焗米在場 | `color field, breathing rectangles, soft edges` + 錨點句 + 通用負面詞 | 大色域呼吸，橘色域=焗米在場 |
+| 艾雪 Escher | 不可能建築、鑲嵌變形、黑白邏輯 | 迷宮/重力/樓梯 | 焗米爬永遠到不了的罐頭樓梯 | `impossible architecture, tessellation, black white logic` + 錨點句 + 通用負面詞 | 不可能樓梯，爬不到的是罐頭 |
+| 安迪沃荷 Warhol | 絲網重複、螢光對撞、消費符號 | 罐頭商品/面試/分享圖 | 焗米罐頭四格重複變色 | `screen print repetition, fluorescent clash, consumer icon` + 錨點句 + 通用負面詞 | 絲網四格重複，重複的是焗米罐頭 |
+| 李奇登斯坦 Lichtenstein | 漫畫網點、粗黑線、對話框爆字 | 面試/吐槽/直播 | 焗米爆字「飯呢？！」 | `comic halftone dots, thick outline, speech burst` + 錨點句 + 通用負面詞 | 漫畫網點爆字，爆的是「飯呢？！」 |
+| 草間彌生 Kusama | 無限圓點、南瓜、網紋消融 | 收集圓點/幻覺關卡 | 焗米被圓點吞沒只剩霧眼 | `infinity dots, pumpkin, net pattern, obsessive repetition` + 錨點句 + 通用負面詞 | 無限圓點消融，只剩霧眼認貓 |
+| 凱斯哈林 Haring | 粗線小人、動勢符號、街頭塗鴉 | 節奏/街頭/多人混亂 | 焗米小人滿街跳舞 | `bold line figures, street graffiti, motion marks` + 錨點句 + 通用負面詞 | 粗線小人動勢，滿街跳的是焗米 |
+| 巴斯奇亞 Basquiat | 塗鴉文字、皇冠、原始拼貼 | 街頭老闆/宣言 | 焗米戴紙冠在牆上喊飯 | `neo-expressionist graffiti, crown symbol, raw collage text shapes` + 錨點句 + 通用負面詞 | 塗鴉紙冠，戴冠喊飯的是貓 |
 
 ## 現有遊戲美術方向對照表（2026-12-14，先標 14 款，不假裝 105 款標完）
 
