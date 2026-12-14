@@ -165,8 +165,8 @@ if command -v curl >/dev/null 2>&1; then
   fi
 
   if curl -fsS -m 20 "$BASE/api/health" -o "$TMP/health.json" 2>"$TMP/curl.err" \
-     && python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(d); sys.exit(0 if d.get('ok') else 1)" "$TMP/health.json" > "$TMP/health.txt"; then
-    ok "API /api/health ok — $(cat "$TMP/health.txt")"
+     && python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(d); sys.exit(0 if d.get('ok') and d.get('db')=='ok' and d.get('ai') is True else 1)" "$TMP/health.json" > "$TMP/health.txt"; then
+    ok "API /api/health ok 且 db:ok ai:true（Workers AI binding 在）— $(cat "$TMP/health.txt")"
   else
     fail "API /api/health 異常 $(cat "$TMP/curl.err" 2>/dev/null)"
   fi

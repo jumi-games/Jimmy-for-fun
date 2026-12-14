@@ -59,7 +59,17 @@
 可選：`GEMINI_MODEL`（預設 gemini-2.5-flash-lite）、`OPENROUTER_API_KEY` + `OPENROUTER_MODEL`、
 Workers AI binding 名 `AI` + `CF_AI_MODEL`。都沒設也沒關係，全站回罐頭台詞照常玩。
 
-## 現況（2026-12-13 鑽鑽+壩壩實測）
+## 現況（2026-12-13 鑽鑽+壩壩實測；2026-12-14 工程部複驗）
+
+- 2026-12-14 複驗（盤點報告誤報 ai:false，依據的是綁定前的舊盤點）：線上
+  `GET /api/health` → `ai:true, db:ok`；`GET /api/ai` → `providers:["cloudflare-ai"]`；
+  五種 task（chat/danmaku/roast/fortune/name）POST 全回 `source:"cloudflare-ai"`、
+  HTTP 200、約 1.3–1.8 秒。binding 還在、模型還活，不用重綁。
+- 防再誤報/防綁定遺失：`tools/deploy_check.sh` 線上健康檢查已改為要求
+  `db:"ok"` 且 `ai:true`，binding 掉了部署檢查直接 FAIL。
+- 注意：repo 沒有 wrangler.toml，binding 是 Pages 專案設定（CF API 綁的）。
+  不要為了「寫進版控」加只有 AI、沒有 D1 的 wrangler.toml——Pages 會以它為準，
+  可能把 DB binding 洗掉。要 codify 先拿到 D1 database_id 一起寫。
 
 - Workers AI binding `AI` 已用 CF API 綁上 jumi-games（Production+Preview），redeploy 後
   `GET /api/health` → `ai:true`，`GET /api/ai` → `providers:["cloudflare-ai"]`。免費 10,000 Neurons/天。
