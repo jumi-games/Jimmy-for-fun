@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>焗米美術館：今晚只展一隻貓</title>
+<meta name="description" content="六個展間，六種流派，只展一隻橘白貓。浮世繪、表現主義、普普、構成主義、超現實、點點——焗米今晚全包。">
+<style>
+  :root{
+    --ink:#2b2118; --paper:#f4ead8; --paper2:#efe0c6; --accent:#c0392b;
+    --room-accent:#1d4e6b;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:Georgia,"Noto Serif TC","Songti TC",serif;
+    background:
+      radial-gradient(1200px 500px at 50% -10%, #fff8ea 0%, transparent 60%),
+      repeating-linear-gradient(0deg, rgba(43,33,24,.025) 0 2px, transparent 2px 5px),
+      var(--paper);
+    color:var(--ink); min-height:100dvh;
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:18px 16px 40px}
+  header{text-align:center;padding:8px 0 4px}
+  .kicker{letter-spacing:.45em;font-size:11px;text-transform:uppercase;color:#8a6d4b;margin:0 0 6px}
+  h1{font-size:clamp(26px,7.4vw,38px);line-height:1.15;margin:0;font-weight:900}
+  h1 .only{color:var(--accent)}
+  .sub{margin:8px 0 0;font-size:14px;color:#6b5638}
+  .sub b{color:var(--ink)}
+  .rule{display:flex;align-items:center;gap:10px;margin:14px 4px 4px;color:#8a6d4b;font-size:12px;letter-spacing:.3em}
+  .rule::before,.rule::after{content:"";flex:1;border-top:2px solid #d8c49c}
+  /* room nav */
+  nav.rooms{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 10px;scrollbar-width:none}
+  nav.rooms::-webkit-scrollbar{display:none}
+  nav.rooms button{
+    flex:0 0 auto;font:inherit;font-size:14px;font-weight:700;cursor:pointer;
+    padding:9px 14px;border-radius:999px;border:2px solid var(--ink);
+    background:#fffaf0;color:var(--ink);transition:transform .15s,background .15s,color .15s;
+  }
+  nav.rooms button:active{transform:scale(.95)}
+  nav.rooms button[aria-selected="true"]{background:var(--ink);color:#fff6e3}
+  nav.rooms button .no{font-size:11px;opacity:.65;margin-right:5px;letter-spacing:.1em}
+  /* stage */
+  .stage{
+    position:relative;border:3px solid var(--ink);border-radius:20px;overflow:hidden;
+    aspect-ratio:400/430;background:#fff;box-shadow:0 14px 34px rgba(43,33,24,.22), 6px 6px 0 rgba(43,33,24,.9);
+    touch-action:pan-y;user-select:none;
+  }
+  .room{position:absolute;inset:0;opacity:0;pointer-events:none;transform:translateX(26px) scale(.985);transition:opacity .38s ease,transform .38s ease}
+  .room.active{opacity:1;pointer-events:auto;transform:none}
+  .room svg{display:block;width:100%;height:100%}
+  .room .tag{
+    position:absolute;top:12px;left:12px;background:rgba(255,250,240,.92);border:2px solid var(--ink);
+    border-radius:10px;padding:5px 10px;font-size:12px;font-weight:800;letter-spacing:.14em;
+  }
+  .bubble{
+    position:absolute;top:14px;right:12px;max-width:46%;background:#fff;border:2.5px solid var(--ink);
+    border-radius:16px;padding:7px 12px;font-size:16px;font-weight:900;opacity:0;transform:rotate(3deg) scale(.8);
+    transition:opacity .18s,transform .18s;pointer-events:none;
+  }
+  .bubble.show{opacity:1;transform:rotate(3deg) scale(1)}
+  .bubble::after{content:"";position:absolute;left:18px;bottom:-9px;width:14px;height:14px;background:#fff;
+    border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(45deg)}
+  .hint{text-align:center;font-size:12px;color:#8a6d4b;margin:10px 0 0;letter-spacing:.12em}
+  /* controls */
+  .controls{display:flex;align-items:center;justify-content:space-between;margin:12px 2px 0}
+  .arrow{
+    font:inherit;font-size:15px;font-weight:800;cursor:pointer;padding:10px 16px;border-radius:12px;
+    border:2px solid var(--ink);background:#fffaf0;color:var(--ink);box-shadow:3px 3px 0 rgba(43,33,24,.9);
+  }
+  .arrow:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(43,33,24,.9)}
+  .dots{display:flex;gap:7px}
+  .dots button{width:11px;height:11px;border-radius:50%;border:2px solid var(--ink);background:transparent;padding:0;cursor:pointer}
+  .dots button[aria-current="true"]{background:var(--accent)}
+  /* stamps */
+  .stamps{display:flex;justify-content:center;gap:8px;margin:16px 0 0}
+  .stamp{
+    width:44px;height:44px;border-radius:50%;border:2px dashed #b89b6d;color:#b89b6d;
+    display:grid;place-items:center;font-size:15px;font-weight:900;transform:rotate(-6deg);background:rgba(255,250,240,.5);
+  }
+  .stamp.got{border:2.5px solid var(--accent);color:var(--accent);background:rgba(192,57,43,.07)}
+  .stamp-note{text-align:center;font-size:12px;color:#8a6d4b;margin:7px 0 0}
+  /* plaque */
+  .plaque{
+    margin:18px 0 0;background:#fffdf6;border:2px solid var(--ink);border-left:10px solid var(--room-accent);
+    border-radius:14px;padding:16px 18px 14px;box-shadow:4px 4px 0 rgba(43,33,24,.85);
+    transition:border-left-color .3s;
+  }
+  .plaque .roomline{font-size:11px;letter-spacing:.32em;color:#8a6d4b;margin:0}
+  .plaque h2{margin:5px 0 2px;font-size:23px;line-height:1.25}
+  .plaque .medium{font-size:13px;color:#6b5638;margin:0 0 10px;font-style:italic}
+  .plaque .wall{font-size:15.5px;line-height:1.75;margin:0}
+  .plaque .auth{
+    margin:12px 0 0;padding-top:10px;border-top:1px dashed #d8c49c;font-size:12.5px;line-height:1.6;color:#6b5638;
+  }
+  .plaque .auth b{color:var(--accent)}
+  /* fortune */
+  .fortune{margin:26px 0 0;text-align:center}
+  .fortune h3{margin:0 0 4px;font-size:19px}
+  .fortune p{margin:0 0 14px;font-size:13.5px;color:#6b5638}
+  #drawBtn{
+    font:inherit;font-size:19px;font-weight:900;letter-spacing:.06em;cursor:pointer;
+    padding:16px 30px;border-radius:16px;border:3px solid var(--ink);
+    background:linear-gradient(180deg,#e2543e,#c0392b);color:#fff6e3;
+    box-shadow:0 6px 0 var(--ink);transition:transform .12s,box-shadow .12s;width:100%;max-width:360px;
+  }
+  #drawBtn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+  #drawBtn.shaking{animation:shake .45s ease}
+  @keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-2.4deg)}45%{transform:rotate(2.2deg)}70%{transform:rotate(-1.4deg)}}
+  .ticket{
+    display:none;margin:18px auto 0;max-width:400px;text-align:left;background:#fffdf6;
+    border:2.5px solid var(--ink);border-radius:16px;padding:18px;position:relative;
+    box-shadow:5px 5px 0 rgba(43,33,24,.85);
+  }
+  .ticket.show{display:block;animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{from{transform:scale(.85) rotate(-2deg);opacity:0}to{transform:none;opacity:1}}
+  .ticket::before,.ticket::after{content:"";position:absolute;top:50%;width:22px;height:22px;border-radius:50%;
+    background:var(--paper);border:2.5px solid var(--ink);transform:translateY(-50%)}
+  .ticket::before{left:-14px}.ticket::after{right:-14px}
+  .ticket .rarity{display:inline-block;font-size:11px;font-weight:900;letter-spacing:.24em;padding:4px 10px;
+    border-radius:999px;border:2px solid var(--ink);background:#f7d154}
+  .ticket .rarity.rare{background:#7fd1e8}.ticket .rarity.legend{background:#e2543e;color:#fff6e3}
+  .ticket h4{margin:10px 0 2px;font-size:21px;line-height:1.3}
+  .ticket .where{font-size:12.5px;color:#8a6d4b;letter-spacing:.14em;margin:0 0 8px}
+  .ticket .omen{font-size:15px;line-height:1.7;margin:0}
+  .ticket .lucky{margin:12px 0 0;padding-top:10px;border-top:1.5px dashed #d8c49c;font-size:13.5px}
+  .ticket .lucky b{color:var(--accent)}
+  .draw-count{font-size:12px;color:#8a6d4b;margin:12px 0 0}
+  footer{margin:34px 0 0;text-align:center;font-size:12.5px;line-height:1.9;color:#8a6d4b}
+  footer .seal{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:12px;
+    background:var(--accent);color:#fff6e3;font-size:24px;font-weight:900;transform:rotate(-5deg);margin-bottom:8px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="kicker">Jumi Museum of Art</p>
+    <h1>焗米美術館<br>今晚<span class="only">只展一隻貓</span></h1>
+    <p class="sub">六個展間、六種流派、<b>同一隻橘白貓</b>。<br>不穿衣服，兩眼都霧，吵到閉館。</p>
+    <div class="rule">今晚特展</div>
+  </header>
+
+  <nav class="rooms" id="roomNav" aria-label="展間選擇"></nav>
+
+  <main>
+    <section class="stage" id="stage" aria-label="展品舞台，可左右滑動換展間">
+      <div class="bubble" id="bubble" aria-live="polite">喵——！</div>
+      <!-- rooms injected by script from SVG templates below -->
+    </section>
+    <p class="hint">← 左右滑動換展間 · 點焗米他會叫 →</p>
+
+    <div class="controls">
+      <button class="arrow" id="prevBtn" type="button">← 上一間</button>
+      <div class="dots" id="dots" aria-label="展間進度"></div>
+      <button class="arrow" id="nextBtn" type="button">下一間 →</button>
+    </div>
+
+    <div class="stamps" id="stamps" aria-label="參觀集章"></div>
+    <p class="stamp-note" id="stampNote">集章進度 0 / 6 — 六間都逛完，館長親自喵一聲。</p>
+
+    <article class="plaque" id="plaque">
+      <p class="roomline" id="plaqueRoom"></p>
+      <h2 id="plaqueTitle"></h2>
+      <p class="medium" id="plaqueMedium"></p>
+      <p class="wall" id="plaqueWall"></p>
+      <p class="auth" id="plaqueAuth"></p>
+    </article>
+
+    <section class="fortune">
+      <h3>🎋 抽今日展品籤</h3>
+      <p>閉館前抽一支，看看今晚哪件展品跟你有緣。</p>
+      <button id="drawBtn" type="button">抽籤，喵！</button>
+      <div class="ticket" id="ticket" aria-live="polite">
+        <span class="rarity" id="ticketRarity"></span>
+        <h4 id="ticketName"></h4>
+        <p class="where" id="ticketWhere"></p>
+        <p class="omen" id="ticketOmen"></p>
+        <p class="lucky" id="ticketLucky"></p>
+      </div>
+      <p class="draw-count" id="drawCount"></p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="seal" aria-hidden="true">焗</div>
+    <div>焗米美術館 · 館長兼唯一展品：焗米<br>
+    本館所有作品皆為手繪致敬流派，不複製任何招牌構圖。<br>
+    霧眼鑑定通過：兩隻都霧，程度不同，沒有修好。</div>
+  </footer>
+</div>
+
+<!-- ===== shared hand-drawn Jumi + patterns (no photos, all SVG by hand) ===== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="halftone" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="5" cy="5" r="3.4" fill="rgba(43,33,24,.28)"/>
+      <circle cx="14" cy="14" r="3.4" fill="rgba(43,33,24,.28)"/>
+    </pattern>
+    <pattern id="seigaiha" width="56" height="28" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="rgba(255,250,240,.55)" stroke-width="2.4">
+        <circle cx="0" cy="28" r="26"/><circle cx="0" cy="28" r="18"/><circle cx="0" cy="28" r="10"/>
+        <circle cx="56" cy="28" r="26"/><circle cx="56" cy="28" r="18"/><circle cx="56" cy="28" r="10"/>
+        <circle cx="28" cy="0" r="26"/><circle cx="28" cy="0" r="18"/><circle cx="28" cy="0" r="10"/>
+      </g>
+    </pattern>
+    <linearGradient id="surrealSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2e7f86"/><stop offset=".55" stop-color="#a8d3c8"/><stop offset="1" stop-color="#f6cf9a"/>
+    </linearGradient>
+    <linearGradient id="exprSky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f2762e"/><stop offset=".55" stop-color="#e23b3b"/><stop offset="1" stop-color="#5b3a8e"/>
+    </linearGradient>
+
+    <!-- 焗米本人：橘白、不穿衣服、歪頭、兩眼都霧（左眼很霧、右眼小塊霧） -->
+    <g id="jumi">
+      <!-- tail -->
+      <path d="M202,250 C254,254 274,206 248,176 C234,160 212,166 216,186 C220,206 240,208 237,229 C235,245 218,247 202,242 Z"
+            fill="#f08c2e" stroke="#2b2118" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M248,176 C240,166 226,164 219,172 C230,178 238,186 241,196 C247,190 250,183 248,176 Z" fill="#fff7ea"/>
+      <!-- raised waving arm -->
+      <path d="M204,192 C234,172 244,146 236,120" fill="none" stroke="#f08c2e" stroke-width="21" stroke-linecap="round"/>
+      <path d="M204,192 C234,172 244,146 236,120" fill="none" stroke="#2b2118" stroke-width="25" stroke-linecap="round" opacity="0"/>
+      <circle cx="235" cy="114" r="15" fill="#fff7ea" stroke="#2b2118" stroke-width="5"/>
+      <path d="M226,104 l-4,-9 M236,101 l0,-11 M246,105 l5,-9" stroke="#2b2118" stroke-width="4" stroke-linecap="round"/>
+      <!-- body -->
+      <path d="M82,262 C72,204 94,146 150,140 C206,146 228,204 218,262 C188,275 112,275 82,262 Z"
+            fill="#fff7ea" stroke="#2b2118" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M84,230 C78,196 88,164 110,150 C104,182 106,216 118,240 C102,246 88,242 84,230 Z" fill="#f08c2e"/>
+      <path d="M196,158 C214,178 220,212 214,244 C200,232 192,196 196,158 Z" fill="#f6a54a"/>
+      <ellipse cx="150" cy="224" rx="40" ry="38" fill="#ffffff"/>
+      <path d="M96,196 q14,6 26,2 M94,218 q14,6 24,2 M204,196 q-14,6 -26,2" fill="none" stroke="#d96f1e" stroke-width="5" stroke-linecap="round"/>
+      <!-- front legs + paws -->
+      <path d="M124,226 v30 M176,226 v30" stroke="#2b2118" stroke-width="5" stroke-linecap="round"/>
+      <ellipse cx="122" cy="264" rx="19" ry="11" fill="#fff7ea" stroke="#2b2118" stroke-width="5"/>
+      <ellipse cx="178" cy="264" rx="19" ry="11" fill="#fff7ea" stroke="#2b2118" stroke-width="5"/>
+      <path d="M114,258 v7 M124,257 v8 M170,258 v7 M180,257 v8" stroke="#2b2118" stroke-width="3.4" stroke-linecap="round"/>
+      <!-- head, tilted: he tilts to see through the fog -->
+      <g transform="rotate(-7 150 102)">
+        <path d="M98,74 L84,16 L136,44 Z" fill="#f08c2e" stroke="#2b2118" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M202,74 L216,16 L164,44 Z" fill="#f08c2e" stroke="#2b2118" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M100,62 L93,32 L120,47 Z" fill="#f4a7a0"/>
+        <path d="M200,62 L207,32 L180,47 Z" fill="#f4a7a0"/>
+        <ellipse cx="150" cy="104" rx="71" ry="59" fill="#fff7ea" stroke="#2b2118" stroke-width="5"/>
+        <path d="M82,92 C80,56 108,44 140,46 C127,68 128,88 140,104 C114,112 88,108 82,92 Z" fill="#f08c2e"/>
+        <path d="M198,70 C218,84 221,110 206,130 C191,116 188,90 198,70 Z" fill="#f6a54a"/>
+        <path d="M134,52 v14 M150,49 v15 M166,52 v14" stroke="#d96f1e" stroke-width="5" stroke-linecap="round"/>
+        <!-- left eye: VERY cloudy, milky fog almost whole eye -->
+        <ellipse cx="119" cy="101" rx="13.5" ry="15.5" fill="#cfded8" stroke="#2b2118" stroke-width="4"/>
+        <circle cx="114" cy="94" r="8.5" fill="#f2f7f4" opacity=".95"/>
+        <circle cx="124" cy="105" r="8" fill="#e6efec" opacity=".95"/>
+        <circle cx="116" cy="109" r="6.5" fill="#ffffff" opacity=".9"/>
+        <ellipse cx="120" cy="102" rx="2.6" ry="7" fill="#5a6b66" opacity=".28"/>
+        <!-- right eye: amber, but a SMALL patch of fog sits on it -->
+        <ellipse cx="181" cy="101" rx="13.5" ry="15.5" fill="#e0a32e" stroke="#2b2118" stroke-width="4"/>
+        <ellipse cx="179" cy="103" rx="3.4" ry="9.5" fill="#2b2118"/>
+        <circle cx="175" cy="95" r="2.6" fill="#fff"/>
+        <circle cx="189" cy="91" r="7.5" fill="#f2f7f4" opacity=".96"/>
+        <circle cx="193" cy="99" r="5.5" fill="#e6efec" opacity=".96"/>
+        <path d="M103,82 q16,-9 32,-2 M165,80 q16,-7 32,2" fill="none" stroke="#2b2118" stroke-width="4" stroke-linecap="round"/>
+        <!-- nose + open meowing mouth -->
+        <path d="M141,122 L159,122 L150,133 Z" fill="#e87a7a" stroke="#2b2118" stroke-width="3.5" stroke-linejoin="round"/>
+        <ellipse cx="150" cy="148" rx="11.5" ry="13.5" fill="#7a2e2e" stroke="#2b2118" stroke-width="4"/>
+        <ellipse cx="150" cy="155" rx="7" ry="5.5" fill="#e87a7a"/>
+        <circle cx="98" cy="128" r="9" fill="#f4a7a0" opacity=".55"/>
+        <circle cx="202" cy="128" r="9" fill="#f4a7a0" opacity=".55"/>
+        <path d="M92,118 L58,110 M94,130 L60,132 M208,118 L242,110 M206,130 L240,132"
+              stroke="#2b2118" stroke-width="3.4" stroke-linecap="round"/>
+      </g>
+    </g>
+  </defs>
+</svg>
+
+<!-- ===== Room 1 浮世繪 ===== -->
+<template data-room>
+<section class="room" aria-label="第一展間 浮世繪">
+  <svg viewBox="0 0 400 430" role="img" aria-label="浮世繪風：焗米坐在大浪上，紅日與富士山在後">
+    <rect width="400" height="430" fill="#e9dcbc"/>
+    <circle cx="308" cy="86" r="44" fill="#c0392b"/>
+    <path d="M28,214 L128,118 L228,214 Z" fill="#33526b"/>
+    <path d="M100,146 L128,118 L156,146 L142,138 L128,148 L114,138 Z" fill="#fffaf0"/>
+    <path d="M0,300 C60,262 110,318 170,292 C230,266 280,320 340,294 C370,282 390,290 400,284 L400,430 L0,430 Z" fill="#1d4e6b"/>
+    <rect y="300" width="400" height="130" fill="url(#seigaiha)"/>
+    <path d="M0,318 C70,282 130,334 200,306 C270,278 330,332 400,302 L400,430 L0,430 Z" fill="#2a6b8f" opacity=".85"/>
+    <g fill="#fffaf0">
+      <circle cx="52" cy="306" r="10"/><circle cx="82" cy="296" r="8"/><circle cx="300" cy="300" r="10"/>
+      <circle cx="332" cy="290" r="8"/><circle cx="196" cy="300" r="8"/>
+    </g>
+    <path d="M330,430 C336,368 322,330 292,300 M322,356 q-34,-16 -58,-4 M326,330 q30,-24 56,-18"
+          fill="none" stroke="#3c5a3a" stroke-width="7" stroke-linecap="round"/>
+    <g fill="#4a7a48"><circle cx="262" cy="348" r="17"/><circle cx="386" cy="308" r="19"/><circle cx="352" cy="330" r="14"/></g>
+    <use href="#jumi" transform="translate(88,86) scale(0.74)"/>
+    <g font-family="Georgia,serif" fill="#2b2118">
+      <rect x="18" y="58" width="34" height="118" fill="#fffaf0" stroke="#2b2118" stroke-width="2.5"/>
+      <text x="35" y="84" font-size="19" font-weight="900" text-anchor="middle">焗</text>
+      <text x="35" y="112" font-size="19" font-weight="900" text-anchor="middle">米</text>
+      <text x="35" y="140" font-size="19" font-weight="900" text-anchor="middle">大</text>
+      <text x="35" y="168" font-size="19" font-weight="900" text-anchor="middle">浪</text>
+    </g>
+  </svg>
+  <span class="tag">一 · 浮世繪</span>
+</section>
+</template>
+
+<!-- ===== Room 2 表現主義 ===== -->
+<template data-room>
+<section class="room" aria-label="第二展間 表現主義">
+  <svg viewBox="0 0 400 430" role="img" aria-label="表現主義風：扭曲的天空下焗米張嘴大喵">
+    <rect width="400" height="430" fill="url(#exprSky)"/>
+    <g fill="none" stroke-linecap="round">
+      <path d="M-10,70 C90,20 180,110 290,55 C340,30 380,45 410,30" stroke="#f7d154" stroke-width="13"/>
+      <path d="M-10,112 C100,60 190,150 300,95 C350,70 385,85 410,70" stroke="#2a6b8f" stroke-width="12"/>
+      <path d="M-10,152 C110,105 200,185 310,135" stroke="#f2762e" stroke-width="11"/>
+      <path d="M250,190 C320,150 370,190 410,165" stroke="#f7d154" stroke-width="10"/>
+    </g>
+    <polygon points="0,430 70,300 130,380 190,290 260,390 330,300 400,385 400,430" fill="#2e2350"/>
+    <polygon points="0,430 55,340 120,410 200,330 285,420 360,345 400,400 400,430" fill="#17122e"/>
+    <g stroke="#fff6e3" stroke-width="5" fill="none" stroke-linecap="round" opacity=".9">
+      <path d="M292,120 q26,26 0,52"/><path d="M318,104 q40,42 0,84"/><path d="M346,86 q54,60 0,120"/>
+    </g>
+    <use href="#jumi" transform="translate(78,104) rotate(-4 150 150) scale(0.8,0.86)"/>
+    <text x="252" y="80" font-size="30" font-weight="900" fill="#fff6e3" transform="rotate(9 252 80)"
+          font-family="Georgia,serif" stroke="#2b2118" stroke-width="1.2">喵！！</text>
+  </svg>
+  <span class="tag">二 · 表現主義</span>
+</section>
+</template>
+
+<!-- ===== Room 3 普普 ===== -->
+<template data-room>
+<section class="room" aria-label="第三展間 普普藝術">
+  <svg viewBox="0 0 400 430" role="img" aria-label="普普風：四格鮮豔底色，同一隻焗米重複出現">
+    <rect width="400" height="430" fill="#f7d154"/>
+    <rect x="14" y="14" width="178" height="196" fill="#29b6d8" stroke="#2b2118" stroke-width="5"/>
+    <rect x="208" y="14" width="178" height="196" fill="#e94f8a" stroke="#2b2118" stroke-width="5"/>
+    <rect x="14" y="224" width="178" height="192" fill="#7ac74f" stroke="#2b2118" stroke-width="5"/>
+    <rect x="208" y="224" width="178" height="192" fill="#f2762e" stroke="#2b2118" stroke-width="5"/>
+    <rect width="400" height="430" fill="url(#halftone)"/>
+    <use href="#jumi" transform="translate(28,26) scale(0.5)"/>
+    <use href="#jumi" transform="translate(222,26) scale(0.5)"/>
+    <use href="#jumi" transform="translate(28,236) scale(0.5)"/>
+    <use href="#jumi" transform="translate(222,236) scale(0.5)"/>
+    <g transform="rotate(-8 200 215)">
+      <polygon points="200,168 214,196 246,186 228,212 256,224 226,234 238,262 208,246 200,278 190,246 160,262 172,234 142,224 170,212 152,186 184,196"
+               fill="#fff" stroke="#2b2118" stroke-width="4" stroke-linejoin="round"/>
+      <text x="203" y="230" font-size="20" font-weight="900" text-anchor="middle" fill="#c0392b" font-family="Georgia,serif">飯呢？！</text>
+    </g>
+  </svg>
+  <span class="tag">三 · 普普</span>
+</section>
+</template>
+
+<!-- ===== Room 4 構成主義 ===== -->
+<template data-room>
+<section class="room" aria-label="第四展間 構成主義">
+  <svg viewBox="0 0 400 430" role="img" aria-label="構成主義風：紅黑斜線海報，焗米站在幾何之間">
+    <rect width="400" height="430" fill="#efe3c8"/>
+    <polygon points="0,430 400,120 400,430" fill="#c0392b"/>
+    <polygon points="0,430 400,196 400,430" fill="#2b2118"/>
+    <circle cx="316" cy="96" r="62" fill="#2b2118"/>
+    <circle cx="316" cy="96" r="62" fill="none" stroke="#c0392b" stroke-width="7"/>
+    <rect x="24" y="30" width="150" height="20" fill="#c0392b"/>
+    <rect x="24" y="60" width="104" height="14" fill="#2b2118"/>
+    <rect x="24" y="84" width="126" height="14" fill="#2b2118"/>
+    <polygon points="52,300 118,300 85,356" fill="#efe3c8" stroke="#2b2118" stroke-width="5" stroke-linejoin="round"/>
+    <circle cx="70" cy="326" r="5" fill="#2b2118"/>
+    <use href="#jumi" transform="translate(96,110) rotate(-5 150 150) scale(0.76)"/>
+    <g font-family="Georgia,serif" font-weight="900">
+      <text x="72" y="404" font-size="33" fill="#efe3c8" letter-spacing="4">喵！前進！</text>
+      <text x="366" y="196" font-size="20" fill="#efe3c8" transform="rotate(90 366 196)" letter-spacing="8">JUMI · 2026</text>
+    </g>
+  </svg>
+  <span class="tag">四 · 構成主義</span>
+</section>
+</template>
+
+<!-- ===== Room 5 超現實 ===== -->
+<template data-room>
+<section class="room" aria-label="第五展間 超現實主義">
+  <svg viewBox="0 0 400 430" role="img" aria-label="超現實風：融化的罐頭、漂浮的霧眼、被拉長的焗米">
+    <rect width="400" height="300" fill="url(#surrealSky)"/>
+    <rect y="300" width="400" height="130" fill="#e8c48f"/>
+    <path d="M0,300 L400,300" stroke="#2b2118" stroke-width="2.5" opacity=".5"/>
+    <ellipse cx="200" cy="392" rx="150" ry="17" fill="#8a6d4b" opacity=".45"/>
+    <!-- floating foggy eyes -->
+    <g>
+      <ellipse cx="66" cy="80" rx="30" ry="20" fill="#fffdf6" stroke="#2b2118" stroke-width="4"/>
+      <circle cx="66" cy="80" r="11" fill="#cfded8"/><circle cx="61" cy="75" r="6" fill="#fff" opacity=".95"/>
+      <ellipse cx="336" cy="58" rx="24" ry="16" fill="#fffdf6" stroke="#2b2118" stroke-width="4"/>
+      <circle cx="336" cy="58" r="9" fill="#e0a32e"/><circle cx="343" cy="51" r="5.5" fill="#f2f7f4"/>
+      <ellipse cx="352" cy="150" rx="18" ry="12" fill="#fffdf6" stroke="#2b2118" stroke-width="3.5"/>
+      <circle cx="352" cy="150" r="6.5" fill="#cfded8"/>
+    </g>
+    <!-- melting can on a branch -->
+    <path d="M18,238 C60,226 96,232 128,220" fill="none" stroke="#5a4632" stroke-width="9" stroke-linecap="round"/>
+    <path d="M44,196 h64 v16 c0,26 -8,30 -8,48 c0,14 -16,14 -17,0 c-1,-12 -12,-12 -13,2 c-1,16 -18,15 -18,-2 c0,-20 -8,-24 -8,-46 Z"
+          fill="#c8ccd2" stroke="#2b2118" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M44,206 h64 v14 h-64 Z" fill="#c0392b"/>
+    <text x="76" y="218" font-size="11" font-weight="900" text-anchor="middle" fill="#fff6e3" font-family="Georgia,serif">罐頭</text>
+    <!-- stretched melting Jumi -->
+    <use href="#jumi" transform="translate(104,128) scale(0.72,0.94)"/>
+    <path d="M150,392 q6,20 0,30 M246,392 q-6,20 0,30" fill="none" stroke="#f08c2e" stroke-width="9" stroke-linecap="round" opacity=".8"/>
+    <text x="248" y="40" font-size="16" font-style="italic" text-anchor="middle" fill="#2b4a4e" font-family="Georgia,serif">這不是一隻貓，是晚餐的夢</text>
+  </svg>
+  <span class="tag">五 · 超現實</span>
+</section>
+</template>
+
+<!-- ===== Room 6 點點 ===== -->
+<template data-room>
+<section class="room" aria-label="第六展間 點點">
+  <svg viewBox="0 0 400 430" role="img" aria-label="點點風：成千上萬個圓點之間坐著焗米">
+    <rect width="400" height="430" fill="#fdf6e9"/>
+    <g id="dotField"></g>
+    <circle cx="200" cy="205" r="128" fill="none" stroke="#e94f8a" stroke-width="3" stroke-dasharray="1 14" stroke-linecap="round"/>
+    <circle cx="200" cy="205" r="146" fill="none" stroke="#29b6d8" stroke-width="3" stroke-dasharray="1 16" stroke-linecap="round"/>
+    <ellipse cx="200" cy="386" rx="118" ry="15" fill="#2b2118" opacity=".12"/>
+    <use href="#jumi" transform="translate(92,96) scale(0.72)"/>
+    <g font-family="Georgia,serif" font-weight="900">
+      <text x="200" y="404" font-size="19" text-anchor="middle" fill="#2b2118">一萬個點，還是同一隻貓</text>
+    </g>
+  </svg>
+  <span class="tag">六 · 點點</span>
+</section>
+</template>
+
+<script>
+(function(){
+  "use strict";
+  var ROOMS = [
+    { name:"浮世繪", stamp:"浪", accent:"#1d4e6b",
+      title:"《焗米大浪，飯還沒來》",
+      medium:"木刻版畫風 · 靛藍與朱紅 · 致敬江戶浮世繪",
+      wall:"大浪滔天，富士山在後面看戲，焗米坐在浪尖上揮手——不是在求救，是在問岸上的人：飯呢？浪再大，也大不過一隻餓貓的嗓門。青海波一圈一圈，像他肚子叫的回音。",
+      auth:"霧眼鑑定：左眼整片海霧，右眼一小朵浪花。歪頭是為了看清浪往哪邊打。" },
+    { name:"表現主義", stamp:"喵", accent:"#e23b3b",
+      title:"《吶喊的不是我，是晚餐遲到》",
+      medium:"油彩與焦慮 · 扭曲天空 · 致敬表現主義",
+      wall:"天空在旋轉，山在尖叫，焗米張大嘴——全館最吵的一間。策展人提醒：這不是恐懼，這是開飯前五分鐘的真實情緒。聲波一圈一圈往外擴，鄰居已經報警三次。",
+      auth:"霧眼鑑定：左眼霧到看不清天空，右眼小塊霧擋不住他找廚房的方向。" },
+    { name:"普普", stamp:"飯", accent:"#e94f8a",
+      title:"《四格焗米，同一句話》",
+      medium:"網版印刷風 · 半調網點 · 致敬普普藝術",
+      wall:"複製四次，顏色換四種，台詞只有一句：飯呢？！普普藝術說量產即藝術，焗米說量產即晚餐。四格全是同一隻貓，沒有一格穿衣服——這是本館的堅持。",
+      auth:"霧眼鑑定：四格霧的程度完全一致，左很霧、右小霧，印刷廠不敢亂改。" },
+    { name:"構成主義", stamp:"進", accent:"#c0392b",
+      title:"《喵！前進！向廚房構成》",
+      medium:"海報幾何 · 紅黑斜線 · 致敬構成主義",
+      wall:"紅色斜線是他的行軍路線，黑色圓是他的決心，三角形是路邊的魚。構成主義把藝術變成建設，焗米把建設變成一句口號：喵！前進！目標只有一個——廚房。",
+      auth:"霧眼鑑定：左眼霧成一片宣言，右眼的小霧是他留給魚的餘光。" },
+    { name:"超現實", stamp:"夢", accent:"#2e7f86",
+      title:"《這不是一隻貓，這是晚餐的夢》",
+      medium:"夢境油彩 · 融化罐頭 · 致敬超現實主義",
+      wall:"罐頭在樹枝上融化，霧眼飄在天上自己看自己，焗米被夢拉長了。這不是一隻貓——這是他睡著時夢到的晚餐，醒來發現碗還是空的，於是叫得更大聲。",
+      auth:"霧眼鑑定：天上飄的那兩顆就是他的眼睛，一顆全霧、一顆小霧，夢裡也分得很清楚。" },
+    { name:"點點", stamp:"點", accent:"#e94f8a",
+      title:"《一萬個點，還是同一隻貓》",
+      medium:"圓點與耐心 · 點描致敬 · 致敬點點美學",
+      wall:"成千上萬個點，從遠處看是宇宙，從近處看——還是焗米。點再多也拼不出第二隻貓，因為今晚只展一隻。他坐在點的正中央蹭來蹭去，點點們表示歡迎。",
+      auth:"霧眼鑑定：左眼的霧由一百個白點組成，右眼的小霧只用十個。比例正確。" }
+  ];
+
+  var FORTUNES = [
+    {name:"《焗米大浪，飯還沒來》", where:"第一展間 · 浮世繪", rarity:"大吉", cls:"legend",
+     omen:"浪頭正高，運勢正旺。今天適合站在高處大聲說出你要什麼——焗米示範過了，喊出來真的比較快。",
+     lucky:"站在椅子上喊一次「飯呢？」，好運+1。"},
+    {name:"《吶喊的不是我，是晚餐遲到》", where:"第二展間 · 表現主義", rarity:"中吉", cls:"rare",
+     omen:"情緒滿格的一天。把悶著的話喊出來，天空都會跟著你旋轉。注意音量，鄰居是無辜的。",
+     lucky:"對著窗外喵一聲，把煩惱喊走。"},
+    {name:"《四格焗米，同一句話》", where:"第三展間 · 普普", rarity:"吉", cls:"",
+     omen:"重複的事情今天會有新顏色。同樣的路走四次，第四次會遇到好事——或者遇到罐頭。",
+     lucky:"把喜歡的歌單重播四遍。"},
+    {name:"《喵！前進！向廚房構成》", where:"第四展間 · 構成主義", rarity:"大吉", cls:"legend",
+     omen:"目標明確，路線筆直。今天的你是一條紅色斜線，誰擋誰讓開。直奔你的廚房（或你的目標）。",
+     lucky:"寫下今天唯一目標，貼在冰箱上。"},
+    {name:"《這不是一隻貓，這是晚餐的夢》", where:"第五展間 · 超現實", rarity:"小吉", cls:"",
+     omen:"夢裡的東西今天會以奇怪的方式出現。罐頭融化了沒關係，夢醒記得去吃真的那一餐。",
+     lucky:"午睡二十分鐘，醒來吃點好的。"},
+    {name:"《一萬個點，還是同一隻貓》", where:"第六展間 · 點點", rarity:"中吉", cls:"rare",
+     omen:"小事累積成大事的一天。一個點不算什麼，一萬個點就是一幅畫——也是同一隻貓的耐心。",
+     lucky:"把待辦清單拆成小點，一個一個點掉。"},
+    {name:"隱藏展品《閉館後的蹭蹭》", where:"館長休息室 · 不對外開放", rarity:"傳說", cls:"legend",
+     omen:"抽到這支的人，今晚會被貓蹭。沒有貓的人，會被好運蹭。焗米親自蓋章，童叟無欺。",
+     lucky:"對身邊的人（或貓）蹭一下，傳遞好運。"},
+    {name:"《歪頭看世界》", where:"全館巡迴 · 每間都有", rarity:"吉", cls:"",
+     omen:"看不清楚的時候，換個角度歪頭看。焗米一輩子都這樣看世界，照樣找到廚房。",
+     lucky:"把手機歪著看一次今天的難題。"}
+  ];
+
+  var PHRASES = ["喵——！","飯呢？","罐頭呢？","蹭蹭。","今晚只展我！","霧霧的也看得到你。","喵喵喵喵！"];
+
+  var stage = document.getElementById("stage");
+  var bubble = document.getElementById("bubble");
+  var nav = document.getElementById("roomNav");
+  var dotsBox = document.getElementById("dots");
+  var stampsBox = document.getElementById("stamps");
+  var stampNote = document.getElementById("stampNote");
+  var templates = document.querySelectorAll("template[data-room]");
+  var roomEls = [], navBtns = [], dotBtns = [], stampEls = [];
+  var current = 0, visited = {}, phraseIdx = 0, bubbleTimer = null;
+
+  templates.forEach(function(tpl){
+    var node = tpl.content.firstElementChild.cloneNode(true);
+    stage.insertBefore(node, bubble);
+    roomEls.push(node);
+  });
+
+  ROOMS.forEach(function(room, i){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.innerHTML = '<span class="no">0' + (i+1) + '</span>' + room.name;
+    b.setAttribute("aria-selected", i === 0 ? "true" : "false");
+    b.addEventListener("click", function(){ go(i); });
+    nav.appendChild(b); navBtns.push(b);
+
+    var d = document.createElement("button");
+    d.type = "button";
+    d.setAttribute("aria-label", "前往" + room.name + "展間");
+    d.addEventListener("click", function(){ go(i); });
+    dotsBox.appendChild(d); dotBtns.push(d);
+
+    var s = document.createElement("div");
+    s.className = "stamp"; s.textContent = room.stamp;
+    s.title = room.name + "展間";
+    stampsBox.appendChild(s); stampEls.push(s);
+  });
+
+  function go(i){
+    current = (i + ROOMS.length) % ROOMS.length;
+    roomEls.forEach(function(el, j){ el.classList.toggle("active", j === current); });
+    navBtns.forEach(function(el, j){ el.setAttribute("aria-selected", j === current ? "true" : "false"); });
+    dotBtns.forEach(function(el, j){ el.setAttribute("aria-current", j === current ? "true" : "false"); });
+    navBtns[current].scrollIntoView({behavior:"smooth", inline:"center", block:"nearest"});
+    var room = ROOMS[current];
+    document.documentElement.style.setProperty("--room-accent", room.accent);
+    document.getElementById("plaqueRoom").textContent =
+      "第" + "一二三四五六"[current] + "展間 · " + room.name.toUpperCase();
+    document.getElementById("plaqueTitle").textContent = room.title;
+    document.getElementById("plaqueMedium").textContent = room.medium;
+    document.getElementById("plaqueWall").textContent = room.wall;
+    document.getElementById("plaqueAuth").innerHTML = "<b>真品保證</b>　" + room.auth;
+    if (!visited[current]){
+      visited[current] = true;
+      stampEls[current].classList.add("got");
+      var n = Object.keys(visited).length;
+      stampNote.textContent = n >= ROOMS.length
+        ? "六間全集滿！館長親自喵一聲：喵——！（謝謝參觀）"
+        : "集章進度 " + n + " / 6 — 六間都逛完，館長親自喵一聲。";
+      if (n >= ROOMS.length) say("全館逛完！喵！");
+    }
+  }
+
+  document.getElementById("prevBtn").addEventListener("click", function(){ go(current - 1); });
+  document.getElementById("nextBtn").addEventListener("click", function(){ go(current + 1); });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "ArrowLeft") go(current - 1);
+    if (e.key === "ArrowRight") go(current + 1);
+  });
+
+  /* swipe */
+  var touchX = null, touchY = null;
+  stage.addEventListener("touchstart", function(e){
+    touchX = e.changedTouches[0].clientX; touchY = e.changedTouches[0].clientY;
+  }, {passive:true});
+  stage.addEventListener("touchend", function(e){
+    if (touchX === null) return;
+    var dx = e.changedTouches[0].clientX - touchX;
+    var dy = e.changedTouches[0].clientY - touchY;
+    touchX = null;
+    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.4){
+      go(current + (dx < 0 ? 1 : -1));
+    }
+  }, {passive:true});
+
+  /* tap Jumi: he meows (WebAudio, no audio files) */
+  var audioCtx = null;
+  function meow(){
+    try{
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      var t = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(620, t);
+      osc.frequency.exponentialRampToValueAtTime(880, t + 0.12);
+      osc.frequency.exponentialRampToValueAtTime(420, t + 0.34);
+      var filter = audioCtx.createBiquadFilter();
+      filter.type = "bandpass"; filter.frequency.value = 1100; filter.Q.value = 2.2;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.16, t + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+      osc.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.4);
+    }catch(err){ /* silent museum is also fine */ }
+  }
+  function say(text){
+    bubble.textContent = text;
+    bubble.classList.add("show");
+    clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(function(){ bubble.classList.remove("show"); }, 1600);
+  }
+  stage.addEventListener("click", function(){
+    say(PHRASES[phraseIdx % PHRASES.length]);
+    phraseIdx++;
+    meow();
+  });
+
+  /* pointillism dot field for room 6 */
+  (function(){
+    var field = document.getElementById("dotField");
+    if (!field) return;
+    var colors = ["#e94f8a","#29b6d8","#f7d154","#7ac74f","#f2762e","#5b3a8e","#c0392b"];
+    var seed = 20261214;
+    function rnd(){ seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+    var html = "";
+    for (var i = 0; i < 340; i++){
+      var x = (rnd() * 400).toFixed(1), y = (rnd() * 430).toFixed(1);
+      var r = (2.2 + rnd() * 5.2).toFixed(1);
+      var c = colors[Math.floor(rnd() * colors.length)];
+      html += '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + c + '" opacity="0.75"/>';
+    }
+    field.innerHTML = html;
+  })();
+
+  /* fortune draw: first draw of the day is date-seeded, redraws are random */
+  var draws = 0;
+  var drawBtn = document.getElementById("drawBtn");
+  var ticket = document.getElementById("ticket");
+  drawBtn.addEventListener("click", function(){
+    drawBtn.classList.remove("shaking");
+    void drawBtn.offsetWidth;
+    drawBtn.classList.add("shaking");
+    var idx;
+    if (draws === 0){
+      var now = new Date();
+      var seed = now.getFullYear() * 372 + (now.getMonth() + 1) * 31 + now.getDate();
+      idx = seed % FORTUNES.length;
+    } else {
+      idx = Math.floor(Math.random() * FORTUNES.length);
+    }
+    draws++;
+    var f = FORTUNES[idx];
+    setTimeout(function(){
+      var rarity = document.getElementById("ticketRarity");
+      rarity.textContent = "今日籤 · " + f.rarity;
+      rarity.className = "rarity " + f.cls;
+      document.getElementById("ticketName").textContent = f.name;
+      document.getElementById("ticketWhere").textContent = f.where;
+      document.getElementById("ticketOmen").textContent = f.omen;
+      document.getElementById("ticketLucky").innerHTML = "<b>幸運行動</b>　" + f.lucky;
+      ticket.classList.remove("show");
+      void ticket.offsetWidth;
+      ticket.classList.add("show");
+      document.getElementById("drawCount").textContent =
+        draws === 1 ? "這是依今天日期抽出的今日籤。再抽就是館長加碼了。"
+                    : "已抽 " + draws + " 支。館長說：抽到喜歡的就停，罐頭也是。";
+      say("抽到了！喵！");
+      meow();
+    }, 320);
+  });
+
+  go(0);
+})();
+</script>
+</body>
+</html>

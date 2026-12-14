@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>焗米開店，只收蹭蹭</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:#3a2a1c;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:#3a2a1c}
+  body{min-height:100dvh;display:flex;justify-content:center;background:radial-gradient(120% 90% at 50% 0%,#6b4a2a 0%,#3a2a1c 70%)}
+  #app{width:100%;max-width:460px;min-height:100dvh;display:flex;flex-direction:column;padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
+  /* 招牌 */
+  #sign{background:linear-gradient(#fff6e0,#ffe9bd);border:3px solid #8a5a2b;border-radius:14px;padding:8px 12px;text-align:center;box-shadow:0 4px 0 #8a5a2b}
+  #sign h1{margin:0;font-size:21px;letter-spacing:2px}
+  #sign p{margin:2px 0 0;font-size:13px;color:#8a5a2b;font-weight:700}
+  /* 帳本列 */
+  #ledger{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin:10px 0 6px}
+  .cell{background:#fffaf0;border:2px dashed #c9a05e;border-radius:10px;padding:5px 4px;text-align:center}
+  .cell .k{font-size:11px;color:#8a5a2b;font-weight:700}
+  .cell .v{font-size:17px;font-weight:900;line-height:1.15}
+  .cell.pop{animation:pop .35s}
+  @keyframes pop{40%{transform:scale(1.14)}}
+  #quotaWrap{background:#fffaf0;border:2px solid #c9a05e;border-radius:10px;padding:6px 10px 8px}
+  #quotaWrap .row{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#8a5a2b}
+  #quotaBar{height:14px;background:#eadfc6;border-radius:7px;overflow:hidden;margin-top:4px}
+  #quotaFill{height:100%;width:100%;background:repeating-linear-gradient(45deg,#f59e0b 0 10px,#fbbf24 10px 20px);border-radius:7px;transition:width .45s}
+  #quotaFill.low{background:repeating-linear-gradient(45deg,#dc2626 0 10px,#f87171 10px 20px)}
+  /* 舞台 */
+  #stage{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-height:0;margin-top:8px;
+    background:linear-gradient(#ffe9bd 0 62%,#d9a05b 62% 100%);border:3px solid #8a5a2b;border-radius:16px;overflow:hidden}
+  #stage:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(138,90,43,.12) 46px 48px)}
+  #curtain{position:absolute;top:0;left:0;right:0;height:26px;background:repeating-linear-gradient(90deg,#b91c1c 0 26px,#991b1b 26px 52px);border-bottom:4px solid #fbbf24;z-index:2}
+  #bubble{position:relative;z-index:3;background:#fff;border:2.5px solid #3a2a1c;border-radius:14px;padding:8px 12px;margin:34px 14px 2px;font-size:15px;font-weight:800;text-align:center;max-width:92%}
+  #bubble:after{content:"";position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);border:6px solid transparent;border-top:7px solid #3a2a1c}
+  #bubble small{display:block;font-size:12.5px;color:#8a5a2b;font-weight:700;margin-top:2px}
+  #catWrap{position:relative;z-index:1;width:min(47vw,185px);line-height:0}
+  #catWrap.rub{animation:rub .55s}
+  #catWrap.shake{animation:shake .45s}
+  @keyframes rub{20%{transform:rotate(-3deg) scale(1.04,.96)}50%{transform:rotate(3deg) scale(.97,1.03)}80%{transform:rotate(-2deg)}}
+  @keyframes shake{20%{transform:translateX(-7px)}45%{transform:translateX(7px)}70%{transform:translateX(-4px)}}
+  .heart{position:absolute;z-index:4;font-size:22px;color:#e11d48;font-weight:900;pointer-events:none;animation:floatUp 1s forwards}
+  @keyframes floatUp{to{transform:translateY(-90px) rotate(14deg);opacity:0}}
+  #meow{position:absolute;z-index:4;right:8%;top:34%;font-size:26px;font-weight:900;color:#b91c1c;transform:rotate(8deg);opacity:0}
+  #meow.show{animation:meowPop .8s}
+  @keyframes meowPop{15%{opacity:1;transform:rotate(8deg) scale(1.25)}70%{opacity:1}100%{opacity:0}}
+  /* 客人卡 */
+  #card{background:#fffaf0;border:2.5px solid #8a5a2b;border-radius:14px;padding:8px 12px;margin-top:8px;box-shadow:0 3px 0 #8a5a2b}
+  #cardTop{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  #custName{font-size:19px;font-weight:900}
+  #custProg{font-size:12.5px;font-weight:800;color:#8a5a2b;white-space:nowrap}
+  #custWant{font-size:14.5px;margin-top:2px}
+  #deal{display:flex;gap:6px;margin-top:8px}
+  .deal{flex:1;text-align:center;border-radius:9px;padding:5px 2px;font-weight:900;font-size:15px}
+  .deal small{display:block;font-size:11px;font-weight:800;opacity:.75}
+  .d-cost{background:#fee2e2;color:#991b1b}.d-pay{background:#fef3c7;color:#92400e}.d-food{background:#dcfce7;color:#166534}
+  #mood{font-size:12.5px;font-weight:800;color:#6b4a2a;margin-top:7px;text-align:center}
+  #event{display:none;margin-top:8px;background:#7f1d1d;color:#fff;border-radius:9px;padding:7px 10px;font-size:13.5px;font-weight:800;text-align:center}
+  #hint{display:none;margin-top:8px;background:#fef3c7;border:2px dashed #f59e0b;border-radius:9px;padding:7px 10px;font-size:13.5px;font-weight:800;text-align:center}
+  /* 按鈕 */
+  #actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  button{font-family:inherit;border:3px solid #3a2a1c;border-radius:14px;padding:10px 6px;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #3a2a1c;min-height:56px;color:#3a2a1c;background:#fff}
+  button:active{transform:translateY(3px);box-shadow:0 1px 0 #3a2a1c}
+  button small{display:block;font-size:12px;font-weight:800;opacity:.8;margin-top:2px}
+  button:disabled{opacity:.38;cursor:not-allowed}
+  #btnFull{background:#fbbf24}#btnDiscount{background:#86efac}#btnMarkup{background:#fda4af}#btnRefuse{background:#e7e5e4}
+  button.pulse{animation:pulse .8s infinite}
+  @keyframes pulse{50%{transform:scale(1.045);box-shadow:0 4px 0 #3a2a1c,0 0 0 6px rgba(245,158,11,.45)}}
+  /* 結算 */
+  #settle{display:none;background:#fffaf0;border:3px solid #8a5a2b;border-radius:16px;padding:16px 14px;margin-top:10px;text-align:center;box-shadow:0 4px 0 #8a5a2b}
+  #settle h2{margin:0 0 4px;font-size:23px}
+  #grade{font-size:64px;font-weight:900;color:#b91c1c;line-height:1.05}
+  #title{font-size:17px;font-weight:900}
+  #receipt{text-align:left;background:#fff;border:2px dashed #c9a05e;border-radius:10px;padding:10px 14px;margin:12px 0;font-size:15.5px;font-weight:700}
+  #receipt div{display:flex;justify-content:space-between;padding:3px 0}
+  #receipt .total{border-top:2px solid #3a2a1c;font-size:18px;font-weight:900}
+  #again{width:100%;background:#fbbf24;font-size:19px}
+  #toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(80px);background:#3a2a1c;color:#fff;font-weight:900;font-size:15px;padding:10px 18px;border-radius:999px;transition:transform .3s;z-index:9;white-space:nowrap;max-width:94vw}
+  #toast.show{transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="sign"><h1>焗米開店，只收蹭蹭</h1><p>不收錢。只收蹭。額度有限，客人無限（今天 10 位）</p></div>
+
+  <div id="ledger">
+    <div class="cell" id="cellPay"><div class="k">收到蹭蹭</div><div class="v" id="vPay">0</div></div>
+    <div class="cell" id="cellFood"><div class="k">飽足</div><div class="v" id="vFood">0</div></div>
+    <div class="cell" id="cellRep"><div class="k">口碑</div><div class="v" id="vRep">10</div></div>
+    <div class="cell"><div class="k">客人</div><div class="v" id="vProg">1/10</div></div>
+  </div>
+  <div id="quotaWrap">
+    <div class="row"><span>今日蹭蹭額度（焗米被蹭的體力）</span><span id="quotaNum">30 / 30</span></div>
+    <div id="quotaBar"><div id="quotaFill"></div></div>
+  </div>
+
+  <div id="stage">
+    <div id="curtain"></div>
+    <div id="bubble">開店啦！喵！<small>第一位客人來了</small></div>
+    <div id="meow">喵！！</div>
+    <div id="catWrap" aria-label="焗米：橘白貓，兩隻眼睛都霧、程度不同，歪著頭">
+      <!-- 手繪焗米：橘白、不穿衣服、歪頭。左眼整顆很霧（奶白霧面、幾乎看不到瞳孔），
+           右眼只有小塊霧（琥珀虹膜還看得見、霧只蓋一角）。兩眼都霧、程度不同，不可修好。 -->
+      <svg viewBox="0 0 300 260" width="100%" role="img">
+        <g transform="rotate(-6 150 130)">
+          <!-- 尾巴 -->
+          <path d="M232 205 Q285 190 278 140 Q274 112 252 118 Q272 150 238 178 Z" fill="#f59e0b" stroke="#7c4a12" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M262 128 Q272 142 268 158" fill="none" stroke="#fff7ed" stroke-width="9" stroke-linecap="round"/>
+          <!-- 身體：白肚橘背 -->
+          <ellipse cx="150" cy="205" rx="88" ry="52" fill="#fff7ed" stroke="#7c4a12" stroke-width="4"/>
+          <path d="M66 190 Q80 150 150 148 Q220 150 234 190 Q190 172 150 174 Q110 172 66 190Z" fill="#f59e0b"/>
+          <path d="M96 162 q6 10 0 20 M150 156 q6 10 0 20 M204 162 q6 10 0 20" stroke="#b45309" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <!-- 前爪張開 -->
+          <ellipse cx="72" cy="238" rx="24" ry="13" fill="#fff7ed" stroke="#7c4a12" stroke-width="4"/>
+          <ellipse cx="228" cy="238" rx="24" ry="13" fill="#fff7ed" stroke="#7c4a12" stroke-width="4"/>
+          <path d="M60 232 v8 M72 230 v9 M84 232 v8 M216 232 v8 M228 230 v9 M240 232 v8" stroke="#b45309" stroke-width="3" stroke-linecap="round"/>
+          <!-- 耳朵 -->
+          <path d="M78 78 L64 22 L118 48 Z" fill="#f59e0b" stroke="#7c4a12" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M222 78 L236 22 L182 48 Z" fill="#f59e0b" stroke="#7c4a12" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M82 66 L76 38 L104 52 Z" fill="#fda4af"/>
+          <path d="M218 66 L224 38 L196 52 Z" fill="#fda4af"/>
+          <!-- 頭：橘白 -->
+          <ellipse cx="150" cy="105" rx="82" ry="68" fill="#fff7ed" stroke="#7c4a12" stroke-width="4"/>
+          <path d="M70 88 Q74 40 150 38 Q226 40 230 88 Q196 62 168 76 Q150 60 132 76 Q104 62 70 88Z" fill="#f59e0b"/>
+          <path d="M118 48 q4 12 0 22 M150 44 q4 12 0 22 M182 48 q4 12 0 22" stroke="#b45309" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <ellipse cx="82" cy="122" rx="15" ry="20" fill="#fdba74" opacity=".8"/>
+          <ellipse cx="218" cy="122" rx="15" ry="20" fill="#fdba74" opacity=".8"/>
+          <!-- 左眼（看圖左）：整顆很霧 -->
+          <ellipse cx="112" cy="104" rx="17" ry="19" fill="#dbe7ea" stroke="#7c4a12" stroke-width="3.5"/>
+          <ellipse cx="112" cy="104" rx="13" ry="15" fill="#eef4f2"/>
+          <circle cx="106" cy="96" r="7" fill="#ffffff" opacity=".95"/>
+          <circle cx="119" cy="113" r="6" fill="#cfdde2" opacity=".9"/>
+          <ellipse cx="112" cy="105" rx="3.5" ry="6" fill="#9db4ba" opacity=".55"/>
+          <!-- 右眼（看圖右）：小塊霧，虹膜還看得見 -->
+          <ellipse cx="188" cy="104" rx="17" ry="19" fill="#d97706" stroke="#7c4a12" stroke-width="3.5"/>
+          <ellipse cx="188" cy="104" rx="5" ry="12" fill="#1c1005"/>
+          <path d="M176 90 Q196 84 202 98 Q196 110 182 108 Q172 102 176 90Z" fill="#e8f0ee" opacity=".92"/>
+          <circle cx="183" cy="93" r="4.5" fill="#ffffff" opacity=".95"/>
+          <!-- 鼻嘴：張嘴喊 -->
+          <path d="M143 126 Q150 121 157 126 Q154 133 150 133 Q146 133 143 126Z" fill="#e11d48"/>
+          <ellipse cx="150" cy="148" rx="13" ry="10" fill="#7f1d1d"/>
+          <ellipse cx="150" cy="152" rx="8" ry="5" fill="#fda4af"/>
+          <!-- 鬍鬚 -->
+          <path d="M92 128 L52 120 M94 138 L56 140 M208 128 L248 120 M206 138 L244 140" stroke="#a8a29e" stroke-width="3" stroke-linecap="round"/>
+          <!-- 腮紅 -->
+          <ellipse cx="88" cy="140" rx="11" ry="6" fill="#fda4af" opacity=".75"/>
+          <ellipse cx="212" cy="140" rx="11" ry="6" fill="#fda4af" opacity=".75"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <div id="card">
+    <div id="cardTop"><span id="custName">客人</span><span id="custProg">第 1 / 10 位</span></div>
+    <div id="custWant"></div>
+    <div id="deal">
+      <div class="deal d-cost"><small>耗額度</small><span id="dCost">-</span></div>
+      <div class="deal d-pay"><small>付蹭蹭</small><span id="dPay">-</span></div>
+      <div class="deal d-food"><small>帶食物（飽足）</small><span id="dFood">-</span></div>
+    </div>
+    <div id="mood"></div>
+    <div id="event"></div>
+    <div id="hint"></div>
+  </div>
+
+  <div id="actions">
+    <button id="btnFull">照單全收<small id="sFull"></small></button>
+    <button id="btnDiscount">少蹭一點<small id="sDiscount"></small></button>
+    <button id="btnMarkup">加價蹭！<small id="sMarkup"></small></button>
+    <button id="btnRefuse">送客<small id="sRefuse"></small></button>
+  </div>
+
+  <div id="settle">
+    <h2>打烊結算</h2>
+    <div id="grade">A</div>
+    <div id="title"></div>
+    <div id="receipt"></div>
+    <div id="settleLine" style="font-weight:900;margin-bottom:12px"></div>
+    <button id="again">再開一天店</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script id="logic">
+/* ===== 純邏輯（bot 模擬直接抽這段跑，見 BUILD.md） ===== */
+const QUOTA = 30, CUSTOMERS = 10, REP_START = 10;
+const MOODS = {
+  bright:{label:"眼睛發亮，很想蹭", markup:0.80},
+  normal:{label:"表情普通",          markup:0.55},
+  grumpy:{label:"皺著眉，不好談",    markup:0.30}
+};
+const NAMES = ["巷口阿姨","夜班上班族","放學的學生","遛狗的阿公","隔壁店員","外送員","補習班老師","市場攤販","晨跑的人","樓上鄰居","修車師傅","圖書館員"];
+const WANTS = ["想摸頭摸到睡著","想看翻肚子","想聽喵叫演唱會","想歪頭合照","想被尾巴掃臉","想蹭臉頰","想捏肉球","想一起曬太陽"];
+const FOODS = ["雞胸肉","小魚乾","罐罐一口","貓草餅乾","水煮蛋黃","鮭魚碎"];
+const AOKER_LINES = [
+  "奧客事件：他抱緊不放，還要求「再蹭五分鐘免費的」！",
+  "奧客事件：他說「我給五星，你全套免費」，手已經伸過來了！",
+  "奧客事件：他帶了三個朋友在門口排隊，想用一份額度蹭四個人！"
+];
+function ri(rng,a,b){ return a + Math.floor(rng()*(b-a+1)); }
+function pick(rng,arr){ return arr[Math.floor(rng()*arr.length)]; }
+
+function makeCustomer(rng, type){
+  let c = {type, name:pick(rng,NAMES), want:pick(rng,WANTS), foodName:pick(rng,FOODS)};
+  if(type==="rich"){        // 豪客：付很多蹭、耗額度也多、少帶食物
+    c.cost=ri(rng,5,7); c.pay=ri(rng,9,13); c.food=ri(rng,0,2);
+    c.mood = rng()<0.7 ? "bright" : "normal";
+  }else if(type==="gentle"){ // 溫柔客：付少、耗少、食物多
+    c.cost=ri(rng,2,4); c.pay=ri(rng,3,5); c.food=ri(rng,3,5);
+    c.mood = rng()<0.5 ? "bright" : "normal";
+  }else if(type==="aoker"){  // 奧客：耗爆額度、付得少、幾乎沒食物
+    c.cost=ri(rng,7,9); c.pay=ri(rng,5,8); c.food=ri(rng,0,1);
+    c.mood="grumpy"; c.event=pick(rng,AOKER_LINES);
+  }else{                     // 一般客
+    c.cost=ri(rng,3,6); c.pay=ri(rng,4,8); c.food=ri(rng,1,4);
+    const r=rng(); c.mood = r<0.4?"bright":(r<0.8?"normal":"grumpy");
+  }
+  return c;
+}
+function makeRound(rng){
+  // 前兩位固定教學客（靠做學），後 8 位隨機，保證至少 1 奧客、1 豪客
+  const list = [
+    {type:"normal", name:"巷口阿姨", want:"想摸頭摸到睡著", foodName:"雞胸肉", cost:3, pay:5, food:3, mood:"bright"},
+    {type:"gentle", name:"放學的學生", want:"想看翻肚子", foodName:"小魚乾", cost:3, pay:4, food:5, mood:"normal"}
+  ];
+  const types = [];
+  for(let i=0;i<8;i++){
+    const r=rng();
+    types.push(r<0.15?"rich":r<0.30?"gentle":r<0.42?"aoker":"normal");
+  }
+  if(!types.includes("rich"))  types[ri(rng,0,5)]="rich";
+  if(!types.includes("aoker")){ let i=ri(rng,2,7); if(types[i]==="rich") i=(i+3)%8; types[i]="aoker"; }
+  types.forEach(t=>list.push(makeCustomer(rng,t)));
+  return list;
+}
+function markupChance(c){ return c.type==="aoker" ? 0.25 : MOODS[c.mood].markup; }
+/* 回傳這次決策的結果；state={quota,pay,food,rep}，不直接改 state */
+function resolve(state, c, action, rng){
+  const r = {action, cost:0, pay:0, food:0, rep:0, ok:true, msg:""};
+  if(action==="full"){
+    r.cost=c.cost; r.pay=c.pay; r.food=c.food; r.rep=1;
+    r.msg="照單全收！蹭好蹭滿";
+  }else if(action==="discount"){
+    r.cost=Math.ceil(c.cost/2); r.pay=Math.ceil(c.pay/2); r.food=c.food;
+    r.rep = c.type==="aoker" ? 0 : 2;
+    r.msg = c.type==="aoker" ? "少蹭一點，他還在碎念" : "少蹭一點，客人超感動";
+  }else if(action==="markup"){
+    if(rng() < markupChance(c)){
+      r.cost=c.cost; r.pay=c.pay+3; r.food=c.food; r.rep=0;
+      r.msg="加價成功！多蹭 3 下";
+    }else{
+      r.ok=false; r.rep = c.type==="aoker" ? 1 : -3;
+      r.msg = c.type==="aoker" ? "奧客氣跑了，其他客人鼓掌" : "加價失敗，客人走了";
+    }
+  }else{ // refuse
+    r.rep = c.type==="aoker" ? 1 : -1;
+    r.msg = c.type==="aoker" ? "送走奧客，全店鼓掌" : "送客，省下額度";
+  }
+  return r;
+}
+function legalActions(state,c){
+  const out=[];
+  if(state.quota>=c.cost) out.push("full","markup");
+  if(state.quota>=Math.ceil(c.cost/2)) out.push("discount");
+  out.push("refuse");
+  return out;
+}
+function score(s){ return s.pay*10 + s.food*7 + s.rep*4; }
+function gradeOf(sc){
+  if(sc>=760) return ["S","蹭蹭大亨，財務部封你為店長"];
+  if(sc>=680) return ["A","額度分配大師，鉗鉗點頭"];
+  if(sc>=600) return ["B","穩穩賺蹭，肚子也飽"];
+  if(sc>=520) return ["C","有蹭到，但額度花得有點散"];
+  return ["D","焗米餓了。飯呢？罐頭呢？"];
+}
+if(typeof module!=="undefined") module.exports={QUOTA,CUSTOMERS,REP_START,MOODS,makeRound,makeCustomer,markupChance,resolve,legalActions,score,gradeOf};
+</script>
+
+<script>
+/* ===== UI ===== */
+const $=id=>document.getElementById(id);
+let state, customers, idx, busy=false, seenAoker=false;
+const TYPE_TAG={rich:"（豪客）",gentle:"（溫柔客）",aoker:"（奧客！）",normal:""};
+
+function newGame(){
+  state={quota:QUOTA,pay:0,food:0,rep:REP_START};
+  customers=makeRound(Math.random); idx=0; busy=false; seenAoker=false;
+  $("settle").style.display="none";
+  $("card").style.display=""; $("actions").style.display="";
+  render("開店啦！喵！","第一位客人來了");
+}
+function render(bubble, sub){
+  const c=customers[idx];
+  $("vPay").textContent=state.pay; $("vFood").textContent=state.food;
+  $("vRep").textContent=state.rep; $("vProg").textContent=Math.min(idx+1,10)+"/10";
+  $("quotaNum").textContent=state.quota+" / "+QUOTA;
+  const fill=$("quotaFill"); fill.style.width=(state.quota/QUOTA*100)+"%";
+  fill.className = state.quota<=8 ? "low" : ""; fill.id="quotaFill";
+  if(bubble) $("bubble").innerHTML=bubble+(sub?"<small>"+sub+"</small>":"");
+  if(!c) return;
+  $("custName").textContent=c.name+TYPE_TAG[c.type];
+  $("custProg").textContent="第 "+(idx+1)+" / 10 位";
+  $("custWant").textContent="「"+c.want+"」，帶了"+c.foodName+"。";
+  $("dCost").textContent="-"+c.cost; $("dPay").textContent="+"+c.pay; $("dFood").textContent="+"+c.food;
+  $("mood").textContent="臉色："+MOODS[c.mood].label+"（加價成功率約 "+Math.round(markupChance(c)*100)+"%）";
+  const ev=$("event");
+  if(c.type==="aoker"){ ev.style.display="block"; ev.textContent=c.event; } else ev.style.display="none";
+  // 教學靠做：第1位只亮全收；第2位講少蹭；第一次奧客講送客不扣口碑
+  const hint=$("hint"); hint.style.display="none";
+  ["btnFull","btnDiscount","btnMarkup","btnRefuse"].forEach(id=>$(id).classList.remove("pulse"));
+  if(idx===0){ hint.style.display="block"; hint.textContent="先試試看：點「照單全收」，看額度怎麼扣、蹭蹭怎麼進帳。"; $("btnFull").classList.add("pulse"); }
+  else if(idx===1){ hint.style.display="block"; hint.textContent="這位付的蹭少、食物多。「少蹭一點」只耗一半額度、食物照拿、口碑還更高——額度要留給後面的豪客。"; $("btnDiscount").classList.add("pulse"); }
+  else if(c.type==="aoker" && !seenAoker){ hint.style.display="block"; hint.textContent="奧客耗額度又不帶食物。送走他不扣口碑，其他客人還會鼓掌。"; }
+  // 按鈕說明與可用性
+  const legal=legalActions(state,c);
+  $("sFull").textContent="耗"+c.cost+"額度 · +"+c.pay+"蹭 +"+c.food+"飽足";
+  $("sDiscount").textContent="耗"+Math.ceil(c.cost/2)+"額度 · +"+Math.ceil(c.pay/2)+"蹭 +"+c.food+"飽足 口碑+"+(c.type==="aoker"?0:2);
+  $("sMarkup").textContent="多收3蹭 · 成功率"+Math.round(markupChance(c)*100)+"%";
+  $("sRefuse").textContent=c.type==="aoker"?"口碑+1，省額度":"口碑-1，省額度";
+  $("btnFull").disabled=!legal.includes("full");
+  $("btnDiscount").disabled=!legal.includes("discount");
+  $("btnMarkup").disabled=!legal.includes("markup");
+  $("btnRefuse").disabled=false;
+  if(state.quota<c.cost && state.quota>=Math.ceil(c.cost/2))
+    $("mood").textContent+="　·　額度不夠全收了，只能少蹭或送客！";
+}
+function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),1400); }
+function pop(id){ const el=$(id); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
+function hearts(n){
+  const stage=$("stage");
+  for(let i=0;i<n;i++){
+    const h=document.createElement("div"); h.className="heart"; h.textContent="♥";
+    h.style.left=(38+Math.random()*26)+"%"; h.style.bottom=(26+Math.random()*10)+"%";
+    h.style.animationDelay=(i*0.09)+"s"; stage.appendChild(h);
+    setTimeout(()=>h.remove(),1300);
+  }
+}
+let audioCtx=null;
+function meowSound(happy){
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    const t=audioCtx.currentTime, o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type="sawtooth";
+    o.frequency.setValueAtTime(happy?720:420,t);
+    o.frequency.exponentialRampToValueAtTime(happy?1150:300,t+0.16);
+    o.frequency.exponentialRampToValueAtTime(happy?640:380,t+0.34);
+    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.12,t+0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.38);
+    o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t+0.4);
+  }catch(e){}
+}
+function act(action){
+  if(busy||idx>=customers.length) return;
+  const c=customers[idx];
+  if(!legalActions(state,c).includes(action)) return;
+  busy=true;
+  if(c.type==="aoker") seenAoker=true;
+  const r=resolve(state,c,action,Math.random);
+  state.quota-=r.cost; state.pay+=r.pay; state.food+=r.food; state.rep+=r.rep;
+  const cat=$("catWrap");
+  cat.classList.remove("rub","shake"); void cat.offsetWidth;
+  if(r.pay>0){ cat.classList.add("rub"); hearts(Math.min(7,2+Math.floor(r.pay/2))); }
+  else cat.classList.add("shake");
+  const meow=$("meow"); meow.textContent=r.pay>0?"喵！！":"喵？！";
+  meow.classList.remove("show"); void meow.offsetWidth; meow.classList.add("show");
+  meowSound(r.pay>0);
+  pop("cellPay"); if(r.food)pop("cellFood"); if(r.rep)pop("cellRep");
+  toast(r.msg+(r.pay?"（+"+r.pay+"蹭）":""));
+  idx++;
+  setTimeout(()=>{
+    busy=false;
+    if(idx>=customers.length) settle();
+    else render(idx===9?"最後一位！額度別留著過夜":"下一位～",
+                "剩 "+state.quota+" 額度、還有 "+(10-idx)+" 位客人");
+  },650);
+}
+function settle(){
+  $("card").style.display="none"; $("actions").style.display="none";
+  $("vPay").textContent=state.pay; $("vFood").textContent=state.food; $("vRep").textContent=state.rep;
+  $("quotaNum").textContent=state.quota+" / "+QUOTA;
+  $("quotaFill").style.width=(state.quota/QUOTA*100)+"%";
+  const sc=score(state), [g,title]=gradeOf(sc);
+  $("grade").textContent=g; $("title").textContent=title;
+  $("receipt").innerHTML=
+    "<div><span>收到蹭蹭</span><span>"+state.pay+" 下 ×10</span></div>"+
+    "<div><span>飽足</span><span>"+state.food+" ×7</span></div>"+
+    "<div><span>口碑</span><span>"+state.rep+" ×4</span></div>"+
+    "<div><span>剩餘額度</span><span>"+state.quota+"（沒花掉就浪費了）</span></div>"+
+    "<div class='total'><span>今日結算</span><span>"+sc+" 分</span></div>";
+  $("settleLine").textContent =
+    state.food>=22 ? "肚子圓圓，蹭也蹭滿。打烊睡覺！" :
+    state.food>=14 ? "有吃有蹭，明天繼續開店。" :
+                     "蹭是蹭到了，但肚子在叫。飯呢？";
+  $("bubble").innerHTML="打烊！喵～<small>今天接了 10 位客人</small>";
+  $("vProg").textContent="10/10";
+  $("settle").style.display="block";
+  hearts(8); meowSound(true);
+  $("settle").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+$("btnFull").onclick=()=>act("full");
+$("btnDiscount").onclick=()=>act("discount");
+$("btnMarkup").onclick=()=>act("markup");
+$("btnRefuse").onclick=()=>act("refuse");
+$("again").onclick=newGame;
+newGame();
+</script>
+</body>
+</html>

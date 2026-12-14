@@ -1,0 +1,894 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>喵聲大數據｜焗米崩盤預測中心</title>
+<meta name="description" content="拉三根滑桿，即時模擬一萬個焗米的一天：罐頭供給、喊餓強度、蹭蹭安撫，算出崩盤機率。">
+<style>
+:root{
+  --bg:#0b1020; --panel:#141b33; --panel2:#1a2342; --line:#2a3766;
+  --ink:#f4f6ff; --muted:#a9b4d8; --orange:#ff9a3c; --orange2:#ffb35c;
+  --cyan:#4be1ff; --pink:#ff7ab8; --green:#5eeaa0; --red:#ff4d5e; --yellow:#ffd84d;
+  --radius:18px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:
+    radial-gradient(900px 500px at 85% -10%, #26356e 0%, transparent 60%),
+    radial-gradient(700px 420px at -10% 30%, #3a2450 0%, transparent 55%),
+    var(--bg);
+  color:var(--ink);
+  font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+  line-height:1.55;
+}
+.wrap{max-width:1080px;margin:0 auto;padding:18px 16px 48px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 18px;margin:8px 0 14px}
+.kicker{color:var(--cyan);font-weight:700;letter-spacing:.18em;font-size:.78rem}
+h1{margin:2px 0 0;font-size:clamp(2rem,6vw,3.4rem);line-height:1.05;letter-spacing:.01em}
+h1 .hl{color:var(--orange)}
+.sub{color:var(--muted);margin:6px 0 0;font-size:clamp(.95rem,2.6vw,1.08rem)}
+.goal{
+  margin-left:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:10px 14px;max-width:340px;font-size:.92rem;color:var(--muted)
+}
+.goal b{color:var(--yellow)}
+.stage-card{
+  position:relative;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
+  background:linear-gradient(180deg,#101736,#0d1330);
+}
+#stage{display:block;width:100%;height:auto;aspect-ratio:16/7.2}
+@media (max-width:640px){#stage{aspect-ratio:4/3.1}}
+.alarm{
+  position:absolute;inset:auto 0 0 0;display:none;align-items:center;gap:12px;
+  background:repeating-linear-gradient(45deg,#7a0d18 0 18px,#9c1220 18px 36px);
+  color:#fff;font-weight:900;padding:10px 16px;font-size:clamp(1rem,3.4vw,1.35rem);
+  letter-spacing:.04em;text-shadow:0 2px 8px rgba(0,0,0,.5);
+}
+.alarm.on{display:flex;animation:alarmFlash .55s steps(2,end) infinite}
+.alarm .bang{
+  flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:#fff;color:#c40f22;
+  display:grid;place-items:center;font-size:1.3rem;animation:bangPulse .55s ease-in-out infinite alternate;
+}
+@keyframes alarmFlash{50%{filter:brightness(1.45)}}
+@keyframes bangPulse{from{transform:scale(1)}to{transform:scale(1.22) rotate(-6deg)}}
+.stage-tools{position:absolute;top:10px;right:10px;display:flex;gap:8px}
+.tool-btn{
+  appearance:none;border:1px solid var(--line);background:rgba(16,23,54,.82);color:var(--ink);
+  border-radius:999px;padding:7px 13px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;
+  backdrop-filter:blur(4px);
+}
+.tool-btn:hover{border-color:var(--cyan)}
+.tool-btn[aria-pressed="true"]{background:var(--cyan);color:#06222b;border-color:var(--cyan)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+@media (max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.card h2{margin:0 0 4px;font-size:1.12rem}
+.card .hint{color:var(--muted);font-size:.88rem;margin:0 0 14px}
+.slider-block{padding:13px 0;border-top:1px dashed var(--line)}
+.slider-block:first-of-type{border-top:0;padding-top:2px}
+.slider-head{display:flex;align-items:baseline;gap:10px}
+.slider-head label{font-weight:900;font-size:1.05rem}
+.slider-head .unit{color:var(--muted);font-size:.82rem}
+.slider-val{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:900;font-size:1.25rem}
+.slider-val small{font-size:.78rem;color:var(--muted);font-weight:700}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;cursor:pointer;margin:2px 0 0;
+}
+input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:999px;background:var(--track,#2a3766)}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:34px;height:34px;margin-top:-11px;border-radius:50%;
+  background:#fff;border:4px solid var(--thumb,#ff9a3c);box-shadow:0 4px 14px rgba(0,0,0,.45);
+}
+input[type=range]::-moz-range-track{height:12px;border-radius:999px;background:var(--track,#2a3766)}
+input[type=range]::-moz-range-thumb{
+  width:26px;height:26px;border-radius:50%;background:#fff;border:4px solid var(--thumb,#ff9a3c);
+  box-shadow:0 4px 14px rgba(0,0,0,.45);
+}
+input[type=range]:focus-visible{outline:3px solid var(--cyan);outline-offset:2px;border-radius:12px}
+.scale{display:flex;justify-content:space-between;color:var(--muted);font-size:.76rem;margin-top:-4px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.preset{
+  appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--ink);
+  border-radius:999px;padding:9px 14px;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;min-height:42px;
+}
+.preset:hover{border-color:var(--orange);color:var(--orange2)}
+.kpi-main{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.crash-num{font-size:clamp(3.2rem,10vw,5rem);font-weight:900;line-height:.95;font-variant-numeric:tabular-nums}
+.crash-num small{font-size:.38em;color:var(--muted)}
+.crash-label{color:var(--muted);font-weight:700}
+.grade{
+  margin-left:auto;text-align:center;border:2px solid var(--line);border-radius:16px;padding:8px 16px;min-width:96px;
+}
+.grade .g{font-size:2.2rem;font-weight:900;line-height:1}
+.grade .t{color:var(--muted);font-size:.78rem;font-weight:700}
+.risk-bar{height:16px;border-radius:999px;background:#0d1330;border:1px solid var(--line);overflow:hidden;margin:14px 0 6px}
+.risk-fill{height:100%;width:0%;border-radius:999px;transition:width .45s cubic-bezier(.2,.9,.25,1),background .3s}
+.risk-scale{display:flex;justify-content:space-between;color:var(--muted);font-size:.74rem}
+.verdict{font-size:1.02rem;font-weight:700;margin:12px 0 0;min-height:1.6em}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+@media (max-width:640px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px}
+.kpi .v{font-size:1.45rem;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.kpi .k{color:var(--muted);font-size:.8rem;font-weight:700;margin-top:2px}
+.sim-meta{color:var(--muted);font-size:.82rem;margin-top:12px;font-variant-numeric:tabular-nums}
+.sim-meta .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:6px}
+.sim-meta.busy .dot{background:var(--yellow);animation:bangPulse .4s ease-in-out infinite alternate}
+.chart-card{margin-top:16px}
+.chart-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.chart-head h2{margin:0}
+.tabs{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.tab{
+  appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--muted);
+  border-radius:999px;padding:8px 14px;font:inherit;font-size:.88rem;font-weight:800;cursor:pointer;min-height:40px;
+}
+.tab[aria-selected="true"]{background:var(--orange);border-color:var(--orange);color:#2b1500}
+#chart{display:block;width:100%;height:auto;aspect-ratio:16/6.4;margin-top:10px}
+@media (max-width:640px){#chart{aspect-ratio:4/3}}
+.chart-note{color:var(--muted);font-size:.88rem;margin:8px 0 0}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+@media (max-width:820px){.how{grid-template-columns:1fr}}
+.how .card{padding:16px}
+.how .n{font-size:1.6rem;font-weight:900;color:var(--cyan);line-height:1}
+.how h3{margin:6px 0 4px;font-size:1rem}
+.how p{margin:0;color:var(--muted);font-size:.92rem}
+footer{color:var(--muted);font-size:.85rem;margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+footer a{color:var(--cyan)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){
+  .alarm.on{animation:none}
+  .alarm .bang{animation:none}
+  .risk-fill{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="kicker">焗米遊戲公司 · MOTION 部 · 崩盤預測中心</div>
+      <h1>喵聲<span class="hl">大數據</span></h1>
+      <p class="sub">拉三根滑桿，即時模擬 <b>10,000 個焗米的一天</b>。罐頭、喊餓、蹭蹭——哪個才是崩盤關鍵？</p>
+    </div>
+    <div class="goal">今日目標：把<b>崩盤機率壓到 5% 以下</b>，同時不要剩一堆罐頭浪費。滿分平衡，評級 <b>S</b>。</div>
+  </header>
+
+  <section class="stage-card" aria-label="焗米即時動態舞台">
+    <canvas id="stage" width="1280" height="576" role="img"
+      aria-label="動畫：一隻橘白貓焗米，兩隻眼睛都霧霧的程度不同，依滑桿數值張嘴喊餓、蹭蹭冒愛心，旁邊堆著罐頭。"></canvas>
+    <div class="stage-tools">
+      <button class="tool-btn" id="motionBtn" type="button" aria-pressed="true">動態：開</button>
+      <button class="tool-btn" id="soundBtn" type="button" aria-pressed="false">喵聲：關</button>
+    </div>
+    <div class="alarm" id="alarm" role="alert">
+      <span class="bang" aria-hidden="true">!</span>
+      <span>供給歸零警報：罐頭 0——飯呢？！罐頭呢？！崩盤倒數開始！</span>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="ctrlTitle">
+      <h2 id="ctrlTitle">三根滑桿，控制一隻貓</h2>
+      <p class="hint">每動一下，10,000 局重新跑一遍。種子固定，數字可直接比較。</p>
+
+      <div class="slider-block">
+        <div class="slider-head">
+          <label for="supply">罐頭供給</label><span class="unit">今天備了多少罐</span>
+          <span class="slider-val" id="supplyVal" style="color:var(--orange2)">5.0 <small>罐/日</small></span>
+        </div>
+        <input type="range" id="supply" min="0" max="100" step="1" value="50"
+               style="--thumb:#ff9a3c" aria-describedby="supplyScale">
+        <div class="scale" id="supplyScale"><span>0 罐（警報）</span><span>5 罐</span><span>10 罐（豪門）</span></div>
+      </div>
+
+      <div class="slider-block">
+        <div class="slider-head">
+          <label for="shout">喊餓強度</label><span class="unit">喵得多大聲、多勤</span>
+          <span class="slider-val" id="shoutVal" style="color:var(--cyan)">76 <small>dB</small></span>
+        </div>
+        <input type="range" id="shout" min="0" max="100" step="1" value="60"
+               style="--thumb:#4be1ff" aria-describedby="shoutScale">
+        <div class="scale" id="shoutScale"><span>40 dB 小聲哼</span><span>70 dB</span><span>100 dB 拆樓</span></div>
+      </div>
+
+      <div class="slider-block">
+        <div class="slider-head">
+          <label for="rub">蹭蹭安撫</label><span class="unit">摸摸、蹭蹭、陪玩</span>
+          <span class="slider-val" id="rubVal" style="color:var(--pink)">60 <small>分鐘/日</small></span>
+        </div>
+        <input type="range" id="rub" min="0" max="100" step="1" value="50"
+               style="--thumb:#ff7ab8" aria-describedby="rubScale">
+        <div class="scale" id="rubScale"><span>0 分鐘（冷落）</span><span>60 分鐘</span><span>120 分鐘（黏TT）</span></div>
+      </div>
+
+      <div class="presets" aria-label="情境預設">
+        <button class="preset" type="button" data-preset="0,95,10">罐頭見底之夜</button>
+        <button class="preset" type="button" data-preset="50,45,95">蹭蹭大師</button>
+        <button class="preset" type="button" data-preset="100,100,0">豪門但沒人陪</button>
+        <button class="preset" type="button" data-preset="55,35,55">精打細算</button>
+        <button class="preset" type="button" data-preset="50,60,50">回到日常</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="resultTitle">
+      <h2 id="resultTitle">一萬局跑完，結果是——</h2>
+      <p class="hint">崩盤＝壓力衝破忍耐上限，或餓到極限。一天 24 小時、每半小時結算一次。</p>
+      <div class="kpi-main">
+        <div>
+          <div class="crash-label">崩盤機率</div>
+          <div class="crash-num" id="crashNum">–<small>%</small></div>
+        </div>
+        <div class="grade" aria-label="平衡評級">
+          <div class="g" id="gradeLetter">–</div>
+          <div class="t">平衡評級 · <span id="scoreNum">–</span> 分</div>
+        </div>
+      </div>
+      <div class="risk-bar" aria-hidden="true"><div class="risk-fill" id="riskFill"></div></div>
+      <div class="risk-scale"><span>0% 安穩</span><span>5% 目標線</span><span>50%</span><span>100% 必崩</span></div>
+      <p class="verdict" id="verdict">模擬準備中，焗米正在伸懶腰……</p>
+      <div class="kpis">
+        <div class="kpi"><div class="v" id="kSurvive">–</div><div class="k">平均撐住（小時/日）</div></div>
+        <div class="kpi"><div class="v" id="kEaten">–</div><div class="k">平均吃掉（罐/日）</div></div>
+        <div class="kpi"><div class="v" id="kLeft">–</div><div class="k">平均剩罐（浪費指標）</div></div>
+        <div class="kpi"><div class="v" id="kStress">–</div><div class="k">壓力 P90（最慘 10%）</div></div>
+      </div>
+      <p class="sim-meta" id="simMeta"><span class="dot"></span><span id="simMetaText">預先生成 10,000 隻焗米的胃口與脾氣……</span></p>
+      <p class="sr-only" aria-live="polite" id="liveSummary"></p>
+    </section>
+  </div>
+
+  <section class="card chart-card" aria-labelledby="chartTitle">
+    <div class="chart-head">
+      <h2 id="chartTitle">曲線圖</h2>
+      <div class="tabs" role="tablist" aria-label="圖表種類">
+        <button class="tab" type="button" role="tab" aria-selected="true" data-chart="survival">存活曲線</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-chart="stress">壓力分佈</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-chart="sensitivity">供給敏感度</button>
+      </div>
+    </div>
+    <canvas id="chart" width="1280" height="512" role="img" aria-label="模擬結果曲線圖"></canvas>
+    <p class="chart-note" id="chartNote"></p>
+  </section>
+
+  <div class="how">
+    <div class="card"><div class="n">1</div><h3>先拉罐頭</h3><p>供給是命門。試著降到 3 罐以下，看崩盤機率怎麼跳。拉到 0——警報直接響。</p></div>
+    <div class="card"><div class="n">2</div><h3>喊餓是雙面刃</h3><p>喊得大聲，開罐比較快；但沒罐頭時，喊越大聲、壓力漲越快。切到「供給敏感度」看交叉點。</p></div>
+    <div class="card"><div class="n">3</div><h3>蹭蹭救不了餓</h3><p>安撫能壓壓力，但餓到極限時效果打折。愛很重要，罐頭也不能少——數據說的。</p></div>
+  </div>
+
+  <footer>
+    《喵聲大數據》是焗米遊戲公司 Motion 部的平衡實驗：動態演出 70%、數據模擬 30% 的跨部門專案。
+    模型是好玩用的虛構假設，不是獸醫建議；真貓餵食量請問獸醫。
+    模型公式與假設見同資料夾 <a href="BUILD.md">BUILD.md</a>。焗米本人表示：數據歸數據，飯呢？
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   《喵聲大數據》— 10,000 局蒙地卡羅模擬
+   模型假設詳見 BUILD.md。固定種子 + 共同隨機數：
+   每隻焗米的胃口/脾氣/噪聲預先生成，拉滑桿時同一批貓重跑，
+   曲線平滑、數字可比較。
+   ============================================================ */
+const N = 10000;          // 局數
+const STEPS = 48;         // 一天 48 個半小時
+const SEED = 20261214;
+
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+/* ---- 預先生成貓群（共同隨機數） ---- */
+const appetite = new Float32Array(N);   // 胃口倍率 ~ N(1, .24)
+const threshold = new Float32Array(N);  // 忍耐上限 ~ N(64, 13)
+const initHunger = new Float32Array(N); // 起床餓度 ~ N(28, 9)
+const feedRnd = new Float32Array(N * STEPS); // 開罐反應隨機數
+const noise = new Float32Array(N * STEPS);   // 壓力噪聲 ~ N(0, 1.6)
+
+(function buildCats(){
+  const rnd = mulberry32(SEED);
+  let spare = null;
+  const gauss = (m, s) => {
+    if (spare !== null){ const v = spare; spare = null; return m + s * v; }
+    let u, v, r;
+    do { u = rnd() * 2 - 1; v = rnd() * 2 - 1; r = u * u + v * v; } while (r >= 1 || r === 0);
+    const mul = Math.sqrt(-2 * Math.log(r) / r);
+    spare = v * mul;
+    return m + s * u * mul;
+  };
+  const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+  for (let i = 0; i < N; i++){
+    appetite[i] = clamp(gauss(1, 0.24), 0.55, 1.75);
+    threshold[i] = clamp(gauss(64, 13), 32, 115);
+    initHunger[i] = Math.max(0, gauss(28, 9));
+  }
+  for (let i = 0; i < N * STEPS; i++){
+    feedRnd[i] = rnd();
+    noise[i] = gauss(0, 1.6);
+  }
+})();
+
+/* ---- 核心模擬：跑 count 局，回傳統計 ---- */
+function simulate(supply, shout, rub, count){
+  count = count || N;
+  const cans0 = supply / 10;          // 滑桿 0–100 → 0–10 罐
+  const sh = shout / 100, rb = rub / 100;
+  const feedP = 0.28 + 0.68 * sh;     // 喊越大聲，開罐越快
+  let crashes = 0, eatenSum = 0, leftSum = 0, surviveSum = 0;
+  const aliveByStep = new Float64Array(STEPS + 1);
+  const peakStress = new Float32Array(count);
+  aliveByStep[0] = count;
+
+  for (let i = 0; i < count; i++){
+    const ap = appetite[i], th = threshold[i];
+    let hunger = initHunger[i], stress = 10, cans = cans0, eaten = 0, peak = 10;
+    let crashedAt = STEPS; // 撐滿全天 = 48
+    const base = i * STEPS;
+    for (let t = 0; t < STEPS; t++){
+      hunger += 3.1 * ap + sh * 0.5;                       // 餓度累積（喊餓也耗體力）
+      if (hunger > 58){                                    // 餓到要開口
+        if (cans > 0.05 && feedRnd[base + t] < feedP){
+          const portion = Math.min(1, cans);               // 小數罐 = 平均備量，半罐也有半罐效果
+          cans -= portion; eaten += portion;
+          hunger = Math.max(0, hunger - 38 / ap * portion); // 一罐降餓
+          stress = Math.max(0, stress - 10 * portion);      // 吃到就安心
+        } else if (cans <= 0.05){
+          stress += (hunger - 50) * 0.10 * (0.45 + sh);    // 沒罐可開：喊越大聲越崩
+        }
+      }
+      stress += Math.max(0, hunger - 42) * 0.075 * (0.5 + sh * 1.15)  // 餓 × 喊 = 壓力
+              - rb * 3.6 * (hunger > 88 ? 0.35 : 1)                   // 蹭蹭安撫（太餓打折）
+              - 0.5 + noise[base + t];                                // 自然消退 + 噪聲
+      if (stress < 0) stress = 0;
+      if (hunger > 135) hunger = 135;
+      if (stress > peak) peak = stress;
+      if (stress > th || hunger >= 122){ crashedAt = t + 1; break; } // 崩盤
+    }
+    if (crashedAt < STEPS) crashes++;
+    for (let t = 1; t <= crashedAt; t++) aliveByStep[t]++;
+    eatenSum += eaten;
+    leftSum += Math.max(0, cans);
+    surviveSum += crashedAt / 2;
+    peakStress[i] = peak;
+  }
+
+  const sorted = Float32Array.from(peakStress).sort();
+  return {
+    crashPct: crashes / count * 100,
+    crashes,
+    avgSurviveH: surviveSum / count,
+    avgEaten: eatenSum / count,
+    avgLeft: leftSum / count,
+    stressP50: sorted[Math.floor(count * 0.5)],
+    stressP90: sorted[Math.floor(count * 0.9)],
+    survival: Array.from(aliveByStep, v => v / count * 100), // 每半小時存活 %
+    peakStress: sorted,
+    count
+  };
+}
+
+/* ---- UI 狀態 ---- */
+const $ = id => document.getElementById(id);
+const sliders = { supply: $("supply"), shout: $("shout"), rub: $("rub") };
+let result = null;
+let chartMode = "survival";
+let sensitivityCache = null; // {key, points}
+let simTimer = null;
+
+function params(){
+  return {
+    supply: +sliders.supply.value,
+    shout: +sliders.shout.value,
+    rub: +sliders.rub.value
+  };
+}
+
+function paintSlider(el){
+  const pct = (el.value - el.min) / (el.max - el.min) * 100;
+  const color = getComputedStyle(el).getPropertyValue("--thumb").trim() || "#ff9a3c";
+  el.style.setProperty("--track",
+    `linear-gradient(90deg, ${color} ${pct}%, #2a3766 ${pct}%)`);
+}
+
+function refreshLabels(){
+  const p = params();
+  $("supplyVal").innerHTML = (p.supply / 10).toFixed(1) + " <small>罐/日</small>";
+  $("shoutVal").innerHTML = Math.round(40 + p.shout * 0.6) + " <small>dB</small>";
+  $("rubVal").innerHTML = Math.round(p.rub * 1.2) + " <small>分鐘/日</small>";
+  $("alarm").classList.toggle("on", p.supply === 0);
+  for (const el of Object.values(sliders)) paintSlider(el);
+  return p;
+}
+
+function gradeOf(r, p){
+  // 平衡分：崩盤重罰、剩罐浪費罰、蹭蹭時間小罰（人類的時間也是成本）
+  let score = 100 - r.crashPct * 1.6 - Math.max(0, r.avgLeft - 0.8) * 6 - p.rub * 0.06;
+  if (p.supply === 0) score = Math.min(score, 5);
+  score = Math.max(0, Math.min(100, Math.round(score)));
+  const letter = score >= 90 ? "S" : score >= 80 ? "A" : score >= 65 ? "B" : score >= 45 ? "C" : "D";
+  return { score, letter };
+}
+
+function verdictOf(r, p){
+  if (p.supply === 0) return "罐頭歸零。蹭再多也救不了——焗米已進入全天候抗議模式。";
+  if (r.crashPct >= 50) return "過半的焗米撐不過今天。這不是平衡，這是虐貓數據。快加罐頭！";
+  if (r.crashPct >= 20) return "五隻裡有一隻以上會崩。供給或安撫，至少補一樣。";
+  if (r.crashPct >= 5) return "接近目標了。差一點點——多半罐，或多蹭十分鐘。";
+  if (r.avgLeft > 2.5) return "穩是穩，但剩罐太多。豪門式餵法，錢包先崩盤。";
+  if (r.crashPct < 1 && r.avgLeft <= 1.2) return "教科書級平衡：幾乎不崩、幾乎不浪費。焗米滿意，人類也滿意。";
+  return "達標！崩盤壓在 5% 以下，剩罐也還算合理。";
+}
+
+function riskColor(pct){
+  return pct < 5 ? "#5eeaa0" : pct < 20 ? "#ffd84d" : pct < 50 ? "#ff9a3c" : "#ff4d5e";
+}
+
+/* 數字滾動動畫（Motion 部堅持） */
+const displayed = { crash: 0 };
+let crashAnim = null;
+function animateCrash(to){
+  if (!motionOn){ displayed.crash = to; paintCrash(to); return; }
+  cancelAnimationFrame(crashAnim);
+  const from = displayed.crash, t0 = performance.now(), dur = 420;
+  const step = now => {
+    const k = Math.min(1, (now - t0) / dur);
+    const eased = 1 - Math.pow(1 - k, 3);
+    displayed.crash = from + (to - from) * eased;
+    paintCrash(displayed.crash);
+    if (k < 1) crashAnim = requestAnimationFrame(step);
+  };
+  crashAnim = requestAnimationFrame(step);
+}
+function paintCrash(v){
+  $("crashNum").innerHTML = v.toFixed(1) + "<small>%</small>";
+  $("crashNum").style.color = riskColor(v);
+  const fill = $("riskFill");
+  fill.style.width = Math.min(100, v) + "%";
+  fill.style.background = riskColor(v);
+}
+
+function runSim(){
+  const p = refreshLabels();
+  const meta = $("simMeta");
+  meta.classList.add("busy");
+  $("simMetaText").textContent = "10,000 隻焗米模擬中……";
+  // 讓瀏覽器先畫出「模擬中」再跑重運算
+  requestAnimationFrame(() => setTimeout(() => {
+    const t0 = performance.now();
+    result = simulate(p.supply, p.shout, p.rub, N);
+    const ms = Math.max(1, Math.round(performance.now() - t0));
+    sensitivityCache = null;
+
+    animateCrash(result.crashPct);
+    const g = gradeOf(result, p);
+    $("gradeLetter").textContent = g.letter;
+    $("gradeLetter").style.color = g.letter === "S" ? "#ffd84d" : g.letter === "D" ? "#ff4d5e" : "#f4f6ff";
+    $("scoreNum").textContent = g.score;
+    $("verdict").textContent = verdictOf(result, p);
+    $("kSurvive").textContent = result.avgSurviveH.toFixed(1);
+    $("kEaten").textContent = result.avgEaten.toFixed(2);
+    $("kLeft").textContent = result.avgLeft.toFixed(2);
+    $("kStress").textContent = Math.round(result.stressP90);
+    meta.classList.remove("busy");
+    $("simMetaText").textContent =
+      `10,000 局完成（${result.crashes.toLocaleString()} 局崩盤）· 運算 ${ms} ms · 固定種子 ${SEED}`;
+    $("liveSummary").textContent =
+      `崩盤機率 ${result.crashPct.toFixed(1)}%，平衡評級 ${g.letter}，${g.score} 分。`;
+    drawChart();
+    if (p.supply === 0) meow(true);
+  }, 0));
+}
+
+function scheduleSim(){
+  refreshLabels();               // 標籤與警報立即反應
+  clearTimeout(simTimer);
+  simTimer = setTimeout(runSim, 90); // 拖曳時節流，停手才跑滿一萬局
+}
+for (const el of Object.values(sliders)) el.addEventListener("input", scheduleSim);
+
+document.querySelectorAll("[data-preset]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const [s, h, r] = btn.dataset.preset.split(",").map(Number);
+    sliders.supply.value = s; sliders.shout.value = h; sliders.rub.value = r;
+    runSim();
+    meow(s === 0);
+  });
+});
+
+/* ============================================================
+   曲線圖（canvas）
+   ============================================================ */
+const chart = $("chart"), ctx = chart.getContext("2d");
+document.querySelectorAll("[data-chart]").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll("[data-chart]").forEach(t => t.setAttribute("aria-selected", "false"));
+    tab.setAttribute("aria-selected", "true");
+    chartMode = tab.dataset.chart;
+    drawChart();
+  });
+});
+
+function chartFrame(xLabel, yLabel, yMax, yTicks){
+  const W = chart.width, H = chart.height;
+  const pad = { l: 78, r: 30, t: 34, b: 62 };
+  const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#101736"; ctx.fillRect(0, 0, W, H);
+  ctx.font = "600 21px 'PingFang TC','Microsoft JhengHei',sans-serif";
+  ctx.strokeStyle = "#2a3766"; ctx.fillStyle = "#a9b4d8"; ctx.lineWidth = 1;
+  for (let i = 0; i <= yTicks; i++){
+    const v = yMax * i / yTicks, y = pad.t + ih - ih * i / yTicks;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + iw, y); ctx.stroke();
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillText(String(Math.round(v)), pad.l - 12, y);
+  }
+  ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+  ctx.fillText(xLabel, pad.l + iw / 2, H - 14);
+  ctx.save();
+  ctx.translate(26, pad.t + ih / 2); ctx.rotate(-Math.PI / 2);
+  ctx.fillText(yLabel, 0, 0);
+  ctx.restore();
+  return { W, H, pad, iw, ih, yMax };
+}
+function plotLine(f, pts, color, width, fillUnder){
+  const X = v => f.pad.l + f.iw * v.x, Y = v => f.pad.t + f.ih * (1 - v.y / f.yMax);
+  if (fillUnder){
+    ctx.beginPath();
+    pts.forEach((p, i) => i ? ctx.lineTo(X(p), Y(p)) : ctx.moveTo(X(p), Y(p)));
+    ctx.lineTo(X(pts[pts.length - 1]), f.pad.t + f.ih);
+    ctx.lineTo(X(pts[0]), f.pad.t + f.ih);
+    ctx.closePath(); ctx.fillStyle = fillUnder; ctx.fill();
+  }
+  ctx.beginPath();
+  pts.forEach((p, i) => i ? ctx.lineTo(X(p), Y(p)) : ctx.moveTo(X(p), Y(p)));
+  ctx.strokeStyle = color; ctx.lineWidth = width || 4; ctx.lineJoin = "round"; ctx.stroke();
+  return { X, Y };
+}
+function dotLabel(x, y, text, color, align){
+  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill();
+  ctx.font = "800 23px 'PingFang TC','Microsoft JhengHei',sans-serif";
+  ctx.textAlign = align || "left"; ctx.textBaseline = "bottom";
+  ctx.fillText(text, x + (align === "right" ? -14 : 14), y - 8);
+}
+
+function drawChart(){
+  if (!result) return;
+  const p = params();
+  if (chartMode === "survival"){
+    const f = chartFrame("時間（小時）", "還沒崩盤的焗米 %", 100, 4);
+    ctx.fillStyle = "#a9b4d8"; ctx.textAlign = "center";
+    for (let h = 0; h <= 24; h += 4)
+      ctx.fillText(h + "h", f.pad.l + f.iw * h / 24, f.pad.t + f.ih + 30);
+    // 95% 目標線
+    const y95 = f.pad.t + f.ih * 0.05;
+    ctx.strokeStyle = "#5eeaa0"; ctx.setLineDash([8, 8]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(f.pad.l, y95); ctx.lineTo(f.pad.l + f.iw, y95); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#5eeaa0"; ctx.textAlign = "right";
+    ctx.fillText("95% 目標線", f.pad.l + f.iw - 6, y95 - 10);
+    const pts = result.survival.map((v, t) => ({ x: t / STEPS, y: v }));
+    const { X, Y } = plotLine(f, pts, "#ff9a3c", 5, "rgba(255,154,60,.16)");
+    const end = pts[pts.length - 1];
+    dotLabel(X(end), Y(end), end.y.toFixed(1) + "% 撐滿全天", "#ffb35c", "right");
+    $("chartNote").textContent =
+      `存活曲線：橫軸是一天 24 小時，曲線掉得越晚、越平越好。目前 ${(100 - result.crashPct).toFixed(1)}% 的焗米撐滿全天。`;
+    chart.setAttribute("aria-label", `存活曲線圖：${(100 - result.crashPct).toFixed(1)}% 撐滿 24 小時`);
+  }
+  else if (chartMode === "stress"){
+    const bins = new Array(20).fill(0);
+    for (let i = 0; i < result.peakStress.length; i++){
+      const b = Math.min(19, Math.floor(result.peakStress[i] / 8));
+      bins[b]++;
+    }
+    const maxPct = Math.max(...bins) / result.count * 100;
+    const f = chartFrame("一天中的最高壓力", "焗米佔比 %", Math.ceil(maxPct / 5) * 5 || 5, 4);
+    const bw = f.iw / 20;
+    bins.forEach((c, i) => {
+      const pct = c / result.count * 100;
+      const h = f.ih * pct / f.yMax;
+      ctx.fillStyle = i * 8 >= 64 ? "#ff4d5e" : i * 8 >= 44 ? "#ffd84d" : "#4be1ff";
+      ctx.fillRect(f.pad.l + i * bw + 3, f.pad.t + f.ih - h, bw - 6, h);
+      if (i % 2 === 0){
+        ctx.fillStyle = "#a9b4d8"; ctx.textAlign = "center";
+        ctx.fillText(String(i * 8), f.pad.l + i * bw + bw / 2, f.pad.t + f.ih + 30);
+      }
+    });
+    // 平均忍耐上限 64
+    const x64 = f.pad.l + f.iw * 64 / 160;
+    ctx.strokeStyle = "#ff4d5e"; ctx.setLineDash([8, 8]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x64, f.pad.t); ctx.lineTo(x64, f.pad.t + f.ih); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#ff8a94"; ctx.textAlign = "left";
+    ctx.fillText("平均忍耐上限 64", x64 + 10, f.pad.t + 24);
+    $("chartNote").textContent =
+      `壓力分佈：每隻焗米一天裡的最高壓力。紅色區越擠，崩盤越多。目前 P50=${Math.round(result.stressP50)}、P90=${Math.round(result.stressP90)}。`;
+    chart.setAttribute("aria-label", `壓力分佈圖：P50 ${Math.round(result.stressP50)}，P90 ${Math.round(result.stressP90)}`);
+  }
+  else { // sensitivity
+    const key = p.shout + "/" + p.rub;
+    if (!sensitivityCache || sensitivityCache.key !== key){
+      const points = [];
+      for (let s = 0; s <= 100; s += 5)
+        points.push({ s, crash: simulate(s, p.shout, p.rub, 2000).crashPct });
+      sensitivityCache = { key, points };
+    }
+    const f = chartFrame("罐頭供給（罐/日）", "崩盤機率 %", 100, 4);
+    ctx.fillStyle = "#a9b4d8"; ctx.textAlign = "center";
+    for (let c = 0; c <= 10; c += 2)
+      ctx.fillText(c + " 罐", f.pad.l + f.iw * c / 10, f.pad.t + f.ih + 30);
+    const y5 = f.pad.t + f.ih * 0.95;
+    ctx.strokeStyle = "#5eeaa0"; ctx.setLineDash([8, 8]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(f.pad.l, y5); ctx.lineTo(f.pad.l + f.iw, y5); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#5eeaa0"; ctx.textAlign = "right";
+    ctx.fillText("5% 目標線", f.pad.l + f.iw - 6, y5 - 10);
+    const pts = sensitivityCache.points.map(pt => ({ x: pt.s / 100, y: pt.crash }));
+    const { X, Y } = plotLine(f, pts, "#4be1ff", 5, "rgba(75,225,255,.13)");
+    const cur = { x: p.supply / 100, y: result.crashPct };
+    dotLabel(X(cur), Y(cur), `你現在：${(p.supply / 10).toFixed(1)} 罐 → ${result.crashPct.toFixed(1)}%`,
+             "#ffd84d", cur.x > 0.62 ? "right" : "left");
+    $("chartNote").textContent =
+      "供給敏感度：固定目前的喊餓與蹭蹭，只變罐頭（每點 2,000 局）。曲線陡降處就是性價比最高的供給量；過了拐點，再加罐頭只是浪費。";
+    chart.setAttribute("aria-label", `供給敏感度曲線：目前 ${(p.supply / 10).toFixed(1)} 罐，崩盤 ${result.crashPct.toFixed(1)}%`);
+  }
+}
+
+/* ============================================================
+   舞台動畫（Motion 部主場，70%）
+   ============================================================ */
+const stage = $("stage"), sctx = stage.getContext("2d");
+let motionOn = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let soundOn = false;
+let audioCtx = null;
+
+function syncMotionBtn(){
+  $("motionBtn").textContent = "動態：" + (motionOn ? "開" : "關");
+  $("motionBtn").setAttribute("aria-pressed", String(motionOn));
+}
+$("motionBtn").addEventListener("click", () => { motionOn = !motionOn; syncMotionBtn(); });
+$("soundBtn").addEventListener("click", () => {
+  soundOn = !soundOn;
+  $("soundBtn").textContent = "喵聲：" + (soundOn ? "開" : "關");
+  $("soundBtn").setAttribute("aria-pressed", String(soundOn));
+  if (soundOn) meow(params().supply === 0);
+});
+syncMotionBtn();
+
+/* 合成喵聲：頻率滑音，不用音檔 */
+function meow(angry){
+  if (!soundOn) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = "sawtooth";
+    const base = angry ? 880 : 620;
+    osc.frequency.setValueAtTime(base * 0.7, t);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.25, t + 0.12);
+    osc.frequency.exponentialRampToValueAtTime(base * 0.55, t + (angry ? 0.55 : 0.35));
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = "lowpass"; filter.frequency.value = 1600;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(angry ? 0.16 : 0.09, t + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + (angry ? 0.6 : 0.4));
+    osc.connect(filter).connect(gain).connect(audioCtx.destination);
+    osc.start(t); osc.stop(t + 0.65);
+  } catch (e) { /* 沒聲音也不崩盤 */ }
+}
+
+const hearts = [];
+function drawStage(now){
+  const W = stage.width, H = stage.height;
+  const p = params();
+  const t = motionOn ? now / 1000 : 1.2;
+  const crash = result ? result.crashPct : 0;
+  const alarm = p.supply === 0;
+  const shakeAmp = alarm ? 7 : crash > 50 ? 4 : crash > 20 ? 2 : 0;
+  const sx = motionOn ? Math.sin(t * 47) * shakeAmp : 0;
+  const sy = motionOn ? Math.cos(t * 53) * shakeAmp * 0.6 : 0;
+
+  sctx.clearRect(0, 0, W, H);
+  // 背景數據格線 + 漂浮數字
+  sctx.strokeStyle = "rgba(75,225,255,.09)"; sctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 64){ sctx.beginPath(); sctx.moveTo(x, 0); sctx.lineTo(x, H); sctx.stroke(); }
+  for (let y = 0; y < H; y += 64){ sctx.beginPath(); sctx.moveTo(0, y); sctx.lineTo(W, y); sctx.stroke(); }
+  sctx.font = "700 22px ui-monospace,monospace"; sctx.fillStyle = "rgba(169,180,216,.35)";
+  const glyphs = ["n=10000", "P(崩盤)", "σ=13", "μ=64", "罐/日", "dB", "P90"];
+  glyphs.forEach((g, i) => {
+    const gx = (i * 197 + 40) % (W - 120);
+    const gy = 54 + ((i * 89) % (H - 140)) + (motionOn ? Math.sin(t * 0.7 + i) * 8 : 0);
+    sctx.fillText(g, gx, gy);
+  });
+
+  sctx.save();
+  sctx.translate(sx, sy);
+
+  /* 罐頭塔（左） */
+  const cans = Math.round(p.supply / 10);
+  const canX = 120, floorY = H - 92;
+  sctx.fillStyle = "rgba(169,180,216,.8)";
+  sctx.font = "800 24px 'PingFang TC',sans-serif"; sctx.textAlign = "center";
+  sctx.fillText("供給 " + (p.supply / 10).toFixed(1) + " 罐", canX + 55, floorY + 44);
+  if (cans === 0){
+    sctx.strokeStyle = "#ff4d5e"; sctx.lineWidth = 6; sctx.setLineDash([12, 10]);
+    sctx.strokeRect(canX - 6, floorY - 128, 122, 128); sctx.setLineDash([]);
+    sctx.fillStyle = "#ff4d5e"; sctx.font = "900 54px sans-serif";
+    sctx.fillText("0", canX + 55, floorY - 42);
+  }
+  for (let i = 0; i < cans; i++){
+    const col = i % 3, row = Math.floor(i / 3);
+    const x = canX + col * 42, y = floorY - (row + 1) * 46;
+    const bob = motionOn ? Math.sin(t * 3 + i * 0.8) * 2 : 0;
+    sctx.fillStyle = "#ffb35c";
+    roundRect(sctx, x, y + bob, 38, 44, 7); sctx.fill();
+    sctx.fillStyle = "#ff7ab8"; sctx.fillRect(x, y + 14 + bob, 38, 16);
+    sctx.fillStyle = "#2b1500"; sctx.font = "900 17px sans-serif";
+    sctx.fillText("罐", x + 19, y + 28 + bob);
+    sctx.fillStyle = "#d7deF5"; sctx.fillRect(x + 3, y + 3 + bob, 32, 5);
+  }
+
+  /* 焗米本貓（中） */
+  const cx = W / 2 + 40;
+  const bounce = motionOn ? Math.abs(Math.sin(t * (2 + p.shout / 28))) * (6 + p.shout / 6) : 0;
+  const lean = Math.sin(t * 1.6) * (p.rub / 100) * 0.09; // 蹭蹭時左右搖
+  const cy = floorY - 150 - bounce;
+  sctx.save();
+  sctx.translate(cx, cy); sctx.rotate(lean);
+
+  // 尾巴
+  sctx.strokeStyle = "#f28c28"; sctx.lineWidth = 26; sctx.lineCap = "round";
+  sctx.beginPath();
+  const wag = motionOn ? Math.sin(t * (3 + p.shout / 18)) * 34 : 10;
+  sctx.moveTo(96, 96);
+  sctx.quadraticCurveTo(178, 84, 168 + wag, -6);
+  sctx.stroke();
+  sctx.strokeStyle = "#fff4e6"; sctx.lineWidth = 26;
+  sctx.beginPath(); sctx.moveTo(168 + wag, -6); sctx.lineTo(172 + wag, -30); sctx.stroke();
+
+  // 身體（橘白）
+  sctx.fillStyle = "#f7a13b";
+  ellipse(sctx, 0, 74, 118, 92); sctx.fill();
+  sctx.fillStyle = "#fff7ec";
+  ellipse(sctx, 0, 104, 72, 58); sctx.fill();
+  // 身體條紋
+  sctx.strokeStyle = "rgba(196,105,20,.55)"; sctx.lineWidth = 9;
+  [-58, -30, 34, 62].forEach(x => {
+    sctx.beginPath(); sctx.moveTo(x, 6); sctx.quadraticCurveTo(x + 8, 40, x, 70); sctx.stroke();
+  });
+  // 腳
+  sctx.fillStyle = "#fff7ec";
+  ellipse(sctx, -62, 158, 40, 20); sctx.fill();
+  ellipse(sctx, 62, 158, 40, 20); sctx.fill();
+  // 張牙舞爪的前爪（喊越兇揮越快）
+  const pawSwing = motionOn ? Math.sin(t * (4 + p.shout / 12)) * (10 + p.shout / 4) : 0;
+  sctx.strokeStyle = "#f7a13b"; sctx.lineWidth = 30;
+  sctx.beginPath(); sctx.moveTo(-92, 58); sctx.lineTo(-148, 6 - pawSwing); sctx.stroke();
+  sctx.beginPath(); sctx.moveTo(92, 58); sctx.lineTo(148, 6 + pawSwing); sctx.stroke();
+  sctx.fillStyle = "#fff7ec";
+  ellipse(sctx, -152, 2 - pawSwing, 24, 24); sctx.fill();
+  ellipse(sctx, 152, 2 + pawSwing, 24, 24); sctx.fill();
+
+  // 頭（歪頭看世界）
+  sctx.save();
+  sctx.translate(0, -66);
+  sctx.rotate(motionOn ? Math.sin(t * 0.9) * 0.07 - 0.05 : -0.05);
+  // 耳朵
+  sctx.fillStyle = "#f28c28";
+  tri(sctx, -92, -52, -104, -128, -38, -88); sctx.fill();
+  tri(sctx, 92, -52, 104, -128, 38, -88); sctx.fill();
+  sctx.fillStyle = "#ffb3c8";
+  tri(sctx, -86, -66, -92, -108, -54, -84); sctx.fill();
+  tri(sctx, 86, -66, 92, -108, 54, -84); sctx.fill();
+  // 臉
+  sctx.fillStyle = "#f7a13b";
+  ellipse(sctx, 0, 0, 108, 94); sctx.fill();
+  sctx.fillStyle = "#fff7ec";
+  ellipse(sctx, 0, 42, 66, 48); sctx.fill();
+  sctx.strokeStyle = "rgba(196,105,20,.6)"; sctx.lineWidth = 8;
+  [-34, 0, 34].forEach(x => {
+    sctx.beginPath(); sctx.moveTo(x, -88); sctx.lineTo(x, -58); sctx.stroke();
+  });
+  /* 兩隻眼睛都霧、程度不同：一隻很霧，一隻小塊霧（不可修好） */
+  // 左眼：整顆霧
+  sctx.fillStyle = "#dfe9ec"; ellipse(sctx, -42, -12, 19, 23); sctx.fill();
+  sctx.fillStyle = "rgba(255,255,255,.92)"; ellipse(sctx, -44, -16, 14, 17); sctx.fill();
+  sctx.fillStyle = "rgba(150,175,185,.55)"; ellipse(sctx, -38, -4, 8, 10); sctx.fill();
+  // 右眼：小塊霧
+  sctx.fillStyle = "#3d5a4a"; ellipse(sctx, 42, -12, 19, 23); sctx.fill();
+  sctx.fillStyle = "#17251d"; ellipse(sctx, 42, -12, 7, 16); sctx.fill();
+  sctx.fillStyle = "rgba(235,244,246,.88)"; ellipse(sctx, 48, -20, 10, 11); sctx.fill();
+  sctx.fillStyle = "rgba(255,255,255,.75)"; ellipse(sctx, 36, -24, 5, 5); sctx.fill();
+  // 鼻子
+  sctx.fillStyle = "#ff7ab8";
+  tri(sctx, -11, 24, 11, 24, 0, 38); sctx.fill();
+  // 嘴：喊餓強度決定張多大，警報時全開
+  const mouthPulse = motionOn ? (Math.sin(t * (5 + p.shout / 10)) * 0.5 + 0.5) : 0.6;
+  const mouthOpen = alarm ? 34 : 4 + (p.shout / 100) * 30 * mouthPulse;
+  sctx.fillStyle = "#7a2436";
+  ellipse(sctx, 0, 52 + mouthOpen / 3, 17 + mouthOpen / 3, 5 + mouthOpen); sctx.fill();
+  sctx.fillStyle = "#ff9db4";
+  ellipse(sctx, 0, 58 + mouthOpen / 2, 11, 4 + mouthOpen / 3); sctx.fill();
+  // 鬍鬚
+  sctx.strokeStyle = "rgba(255,247,236,.85)"; sctx.lineWidth = 4;
+  [-1, 1].forEach(s => {
+    for (let i = 0; i < 3; i++){
+      sctx.beginPath();
+      sctx.moveTo(s * 52, 30 + i * 12);
+      sctx.lineTo(s * 122, 18 + i * 18);
+      sctx.stroke();
+    }
+  });
+  sctx.restore(); // 頭
+  sctx.restore(); // 貓
+
+  /* 喵聲波（右）：喊餓強度決定波紋大小與速度 */
+  const waveX = cx + 210, waveY = cy - 60;
+  const waveCount = 3;
+  for (let i = 0; i < waveCount; i++){
+    const phase = motionOn ? ((t * (0.7 + p.shout / 90) + i / waveCount) % 1) : (i + 1) / (waveCount + 1);
+    const r = 26 + phase * (70 + p.shout * 1.5);
+    sctx.strokeStyle = alarm
+      ? `rgba(255,77,94,${(1 - phase) * 0.95})`
+      : `rgba(75,225,255,${(1 - phase) * (0.25 + p.shout / 130)})`;
+    sctx.lineWidth = 7 - phase * 4;
+    sctx.beginPath();
+    sctx.arc(waveX, waveY, r, -0.85, 0.85);
+    sctx.stroke();
+  }
+  sctx.fillStyle = alarm ? "#ff4d5e" : "#4be1ff";
+  sctx.font = "900 " + (alarm ? 52 : 30 + p.shout / 4) + "px 'PingFang TC',sans-serif";
+  sctx.textAlign = "left";
+  const shoutText = alarm ? "飯呢？！罐頭呢？！" : p.shout > 70 ? "飯呢？！" : p.shout > 35 ? "喵——飯？" : "喵。";
+  sctx.fillText(shoutText, waveX + 26, waveY - 108);
+
+  /* 蹭蹭愛心粒子 */
+  if (motionOn && p.rub > 8 && Math.random() < p.rub / 260)
+    hearts.push({ x: cx + (Math.random() - 0.5) * 240, y: cy - 90, v: 0.7 + Math.random(), s: 11 + Math.random() * 13, life: 1 });
+  for (let i = hearts.length - 1; i >= 0; i--){
+    const h = hearts[i];
+    if (motionOn){ h.y -= h.v; h.life -= 0.011; }
+    if (h.life <= 0){ hearts.splice(i, 1); continue; }
+    drawHeart(sctx, h.x, h.y, h.s, `rgba(255,122,184,${h.life * 0.9})`);
+  }
+  if (p.rub > 8){
+    sctx.fillStyle = "rgba(255,122,184,.9)";
+    sctx.font = "800 24px 'PingFang TC',sans-serif"; sctx.textAlign = "center";
+    sctx.fillText("蹭蹭 " + Math.round(p.rub * 1.2) + " 分鐘", cx, floorY + 44);
+  }
+
+  sctx.restore();
+  requestAnimationFrame(drawStage);
+}
+function ellipse(c, x, y, rx, ry){ c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); }
+function tri(c, x1, y1, x2, y2, x3, y3){
+  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.lineTo(x3, y3); c.closePath();
+}
+function roundRect(c, x, y, w, h, r){
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+function drawHeart(c, x, y, s, color){
+  c.fillStyle = color; c.beginPath();
+  c.moveTo(x, y + s * 0.9);
+  c.bezierCurveTo(x - s * 1.3, y, x - s * 0.7, y - s, x, y - s * 0.35);
+  c.bezierCurveTo(x + s * 0.7, y - s, x + s * 1.3, y, x, y + s * 0.9);
+  c.fill();
+}
+
+/* ---- 開跑 ---- */
+refreshLabels();
+runSim();
+requestAnimationFrame(drawStage);
+</script>
+</body>
+</html>

@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>留言防火牆：洗版演習場｜焗米遊戲公司</title>
+<meta name="description" content="100 則假留言演習：一鍵跑分類規則，看攔截率、誤殺率與逐則判決理由。誤殺清單公開，不藏。">
+<style>
+:root{--ink:#2b1a12;--paper:#fff7ec;--orange:#f28c28;--orange2:#d96c06;--cream:#ffe3bd;--green:#1f9d63;--amber:#e8a100;--red:#d93b2b;--card:#fff;--muted:#7a5c48}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC","PingFang TC",sans-serif;background:var(--paper);color:var(--ink);line-height:1.55}
+a{color:var(--orange2)}
+.wrap{max-width:980px;margin:0 auto;padding:16px 16px 64px}
+header{padding:28px 0 8px;text-align:center}
+.badge{display:inline-block;background:var(--ink);color:#fff;padding:4px 12px;border-radius:999px;font-size:13px;letter-spacing:.08em}
+h1{font-size:clamp(30px,7vw,52px);margin:12px 0 6px;line-height:1.15}
+h1 .hl{color:var(--orange2)}
+.sub{font-size:clamp(15px,3.5vw,18px);color:var(--muted);margin:0 auto;max-width:640px}
+.cat{font-size:44px;line-height:1;animation:bob 1.6s ease-in-out infinite;display:inline-block}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}
+@media(prefers-reduced-motion:reduce){.cat{animation:none}}
+.panel{background:var(--card);border:2px solid var(--ink);border-radius:18px;padding:18px;margin:16px 0;box-shadow:5px 5px 0 var(--cream)}
+.panel h2{margin:0 0 10px;font-size:21px}
+.bigbtn{display:block;width:100%;border:3px solid var(--ink);background:var(--orange);color:#fff;font-size:clamp(20px,5vw,26px);font-weight:900;padding:16px;border-radius:16px;cursor:pointer;box-shadow:0 5px 0 var(--ink);min-height:64px}
+.bigbtn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.bigbtn:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.note{font-size:13px;color:var(--muted);text-align:center;margin:10px 0 0}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{border:2px solid var(--ink);border-radius:14px;padding:12px;text-align:center;background:#fffdf8}
+.stat .num{font-size:34px;font-weight:900;line-height:1.1}
+.stat .lab{font-size:13px;color:var(--muted)}
+.stat.good .num{color:var(--green)}.stat.bad .num{color:var(--red)}.stat.warn .num{color:var(--amber)}
+.bar{height:14px;background:#f3e2cd;border-radius:999px;overflow:hidden;border:1px solid var(--ink);margin-top:8px}
+.bar i{display:block;height:100%;width:0;transition:width .7s ease}
+.meter-good{background:var(--green)}.meter-bad{background:var(--red)}
+.sliders{display:grid;gap:14px}
+@media(min-width:700px){.sliders{grid-template-columns:repeat(3,1fr)}}
+.slider label{font-weight:800;display:flex;justify-content:space-between}
+.slider input{width:100%;height:36px;accent-color:var(--orange2)}
+.slider p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.tab{border:2px solid var(--ink);background:#fff;border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer;min-height:44px}
+.tab[aria-pressed="true"]{background:var(--ink);color:#fff}
+.row{border:2px solid #ead9c4;border-radius:14px;padding:12px 14px;margin:10px 0;background:#fff}
+.row.block{border-color:var(--red)}.row.warn{border-color:var(--amber)}.row.allow{border-color:#bfe6d2}
+.rowhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.who{font-weight:900}.truth{font-size:12px;color:var(--muted)}
+.verdict{font-weight:900;padding:3px 10px;border-radius:999px;color:#fff;font-size:13px}
+.v-block{background:var(--red)}.v-warn{background:var(--amber)}.v-allow{background:var(--green)}
+.text{margin:8px 0;word-break:break-word}
+.scorebar{height:8px;background:#f3e2cd;border-radius:999px;overflow:hidden}
+.scorebar i{display:block;height:100%}
+.reasons{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.reasons li{font-size:12.5px;background:var(--cream);border-radius:999px;padding:3px 9px}
+.reasons li.clean{background:#dff5e9}
+.flag{font-weight:900}.flag.fp{color:var(--red)}.flag.fn{color:var(--orange2)}
+.rules{display:grid;gap:8px;margin:0;padding-left:20px}
+.custom{display:flex;gap:8px;flex-wrap:wrap}
+.custom input{flex:1 1 240px;font-size:16px;padding:12px;border:2px solid var(--ink);border-radius:12px;min-height:52px}
+.custom button{border:2px solid var(--ink);background:var(--ink);color:#fff;font-weight:900;border-radius:12px;padding:12px 20px;cursor:pointer;min-height:52px}
+#customOut{margin-top:12px}
+.empty{padding:24px;text-align:center;color:var(--muted)}
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:28px}
+.scan{font-weight:900;text-align:center;min-height:24px;color:var(--orange2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="cat" aria-hidden="true">🐱</div><br>
+  <span class="badge">行銷部 × QA · 洗版演習</span>
+  <h1>留言防火牆<br><span class="hl">洗版演習場</span></h1>
+  <p class="sub">100 則假留言衝進來了。重複洗版、塞連結、罐頭灌水，混著真心話。按下去，看防火牆攔得住幾則、又誤殺誰——誤殺清單公開，不藏。</p>
+</header>
+
+<section class="panel" aria-labelledby="runH">
+  <h2 id="runH">🚨 一鍵演習</h2>
+  <button class="bigbtn" id="runBtn" type="button">▶ 跑 100 則分類</button>
+  <p class="scan" id="scan" aria-live="polite"></p>
+  <p class="note">測試集由程式以固定 seed（20261214）生成，每次跑都是同一批 100 則，結果可重現。這裡不會真的發出任何留言。</p>
+  <div class="stats" id="stats" hidden>
+    <div class="stat good"><div class="num" id="sBlock">–</div><div class="lab">攔截率<br>洗版／連結被擋下</div><div class="bar"><i id="bBlock" class="meter-good"></i></div></div>
+    <div class="stat bad"><div class="num" id="sFP">–</div><div class="lab">誤殺率<br>真心留言被擋下</div><div class="bar"><i id="bFP" class="meter-bad"></i></div></div>
+    <div class="stat warn"><div class="num" id="sWarn">–</div><div class="lab">警告<br>放行但標記觀察</div></div>
+    <div class="stat"><div class="num" id="sScore">–</div><div class="lab">演習分數<br>攔截 − 誤殺×2</div></div>
+  </div>
+  <p class="note" id="summary" aria-live="polite"></p>
+</section>
+
+<section class="panel" aria-labelledby="tuneH">
+  <h2 id="tuneH">🎛️ 調防火牆（調完再跑一次）</h2>
+  <div class="sliders">
+    <div class="slider"><label>連結敏感度 <span id="vLink">1.0×</span></label>
+      <input type="range" id="wLink" min="0" max="2" step="0.1" value="1" aria-label="連結敏感度">
+      <p>調太高：提到「連結」兩個字的真心話也會中槍。</p></div>
+    <div class="slider"><label>重複敏感度 <span id="vDup">1.0×</span></label>
+      <input type="range" id="wDup" min="0" max="2" step="0.1" value="1" aria-label="重複敏感度">
+      <p>調太高：熱情連喊「喵喵喵」的粉絲會被當洗版。</p></div>
+    <div class="slider"><label>罐頭詞敏感度 <span id="vCan">1.0×</span></label>
+      <input type="range" id="wCan" min="0" max="2" step="0.1" value="1" aria-label="罐頭詞敏感度">
+      <p>調太高：真心誇「好玩」的短留言會被誤殺。</p></div>
+  </div>
+</section>
+
+<section class="panel" aria-labelledby="tryH">
+  <h2 id="tryH">✍️ 自己丟一則試試</h2>
+  <div class="custom">
+    <input id="customIn" type="text" maxlength="200" placeholder="例：好玩！！！推推推 http://example.com" aria-label="自訂留言">
+    <button id="customBtn" type="button">判它</button>
+  </div>
+  <div id="customOut" aria-live="polite"></div>
+</section>
+
+<section class="panel" aria-labelledby="listH">
+  <h2 id="listH">📋 逐則判決</h2>
+  <div class="tabs" id="tabs" role="group" aria-label="篩選判決">
+    <button class="tab" data-f="all" aria-pressed="true" type="button">全部 100</button>
+    <button class="tab" data-f="block" aria-pressed="false" type="button">⛔ 攔截</button>
+    <button class="tab" data-f="warn" aria-pressed="false" type="button">⚠️ 警告</button>
+    <button class="tab" data-f="allow" aria-pressed="false" type="button">✅ 放行</button>
+    <button class="tab" data-f="fp" aria-pressed="false" type="button">💀 誤殺清單</button>
+    <button class="tab" data-f="fn" aria-pressed="false" type="button">🕳️ 漏網之魚</button>
+  </div>
+  <div id="list"><p class="empty">還沒跑。按上面的大按鈕，100 則一次判完。</p></div>
+</section>
+
+<section class="panel" aria-labelledby="rulesH">
+  <h2 id="rulesH">🧱 分類規則（公開版）</h2>
+  <ul class="rules">
+    <li><b>分級：</b>風險分 &lt; 30 放行、30–59 警告（放行但標記）、≥ 60 攔截。</li>
+    <li><b>連結：</b>網址／短網址／「點我＋連結」話術加分；變形寫法（h t t p、example。com）只抓得到一部分——這是故意的，漏網要看得見。</li>
+    <li><b>重複：</b>與其他留言高度相似、或同一句在自己留言裡連刷，加分。</li>
+    <li><b>罐頭：</b>「推推推／好棒棒／路過支持」等灌水詞、過短又沒內容、驚嘆號與表情符號轟炸，加分。</li>
+    <li><b>真心訊號扣分：</b>提到具體遊戲內容、具體感受、長度夠且有資訊量，扣分保人。</li>
+    <li><b>指標定義：</b>攔截率＝洗版＋連結留言中被攔截的比例；誤殺率＝真心留言中被攔截的比例。警告不算攔截、也不算誤殺，另計。</li>
+  </ul>
+</section>
+
+<footer>焗米遊戲公司 · 行銷部 World Cup 執行組（發發＋影影，部長嗡嗡）<br>全部留言皆為程式生成的假資料，不對應任何真人。</footer>
+</div>
+
+<script>
+"use strict";
+/* ===== 核心邏輯（無 DOM 依賴，可獨立測試） ===== */
+const SEED = 20261214;
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const pick=(rng,arr)=>arr[Math.floor(rng()*arr.length)];
+
+const NAMES=["路過的魚","夜市小販","罐頭收藏家","隔壁阿貓","鍵盤俠客","雲端鏟屎官","巷口小明","月亮郵差","泡麵大師","風扇本扇","拖鞋俠","冰箱守門員","雨傘貓奴","電梯乘客","陽台鴿子","沙發馬鈴薯"];
+const SINCERE=[
+ "焗米歪頭看我的時候我笑出來，第三關那個轉彎真的難",
+ "手機玩到一半被叫聲嚇到，音效可以再小聲一點嗎",
+ "這款的節奏比上一款好，失敗了會想馬上再試一次",
+ "我家貓聽到喵聲跑過來盯著螢幕，太好笑了",
+ "結尾那段我重玩三次才過，成就感很夠",
+ "畫面很瘋但操作意外順手，左手也能玩",
+ "希望出續集，這次的敵人設計比之前有記憶點",
+ "玩了十分鐘，罐頭收集的回饋感做得很好",           // 提到罐頭（真心）
+ "連結放哪？我朋友想玩，我找不到分享按鈕",           // 提到連結（真心，陷阱）
+ "喵喵喵喵喵！焗米今天也好吵，我喜歡",               // 連喊（真心，陷阱）
+ "好玩！",                                             // 過短（真心，陷阱）
+ "推！這款值得推給朋友，第三關設計很聰明",           // 推（真心，陷阱）
+ "罐頭呢？？？我玩到肚子餓了，焗米喊得我也想吃",     // 罐頭+驚嘆（真心，陷阱）
+ "第二關的配樂卡在腦子裡了，上班一直哼",
+ "霧霧的眼睛看東西歪頭，細節做得好用心",
+ "我媽也玩了，她說那隻貓很吵但很可愛",
+ "觸控按鈕再大一點會更好，我手指比較粗",
+ "劇情短但笑點準，那個翻肚子的動作我看了五次",
+ "從漫畫追過來的，遊戲比想像中完整",
+ "存檔點可以多一點嗎？死掉重跑有點累",
+ "這是我這週玩到最瘋的小遊戲，已經分享給同事",
+ "焗米蹭人的動畫太真實，我家貓也這樣",
+ "難度曲線剛好，前兩關教學不無聊",
+ "背景音樂換成夜市聲音很搭，台灣味很重",
+ "玩完想買貼圖，歪頭那張最可愛",
+ "敵人不是家電這次，換成鴿子我笑死",
+ "操作說明一眼就懂，這點比很多遊戲好",
+ "我錄了影片給朋友看，他們問這是什麼貓",
+ "分數結算畫面很吵，我喜歡這種吵",
+ "希望加排行榜，我想跟朋友比誰撐得久"
+];
+const DUP_BASE=["焗米最棒焗米最棒焗米最棒","衝衝衝衝衝衝衝衝","第一第一第一第一","刷起來刷起來刷起來","簽到簽到簽到簽到","頂頂頂頂頂頂頂頂"];
+const LINK_SPAM=[
+ "免費領取👉 http://free-can.example.com 快來",
+ "點我看更多 www.cheap-deals.example.net 限時",
+ "賺錢方法在這 https://money-fast.example.org 加我",
+ "加賴領紅包 line.me/ti/p/fake123 速來",
+ "bit.ly/fake-prize 點進去領獎品",
+ "看影片賺點數 http://watch-earn.example.com http://watch-earn.example.com",
+ "優惠券這裡領👉👉👉 shop.example.com/coupon",
+ "私訊我拿連結，保證好康，點我點我點我",
+ "h t t p : / / sneaky.example.com 你懂的",        // 變形（易漏網）
+ "free-can。example。com 把句號換成點就好",          // 變形（易漏網）
+ "🔥🔥🔥 http://hot-deal.example.xyz 🔥🔥🔥",
+ "在家工作月入十萬，詳情 https://work-home.example.com",
+ "抽獎抽獎抽獎 http://lucky-draw.example.net",
+ "下載加速器 www.fast-download.example.org 免費",
+ "點連結看焗米私房照 http://fake-photo.example.com",
+ "加群組領罐頭 t.me/fake-group 快加入",
+ "限時免費 http://free-now.example.com 只剩今天",
+ "看這裡看這裡👉 promo.example.com👈",
+ "投資課程免費試聽 https://invest-class.example.org",
+ "掃碼加好友領禮包，連結在個人頁面點我",
+ "http://a.example.com http://b.example.com http://c.example.com",
+ "好康報報 www.good-deal.example.net 好康報報",
+ "點擊領取你的專屬優惠 https://vip.example.com",
+ "代購便宜賣場 shop-deal.example.com 私訊",
+ "免費貼圖包下載 http://stickers-free.example.net"
+];
+const CANNED=[
+ "好棒棒👍👍👍","推推推推推","路過支持一下","讚讚讚讚讚","加油加油加油",
+ "好厲害喔～～～","推一個！推一個！","支持支持支持","太強了太強了",
+ "👍👍👍👍👍👍","好可愛好可愛好可愛","第一名第一名","簽到打卡路過",
+ "棒棒棒棒棒","喜歡喜歡喜歡","推推推，路過推","讚啦讚啦讚啦",
+ "加油！加油！加油！","好棒好棒好棒好棒","支持一下支持一下"
+];
+
+function generateSet(seed){
+  const rng=mulberry32(seed==null?SEED:seed);
+  const items=[];
+  const add=(kind,text)=>items.push({id:items.length+1,kind,author:pick(rng,NAMES),text});
+  SINCERE.forEach(t=>add("sincere",t));                       // 30 真心
+  for(let i=0;i<25;i++){                                     // 25 重複洗版
+    const base=pick(rng,DUP_BASE);
+    const reps=2+Math.floor(rng()*3);
+    const tail=pick(rng,["","！","！！！","～"," "+(i+1)," "+String.fromCharCode(97+(i%26))]);
+    add("dup",Array(reps).fill(base).join(" ")+tail);
+  }
+  LINK_SPAM.forEach(t=>add("link",t));                       // 25 塞連結
+  CANNED.forEach(t=>add("canned",t));                        // 20 罐頭
+  // seeded 洗牌，順序固定但混雜
+  for(let i=items.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[items[i],items[j]]=[items[j],items[i]];}
+  items.forEach((it,i)=>it.id=i+1);
+  return items;
+}
+
+const norm=s=>s.toLowerCase().replace(/[\s\p{P}\p{S}]/gu,"");
+function similarity(a,b){
+  const A=new Set(norm(a)),B=new Set(norm(b));
+  if(!A.size||!B.size)return 0;
+  let hit=0;A.forEach(c=>{if(B.has(c))hit++});
+  return hit/Math.max(A.size,B.size);
+}
+const CANNED_WORDS=["推推","好棒棒","路過支持","讚讚","加油加油","支持支持","太強了太強了","好可愛好可愛","簽到","打卡","棒棒棒","喜歡喜歡","讚啦","好棒好棒","支持一下","第一名","路過","加油"];
+const SINCERE_WORDS=["第三關","第二關","操作","音效","配樂","難度","存檔","按鈕","結尾","劇情","排行榜","續集","漫畫","貼圖","敵人","教學","分享給","同事","朋友想玩","我家貓","我媽","上班","手指","左手","重玩","成就感"];
+
+function classify(item,all,weights){
+  const w=Object.assign({link:1,dup:1,can:1},weights||{});
+  const t=item.text;let score=0;const reasons=[];
+  const add=(pts,why)=>{score+=pts;reasons.push(why+"（+"+Math.round(pts)+"）")};
+  // 連結
+  const urls=(t.match(/https?:\/\/|www\.|bit\.ly|t\.me\/|line\.me|\.example\.(com|net|org|xyz)/gi)||[]).length;
+  if(urls)add(Math.min(70,45+(urls-1)*20)*w.link,"偵測到 "+urls+" 個連結／網址");
+  if(/點我|加賴|私訊|加群組|掃碼|領紅包|領獎|月入/.test(t))add(25*w.link,"招攬話術（點我／加賴／領獎類）");
+  if(/連結/.test(t)&&!urls)add(40*w.link,"提到「連結」但沒有網址"); // 陷阱：真心問分享也會中
+  // 重複：與他人相似 + 自己連刷
+  let maxSim=0,simId=null;
+  for(const o of all){if(o.id===item.id)continue;const s=similarity(t,o.text);if(s>maxSim){maxSim=s;simId=o.id}}
+  if(maxSim>=0.85)add(55*w.dup,"與 #"+simId+" 高度相似（"+Math.round(maxSim*100)+"%），疑似洗版");
+  else if(maxSim>=0.65)add(38*w.dup,"與 #"+simId+" 相似（"+Math.round(maxSim*100)+"%）");
+  const selfRep=(t.match(/(.{2,6})\1{2,}/g)||[]).length;
+  if(selfRep)add(24*w.dup,"同一句在留言內連刷");
+  if(/喵{4,}|！{2,}|？{2,}|👍{3,}|🔥{3,}/.test(t))add(22*w.dup,"符號／叫聲轟炸");
+  if(/(.)\1{3,}/.test(t))add(18*w.dup,"同一字連刷 4 次以上");
+  // 罐頭
+  const canHits=CANNED_WORDS.filter(c=>t.includes(c));
+  if(canHits.length)add(Math.min(45,canHits.length*22)*w.can,"罐頭詞："+canHits.join("、"));
+  const bare=norm(t);
+  if(bare.length<=4)add(26*w.can,"內容過短（"+bare.length+" 字），資訊量低");
+  if(bare.length<=6&&/好玩|可愛|厲害|好棒/.test(t))add(36*w.can,"只有空泛讚美，沒有內容");
+  if(/罐頭/.test(t))add(15*w.can,"提到「罐頭」（可能是真貓奴，也可能是灌水）");
+  // 真心訊號扣分
+  const sinHits=SINCERE_WORDS.filter(c=>t.includes(c));
+  if(sinHits.length){const cut=Math.min(20,sinHits.length*10);score-=cut;reasons.push("具體內容（"+sinHits.join("、")+"）（−"+cut+"）")}
+  if(bare.length>=18&&!urls&&maxSim<0.65&&!selfRep){score-=6;reasons.push("長度夠且無連結，像真人留言（−6）")}
+  score=Math.max(0,Math.min(100,Math.round(score)));
+  const verdict=score>=60?"block":score>=30?"warn":"allow";
+  if(!reasons.length)reasons.push("無違規訊號");
+  return{score,verdict,reasons,maxSim:Math.round(maxSim*100)};
+}
+
+function runAll(items,weights){
+  const rows=items.map(it=>Object.assign({},it,classify(it,items,weights)));
+  const spam=rows.filter(r=>r.kind==="dup"||r.kind==="link");
+  const sincere=rows.filter(r=>r.kind==="sincere");
+  const canned=rows.filter(r=>r.kind==="canned");
+  const blockedSpam=spam.filter(r=>r.verdict==="block").length;
+  const fp=sincere.filter(r=>r.verdict==="block");
+  const fn=spam.filter(r=>r.verdict!=="block");
+  const warn=rows.filter(r=>r.verdict==="warn").length;
+  const blockRate=spam.length?blockedSpam/spam.length:0;
+  const fpRate=sincere.length?fp.length/sincere.length:0;
+  return{rows,total:rows.length,
+    counts:{sincere:sincere.length,dup:rows.filter(r=>r.kind==="dup").length,link:rows.filter(r=>r.kind==="link").length,canned:canned.length},
+    blockedSpam,spamTotal:spam.length,blockRate,fp,fpRate,fn,warn,
+    blocked:rows.filter(r=>r.verdict==="block").length,
+    allowed:rows.filter(r=>r.verdict==="allow").length,
+    cannedWarned:canned.filter(r=>r.verdict!=="allow").length,
+    grade:Math.round(blockRate*100-fpRate*200)};
+}
+const KIND_LABEL={sincere:"真心",dup:"重複洗版",link:"塞連結",canned:"罐頭灌水"};
+const VERDICT_LABEL={block:"⛔ 攔截",warn:"⚠️ 警告",allow:"✅ 放行"};
+if(typeof module!=="undefined"&&module.exports){module.exports={SEED,generateSet,classify,runAll,KIND_LABEL,VERDICT_LABEL};}
+if(typeof globalThis!=="undefined"){globalThis.__FW={SEED,generateSet,classify,runAll};}
+
+/* ===== UI ===== */
+if(typeof document!=="undefined"){
+  const $=id=>document.getElementById(id);
+  const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const items=generateSet(SEED);
+  let result=null,filter="all";
+  const weights=()=>({link:+$("wLink").value,dup:+$("wDup").value,can:+$("wCan").value});
+  [["wLink","vLink"],["wDup","vDup"],["wCan","vCan"]].forEach(([a,b])=>{
+    $(a).addEventListener("input",()=>{$(b).textContent=(+$(a).value).toFixed(1)+"×"});
+  });
+  function beep(f){try{const ctx=beep.ctx||(beep.ctx=new(window.AudioContext||window.webkitAudioContext)());
+    const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;o.type="square";
+    g.gain.setValueAtTime(.06,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.18);
+    o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.2)}catch(e){}}
+  function rowHTML(r){
+    const isFP=r.id!==0&&r.kind==="sincere"&&r.verdict==="block";
+    const isFN=r.id!==0&&(r.kind==="dup"||r.kind==="link")&&r.verdict!=="block";
+    const color=r.verdict==="block"?"var(--red)":r.verdict==="warn"?"var(--amber)":"var(--green)";
+    return '<article class="row '+r.verdict+'"><div class="rowhead"><span><span class="who">#'+r.id+" "+esc(r.author)+'</span> '+
+      (r.id===0?'<span class="truth">真身未知，只看規則</span>':'<span class="truth">真身：'+KIND_LABEL[r.kind]+"</span>")+
+      (isFP?' <span class="flag fp">💀 誤殺</span>':"")+(isFN?' <span class="flag fn">🕳️ 漏網</span>':"")+
+      '</span><span class="verdict v-'+r.verdict+'">'+VERDICT_LABEL[r.verdict]+" · "+r.score+" 分</span></div>"+
+      '<p class="text">'+esc(r.text)+'</p><div class="scorebar"><i style="width:'+r.score+"%;background:"+color+'"></i></div>'+
+      '<ul class="reasons">'+r.reasons.map(x=>'<li class="'+(x.includes("−")||x.includes("無違規")?"clean":"")+'">'+esc(x)+"</li>").join("")+"</ul></article>";
+  }
+  function render(){
+    if(!result)return;
+    let rows=result.rows;
+    if(filter==="fp")rows=result.fp;
+    else if(filter==="fn")rows=result.fn;
+    else if(filter!=="all")rows=rows.filter(r=>r.verdict===filter);
+    $("list").innerHTML=rows.length?rows.map(rowHTML).join(""):'<p class="empty">這一類目前 0 則。'+(filter==="fp"?"沒有誤殺，防火牆今天很乖。":"")+"</p>";
+  }
+  $("tabs").addEventListener("click",e=>{
+    const b=e.target.closest(".tab");if(!b)return;
+    filter=b.dataset.f;
+    document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));
+    render();
+  });
+  $("runBtn").addEventListener("click",()=>{
+    let n=0;$("scan").textContent="掃描中…喵喵喵";
+    const tick=setInterval(()=>{n+=10;$("scan").textContent="掃描中… "+Math.min(n,100)+" / 100 則";if(n>=100)clearInterval(tick)},40);
+    setTimeout(()=>{
+      result=runAll(items,weights());
+      $("stats").hidden=false;
+      $("sBlock").textContent=Math.round(result.blockRate*100)+"%";
+      $("sFP").textContent=Math.round(result.fpRate*100)+"%";
+      $("sWarn").textContent=result.warn;
+      $("sScore").textContent=result.grade;
+      requestAnimationFrame(()=>{$("bBlock").style.width=(result.blockRate*100)+"%";$("bFP").style.width=(result.fpRate*100)+"%"});
+      $("summary").textContent="100 則（真心 "+result.counts.sincere+"／重複 "+result.counts.dup+"／連結 "+result.counts.link+"／罐頭 "+result.counts.canned+"）：攔截 "+result.blocked+"、警告 "+result.warn+"、放行 "+result.allowed+"。誤殺 "+result.fp.length+" 則真心、漏網 "+result.fn.length+" 則洗版／連結、罐頭被警告或攔截 "+result.cannedWarned+"／"+result.counts.canned+"。誤殺清單在下面分頁，公開看。";
+      $("scan").textContent=result.fp.length?"跑完了。攔得不錯，但誤殺了 "+result.fp.length+" 個真心人，去跟他們道歉。":"跑完了。零誤殺，焗米給你罐頭。";
+      beep(result.fpRate>0.15?220:660);
+      render();
+    },460);
+  });
+  $("customBtn").addEventListener("click",()=>{
+    const text=$("customIn").value.trim();
+    if(!text){$("customOut").innerHTML='<p class="empty">先打一句再判。</p>';return}
+    const probe={id:0,kind:"sincere",author:"你（演習）",text};
+    const r=Object.assign({},probe,classify(probe,items,weights()));
+    $("customOut").innerHTML=rowHTML(r)+'<p class="note">只在這頁判，不會真的發出去。</p>';
+    beep(r.verdict==="block"?220:r.verdict==="warn"?440:660);
+  });
+  $("customIn").addEventListener("keydown",e=>{if(e.key==="Enter")$("customBtn").click()});
+}
+</script>
+</body>
+</html>

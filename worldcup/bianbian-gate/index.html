@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>變變寫的素材安檢門｜焗米美術部</title>
+<meta name="description" content="上傳圖片，canvas 像素分析：透明底、尺寸、邊緣殘色、眼睛霧色啟發式，蓋合格喵或不合格飯呢重做印章。">
+<style>
+:root{--ink:#17323b;--teal:#0e5a63;--teal2:#12808c;--cream:#fff6e6;--paper:#fffdf7;--orange:#e8833a;--red:#c93b2e;--green:#1d7a4f;--amber:#b97a12;--line:#d8cbb2}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--cream);color:var(--ink)}
+header{background:var(--teal);color:#fff;padding:22px 18px 18px;border-bottom:6px solid var(--orange)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+h1{margin:0;font-size:clamp(26px,5vw,42px);letter-spacing:.02em}
+.sub{margin:8px 0 0;opacity:.92;line-height:1.6;max-width:820px}
+.diff{display:inline-block;margin-top:12px;background:#fff;color:var(--teal);font-weight:700;padding:6px 12px;border-radius:999px;font-size:14px}
+main{padding:20px 0 48px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--paper);border:2px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 4px 0 rgba(23,50,59,.08)}
+.card h2{margin:0 0 12px;font-size:20px}
+.drop{border:3px dashed var(--teal2);border-radius:14px;padding:26px 16px;text-align:center;cursor:pointer;background:#eef8f7;transition:.15s}
+.drop:hover,.drop.over{background:#dff2ef;border-color:var(--orange)}
+.drop b{font-size:19px;display:block;margin-bottom:6px}
+.drop span{color:#4c6570;font-size:14px;line-height:1.6}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+button,.seg button{font:inherit;font-weight:700;border:2px solid var(--teal);background:#fff;color:var(--teal);border-radius:999px;padding:9px 16px;cursor:pointer;min-height:44px}
+button:hover{background:var(--teal);color:#fff}
+button.primary{background:var(--orange);border-color:var(--orange);color:#fff}
+.seg{display:inline-flex;border:2px solid var(--teal);border-radius:999px;overflow:hidden}
+.seg button{border:0;border-radius:0}
+.seg button[aria-pressed="true"]{background:var(--teal);color:#fff}
+label.small{font-size:14px;font-weight:700}
+.previewBox{position:relative;border:2px solid var(--line);border-radius:14px;min-height:300px;display:grid;place-items:center;overflow:hidden;background:repeating-conic-gradient(#ddd 0% 25%,#fff 0% 50%) 0 0/24px 24px}
+.previewBox.bg-black{background:#111}.previewBox.bg-white{background:#fff}
+.previewBox canvas{max-width:100%;max-height:420px;display:block}
+.empty{color:#5b737c;text-align:center;padding:40px 16px;line-height:1.7}
+.stamp{position:absolute;right:16px;bottom:16px;transform:rotate(-9deg) scale(2.2);opacity:0;pointer-events:none;border:5px double currentColor;border-radius:12px;padding:8px 16px;font-weight:900;font-size:clamp(22px,4vw,34px);letter-spacing:.06em;background:rgba(255,253,247,.82);text-align:center;line-height:1.15}
+.stamp small{display:block;font-size:12px;letter-spacing:.14em;font-weight:700}
+.stamp.show{animation:slam .32s ease-out forwards}
+.stamp.pass{color:var(--green)}.stamp.fail{color:var(--red)}
+@keyframes slam{to{transform:rotate(-9deg) scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.stamp.show{animation:none;transform:rotate(-9deg);opacity:1}}
+.meta{font-size:14px;color:#4c6570;line-height:1.7;margin-top:10px;word-break:break-all}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;line-height:1.5}
+th{background:#f3ead6}
+.pill{display:inline-block;font-weight:800;padding:2px 10px;border-radius:999px;font-size:13px;white-space:nowrap}
+.p-pass{background:#dff3e7;color:var(--green)}.p-warn{background:#fdf0d3;color:var(--amber)}.p-fail{background:#fbe0dc;color:var(--red)}.p-na{background:#e8ecec;color:#5b737c}
+.bar{height:10px;background:#eee3cb;border-radius:999px;overflow:hidden;min-width:90px}
+.bar i{display:block;height:100%;background:var(--teal2)}
+.score{font-size:15px;font-weight:800}
+.note{font-size:14px;line-height:1.7;color:#4c6570}
+.warnBox{background:#fdf0d3;border:2px solid #e5c26b;border-radius:12px;padding:12px 14px;line-height:1.7;font-size:14px;margin-top:14px}
+.full{grid-column:1/-1}
+.tests{overflow-x:auto}
+.tests canvas{width:56px;height:56px;object-fit:contain;background:repeating-conic-gradient(#ddd 0% 25%,#fff 0% 50%) 0 0/12px 12px;border:1px solid var(--line);border-radius:8px}
+details{margin-top:14px}summary{cursor:pointer;font-weight:800;min-height:32px}
+footer{color:#5b737c;font-size:13px;line-height:1.7;padding:0 0 36px}
+code{background:#f3ead6;padding:1px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>變變寫的素材安檢門</h1>
+<p class="sub">美術部出圖先過安檢，再進遊戲。把圖片丟進來，本頁用 canvas 逐像素驗：透明底、尺寸、邊緣殘色、眼睛霧色（啟發式）。過了蓋「合格喵」，沒過蓋「不合格，飯呢重做」。</p>
+<span class="diff">本工具驗「素材本身」——不驗網頁按鈕、不驗版面（那是手機門禁的事）</span>
+</div></header>
+
+<main class="wrap">
+<div class="grid">
+<section class="card">
+<h2>1. 丟素材進安檢門</h2>
+<div class="drop" id="drop" role="button" tabindex="0" aria-label="上傳圖片">
+<b>拖放圖片到這裡，或點我選檔</b>
+<span>PNG / WebP 最好（要有透明底）。JPG 沒有 alpha，會直接被安檢攔下。<br>圖片只在本機瀏覽器分析，不上傳任何伺服器。</span>
+</div>
+<input type="file" id="file" accept="image/*" hidden>
+<div class="row">
+<label class="small">素材類型</label>
+<span class="seg" role="group" aria-label="素材類型">
+<button id="modeCat" aria-pressed="true">焗米角色（驗霧眼）</button>
+<button id="modeProp" aria-pressed="false">一般素材（不驗眼）</button>
+</span>
+</div>
+<div class="row">
+<button id="sampleGood">載入範例：好貓</button>
+<button id="sampleBad">載入範例：白邊光暈貓</button>
+</div>
+<div class="warnBox"><strong>眼睛霧色是啟發式，不是貓臉辨識。</strong>它找的是「低飽和、偏藍灰、成團的霧色像素簇」，數得出兩團、大小不同、位置像眼睛，就給過。霧色簇不等於證明那是眼睛——最後還是要人眼複核，別拿安檢門當眼睛用（焗米的眼睛已經夠霧了）。</div>
+</section>
+
+<section class="card">
+<h2>2. 預覽與判決印章</h2>
+<div class="previewBox" id="previewBox">
+<div class="empty" id="empty">還沒有素材。<br>丟一張圖進來，印章就會砸下來。</div>
+<canvas id="preview" hidden></canvas>
+<div class="stamp" id="stamp" aria-live="polite"></div>
+</div>
+<div class="row">
+<label class="small">預覽底色</label>
+<span class="seg">
+<button data-bg="" aria-pressed="true">棋盤格</button>
+<button data-bg="bg-white" aria-pressed="false">白底</button>
+<button data-bg="bg-black" aria-pressed="false">黑底</button>
+</span>
+</div>
+<p class="meta" id="meta">切換黑白底是抓白邊光暈最快的方法：白底看不見的邊，黑底全現形。</p>
+</section>
+
+<section class="card full">
+<h2>3. 安檢報告 <span class="score" id="score"></span></h2>
+<div style="overflow-x:auto"><table>
+<thead><tr><th>檢查項目</th><th>判決</th><th>量到的數字</th><th>標準與說明</th></tr></thead>
+<tbody id="report"><tr><td colspan="4" class="note">尚未分析。先丟素材，或看下面內建測試圖的數字。</td></tr></tbody>
+</table></div>
+<div class="row">
+<button id="copyJson" class="primary" disabled>複製報告 JSON</button>
+<button id="dlJson" disabled>下載報告 JSON</button>
+<span class="note" id="copyMsg"></span>
+</div>
+<details>
+<summary>安檢標準一覽（門檻寫死在程式裡，改門檻要先吵一架）</summary>
+<table>
+<tr><th>項目</th><th>合格</th><th>警告</th><th>不合格</th></tr>
+<tr><td>格式</td><td>PNG / WebP</td><td>未知格式</td><td>JPEG（無透明通道）</td></tr>
+<tr><td>尺寸</td><td>短邊 ≥512px</td><td>256–511px 或長邊 &gt;4096px</td><td>短邊 &lt;256px</td></tr>
+<tr><td>透明底</td><td>透明像素 ≥15%</td><td>5–15%</td><td>&lt;5%（根本沒去背）</td></tr>
+<tr><td>邊框殘留</td><td>邊框不透明 &lt;1%</td><td>1–5%</td><td>&gt;5%（背景黏在邊上／主體被裁）</td></tr>
+<tr><td>Alpha 實心度</td><td>半透明佔主體 &lt;8%</td><td>8–20%</td><td>&gt;20%（幽靈素材）</td></tr>
+<tr><td>邊緣殘色</td><td>壞邊 &lt;3%</td><td>3–10%</td><td>&gt;10%，或綠幕色佔全圖 &gt;20%</td></tr>
+<tr><td>主體佔幅</td><td>包圍盒 25–92%</td><td>12–25%</td><td>&lt;12%（主體太小、留白爆）</td></tr>
+<tr><td>眼睛霧色（角色模式）</td><td>兩團霧色簇、大小比 1.15–4.5、位置對齊</td><td>兩團但大小太對稱</td><td>少於兩團／位置不像眼睛</td></tr>
+</table>
+<p class="note">壞邊定義：與透明像素相鄰的邊緣像素中，綠幕溢色（G 遠高於 R、B）、白邊光暈（近純白）、洋紅邊（R、B 高而 G 低）、或半透明高飽和 fringe。焗米兩隻眼睛都霧、程度不同——所以霧色簇大小比太接近 1 會被警告，少一團直接不合格。</p>
+</details>
+</section>
+
+<section class="card full">
+<h2>4. 內建測試圖產生器（10 張，現場生成現場驗）</h2>
+<p class="note">下面 10 張圖不是預存圖片，是程式用像素數學當場畫出來的（好貓、白底、綠幕、太小、好道具、白邊、黑眼、一霧一黑、留白爆、半透明幽靈），再餵給同一個分析函式。「預期」欄是設計時寫死的答案，「符合」欄是跑出來的對照——安檢門自己也要過安檢。</p>
+<div class="row"><button id="rerun" class="primary">重跑 10 張測試</button><span class="score" id="testSummary"></span></div>
+<div class="tests"><table>
+<thead><tr><th>測試圖</th><th>名稱／模式</th><th>尺寸</th><th>透明%</th><th>半透明佔主體%</th><th>壞邊%</th><th>霧色簇</th><th>判決</th><th>預期</th><th>符合</th><th>主要不合格項</th></tr></thead>
+<tbody id="testBody"></tbody>
+</table></div>
+</section>
+</div>
+</main>
+<footer class="wrap">焗米遊戲公司・美術部（部長變變）World Cup 專案。執行：貼貼（壁虎）＋線線（蚯蚓）。美術→工程：把「素材能不能用」從吵架變成數字。純前端單檔、零後端、零上傳。</footer>
+
+<script>
+/*CORE-START*/
+// ===== 純像素核心（無 DOM，Node 可直接抽出測試）=====
+function makeBuf(w,h){return{w:w,h:h,data:new Uint8ClampedArray(w*h*4)};}
+function setPx(b,x,y,c,a){if(x<0||y<0||x>=b.w||y>=b.h)return;var i=(y*b.w+x)*4;b.data[i]=c[0];b.data[i+1]=c[1];b.data[i+2]=c[2];b.data[i+3]=(a==null?255:a);}
+function fillAll(b,c,a){for(var y=0;y<b.h;y++)for(var x=0;x<b.w;x++)setPx(b,x,y,c,a);}
+function ellipse(b,cx,cy,rx,ry,c,a){var x0=Math.floor(cx-rx),x1=Math.ceil(cx+rx),y0=Math.floor(cy-ry),y1=Math.ceil(cy+ry);
+ for(var y=y0;y<=y1;y++)for(var x=x0;x<=x1;x++){var dx=(x-cx)/rx,dy=(y-cy)/ry;if(dx*dx+dy*dy<=1)setPx(b,x,y,c,a);}}
+function tri(b,p1,p2,p3,c,a){var x0=Math.floor(Math.min(p1[0],p2[0],p3[0])),x1=Math.ceil(Math.max(p1[0],p2[0],p3[0]));
+ var y0=Math.floor(Math.min(p1[1],p2[1],p3[1])),y1=Math.ceil(Math.max(p1[1],p2[1],p3[1]));
+ function s(px,py,q,r){return (px-r[0])*(q[1]-r[1])-(q[0]-r[0])*(py-r[1]);}
+ for(var y=y0;y<=y1;y++)for(var x=x0;x<=x1;x++){var d1=s(x,y,p1,p2),d2=s(x,y,p2,p3),d3=s(x,y,p3,p1);
+  if(!((d1<0||d2<0||d3<0)&&(d1>0||d2>0||d3>0)))setPx(b,x,y,c,a);}}
+var ORANGE=[232,140,60],DARKOR=[196,102,36],CREAM=[250,230,200],PINK=[240,150,160],
+    FOG1=[178,202,222],FOG2=[195,214,230],DARK=[32,32,38],WHITE=[255,255,255];
+function drawCat(b,opt){opt=opt||{};var s=opt.scale||(b.w/512),cx=opt.cx||b.w/2,cy=opt.cy||b.h/2+24*s;
+ var A=opt.alpha==null?255:opt.alpha;
+ function X(v){return cx+(v-256)*s;} function Y(v){return cy+(v-280)*s;}
+ if(opt.halo)ellipse(b,cx,cy,164*s,149*s,WHITE,A);
+ tri(b,[X(150),Y(195)],[X(182),Y(88)],[X(238),Y(168)],ORANGE,A);
+ tri(b,[X(362),Y(195)],[X(330),Y(88)],[X(274),Y(168)],ORANGE,A);
+ tri(b,[X(172),Y(172)],[X(188),Y(118)],[X(218),Y(160)],PINK,A);
+ tri(b,[X(340),Y(172)],[X(324),Y(118)],[X(294),Y(160)],PINK,A);
+ ellipse(b,cx,cy,150*s,135*s,ORANGE,A);
+ ellipse(b,cx,Y(345),92*s,72*s,CREAM,A);
+ ellipse(b,X(215),Y(168),10*s,26*s,DARKOR,A);
+ ellipse(b,X(256),Y(158),10*s,28*s,DARKOR,A);
+ ellipse(b,X(297),Y(168),10*s,26*s,DARKOR,A);
+ var eyeL=opt.eyeL||'fog',eyeR=opt.eyeR||'fog';
+ ellipse(b,X(205),Y(252),23*s,30*s,eyeL==='fog'?FOG1:DARK,A);
+ ellipse(b,X(310),Y(252),14*s,19*s,eyeR==='fog'?FOG2:DARK,A);
+ if(eyeL==='fog')ellipse(b,X(205),Y(252),5*s,9*s,DARK,A);
+ if(eyeR==='fog')ellipse(b,X(310),Y(252),3.5*s,6*s,DARK,A);
+ tri(b,[X(244),Y(300)],[X(268),Y(300)],[X(256),Y(316)],PINK,A);
+ ellipse(b,X(150),Y(300),26*s,14*s,[245,170,110],A);
+ ellipse(b,X(362),Y(300),26*s,14*s,[245,170,110],A);
+ return b;}
+function drawFish(b){var s=b.w/512;function X(v){return v*s;}function Y(v){return v*s;}
+ tri(b,[X(360),Y(256)],[X(478),Y(158)],[X(478),Y(354)],[30,120,140]);
+ ellipse(b,X(235),Y(256),158*s,102*s,[40,160,170]);
+ ellipse(b,X(190),Y(256),26*s,96*s,[70,190,195]);
+ ellipse(b,X(255),Y(256),22*s,88*s,[245,180,80]);
+ ellipse(b,X(310),Y(256),18*s,74*s,[70,190,195]);
+ tri(b,[X(230),Y(300)],[X(300),Y(360)],[X(320),Y(290)],[245,140,90]);
+ ellipse(b,X(140),Y(225),13*s,13*s,DARK);
+ ellipse(b,X(145),Y(220),4*s,4*s,WHITE);
+ return b;}
+function makeTests(){var T=[];
+ function add(name,mode,expect,mainFail,build){T.push({name:name,mode:mode,expect:expect,mainFail:mainFail,buf:build()});}
+ add('好貓','cat','pass','',function(){return drawCat(makeBuf(512,512),{});});
+ add('白底未去背','cat','fail','透明底',function(){var b=makeBuf(512,512);fillAll(b,WHITE);return drawCat(b,{});});
+ add('綠幕未去背','cat','fail','透明底／邊緣殘色',function(){var b=makeBuf(512,512);fillAll(b,[0,200,0]);return drawCat(b,{});});
+ add('尺寸太小 96px','cat','fail','尺寸',function(){return drawCat(makeBuf(96,96),{});});
+ add('好道具（魚）','prop','pass','',function(){return drawFish(makeBuf(512,512));});
+ add('白邊光暈貓','cat','fail','邊緣殘色',function(){return drawCat(makeBuf(512,512),{halo:true});});
+ add('清澈黑眼（不是焗米）','cat','fail','眼睛霧色',function(){return drawCat(makeBuf(512,512),{eyeL:'dark',eyeR:'dark'});});
+ add('一霧一黑','cat','fail','眼睛霧色',function(){return drawCat(makeBuf(512,512),{eyeR:'dark'});});
+ add('主體太小留白爆','cat','fail','主體佔幅',function(){return drawCat(makeBuf(512,512),{scale:0.34,cx:256,cy:256});});
+ add('半透明幽靈','cat','fail','Alpha 實心度',function(){return drawCat(makeBuf(512,512),{alpha:130});});
+ return T;}
+
+function pct(n,d){return d?+(100*n/d).toFixed(1):0;}
+function analyze(data,w,h,meta){meta=meta||{};var mode=meta.mode||'cat';
+ var total=w*h,transparent=0,semi=0,opaque=0,greenDom=0;
+ var minX=w,minY=h,maxX=-1,maxY=-1,borderOpaque=0,borderTotal=0;
+ var colors=new Set();
+ for(var y=0;y<h;y++)for(var x=0;x<w;x++){var i=(y*w+x)*4,r=data[i],g=data[i+1],bl=data[i+2],a=data[i+3];
+  if(a<16)transparent++;else if(a<240)semi++;else opaque++;
+  if(a>=16){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;
+   colors.add(((r>>4)<<8)|((g>>4)<<4)|(bl>>4));}
+  if(a>=240&&g>100&&g>r+40&&g>bl+40)greenDom++;
+  if(x===0||y===0||x===w-1||y===h-1){borderTotal++;if(a>=240)borderOpaque++;}}
+ var subject=semi+opaque;
+ var bboxW=maxX>=0?maxX-minX+1:0,bboxH=maxY>=0?maxY-minY+1:0;
+ var bboxPct=pct(bboxW*bboxH,total);
+ // 邊緣殘色：與透明相鄰的主體像素
+ var edge=0,edgeBad=0,greenEdge=0,whiteEdge=0,magEdge=0,fringe=0;
+ for(var y2=0;y2<h;y2++)for(var x2=0;x2<w;x2++){var j=(y2*w+x2)*4;if(data[j+3]<16)continue;
+  var nearT=(x2>0&&data[j-1]<16)||(x2<w-1&&data[j+7]<16)||(y2>0&&data[j-w*4+3]<16)||(y2<h-1&&data[j+w*4+3]<16);
+  if(!nearT)continue;edge++;
+  var R=data[j],G=data[j+1],B=data[j+2],A=data[j+3],bad=false;
+  if(G>90&&G>R+35&&G>B+35){greenEdge++;bad=true;}
+  if(R>235&&G>235&&B>235){whiteEdge++;bad=true;}
+  if(R>150&&B>150&&G<R-50&&G<B-50){magEdge++;bad=true;}
+  if(A<240&&(Math.max(R,G,B)-Math.min(R,G,B))>90){fringe++;bad=true;}
+  if(bad)edgeBad++;}
+ var edgeBadPct=pct(edgeBad,edge),greenPct=pct(greenDom,total);
+ // 霧色簇：低飽和偏藍灰 + 連通元件
+ var fogMask=new Uint8Array(total),fogCount=0;
+ for(var k=0;k<total;k++){var p=k*4;if(data[p+3]<240)continue;
+  var r2=data[p],g2=data[p+1],b2=data[p+2],lum=0.299*r2+0.587*g2+0.114*b2;
+  var sat=Math.max(r2,g2,b2)-Math.min(r2,g2,b2);
+  if(lum>=145&&lum<=238&&sat<=48&&b2>=r2+2&&b2>=g2-12){fogMask[k]=1;fogCount++;}}
+ var visited=new Uint8Array(total),comps=[],minComp=Math.max(20,total*0.0002);
+ for(var s0=0;s0<total;s0++){if(!fogMask[s0]||visited[s0])continue;
+  var stack=[s0];visited[s0]=1;var area=0,sx=0,sy=0;
+  while(stack.length){var cur=stack.pop();area++;var cxp=cur%w,cyp=(cur/w)|0;sx+=cxp;sy+=cyp;
+   var nb=[cur-1,cur+1,cur-w,cur+w];
+   for(var n=0;n<4;n++){var q=nb[n];if(q<0||q>=total||visited[q]||!fogMask[q])continue;
+    if(n===0&&cxp===0)continue;if(n===1&&cxp===w-1)continue;
+    visited[q]=1;stack.push(q);}}
+  if(area>=minComp)comps.push({area:area,cx:+(sx/area).toFixed(0),cy:+(sy/area).toFixed(0),
+   pctOfOpaque:pct(area,opaque)});}
+ comps.sort(function(a,b){return b.area-a.area;});
+ var top2=comps.slice(0,2);
+ var checks=[];
+ function chk(id,label,status,value,detail){checks.push({id:id,label:label,status:status,value:value,detail:detail});}
+ var type=(meta.type||'').toLowerCase();
+ if(type.indexOf('jpeg')>=0||type.indexOf('jpg')>=0)chk('format','格式','fail',type,'JPEG 沒有透明通道，素材請交 PNG / WebP。');
+ else if(type.indexOf('png')>=0||type.indexOf('webp')>=0)chk('format','格式','pass',type,'有透明通道的格式。');
+ else chk('format','格式','warn',type||'未知','無法確認格式，請交 PNG / WebP。');
+ var shortSide=Math.min(w,h),longSide=Math.max(w,h),aspect=+(longSide/shortSide).toFixed(2);
+ chk('size','尺寸',shortSide<256?'fail':(shortSide<512||longSide>4096||aspect>4?'warn':'pass'),
+  w+'×'+h+'px（長寬比 '+aspect+'）',
+  shortSide<256?'短邊 <256px，放大必糊，重出大圖。':shortSide<512?'短邊 256–511px，勉強可用，建議 ≥512px。':longSide>4096?'長邊 >4096px，檔案肥，建議縮到 2048 內。':'短邊 ≥512px，夠用。');
+ var tPct=pct(transparent,total);
+ chk('transparent','透明底',tPct<5?'fail':tPct<15?'warn':'pass','透明像素 '+tPct+'%',
+  tPct<5?'幾乎沒有透明像素——沒去背，或背景是實心的。':tPct<15?'透明區偏少，確認不是背景黏著主體。':'透明底成立。');
+ var borderPct=pct(borderOpaque,borderTotal);
+ chk('border','邊框殘留',borderPct>5?'fail':borderPct>=1?'warn':'pass','邊框不透明 '+borderPct+'%',
+  borderPct>5?'邊框黏著背景，或主體被畫面裁掉。':borderPct>=1?'主體碰到邊，確認不是裁切失誤。':'四邊乾淨。');
+ var semiPct=pct(semi,subject);
+ chk('alpha','Alpha 實心度',semiPct>20?'fail':semiPct>=8?'warn':'pass','半透明佔主體 '+semiPct+'%',
+  semiPct>20?'主體大面積半透明，是幽靈素材，疊到任何背景都怪。':semiPct>=8?'半透明偏多，檢查去背邊緣是否糊成一圈。':'主體實心，邊緣俐落。');
+ var edgeStatus=(edge===0||edgeBadPct>10||greenPct>20)?'fail':edgeBadPct>=3?'warn':'pass';
+ chk('edge','邊緣殘色',edgeStatus,
+  '壞邊 '+edgeBadPct+'%（邊緣 '+edge+'px：綠溢 '+greenEdge+'／白邊 '+whiteEdge+'／洋紅 '+magEdge+'／fringe '+fringe+'）；綠幕色佔全圖 '+greenPct+'%',
+  edge===0?'找不到去背邊緣——整張不透明，沒有「邊」可驗。':greenPct>20?'整片綠幕色還在，先去背再來。':edgeBadPct>10?'邊緣殘色嚴重：綠溢、白邊光暈或洋紅邊，修邊重出。':edgeBadPct>=3?'邊緣有一點殘色，放大檢查。':'邊緣乾淨，沒殘色。');
+ chk('bbox','主體佔幅',bboxPct<12?'fail':bboxPct<25?'warn':'pass',
+  '包圍盒 '+bboxW+'×'+bboxH+'，佔全圖 '+bboxPct+'%',
+  bboxPct<12?'主體太小、留白爆，裁掉空白再交。':bboxPct<25?'留白偏多，建議裁緊一點。':'主體佔幅合理。');
+ if(mode==='prop'){chk('eyes','眼睛霧色','na','一般素材模式','道具／場景／食物不驗眼，切到角色模式才驗。');}
+ else{
+  var ratio=top2.length===2?+(top2[0].area/top2[1].area).toFixed(2):0;
+  var aligned=top2.length===2&&Math.abs(top2[0].cy-top2[1].cy)<Math.max(12,bboxH*0.18)&&Math.abs(top2[0].cx-top2[1].cx)>bboxW*0.12;
+  var inUpper=top2.length===2&&bboxH>0&&top2.every(function(c){return c.cy<minY+bboxH*0.75;});
+  var eyeStatus,eyeDetail;
+  if(top2.length<2){eyeStatus='fail';eyeDetail='只找到 '+top2.length+' 團霧色簇——焗米兩隻眼睛都霧，少一團就不合格（黑眼／清澈眼也不行）。';}
+  else if(!aligned||!inUpper){eyeStatus='fail';eyeDetail='有兩團霧色，但位置不像一對眼睛（高度差或間距不對），人工複核。';}
+  else if(ratio>4.5){eyeStatus='fail';eyeDetail='兩團大小差 '+ratio+' 倍，差太多，像一團是別的東西。';}
+  else if(ratio<1.15){eyeStatus='warn';eyeDetail='兩團霧色幾乎一樣大——焗米兩眼霧的程度不同，太對稱要複核。';}
+  else{eyeStatus='pass';eyeDetail='兩團霧色簇、大小不同（比 '+ratio+'）、位置像眼睛。啟發式通過，仍建議人眼複核。';}
+  chk('eyes','眼睛霧色（啟發式）',eyeStatus,
+   '霧色像素 '+fogCount+'（佔不透明 '+pct(fogCount,opaque)+'%）；霧色簇 '+comps.length+' 團'+
+   (top2.length?'，最大兩團 '+top2.map(function(c){return c.area+'px@('+c.cx+','+c.cy+')';}).join('、'):''),
+   eyeDetail);}
+ chk('colors','色彩豐富度',colors.size<3?'fail':colors.size<6?'warn':'pass','量化色彩 '+colors.size+' 種',
+  colors.size<3?'幾乎是單色塊，素材是不是壞了？':colors.size<6?'色彩偏少，確認不是半成品。':'色彩正常。');
+ var fails=checks.filter(function(c){return c.status==='fail';}).length;
+ var warns=checks.filter(function(c){return c.status==='warn';}).length;
+ return{w:w,h:h,mode:mode,transparentPct:tPct,semiPctOfSubject:semiPct,opaquePct:pct(opaque,total),
+  borderPct:borderPct,edgeCount:edge,edgeBadPct:edgeBadPct,greenPct:greenPct,bboxPct:bboxPct,
+  fogPixels:fogCount,fogComps:comps,checks:checks,fails:fails,warns:warns,
+  score:Math.max(0,100-fails*25-warns*8),verdict:fails?'fail':'pass'};}
+/*CORE-END*/
+
+// ===== UI =====
+var mode='cat',lastReport=null,lastMeta=null;
+var $=function(id){return document.getElementById(id);};
+var STATUS={pass:['合格','p-pass'],warn:['警告','p-warn'],fail:['不合格','p-fail'],na:['不適用','p-na']};
+function setMode(m){mode=m;$('modeCat').setAttribute('aria-pressed',m==='cat');$('modeProp').setAttribute('aria-pressed',m==='prop');
+ if(lastMeta)runAnalysis(lastMeta.buf,lastMeta);}
+$('modeCat').onclick=function(){setMode('cat');};
+$('modeProp').onclick=function(){setMode('prop');};
+document.querySelectorAll('[data-bg]').forEach(function(btn){btn.onclick=function(){
+ document.querySelectorAll('[data-bg]').forEach(function(b){b.setAttribute('aria-pressed','false');});
+ btn.setAttribute('aria-pressed','true');$('previewBox').className='previewBox '+btn.dataset.bg;};});
+
+function showBuf(buf){var cv=$('preview');cv.width=buf.w;cv.height=buf.h;
+ cv.getContext('2d').putImageData(new ImageData(buf.data,buf.w,buf.h),0,0);
+ cv.hidden=false;$('empty').hidden=true;}
+function runAnalysis(buf,meta){meta.mode=mode;lastMeta=meta;lastMeta.buf=buf;
+ var r=analyze(buf.data,buf.w,buf.h,meta);lastReport=r;showBuf(buf);
+ var stamp=$('stamp');stamp.className='stamp '+(r.verdict==='pass'?'pass':'fail');
+ stamp.innerHTML=(r.verdict==='pass'?'合格喵':'不合格・飯呢重做')+'<small>分數 '+r.score+'／100 ・ 不合格 '+r.fails+' 項 ・ 警告 '+r.warns+' 項</small>';
+ void stamp.offsetWidth;stamp.classList.add('show');
+ $('score').textContent='— '+r.score+' 分，'+(r.verdict==='pass'?'合格喵':'不合格，飯呢重做');
+ $('meta').textContent=(meta.name||'未命名')+'｜'+(meta.type||'未知格式')+
+  (meta.sizeBytes?'｜'+(meta.sizeBytes/1024).toFixed(1)+' KB':'')+
+  '｜分析尺寸 '+buf.w+'×'+buf.h+(meta.origW&&meta.origW!==buf.w?'（原圖 '+meta.origW+'×'+meta.origH+'，分析時縮至長邊 ≤1024）':'')+
+  '｜模式：'+(mode==='cat'?'焗米角色（驗霧眼）':'一般素材');
+ $('report').innerHTML=r.checks.map(function(c){var s=STATUS[c.status];
+  return '<tr><td><strong>'+c.label+'</strong></td><td><span class="pill '+s[1]+'">'+s[0]+'</span></td><td>'+c.value+'</td><td>'+c.detail+'</td></tr>';}).join('');
+ $('copyJson').disabled=false;$('dlJson').disabled=false;$('copyMsg').textContent='';}
+function reportJson(){return JSON.stringify({tool:'bianbian-gate',file:lastMeta&&lastMeta.name,
+ type:lastMeta&&lastMeta.type,report:lastReport},null,2);}
+$('copyJson').onclick=function(){navigator.clipboard.writeText(reportJson()).then(function(){$('copyMsg').textContent='已複製。';});};
+$('dlJson').onclick=function(){var a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([reportJson()],{type:'application/json'}));
+ a.download='bianbian-gate-report.json';a.click();URL.revokeObjectURL(a.href);};
+
+function loadFile(file){if(!file)return;var url=URL.createObjectURL(file);var img=new Image();
+ img.onload=function(){var scale=Math.min(1,1024/Math.max(img.naturalWidth,img.naturalHeight));
+  var w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale));
+  var cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  var ctx=cv.getContext('2d');ctx.drawImage(img,0,0,w,h);
+  var id=ctx.getImageData(0,0,w,h);URL.revokeObjectURL(url);
+  runAnalysis({w:w,h:h,data:id.data},{name:file.name,type:file.type,sizeBytes:file.size,
+   origW:img.naturalWidth,origH:img.naturalHeight});};
+ img.onerror=function(){$('meta').textContent='這張圖讀不進來，換一張試試。';};
+ img.src=url;}
+var drop=$('drop'),fileInput=$('file');
+drop.onclick=function(){fileInput.click();};
+drop.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();fileInput.click();}};
+fileInput.onchange=function(){loadFile(fileInput.files[0]);};
+['dragover','dragenter'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('over');});});
+['dragleave','drop'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove('over');});});
+drop.addEventListener('drop',function(e){loadFile(e.dataTransfer.files[0]);});
+$('sampleGood').onclick=function(){setModeSilent('cat');runAnalysis(drawCat(makeBuf(512,512),{}),{name:'範例-好貓.png',type:'image/png'});};
+$('sampleBad').onclick=function(){setModeSilent('cat');runAnalysis(drawCat(makeBuf(512,512),{halo:true}),{name:'範例-白邊光暈貓.png',type:'image/png'});};
+function setModeSilent(m){mode=m;$('modeCat').setAttribute('aria-pressed',m==='cat');$('modeProp').setAttribute('aria-pressed',m==='prop');}
+
+function runTests(){var tests=makeTests(),ok=0;
+ $('testBody').innerHTML='';
+ tests.forEach(function(t,i){var r=analyze(t.buf.data,t.buf.w,t.buf.h,{mode:t.mode,type:'image/png',name:t.name});
+  var match=r.verdict===t.expect;if(match)ok++;
+  var failLabels=r.checks.filter(function(c){return c.status==='fail';}).map(function(c){return c.label;}).join('、')||'—';
+  var tr=document.createElement('tr');
+  tr.innerHTML='<td></td><td><strong>'+(i+1)+'. '+t.name+'</strong><br>'+(t.mode==='cat'?'角色模式':'一般模式')+
+   (t.mainFail?'<br>設計主攔：'+t.mainFail:'')+'</td><td>'+t.buf.w+'×'+t.buf.h+'</td><td>'+r.transparentPct+'</td><td>'+
+   r.semiPctOfSubject+'</td><td>'+r.edgeBadPct+'</td><td>'+r.fogComps.length+' 團'+
+   (r.fogComps.length?'（'+r.fogComps.slice(0,2).map(function(c){return c.area;}).join('／')+'px）':'')+
+   '</td><td><span class="pill '+(r.verdict==='pass'?'p-pass':'p-fail')+'">'+(r.verdict==='pass'?'合格喵':'不合格')+' '+r.score+'分</span></td><td>'+
+   (t.expect==='pass'?'合格':'不合格')+'</td><td><strong>'+(match?'✓ 符合':'✗ 不符')+'</strong></td><td>'+failLabels+'</td>';
+  var cv=document.createElement('canvas');cv.width=t.buf.w;cv.height=t.buf.h;
+  cv.getContext('2d').putImageData(new ImageData(t.buf.data,t.buf.w,t.buf.h),0,0);
+  tr.cells[0].appendChild(cv);$('testBody').appendChild(tr);});
+ $('testSummary').textContent='結果：'+ok+'／'+tests.length+' 張判決符合預期';}
+$('rerun').onclick=runTests;
+runTests();
+</script>
+</body>
+</html>

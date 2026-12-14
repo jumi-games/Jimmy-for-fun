@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>順順的手機門禁｜UX部 World Cup</title>
+<meta name="description" content="量網頁手機體驗：按鈕尺寸、水平溢出、首屏。紅黃綠報告，不驗素材像素。">
+<style>
+  :root{
+    --bg:#fff7ea; --card:#fffdf7; --ink:#2b2118; --muted:#7a6a58;
+    --line:#ecd9bd; --accent:#e8762c; --accent-ink:#fff;
+    --red:#d92d20; --red-bg:#fef0ee; --yel:#b54708; --yel-bg:#fffae6;
+    --grn:#067647; --grn-bg:#ecfdf3; --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Noto Sans TC","PingFang TC",sans-serif;
+    font-size:16px;line-height:1.55}
+  main{max-width:880px;margin:0 auto;padding:16px 14px 64px}
+  header{display:flex;gap:14px;align-items:center;padding:10px 2px 4px}
+  .mascots{display:flex;flex:none}
+  .mascots svg{width:64px;height:64px;display:block}
+  .mascots svg+svg{margin-left:-14px;margin-top:16px;width:52px;height:52px}
+  h1{font-size:clamp(24px,6vw,34px);margin:0;line-height:1.2}
+  .sub{color:var(--muted);margin:4px 0 0;font-size:15px}
+  .stamp{display:inline-block;border:2px solid var(--accent);color:var(--accent);
+    border-radius:8px;padding:1px 8px;font-weight:700;transform:rotate(-3deg);
+    font-size:13px;margin-left:6px;vertical-align:middle}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;margin-top:16px;box-shadow:0 2px 10px rgba(120,80,20,.06)}
+  .card h2{margin:0 0 8px;font-size:19px}
+  .steps{margin:0;padding-left:22px}
+  .steps li{margin:4px 0}
+  .note{color:var(--muted);font-size:14px}
+  label{font-weight:700;display:block;margin-bottom:6px}
+  textarea{width:100%;min-height:168px;font-size:16px;line-height:1.5;padding:12px;
+    border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);
+    font-family:ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+  textarea:focus{outline:3px solid #f5c48a;border-color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+  button{min-height:52px;padding:10px 20px;border-radius:999px;border:1.5px solid var(--line);
+    background:#fff;color:var(--ink);font-size:16px;font-weight:700;cursor:pointer;
+    touch-action:manipulation}
+  button:active{transform:scale(.98)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);
+    font-size:18px;padding:12px 30px}
+  button[disabled]{opacity:.45;cursor:not-allowed}
+  .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
+  .seg button{border:0;border-radius:0;min-height:48px;padding:8px 16px;background:#fff}
+  .seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .bar{height:14px;background:#f3e4cb;border-radius:999px;overflow:hidden;margin-top:14px;display:none}
+  .bar>i{display:block;height:100%;width:0;background:var(--accent);border-radius:999px;
+    transition:width .35s ease}
+  #status{margin-top:8px;font-weight:700;min-height:1.5em}
+  .summary{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+  .sum{flex:1 1 100px;text-align:center;border-radius:14px;padding:12px 6px;border:1.5px solid}
+  .sum b{font-size:30px;display:block;line-height:1.1}
+  .sum.red{background:var(--red-bg);border-color:#f5c6c0;color:var(--red)}
+  .sum.yel{background:var(--yel-bg);border-color:#f2dd9b;color:var(--yel)}
+  .sum.grn{background:var(--grn-bg);border-color:#a6e9c5;color:var(--grn)}
+  .result{border:1.5px solid var(--line);border-left:8px solid var(--line);
+    border-radius:14px;padding:14px;margin-top:12px;background:#fff}
+  .result.red{border-left-color:var(--red)} .result.yel{border-left-color:#e8a13a}
+  .result.grn{border-left-color:#12b76a}
+  .result h3{margin:0;font-size:17px;word-break:break-all}
+  .meta{color:var(--muted);font-size:14px;margin-top:2px;word-break:break-all}
+  .badge{display:inline-block;border-radius:999px;padding:2px 12px;font-weight:800;font-size:14px}
+  .badge.red{background:var(--red-bg);color:var(--red)}
+  .badge.yel{background:var(--yel-bg);color:var(--yel)}
+  .badge.grn{background:var(--grn-bg);color:var(--grn)}
+  .score{font-weight:800;font-size:20px}
+  table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14.5px}
+  th,td{text-align:left;padding:8px 6px;border-top:1px solid #f0e2cb;vertical-align:top}
+  th{color:var(--muted);font-size:13px;border-top:0}
+  td.v{white-space:nowrap;font-weight:800}
+  td.v.red{color:var(--red)} td.v.yel{color:var(--yel)} td.v.grn{color:var(--grn)}
+  .fix{color:var(--muted);font-size:13.5px}
+  details{margin-top:6px}
+  summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:700}
+  .worst{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;
+    background:#faf3e3;border-radius:10px;padding:10px 12px;white-space:pre-wrap;word-break:break-all}
+  footer{color:var(--muted);font-size:13.5px;margin-top:28px}
+  #gate-frame{position:absolute;left:-10000px;top:0;border:0}
+  @media (prefers-reduced-motion:reduce){.bar>i{transition:none}button:active{transform:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="mascots" aria-hidden="true">
+      <!-- 滑滑海豹：專查水平溢出，滑出去就抓 -->
+      <svg viewBox="0 0 100 100"><ellipse cx="50" cy="58" rx="34" ry="30" fill="#b9c6cf"/>
+        <ellipse cx="50" cy="68" rx="20" ry="17" fill="#e8eff3"/>
+        <ellipse cx="18" cy="70" rx="12" ry="7" fill="#9fb2bf" transform="rotate(30 18 70)"/>
+        <ellipse cx="82" cy="70" rx="12" ry="7" fill="#9fb2bf" transform="rotate(-30 82 70)"/>
+        <circle cx="38" cy="46" r="4" fill="#2b2118"/><circle cx="62" cy="46" r="4" fill="#2b2118"/>
+        <ellipse cx="50" cy="56" rx="6" ry="4.5" fill="#5b7183"/>
+        <path d="M50 60 q0 6 -7 6 M50 60 q0 6 7 6" stroke="#5b7183" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M28 54 l-14 -3 M28 59 l-14 2 M72 54 l14 -3 M72 59 l14 2" stroke="#8fa5b3" stroke-width="2" stroke-linecap="round"/></svg>
+      <!-- 鈕鈕瓢蟲：專數按鈕，太小就咬 -->
+      <svg viewBox="0 0 100 100"><circle cx="50" cy="54" r="34" fill="#d92d20"/>
+        <path d="M50 22 v64" stroke="#7a1a12" stroke-width="4"/>
+        <circle cx="34" cy="44" r="6" fill="#2b2118"/><circle cx="66" cy="44" r="6" fill="#2b2118"/>
+        <circle cx="36" cy="66" r="5" fill="#2b2118"/><circle cx="64" cy="66" r="5" fill="#2b2118"/>
+        <circle cx="50" cy="24" r="13" fill="#2b2118"/>
+        <circle cx="45" cy="22" r="3" fill="#fff"/><circle cx="55" cy="22" r="3" fill="#fff"/>
+        <path d="M42 12 q-6 -9 -13 -10 M58 12 q6 -9 13 -10" stroke="#2b2118" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>
+    </div>
+    <div>
+      <h1>順順的手機門禁<span class="stamp">部長順順簽核</span></h1>
+      <p class="sub">滑滑海豹查溢出、鈕鈕瓢蟲數按鈕。驗<strong>手機體驗</strong>：按鈕／溢出／首屏。不驗素材像素，那是變變安檢門。</p>
+    </div>
+  </header>
+
+  <section class="card">
+    <h2>怎麼用（30 秒）</h2>
+    <ol class="steps">
+      <li>清單一行一個<strong>同站路徑</strong>（預設 10 款遊戲），可改。</li>
+      <li>選寬度，按「開始量測」：先 fetch 靜態掃描，再進同寬 iframe <strong>實量</strong>。</li>
+      <li><strong>紅燈</strong>先修、<strong>黃燈</strong>扣分、<strong>綠燈</strong>放行。</li>
+    </ol>
+    <p class="note">門檻：觸控 ≥44px（Apple HIG／WCAG AAA）、輸入框 ≥16px 防 iOS 縮放、溢出 0px。量 CSS 佈局，真機手感仍要真人試玩。</p>
+  </section>
+
+  <section class="card">
+    <label for="paths">要量的路徑（一行一個）</label>
+    <textarea id="paths" spellcheck="false">../../games/detective/
+../../games/cataract-quest/
+../../games/jumi-store/
+../../games/jumi-metro/
+../../games/jumi-claw/
+../../games/place-first/
+../../games/mouse-hunt/
+../../games/night-market/
+../../games/whack/
+../../games/stretch-cat/</textarea>
+    <div class="row">
+      <span class="note" id="width-label">手機寬度</span>
+      <span class="seg" role="group" aria-labelledby="width-label" id="width-seg">
+        <button type="button" data-w="360" aria-pressed="false">360</button>
+        <button type="button" data-w="390" aria-pressed="true">390</button>
+        <button type="button" data-w="430" aria-pressed="false">430</button>
+      </span>
+      <button type="button" class="primary" id="run">開始量測</button>
+      <button type="button" id="stop" disabled>停止</button>
+    </div>
+    <div class="row">
+      <button type="button" id="sample">先看門禁準不準：量範例壞頁＋好頁</button>
+      <span class="note">不用連網，證明紅綠燈真的會亮。</span>
+    </div>
+    <div class="bar" id="bar"><i id="bar-fill"></i></div>
+    <p id="status" role="status"></p>
+  </section>
+
+  <section class="card" id="report-card" hidden>
+    <h2>門禁報告</h2>
+    <div class="summary" id="summary"></div>
+    <div class="row">
+      <button type="button" id="copy-md">複製 Markdown 報告</button>
+      <button type="button" id="dl-json">下載 JSON</button>
+    </div>
+    <div id="results"></div>
+  </section>
+
+  <footer>
+    <p>限制：跨站頁只能靜態掃描；動畫中途尺寸、真機觸控延遲量不到。紅燈先修，綠燈也要真人玩一遍。</p>
+    <p>焗米遊戲公司 UX部 · World Cup 專案《順順的手機門禁》</p>
+  </footer>
+</main>
+<iframe id="gate-frame" title="量測用 iframe" sandbox="allow-scripts allow-same-origin" aria-hidden="true" tabindex="-1"></iframe>
+<script>
+'use strict';
+/* ===== 純函式區（可被 node 抽出來測，見 BUILD.md） =====
+   check 物件：{id, name, level:'red'|'yel'|'grn', value, fix} */
+var TAP_MIN = 44;        /* Apple HIG / WCAG 2.5.5 AAA */
+var TAP_RED = 32;        /* 小於此 = 手指真的按不準 */
+var INPUT_FONT_MIN = 16; /* iOS Safari 小於 16px 會自動縮放 */
+
+function stripTags(html){
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi,' ')
+    .replace(/<style[\s\S]*?<\/style>/gi,' ')
+    .replace(/<textarea[\s\S]*?<\/textarea>/gi,' ') /* 輸入框預填值不是給人讀的字牆 */
+    .replace(/<!--[\s\S]*?-->/g,' ')
+    .replace(/<[^>]+>/g,' ')
+    .replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>')
+    .replace(/\s+/g,' ').trim();
+}
+
+/* 靜態掃描：只看 HTML 原始碼，不執行頁面 */
+function staticScan(html, phoneW){
+  phoneW = phoneW || 390;
+  var checks = [];
+  /* 剝掉 script 內容再掃，避免 JS 字串裡的範例 HTML/CSS 被誤判（本頁範例壞頁就中過） */
+  var src = html.replace(/<script[\s\S]*?<\/script>/gi, ' ');
+  function add(id,name,level,value,fix){ checks.push({id:id,name:name,level:level,value:value,fix:fix||''}); }
+
+  var vp = src.match(/<meta[^>]+name\s*=\s*["']viewport["'][^>]*>/i);
+  var vpContent = '';
+  if (vp){ var m = vp[0].match(/content\s*=\s*["']([^"']*)["']/i); vpContent = m ? m[1] : ''; }
+  if (!vp) add('viewport','viewport meta','red','缺失','加 <meta name="viewport" content="width=device-width, initial-scale=1">，不然手機會用桌機寬度縮小顯示');
+  else if (!/width\s*=\s*device-width/i.test(vpContent)) add('viewport','viewport meta','red','content="'+vpContent+'"','width 要是 device-width');
+  else add('viewport','viewport meta','grn','width=device-width');
+
+  if (/user-scalable\s*=\s*no/i.test(vpContent) || /maximum-scale\s*=\s*1(\.0)?\b/i.test(vpContent))
+    add('zoom-lock','禁止縮放','yel',vpContent,'user-scalable=no／maximum-scale=1 擋住低視力玩家放大，拿掉');
+  else add('zoom-lock','禁止縮放','grn','未鎖定');
+
+  var title = src.match(/<title>([^<]*)<\/title>/i);
+  if (!title || !title[1].trim()) add('title','頁面標題','yel','缺失','分頁／分享卡片沒標題');
+  else add('title','頁面標題','grn',title[1].trim().slice(0,40));
+
+  var kb = Math.round(new Blob([html]).size/1024);
+  if (kb > 1500) add('html-size','HTML 體積','red',kb+' KB','單檔太大，手機首載慢；素材抽外部檔或壓縮');
+  else if (kb > 500) add('html-size','HTML 體積','yel',kb+' KB','偏大，注意手機首載');
+  else add('html-size','HTML 體積','grn',kb+' KB');
+
+  var text = stripTags(src);
+  var chars = text.length;
+  if (chars > 1500) add('text-wall','文字量（字牆代理指標）','red',chars+' 字','玩家先讀牆才玩；首屏標題＋一句話＋按鈕，教學靠做不靠讀');
+  else if (chars > 600) add('text-wall','文字量（字牆代理指標）','yel',chars+' 字','偏多，檢查首屏是不是文字牆');
+  else add('text-wall','文字量（字牆代理指標）','grn',chars+' 字');
+
+  /* CSS 固定寬度 > 手機寬：溢出高風險（max-width 不算，那是上限） */
+  var wide = [], re = /(?:^|[;{\s])(min-)?width\s*:\s*(\d+(?:\.\d+)?)px/gi, mm;
+  while ((mm = re.exec(src)) !== null){
+    var px = parseFloat(mm[2]);
+    if (px > phoneW) wide.push((mm[1]||'')+'width:'+px+'px');
+  }
+  if (wide.length >= 3) add('fixed-width','CSS 固定寬 > '+phoneW+'px','red',wide.length+' 處：'+wide.slice(0,4).join('、'),'改 max-width:100% 或 %／vw，固定寬在手機必溢出');
+  else if (wide.length) add('fixed-width','CSS 固定寬 > '+phoneW+'px','yel',wide.length+' 處：'+wide.slice(0,4).join('、'),'確認有 media query 或 max-width:100% 兜底');
+  else add('fixed-width','CSS 固定寬 > '+phoneW+'px','grn','0 處');
+
+  var vh = (src.match(/100vh/g)||[]).length, dvh = (src.match(/100dvh/g)||[]).length;
+  if (vh && !dvh) add('vh','100vh 高度','yel',vh+' 處 100vh、0 處 dvh','手機瀏覽器工具列會吃掉一截，改 100dvh（可疊寫 fallback）');
+  else add('vh','100vh 高度','grn', dvh ? dvh+' 處 dvh' : '未使用');
+
+  var imgs = src.match(/<img\b[^>]*>/gi) || [];
+  var noAlt = imgs.filter(function(t){ return !/\balt\s*=/i.test(t); }).length;
+  if (imgs.length && noAlt === imgs.length) add('img-alt','圖片 alt','yel',imgs.length+' 張全缺 alt','補 alt，讀屏與載入失敗時才有內容');
+  else if (noAlt) add('img-alt','圖片 alt','yel',noAlt+'/'+imgs.length+' 張缺 alt','補齊 alt');
+  else add('img-alt','圖片 alt','grn', imgs.length ? imgs.length+' 張都有 alt' : '無 <img>');
+
+  var smallFonts = [], fre = /font-size\s*:\s*(\d+(?:\.\d+)?)px/gi;
+  while ((mm = fre.exec(src)) !== null){ if (parseFloat(mm[1]) < 12) smallFonts.push(mm[1]+'px'); }
+  if (smallFonts.length >= 3) add('tiny-font','CSS 小字 <12px','yel',smallFonts.length+' 處：'+smallFonts.slice(0,4).join('、'),'手機上 <12px 幾乎不可讀');
+  else add('tiny-font','CSS 小字 <12px','grn',smallFonts.length+' 處');
+
+  return checks;
+}
+
+/* 由 checks 算總燈號與分數：紅 -15、黃 -5 */
+function judge(checks){
+  var red = checks.filter(function(c){return c.level==='red';}).length;
+  var yel = checks.filter(function(c){return c.level==='yel';}).length;
+  var score = Math.max(0, 100 - red*15 - yel*5);
+  return { level: red ? 'red' : (yel ? 'yel' : 'grn'), score: score, red: red, yel: yel };
+}
+
+function normalizeFetchPath(p){
+  p = p.trim();
+  if (/\/$/.test(p)) return p + 'index.html';
+  if (!/\.[a-z0-9]+$/i.test(p)) return p + '/index.html';
+  return p;
+}
+
+if (typeof module !== 'undefined' && module.exports){
+  module.exports = { staticScan: staticScan, judge: judge, stripTags: stripTags,
+                     normalizeFetchPath: normalizeFetchPath, TAP_MIN: TAP_MIN };
+}
+
+/* ===== 實量區：iframe 內真實佈局 ===== */
+function labelOf(el){
+  var t = (el.getAttribute && (el.getAttribute('aria-label') || el.getAttribute('title'))) ||
+          (el.innerText || el.value || el.placeholder || '').trim().replace(/\s+/g,' ').slice(0,18) ||
+          (el.id ? '#'+el.id : '') || el.tagName.toLowerCase();
+  return t;
+}
+function visibleRect(el, win){
+  var r = el.getBoundingClientRect();
+  if (!r.width || !r.height) return null;
+  var cs = win.getComputedStyle(el);
+  if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return null;
+  return r;
+}
+
+function liveMeasure(doc, win, phoneW, phoneH){
+  var checks = [], worst = [];
+  function add(id,name,level,value,fix){ checks.push({id:id,name:name,level:level,value:value,fix:fix||''}); }
+  var de = doc.documentElement, body = doc.body;
+
+  /* 1 水平溢出（滑滑海豹主查） */
+  var overflow = Math.max(de.scrollWidth, body ? body.scrollWidth : 0) - de.clientWidth;
+  var offenders = [];
+  var all = doc.querySelectorAll('body *');
+  for (var i = 0; i < all.length && i < 3000; i++){
+    var r = visibleRect(all[i], win);
+    if (r && r.right > phoneW + 1 && r.left < phoneW && r.width <= phoneW * 3)
+      offenders.push({ el: all[i], over: Math.round(r.right - phoneW) });
+  }
+  offenders.sort(function(a,b){ return b.over - a.over; });
+  var offText = offenders.slice(0,4).map(function(o){
+    return o.el.tagName.toLowerCase() + (o.el.id ? '#'+o.el.id : '') + ' 超出 ' + o.over + 'px';
+  }).join('、');
+  if (overflow > 8) add('h-overflow','水平溢出','red','溢出 '+overflow+'px'+(offText?'（'+offText+'）':''),'內容滑出螢幕外：查固定寬、負 margin、未換行長字串；overflow-x:hidden 只是遮住不是修好');
+  else if (overflow > 0) add('h-overflow','水平溢出','yel','溢出 '+overflow+'px'+(offText?'（'+offText+'）':''),'小溢出多半是陰影／邊框計算，仍要修到 0');
+  else add('h-overflow','水平溢出','grn','0px，滑滑海豹滑不出去');
+
+  /* 2 觸控目標（鈕鈕瓢蟲主查） */
+  var sel = 'button,a[href],input:not([type=hidden]),select,textarea,summary,[role="button"],[onclick]';
+  var targets = [];
+  doc.querySelectorAll(sel).forEach(function(el){
+    var rr = visibleRect(el, win);
+    if (rr) targets.push({ el: el, r: rr, min: Math.min(rr.width, rr.height) });
+  });
+  var tiny = targets.filter(function(t){ return t.min < TAP_RED; });
+  var small = targets.filter(function(t){ return t.min >= TAP_RED && t.min < TAP_MIN; });
+  worst = targets.slice().sort(function(a,b){ return a.min - b.min; }).slice(0,6).map(function(t){
+    return labelOf(t.el) + '  ' + Math.round(t.r.width) + '×' + Math.round(t.r.height) + 'px';
+  });
+  if (!targets.length) add('tap','觸控目標 ≥'+TAP_MIN+'px','yel','找不到可見按鈕／連結','若靠 canvas 觸控請忽略此項並真人試玩；否則玩家不知道按哪');
+  else if (tiny.length >= 2) add('tap','觸控目標 ≥'+TAP_MIN+'px','red',tiny.length+' 個 <'+TAP_RED+'px、'+small.length+' 個 '+TAP_RED+'–'+(TAP_MIN-1)+'px（共 '+targets.length+' 個）','按鈕加大到至少 44×44（padding 也算），小圖示給透明熱區');
+  else if (tiny.length || small.length) add('tap','觸控目標 ≥'+TAP_MIN+'px','yel',tiny.length+' 個 <'+TAP_RED+'px、'+small.length+' 個 '+TAP_RED+'–'+(TAP_MIN-1)+'px（共 '+targets.length+' 個）','把小的補到 44px，手指不是滑鼠游標');
+  else add('tap','觸控目標 ≥'+TAP_MIN+'px','grn',targets.length+' 個全部 ≥'+TAP_MIN+'px');
+
+  /* 3 首屏：不用捲就看得到能按的東西嗎 */
+  var inFirst = targets.filter(function(t){ return t.r.top < phoneH && t.r.bottom > 0; });
+  var bigFirst = inFirst.filter(function(t){ return t.min >= TAP_MIN; });
+  var canvases = [];
+  doc.querySelectorAll('canvas').forEach(function(el){ var rr = visibleRect(el, win); if (rr) canvases.push({el:el,r:rr}); });
+  var canvasFirst = canvases.filter(function(c){ return c.r.top < phoneH && c.r.bottom > 0; });
+  if (!inFirst.length && !canvasFirst.length)
+    add('first-screen','首屏可操作','red','首屏（'+phoneH+'px 高）內沒有按鈕也沒有 canvas','玩家第一眼不知道做什麼：主按鈕／遊戲畫面要進首屏');
+  else if (!bigFirst.length && !canvasFirst.length)
+    add('first-screen','首屏可操作','yel','首屏有 '+inFirst.length+' 個可按元素，但都 <'+TAP_MIN+'px','主行動按鈕加大並放進首屏');
+  else add('first-screen','首屏可操作','grn','首屏內 '+bigFirst.length+' 個大按鈕'+(canvasFirst.length?'＋'+canvasFirst.length+' 個 canvas':''));
+
+  /* 4 字體 */
+  var bodyFs = body ? parseFloat(win.getComputedStyle(body).fontSize) : 16;
+  if (bodyFs < 12) add('body-font','內文字體','red',bodyFs+'px','內文至少 14–16px');
+  else if (bodyFs < 14) add('body-font','內文字體','yel',bodyFs+'px','內文建議 16px');
+  else add('body-font','內文字體','grn',bodyFs+'px');
+
+  var zoomInputs = [];
+  doc.querySelectorAll('input,textarea,select').forEach(function(el){
+    if (visibleRect(el, win) && parseFloat(win.getComputedStyle(el).fontSize) < INPUT_FONT_MIN)
+      zoomInputs.push(labelOf(el));
+  });
+  if (zoomInputs.length) add('input-font','輸入框字體 ≥16px','yel',zoomInputs.length+' 個 <16px（'+zoomInputs.slice(0,3).join('、')+'）','iOS 會自動放大畫面，輸入框 font-size 設 16px');
+  else add('input-font','輸入框字體 ≥16px','grn','無問題輸入框');
+
+  /* 5 canvas／圖片寬度 */
+  var wideCanvas = canvases.filter(function(c){ return c.r.width > phoneW + 1; });
+  if (wideCanvas.length) add('canvas-w','Canvas 寬度','red',wideCanvas.length+' 個 canvas 寬於螢幕（最寬 '+Math.round(Math.max.apply(null,wideCanvas.map(function(c){return c.r.width;})))+'px）','canvas CSS 寬度設 min(100%, 設計寬)，內部解析度另算');
+  else add('canvas-w','Canvas 寬度','grn', canvases.length ? canvases.length+' 個都在螢幕內' : '無 canvas');
+
+  var wideImgs = 0;
+  doc.querySelectorAll('img').forEach(function(el){ var rr = visibleRect(el, win); if (rr && rr.width > phoneW + 1) wideImgs++; });
+  if (wideImgs) add('img-w','圖片寬度','yel',wideImgs+' 張圖寬於螢幕','img{max-width:100%;height:auto}');
+  else add('img-w','圖片寬度','grn','無超寬圖片');
+
+  /* 6 固定元素遮擋＋頁面長度 */
+  var fixedH = 0;
+  for (var j = 0; j < all.length && j < 3000; j++){
+    var cs2 = win.getComputedStyle(all[j]);
+    if (cs2.position === 'fixed'){
+      var r2 = visibleRect(all[j], win);
+      /* 全螢幕 fixed 是遊戲舞台/彈窗，不是橫條；橫條高度 < 首屏 60% */
+      if (r2 && r2.width >= phoneW * 0.8 && r2.height < phoneH * 0.6)
+        fixedH = Math.max(fixedH, r2.height);
+    }
+  }
+  if (fixedH > phoneH * 0.25) add('fixed-bar','固定橫條遮擋','yel','最厚固定條 '+Math.round(fixedH)+'px（首屏 '+Math.round(fixedH/phoneH*100)+'%）','固定條吃掉太多首屏，縮薄或改非固定');
+  else add('fixed-bar','固定橫條遮擋','grn', fixedH ? '最厚 '+Math.round(fixedH)+'px' : '無全寬固定條');
+
+  var screens = de.scrollHeight / phoneH;
+  if (screens > 6) add('page-len','頁面長度','yel','約 '+screens.toFixed(1)+' 個螢幕高','遊戲頁通常一屏搞定；長頁確認主玩法在首屏');
+  else if (screens > 2.5) add('page-len','頁面長度','yel','約 '+screens.toFixed(1)+' 個螢幕高','確認玩家不用捲很久才開始玩');
+  else add('page-len','頁面長度','grn','約 '+screens.toFixed(1)+' 個螢幕高');
+
+  return { checks: checks, worstTargets: worst, targetCount: targets.length };
+}
+
+/* ===== 執行器 ===== */
+var PHONE_H = 844, phoneW = 390, stopFlag = false, lastResults = [];
+
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function levelText(l){ return l==='red' ? '🔴 紅燈' : l==='yel' ? '🟡 黃燈' : '🟢 綠燈'; }
+
+function measureLive(source){ /* source: {url} 或 {srcdoc} */
+  return new Promise(function(resolve, reject){
+    var frame = document.getElementById('gate-frame');
+    frame.style.width = phoneW + 'px';
+    frame.style.height = PHONE_H + 'px';
+    var done = false;
+    var timer = setTimeout(function(){ finish(new Error('載入逾時 9 秒')); }, 9000);
+    function finish(err, val){
+      if (done) return; done = true; clearTimeout(timer);
+      frame.onload = null;
+      if (err) reject(err); else resolve(val);
+    }
+    frame.onload = function(){
+      setTimeout(function(){ /* 等首幀佈局＋字體穩定 */
+        try {
+          var doc = frame.contentDocument, win = frame.contentWindow;
+          if (!doc || !doc.body) throw new Error('讀不到 iframe 內容（可能跨站）');
+          var fonts = (doc.fonts && doc.fonts.ready) ? doc.fonts.ready : Promise.resolve();
+          Promise.race([fonts, new Promise(function(r){ setTimeout(r, 600); })]).then(function(){
+            try { finish(null, liveMeasure(doc, win, phoneW, PHONE_H)); }
+            catch (e) { finish(e); }
+          });
+        } catch (e) { finish(e); }
+      }, 700);
+    };
+    if (source.srcdoc){ frame.removeAttribute('src'); frame.srcdoc = source.srcdoc; }
+    else { frame.removeAttribute('srcdoc'); frame.src = source.url; }
+  });
+}
+
+function renderResult(res){
+  var j = res.judge;
+  var rows = res.checks.map(function(c){
+    return '<tr><td>'+esc(c.name)+'</td><td class="v '+c.level+'">'+
+      (c.level==='red'?'🔴':c.level==='yel'?'🟡':'🟢')+'</td><td>'+esc(c.value)+
+      (c.fix ? '<div class="fix">修法：'+esc(c.fix)+'</div>' : '')+'</td></tr>';
+  }).join('');
+  var worst = res.worstTargets && res.worstTargets.length
+    ? '<p class="note">最小的觸控目標（鈕鈕瓢蟲點名）：</p><div class="worst">'+esc(res.worstTargets.join('\n'))+'</div>' : '';
+  var div = document.createElement('div');
+  div.className = 'result ' + j.level;
+  div.innerHTML =
+    '<h3><span class="badge '+j.level+'">'+levelText(j.level)+'</span> '+
+    '<span class="score">'+j.score+' 分</span> '+esc(res.name)+'</h3>'+
+    '<div class="meta">'+esc(res.path)+' · 寬 '+phoneW+'px · 紅 '+j.red+'／黃 '+j.yel+
+    (res.note ? ' · '+esc(res.note) : '')+'</div>'+
+    '<details'+(j.level==='red'?' open':'')+'><summary>看全部檢查（'+res.checks.length+' 項）</summary>'+
+    '<table><tr><th>檢查</th><th>燈</th><th>量測值</th></tr>'+rows+'</table>'+worst+'</details>';
+  document.getElementById('results').appendChild(div);
+}
+
+function renderSummary(){
+  var c = {red:0,yel:0,grn:0};
+  lastResults.forEach(function(r){ c[r.judge.level]++; });
+  document.getElementById('summary').innerHTML =
+    '<div class="sum red"><b>'+c.red+'</b>🔴 紅燈先修</div>'+
+    '<div class="sum yel"><b>'+c.yel+'</b>🟡 黃燈扣分</div>'+
+    '<div class="sum grn"><b>'+c.grn+'</b>🟢 綠燈放行</div>';
+}
+
+function beep(ok){
+  try {
+    var ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [ok?880:330, ok?1320:262].forEach(function(f,i){
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = f; o.type = 'sine';
+      g.gain.setValueAtTime(.12, ctx.currentTime + i*.14);
+      g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + i*.14 + .16);
+      o.connect(g).connect(ctx.destination);
+      o.start(ctx.currentTime + i*.14); o.stop(ctx.currentTime + i*.14 + .18);
+    });
+  } catch (e) { /* 沒聲音不擋量測 */ }
+}
+
+async function runList(items){ /* items: {name, path, url?, srcdoc?, html?} */
+  stopFlag = false; lastResults = [];
+  document.getElementById('results').innerHTML = '';
+  document.getElementById('report-card').hidden = false;
+  var bar = document.getElementById('bar'), fill = document.getElementById('bar-fill');
+  var status = document.getElementById('status');
+  bar.style.display = 'block';
+  document.getElementById('run').disabled = true;
+  document.getElementById('sample').disabled = true;
+  document.getElementById('stop').disabled = false;
+
+  for (var i = 0; i < items.length; i++){
+    if (stopFlag){ status.textContent = '已停止，量了 '+i+'／'+items.length+' 頁。'; break; }
+    var it = items[i];
+    status.textContent = '量測中 '+(i+1)+'／'+items.length+'：'+it.name+'（滑滑查溢出、鈕鈕數按鈕…）';
+    fill.style.width = Math.round(i/items.length*100) + '%';
+    var checks = [], worst = [], notes = [];
+
+    /* 靜態層 */
+    try {
+      var html = it.html;
+      if (!html){
+        var resp = await fetch(normalizeFetchPath(it.url), { credentials: 'same-origin' });
+        if (!resp.ok) throw new Error('HTTP '+resp.status);
+        html = await resp.text();
+      }
+      checks = checks.concat(staticScan(html, phoneW));
+    } catch (e) { notes.push('靜態掃描失敗：'+e.message); }
+
+    /* 實量層 */
+    try {
+      var live = await measureLive(it.srcdoc ? {srcdoc: it.srcdoc} : {url: it.url});
+      checks = checks.concat(live.checks);
+      worst = live.worstTargets;
+    } catch (e) { notes.push('實量失敗：'+e.message+'（跨站或 file:// 時只能看靜態層）'); }
+
+    if (!checks.length)
+      checks.push({id:'load',name:'載入',level:'red',value:'靜態與實量都失敗',fix:'確認路徑存在、與本頁同站、用 http(s) 開啟而非 file://'});
+
+    var res = { name: it.name, path: it.path, checks: checks, worstTargets: worst,
+                note: notes.join('；'), judge: judge(checks) };
+    lastResults.push(res);
+    renderResult(res); renderSummary();
+  }
+  fill.style.width = '100%';
+  if (!stopFlag){
+    var reds = lastResults.filter(function(r){ return r.judge.level==='red'; }).length;
+    status.textContent = '量完 '+lastResults.length+' 頁：紅燈 '+reds+' 頁'+(reds?'，先修紅的。':'，門禁放行。');
+    beep(!reds);
+  }
+  document.getElementById('run').disabled = false;
+  document.getElementById('sample').disabled = false;
+  document.getElementById('stop').disabled = true;
+}
+
+/* 範例：證明門禁會亮紅也會亮綠 */
+var SAMPLE_BAD = '<!DOCTYPE html><html><head><title>壞範例</title><style>'+
+  'body{font-size:11px}.wide{width:640px;background:#fdd}button{width:22px;height:22px}'+
+  '.hero{height:100vh}</style></head><body><div class="hero"><div class="wide">'+
+  '<h1>桌機思維頁面</h1><p>'+'這是一大段沒有重點的說明文字，玩家要先讀完才知道怎麼玩。'.repeat(30)+'</p>'+
+  '<button>?</button><button>x</button><input placeholder="輸入" style="font-size:12px">'+
+  '<img src="data:,"></div></div></body></html>';
+var SAMPLE_GOOD = '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">'+
+  '<title>好範例</title><style>body{font-size:16px;margin:16px}button{min-width:48px;min-height:48px;'+
+  'font-size:17px;padding:12px 24px}img{max-width:100%}</style></head><body>'+
+  '<h1>焗米餓了</h1><p>按下去，餵他。</p><button>餵罐頭</button> <button>再來</button>'+
+  '</body></html>';
+
+function init(){
+  document.getElementById('width-seg').addEventListener('click', function(e){
+    var b = e.target.closest('button[data-w]'); if (!b) return;
+    phoneW = parseInt(b.dataset.w, 10);
+    this.querySelectorAll('button').forEach(function(x){
+      x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+  });
+  document.getElementById('run').addEventListener('click', function(){
+    var paths = document.getElementById('paths').value.split('\n')
+      .map(function(s){ return s.trim(); }).filter(Boolean);
+    if (!paths.length){ document.getElementById('status').textContent = '清單是空的，先填路徑。'; return; }
+    runList(paths.map(function(p){
+      return { name: p.replace(/\/+$/,'').split('/').pop() || p, path: p, url: p };
+    }));
+  });
+  document.getElementById('sample').addEventListener('click', function(){
+    runList([
+      { name:'範例壞頁（應該紅燈）', path:'內建 srcdoc', srcdoc:SAMPLE_BAD, html:SAMPLE_BAD },
+      { name:'範例好頁（應該綠燈）', path:'內建 srcdoc', srcdoc:SAMPLE_GOOD, html:SAMPLE_GOOD }
+    ]);
+  });
+  document.getElementById('stop').addEventListener('click', function(){ stopFlag = true; });
+  document.getElementById('copy-md').addEventListener('click', function(){
+    var md = '# 手機門禁報告（寬 '+phoneW+'px）\n\n' + lastResults.map(function(r){
+      var issues = r.checks.filter(function(c){ return c.level!=='grn'; }).map(function(c){
+        return '- '+(c.level==='red'?'🔴':'🟡')+' **'+c.name+'**：'+c.value+(c.fix?'（修法：'+c.fix+'）':'');
+      }).join('\n');
+      return '## '+levelText(r.judge.level)+' '+r.judge.score+' 分 '+r.name+'\n`'+r.path+'`\n\n'+
+        (issues || '- 全部通過');
+    }).join('\n\n');
+    var btn = this;
+    function done(){ btn.textContent = '已複製！'; setTimeout(function(){ btn.textContent = '複製 Markdown 報告'; }, 1600); }
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(md).then(done, function(){ fallback(); });
+    else fallback();
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = md; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { btn.textContent = '複製失敗'; }
+      ta.remove();
+    }
+  });
+  document.getElementById('dl-json').addEventListener('click', function(){
+    var blob = new Blob([JSON.stringify({ width: phoneW, height: PHONE_H,
+      at: new Date().toISOString(), results: lastResults }, null, 2)], {type:'application/json'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'mobilegate-report.json'; a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  });
+}
+if (typeof document !== 'undefined') init();
+</script>
+</body>
+</html>
