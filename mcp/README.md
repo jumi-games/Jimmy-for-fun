@@ -24,4 +24,7 @@ curl JSON-RPC：`initialize`（protocolVersion 2025-03-26）✓、`tools/list` 6
 ## MCP Registry
 
 `server.json`（namespace `io.github.jumi-games/jumi-games`，remote-only）。
-發布：`mcp-publisher login github`（jumi-games 帳號）→ `mcp-publisher publish`（在 mcp/ 目錄）。
+發布狀態（2026-12-14）：`mcp-publisher validate` ✅ server.json valid。
+卡在登入：gh CLI 的 OAuth token（gho_）被 registry 拒（401，只收 ghp_/github_pat_ PAT 或 device flow）。
+待辦（需 jumi-games 帳號本人一步）：在 mcp/ 跑 `mcp-publisher login github`，開 https://github.com/login/device 輸入顯示的 code 授權，再跑 `mcp-publisher publish`。
+或建 fine-grained PAT 後 `mcp-publisher login github --token <PAT>` 再 publish。尚未上架，不假裝。
