@@ -2,7 +2,16 @@
 """Jumi CI gate - pure stdlib (+ node for JS syntax when available).
 
 Run locally:  python3 tools/ci_check.py [--json] [--root DIR]
+              [--strict-dup] [--dup-threshold 0.5]
 Exit 1 on any ERROR; WARNs never fail the build.
+
+TF-IDF dup gate (check 11) modes: default = pairs over the threshold
+are WARNs for human review (existing same-series cards must not block
+every push); --strict-dup or env JUMI_DUP_STRICT=1 turns them into
+ERRORs (use before shipping a new game). Single new card vs existing
+cards: python3 tools/tfidf_dup_check.py --check-text "..." (exit 1
+over threshold). Copy similarity != gameplay similarity: over the
+threshold means "a human checks the gameplay really differs".
 
 Checks:
   1. HTML structure (mismatched/unclosed tags) + inline <script> JS syntax
@@ -21,6 +30,9 @@ Checks:
      is a local games/<slug>/ page must load assets/mobile.js there,
      else stay30/game_started silently never fire (2026-12-14 audit:
      newest 10 cards shipped blind). External cards are exempt.
+ 11. TF-IDF reskin dup check on homepage cards (tools/tfidf_dup_check.py):
+     pairs over --dup-threshold (default 0.5) WARN by default, ERROR
+     under --strict-dup / JUMI_DUP_STRICT=1. See module docstring above.
 """
 import argparse, base64, glob, json, os, re, shutil, subprocess, sys, tempfile
 import urllib.parse, xml.etree.ElementTree as ET
@@ -333,11 +345,57 @@ def check_funnel_instrumentation(root):
     stats["funnel_missing_mobile"] = missing
 
 
+def check_tfidf_dup(root, strict=False, threshold=0.5):
+    """Check 11: homepage-card TF-IDF similarity (reskin gate).
+
+    Default: pairs over threshold are WARNs (existing same-series
+    cards, e.g. comic episodes, must not fail every push) but stay
+    visible for human review. strict=True (--strict-dup or env
+    JUMI_DUP_STRICT=1, for new-game shipping) makes them ERRORs.
+    A broken gate is an ERROR, never a silent pass.
+    """
+    tools_dir = str(Path(__file__).resolve().parent)
+    if tools_dir not in sys.path:
+        sys.path.insert(0, tools_dir)
+    try:
+        import tfidf_dup_check
+        r = tfidf_dup_check.analyze(root, threshold=threshold)
+    except Exception as e:
+        err("dup", f"tfidf dup check failed to run: {e}")
+        return
+    stats["dup_cards"] = r["cards"]
+    stats["dup_pairs"] = r["pairs"]
+    stats["dup_max"] = round(r["max"], 3)
+    stats["dup_over_threshold"] = r["over_threshold"]
+    stats["dup_threshold"] = threshold
+    stats["dup_strict"] = int(bool(strict))
+    if r["cards"] < 2:
+        warn("dup", f"only {r['cards']} homepage cards parsed - "
+                    "dup check skipped (card markup changed?)")
+        return
+    for sim, ta, ha, tb, hb in r["over_pairs"]:
+        msg = (f"similarity {sim:.3f} > {threshold}: {ta} ({ha}) <-> "
+               f"{tb} ({hb}) - human-check gameplay really differs")
+        if strict:
+            err("dup", msg)
+        else:
+            warn("dup", msg)
+
+
 def main():
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(
+        description="Jumi CI gate. TF-IDF dup pairs WARN by default; "
+                    "--strict-dup (or JUMI_DUP_STRICT=1) makes them "
+                    "ERRORs for new-game shipping.")
     ap.add_argument("--root", default=str(Path(__file__).resolve().parent.parent))
     ap.add_argument("--json", action="store_true", help="machine-readable summary")
+    ap.add_argument("--strict-dup", action="store_true",
+                    help="TF-IDF dup pairs over threshold fail CI "
+                         "(default: WARN only; also env JUMI_DUP_STRICT=1)")
+    ap.add_argument("--dup-threshold", type=float, default=0.5,
+                    help="TF-IDF dup similarity threshold (default 0.5)")
     args = ap.parse_args()
+    strict_dup = args.strict_dup or os.environ.get("JUMI_DUP_STRICT") == "1"
     root = Path(args.root).resolve()
     node = shutil.which("node")
     files = walk_files(root)
@@ -447,6 +505,9 @@ def main():
 
     # 10. funnel instrumentation on homepage game cards
     check_funnel_instrumentation(root)
+
+    # 11. TF-IDF reskin dup check (WARN default, ERROR when strict)
+    check_tfidf_dup(root, strict=strict_dup, threshold=args.dup_threshold)
 
     # 8. size budgets
     total = 0
