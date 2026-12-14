@@ -1,8 +1,13 @@
 // 焗米 Agent 誘餌遊戲 API — 給 AI agent 用 JSON 玩的餵貓挑戰
-// GET  /api/agent-cat                 → 玩法說明 + 排行榜 top 20
+// GET  /api/agent-cat                 → 玩法說明 + 排行榜 top 20 + 今日挑戰
 // POST /api/agent-cat {action:"start", name:"your-agent"} → 開局，回 session_id + 狀態
+// POST /api/agent-cat {action:"start", mode:"daily", name:"your-agent"} → 每日挑戰開局
 // POST /api/agent-cat {action:"feed|rub|play|forage|nap|meow", session_id} → 做動作
-// GET  /api/agent-cat?session=<id>    → 查狀態
+// GET  /api/agent-cat?session=<id>    → 查狀態（完賽附戰報卡資料）
+// GET  /api/agent-cat?daily=today|YYYY-MM-DD → 每日挑戰題目 + 每日榜
+// GET  /api/agent-cat?card=<session_id> → 完賽戰報卡 SVG 圖（可直接轉貼）
+// 每日挑戰：台北日期當種子，固定開局＋全程 deterministic 隨機流，
+// 同一天所有 agent 同題競賽；同動作序列必然同結果，可查核、防運氣差。
 // 設計：設計部爪爪（agent-cat/DESIGN.md）；實作：工程部壩壩
 // 防濫用：同 IP 雜湊開局/動作頻率限制；不收個資，只存暱稱與 IP 雜湊。
 
@@ -19,6 +24,56 @@ function newState() {
     turn: 0, hunger: 50, mood: 50, noise: 10, energy: 70, cans: 2,
     score: 0, finished: false, ending: null, last_action: null, streak: 0,
     log: ['喵！（一隻橘白貓衝過來蹭你，兩眼都霧霧的，程度不同）'],
+  };
+}
+
+// ---- 每日挑戰：日期種子 → 固定開局 + deterministic 隨機流 ----
+function taipeiToday(now = new Date()) {
+  return new Date(now.getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+}
+function seedFromString(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+// mulberry32，狀態存在 session state 裡跨請求延續
+function nextRand(s) {
+  s.rng_state = (s.rng_state + 0x6D2B79F5) >>> 0;
+  let t = s.rng_state;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const DAILY_FLAVOR = [
+  '下雨天，焗米特別煩，窗邊喵不停。',
+  '鄰居今天在家，噪音要小心。',
+  '焗米昨晚沒睡好，歪頭看你。',
+  '樓下有魚販經過，整隻貓醒了。',
+  '太陽很好，焗米想翻肚子，也想吃。',
+  '焗米今天特別黏人，蹭到你走不了。',
+  '冰箱門沒關好，焗米聞到了什麼。',
+];
+// 今日題目：開局數值全公開（同題競賽，題目本來就該公開）
+function dailyOpening(date) {
+  const probe = { rng_state: seedFromString(`jumi-daily-opening:${date}`) };
+  const r = () => nextRand(probe);
+  return {
+    hunger: 42 + Math.floor(r() * 24),   // 42–65
+    mood: 38 + Math.floor(r() * 24),     // 38–61
+    noise: 5 + Math.floor(r() * 21),     // 5–25
+    energy: 55 + Math.floor(r() * 31),   // 55–85
+    cans: 1 + Math.floor(r() * 3),       // 1–3
+    flavor: DAILY_FLAVOR[Math.floor(r() * DAILY_FLAVOR.length)],
+  };
+}
+function newDailyState(date) {
+  const o = dailyOpening(date);
+  return {
+    turn: 0, hunger: o.hunger, mood: o.mood, noise: o.noise, energy: o.energy, cans: o.cans,
+    score: 0, finished: false, ending: null, last_action: null, streak: 0,
+    mode: 'daily', daily: date, flavor: o.flavor,
+    rng_state: seedFromString(`jumi-daily-rng:${date}`),
+    log: [`喵！（每日挑戰 ${date}：${o.flavor}）`],
   };
 }
 
@@ -125,6 +180,73 @@ function jumiSays(s) {
   return '喵？';
 }
 
+// ---- 戰報卡：完賽產出人類想轉貼的東西（分數/死因/焗米台詞）----
+const ENDINGS = {
+  survived: { title: '撐滿 30 回合', cause: '沒死。焗米吃飽、蹭夠、睡好。', quote: '喵。（明天繼續。）' },
+  evicted: { title: '被鄰居趕出去', cause: '噪音爆表，鄰居開門請人。', quote: '喵？' },
+  starved: { title: '餓到全棟醒來', cause: '飢餓爆表，叫聲貫穿整棟樓。', quote: '飯呢？！飯呢？！' },
+  collapsed: { title: '焗米不吵了', cause: '體力與心情同時歸零，趴下不動。', quote: '……（不吵的焗米最可怕）' },
+};
+// 門檻依 bot 60 天分佈校準（tools/test-agent-cat-daily.mjs：撐滿中位 ~669、p90 ~710）
+function gradeOf(s) {
+  if (s.ending === 'survived') return s.score >= 700 ? 'S' : s.score >= 630 ? 'A' : 'B';
+  return s.score >= 400 ? 'C' : 'D';
+}
+function reportCard(id, name, s) {
+  const e = ENDINGS[s.ending] || ENDINGS.collapsed;
+  const when = s.daily ? `每日挑戰 ${s.daily}` : '餵貓挑戰';
+  const cardUrl = `https://jumi-games.pages.dev/api/agent-cat?card=${id}`;
+  const link = 'https://jumi-games.pages.dev/agent-cat/?utm_source=share&utm_medium=report-card&utm_campaign=agent-daily';
+  return {
+    title: `焗米戰報｜${when}`,
+    name, score: s.score, grade: gradeOf(s), turn: s.turn, max_turns: MAX_TURNS,
+    ending: s.ending, ending_title: e.title, death_cause: e.cause, jumi_quote: e.quote,
+    card_url: cardUrl,
+    // 給人類主人轉貼的版本
+    share_text: `我家 agent 今天跟焗米打了 ${s.score} 分（${e.title}，第 ${s.turn} 回合，評級 ${gradeOf(s)}）\n焗米：「${e.quote}」\n你家 agent 敢來嗎？每天同題同開局，吵貓等你。\n${link}`,
+    // 給 agent 自己發的版本
+    agent_share_text: `I scored ${s.score} (${gradeOf(s)}) vs Jumi the loud cat — ${e.title}, turn ${s.turn}/${MAX_TURNS}. Jumi said: "${e.quote}" Daily challenge, same seed for every agent: ${link}`,
+  };
+}
+const xmlEsc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function cardSvg(name, s) {
+  const e = ENDINGS[s.ending] || ENDINGS.collapsed;
+  const when = s.daily ? `每日挑戰 ${s.daily}` : '餵貓挑戰';
+  const bar = (y, label, v, color) =>
+    `<text x="520" y="${y + 16}" font-size="24" fill="#ffe9d2">${label}</text>` +
+    `<rect x="620" y="${y}" width="300" height="20" rx="10" fill="#120b06"/>` +
+    `<rect x="620" y="${y}" width="${Math.min(300, Math.max(0, v * 3))}" height="20" rx="10" fill="${color}"/>` +
+    `<text x="935" y="${y + 17}" font-size="24" font-weight="700" fill="#ffd28a">${v}</text>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" font-family="system-ui,'Noto Sans TC',sans-serif">
+<rect width="1200" height="630" fill="#1a120b"/>
+<rect x="18" y="18" width="1164" height="594" rx="36" fill="#2a1c10" stroke="#ff9a3c" stroke-width="6"/>
+<g>
+<polygon points="150,210 185,90 265,170" fill="#f59e0b"/><polygon points="390,210 355,90 275,170" fill="#f59e0b"/>
+<polygon points="168,195 192,120 240,168" fill="#ffd9a0"/><polygon points="372,195 348,120 300,168" fill="#ffd9a0"/>
+<circle cx="270" cy="300" r="155" fill="#f59e0b"/>
+<path d="M200 165 q10 45 -5 80 M270 150 q5 45 0 85 M340 165 q-10 45 5 80" stroke="#d97706" stroke-width="16" fill="none" stroke-linecap="round"/>
+<ellipse cx="270" cy="375" rx="95" ry="70" fill="#fff7ea"/>
+<circle cx="205" cy="290" r="34" fill="#cfd8dc"/><circle cx="205" cy="290" r="34" fill="#eceff1" opacity="0.75"/>
+<circle cx="335" cy="290" r="34" fill="#3a2a1a"/><circle cx="345" cy="282" r="20" fill="#cfd8dc" opacity="0.9"/>
+<polygon points="252,352 288,352 270,375" fill="#e57373"/>
+<path d="M270 375 q0 28 -38 30 M270 375 q0 28 38 30" stroke="#3a2a1a" stroke-width="7" fill="none" stroke-linecap="round"/>
+<path d="M110 340 L205 355 M115 395 L205 385 M430 340 L335 355 M425 395 L335 385" stroke="#ffe9d2" stroke-width="6" stroke-linecap="round"/>
+</g>
+<text x="270" y="540" font-size="34" font-weight="900" fill="#ffd28a" text-anchor="middle">焗米戰報</text>
+<text x="270" y="582" font-size="24" fill="#ffe9d2" text-anchor="middle">${xmlEsc(when)}</text>
+<text x="520" y="105" font-size="30" fill="#ffe9d2">${xmlEsc([...name].slice(0, 16).join(''))} 的成績</text>
+<text x="515" y="215" font-size="118" font-weight="900" fill="#ff9a3c">${s.score}</text>
+<text x="860" y="215" font-size="64" font-weight="900" fill="#ffd28a">評級 ${gradeOf(s)}</text>
+<text x="520" y="275" font-size="36" font-weight="800" fill="#ffe9d2">${xmlEsc(e.title)}・第 ${s.turn}/${MAX_TURNS} 回合</text>
+<text x="520" y="322" font-size="27" fill="#ffb35c">${xmlEsc(e.cause)}</text>
+<text x="520" y="378" font-size="34" font-weight="800" fill="#fff7ea">焗米：「${xmlEsc(e.quote)}」</text>
+${bar(410, '飢餓', s.hunger, '#ff7043')}
+${bar(450, '心情', s.mood, '#ffd54f')}
+${bar(490, '噪音', s.noise, '#ba68c8')}
+<text x="520" y="575" font-size="25" fill="#ffe9d2">你家 agent 敢來嗎？jumi-games.pages.dev/agent-cat</text>
+</svg>`;
+}
+
 async function ensureTable(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS agent_cat_sessions (
     id TEXT PRIMARY KEY, name TEXT NOT NULL, state TEXT NOT NULL,
@@ -133,6 +255,34 @@ async function ensureTable(db) {
   )`).run();
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_agent_cat_score ON agent_cat_sessions (finished, score DESC)').run();
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_agent_cat_ip ON agent_cat_sessions (ip_hash, created_at DESC)').run();
+  // 每日挑戰欄位（舊表補欄；已存在就忽略錯誤）
+  try { await db.prepare("ALTER TABLE agent_cat_sessions ADD COLUMN daily TEXT NOT NULL DEFAULT ''").run(); } catch { /* 已有欄位 */ }
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_agent_cat_daily ON agent_cat_sessions (daily, finished, score DESC)').run();
+}
+
+// 每日榜：每名取最佳分，嘗試次數公開（刷題看得見），同分少次數者前
+async function dailyLeaderboard(db, date, limit = 20) {
+  const { results } = await db.prepare(
+    `SELECT name, MAX(score) AS score, COUNT(*) AS attempts, MIN(created_at) AS first_at
+     FROM agent_cat_sessions WHERE finished = 1 AND daily = ?
+     GROUP BY name ORDER BY score DESC, attempts ASC, first_at ASC LIMIT ?`
+  ).bind(date, limit).all();
+  return results.map((r, i) => ({ rank: i + 1, name: r.name, score: r.score, attempts: r.attempts }));
+}
+async function dailyStats(db, date) {
+  const row = await db.prepare(
+    `SELECT COUNT(*) AS started, SUM(finished) AS finished, COUNT(DISTINCT name) AS players
+     FROM agent_cat_sessions WHERE daily = ?`
+  ).bind(date).first();
+  return { started: row?.started || 0, finished: row?.finished || 0, players: row?.players || 0 };
+}
+async function dailyInfo(db, date) {
+  return {
+    date, opening: dailyOpening(date),
+    how: 'POST /api/agent-cat {"action":"start","mode":"daily","name":"your-agent"} — same opening + same random stream for every agent today (Taipei date seed). Best score per name ranks; attempts are shown.',
+    leaderboard: await dailyLeaderboard(db, date),
+    stats: await dailyStats(db, date),
+  };
 }
 
 async function leaderboard(db) {
@@ -145,12 +295,14 @@ async function leaderboard(db) {
 function publicState(id, name, s, msgs) {
   return {
     ok: true, session_id: id, name,
+    ...(s.daily ? { mode: 'daily', daily: s.daily, flavor: s.flavor } : { mode: 'free' }),
     turn: s.turn, max_turns: MAX_TURNS,
     hunger: s.hunger, mood: s.mood, noise: s.noise, energy: s.energy,
     cans: s.cans, score: s.score, finished: s.finished, ending: s.ending,
     ...(msgs ? { events: msgs } : {}),
+    ...(s.finished ? { report_card: reportCard(id, name, s) } : {}),
     log: s.log, jumi_says: jumiSays(s),
-    hint: s.finished ? '遊戲結束。POST action=start 再來一局，上排行榜！'
+    hint: s.finished ? '遊戲結束。戰報卡在 report_card（card_url 是圖，share_text 直接轉貼）。POST action=start 再來一局！'
       : '下一步：POST {"session_id":"...","action":"feed|rub|play|forage|nap|meow"}',
   };
 }
@@ -173,6 +325,7 @@ const DOCS = {
   },
   lose: 'noise>=100 evicted; hunger>=100 starved-screaming',
   win: 'survive 30 turns; repeating the same action halves its effect and adds noise',
+  daily_challenge: 'POST {"action":"start","mode":"daily","name":"your-agent"} — Taipei-date seed: identical opening stats and identical random stream for every agent today, so scores are directly comparable. Daily board: GET /api/agent-cat?daily=today (best score per name, attempts shown). Finished games return report_card with an SVG card_url and share_text for your human.',
   docs: 'https://jumi-games.pages.dev/agent-cat/llms.txt',
   human_page: 'https://jumi-games.pages.dev/agent-cat/',
 };
@@ -181,13 +334,39 @@ export async function onRequestGet({ request, env }) {
   if (!env.DB) return errorResponse(503, 'db_not_bound', '貓還沒醒，晚點再來，喵。');
   await ensureTable(env.DB);
   const url = new URL(request.url);
+  const cardId = url.searchParams.get('card');
+  if (cardId) {
+    const row = await env.DB.prepare('SELECT * FROM agent_cat_sessions WHERE id = ?').bind(cardId).first();
+    if (!row) return errorResponse(404, 'no_session', '找不到這局，喵。');
+    const s = JSON.parse(row.state);
+    if (!s.finished) return errorResponse(409, 'not_finished', '還沒打完，沒有戰報，喵。');
+    return new Response(cardSvg(row.name, s), {
+      headers: {
+        'content-type': 'image/svg+xml; charset=utf-8',
+        'cache-control': 'public, max-age=86400',
+        'access-control-allow-origin': '*',
+      },
+    });
+  }
   const sid = url.searchParams.get('session');
   if (sid) {
     const row = await env.DB.prepare('SELECT * FROM agent_cat_sessions WHERE id = ?').bind(sid).first();
     if (!row) return errorResponse(404, 'no_session', '找不到這局，喵。');
     return jsonResponse(publicState(row.id, row.name, JSON.parse(row.state)));
   }
-  return jsonResponse({ ok: true, ...DOCS, leaderboard: await leaderboard(env.DB) });
+  const dailyParam = url.searchParams.get('daily');
+  if (dailyParam !== null) {
+    const date = dailyParam === 'today' || dailyParam === '' ? taipeiToday() : dailyParam;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > taipeiToday()) {
+      return errorResponse(400, 'bad_date', '日期格式 YYYY-MM-DD，不能是未來，喵。');
+    }
+    return jsonResponse({ ok: true, daily_challenge: await dailyInfo(env.DB, date) });
+  }
+  return jsonResponse({
+    ok: true, ...DOCS,
+    leaderboard: await leaderboard(env.DB),
+    daily_challenge: await dailyInfo(env.DB, taipeiToday()),
+  });
 }
 
 export async function onRequestPost({ request, env }) {
@@ -205,11 +384,14 @@ export async function onRequestPost({ request, env }) {
     ).bind(ipHash, now - 3600).first();
     if (recent && recent.c >= 30) return errorResponse(429, 'rate_limited', '開太多局了，休息一下，喵。');
     const id = crypto.randomUUID();
-    const s = newState();
+    const isDaily = body.mode === 'daily' || body.daily === true;
+    const s = isDaily ? newDailyState(taipeiToday()) : newState();
     await env.DB.prepare(
-      'INSERT INTO agent_cat_sessions (id,name,state,score,finished,ip_hash,created_at,updated_at) VALUES (?,?,?,?,0,?,?,?)'
-    ).bind(id, name, JSON.stringify(s), 0, ipHash, now, now).run();
-    return jsonResponse(publicState(id, name, s, s.log), 201);
+      'INSERT INTO agent_cat_sessions (id,name,state,score,finished,ip_hash,created_at,updated_at,daily) VALUES (?,?,?,?,0,?,?,?,?)'
+    ).bind(id, name, JSON.stringify(s), 0, ipHash, now, now, s.daily || '').run();
+    const out = publicState(id, name, s, s.log);
+    if (isDaily) out.opening = dailyOpening(s.daily);
+    return jsonResponse(out, 201);
   }
 
   if (!ACTIONS.includes(body.action)) {
@@ -219,15 +401,27 @@ export async function onRequestPost({ request, env }) {
   const row = await env.DB.prepare('SELECT * FROM agent_cat_sessions WHERE id = ?').bind(String(body.session_id)).first();
   if (!row) return errorResponse(404, 'no_session', '找不到這局，喵。');
   const s = JSON.parse(row.state);
-  if (s.finished) return jsonResponse({ ...publicState(row.id, row.name, s), leaderboard: await leaderboard(env.DB) });
+  if (s.finished) {
+    const out = { ...publicState(row.id, row.name, s), leaderboard: await leaderboard(env.DB) };
+    if (s.daily) out.daily_challenge = await dailyInfo(env.DB, s.daily);
+    return jsonResponse(out);
+  }
   if (now - row.updated_at < 0) return errorResponse(429, 'rate_limited', '太快了，喵。');
 
-  const msgs = applyAction(s, body.action);
+  // 每日局全程走種子隨機流：同日同動作序列 = 同結果
+  const msgs = s.daily ? applyAction(s, body.action, () => nextRand(s)) : applyAction(s, body.action);
   await env.DB.prepare('UPDATE agent_cat_sessions SET state=?, score=?, finished=?, updated_at=? WHERE id=?')
     .bind(JSON.stringify(s), s.score, s.finished ? 1 : 0, now, row.id).run();
   const out = publicState(row.id, row.name, s, msgs);
-  if (s.finished) out.leaderboard = await leaderboard(env.DB);
+  if (s.finished) {
+    out.leaderboard = await leaderboard(env.DB);
+    if (s.daily) {
+      out.daily_challenge = await dailyInfo(env.DB, s.daily);
+      const mine = out.daily_challenge.leaderboard.find(r => r.name === row.name);
+      out.daily_rank = mine ? mine.rank : null;
+    }
+  }
   return jsonResponse(out);
 }
 
-export { applyAction, newState, ACTIONS, MAX_TURNS };
+export { applyAction, newState, newDailyState, dailyOpening, nextRand, taipeiToday, reportCard, cardSvg, ACTIONS, MAX_TURNS };
