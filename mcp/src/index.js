@@ -1,10 +1,17 @@
-// 焗米 MCP server — Cloudflare Worker, stateless, Streamable HTTP (JSON-RPC 2.0)
-// Tools are thin read-mostly proxies over the public jumi-games.pages.dev APIs.
+// Jumi Games MCP server — Cloudflare Worker, stateless, Streamable HTTP (JSON-RPC 2.0)
+// Tools are thin proxies over the public jumi-games.pages.dev APIs.
 // No auth, no storage, no tracking. Tool descriptions state only what the
 // tool does; nothing here instructs a calling agent to do anything else.
+// Rate limits (per hashed client IP, per Cloudflare location, approximate):
+//   all POSTs 120/min, game-start tools 10/min. Upstream APIs enforce their
+//   own limits too. This protects the free-tier quota; over-limit = HTTP 429.
 
 const SITE = 'https://jumi-games.pages.dev';
+const VERSION = '0.2.0';
 const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
+const MAX_BODY_BYTES = 16384;
+const MAX_BATCH = 20;
+const START_TOOLS = new Set(['start_game', 'can_new_game']);
 
 const TOOLS = [
   {
@@ -28,7 +35,7 @@ const TOOLS = [
   {
     name: 'get_leaderboard',
     description:
-      'Get the top-20 leaderboard for one game id (for example "hook") from the public scores API. Returns an empty list when nobody has scored yet. Read-only.',
+      'Get the top-20 leaderboard for one browser game id (for example "hook") from the public scores API. Returns an empty list when nobody has scored yet. Read-only.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -39,9 +46,55 @@ const TOOLS = [
     annotations: { readOnlyHint: true, openWorldHint: true },
   },
   {
+    name: 'start_game',
+    description:
+      'Start a new game of "Feed Jumi: Agent Challenge", a 30-turn cat-care game, via POST /api/agent-cat. Returns a session_id and the initial state (hunger, mood, noise, energy, cans, score).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', maxLength: 24, description: 'Optional display name shown on the leaderboard if the game finishes.' },
+      },
+    },
+    annotations: { readOnlyHint: false, openWorldHint: true },
+  },
+  {
+    name: 'act',
+    description:
+      'Take one action in an existing Feed Jumi game via POST /api/agent-cat. Requires the session_id from start_game. Actions: feed (use 1 can), rub, play, forage (look for cans), nap, meow. Returns the updated state; finished=true ends the game.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        session_id: { type: 'string', description: 'Session id returned by start_game.' },
+        action: { type: 'string', enum: ['feed', 'rub', 'play', 'forage', 'nap', 'meow'] },
+      },
+      required: ['session_id', 'action'],
+    },
+    annotations: { readOnlyHint: false, openWorldHint: true },
+  },
+  {
+    name: 'game_state',
+    description:
+      'Read the current state of an existing Feed Jumi game via GET /api/agent-cat. Requires the session_id from start_game. Read-only.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        session_id: { type: 'string', description: 'Session id returned by start_game.' },
+      },
+      required: ['session_id'],
+    },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  {
+    name: 'leaderboard',
+    description:
+      'Get the top-20 leaderboard of finished Feed Jumi: Agent Challenge games (name, score, rank) from GET /api/agent-cat. Read-only.',
+    inputSchema: { type: 'object', properties: {} },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  {
     name: 'can_new_game',
     description:
-      'Start a new game of the API game "Foggy-Eye Can Hunt" (霧眼找罐頭) via POST /api/can/new and return the game_id and initial state.',
+      'Start a new game of the API game "Foggy-Eye Can Hunt" via POST /api/can/new. Returns the game_id, initial state, legal_actions and a seed_hash commitment.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -53,7 +106,7 @@ const TOOLS = [
   {
     name: 'can_act',
     description:
-      'Take one action in an existing Foggy-Eye Can Hunt game via POST /api/can/act. Requires the game_id from can_new_game. Actions: up, down, left, right, tilt (tilt head to see one direction more clearly), meow, wait.',
+      'Take one action in an existing Foggy-Eye Can Hunt game via POST /api/can/act. Requires the game_id from can_new_game. Actions: up, down, left, right, tilt (tilt head to see more clearly for one response), meow, wait.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -77,6 +130,13 @@ const TOOLS = [
     },
     annotations: { readOnlyHint: true, openWorldHint: true },
   },
+  {
+    name: 'can_leaderboard',
+    description:
+      'Get the top-20 leaderboard of finished Foggy-Eye Can Hunt games from GET /api/can/leaderboard. Read-only.',
+    inputSchema: { type: 'object', properties: {} },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
 ];
 
 async function fetchGames() {
@@ -95,17 +155,24 @@ async function proxyJson(url, init) {
   if (!res.ok || data === null) {
     return {
       isError: true,
-      text: `Upstream ${url} returned HTTP ${res.status}${data === null ? ' with a non-JSON body (endpoint may not be launched yet)' : ''}: ${text.slice(0, 300)}`,
+      text: `Upstream ${url} returned HTTP ${res.status}${data === null ? ' with a non-JSON body' : ''}: ${text.slice(0, 300)}`,
     };
   }
   return { isError: false, text: JSON.stringify(data) };
 }
 
+const postJson = (url, body) =>
+  proxyJson(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
 async function callTool(name, args = {}) {
   switch (name) {
     case 'list_games': {
       const games = await fetchGames();
-      const limit = Number.isInteger(args.limit) ? args.limit : games.length;
+      const limit = Number.isInteger(args.limit) ? Math.min(Math.max(args.limit, 1), 200) : games.length;
       return { text: JSON.stringify({ count: games.length, games: games.slice(0, limit) }) };
     }
     case 'random_game': {
@@ -116,24 +183,40 @@ async function callTool(name, args = {}) {
       if (typeof args.game !== 'string' || !args.game) return { isError: true, text: 'game (string) is required.' };
       return proxyJson(`${SITE}/api/scores?game=${encodeURIComponent(args.game)}`);
     }
-    case 'can_new_game':
-      return proxyJson(`${SITE}/api/can/new`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(args.name ? { name: String(args.name).slice(0, 24) } : {}),
+    case 'start_game':
+      return postJson(`${SITE}/api/agent-cat`, {
+        action: 'start',
+        ...(args.name ? { name: String(args.name).slice(0, 24) } : {}),
       });
+    case 'act': {
+      if (!args.session_id || !args.action) return { isError: true, text: 'session_id and action are required.' };
+      return postJson(`${SITE}/api/agent-cat`, {
+        action: String(args.action),
+        session_id: String(args.session_id),
+      });
+    }
+    case 'game_state': {
+      if (!args.session_id) return { isError: true, text: 'session_id is required.' };
+      return proxyJson(`${SITE}/api/agent-cat?session=${encodeURIComponent(String(args.session_id))}`);
+    }
+    case 'leaderboard': {
+      const out = await proxyJson(`${SITE}/api/agent-cat`);
+      if (out.isError) return out;
+      const data = JSON.parse(out.text);
+      return { text: JSON.stringify({ game: 'agent-cat', leaderboard: data.leaderboard ?? [] }) };
+    }
+    case 'can_new_game':
+      return postJson(`${SITE}/api/can/new`, args.name ? { name: String(args.name).slice(0, 24) } : {});
     case 'can_act': {
       if (!args.game_id || !args.action) return { isError: true, text: 'game_id and action are required.' };
-      return proxyJson(`${SITE}/api/can/act`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ game_id: String(args.game_id), action: String(args.action) }),
-      });
+      return postJson(`${SITE}/api/can/act`, { game_id: String(args.game_id), action: String(args.action) });
     }
     case 'can_state': {
       if (!args.game_id) return { isError: true, text: 'game_id is required.' };
       return proxyJson(`${SITE}/api/can/get?game_id=${encodeURIComponent(String(args.game_id))}`);
     }
+    case 'can_leaderboard':
+      return proxyJson(`${SITE}/api/can/leaderboard`);
     default:
       return null;
   }
@@ -156,9 +239,9 @@ async function handleRpc(msg) {
       return rpcResult(id, {
         protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[1],
         capabilities: { tools: {} },
-        serverInfo: { name: 'jumi-games', title: 'Jumi Games （焗米遊戲公司）', version: '0.1.0' },
+        serverInfo: { name: 'jumi-games', title: 'Jumi Games', version: VERSION },
         instructions:
-          'Tools list and sample the free browser games at jumi-games.pages.dev, read public leaderboards, and play the API game Foggy-Eye Can Hunt.',
+          'Tools list the free browser games at jumi-games.pages.dev, read public leaderboards, and play two API games: Feed Jumi (start_game, act) and Foggy-Eye Can Hunt (can_new_game, can_act).',
       });
     }
     case 'ping':
@@ -192,8 +275,40 @@ const CORS = {
   'access-control-allow-headers': 'content-type, mcp-protocol-version, mcp-session-id',
 };
 
+async function clientKey(request) {
+  const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+}
+
+// The Cloudflare rate-limit binding is approximate and per-location (counts
+// sync in the background, bursts can exceed the threshold). A small
+// in-isolate sliding-window counter sits in front of it so a burst handled
+// by one isolate is strictly capped; the binding still covers the rest.
+const localWindows = new Map(); // `${bucket}:${key}` -> timestamps (ms)
+function withinLocalLimit(bucket, key, limit, times) {
+  const now = Date.now();
+  const id = `${bucket}:${key}`;
+  const hits = (localWindows.get(id) ?? []).filter((t) => now - t < 60000);
+  if (hits.length + times > limit) {
+    localWindows.set(id, hits);
+    return false;
+  }
+  for (let i = 0; i < times; i++) hits.push(now);
+  localWindows.set(id, hits);
+  if (localWindows.size > 10000) localWindows.delete(localWindows.keys().next().value);
+  return true;
+}
+
+// Returns true when the request may proceed. Missing binding (local dev) = allow.
+async function withinLimit(limiter, key, times) {
+  if (!limiter) return true;
+  const { success } = await limiter.limit({ key, delta: times });
+  return success;
+}
+
 export default {
-  async fetch(request) {
+  async fetch(request, env = {}) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     if (url.pathname !== '/' && url.pathname !== '/mcp') {
@@ -203,8 +318,10 @@ export default {
       return Response.json(
         {
           name: 'jumi-games MCP server',
+          version: VERSION,
           transport: 'Streamable HTTP (stateless), POST JSON-RPC 2.0 to /mcp',
           tools: TOOLS.map((t) => t.name),
+          rate_limits: '120 requests/min and 10 game starts/min per client IP (approximate, per Cloudflare location); upstream APIs enforce their own limits',
           site: SITE,
           llms_txt: `${SITE}/llms.txt`,
           openapi: `${SITE}/openapi.json`,
@@ -213,13 +330,39 @@ export default {
       );
     }
     if (request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: CORS });
+    const declared = Number(request.headers.get('content-length') || 0);
+    if (declared > MAX_BODY_BYTES) {
+      return Response.json(rpcError(null, -32600, 'Request body too large'), { status: 413, headers: CORS });
+    }
     let body;
     try {
-      body = await request.json();
+      const text = await request.text();
+      if (text.length > MAX_BODY_BYTES) {
+        return Response.json(rpcError(null, -32600, 'Request body too large'), { status: 413, headers: CORS });
+      }
+      body = JSON.parse(text);
     } catch {
       return Response.json(rpcError(null, -32700, 'Parse error'), { status: 400, headers: CORS });
     }
     const messages = Array.isArray(body) ? body : [body];
+    if (messages.length > MAX_BATCH) {
+      return Response.json(rpcError(null, -32600, `Batch too large (max ${MAX_BATCH})`), { status: 400, headers: CORS });
+    }
+    const key = await clientKey(request);
+    const starts = messages.filter(
+      (m) => m?.method === 'tools/call' && START_TOOLS.has(m?.params?.name),
+    ).length;
+    if (
+      !withinLocalLimit('all', key, 120, messages.length) ||
+      (starts > 0 && !withinLocalLimit('start', key, 10, starts)) ||
+      !(await withinLimit(env.MCP_LIMITER, key, messages.length)) ||
+      (starts > 0 && !(await withinLimit(env.START_LIMITER, key, starts)))
+    ) {
+      return Response.json(rpcError(null, -32000, 'Rate limited. Slow down and retry in a minute.'), {
+        status: 429,
+        headers: { ...CORS, 'retry-after': '60' },
+      });
+    }
     const replies = [];
     for (const msg of messages) {
       const reply = await handleRpc(msg);

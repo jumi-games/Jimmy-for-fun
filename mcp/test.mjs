@@ -1,0 +1,86 @@
+// Local tests for the MCP worker handler. No network: only methods that do
+// not call upstream, plus rate-limit and validation paths with mock bindings.
+// Run: node mcp/test.mjs
+import worker from './src/index.js';
+
+let pass = 0;
+let fail = 0;
+function check(label, cond, extra = '') {
+  if (cond) { pass++; console.log(`ok - ${label}`); }
+  else { fail++; console.log(`FAIL - ${label} ${extra}`); }
+}
+
+const post = (body, env) =>
+  worker.fetch(
+    new Request('https://example.test/mcp', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.7' },
+      body: typeof body === 'string' ? body : JSON.stringify(body),
+    }),
+    env,
+  );
+const allow = { limit: async () => ({ success: true }) };
+const deny = { limit: async () => ({ success: false }) };
+
+// initialize negotiates a known protocol version
+let res = await post({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26' } }, {});
+let json = await res.json();
+check('initialize', res.status === 200 && json.result.protocolVersion === '2025-03-26' && json.result.serverInfo.version === '0.2.0');
+
+// tools/list exposes the game tools with clean descriptions
+res = await post({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, {});
+json = await res.json();
+const names = json.result.tools.map((t) => t.name);
+check('tools/list has 11 tools', names.length === 11, names.join(','));
+for (const n of ['start_game', 'act', 'game_state', 'leaderboard', 'can_new_game', 'can_act', 'can_leaderboard', 'list_games']) {
+  check(`tool ${n} present`, names.includes(n));
+}
+const act = json.result.tools.find((t) => t.name === 'act');
+check('act enum', JSON.stringify(act.inputSchema.properties.action.enum) === JSON.stringify(['feed', 'rub', 'play', 'forage', 'nap', 'meow']));
+
+// unknown tool / method / bad JSON
+res = await post({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'nope' } }, {});
+json = await res.json();
+check('unknown tool -32602', json.error?.code === -32602);
+res = await post('{bad json', {});
+check('parse error 400', res.status === 400);
+res = await post({ jsonrpc: '2.0', method: 'notifications/initialized' }, {});
+check('notification 202', res.status === 202);
+
+// validation happens before any upstream call
+res = await post({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'act', arguments: {} } }, {});
+json = await res.json();
+check('act without session_id isError', json.result.isError === true);
+
+// rate limits: overall limiter denial -> 429; start limiter only gates starts
+res = await post({ jsonrpc: '2.0', id: 5, method: 'tools/list' }, { MCP_LIMITER: deny, START_LIMITER: allow });
+check('overall rate limit 429', res.status === 429 && res.headers.get('retry-after') === '60');
+res = await post(
+  { jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'start_game', arguments: {} } },
+  { MCP_LIMITER: allow, START_LIMITER: deny },
+);
+check('start rate limit 429', res.status === 429);
+res = await post({ jsonrpc: '2.0', id: 7, method: 'tools/list' }, { MCP_LIMITER: allow, START_LIMITER: deny });
+check('tools/list not gated by start limiter', res.status === 200);
+
+// oversized body and batch
+res = await post('x'.repeat(20000), {});
+check('oversized body 413', res.status === 413);
+res = await post(Array.from({ length: 21 }, (_, i) => ({ jsonrpc: '2.0', id: i, method: 'ping' })), {});
+check('batch >20 rejected', res.status === 400);
+
+// GET info
+res = await worker.fetch(new Request('https://example.test/mcp'), {});
+json = await res.json();
+check('GET info lists tools + openapi', json.tools.includes('start_game') && json.openapi.endsWith('/openapi.json'));
+
+// in-isolate limiter: bursts of ping batches eventually hit 429 in-process
+let saw429 = false;
+for (let i = 0; i < 8 && !saw429; i++) {
+  res = await post(Array.from({ length: 20 }, (_, j) => ({ jsonrpc: '2.0', id: j, method: 'ping' })), {});
+  if (res.status === 429) saw429 = true;
+}
+check('in-isolate burst limit eventually 429', saw429);
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
