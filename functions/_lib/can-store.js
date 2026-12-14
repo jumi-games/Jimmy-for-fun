@@ -6,7 +6,10 @@ import { applyAction, publicState, ACTIONS, ACTION_ALIASES } from './can-game.js
 
 export const CAN_LIMITS = { newPerIpHour: 240, actPerIpHour: 6000, newGlobalHour: 3000 };
 
+let tablesReady = false; // 同一 isolate 只建表一次，省 D1 往返
+
 export async function ensureCanTables(db) {
+  if (tablesReady) return;
   await db.prepare(`CREATE TABLE IF NOT EXISTS can_games (
     id TEXT PRIMARY KEY, name TEXT NOT NULL, seed TEXT NOT NULL, seed_hash TEXT NOT NULL,
     state TEXT NOT NULL, score INTEGER NOT NULL DEFAULT 0, finished INTEGER NOT NULL DEFAULT 0,
@@ -18,6 +21,7 @@ export async function ensureCanTables(db) {
     ip_hash TEXT NOT NULL, created_at INTEGER NOT NULL
   )`).run();
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_can_act_ip ON can_act_log (ip_hash, created_at DESC)').run();
+  tablesReady = true;
 }
 
 export async function sha256Hex(text) {
