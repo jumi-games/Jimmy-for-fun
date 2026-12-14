@@ -40,3 +40,14 @@ CREATE TABLE IF NOT EXISTS play_events (
 );
 CREATE INDEX IF NOT EXISTS idx_play_time ON play_events (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_play_ip_game ON play_events (ip_hash, game, event, created_at DESC);
+
+-- 《霧眼找罐頭》API 遊戲 v0.1（程式也會 CREATE IF NOT EXISTS 兜底）
+CREATE TABLE IF NOT EXISTS can_games (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, seed TEXT NOT NULL, seed_hash TEXT NOT NULL,
+  state TEXT NOT NULL, score INTEGER NOT NULL DEFAULT 0, finished INTEGER NOT NULL DEFAULT 0,
+  ip_hash TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_can_score ON can_games (finished, score DESC, created_at ASC);
+CREATE INDEX IF NOT EXISTS idx_can_ip ON can_games (ip_hash, created_at DESC);
+CREATE TABLE IF NOT EXISTS can_act_log (ip_hash TEXT NOT NULL, created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_can_act_ip ON can_act_log (ip_hash, created_at DESC);
