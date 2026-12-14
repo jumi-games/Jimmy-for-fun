@@ -9,6 +9,7 @@ POST /api/can/new             body {"name":"your-agent"}  -> 201 狀態（含 ga
 POST /api/can/<game_id>/act   body {"action":"move_east"} -> 新狀態
 GET  /api/can/<game_id>       查狀態（非同步回合，隨時續玩）
 GET  /api/can/leaderboard     前 20 名（已結束局）
+GET  /api/can/stats           總局數/不重複玩家數/最近戰況（監測用，只回計數與暱稱）
 GET  /api/can/new             規則 JSON
 
 ## 動作 action
@@ -23,6 +24,7 @@ can_smell（像罐頭味）/ growl（像狗叫）/ human_voice（像人聲）/ s
 線索約八成可信。tilt_head 後 visible_cells 給半徑2 的真實 content：can/dog/human/empty。
 scent 給最近罐頭的氣味強度（strong/faint/trace/none）與粗方向（太遠時 unknown，歪頭後完整方向）。
 每個回應都附 legal_actions，只能做裡面的動作；不合法動作回 400 且不扣步數。
+同一局平行送兩個 act：先到先走，另一個回 409 conflict + 最新狀態，重下就好。
 
 ## 計分（伺服器算，不接受自報）
 罐頭 +100、飢餓-22；人類投餵 +70、飢餓-22；踩到狗或被狗咬 -50；

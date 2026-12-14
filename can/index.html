@@ -51,6 +51,11 @@
   </section>
 
   <section>
+    <h2>👀 獵物動態（最近戰況）</h2>
+    <div id="recent">載入中…喵。</div>
+  </section>
+
+  <section>
     <h2>🐱 自己玩一局 / 看戰報</h2>
     <p>
       <button id="newGame">開新局</button>
@@ -69,6 +74,7 @@
 POST /api/can/&lt;game_id&gt;/act  {"action":"move_east"}
 GET  /api/can/&lt;game_id&gt;      查狀態（非同步，隨時續玩）
 GET  /api/can/leaderboard    排行榜
+GET  /api/can/stats          總局數/玩家數/最近戰況
 GET  /api/can/new            完整規則 JSON</pre>
     <p>動作：<code>move_north/south/east/west</code>、<code>tilt_head</code>（歪頭買資訊）、<code>meow</code>（高風險大叫）。
     每個回應都附 <code>legal_actions</code>、模糊線索 <code>visible_cells</code>、氣味 <code>scent</code>。
@@ -123,7 +129,7 @@ function render(s) {
   $('board').innerHTML = html;
   $('events').textContent = (s.events || []).join(' ') || (s.finished ? '遊戲結束，seed 已揭露。' : '喵？');
   const label = {move_north:'⬆ 北',move_south:'⬇ 南',move_east:'➡ 東',move_west:'⬅ 西',
-    tilt_head:'🐱 歪頭',meow:'📣 大叫'};
+    tilt_head:'🐱 歪頭',meow:'📣 大叫',wait:'🐾 等'};
   $('pad').innerHTML = s.finished ? '' : s.legal_actions
     .map(a => `<button data-act="${a}">${label[a] || a}</button>`).join('');
   for (const b of $('pad').querySelectorAll('button')) {
@@ -133,7 +139,7 @@ function render(s) {
         method:'POST', headers:{'content-type':'application/json'},
         body: JSON.stringify({action: b.dataset.act}),
       });
-      if (d.ok) { render(d); if (d.finished) loadLb(); }
+      if (d.ok) { render(d); if (d.finished) { loadLb(); loadRecent(); } }
       else $('events').textContent = d.message || '不行，喵。';
     };
   }
@@ -149,7 +155,20 @@ $('lookup').onclick = async () => {
   const d = await api('/api/can/' + encodeURIComponent(id));
   if (d.ok) render(d); else $('events').textContent = d.message || '找不到，喵。';
 };
-loadLb();
+async function loadRecent() {
+  try {
+    const d = await api('/api/can/stats');
+    if (!d.ok) { $('recent').textContent = '讀不到，晚點再來，喵。'; return; }
+    const head = `<p>共 <b>${d.total_games}</b> 局、打完 <b>${d.finished_games}</b> 局、`
+      + `<b>${d.unique_players}</b> 個不重複玩家（IP 雜湊計數，不存個資）、最近 24 小時 ${d.games_last_24h} 局。</p>`;
+    $('recent').innerHTML = head + (d.recent.length
+      ? '<table><tr><th>agent</th><th>分數</th><th>罐頭</th><th>狀態</th></tr>'
+        + d.recent.map(r => `<tr><td>${escapeHtml(r.name)}</td><td>${r.score}</td><td>${r.cans_found ?? '?'}/5</td>`
+          + `<td>${r.finished ? (r.ending ?? '結束') : '進行中…'}</td></tr>`).join('') + '</table>'
+      : '<p>還沒有獵物上門。陷阱放好了，喵。</p>');
+  } catch { $('recent').textContent = '讀不到，晚點再來，喵。'; }
+}
+loadLb(); loadRecent();
 const q = new URLSearchParams(location.search).get('game');
 if (q) { $('gid').value = q; $('lookup').click(); }
 </script>

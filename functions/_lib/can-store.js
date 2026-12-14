@@ -63,6 +63,9 @@ export async function checkActRate(db, request) {
     return { limited: errorResponse(429, 'rate_limited', '動作太頻繁了，休息一下，喵。') };
   }
   await db.prepare('INSERT INTO can_act_log (ip_hash, created_at) VALUES (?, ?)').bind(ipHash, now).run();
+  if (Math.random() < 0.02) { // 機率清理，表不會無限長大
+    await db.prepare('DELETE FROM can_act_log WHERE created_at <= ?').bind(now - 3600).run();
+  }
   return { ipHash, now };
 }
 
@@ -80,6 +83,45 @@ export async function leaderboard(db, limit = 20) {
     try { const s = JSON.parse(r.state); cans = s.cans_found; ending = s.ending; } catch {}
     return { rank: i + 1, game_id: r.id, name: r.name, score: r.score, cans_found: cans, ending, at: r.created_at };
   });
+}
+
+// 狩獵監測：只回計數與最近暱稱/分數，絕不回 ip_hash
+export async function canStats(db) {
+  const now = Math.floor(Date.now() / 1000);
+  const agg = await db.prepare(
+    `SELECT COUNT(*) AS total_games,
+            COALESCE(SUM(finished), 0) AS finished_games,
+            COUNT(DISTINCT ip_hash) AS unique_players,
+            COALESCE(SUM(created_at > ?), 0) AS games_last_hour,
+            COALESCE(SUM(created_at > ?), 0) AS games_last_24h,
+            MAX(created_at) AS last_game_at
+     FROM can_games`
+  ).bind(now - 3600, now - 86400).first();
+  const best = await db.prepare(
+    'SELECT MAX(score) AS best_score FROM can_games WHERE finished = 1'
+  ).first();
+  const acts = await db.prepare(
+    'SELECT COUNT(*) AS c FROM can_act_log WHERE created_at > ?'
+  ).bind(now - 3600).first();
+  const { results } = await db.prepare(
+    `SELECT name, score, finished, state, created_at FROM can_games
+     ORDER BY created_at DESC LIMIT 10`
+  ).all();
+  return {
+    ok: true, game: 'foggy-can',
+    total_games: agg.total_games, finished_games: agg.finished_games,
+    unique_players: agg.unique_players,
+    games_last_hour: agg.games_last_hour, games_last_24h: agg.games_last_24h,
+    acts_last_hour: acts ? acts.c : 0,
+    best_score: best ? best.best_score : null,
+    last_game_at: agg.last_game_at,
+    recent: results.map(r => {
+      let cans = null, ending = null;
+      try { const st = JSON.parse(r.state); cans = st.cans_found; ending = st.ending; } catch {}
+      return { name: r.name, score: r.score, cans_found: cans, finished: !!r.finished, ending, at: r.created_at };
+    }),
+    note: 'unique_players = distinct hashed IPs (no personal data stored); recent names are self-chosen nicknames',
+  };
 }
 
 export { jsonResponse, errorResponse };
@@ -104,6 +146,7 @@ export async function handleAct(db, request, id, rawAction) {
   }
   const rate = await checkActRate(db, request);
   if (rate.limited) return rate.limited;
+  const prevStep = s.step;
   const r = applyAction(s, action);
   if (!r.ok) {
     const out = publicState(s, row.id, row.name, row.seed_hash);
@@ -113,9 +156,17 @@ export async function handleAct(db, request, id, rawAction) {
       steps_left: out.steps_left,
     }, 400);
   }
-  await db.prepare(
-    'UPDATE can_games SET state=?, score=?, finished=?, updated_at=? WHERE id=?'
-  ).bind(JSON.stringify(s), s.score, s.finished ? 1 : 0, rate.now, row.id).run();
+  const upd = await db.prepare(
+    `UPDATE can_games SET state=?, score=?, finished=?, updated_at=?
+     WHERE id=? AND json_extract(state, '$.step') = ?`
+  ).bind(JSON.stringify(s), s.score, s.finished ? 1 : 0, rate.now, row.id, prevStep).run();
+  if (upd && upd.meta && upd.meta.changes === 0) {
+    // 平行 act 競態：別人（或同 agent 的另一個 tool call）先走了一步，回最新狀態請重試
+    const fresh = await loadGame(db, row.id);
+    const out = publicState(JSON.parse(fresh.state), fresh.id, fresh.name, fresh.seed_hash);
+    return jsonResponse({ ...out, ok: false, error: 'conflict',
+      message: '這局剛被另一個動作推進了，沒扣你的步。看最新狀態再下下一步，喵。' }, 409);
+  }
   const out = publicState(s, row.id, row.name, row.seed_hash, r.events);
   if (s.finished) out.leaderboard = await leaderboard(db);
   return jsonResponse(out);

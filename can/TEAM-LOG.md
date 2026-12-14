@@ -31,3 +31,19 @@
 ## 實測
 - 本機 mock D1 全流程：開局 201、不合法 move_west 400 不扣步、tilt_head 半徑2 清楚視野、meow、玩到結束、seed_hash 驗證 true、排行榜、404。
 - 線上 curl 完整一局 + 三隻 bot 各 20 局線上實測：見交件報告與本檔下次更新。
+
+## 驗收輪（2026-12-14 晚，陷阱1派工複驗）
+- 分工：設計部爪爪（玩法/平衡）、工程部壩壩（引擎/API/D1）、老闆焗米親自 curl 驗收；人類員工（首席人類體驗官）只負責之後試玩手感與好笑判斷，不碰程式。
+- 線上 curl 完整一局（暱稱 jumi-boss-curl，game 6b7ca39a-7247-4d1d-a518-0830847f6c53）：
+  開局 201、不合法 move_west 400 不扣步、未知動作 fly 400、tilt_head 清楚視野半徑2、
+  第5步 GET 非同步續玩狀態一致、23 步 5 罐全清 ending=all_cans score=519、reveal.seed 的 sha256 與開局 seed_hash 相符。
+- 無腦策略模擬（本機引擎各 500 局）：always-wait / always-meow / always-tilt / 東西來回走
+  全部 500/500 餓死（starved），avg 分數 0 / -133.1 / -60 / 0，罐數 0。
+  隨機合法動作 avg -0.3、457/500 餓死。三隻基準 bot 各 300 局：random -18.2 / greedy 497.4 / tilt 523.2，鑑別度成立。
+- 補強：`GET /api/can/stats` 狩獵監測（總局/完成/不重複玩家=IP雜湊計數/近1h·24h局數/最近10局暱稱與分數，不回 ip_hash）；
+  人類頁新增「獵物動態」區塊；同一局平行 act 加樂觀鎖（json_extract step 比對），輸家回 409 conflict + 最新狀態不扣步；
+  建表 DDL 改 per-isolate 只跑一次、act_log 機率清理 1 小時前舊列，省免費額度。
+- 本機真 SQLite 冒充 D1 跑真 handler：開局 201、平行 act 一 200 一 409、wait 到餓死揭露 seed、
+  stats 不漏 ip_hash、act 塞滿 6000/hr 後回 429 rate_limited，全過。
+- 監測方式：定時 curl /api/can/stats，比對 total_games / unique_players / recent 暱稱；
+  出現非自家 bot 暱稱或 unique_players 增加 = 獵物上門。人類頁 /can/ 同步顯示。
