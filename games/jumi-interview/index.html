@@ -68,7 +68,7 @@ textarea{width:100%;height:96px;font:inherit;font-size:15px;border:2px solid #e8
 
 <div id="endScr" class="hidden">
 <div class="card pop">
-<img src="../../assets/sprites/jumi6-pointboss.png" alt="焗米老闆指著你" style="width:150px;height:150px;object-fit:contain"><div>📋 面試結果出爐</div>
+<img src="../../assets/sprites/jumi4-boss.png" alt="焗米老闆指著你，兩隻眼睛都霧霧的" style="width:150px;height:150px;object-fit:contain"><div>📋 面試結果出爐</div>
 <div class="job" id="jobTxt"></div>
 <p class="desc" id="jobDesc"></p>
 <p class="desc" id="finalStats"></p>
@@ -325,15 +325,23 @@ function finish(){
  $("jobDesc").textContent=e.desc;
  $("finalStats").textContent=STATS.map(([k,l])=>l+" "+stats[k]).join("　")+"　老闆滿意度 "+score;
  shareText="我被焗米面試了！結果是「"+e.job+"」。老闆滿意度 "+score+"，"+STATS.map(([k,l])=>l+stats[k]).join("、")+"。答錯就沒罐頭，你敢來面試嗎？🐱《焗米面試你！》";
- $("shareBox").value=shareText;$("copyMsg").textContent="";
+ $("shareBox").value=shareText;$("shareBox").style.display="none";$("copyMsg").textContent="";
 }
 $("startBtn").onclick=()=>start(true);
 $("againBtn").onclick=()=>start(false);
 $("copyBtn").onclick=async()=>{
  const box=$("shareBox");
- try{await navigator.clipboard.writeText(shareText);$("copyMsg").textContent="複製好了！拿去笑朋友，記得帶罐頭回來。";}
+ try{
+  if(!navigator.clipboard||!navigator.clipboard.writeText)throw new Error("no clipboard");
+  await navigator.clipboard.writeText(shareText);
+  box.style.display="none";
+  $("copyMsg").textContent="複製好了！拿去笑朋友，記得帶罐頭回來。";
+ }
  catch(e){
-  box.style.display="block";box.focus();box.select();
+  /* fallback：把文字框真的顯示出來，讓玩家長按全選複製 */
+  box.value=shareText;
+  box.style.display="block";
+  box.focus();box.select();
   let ok=false;try{ok=document.execCommand("copy");}catch(_){}
   $("copyMsg").textContent=ok?"複製好了！拿去笑朋友。":"複製被擋了，上面那框自己長按全選複製，老闆幫不了你。";
  }

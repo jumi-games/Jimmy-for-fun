@@ -27,7 +27,7 @@
   #panel{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(255,255,255,.96);border-radius:16px;padding:14px;text-align:center;z-index:4;display:none;box-shadow:0 4px 16px rgba(0,0,0,.25)}
   #panelTitle{font-size:24px;font-weight:900;margin:0 0 4px}
   #panelText{font-size:16px;font-weight:700;margin:0 0 10px;line-height:1.5;white-space:pre-line}
-  #btns{display:flex;gap:10px;margin-top:10px}
+  #btns{display:none;gap:10px;margin-top:10px}
   #goBtn{flex:1.6;background:#ff6b35;color:#fff;border:none;border-bottom:5px solid #c94a1d;border-radius:16px;font-size:24px;font-weight:900;padding:16px 0;cursor:pointer;font-family:inherit}
   #clearBtn{flex:1;background:#fff;color:#8a5a22;border:3px solid #e8b06a;border-radius:16px;font-size:19px;font-weight:900;padding:16px 0;cursor:pointer;font-family:inherit}
   #goBtn:disabled{opacity:.45}
@@ -74,17 +74,17 @@ var W = 390, H = 540, WATER_Y = 505;
 var LEVELS = [
   {name:"小坑一跳", hint:"✏️ 畫一條橋，連到右邊的魚！平平的最好走。",
    left:{x:0,w:112,y:360}, right:{x:272,w:118,y:360}, ink:430, par:230, slopeMax:58},
-  {name:"魚在高台", hint:"🐟 魚在高高的台子上！畫一條緩緩往上的坡，太陡牠爬不上去。",
-   left:{x:0,w:92,y:392}, right:{x:298,w:92,y:268}, ink:500, par:300, slopeMax:58},
-  {name:"仙人掌擋路", hint:"🌵 中間有仙人掌！畫一條拱橋從它頭上繞過去，別碰到刺！",
-   left:{x:0,w:100,y:352}, right:{x:290,w:100,y:352}, ink:520, par:300, slopeMax:58,
-   cactus:{x:195,y:392,r:34,top:300}},
-  {name:"風好大！", hint:"💨 風超大！線畫得越平越穩，太陡焗米會被風吹滑倒！",
-   left:{x:0,w:92,y:336}, right:{x:298,w:92,y:336}, ink:460, par:260, slopeMax:40, wind:true},
+  {name:"魚在高台", hint:"🐟 魚在高高的台子上！從焗米腳邊畫一條緩緩往上的坡，接到高台才算數。",
+   left:{x:0,w:92,y:360}, right:{x:298,w:92,y:268}, ink:430, par:245, slopeMax:58},
+  {name:"仙人掌擋路", hint:"🌵 中間有高高的仙人掌！拱橋要拱得夠高，從它頭上遠遠繞過去！",
+   left:{x:0,w:80,y:330}, right:{x:310,w:80,y:330}, ink:540, par:350, slopeMax:58,
+   cactus:{x:195,y:368,r:34,top:248}},
+  {name:"風好大！", hint:"💨 風超大！畫平平的直線最穩，拱太高會被風吹翻，太陡也會滑倒！",
+   left:{x:0,w:92,y:336}, right:{x:298,w:92,y:336}, ink:460, par:260, slopeMax:40, wind:true, windArchMax:18},
   {name:"魚在跳舞", hint:"🐟💃 魚在對面跳來跳去！先把橋畫好，牠跳到哪焗米都追得到。",
    left:{x:0,w:82,y:376}, right:{x:282,w:108,y:302}, ink:500, par:310, slopeMax:58, fishMove:true},
   {name:"墨水快沒了", hint:"🖋️ 最後一關：墨水很少、還有仙人掌！一筆畫得又直又準，別浪費！",
-   left:{x:0,w:72,y:344}, right:{x:318,w:72,y:292}, ink:330, par:285, slopeMax:58,
+   left:{x:0,w:72,y:344}, right:{x:318,w:72,y:292}, ink:300, par:265, slopeMax:58,
    cactus:{x:195,y:388,r:30,top:322}}
 ];
 function dist(a,b){var dx=a.x-b.x,dy=a.y-b.y;return Math.sqrt(dx*dx+dy*dy);}
@@ -112,6 +112,8 @@ var FAIL_MSG={
   gapStart:"橋沒接到我腳邊！焗米一腳踩空喵——！",
   gapEnd:"就差一點點！線沒接到魚那邊，焗米掉下去了喵——！",
   steep:"太陡啦！焗米滑倒了，屁股好痛喵！",
+  wind:"風太大了！拱太高的線被風吹翻，焗米飛出去啦喵——！畫平一點！",
+  ink:"墨水用完了！線還沒畫到魚那邊喵——！省著點畫！",
   cactus:"刺刺的！！焗米跳腳了，誰放的仙人掌喵！",
   water:"噗通！焗米掉進水裡變落湯貓了喵！",
   empty:"還沒畫線呢！先畫一條橋給焗米走喵！"
@@ -120,13 +122,27 @@ function pathPoints(rawPts){return resample(smooth(resample(rawPts,6)),7);}
 function evaluatePath(level, rawPts){
   var ink=lineLength(rawPts);
   if(!rawPts||rawPts.length<2||ink<20)return{ok:false,fail:"empty",at:null,ink:ink,msg:FAIL_MSG.empty};
+  if(ink>level.ink+2)return{ok:false,fail:"ink",at:rawPts[rawPts.length-1],ink:ink,msg:FAIL_MSG.ink};
   var pts=pathPoints(rawPts);
   var startAnchor={x:level.left.x+level.left.w,y:level.left.y};
   var first=pts[0];
-  /* 起點必須接到左平台附近（容錯 78px，焗米會小跳） */
-  if(dist(first,startAnchor)>78 && first.x>startAnchor.x+10)
+  /* 起點必須接到左平台：平台邊 64px 內，或落在平台面上（高度差 36px 內） */
+  var onLeftPlatform=first.x<=level.left.x+level.left.w+6 && Math.abs(first.y-level.left.y)<=36;
+  if(dist(first,startAnchor)>64 && !onLeftPlatform)
     return{ok:false,fail:"gapStart",at:startAnchor,ink:ink,msg:FAIL_MSG.gapStart};
   if(first.y>WATER_Y-8)return{ok:false,fail:"water",at:first,ink:ink,msg:FAIL_MSG.water};
+  /* 大風關：線偏離起訖直線太多（拱太高/垂太低）會被風吹翻，平線才穩 */
+  if(level.wind){
+    var lastP=pts[pts.length-1],maxDev=0,maxPt=null;
+    for(var wi=0;wi<pts.length;wi++){
+      var wp=pts[wi],wt=(lastP.x===first.x)?0:(wp.x-first.x)/(lastP.x-first.x);
+      wt=Math.max(0,Math.min(1,wt));
+      var dev=Math.abs(wp.y-(first.y+(lastP.y-first.y)*wt));
+      if(dev>maxDev){maxDev=dev;maxPt=wp;}
+    }
+    if(maxDev>(level.windArchMax||18))
+      return{ok:false,fail:"wind",at:maxPt,ink:ink,msg:FAIL_MSG.wind};
+  }
   for(var i=1;i<pts.length;i++){
     var a=pts[i-1],b=pts[i];
     var ang=Math.abs(Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI);
@@ -143,9 +159,10 @@ function evaluatePath(level, rawPts){
   }
   var last=pts[pts.length-1];
   var fishAnchor={x:level.right.x,y:level.right.y};
-  if(last.x>=level.right.x-72 && Math.abs(last.y-level.right.y)<=86)
+  /* 終點必須真的接到右平台：x 到平台邊 36px 內、高度差 25px 內（焗米小跳上台） */
+  if(last.x>=level.right.x-36 && Math.abs(last.y-level.right.y)<=25)
     return{ok:true,fail:null,at:last,ink:ink,msg:"吃到魚啦！焗米開心跳舞喵喵喵！"};
-  if(last.x<level.right.x-72)
+  if(last.x<level.right.x-36)
     return{ok:false,fail:last.x<startAnchor.x+30?"short":"gapEnd",at:last,ink:ink,msg:last.x<startAnchor.x+30?FAIL_MSG.short:FAIL_MSG.gapEnd};
   return{ok:false,fail:"gapEnd",at:last,ink:ink,msg:FAIL_MSG.gapEnd};
 }
@@ -211,7 +228,8 @@ function updateInk(){
   inkBar.style.width=(left/level().ink*100)+"%";
 }
 function updateScore(){
-  scoreEl.textContent=totalStars>0?("⭐ 已收集 "+totalStars+" 顆星星　焗米肚子進度 "+levelIdx+" / "+LEVELS.length+" 條魚"):"";
+  var cleared=levelStars.filter(function(s){return !!s;}).length;
+  scoreEl.textContent=totalStars>0?("⭐ 已收集 "+totalStars+" 顆星星　焗米肚子進度 "+cleared+" / "+LEVELS.length+" 條魚"):"";
 }
 function canvasPos(e){
   var r=cv.getBoundingClientRect();
@@ -244,21 +262,27 @@ cv.addEventListener("pointercancel",endDraw);
 clearBtn.addEventListener("click",function(){ensureAudio();if(state==="draw"||state==="fail"){resetLevel(true);}});
 goBtn.addEventListener("click",function(){ensureAudio();startWalk();});
 document.getElementById("startBtn").addEventListener("click",function(){
-  ensureAudio();overlay.style.display="none";sMeow();resetLevel(false);
+  ensureAudio();overlay.style.display="none";
+  document.getElementById("btns").style.display="flex";
+  sMeow();resetLevel(false);
 });
 panelBtn.addEventListener("click",function(){
-  ensureAudio();panel.style.display="none";
+  ensureAudio();
+  if(panelBtn.dataset.action==="copy"){
+    /* 複製後面板留著：換成「再玩一次」讓玩家點得到，不進死路 */
+    var txt="🐱 我在《畫線餵焗米！》餵飽了焗米，拿到 "+totalStars+" 顆星星！畫一條線牠就沿著走去吃魚，畫歪就掉坑喵——你也來餵餵看！";
+    panelBtn.textContent="再玩一次 ↺";panelBtn.dataset.action="restart";
+    panel.style.display="block";
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){panelText.textContent="分享文案複製好啦！貼到哪裡都可以喵！\n"+txt;},
+        function(){panelText.textContent="複製被擋了，自己長按複製這段喵：\n"+txt;});
+    }else panelText.textContent="複製被擋了，自己長按複製這段喵：\n"+txt;
+    return;
+  }
+  panel.style.display="none";
   if(panelBtn.dataset.action==="retry"){resetLevel(true);}
   else if(panelBtn.dataset.action==="next"){levelIdx++;resetLevel(false);}
   else if(panelBtn.dataset.action==="restart"){levelIdx=0;totalStars=0;levelStars=[];resetLevel(false);}
-  else if(panelBtn.dataset.action==="copy"){
-    var txt="🐱 我在《畫線餵焗米！》餵飽了焗米，拿到 "+totalStars+" 顆星星！畫一條線牠就沿著走去吃魚，畫歪就掉坑喵——你也來餵餵看！";
-    if(navigator.clipboard&&navigator.clipboard.writeText){
-      navigator.clipboard.writeText(txt).then(function(){panelText.textContent="分享文案複製好啦！貼到哪裡都可以喵！\n"+txt;},
-        function(){panelText.textContent=txt;});
-    }else panelText.textContent=txt;
-    panelBtn.textContent="再玩一次 ↺";panelBtn.dataset.action="restart";
-  }
 });
 function startWalk(){
   if(state!=="draw"||lineLength(line)<24)return;
@@ -286,7 +310,7 @@ function failNow(){
   var f=result.fail;
   speech=result.msg;speechT=3.4;
   if(f==="cactus"){state="stuck";cat.mode="stuck";sMeow();shake=7;burst(cat.x,cat.y-30,["#3f9e4d","#ff5a5a","#ffd23f"],18);}
-  else if(f==="steep"){state="fall";cat.mode="slip";cat.vx=(level().wind?-90:60);cat.vy=-60;sFall();}
+  else if(f==="steep"||f==="wind"){state="fall";cat.mode="slip";cat.vx=(level().wind?-90:60);cat.vy=-60;sFall();}
   else{state="fall";cat.mode="fall";cat.vx=70;cat.vy=10;sFall();}
 }
 function succeed(){
@@ -502,10 +526,10 @@ function drawScene(t){
   if(speech&&speechT>0&&state!=="menu"){
     ctx.font="800 15px 'PingFang TC','Microsoft JhengHei',sans-serif";
     var tw=Math.min(320,ctx.measureText(speech).width+22);
-    var bx=Math.max(6,Math.min(W-tw-6,cat.x-tw/2)),by=Math.max(8,cat.y-128);
+    var bx=Math.max(6,Math.min(W-tw-6,cat.x-tw/2)),by=Math.max(8,cat.y-152);
     ctx.fillStyle="rgba(255,255,255,.96)";ctx.strokeStyle="#e8b06a";ctx.lineWidth=2;
     ctx.beginPath();ctx.roundRect(bx,by,tw,32,12);ctx.fill();ctx.stroke();
-    ctx.beginPath();ctx.moveTo(cat.x-7,by+31);ctx.lineTo(cat.x+7,by+31);ctx.lineTo(cat.x,by+42);ctx.closePath();
+    ctx.beginPath();ctx.moveTo(cat.x-7,by+31);ctx.lineTo(cat.x+7,by+31);ctx.lineTo(cat.x,by+46);ctx.closePath();
     ctx.fillStyle="rgba(255,255,255,.96)";ctx.fill();
     ctx.fillStyle="#4a2c14";ctx.textAlign="center";
     ctx.fillText(speech,bx+tw/2,by+21,tw-12);ctx.textAlign="left";
