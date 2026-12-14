@@ -82,7 +82,7 @@ body.endMode .card .desc{font-size:15.5px;line-height:1.5;margin:6px 0}
 
 <div id="endScr" class="hidden">
 <div class="card pop">
-<img src="../../assets/sprites/jumi4-boss.png" alt="焗米老闆指著你，兩隻眼睛都霧霧的" style="width:150px;height:150px;object-fit:contain"><div>📋 面試結果出爐</div>
+<img src="../../assets/sprites/jumi-pop-boss.png" alt="焗米老闆指著你，兩隻眼睛都霧霧的" style="width:150px;height:150px;object-fit:contain"><div>📋 面試結果出爐</div>
 <div class="job" id="jobTxt"></div>
 <p class="desc" id="jobDesc"></p>
 <p class="desc" id="finalStats"></p>
@@ -177,82 +177,61 @@ function simulateAll(){
 }
 window.JUMI={QUESTIONS,ENDINGS,computeEnding,simulateAll};
 
-/* ---------- 畫焗米 ---------- */
+/* ---------- 舞台焗米：正式素材 jumi-pop-boss（源 jumi6-pointboss，普普網點/粗黑線處理）
+   兩眼都霧程度不同：一眼整片霧灰、另一眼深底帶小塊霧。橘白、不穿衣服。禁止 canvas 自畫貓。 ---------- */
 const cv=document.getElementById("cat"),ctx=cv.getContext("2d");
 let mood="normal",moodT=0,t0=performance.now();
 function setMood(m){mood=m;moodT=performance.now();}
+const bossImg=new Image();bossImg.src="../../assets/sprites/jumi-pop-boss.png";
+const canImg=new Image();canImg.src="../../assets/sprites/can-pop.png";
 function drawCat(now){
  const t=(now-t0)/1000,mt=(now-moodT)/1000;
  ctx.clearRect(0,0,640,380);
- /* 地毯+紙箱 */
- ctx.fillStyle="#ffd9a0";ctx.beginPath();ctx.ellipse(320,338,250,34,0,0,7);ctx.fill();
- ctx.fillStyle="#d99a55";ctx.fillRect(452,268,120,72);ctx.fillStyle="#c07f3a";ctx.fillRect(452,268,120,16);
- ctx.fillStyle="#8a5a24";ctx.font="bold 15px sans-serif";ctx.fillText("老闆辦公室",470,312);
- /* 罐頭 */
- ctx.fillStyle="#c0c8d0";ctx.fillRect(72,300,44,40);ctx.fillStyle="#ff7b54";ctx.fillRect(72,312,44,16);
- ctx.fillStyle="#fff";ctx.font="bold 11px sans-serif";ctx.fillText("罐頭",80,324);
- let bounce=0,lean=0,pawsUp=0,shake=0;
- if(mood==="happy")bounce=Math.abs(Math.sin(t*9))*26,pawsUp=1;
- if(mood==="angry")shake=Math.sin(t*40)*3,pawsUp=1;
- if(mood==="rub")lean=Math.sin(t*3)*10;
- if(mood==="hungry")bounce=Math.abs(Math.sin(t*5))*8;
  if(mt>3.2&&mood!=="normal")mood="normal";
- const cx=320+lean+shake,cy=330-bounce;
- ctx.save();ctx.translate(cx,cy+22);ctx.scale(0.8,0.8);
- /* 尾巴 */
- ctx.strokeStyle="#f28c28";ctx.lineWidth=20;ctx.lineCap="round";
- ctx.beginPath();ctx.moveTo(88,-60);ctx.quadraticCurveTo(160,-90+Math.sin(t*4)*18,150,-160+Math.sin(t*4)*14);ctx.stroke();
- ctx.strokeStyle="#fff";ctx.beginPath();ctx.moveTo(150,-160+Math.sin(t*4)*14);ctx.lineTo(146,-178+Math.sin(t*4)*14);ctx.stroke();
- /* 身體 橘白,不穿衣服 */
- ctx.fillStyle="#f6a83c";ctx.beginPath();ctx.ellipse(0,-78,98,86,0,0,7);ctx.fill();
- ctx.fillStyle="#fff7ec";ctx.beginPath();ctx.ellipse(0,-52,58,60,0,0,7);ctx.fill();
- ctx.strokeStyle="#e07f1a";ctx.lineWidth=9;
- [-46,0,46].forEach(x=>{ctx.beginPath();ctx.moveTo(x,-156);ctx.quadraticCurveTo(x+8,-130,x,-108);ctx.stroke();});
- /* 腳 */
- ctx.fillStyle="#fff7ec";[-56,56].forEach(x=>{ctx.beginPath();ctx.ellipse(x,-8,34,16,0,0,7);ctx.fill();});
- /* 手:張牙舞爪或垂下 */
- ctx.strokeStyle="#f6a83c";ctx.lineWidth=24;
- const pawY=pawsUp?-196+Math.sin(t*9)*14:-70;
- [-1,1].forEach(s=>{ctx.beginPath();ctx.moveTo(s*82,-108);ctx.quadraticCurveTo(s*128,(pawY-108)/2-108+ (pawsUp?-30:10),s*122,pawY);ctx.stroke();
-  ctx.fillStyle="#fff7ec";ctx.beginPath();ctx.arc(s*122,pawY,17,0,7);ctx.fill();
-  if(mood==="angry"||mood==="happy"){ctx.strokeStyle="#fff";ctx.lineWidth=3;[-8,0,8].forEach(d=>{ctx.beginPath();ctx.moveTo(s*122+d,pawY-12);ctx.lineTo(s*122+d*1.4,pawY-28);ctx.stroke();});ctx.strokeStyle="#f6a83c";ctx.lineWidth=24;}});
- /* 頭:歪頭 */
- ctx.save();ctx.translate(0,-196);ctx.rotate((mood==="shock"?-0.34:-0.20)+Math.sin(t*1.6)*0.04);
- ctx.fillStyle="#f6a83c";
- [-1,1].forEach(s=>{ctx.beginPath();ctx.moveTo(s*38,-52);ctx.lineTo(s*78,-118);ctx.lineTo(s*92,-34);ctx.closePath();ctx.fill();
-  ctx.fillStyle="#ffb6a3";ctx.beginPath();ctx.moveTo(s*52,-58);ctx.lineTo(s*74,-98);ctx.lineTo(s*82,-44);ctx.closePath();ctx.fill();ctx.fillStyle="#f6a83c";});
- ctx.beginPath();ctx.ellipse(0,0,96,80,0,0,7);ctx.fill();
- ctx.fillStyle="#fff7ec";ctx.beginPath();ctx.ellipse(0,34,58,44,0,0,7);ctx.fill();
- ctx.strokeStyle="#e07f1a";ctx.lineWidth=8;
- [-30,0,30].forEach(x=>{ctx.beginPath();ctx.moveTo(x,-76);ctx.lineTo(x,-50);ctx.stroke();});
- /* 焗米眼色票（全公司共用，QA-1547）：霧眼底 #5f7688 深藍灰、霧眼中央 #9eb0be、深眼底 #2b2118、深眼內下小霧 #a2b2be。兩眼都霧程度不同，不是雙淺白玻璃眼，也不是一清一霧。 */
- /* 左眼 霧眼:整片深藍灰,中央更霧 */
- ctx.fillStyle="#5f7688";ctx.beginPath();ctx.ellipse(-36,-12,17,20,0,0,7);ctx.fill();
- ctx.fillStyle="#9eb0be";ctx.beginPath();ctx.ellipse(-36,-10,10,13,0,0,7);ctx.fill();
- ctx.fillStyle="rgba(255,255,255,.45)";ctx.beginPath();ctx.ellipse(-42,-20,4,5,-.5,0,7);ctx.fill();
- /* 右眼 深眼:深色底為主,內下(靠鼻側下方)一小塊灰霧 */
- ctx.fillStyle="#2b2118";ctx.beginPath();ctx.ellipse(36,-12,17,20,0,0,7);ctx.fill();
- ctx.fillStyle="#a2b2be";ctx.beginPath();ctx.ellipse(29,-3,7.5,8.5,.4,0,7);ctx.fill();
- ctx.fillStyle="rgba(255,255,255,.5)";ctx.beginPath();ctx.ellipse(43,-21,3.5,4.5,-.5,0,7);ctx.fill();
- if(mood==="happy"||mood==="rub"){ctx.strokeStyle="#4a2c14";ctx.lineWidth=5;[-36,36].forEach(x=>{ctx.beginPath();ctx.arc(x,-8,15,Math.PI*1.1,Math.PI*1.9);ctx.stroke();});}
- /* 鼻子嘴巴 */
- ctx.fillStyle="#ff8fa3";ctx.beginPath();ctx.moveTo(-8,14);ctx.lineTo(8,14);ctx.lineTo(0,24);ctx.closePath();ctx.fill();
- ctx.strokeStyle="#4a2c14";ctx.lineWidth=4;ctx.lineCap="round";
- if(mood==="angry"||mood==="hungry"||mood==="shock"){
-  ctx.fillStyle="#7a2e2e";ctx.beginPath();ctx.ellipse(0,42,mood==="shock"?13:18,mood==="angry"?10:14,0,0,7);ctx.fill();
-  ctx.fillStyle="#ff9db0";ctx.beginPath();ctx.ellipse(0,48,10,6,0,0,7);ctx.fill();
-  if(mood==="angry"){ctx.fillStyle="#fff";[-10,10].forEach(x=>{ctx.beginPath();ctx.moveTo(x-5,32);ctx.lineTo(x+5,32);ctx.lineTo(x,44);ctx.closePath();ctx.fill();});}
- }else{
-  ctx.beginPath();ctx.arc(-11,26,11,0.15*Math.PI,0.85*Math.PI);ctx.stroke();
-  ctx.beginPath();ctx.arc(11,26,11,0.15*Math.PI,0.85*Math.PI);ctx.stroke();
+ /* 普普星爆底 */
+ ctx.save();ctx.translate(320,240);ctx.rotate(Math.sin(t*.5)*.03);
+ ctx.fillStyle="#ffd600";ctx.strokeStyle="#111";ctx.lineWidth=5;ctx.beginPath();
+ for(let i=0;i<24;i++){const a=i/24*Math.PI*2,r=i%2?118:168;const x=Math.cos(a)*r,y=Math.sin(a)*r*.82;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+ ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+ /* 地面硬影 */
+ ctx.fillStyle="#111";ctx.beginPath();ctx.ellipse(328,352,190,20,0,0,7);ctx.fill();
+ ctx.fillStyle="#ff3c8c";ctx.beginPath();ctx.ellipse(320,346,190,20,0,0,7);ctx.fill();
+ /* 辦公室牌：普普粗框+網點 */
+ ctx.save();ctx.translate(508,300);ctx.rotate(-.04);
+ ctx.fillStyle="#111";ctx.fillRect(-62,-34,132,76);
+ ctx.fillStyle="#fff";ctx.fillRect(-68,-42,132,76);
+ ctx.fillStyle="rgba(255,60,140,.5)";
+ for(let y=-36;y<28;y+=12)for(let x=-62;x<58;x+=12){ctx.beginPath();ctx.arc(x+(y%24?6:0),y,2.6,0,7);ctx.fill();}
+ ctx.strokeStyle="#111";ctx.lineWidth=5;ctx.strokeRect(-68,-42,132,76);
+ ctx.fillStyle="#111";ctx.font="900 19px sans-serif";ctx.textAlign="center";
+ ctx.fillText("老闆辦公室",-2,-8);ctx.font="900 13px sans-serif";ctx.fillText("★ 面試中 ★",-2,16);
+ ctx.restore();ctx.textAlign="left";
+ /* 罐頭道具：正式素材普普版 */
+ if(canImg.complete&&canImg.naturalWidth){
+   const bob=Math.sin(t*3)*3;
+   ctx.drawImage(canImg,58,268+bob,74,102);
+   ctx.save();ctx.translate(95,258+bob);ctx.rotate(-.12);
+   ctx.fillStyle="#fff";ctx.strokeStyle="#111";ctx.lineWidth=4;
+   ctx.beginPath();ctx.moveTo(-44,-16);ctx.lineTo(44,-16);ctx.lineTo(36,16);ctx.lineTo(-36,16);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle="#111";ctx.font="900 17px sans-serif";ctx.textAlign="center";ctx.fillText("罐頭！",0,6);ctx.restore();ctx.textAlign="left";
  }
- /* 鬍鬚 */
- ctx.strokeStyle="#c9a06a";ctx.lineWidth=3;
- [-1,1].forEach(s=>[16,28].forEach(y=>{ctx.beginPath();ctx.moveTo(s*52,y);ctx.lineTo(s*104,y-6);ctx.stroke();}));
- if(mood==="rub"){ctx.font="26px sans-serif";ctx.fillText("💛",-118,-58+Math.sin(t*4)*6);ctx.fillText("💛",92,-84+Math.cos(t*4)*6);}
- ctx.restore();ctx.restore();
- if(mood==="hungry"){ctx.fillStyle="#4a2c14";ctx.font="900 30px sans-serif";ctx.fillText("飯呢？罐頭呢？",196,52);}
- if(mood==="angry"){ctx.fillStyle="#c0392b";ctx.font="900 30px sans-serif";ctx.fillText("喵！！！",268,52);}
+ /* 焗米本體：正式 sprite，情緒靠動態不靠換臉 */
+ let bounce=0,lean=0,shake=0,tilt=-0.03+Math.sin(t*1.6)*0.025,squash=1;
+ if(mood==="happy"){bounce=Math.abs(Math.sin(t*9))*24;squash=1+Math.sin(t*18)*.04;}
+ if(mood==="angry"){shake=Math.sin(t*40)*3;tilt=-.1;}
+ if(mood==="rub"){lean=Math.sin(t*3)*12;tilt=Math.sin(t*3)*.07;}
+ if(mood==="hungry")bounce=Math.abs(Math.sin(t*5))*8;
+ if(mood==="shock"){tilt=-.16;squash=1.06;}
+ if(bossImg.complete&&bossImg.naturalWidth){
+   const H=292,W=H*bossImg.naturalWidth/bossImg.naturalHeight;
+   ctx.save();ctx.translate(320+lean+shake,352-bounce);ctx.rotate(tilt);ctx.scale(1,squash);
+   /* 普普錯版印刷影：洋紅/青偏移剪影感 */
+   ctx.globalAlpha=.55;ctx.drawImage(bossImg,-W/2+9,-H+6,W,H);
+   ctx.globalAlpha=1;ctx.drawImage(bossImg,-W/2,-H,W,H);
+   ctx.restore();
+ }
+ if(mood==="rub"){ctx.font="30px sans-serif";ctx.fillText("💛",196,150+Math.sin(t*4)*7);ctx.fillText("💛",412,118+Math.cos(t*4)*7);}
+ /* 喊話由泡泡呈現，舞台不重複疊字 */
  requestAnimationFrame(drawCat);
 }
 requestAnimationFrame(drawCat);
