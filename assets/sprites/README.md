@@ -58,3 +58,14 @@ Preview contact-sheet-v5.webp (checker+dark, eyeballed).
 另一眼深色為主, 內下側(靠鼻側下方)一小塊灰霧。之後生成 prompt 一律照此, 禁淺藍玻璃球+全清澈深眼。
 第一批已修13張(首頁head-keyed+旗艦stand/sit/dance/belly/jump/boss/loaf/meow/jelly/shock), 工具 tools/fix_eyes.py。
 第二批已修32張(2026-12-13晚,QA待修清單全清: jumi2/3/4/5+angry/hungry/tilt, jumi5棉花眼改深藍灰, shock再壓暗, 壓暗加大); 豁免: 閉眼/背對10張、jumi4-zoomie動態模糊、jumi4-dizzy螺旋眼(霧眼已修)。hungry/tilt霧眼在viewer左(疑鏡像)就地修。待後批: 貼圖16/漫畫28/封面92重截。
+
+## Batch6 2026-12-14 (43)
+jumi6 13姿勢(rubcheek蹭臉/pawcheeks/headbutt/highfive/peekbox/pufftail/curlsleep/pointboss指人老闆/rainshake甩水/chaseline追虛線/splash/sunbathe/bigtilt大歪頭,真焗米參考,兩眼都霧程度不同,沒衣服) /
+enemy6 3(hairball毛球怪/lintroller黏毛滾輪/doorbell門鈴) / food6 3(pudding布丁/mochi麻糬/dumpling小籠包) /
+furn6 4(catwheel/bookshelf/desk/officechair) / prop6 2(umbrella/deliverybox) /
+bg6 4(office辦公室/rainyalley雨巷/vet獸醫/beach海灘黎明,webp800) /
+tex-concrete/rooftile/sand/carpet(mirror-tiled seamless 512,Three.js Jumi3DModel.texture) /
+jumi-motion-swat 8幀+animated webp/gif(原始影片揮爪抓綠玩具段,rembg去背,櫃子移除)。
+切圖:連通元件分割(非格線),四角透明驗證,預覽 contact-sheet-v6.webp(棋盤+深底親眼看過)。
+Wired 4款:jumi-interview(bg6-office舞台+jumi6-pointboss結算)/jumi-weather(jumi6-rainshake結算)/draw-feed-jumi(jumi6-chaseline開場)/racing(tex-sand沙地圈)。
+其餘庫存待接入。
