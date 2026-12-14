@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我87分，你敢來嗎｜焗米挑戰卡</title>
+<meta name="description" content="有人打了87分嗆你。同一顆種子、同一串罐頭，12秒點爆它，贏了就把戰報卡嗆回去。焗米兩眼都霧還在旁邊大叫：飯呢？">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="canonical" href="https://jumi-games.pages.dev/challenge/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="我87分，你敢來嗎｜焗米挑戰卡">
+<meta property="og:description" content="同一顆種子、同一串罐頭，12秒同題對戰。贏了把戰報卡嗆回去，喵！">
+<meta property="og:url" content="https://jumi-games.pages.dev/challenge/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/og-jumi.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f59e0b">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    background:linear-gradient(180deg,#fff3d6,#ffd9a0);color:#3a2a1a;text-align:center;
+    min-height:100vh;padding:12px 10px 32px;overflow-x:hidden}
+  main{max-width:520px;margin:0 auto}
+  .top{display:flex;justify-content:space-between;align-items:center}
+  .top a{color:#b35c00;font-weight:800;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+  #mute{border:0;background:#fff;border-radius:12px;min-width:48px;min-height:48px;font-size:20px;cursor:pointer}
+  .hero{position:relative;margin-top:2px}
+  .hero img{width:min(190px,52vw);height:auto;filter:drop-shadow(0 10px 14px rgba(120,60,0,.35));
+    transform-origin:50% 92%;animation:tilt 2.2s ease-in-out infinite}
+  @keyframes tilt{0%,100%{transform:rotate(0)}30%{transform:rotate(-7deg)}55%{transform:rotate(6deg)}75%{transform:rotate(-3deg)}}
+  .bubble{position:absolute;left:50%;top:-6px;transform:translateX(18%) rotate(-3deg);
+    background:#3a2a1a;color:#ffe9d2;font-weight:900;font-size:20px;border-radius:16px;
+    padding:8px 16px;animation:pop .35s cubic-bezier(.2,1.6,.4,1) both;white-space:nowrap}
+  @keyframes pop{from{transform:translateX(18%) scale(.4) rotate(-9deg);opacity:0}
+    to{transform:translateX(18%) scale(1) rotate(-3deg);opacity:1}}
+  h1{font-size:clamp(30px,8.5vw,44px);line-height:1.2;margin:4px 0 6px}
+  h1 .num{color:#e07b00;font-size:1.35em}
+  .sub{font-size:17px;font-weight:700;margin:4px 0 2px}
+  .seed{color:#8a5a20;font-weight:700;font-size:14px;margin:2px 0 10px}
+  .big-btn{display:block;width:100%;border:0;border-radius:16px;background:#ff8c1a;color:#fff;
+    font-weight:900;font-size:23px;padding:17px 20px;min-height:62px;cursor:pointer;font-family:inherit;
+    box-shadow:0 5px 0 #c96a00;animation:pulse 1.5s ease-in-out infinite}
+  .big-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c96a00}
+  @keyframes pulse{0%,100%{box-shadow:0 5px 0 #c96a00,0 0 0 0 rgba(255,140,26,.5)}
+    50%{box-shadow:0 5px 0 #c96a00,0 0 0 12px rgba(255,140,26,0)}}
+  .ghost-btn{display:block;width:100%;margin-top:10px;border:3px solid #ff8c1a;border-radius:16px;
+    background:#fff;color:#b35c00;font-weight:900;font-size:18px;padding:14px;min-height:56px;
+    cursor:pointer;font-family:inherit;text-decoration:none}
+  .rules{font-size:15px;font-weight:700;margin:12px 0 0}
+  /* 對戰區 */
+  #game{display:none}
+  .hud{display:flex;justify-content:center;gap:10px;font-weight:900;font-size:19px;margin:8px 0}
+  .hud span{background:#fff;border-radius:999px;padding:5px 14px;border:2px solid #ffb347}
+  #bar-wrap{height:12px;background:#fff;border-radius:999px;overflow:hidden;border:2px solid #ffb347}
+  #bar{height:100%;width:100%;background:linear-gradient(90deg,#ff8c1a,#e07b00);transition:width .12s linear}
+  #grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 6px}
+  .cell{aspect-ratio:1;border:3px solid #ffb347;border-radius:20px;background:rgba(255,255,255,.65);
+    font-size:52px;cursor:pointer;font-family:inherit;padding:0;min-height:88px;
+    display:flex;align-items:center;justify-content:center}
+  .cell.on{background:#fff;animation:cellpop .18s cubic-bezier(.2,1.8,.4,1) both}
+  .cell.hit{background:#ffe9a8}
+  .cell.bad{background:#ffd2d2;animation:shake .3s}
+  @keyframes cellpop{from{transform:scale(.55) rotate(-8deg)}to{transform:scale(1) rotate(0)}}
+  @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .float{position:fixed;font-weight:900;font-size:26px;pointer-events:none;z-index:20;
+    animation:rise .7s ease-out both;text-shadow:0 2px 0 #fff}
+  @keyframes rise{to{transform:translateY(-64px) scale(1.25);opacity:0}}
+  /* 結算 */
+  #end{display:none;background:#fff;border:3px solid #ffb347;border-radius:22px;padding:18px 16px;margin-top:14px}
+  #verdict{font-size:30px;font-weight:900;margin:2px 0}
+  .vs{display:flex;justify-content:center;align-items:center;gap:14px;font-weight:900;font-size:19px;margin:8px 0}
+  .vs b{font-size:38px;color:#e07b00}
+  .vs .who{max-width:38%;overflow-wrap:anywhere}
+  label{font-weight:800;display:block;margin:12px 0 6px}
+  input[type=text]{width:100%;font-size:18px;padding:13px;border:2px solid #ffb347;border-radius:12px;
+    font-family:inherit;text-align:center}
+  textarea{width:100%;height:118px;font-size:15px;padding:10px;border:2px solid #ffb347;
+    border-radius:12px;font-family:inherit;margin-top:10px}
+  #copy-btn{background:#06c755;box-shadow:0 5px 0 #04963f;animation:none;margin-top:10px}
+  #copy-msg{font-weight:900;color:#04963f;min-height:1.5em;margin:8px 0 0}
+  .hint{color:#8a7358;font-size:14px;margin-top:16px}
+  @media (prefers-reduced-motion:reduce){.hero img,.bubble,.big-btn,.cell.on{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <a href="../">← 焗米遊戲公司</a>
+    <button id="mute" type="button" aria-label="靜音">🔊</button>
+  </div>
+
+  <section id="intro">
+    <div class="hero">
+      <img src="../assets/jumi-sit-trim.webp" width="208" height="366"
+           alt="焗米本貓：橘白貓、不穿衣服，兩隻眼睛都霧霧的、程度不同，歪頭大叫">
+      <div class="bubble" id="bubble">飯呢？</div>
+    </div>
+    <h1 id="headline">載入挑戰中…喵</h1>
+    <p class="sub" id="subline"></p>
+    <p class="seed" id="seedline"></p>
+    <button class="big-btn" id="start-btn" type="button">⚔️ 同題對戰，來！</button>
+    <a class="ghost-btn" id="daily-link" href="../daily-challenge/">🥫 去打今日罐頭雨（每日挑戰）</a>
+    <p class="rules">12 秒・同一串罐頭・🥫+5 🐟+3 👑+10 🔫−10<br>點錯格子不扣分，漏掉就沒了，喵！</p>
+  </section>
+
+  <section id="game" aria-label="對戰區">
+    <div class="hud">
+      <span>⭐ <b id="my-score">0</b></span>
+      <span>🎯 目標 <b id="target-score">87</b></span>
+      <span>⏱ <b id="left">12</b></span>
+    </div>
+    <div id="bar-wrap"><div id="bar"></div></div>
+    <div id="grid"></div>
+    <p class="rules" id="shout">罐頭呢？罐頭呢？</p>
+  </section>
+
+  <section id="end" aria-live="polite">
+    <p id="verdict"></p>
+    <div class="vs">
+      <span class="who"><span id="vs-from"></span><br><b id="vs-theirs"></b> 分</span>
+      <span>VS</span>
+      <span class="who">你<br><b id="vs-mine"></b> 分</span>
+    </div>
+    <p class="sub" id="end-line"></p>
+    <label for="nick">你的暱稱（嗆回去要用）</label>
+    <input type="text" id="nick" maxlength="16" placeholder="例：罐頭殺手" autocomplete="off">
+    <textarea id="share-text" readonly aria-label="對照分享文案"></textarea>
+    <button class="big-btn" id="copy-btn" type="button">📋 複製戰報卡，嗆回去</button>
+    <p id="copy-msg"></p>
+    <button class="ghost-btn" id="share-btn" type="button">📤 直接分享…</button>
+    <a class="ghost-btn" id="threads-link" href="#" target="_blank" rel="noopener">🧵 發到 Threads</a>
+    <button class="ghost-btn" id="again-btn" type="button">🔁 再打一次（同題）</button>
+    <a class="ghost-btn" href="../daily-challenge/">🥫 今日罐頭雨也來一場</a>
+  </section>
+
+  <p class="hint">焗米兩眼都霧、程度不同，看不清就歪頭。輸贏都先吃飯，喵。</p>
+</main>
+
+<script>
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+var q = new URLSearchParams(location.search);
+
+/* ===== 挑戰參數：?score=87&from=暱稱&seed=2026-12-15&v=a|b|c =====
+   from 一律走 textContent，參數塞 HTML 也只會變成文字，不執行。 */
+function taipeiToday() {
+  return new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+}
+var rawScore = parseInt(q.get('score'), 10);
+var hasChallenger = isFinite(rawScore);
+var THEIR = hasChallenger ? Math.max(0, Math.min(99999, rawScore)) : 87;
+var FROM = (q.get('from') || '').trim().slice(0, 16) || '焗米';
+var SEED_STR = (q.get('seed') || '').trim().slice(0, 32) || taipeiToday();
+var V = ['a', 'b', 'c'].indexOf(q.get('v')) >= 0 ? q.get('v') : 'a';
+
+/* 三版卡面文案（A/B/C，?v= 切換，量測看 utm 與 v 參數） */
+var COPY = {
+  a: { bubble: '飯呢？',
+       head: function () { return FROM + ' <span class="num">' + THEIR + '</span> 分，你敢來嗎？'; },
+       sub: '同一顆種子、同一串罐頭。輸的人請罐頭（精神上）。' },
+  b: { bubble: '看不清，歪頭！',
+       head: function () { return '焗米霧著眼盯著：' + FROM + ' <span class="num">' + THEIR + '</span> 分'; },
+       sub: '兩眼都霧還看得這麼起勁。換你歪頭，同題來一場？' },
+  c: { bubble: '罐頭呢？',
+       head: function () { return '飯呢？' + FROM + ' 先吃 <span class="num">' + THEIR + '</span> 分了'; },
+       sub: '你只剩罐頭湯？同題打回來，搶回你的飯，喵！' }
+};
+/* FROM 可能含 < >，headline 用節點組裝，不用 innerHTML 拼暱稱 */
+(function renderHead() {
+  var h = $('headline');
+  h.textContent = '';
+  var parts = COPY[V].head().split(/<span class="num">|<\/span>/);
+  /* parts[0] 含 FROM（純文字），parts[1] 是分數，parts[2] 是尾巴 */
+  h.appendChild(document.createTextNode(parts[0]));
+  var num = document.createElement('span');
+  num.className = 'num'; num.textContent = parts[1];
+  h.appendChild(num);
+  h.appendChild(document.createTextNode(parts[2] || ''));
+  $('bubble').textContent = COPY[V].bubble;
+  $('subline').textContent = (hasChallenger ? '' : '（沒人嗆你，焗米先打給你看）') + COPY[V].sub;
+  $('seedline').textContent = '🌱 種子 ' + SEED_STR + '・跟挑戰者同一串罐頭，拚手速不拚運氣';
+  $('target-score').textContent = THEIR;
+  $('daily-link').href = '../daily-challenge/?utm_source=challenge&utm_medium=card&utm_campaign=challenge-' + V;
+  document.title = FROM + ' ' + THEIR + ' 分，你敢來嗎｜焗米挑戰卡';
+})();
+
+/* ===== 同題序列：seed 字串 → 固定 24 個目標（位置/種類/間隔全固定） ===== */
+function xmur3(str) {
+  var h = 1779033703 ^ str.length;
+  for (var i = 0; i < str.length; i++) {
+    h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  return function () {
+    h = Math.imul(h ^ (h >>> 16), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return (h ^= h >>> 16) >>> 0;
+  };
+}
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+var ROUNDS = 24;
+var SEQ = (function buildSeq() {
+  var rng = mulberry32(xmur3('jumi-challenge-' + SEED_STR)());
+  var list = [];
+  for (var i = 0; i < ROUNDS; i++) {
+    var roll = rng();
+    var kind = roll < 0.14 ? 'gun' : roll < 0.22 ? 'gold' : roll < 0.45 ? 'fish' : 'can';
+    list.push({ cell: Math.floor(rng() * 9), kind: kind,
+                gap: Math.round(760 - i * 11 + rng() * 60) }); /* 越後面越快 */
+  }
+  return list;
+})();
+var ICON = { can: '🥫', fish: '🐟', gold: '👑', gun: '🔫' };
+var PTS = { can: 5, fish: 3, gold: 10, gun: -10 };
+var SHOUTS = ['飯呢？', '罐頭呢？', '那個那個！', '快點快點，喵！', '我很餓——'];
+
+/* ===== 聲音：點到就響，焗米大叫 ===== */
+var muted = false, AC = null;
+try { muted = localStorage.getItem('jumi-muted') === '1'; } catch (e) {}
+$('mute').textContent = muted ? '🔇' : '🔊';
+$('mute').onclick = function () {
+  muted = !muted;
+  try { localStorage.setItem('jumi-muted', muted ? '1' : '0'); } catch (e) {}
+  $('mute').textContent = muted ? '🔇' : '🔊';
+};
+function beep(f, d, type, g) {
+  if (muted) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    var o = AC.createOscillator(), gn = AC.createGain();
+    o.type = type || 'sine'; o.frequency.value = f;
+    gn.gain.setValueAtTime(g || 0.12, AC.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + d);
+    o.connect(gn); gn.connect(AC.destination);
+    o.start(); o.stop(AC.currentTime + d);
+  } catch (e) {}
+}
+function meow(big) {
+  beep(big ? 520 : 720, big ? 0.45 : 0.2, 'sawtooth', big ? 0.15 : 0.07);
+  if (big) setTimeout(function () { beep(380, 0.55, 'sawtooth', 0.15); }, 170);
+}
+
+/* ===== 對戰 ===== */
+var cells = [];
+(function buildGrid() {
+  for (var i = 0; i < 9; i++) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'cell'; b.dataset.i = i;
+    b.setAttribute('aria-label', '格子 ' + (i + 1));
+    b.onclick = onTap;
+    $('grid').appendChild(b); cells.push(b);
+  }
+})();
+var playing = false, score = 0, idx = 0, active = null, timer = null, tick = null, endAt = 0;
+
+function floatText(cellEl, text, color) {
+  var r = cellEl.getBoundingClientRect();
+  var s = document.createElement('span');
+  s.className = 'float'; s.textContent = text; s.style.color = color;
+  s.style.left = (r.left + r.width / 2 - 20) + 'px';
+  s.style.top = (r.top + 6) + 'px';
+  document.body.appendChild(s);
+  setTimeout(function () { s.remove(); }, 720);
+}
+function spawn() {
+  if (!playing) return;
+  if (idx >= ROUNDS) return finish();
+  active = SEQ[idx];
+  var el = cells[active.cell];
+  el.textContent = ICON[active.kind];
+  el.classList.remove('hit', 'bad');
+  el.classList.add('on');
+  if (idx % 6 === 0) $('shout').textContent = SHOUTS[(idx / 6) % SHOUTS.length | 0];
+  timer = setTimeout(function () { /* 漏掉：消失，下一個 */
+    el.textContent = ''; el.classList.remove('on');
+    active = null; idx++; spawn();
+  }, active.gap + 260);
+}
+function onTap(e) {
+  if (!playing || !active) return;
+  var el = e.currentTarget;
+  if (Number(el.dataset.i) !== active.cell) { beep(200, 0.08, 'square', 0.05); return; }
+  clearTimeout(timer);
+  var kind = active.kind;
+  score = Math.max(0, score + PTS[kind]);
+  $('my-score').textContent = score;
+  el.textContent = '';
+  el.classList.remove('on');
+  el.classList.add(kind === 'gun' ? 'bad' : 'hit');
+  floatText(el, (PTS[kind] > 0 ? '+' : '') + PTS[kind], kind === 'gun' ? '#d90429' : '#e07b00');
+  beep(kind === 'gun' ? 150 : kind === 'gold' ? 1180 : kind === 'fish' ? 760 : 620,
+       kind === 'gun' ? 0.3 : 0.12, kind === 'gun' ? 'sawtooth' : 'sine', 0.13);
+  if (kind === 'gun') { $('shout').textContent = '喵——！水槍！'; if (navigator.vibrate) navigator.vibrate(120); }
+  else if (kind === 'gold') $('shout').textContent = '金罐頭！我的！';
+  active = null; idx++;
+  setTimeout(spawn, 90);
+}
+function start() {
+  score = 0; idx = 0; active = null; playing = true;
+  $('my-score').textContent = '0';
+  cells.forEach(function (c) { c.textContent = ''; c.className = 'cell'; });
+  $('intro').style.display = 'none';
+  $('end').style.display = 'none';
+  $('game').style.display = 'block';
+  var totalMs = SEQ.reduce(function (s, x) { return s + x.gap + 350; }, 0);
+  endAt = Date.now() + totalMs;
+  clearInterval(tick);
+  tick = setInterval(function () {
+    var left = Math.max(0, endAt - Date.now());
+    $('left').textContent = Math.ceil(left / 1000);
+    $('bar').style.width = (left / totalMs * 100) + '%';
+    if (left <= 0) clearInterval(tick);
+  }, 100);
+  meow(false);
+  spawn();
+  window.scrollTo(0, 0);
+}
+$('start-btn').onclick = start;
+$('again-btn').onclick = start;
+
+/* ===== 結算：對照文案 + 反嗆連結（同 seed，換你當挑戰者） ===== */
+function challengeUrl(myScore, nick) {
+  return 'https://jumi-games.pages.dev/challenge/?score=' + myScore +
+    '&from=' + encodeURIComponent(nick) +
+    '&seed=' + encodeURIComponent(SEED_STR) + '&v=' + V +
+    '&utm_source=share&utm_medium=result&utm_campaign=challenge-' + V;
+}
+function shareText() {
+  var nick = ($('nick').value || '').trim().slice(0, 16) || '我';
+  var result = score > THEIR ? '贏了！罐頭歸我，喵！'
+             : score === THEIR ? '平手！再來一場分勝負，喵！'
+             : '輸了…但我還餓著，明天雪恥，喵！';
+  return '🥫 我 ' + score + ' 分，' + FROM + ' ' + THEIR + ' 分——' + result + '\n' +
+    '同一顆種子（' + SEED_STR + '）、同一串罐頭，拚手速不拚運氣。\n' +
+    nick + ' ' + score + ' 分，你敢來嗎？飯呢？\n' +
+    challengeUrl(score, nick);
+}
+function refreshShare() {
+  var t = shareText();
+  $('share-text').value = t;
+  $('threads-link').href = 'https://www.threads.net/intent/post?text=' + encodeURIComponent(t);
+}
+$('nick').addEventListener('input', refreshShare);
+function finish() {
+  playing = false;
+  clearTimeout(timer); clearInterval(tick);
+  $('game').style.display = 'none';
+  $('end').style.display = 'block';
+  $('verdict').textContent = score > THEIR ? '🏆 你贏了！' : score === THEIR ? '🤝 平手！' : '💦 輸了，喵…';
+  $('vs-from').textContent = FROM;
+  $('vs-theirs').textContent = THEIR;
+  $('vs-mine').textContent = score;
+  $('end-line').textContent = score > THEIR
+    ? '把戰報卡嗆回去，換你當挑戰者！'
+    : score === THEIR ? '同分！嗆回去再戰一場，喵！'
+    : '差 ' + (THEIR - score) + ' 分。先嗆回去練手，或再打一次同題雪恥！';
+  $('copy-msg').textContent = '';
+  refreshShare();
+  meow(true);
+  if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
+  window.scrollTo(0, 0);
+}
+$('copy-btn').onclick = function () {
+  var t = shareText();
+  function done() { $('copy-msg').textContent = '複製好了！貼去嗆人，喵！'; }
+  function fallback() {
+    $('share-text').select();
+    $('copy-msg').textContent = '複製被擋，上面那段自己複製，喵。';
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).then(done, fallback);
+  } else fallback();
+};
+$('share-btn').onclick = function () {
+  var t = shareText();
+  if (navigator.share) {
+    navigator.share({ title: '焗米挑戰卡', text: t }).catch(function () {});
+  } else {
+    $('copy-btn').click();
+  }
+};
+
+/* QA：同 seed 序列可驗證兩邊一致 */
+window.__challenge = {
+  their: THEIR, from: FROM, seed: SEED_STR, v: V, seq: SEQ,
+  state: function () { return { playing: playing, score: score, idx: idx }; }
+};
+</script>
+<!-- 不載 mobile.js：本頁自帶分享鈕，浮動鈕會壓住結算按鈕 -->
+<!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
