@@ -11,8 +11,9 @@
 //     重置時間一致。
 // 熔斷分級（§8.7）：50% 關 AI、70% 關 play_events 寫入、90% 排行榜唯讀。
 // 預算預設 100,000 = Workers 免費請求/天；env.USAGE_DAILY_BUDGET 可覆寫
-// （測試與調參用）。注意：目前只有接了 hitUsage 的端點會被計數
-// （play/scores/health）；can/agent-cat/ai 尚未接，數字是下限不是總量。
+// （測試與調參用）。注意：目前只有接了 hitUsage 的端點會被計數——
+// play/scores/can/agent-cat 的 POST（寫入/開局/動作）與 health peek；
+// ai 尚未接（另一路）、各 GET 讀取不計，數字仍是下限不是總量。
 
 export const DEFAULT_BUDGET = 100000;
 export const LEVELS = [50, 70, 90];

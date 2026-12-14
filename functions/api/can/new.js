@@ -7,6 +7,7 @@ import {
   DAILY_MAX_ATTEMPTS, DAILY_MAX_PER_IP, getOrCreateDailySeed, taipeiToday,
   jsonResponse, errorResponse,
 } from '../../_lib/can-store.js';
+import { hitUsage } from '../../_lib/usage.js';
 
 export const DOCS = {
   ok: true, game: 'foggy-can', title: '霧眼找罐頭 Foggy-Eyes Can Hunt', version: '0.1',
@@ -32,6 +33,10 @@ export async function onRequestGet() {
 
 export async function onRequestPost({ request, env }) {
   if (!env.DB) return errorResponse(503, 'db_not_bound', '貓還沒醒，晚點再來，喵。');
+  // 爆紅用量計數 §8.7（P0-8 尾巴）：開局是寫入類，計 1；只計數不擋
+  // （非 AI 不套 50% 閘門、usage.js 無遊戲寫入閘門，理由同 agent-cat.js）。
+  // GET 說明不計。fail-open：hitUsage 永不 throw、回傳不影響流程。
+  await hitUsage(env);
   await ensureCanTables(env.DB);
   // 空 body = 匿名 free (相容); 非空但壞 JSON / 非物件直接 400, 不靜默降級 free
   // (daily 客戶端打錯格式卻以為在打盃賽, 比報錯更糟)。

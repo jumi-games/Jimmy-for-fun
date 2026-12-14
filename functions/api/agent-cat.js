@@ -12,6 +12,7 @@
 // 防濫用：同 IP 雜湊開局/動作頻率限制；不收個資，只存暱稱與 IP 雜湊。
 
 import { jsonResponse, errorResponse, hashIp } from '../_lib/validate.js';
+import { hitUsage } from '../_lib/usage.js';
 
 const MAX_TURNS = 30;
 const ACTIONS = ['feed', 'rub', 'play', 'forage', 'nap', 'meow'];
@@ -393,6 +394,13 @@ export async function onRequestGet({ request, env }) {
 
 export async function onRequestPost({ request, env }) {
   if (!env.DB) return errorResponse(503, 'db_not_bound', '貓還沒醒，晚點再來，喵。');
+  // 爆紅用量計數 §8.7（ROADMAP P0-8 尾巴）：POST（開局+每回合動作）是寫入類，
+  // 一次請求計 1，讓 level 不再漏算 agent 流量、既有三閘門準確觸發。
+  // 只計數不擋：本端點不是 AI，不套 50% ai 閘門；usage.js 也無遊戲寫入閘門
+  // （70% 是量測讓路、90% 是排行榜唯讀），擋開局/動作會腰斬進行中局與 daily 盃賽。
+  // GET（說明/榜/狀態/戰報卡）不計，同 scores/play 讀取不計的既有語意。
+  // fail-open：hitUsage 永不 throw 且回傳值不影響流程，計數壞掉不可能擋玩家。
+  await hitUsage(env);
   await ensureTable(env.DB);
   let body;
   try { body = await request.json(); } catch { return errorResponse(400, 'invalid_json', 'JSON 格式不對，喵。'); }

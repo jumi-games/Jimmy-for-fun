@@ -1,12 +1,19 @@
 // 爆紅用量計數器 + 分級熔斷測試（mock D1，不碰正式庫）：node tools/test-usage.mjs
 // 證明：50/70/90% 門檻真的觸發對應閘門、fail-open、批次 flush、UTC 換日歸零、
-// play(70%)/scores(90%) 端點真的被擋、health 曝光狀態。
+// play(70%)/scores(90%) 端點真的被擋、health 曝光狀態、
+// can/agent-cat POST 只計數不擋（P0-8 尾巴）且 GET 不計。
 import {
   UsageCounter, levelFor, gatesFor, utcDay, hitUsage, aiAllowed, _resetUsageForTests,
 } from '../functions/_lib/usage.js';
 import { onRequestPost as playPost } from '../functions/api/play.js';
 import { onRequestPost as scoresPost, onRequestGet as scoresGet } from '../functions/api/scores.js';
 import { onRequestGet as healthGet } from '../functions/api/health.js';
+import { onRequestPost as agentCatPost, onRequestGet as agentCatGet } from '../functions/api/agent-cat.js';
+import { onRequestPost as canNewPost } from '../functions/api/can/new.js';
+import { onRequestPost as canActAliasPost } from '../functions/api/can/act.js';
+import { onRequestPost as canActPost } from '../functions/api/can/[id]/act.js';
+import { onRequestGet as canBoardGet } from '../functions/api/can/leaderboard.js';
+import { onRequestGet as canStatsGet } from '../functions/api/can/stats.js';
 
 let pass = 0, fail = 0;
 const check = (name, cond, extra = '') => {
@@ -190,6 +197,97 @@ const envFor = (db) => ({ DB: db, USAGE_DAILY_BUDGET: '1000' });
   const r = await playPost({ request: req({ game: 'hook', event: 'complete' }), env: envFor(db) });
   check('usage 表壞掉 → play 照常寫入（fail-open, rows=1）',
     r.status === 201 && db.playRows.length === 1, `status=${r.status}`);
+}
+
+// ---------- 6. can/agent-cat 計數（P0-8 尾巴）：POST 計 1、只計不擋、GET 不計 ----------
+// 每個量測請求前 reset singleton，讓該次 hit 立即 flush 到 mock usage map 可斷言。
+// seed=950/1000 = level 90：三閘門全關時遊戲 POST 仍須照常（非 AI 不套 50%，
+// 也無遊戲寫入閘門）；若誤套任一閘門，這裡的 201 就會變 503。
+console.log('[6] can/agent-cat：POST 計數+level90 不擋、GET 不計、usage 壞掉 fail-open');
+const reqText = (body) => ({
+  url: 'https://x/api', headers: { get: () => '1.2.3.4' },
+  text: async () => JSON.stringify(body),
+  json: async () => body,
+});
+const usedOf = (db) => db.usage.get(utcDay(Date.now()));
+
+{ // agent-cat 開局：計 1 且 level 90 不擋
+  _resetUsageForTests();
+  const db = mockDb(950);
+  const r = await agentCatPost({ request: req({ action: 'start', name: 'usage-cat' }), env: envFor(db) });
+  check('agent-cat start@level90 仍開局（201）且 usage 950→951',
+    r.status === 201 && usedOf(db) === 951, `status=${r.status} used=${usedOf(db)}`);
+}
+{ // agent-cat 動作：計 1（mock 補一列進行中 session 讓動作真的成功）
+  _resetUsageForTests();
+  const db = mockDb(950);
+  const orig = db.prepare.bind(db);
+  db.prepare = (sql) => {
+    if (sql.includes('FROM agent_cat_sessions WHERE id = ?')) {
+      const state = JSON.stringify({
+        turn: 0, hunger: 50, mood: 50, noise: 10, energy: 70, cans: 2,
+        score: 0, finished: false, ending: null, last_action: null, streak: 0, log: [],
+      });
+      const stmt = { bind: () => stmt, async first() {
+        return { id: 's1', name: 'usage-cat', state, updated_at: Math.floor(Date.now() / 1000) };
+      } };
+      return stmt;
+    }
+    return orig(sql);
+  };
+  const r = await agentCatPost({ request: req({ action: 'rub', session_id: 's1' }), env: envFor(db) });
+  const j = await r.json();
+  check('agent-cat act@level90 仍推進（200, turn=1）且 usage 950→951',
+    r.status === 200 && j.turn === 1 && usedOf(db) === 951,
+    `status=${r.status} turn=${j.turn} used=${usedOf(db)}`);
+}
+{ // can 開局：計 1 且 level 90 不擋
+  _resetUsageForTests();
+  const db = mockDb(950);
+  const r = await canNewPost({ request: reqText({ name: 'usage-cat' }), env: envFor(db) });
+  check('can new@level90 仍開局（201）且 usage 950→951',
+    r.status === 201 && usedOf(db) === 951, `status=${r.status} used=${usedOf(db)}`);
+}
+{ // can 兩個 act 入口各計 1（mock 無此局回 404，但 POST 已燒額度、計數照記）
+  _resetUsageForTests();
+  const db = mockDb(950);
+  const r1 = await canActPost({ request: req({ action: 'move_east' }), params: { id: 'nope' }, env: envFor(db) });
+  check('can [id]/act POST 計 1（404 無此局，usage 950→951）',
+    r1.status === 404 && usedOf(db) === 951, `status=${r1.status} used=${usedOf(db)}`);
+  _resetUsageForTests();
+  const r2 = await canActAliasPost({ request: req({ game_id: 'nope', action: 'move_east' }), env: envFor(db) });
+  check('can act 別名 POST 計 1（404 無此局，usage 951→952）',
+    r2.status === 404 && usedOf(db) === 952, `status=${r2.status} used=${usedOf(db)}`);
+}
+{ // GET 讀取不計：agent-cat 說明/榜、can 榜、can stats 全打一輪 usage 不動
+  _resetUsageForTests();
+  const db = mockDb(950);
+  const g1 = await agentCatGet({ request: { url: 'https://x/api/agent-cat' }, env: envFor(db) });
+  const g2 = await canBoardGet({ request: { url: 'https://x/api/can/leaderboard' }, env: envFor(db) });
+  const g3 = await canStatsGet({ env: envFor(db) });
+  check('GET 三連（agent-cat/can榜/can stats）皆 200 且 usage 維持 950',
+    g1.status === 200 && g2.status === 200 && g3.status === 200 && usedOf(db) === 950,
+    `status=${g1.status}/${g2.status}/${g3.status} used=${usedOf(db)}`);
+}
+{ // usage 表壞掉：can/agent-cat 開局照常（fail-open，計數不能擋玩家）
+  const brokenUsage = (db) => {
+    const orig = db.prepare.bind(db);
+    db.prepare = (sql) => {
+      if (sql.includes('usage_daily')) throw new Error('usage table down');
+      return orig(sql);
+    };
+    return db;
+  };
+  _resetUsageForTests();
+  const r1 = await agentCatPost({
+    request: req({ action: 'start', name: 'usage-cat' }), env: envFor(brokenUsage(mockDb(99999))),
+  });
+  check('usage 表壞掉 → agent-cat 照常開局（201）', r1.status === 201, `status=${r1.status}`);
+  _resetUsageForTests();
+  const r2 = await canNewPost({
+    request: reqText({ name: 'usage-cat' }), env: envFor(brokenUsage(mockDb(99999))),
+  });
+  check('usage 表壞掉 → can 照常開局（201）', r2.status === 201, `status=${r2.status}`);
 }
 
 console.log(`\nusage 熔斷測試：${pass}/${pass + fail} PASS`);
