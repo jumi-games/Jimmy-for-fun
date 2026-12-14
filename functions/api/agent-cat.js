@@ -17,7 +17,12 @@ const MAX_TURNS = 30;
 const ACTIONS = ['feed', 'rub', 'play', 'forage', 'nap', 'meow'];
 
 
-const clamp = (v, lo = 0, hi = 120) => Math.max(lo, Math.min(hi, Math.round(v)));
+// 狀態值一律 clamp 0–100（score 除外）；舊版 hi=120 讓終局 hunger 出現 104（QA 2026-12-14）
+const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, Math.round(v)));
+function clampState(s) {
+  s.hunger = clamp(s.hunger); s.mood = clamp(s.mood); s.noise = clamp(s.noise); s.energy = clamp(s.energy);
+  s.cans = Math.max(0, Math.min(9, s.cans));
+}
 
 function newState() {
   return {
@@ -153,8 +158,7 @@ function applyAction(s, action, rand = Math.random) {
     }
   }
   s.last_action = action;
-  s.hunger = clamp(s.hunger); s.mood = clamp(s.mood); s.noise = clamp(s.noise); s.energy = clamp(s.energy);
-  s.cans = Math.max(0, Math.min(9, s.cans));
+  clampState(s);
   if (checkEnding(s, msgs)) { s.log = [...(s.log || []), `回合${s.turn} [${action}] ${msgs.join(' ')}`].slice(-12); return msgs; }
 
   // 自然消耗
@@ -164,8 +168,7 @@ function applyAction(s, action, rand = Math.random) {
     let roll = rand() * EVENT_TOTAL_W;
     for (const ev of EVENTS) { roll -= ev.w; if (roll < 0) { ev.apply(s); msgs.push(ev.text); break; } }
   }
-  s.hunger = clamp(s.hunger); s.mood = clamp(s.mood); s.noise = clamp(s.noise); s.energy = clamp(s.energy);
-  s.cans = Math.max(0, Math.min(9, s.cans));
+  clampState(s);
   s.score += 5 + Math.floor(s.mood / 20) + (s.noise < 40 ? 3 : 0);
   checkEnding(s, msgs);
   s.log = [...(s.log || []), `回合${s.turn} [${action}] ${msgs.join(' ')}`].slice(-12);
@@ -187,9 +190,10 @@ const ENDINGS = {
   starved: { title: '餓到全棟醒來', cause: '飢餓爆表，叫聲貫穿整棟樓。', quote: '飯呢？！飯呢？！' },
   collapsed: { title: '焗米不吵了', cause: '體力與心情同時歸零，趴下不動。', quote: '……（不吵的焗米最可怕）' },
 };
-// 門檻依 bot 60 天分佈校準（tools/test-agent-cat-daily.mjs：撐滿中位 ~669、p90 ~710）
+// 門檻依 bot 60 天分佈校準（tools/test-agent-cat-daily.mjs）
+// 2026-12-14 狀態 clamp 改 0–100 後分佈下移：中位 669→649、p90 710→690、max 723→701，門檻同步 -20
 function gradeOf(s) {
-  if (s.ending === 'survived') return s.score >= 700 ? 'S' : s.score >= 630 ? 'A' : 'B';
+  if (s.ending === 'survived') return s.score >= 680 ? 'S' : s.score >= 610 ? 'A' : 'B';
   return s.score >= 400 ? 'C' : 'D';
 }
 function reportCard(id, name, s) {
@@ -212,11 +216,13 @@ const xmlEsc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').repla
 function cardSvg(name, s) {
   const e = ENDINGS[s.ending] || ENDINGS.collapsed;
   const when = s.daily ? `每日挑戰 ${s.daily}` : '餵貓挑戰';
-  const bar = (y, label, v, color) =>
-    `<text x="520" y="${y + 16}" font-size="24" fill="#ffe9d2">${label}</text>` +
+  const bar = (y, label, rawV, color) => {
+    const v = clamp(rawV); // 舊局狀態可能 >100，圖上數字也要 clamp
+    return `<text x="520" y="${y + 16}" font-size="24" fill="#ffe9d2">${label}</text>` +
     `<rect x="620" y="${y}" width="300" height="20" rx="10" fill="#120b06"/>` +
-    `<rect x="620" y="${y}" width="${Math.min(300, Math.max(0, v * 3))}" height="20" rx="10" fill="${color}"/>` +
+    `<rect x="620" y="${y}" width="${v * 3}" height="20" rx="10" fill="${color}"/>` +
     `<text x="935" y="${y + 17}" font-size="24" font-weight="700" fill="#ffd28a">${v}</text>`;
+  };
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" font-family="system-ui,'Noto Sans TC',sans-serif">
 <rect width="1200" height="630" fill="#1a120b"/>
 <rect x="18" y="18" width="1164" height="594" rx="36" fill="#2a1c10" stroke="#ff9a3c" stroke-width="6"/>
@@ -247,17 +253,32 @@ ${bar(490, '噪音', s.noise, '#ba68c8')}
 </svg>`;
 }
 
-async function ensureTable(db) {
-  await db.prepare(`CREATE TABLE IF NOT EXISTS agent_cat_sessions (
-    id TEXT PRIMARY KEY, name TEXT NOT NULL, state TEXT NOT NULL,
-    score INTEGER NOT NULL DEFAULT 0, finished INTEGER NOT NULL DEFAULT 0,
-    ip_hash TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
-  )`).run();
-  await db.prepare('CREATE INDEX IF NOT EXISTS idx_agent_cat_score ON agent_cat_sessions (finished, score DESC)').run();
-  await db.prepare('CREATE INDEX IF NOT EXISTS idx_agent_cat_ip ON agent_cat_sessions (ip_hash, created_at DESC)').run();
-  // 每日挑戰欄位（舊表補欄；已存在就忽略錯誤）
-  try { await db.prepare("ALTER TABLE agent_cat_sessions ADD COLUMN daily TEXT NOT NULL DEFAULT ''").run(); } catch { /* 已有欄位 */ }
-  await db.prepare('CREATE INDEX IF NOT EXISTS idx_agent_cat_daily ON agent_cat_sessions (daily, finished, score DESC)').run();
+// 建表只在 isolate 冷啟動跑一次（promise 快取，併發請求共用同一個）。
+// 舊版每個請求都依序跑 5 條 DDL（CREATE TABLE + 3 INDEX + ALTER），
+// act 一次 = 5 DDL + SELECT + UPDATE = 7 次循序 D1 往返，是 1.7–2.3s 延遲主因
+// （QA 2026-12-14 夜；can 那邊早就有 tablesReady 快取，這裡漏了）。
+// 快取後熱 isolate 的 act 只剩 SELECT + UPDATE 兩次往返。
+let tableReady = null;
+function ensureTable(db) {
+  if (!tableReady) {
+    tableReady = (async () => {
+      await db.prepare(`CREATE TABLE IF NOT EXISTS agent_cat_sessions (
+        id TEXT PRIMARY KEY, name TEXT NOT NULL, state TEXT NOT NULL,
+        score INTEGER NOT NULL DEFAULT 0, finished INTEGER NOT NULL DEFAULT 0,
+        ip_hash TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+      )`).run();
+      await Promise.all([
+        db.prepare('CREATE INDEX IF NOT EXISTS idx_agent_cat_score ON agent_cat_sessions (finished, score DESC)').run(),
+        db.prepare('CREATE INDEX IF NOT EXISTS idx_agent_cat_ip ON agent_cat_sessions (ip_hash, created_at DESC)').run(),
+        (async () => {
+          // 每日挑戰欄位（舊表補欄；已存在就忽略錯誤），補完才能建 daily 索引
+          try { await db.prepare("ALTER TABLE agent_cat_sessions ADD COLUMN daily TEXT NOT NULL DEFAULT ''").run(); } catch { /* 已有欄位 */ }
+          await db.prepare('CREATE INDEX IF NOT EXISTS idx_agent_cat_daily ON agent_cat_sessions (daily, finished, score DESC)').run();
+        })(),
+      ]);
+    })().catch(e => { tableReady = null; throw e; }); // 失敗不快取，下個請求重試
+  }
+  return tableReady;
 }
 
 // 每日榜：每名取最佳分，嘗試次數公開（刷題看得見），同分少次數者前
@@ -277,11 +298,12 @@ async function dailyStats(db, date) {
   return { started: row?.started || 0, finished: row?.finished || 0, players: row?.players || 0 };
 }
 async function dailyInfo(db, date) {
+  const [board, stats] = await Promise.all([dailyLeaderboard(db, date), dailyStats(db, date)]);
   return {
     date, opening: dailyOpening(date),
     how: 'POST /api/agent-cat {"action":"start","mode":"daily","name":"your-agent"} — same opening + same random stream for every agent today (Taipei date seed). Best score per name ranks; attempts are shown.',
-    leaderboard: await dailyLeaderboard(db, date),
-    stats: await dailyStats(db, date),
+    leaderboard: board,
+    stats,
   };
 }
 
@@ -297,7 +319,8 @@ function publicState(id, name, s, msgs) {
     ok: true, session_id: id, name,
     ...(s.daily ? { mode: 'daily', daily: s.daily, flavor: s.flavor } : { mode: 'free' }),
     turn: s.turn, max_turns: MAX_TURNS,
-    hunger: s.hunger, mood: s.mood, noise: s.noise, energy: s.energy,
+    // 輸出再 clamp 一次：舊版存下的終局狀態可能 >100（如 hunger=104）
+    hunger: clamp(s.hunger), mood: clamp(s.mood), noise: clamp(s.noise), energy: clamp(s.energy),
     cans: s.cans, score: s.score, finished: s.finished, ending: s.ending,
     ...(msgs ? { events: msgs } : {}),
     ...(s.finished ? { report_card: reportCard(id, name, s) } : {}),
@@ -336,7 +359,7 @@ export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
   const cardId = url.searchParams.get('card');
   if (cardId) {
-    const row = await env.DB.prepare('SELECT * FROM agent_cat_sessions WHERE id = ?').bind(cardId).first();
+    const row = await env.DB.prepare('SELECT name, state FROM agent_cat_sessions WHERE id = ?').bind(cardId).first();
     if (!row) return errorResponse(404, 'no_session', '找不到這局，喵。');
     const s = JSON.parse(row.state);
     if (!s.finished) return errorResponse(409, 'not_finished', '還沒打完，沒有戰報，喵。');
@@ -350,7 +373,7 @@ export async function onRequestGet({ request, env }) {
   }
   const sid = url.searchParams.get('session');
   if (sid) {
-    const row = await env.DB.prepare('SELECT * FROM agent_cat_sessions WHERE id = ?').bind(sid).first();
+    const row = await env.DB.prepare('SELECT id, name, state FROM agent_cat_sessions WHERE id = ?').bind(sid).first();
     if (!row) return errorResponse(404, 'no_session', '找不到這局，喵。');
     return jsonResponse(publicState(row.id, row.name, JSON.parse(row.state)));
   }
@@ -362,11 +385,8 @@ export async function onRequestGet({ request, env }) {
     }
     return jsonResponse({ ok: true, daily_challenge: await dailyInfo(env.DB, date) });
   }
-  return jsonResponse({
-    ok: true, ...DOCS,
-    leaderboard: await leaderboard(env.DB),
-    daily_challenge: await dailyInfo(env.DB, taipeiToday()),
-  });
+  const [board, daily] = await Promise.all([leaderboard(env.DB), dailyInfo(env.DB, taipeiToday())]);
+  return jsonResponse({ ok: true, ...DOCS, leaderboard: board, daily_challenge: daily });
 }
 
 export async function onRequestPost({ request, env }) {
@@ -374,10 +394,10 @@ export async function onRequestPost({ request, env }) {
   await ensureTable(env.DB);
   let body;
   try { body = await request.json(); } catch { return errorResponse(400, 'invalid_json', 'JSON 格式不對，喵。'); }
-  const ipHash = await hashIp(request.headers.get('cf-connecting-ip') || '');
   const now = Math.floor(Date.now() / 1000);
 
   if (body.action === 'start') {
+    const ipHash = await hashIp(request.headers.get('cf-connecting-ip') || '');
     const name = String(body.name || 'anonymous-agent').replace(/[<>\u0000-\u001F\u007F]/g, '').trim().slice(0, 24) || 'anonymous-agent';
     const recent = await env.DB.prepare(
       'SELECT COUNT(*) AS c FROM agent_cat_sessions WHERE ip_hash = ? AND created_at > ?'
@@ -398,12 +418,16 @@ export async function onRequestPost({ request, env }) {
     return errorResponse(400, 'unknown_action', `動作只能是 start/${ACTIONS.join('/')}，喵。`);
   }
   if (!body.session_id) return errorResponse(400, 'no_session', '先 POST action=start 開局，喵。');
-  const row = await env.DB.prepare('SELECT * FROM agent_cat_sessions WHERE id = ?').bind(String(body.session_id)).first();
+  const row = await env.DB.prepare('SELECT id, name, state, updated_at FROM agent_cat_sessions WHERE id = ?').bind(String(body.session_id)).first();
   if (!row) return errorResponse(404, 'no_session', '找不到這局，喵。');
   const s = JSON.parse(row.state);
+  clampState(s); // 舊版存下的狀態可能 >100，先正規化再判終局/套動作
   if (s.finished) {
-    const out = { ...publicState(row.id, row.name, s), leaderboard: await leaderboard(env.DB) };
-    if (s.daily) out.daily_challenge = await dailyInfo(env.DB, s.daily);
+    const [board, daily] = await Promise.all([
+      leaderboard(env.DB), s.daily ? dailyInfo(env.DB, s.daily) : null,
+    ]);
+    const out = { ...publicState(row.id, row.name, s), leaderboard: board };
+    if (daily) out.daily_challenge = daily;
     return jsonResponse(out);
   }
   if (now - row.updated_at < 0) return errorResponse(429, 'rate_limited', '太快了，喵。');
@@ -414,10 +438,14 @@ export async function onRequestPost({ request, env }) {
     .bind(JSON.stringify(s), s.score, s.finished ? 1 : 0, now, row.id).run();
   const out = publicState(row.id, row.name, s, msgs);
   if (s.finished) {
-    out.leaderboard = await leaderboard(env.DB);
-    if (s.daily) {
-      out.daily_challenge = await dailyInfo(env.DB, s.daily);
-      const mine = out.daily_challenge.leaderboard.find(r => r.name === row.name);
+    // 完賽才查榜（一般 act 不查），且全域榜與每日榜並行，不循序等
+    const [board, daily] = await Promise.all([
+      leaderboard(env.DB), s.daily ? dailyInfo(env.DB, s.daily) : null,
+    ]);
+    out.leaderboard = board;
+    if (daily) {
+      out.daily_challenge = daily;
+      const mine = daily.leaderboard.find(r => r.name === row.name);
       out.daily_rank = mine ? mine.rank : null;
     }
   }

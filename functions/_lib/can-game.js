@@ -182,7 +182,7 @@ export function applyAction(s, action) {
     }
   }
   s.rng_state = rng.state();
-  s.hunger = Math.max(0, Math.min(120, s.hunger));
+  s.hunger = Math.max(0, Math.min(100, s.hunger));
 
   if (s.cans_found >= 5) finish(s, 'all_cans', msgs);
   else if (s.hunger >= 100) finish(s, 'starved', msgs);

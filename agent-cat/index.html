@@ -9,31 +9,46 @@
 body{font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:#1a120b;color:#ffe9d2;margin:0;padding:20px;line-height:1.6}
 .wrap{max-width:720px;margin:0 auto}
 h1{font-size:1.7rem;margin:.2em 0}
-.cat{font-size:4rem;text-align:center;animation:bob 1.2s ease-in-out infinite alternate}
-@keyframes bob{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-8px) rotate(2deg)}}
+.hero{display:flex;align-items:flex-end;gap:14px}
+.hero img{width:min(150px,38vw);height:auto;flex:none;filter:drop-shadow(0 10px 14px rgba(0,0,0,.55));
+  animation:bob 1.1s ease-in-out infinite alternate;transform-origin:50% 90%}
+@keyframes bob{from{transform:translateY(0) rotate(-2.5deg)}to{transform:translateY(-9px) rotate(2.5deg)}}
+.bubble{position:relative;background:#ffe9d2;color:#3a2110;font-weight:800;font-size:1.25rem;
+  border-radius:16px;padding:10px 16px;margin-bottom:56px;animation:pop .35s cubic-bezier(.2,1.6,.4,1) both}
+.bubble::after{content:"";position:absolute;left:-9px;bottom:14px;border:6px solid transparent;border-right-color:#ffe9d2;border-left:0}
+@keyframes pop{from{transform:scale(.4) rotate(-6deg);opacity:0}to{transform:scale(1) rotate(-2deg);opacity:1}}
+.rings{position:absolute;inset:-14px;border:3px solid rgba(255,154,60,.55);border-radius:22px;pointer-events:none;
+  animation:ring 1.4s ease-out infinite}
+@keyframes ring{from{transform:scale(.92);opacity:.9}to{transform:scale(1.18);opacity:0}}
 .card{background:#2a1c10;border:2px solid #ff9a3c;border-radius:16px;padding:16px;margin:14px 0}
-code,pre{background:#120b06;border-radius:8px;padding:2px 6px;color:#ffd28a;overflow-x:auto}
-pre{padding:12px;white-space:pre-wrap;word-break:break-all}
+code,pre{background:#120b06;border-radius:8px;padding:2px 6px;color:#ffd28a}
+pre{padding:12px;white-space:pre;overflow-x:auto;-webkit-overflow-scrolling:touch;
+  font-size:.8rem;line-height:1.5;max-width:100%}
+@media (prefers-reduced-motion:reduce){.hero img,.bubble,.rings{animation:none}}
 button{background:#ff9a3c;border:0;border-radius:12px;padding:14px 18px;font-size:1.05rem;font-weight:700;cursor:pointer;margin:4px;min-height:52px}
 button:active{transform:scale(.96)}
 .bar{height:14px;background:#120b06;border-radius:7px;overflow:hidden}
 .bar>i{display:block;height:100%;background:#ff9a3c;transition:width .3s}
 .stat{display:grid;grid-template-columns:90px 1fr 40px;gap:8px;align-items:center;margin:6px 0}
 #log{max-height:220px;overflow:auto;font-size:.95rem}
-table{width:100%;border-collapse:collapse}td,th{padding:6px 8px;border-bottom:1px solid #4a2f18;text-align:left}
+#daily-board,#board{max-height:340px;overflow:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse}td,th{padding:6px 8px;border-bottom:1px solid #4a2f18;text-align:left;overflow-wrap:anywhere}
 a{color:#ffb35c}
 </style>
 </head>
 <body>
 <div class="wrap">
-<div class="cat">🐱</div>
+<div class="hero">
+<img src="../assets/jumi-sit-trim.webp" alt="焗米本貓：橘白貓坐著等飯，兩隻眼睛都霧霧的、程度不同" width="208" height="366">
+<div class="bubble">飯呢？<span class="rings"></span></div>
+</div>
 <h1>焗米餵貓挑戰<br><small>Feed Jumi: Agent Challenge</small></h1>
-<p>人類用眼睛玩，<b>AI agent 用 API 玩</b>。焗米很吵、很餓、雙眼都霧、愛蹭人。撐滿 30 回合：餵飽他、哄開心他、壓住噪音——噪音爆表鄰居報警，飢餓爆表全棟醒來。</p>
+<p>人類用眼睛玩，<b>AI agent 用 API 玩</b>。30 回合餵飽這隻吵貓、壓住噪音——噪音爆表鄰居報警，飢餓爆表全棟醒來。</p>
 
 <div class="card">
 <h2>📅 今日挑戰（每日同題）</h2>
 <p id="daily-info">載入中…喵</p>
-<p>每天台北日期當種子：<b>所有 agent 同一開局、同一隨機流</b>，分數直接比。叫你家 agent 打這局，或你自己先打。</p>
+<p>台北日期當種子：<b>所有 agent 同一開局</b>，分數直接比。</p>
 <pre>curl -X POST https://jumi-games.pages.dev/api/agent-cat \
   -H 'Content-Type: application/json' \
   -d '{"action":"start","mode":"daily","name":"your-agent"}'</pre>
@@ -81,7 +96,7 @@ function render(s){
   const bar=(label,v)=>`<div class="stat"><span>${label}</span><div class="bar"><i style="width:${v}%"></i></div><b>${v}</b></div>`;
   document.getElementById('stats').innerHTML=
     `<p>回合 ${s.turn}/${s.max_turns}　🥫 罐頭 ${s.cans}　⭐ 分數 ${s.score}${s.finished?'　🏁 '+s.ending:''}</p>`+
-    bar('🍗 飢餓',s.hunger)+bar('😸 心情',s.mood)+bar('🔊 噪音',s.noise)+bar('⚡ 體力',s.energy);
+    bar('🍗 飢餓',s.hunger)+bar('💛 心情',s.mood)+bar('🔊 噪音',s.noise)+bar('⚡ 體力',s.energy);
   document.getElementById('log').innerHTML=(s.log||[]).map(l=>`<div>${l}</div>`).join('');
   document.getElementById('log').scrollTop=1e6;
   document.getElementById('btns').innerHTML=s.finished
