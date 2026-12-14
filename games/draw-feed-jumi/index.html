@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>畫線餵焗米！</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:#ffe9c9;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:#4a2c14}
+  #wrap{max-width:430px;margin:0 auto;padding:8px 10px 18px}
+  h1{font-size:28px;margin:6px 0 2px;text-align:center;letter-spacing:1px}
+  #sub{text-align:center;font-size:15px;font-weight:700;margin:0 0 8px;color:#8a5a22}
+  #hud{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:800;margin-bottom:6px}
+  #levelTag{background:#ff8c42;color:#fff;border-radius:999px;padding:4px 12px;white-space:nowrap}
+  #inkWrap{flex:1;background:#fff;border:2px solid #e8b06a;border-radius:999px;height:18px;overflow:hidden;position:relative}
+  #inkBar{height:100%;width:100%;background:repeating-linear-gradient(45deg,#5b3a8e,#5b3a8e 8px,#7a55b8 8px,#7a55b8 16px);transition:width .1s}
+  #inkLabel{font-size:12px;white-space:nowrap}
+  #hint{background:#fff8ec;border:2px dashed #e8b06a;border-radius:12px;padding:7px 10px;font-size:15px;font-weight:700;text-align:center;margin-bottom:8px;min-height:38px}
+  #stage{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 6px 20px rgba(120,70,10,.35);background:#bfe8ff}
+  canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
+  #overlay{position:absolute;inset:0;background:rgba(255,244,220,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:5}
+  #overlay h2{font-size:34px;margin:0 0 6px}
+  #overlay p{font-size:17px;line-height:1.65;margin:4px 0;font-weight:700}
+  #overlay .steps{font-size:16px;background:#fff;border-radius:14px;padding:10px 16px;margin:10px 0;line-height:1.8;text-align:left}
+  .bigbtn{background:#ff6b35;color:#fff;border:none;border-bottom:5px solid #c94a1d;border-radius:999px;font-size:22px;font-weight:900;padding:14px 38px;cursor:pointer;font-family:inherit}
+  .bigbtn:active{transform:translateY(3px);border-bottom-width:2px}
+  #panel{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(255,255,255,.96);border-radius:16px;padding:14px;text-align:center;z-index:4;display:none;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+  #panelTitle{font-size:24px;font-weight:900;margin:0 0 4px}
+  #panelText{font-size:16px;font-weight:700;margin:0 0 10px;line-height:1.5;white-space:pre-line}
+  #btns{display:flex;gap:10px;margin-top:10px}
+  #goBtn{flex:1.6;background:#ff6b35;color:#fff;border:none;border-bottom:5px solid #c94a1d;border-radius:16px;font-size:24px;font-weight:900;padding:16px 0;cursor:pointer;font-family:inherit}
+  #clearBtn{flex:1;background:#fff;color:#8a5a22;border:3px solid #e8b06a;border-radius:16px;font-size:19px;font-weight:900;padding:16px 0;cursor:pointer;font-family:inherit}
+  #goBtn:disabled{opacity:.45}
+  #goBtn:active,#clearBtn:active{transform:translateY(2px)}
+  #score{text-align:center;font-size:14px;font-weight:800;color:#8a5a22;margin-top:8px;min-height:20px}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>🐱 畫線餵焗米！</h1>
+  <p id="sub">畫一條線，焗米沿著線走去吃魚。畫歪牠就掉下去喵！</p>
+  <div id="hud"><span id="levelTag">第 1 / 6 關</span><span id="inkLabel">墨水</span><div id="inkWrap"><div id="inkBar"></div></div></div>
+  <div id="hint">用手指在畫面上畫一條橋！</div>
+  <div id="stage">
+    <canvas id="cv" width="390" height="540"></canvas>
+    <div id="overlay">
+      <h2>畫線餵焗米！</h2>
+      <p>焗米餓了，魚在坑的另一邊。<br>牠不會飛，只會沿著你畫的線走。</p>
+      <div class="steps">
+        ✏️ <b>1.</b> 用手指／滑鼠畫一條線當橋<br>
+        🐾 <b>2.</b> 按「出發！」焗米就沿線走過去<br>
+        ⚠️ 太陡會滑倒、沒接好會掉坑、碰仙人掌會跳腳！
+      </div>
+      <p>畫歪沒關係，失敗的焗米超好笑。喵！</p>
+      <button class="bigbtn" id="startBtn">開始餵貓 ▶</button>
+    </div>
+    <div id="panel">
+      <p id="panelTitle"></p>
+      <p id="panelText"></p>
+      <button class="bigbtn" id="panelBtn">下一關 ▶</button>
+    </div>
+  </div>
+  <div id="btns">
+    <button id="clearBtn">↺ 重畫</button>
+    <button id="goBtn" disabled>出發！🐾</button>
+  </div>
+  <div id="score"></div>
+</div>
+
+<script>
+"use strict";
+/* ============ 純邏輯（可被 node 模擬測試） ============ */
+var W = 390, H = 540, WATER_Y = 505;
+var LEVELS = [
+  {name:"小坑一跳", hint:"✏️ 畫一條橋，連到右邊的魚！平平的最好走。",
+   left:{x:0,w:112,y:360}, right:{x:272,w:118,y:360}, ink:430, par:230, slopeMax:58},
+  {name:"魚在高台", hint:"🐟 魚在高高的台子上！畫一條緩緩往上的坡，太陡牠爬不上去。",
+   left:{x:0,w:92,y:392}, right:{x:298,w:92,y:268}, ink:500, par:300, slopeMax:58},
+  {name:"仙人掌擋路", hint:"🌵 中間有仙人掌！畫一條拱橋從它頭上繞過去，別碰到刺！",
+   left:{x:0,w:100,y:352}, right:{x:290,w:100,y:352}, ink:520, par:300, slopeMax:58,
+   cactus:{x:195,y:392,r:34,top:300}},
+  {name:"風好大！", hint:"💨 風超大！線畫得越平越穩，太陡焗米會被風吹滑倒！",
+   left:{x:0,w:92,y:336}, right:{x:298,w:92,y:336}, ink:460, par:260, slopeMax:40, wind:true},
+  {name:"魚在跳舞", hint:"🐟💃 魚在對面跳來跳去！先把橋畫好，牠跳到哪焗米都追得到。",
+   left:{x:0,w:82,y:376}, right:{x:282,w:108,y:302}, ink:500, par:310, slopeMax:58, fishMove:true},
+  {name:"墨水快沒了", hint:"🖋️ 最後一關：墨水很少、還有仙人掌！一筆畫得又直又準，別浪費！",
+   left:{x:0,w:72,y:344}, right:{x:318,w:72,y:292}, ink:330, par:285, slopeMax:58,
+   cactus:{x:195,y:388,r:30,top:322}}
+];
+function dist(a,b){var dx=a.x-b.x,dy=a.y-b.y;return Math.sqrt(dx*dx+dy*dy);}
+function lineLength(pts){var s=0;for(var i=1;i<pts.length;i++)s+=dist(pts[i-1],pts[i]);return s;}
+function smooth(pts){
+  if(pts.length<3)return pts.slice();
+  var out=[pts[0]];
+  for(var i=1;i<pts.length-1;i++)out.push({x:(pts[i-1].x+pts[i].x*2+pts[i+1].x)/4,y:(pts[i-1].y+pts[i].y*2+pts[i+1].y)/4});
+  out.push(pts[pts.length-1]);return out;
+}
+function resample(pts,step){
+  if(pts.length<2)return pts.slice();
+  var out=[{x:pts[0].x,y:pts[0].y}],acc=0;
+  for(var i=1;i<pts.length;i++){
+    var a=pts[i-1],b=pts[i],d=dist(a,b);
+    while(acc+d>=step){var t=(step-acc)/d;var p={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};out.push(p);a=p;d=dist(a,b);acc=0;}
+    acc+=d;
+  }
+  out.push({x:pts[pts.length-1].x,y:pts[pts.length-1].y});
+  return out;
+}
+/* 模擬焗米沿線走：回傳 {ok, fail, at:{x,y}, ink, msg} */
+var FAIL_MSG={
+  short:"線太短啦！焗米走到一半沒路了喵——！",
+  gapStart:"橋沒接到我腳邊！焗米一腳踩空喵——！",
+  gapEnd:"就差一點點！線沒接到魚那邊，焗米掉下去了喵——！",
+  steep:"太陡啦！焗米滑倒了，屁股好痛喵！",
+  cactus:"刺刺的！！焗米跳腳了，誰放的仙人掌喵！",
+  water:"噗通！焗米掉進水裡變落湯貓了喵！",
+  empty:"還沒畫線呢！先畫一條橋給焗米走喵！"
+};
+function pathPoints(rawPts){return resample(smooth(resample(rawPts,6)),7);}
+function evaluatePath(level, rawPts){
+  var ink=lineLength(rawPts);
+  if(!rawPts||rawPts.length<2||ink<20)return{ok:false,fail:"empty",at:null,ink:ink,msg:FAIL_MSG.empty};
+  var pts=pathPoints(rawPts);
+  var startAnchor={x:level.left.x+level.left.w,y:level.left.y};
+  var first=pts[0];
+  /* 起點必須接到左平台附近（容錯 78px，焗米會小跳） */
+  if(dist(first,startAnchor)>78 && first.x>startAnchor.x+10)
+    return{ok:false,fail:"gapStart",at:startAnchor,ink:ink,msg:FAIL_MSG.gapStart};
+  if(first.y>WATER_Y-8)return{ok:false,fail:"water",at:first,ink:ink,msg:FAIL_MSG.water};
+  for(var i=1;i<pts.length;i++){
+    var a=pts[i-1],b=pts[i];
+    var ang=Math.abs(Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI);
+    var slope=ang>90?180-ang:ang;
+    if(slope>level.slopeMax && dist(a,b)>3)
+      return{ok:false,fail:"steep",at:b,ink:ink,msg:level.wind?"風一吹，太陡的線讓焗米滑倒啦喵——！":FAIL_MSG.steep};
+    if(b.y>WATER_Y-8)return{ok:false,fail:"water",at:b,ink:ink,msg:FAIL_MSG.water};
+    if(level.cactus){
+      var c=level.cactus;
+      /* 仙人掌身體：x 在 c.x±22、y 在 top..c.y 的範圍內視為碰刺 */
+      if(Math.abs(b.x-c.x)<24 && b.y>c.top && b.y<c.y+6)
+        return{ok:false,fail:"cactus",at:b,ink:ink,msg:FAIL_MSG.cactus};
+    }
+  }
+  var last=pts[pts.length-1];
+  var fishAnchor={x:level.right.x,y:level.right.y};
+  if(last.x>=level.right.x-72 && Math.abs(last.y-level.right.y)<=86)
+    return{ok:true,fail:null,at:last,ink:ink,msg:"吃到魚啦！焗米開心跳舞喵喵喵！"};
+  if(last.x<level.right.x-72)
+    return{ok:false,fail:last.x<startAnchor.x+30?"short":"gapEnd",at:last,ink:ink,msg:last.x<startAnchor.x+30?FAIL_MSG.short:FAIL_MSG.gapEnd};
+  return{ok:false,fail:"gapEnd",at:last,ink:ink,msg:FAIL_MSG.gapEnd};
+}
+function starsFor(level,ink,attempts){
+  var s=1;
+  if(ink<=level.par*1.25)s++;
+  if(ink<=level.par && attempts<=2)s++;
+  return s;
+}
+if(typeof module!=="undefined"&&module.exports){
+  module.exports={LEVELS:LEVELS,evaluatePath:evaluatePath,lineLength:lineLength,starsFor:starsFor,WATER_Y:WATER_Y};
+}
+
+/* ============ 遊戲本體（瀏覽器） ============ */
+if(typeof document!=="undefined"){
+var cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+var hintEl=document.getElementById("hint"),tagEl=document.getElementById("levelTag"),
+    inkBar=document.getElementById("inkBar"),goBtn=document.getElementById("goBtn"),
+    clearBtn=document.getElementById("clearBtn"),scoreEl=document.getElementById("score"),
+    overlay=document.getElementById("overlay"),panel=document.getElementById("panel"),
+    panelTitle=document.getElementById("panelTitle"),panelText=document.getElementById("panelText"),
+    panelBtn=document.getElementById("panelBtn");
+var levelIdx=0,state="menu",line=[],drawing=false,attempts=0,totalStars=0,levelStars=[];
+var cat={x:56,y:360,vx:0,vy:0,rot:0,walk:0,mode:"idle"};
+var walkPts=[],walkI=0,walkT=0,result=null,speech="",speechT=0,particles=[],tGlobal=0,fishEaten=false,danceT=0,shake=0;
+var audioCtx=null;
+function level(){return LEVELS[levelIdx];}
+function catHome(){var L=level();return{x:Math.min(56,L.left.w-34),y:L.left.y};}
+function fishPos(t){
+  var L=level(),fx=L.right.x+L.right.w/2,fy=L.right.y;
+  if(L.fishMove&&!fishEaten){fx+=Math.sin(t*2.2)*26;fy-=Math.abs(Math.sin(t*3.4))*34;}
+  return{x:fx,y:fy};
+}
+function ensureAudio(){if(!audioCtx){try{audioCtx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume();}
+function tone(f0,f1,dur,type,vol,delay){
+  if(!audioCtx)return;var t=audioCtx.currentTime+(delay||0);
+  var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type=type||"sine";o.frequency.setValueAtTime(f0,t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+  g.gain.setValueAtTime(vol||0.16,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+dur+0.02);
+}
+function sMeow(){tone(720,420,0.28,"sawtooth",0.05);tone(1440,840,0.28,"sine",0.08);}
+function sFall(){tone(900,180,0.55,"sine",0.14);}
+function sSplash(){tone(300,70,0.35,"triangle",0.2);tone(500,120,0.3,"sine",0.1,0.05);}
+function sEat(){tone(500,900,0.09,"square",0.07);tone(600,1100,0.09,"square",0.07,0.12);tone(700,1300,0.12,"square",0.07,0.24);}
+function sWin(){[523,659,784,1046].forEach(function(f,i){tone(f,f,0.18,"triangle",0.14,i*0.11);});sMeow();}
+function sDraw(){tone(180+Math.random()*60,140,0.05,"triangle",0.02);}
+
+function resetLevel(keepAttempts){
+  var L=level(),h=catHome();
+  line=[];drawing=false;result=null;fishEaten=false;danceT=0;particles=[];
+  cat={x:h.x,y:h.y,vx:0,vy:0,rot:0,walk:0,mode:"idle"};
+  if(!keepAttempts)attempts=0;
+  state="draw";speech="飯呢？魚在那邊喵！";speechT=2.4;
+  tagEl.textContent="第 "+(levelIdx+1)+" / "+LEVELS.length+" 關・"+L.name;
+  hintEl.textContent=L.hint;
+  panel.style.display="none";updateInk();updateScore();
+  goBtn.disabled=true;
+}
+function updateInk(){
+  var used=lineLength(line),left=Math.max(0,level().ink-used);
+  inkBar.style.width=(left/level().ink*100)+"%";
+}
+function updateScore(){
+  scoreEl.textContent=totalStars>0?("⭐ 已收集 "+totalStars+" 顆星星　焗米肚子進度 "+levelIdx+" / "+LEVELS.length+" 條魚"):"";
+}
+function canvasPos(e){
+  var r=cv.getBoundingClientRect();
+  return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};
+}
+cv.addEventListener("pointerdown",function(e){
+  ensureAudio();
+  if(state!=="draw")return;
+  e.preventDefault();cv.setPointerCapture(e.pointerId);
+  line=[canvasPos(e)];drawing=true;updateInk();goBtn.disabled=true;
+});
+cv.addEventListener("pointermove",function(e){
+  if(!drawing||state!=="draw")return;
+  e.preventDefault();
+  var p=canvasPos(e),last=line[line.length-1];
+  if(dist(p,last)<5)return;
+  if(lineLength(line)+dist(p,last)>level().ink){
+    /* 墨水用完：截斷到剛好用完，焗米抗議 */
+    var remain=level().ink-lineLength(line),d=dist(p,last);
+    if(remain>2)line.push({x:last.x+(p.x-last.x)*remain/d,y:last.y+(p.y-last.y)*remain/d});
+    drawing=false;speech="墨水沒了喵！省著點畫！";speechT=2;sMeow();
+  }else{
+    line.push(p);if(line.length%4===0)sDraw();
+  }
+  updateInk();goBtn.disabled=lineLength(line)<24;
+});
+function endDraw(e){if(drawing){drawing=false;goBtn.disabled=lineLength(line)<24;}}
+cv.addEventListener("pointerup",endDraw);
+cv.addEventListener("pointercancel",endDraw);
+clearBtn.addEventListener("click",function(){ensureAudio();if(state==="draw"||state==="fail"){resetLevel(true);}});
+goBtn.addEventListener("click",function(){ensureAudio();startWalk();});
+document.getElementById("startBtn").addEventListener("click",function(){
+  ensureAudio();overlay.style.display="none";sMeow();resetLevel(false);
+});
+panelBtn.addEventListener("click",function(){
+  ensureAudio();panel.style.display="none";
+  if(panelBtn.dataset.action==="retry"){resetLevel(true);}
+  else if(panelBtn.dataset.action==="next"){levelIdx++;resetLevel(false);}
+  else if(panelBtn.dataset.action==="restart"){levelIdx=0;totalStars=0;levelStars=[];resetLevel(false);}
+  else if(panelBtn.dataset.action==="copy"){
+    var txt="🐱 我在《畫線餵焗米！》餵飽了焗米，拿到 "+totalStars+" 顆星星！畫一條線牠就沿著走去吃魚，畫歪就掉坑喵——你也來餵餵看！";
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){panelText.textContent="分享文案複製好啦！貼到哪裡都可以喵！\n"+txt;},
+        function(){panelText.textContent=txt;});
+    }else panelText.textContent=txt;
+    panelBtn.textContent="再玩一次 ↺";panelBtn.dataset.action="restart";
+  }
+});
+function startWalk(){
+  if(state!=="draw"||lineLength(line)<24)return;
+  attempts++;
+  result=evaluatePath(level(),line);
+  /* 組出實際行走路徑：貓家 → 線 → （成功時）魚 */
+  var pts=pathPoints(line);
+  var h=catHome();
+  walkPts=[{x:h.x,y:h.y}];
+  /* 若線起點在平台上，從貓位置走到起點；若起點懸空太遠，走到平台邊就掉 */
+  if(result.fail==="gapStart"){
+    walkPts.push({x:level().left.x+level().left.w,y:level().left.y});
+  }else{
+    pts.forEach(function(p){walkPts.push(p);});
+    if(result.ok){var f=fishPos(tGlobal);walkPts.push({x:level().right.x+18,y:level().right.y});walkPts.push({x:f.x-16,y:level().right.y});}
+  }
+  walkI=1;walkT=0;state="walk";cat.mode="walk";goBtn.disabled=true;
+  speech="出發喵！";speechT=1.2;tone(600,900,0.12,"triangle",0.1);
+}
+function burst(x,y,colors,n){
+  for(var i=0;i<(n||22);i++)particles.push({x:x,y:y,vx:(Math.random()-0.5)*260,vy:-Math.random()*240-40,
+    life:0.7+Math.random()*0.6,t:0,c:colors[i%colors.length],r:3+Math.random()*4});
+}
+function failNow(){
+  var f=result.fail;
+  speech=result.msg;speechT=3.4;
+  if(f==="cactus"){state="stuck";cat.mode="stuck";sMeow();shake=7;burst(cat.x,cat.y-30,["#3f9e4d","#ff5a5a","#ffd23f"],18);}
+  else if(f==="steep"){state="fall";cat.mode="slip";cat.vx=(level().wind?-90:60);cat.vy=-60;sFall();}
+  else{state="fall";cat.mode="fall";cat.vx=70;cat.vy=10;sFall();}
+}
+function succeed(){
+  state="dance";cat.mode="dance";fishEaten=true;danceT=0;
+  speech="好吃喵！再來一條！";speechT=3;
+  sEat();setTimeout(sWin,380);
+  var fp=fishPos(tGlobal);burst(fp.x,fp.y-30,["#ffd23f","#ff8c42","#7ed6ff","#ff7eb6"],34);
+  var st=starsFor(level(),result.ink,attempts);
+  if(!levelStars[levelIdx]){levelStars[levelIdx]=st;totalStars+=st;}
+  updateScore();
+  setTimeout(function(){
+    if(state!=="dance")return;
+    var stars="⭐".repeat(st)+"☆".repeat(3-st);
+    if(levelIdx>=LEVELS.length-1){
+      panelTitle.textContent="🎉 焗米吃飽啦！";
+      panelText.textContent="6 關全過！總共 "+totalStars+" 顆星星 "+stars+"\n焗米肚子圓滾滾，躺下翻肚子喵～";
+      panelBtn.textContent="📋 複製分享文案";panelBtn.dataset.action="copy";
+    }else{
+      panelTitle.textContent="吃到魚啦！"+stars;
+      panelText.textContent="墨水用了 "+Math.round(result.ink)+"（省墨目標 "+level().par+"）・試了 "+attempts+" 次\n"+(st===3?"完美！焗米給你蹭蹭喵！":st===2?"不錯喵！少畫一點墨水可以拿 3 星。":"過關喵！畫短一點、少失敗幾次星星更多。");
+      panelBtn.textContent="下一關 ▶";panelBtn.dataset.action="next";
+    }
+    panel.style.display="block";
+  },1500);
+}
+function showFailPanel(){
+  panelTitle.textContent="哎呀喵！";
+  panelText.textContent=result.msg+"\n重畫一條，焗米還餓著呢！";
+  panelBtn.textContent="重畫再試 ↺";panelBtn.dataset.action="retry";
+  panel.style.display="block";
+}
+
+/* ============ 繪圖 ============ */
+function drawCat(x,y,scale,mode,t,slopeRot){
+  ctx.save();ctx.translate(x,y);ctx.rotate(slopeRot||0);ctx.scale(scale,scale);
+  var bounce=0,tilt=-0.16; /* 歪頭：看不清楚，換角度看 */
+  if(mode==="walk")bounce=Math.abs(Math.sin(t*11))*3;
+  if(mode==="dance"){bounce=Math.abs(Math.sin(t*9))*10;tilt=Math.sin(t*9)*0.3;}
+  if(mode==="stuck")bounce=Math.abs(Math.sin(t*16))*8;
+  if(mode==="idle")bounce=Math.sin(t*2.2)*1.5;
+  ctx.translate(0,-bounce);
+  /* 尾巴 */
+  ctx.strokeStyle="#e87f2e";ctx.lineWidth=9;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(-24,-22);
+  ctx.quadraticCurveTo(-44,-30+Math.sin(t*5)*6,-40,-52+Math.sin(t*5+1)*7);ctx.stroke();
+  ctx.strokeStyle="#fff";ctx.lineWidth=9;
+  ctx.beginPath();ctx.moveTo(-41,-46+Math.sin(t*5+0.8)*7);ctx.lineTo(-40,-52+Math.sin(t*5+1)*7);ctx.stroke();
+  /* 腿 */
+  ctx.strokeStyle="#e87f2e";ctx.lineWidth=8;
+  var lp=(mode==="walk")?Math.sin(t*11)*9:(mode==="dance"?Math.sin(t*9)*11:0);
+  [[-14,lp],[12,-lp],[-4,-lp],[20,lp]].forEach(function(L){
+    ctx.beginPath();ctx.moveTo(L[0],-14);ctx.lineTo(L[0]+L[1],0);ctx.stroke();
+    ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(L[0]+L[1],0,4.5,0,7);ctx.fill();
+  });
+  /* 身體：橘白 */
+  var bg=ctx.createLinearGradient(0,-52,0,0);bg.addColorStop(0,"#ffa04d");bg.addColorStop(1,"#f07f24");
+  ctx.fillStyle=bg;ctx.beginPath();ctx.ellipse(0,-28,30,24,0,0,7);ctx.fill();
+  ctx.fillStyle="#fff6ea";ctx.beginPath();ctx.ellipse(4,-17,20,13,0,0,7);ctx.fill(); /* 白肚子 */
+  ctx.strokeStyle="#d96a14";ctx.lineWidth=4; /* 虎斑 */
+  [-16,-4,8].forEach(function(sx){ctx.beginPath();ctx.moveTo(sx,-50);ctx.quadraticCurveTo(sx+3,-42,sx,-34);ctx.stroke();});
+  /* 頭（歪頭） */
+  ctx.save();ctx.translate(26,-48);ctx.rotate(tilt);
+  ctx.fillStyle="#f58a30";
+  [[-15,-12],[13,-14]].forEach(function(e){ /* 耳朵 */
+    ctx.beginPath();ctx.moveTo(e[0]-8,e[1]+8);ctx.lineTo(e[0],e[1]-13);ctx.lineTo(e[0]+10,e[1]+7);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#ffb3c1";ctx.beginPath();ctx.moveTo(e[0]-3,e[1]+4);ctx.lineTo(e[0]+1,e[1]-6);ctx.lineTo(e[0]+6,e[1]+4);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#f58a30";
+  });
+  var hg=ctx.createRadialGradient(-4,-8,4,0,0,26);hg.addColorStop(0,"#ffab5e");hg.addColorStop(1,"#f07f24");
+  ctx.fillStyle=hg;ctx.beginPath();ctx.arc(0,0,23,0,7);ctx.fill();
+  ctx.fillStyle="#fff6ea";ctx.beginPath();ctx.ellipse(3,11,14,10,0,0,7);ctx.fill(); /* 白下巴 */
+  ctx.strokeStyle="#d96a14";ctx.lineWidth=3.5;
+  [-8,0,8].forEach(function(sx){ctx.beginPath();ctx.moveTo(sx,-22);ctx.lineTo(sx,-14);ctx.stroke();});
+  /* 兩眼都霧、程度不同：一隻很霧（幾乎全白藍），另一隻小塊霧 */
+  /* 左眼（很霧） */
+  ctx.fillStyle="#e8f2f7";ctx.beginPath();ctx.arc(-8,-3,6.4,0,7);ctx.fill();
+  ctx.fillStyle="rgba(150,180,200,.55)";ctx.beginPath();ctx.arc(-8,-3,3.4,0,7);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.9)";ctx.beginPath();ctx.arc(-10,-6,2.6,0,7);ctx.fill();
+  /* 右眼（小塊霧：底色偏霧藍灰，霧塊覆蓋大半，不是清澈深色） */
+  ctx.fillStyle="#b9cdd6";ctx.beginPath();ctx.arc(10,-4,6.2,0,7);ctx.fill();
+  ctx.fillStyle="rgba(240,248,252,.92)";ctx.beginPath();ctx.arc(8.5,-6,4.4,0,7);ctx.fill();
+  ctx.fillStyle="rgba(120,150,170,.5)";ctx.beginPath();ctx.arc(11.5,-1.5,2.2,0,7);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.85)";ctx.beginPath();ctx.arc(7,-8,1.8,0,7);ctx.fill();
+  /* 鼻子嘴巴 */
+  ctx.fillStyle="#ff7d9c";ctx.beginPath();ctx.moveTo(-1,4);ctx.lineTo(5,4);ctx.lineTo(2,8);ctx.closePath();ctx.fill();
+  ctx.strokeStyle="#8a4a1a";ctx.lineWidth=2;
+  if(mode==="fall"||mode==="slip"||mode==="stuck"){ctx.fillStyle="#7a2e1d";ctx.beginPath();ctx.ellipse(2,13,5,6,0,0,7);ctx.fill();}
+  else if(mode==="dance"){ctx.fillStyle="#7a2e1d";ctx.beginPath();ctx.ellipse(2,12,6,4.5,0,0,7);ctx.fill();}
+  else{ctx.beginPath();ctx.arc(-1,9,3.4,0.2,2.6);ctx.stroke();ctx.beginPath();ctx.arc(5.5,9,3.4,0.5,2.9);ctx.stroke();}
+  /* 鬍鬚 */
+  ctx.strokeStyle="rgba(255,255,255,.9)";ctx.lineWidth=1.6;
+  [[-20,3,-34,0],[-20,7,-33,10],[22,2,35,-2],[22,6,34,9]].forEach(function(w){
+    ctx.beginPath();ctx.moveTo(w[0],w[1]);ctx.lineTo(w[2],w[3]);ctx.stroke();});
+  ctx.restore();
+  /* 前爪（跳舞時張牙舞爪） */
+  if(mode==="dance"||mode==="stuck"){
+    ctx.strokeStyle="#e87f2e";ctx.lineWidth=7;
+    var sw=Math.sin(t*9)*10;
+    ctx.beginPath();ctx.moveTo(18,-36);ctx.lineTo(38,-58+sw);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(6,-34);ctx.lineTo(-12,-60-sw);ctx.stroke();
+    ctx.fillStyle="#fff";
+    ctx.beginPath();ctx.arc(38,-58+sw,5,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(-12,-60-sw,5,0,7);ctx.fill();
+  }
+  ctx.restore();
+}
+function drawFish(x,y,t){
+  if(fishEaten)return;
+  ctx.save();ctx.translate(x,y-16+Math.sin(t*3)*2);ctx.rotate(Math.sin(t*3)*0.12);
+  ctx.fillStyle="#3fa7d6";ctx.beginPath();ctx.ellipse(0,0,24,13,0,0,7);ctx.fill();
+  ctx.fillStyle="#2b7fb0";ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(36,-13);ctx.lineTo(36,13);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#aee3ff";ctx.beginPath();ctx.ellipse(-4,4,15,7,0,0,7);ctx.fill();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-13,-3,5.5,0,7);ctx.fill();
+  ctx.fillStyle="#173a4d";ctx.beginPath();ctx.arc(-14,-3,2.8,0,7);ctx.fill();
+  ctx.strokeStyle="#1d5c80";ctx.lineWidth=2;ctx.beginPath();ctx.arc(-20,3,4,0.6,2.4);ctx.stroke();
+  ctx.restore();
+  /* 香味線 */
+  ctx.strokeStyle="rgba(255,140,66,.75)";ctx.lineWidth=2.5;ctx.lineCap="round";
+  for(var i=0;i<3;i++){ctx.beginPath();
+    var sx=x-14+i*14,sy=y-40;
+    ctx.moveTo(sx,sy);ctx.quadraticCurveTo(sx+6,sy-9,sx,sy-18);ctx.stroke();}
+}
+function drawPlatform(p,color){
+  ctx.fillStyle="#8a5a33";ctx.fillRect(p.x,p.y,p.w,H-p.y);
+  ctx.fillStyle="#a06a3c";
+  for(var x=p.x+8;x<p.x+p.w;x+=26)ctx.fillRect(x,p.y+26,10,H-p.y-26);
+  ctx.fillStyle=color||"#58b368";ctx.beginPath();
+  ctx.roundRect(p.x-3,p.y-9,p.w+6,18,9);ctx.fill();
+  ctx.fillStyle="#7ed491";
+  for(var gx=p.x+6;gx<p.x+p.w;gx+=15){ctx.beginPath();ctx.moveTo(gx,p.y-8);ctx.lineTo(gx+3,p.y-18);ctx.lineTo(gx+6,p.y-8);ctx.fill();}
+}
+function drawCactus(c){
+  ctx.fillStyle="#8a5a33";ctx.beginPath();ctx.ellipse(c.x,c.y+14,44,18,0,0,7);ctx.fill();
+  ctx.fillStyle="#58b368";ctx.beginPath();ctx.ellipse(c.x,c.y+4,44,12,0,0,7);ctx.fill();
+  ctx.fillStyle="#2e8b57";
+  ctx.beginPath();ctx.roundRect(c.x-13,c.top,26,c.y-c.top+4,13);ctx.fill();
+  ctx.beginPath();ctx.roundRect(c.x-30,c.top+34,13,34,7);ctx.fill();
+  ctx.beginPath();ctx.roundRect(c.x+17,c.top+22,13,38,7);ctx.fill();
+  ctx.fillRect(c.x-24,c.top+58,14,10);ctx.fillRect(c.x+10,c.top+50,14,10);
+  ctx.strokeStyle="#eaffea";ctx.lineWidth=1.8;
+  for(var i=0;i<14;i++){var sx=c.x-10+(i%4)*7,sy=c.top+10+Math.floor(i/4)*22;
+    ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+4,sy-5);ctx.stroke();}
+  ctx.fillStyle="#ff7eb6";ctx.beginPath();ctx.arc(c.x,c.top-3,6,0,7);ctx.fill();
+  ctx.fillStyle="#ffd23f";ctx.beginPath();ctx.arc(c.x,c.top-3,2.6,0,7);ctx.fill();
+}
+function drawScene(t){
+  var L=level();
+  var sky=ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,"#8fd8ff");sky.addColorStop(0.6,"#cdefff");sky.addColorStop(1,"#fff3d6");
+  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="#ffd93b";ctx.beginPath();ctx.arc(348,52,26,0,7);ctx.fill();
+  ctx.strokeStyle="rgba(255,190,40,.8)";ctx.lineWidth=4;ctx.lineCap="round";
+  for(var i=0;i<8;i++){var a=t*0.3+i*Math.PI/4;
+    ctx.beginPath();ctx.moveTo(348+Math.cos(a)*33,52+Math.sin(a)*33);
+    ctx.lineTo(348+Math.cos(a)*42,52+Math.sin(a)*42);ctx.stroke();}
+  ctx.fillStyle="rgba(255,255,255,.92)";
+  [[70,58,1],[210,40,0.75],[300,96,0.6]].forEach(function(c){
+    var cx=((c[0]+t*(L.wind?26:6))%(W+120))-60;
+    ctx.beginPath();ctx.ellipse(cx,c[1],34*c[2],15*c[2],0,0,7);
+    ctx.ellipse(cx+22*c[2],c[1]+4,24*c[2],12*c[2],0,0,7);ctx.fill();});
+  ctx.fillStyle="rgba(140,210,150,.55)";
+  ctx.beginPath();ctx.ellipse(60,470,170,90,0,Math.PI,0);ctx.fill();
+  ctx.beginPath();ctx.ellipse(350,480,180,100,0,Math.PI,0);ctx.fill();
+  if(L.wind){
+    ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=3;ctx.lineCap="round";
+    for(var wi=0;wi<6;wi++){
+      var wy=120+wi*52,wx=((t*260+wi*137)%(W+160))-80;
+      ctx.beginPath();ctx.moveTo(wx,wy);ctx.quadraticCurveTo(wx+34,wy-7,wx+70,wy);ctx.stroke();
+    }
+    ctx.font="900 20px sans-serif";ctx.fillStyle="#2b7fb0";ctx.fillText("💨 風好大！",140,36);
+  }
+  /* 水坑 */
+  var wg=ctx.createLinearGradient(0,WATER_Y,0,H);
+  wg.addColorStop(0,"#3fb6e8");wg.addColorStop(1,"#1d7fb8");
+  ctx.fillStyle=wg;ctx.fillRect(0,WATER_Y,W,H-WATER_Y);
+  ctx.strokeStyle="rgba(255,255,255,.8)";ctx.lineWidth=2.5;
+  for(var wx2=0;wx2<W;wx2+=44){ctx.beginPath();
+    ctx.arc(wx2+((t*30)%44),WATER_Y+7,11,Math.PI*1.08,Math.PI*1.92);ctx.stroke();}
+  drawPlatform(L.left);drawPlatform(L.right,"#ffb84d");
+  if(L.cactus)drawCactus(L.cactus);
+  /* 起點/終點標記 */
+  if(state==="draw"){
+    ctx.fillStyle="rgba(255,107,53,.9)";ctx.font="900 15px sans-serif";ctx.textAlign="center";
+    ctx.fillText("從這邊畫 ✏️",L.left.x+L.left.w/2,L.left.y-86);
+    ctx.fillText("魚在這邊 🐟",L.right.x+L.right.w/2,L.right.y-72);
+    ctx.textAlign="left";
+    ctx.strokeStyle="rgba(255,107,53,.55)";ctx.lineWidth=3;ctx.setLineDash([6,7]);
+    ctx.beginPath();ctx.arc(L.left.x+L.left.w,L.left.y,16+Math.sin(t*4)*3,0,7);ctx.stroke();
+    ctx.beginPath();ctx.arc(L.right.x,L.right.y,16+Math.cos(t*4)*3,0,7);ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  var fp=fishPos(t);drawFish(fp.x,fp.y,t);
+  /* 玩家畫的線 */
+  if(line.length>1){
+    ctx.strokeStyle="#5b3a8e";ctx.lineWidth=8;ctx.lineCap="round";ctx.lineJoin="round";
+    ctx.beginPath();ctx.moveTo(line[0].x,line[0].y);
+    for(var li=1;li<line.length;li++)ctx.lineTo(line[li].x,line[li].y);
+    ctx.stroke();
+    ctx.strokeStyle="#9b7ede";ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(line[0].x,line[0].y-2);
+    for(var lj=1;lj<line.length;lj++)ctx.lineTo(line[lj].x,line[lj].y-2);
+    ctx.stroke();
+    ctx.fillStyle="#ffd23f";
+    ctx.beginPath();ctx.arc(line[0].x,line[0].y,6,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(line[line.length-1].x,line[line.length-1].y,6,0,7);ctx.fill();
+  }
+  /* 粒子 */
+  particles.forEach(function(p){ctx.globalAlpha=Math.max(0,1-p.t/p.life);
+    ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();});
+  ctx.globalAlpha=1;
+  drawCat(cat.x,cat.y,1,cat.mode,t,cat.rot);
+  /* 對話泡泡 */
+  if(speech&&speechT>0&&state!=="menu"){
+    ctx.font="800 15px 'PingFang TC','Microsoft JhengHei',sans-serif";
+    var tw=Math.min(320,ctx.measureText(speech).width+22);
+    var bx=Math.max(6,Math.min(W-tw-6,cat.x-tw/2)),by=Math.max(8,cat.y-128);
+    ctx.fillStyle="rgba(255,255,255,.96)";ctx.strokeStyle="#e8b06a";ctx.lineWidth=2;
+    ctx.beginPath();ctx.roundRect(bx,by,tw,32,12);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(cat.x-7,by+31);ctx.lineTo(cat.x+7,by+31);ctx.lineTo(cat.x,by+42);ctx.closePath();
+    ctx.fillStyle="rgba(255,255,255,.96)";ctx.fill();
+    ctx.fillStyle="#4a2c14";ctx.textAlign="center";
+    ctx.fillText(speech,bx+tw/2,by+21,tw-12);ctx.textAlign="left";
+  }
+}
+var lastTs=0;
+function frame(ts){
+  requestAnimationFrame(frame);
+  var dt=Math.min(0.05,(ts-lastTs)/1000||0.016);lastTs=ts;tGlobal+=dt;
+  if(speechT>0)speechT-=dt;
+  particles=particles.filter(function(p){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=520*dt;return p.t<p.life;});
+  if(state==="walk"){
+    var speed=118*(level().wind?0.92:1),remain=speed*dt;
+    while(remain>0&&walkI<walkPts.length){
+      var target=walkPts[walkI],d=dist(cat,target);
+      /* 到達失敗點就觸發 */
+      if(result&&!result.ok&&result.at&&dist(cat,result.at)<10&&walkI>2){failNow();break;}
+      if(d<=remain){cat.x=target.x;cat.y=target.y;remain-=d;walkI++;}
+      else{
+        var ang=Math.atan2(target.y-cat.y,target.x-cat.x);
+        cat.x+=Math.cos(ang)*remain;cat.y+=Math.sin(ang)*remain;
+        cat.rot=Math.max(-0.5,Math.min(0.5,ang*0.55));
+        remain=0;
+      }
+    }
+    if(state==="walk"&&walkI>=walkPts.length){
+      if(result.ok){cat.rot=0;succeed();}
+      else failNow();
+    }
+    if(state==="walk"&&result&&!result.ok&&result.at&&dist(cat,result.at)<7&&walkI>2)failNow();
+  }else if(state==="fall"){
+    cat.vy+=980*dt;cat.x+=cat.vx*dt;cat.y+=cat.vy*dt;cat.rot+=dt*4.2;
+    if(cat.y>=WATER_Y+16){
+      state="fail";cat.y=WATER_Y+16;cat.rot=0.15;cat.mode="idle";shake=6;
+      sSplash();burst(cat.x,WATER_Y,["#7ed6ff","#ffffff","#3fb6e8"],26);
+      speech=result.msg;speechT=3.4;setTimeout(showFailPanel,650);
+    }
+  }else if(state==="stuck"){
+    danceT+=dt;
+    if(danceT>1.25&&state==="stuck"){state="fail";danceT=0;showFailPanel();}
+  }else if(state==="dance"){
+    danceT+=dt;
+    if(Math.random()<0.25)burst(cat.x+(Math.random()-0.5)*70,cat.y-70,["#ffd23f","#ff7eb6"],2);
+  }
+  ctx.save();
+  if(shake>0){ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake);shake*=0.86;if(shake<0.4)shake=0;}
+  drawScene(tGlobal);
+  ctx.restore();
+}
+/* 初始畫面：選單後面先擺第一關 */
+(function init(){
+  var h=catHome();cat.x=h.x;cat.y=h.y;
+  tagEl.textContent="第 1 / "+LEVELS.length+" 關・"+LEVELS[0].name;
+  hintEl.textContent=LEVELS[0].hint;
+  requestAnimationFrame(frame);
+})();
+/* 供自動化測試 */
+window.DrawFeed={LEVELS:LEVELS,evaluatePath:evaluatePath,lineLength:lineLength,
+  getState:function(){return{state:state,levelIdx:levelIdx,attempts:attempts,totalStars:totalStars};}};
+}
+</script>
+</body>
+</html>

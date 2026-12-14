@@ -14,7 +14,7 @@
 
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{width:100%;height:100%;overflow:hidden;background:#7ec8f7;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;touch-action:none;overscroll-behavior:none}
+  html,body{width:100%;height:100%;overflow:hidden;background:#7ec8f7;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
   #game{position:fixed;inset:0;display:block}
   #hud{position:fixed;top:0;left:50%;transform:translateX(-50%);width:min(100%,760px);padding:8px 10px calc(6px);pointer-events:none;z-index:5;color:#123}
   #hud .row{display:flex;gap:6px;align-items:center;justify-content:space-between}
@@ -36,7 +36,7 @@
   #settle h1{font-size:26px;color:#123352;margin:4px 0 10px}
   #stats{font-size:18px;font-weight:800;color:#234;line-height:1.75;text-align:left;display:inline-block}
   #settle .btns{display:flex;gap:10px;margin-top:16px}
-  #settle button{flex:1;font-size:19px;font-weight:1000;padding:13px 6px;border-radius:16px;border:3px solid #123352;cursor:pointer;box-shadow:0 4px 0 #123352}
+  #settle button{flex:1;font-size:15px;font-weight:1000;padding:13px 2px;white-space:nowrap;border-radius:16px;border:3px solid #123352;cursor:pointer;box-shadow:0 4px 0 #123352}
   #settle button:active{transform:translateY(3px);box-shadow:0 1px 0 #123352}
   #again{background:#ffb300;color:#123352}
   #share{background:#29b6f6;color:#fff}
@@ -81,6 +81,7 @@ function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight
 addEventListener('resize',resize);resize();
 
 const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),CL=(v,a,b)=>Math.max(a,Math.min(b,v));
+const CX=v=>CL(v,92,Math.max(92,W-92)); // 雲中心夾限：貓圖半寬82，留10px邊距不切邊
 const catImg=new Image();catImg.src='../../assets/jumi-body.webp';
 
 /* ---------- 音效：WebAudio 全合成 ---------- */
@@ -202,7 +203,7 @@ function thunder(){
   stalls.forEach(s=>{if(Math.abs(s.x-tx)<105){s.down=2.2;hits++;popups.push({x:s.x,y:GROUND-96,txt:'😱 攤販崩潰!',t:0,c:'#ffccbc'});}});
   gulls.forEach(g=>{if(g.state==='fly'&&Math.abs(g.x-tx)<150){g.scare=1.4;g.vx=(g.x<tx?-1:1)*R(190,280);hits++;}});
   cats.forEach(c=>{if(Math.abs(c.x-tx)<90)c.hop=1;});
-  G.wet=CL(G.wet+2.2+hits*.5,0,100);addChaos(5+hits*2.2);
+  G.wet=CL(G.wet+.5+hits*.12,0,100);addChaos(2.5+hits*.9);
   addScore(30+hits*22,tx,GROUND-70,'⚡');
 }
 function spawnFish(golden){
@@ -222,26 +223,29 @@ function startTornado(dir){
 let ptr=null,keys={};
 function startGame(){if(G.state==='ready'){G.state='play';G.hintFadeAt=G.elapsed+9;
   cloud.speech='喵！！';cloud.speechT=1.2;sfxMeow(true);}}
-cv.addEventListener('pointerdown',e=>{initAudio();startGame();
-  ptr={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),moved:0,lastX:e.clientX,lastY:e.clientY,lastT:performance.now(),rained:false,trail:[{x:e.clientX,y:e.clientY,t:performance.now()}]};
-  cloud.tx=CL(e.clientX,74,W-74);cloud.ty=CL(e.clientY,H*.13,H*.55);cloud.charge=1;cloud.squish=.55;
+cv.addEventListener('pointerdown',e=>{if(ptr)return; // 多點觸控：忽略第二指，不重置手勢
+  initAudio();startGame();
+  ptr={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,maxDisp:0,swiped:false,t:performance.now(),moved:0,lastX:e.clientX,lastY:e.clientY,lastT:performance.now(),rained:false,trail:[{x:e.clientX,y:e.clientY,t:performance.now()}]};
+  cloud.tx=CX(e.clientX);cloud.ty=CL(e.clientY,H*.13,H*.55);cloud.charge=1;cloud.squish=.55;
   ring(e.clientX,e.clientY,'#ffffff');tone(980,.07,'triangle',.12,null,1500); // 100ms內先給聲光回饋
-  cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);});
+  try{cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);}catch(err){}});
 cv.addEventListener('pointermove',e=>{if(!ptr||e.pointerId!==ptr.id)return;
   const now=performance.now(),dt=Math.max(1,now-ptr.lastT);
   const vx=(e.clientX-ptr.lastX)/dt*1000,vy=(e.clientY-ptr.lastY)/dt*1000;
   ptr.moved+=Math.abs(e.clientX-ptr.x)+Math.abs(e.clientY-ptr.y);
-  cloud.tx=CL(e.clientX,74,W-74);cloud.ty=CL(e.clientY,H*.13,H*.55);
+  ptr.maxDisp=Math.max(ptr.maxDisp,Math.hypot(e.clientX-ptr.sx,e.clientY-ptr.sy));
+  cloud.tx=CX(e.clientX);cloud.ty=CL(e.clientY,H*.13,H*.55);
   ptr.trail.push({x:e.clientX,y:e.clientY,t:now});
   while(ptr.trail.length&&now-ptr.trail[0].t>260)ptr.trail.shift();
   const t0=ptr.trail[0],swipeDist=t0?Math.hypot(e.clientX-t0.x,e.clientY-t0.y):0;
-  if(Math.hypot(vx,vy)>800||swipeDist>150)startTornado(Math.sign(vx)||1); // 快滑=颱風（速度或260ms內位移）
+  if(Math.hypot(vx,vy)>800||swipeDist>150){ptr.swiped=true;startTornado(Math.sign(vx)||1);} // 快滑=颱風，標記swiped排除喵雷
   ptr.lastX=e.clientX;ptr.lastY=e.clientY;ptr.lastT=now;ptr.x=e.clientX;ptr.y=e.clientY;});
-function ptrEnd(e){if(!ptr||e.pointerId!==ptr.id)return;
+function ptrEnd(e,cancelled){if(!ptr||e.pointerId!==ptr.id)return;
   const held=performance.now()-ptr.t;
-  if(held<400&&!ptr.rained)thunder(); // 點按=喵雷（冷卻中會被buffer）
+  // 點按=喵雷：須短按、沒下過魚雨、沒快滑過、位移<24px；pointercancel永不打雷
+  if(!cancelled&&held<400&&!ptr.rained&&!ptr.swiped&&ptr.maxDisp<24)thunder();
   cloud.raining=false;cloud.charge=0;ptr=null;}
-cv.addEventListener('pointerup',ptrEnd);cv.addEventListener('pointercancel',ptrEnd);
+cv.addEventListener('pointerup',e=>ptrEnd(e,false));cv.addEventListener('pointercancel',e=>ptrEnd(e,true));
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;initAudio();
   if(e.key===' '){e.preventDefault();startGame();if(!e.repeat)thunder();}
   if((e.key.toLowerCase()==='t'||e.key==='Shift')&&!e.repeat){startGame();startTornado(1);}});
@@ -266,8 +270,8 @@ function update(dt){
   }
   // 鍵盤移動（桌面）
   const ks=430*dt;
-  if(keys['arrowleft']||keys['a']){startGame();cloud.tx=CL(cloud.tx-ks,74,W-74);}
-  if(keys['arrowright']||keys['d']){startGame();cloud.tx=CL(cloud.tx+ks,74,W-74);}
+  if(keys['arrowleft']||keys['a']){startGame();cloud.tx=CX(cloud.tx-ks);}
+  if(keys['arrowright']||keys['d']){startGame();cloud.tx=CX(cloud.tx+ks);}
   if(keys['arrowup']||keys['w'])cloud.ty=CL(cloud.ty-ks,H*.13,H*.55);
   if(keys['arrowdown']||keys['s'])cloud.ty=CL(cloud.ty+ks,H*.13,H*.55);
   const keyRain=!!keys['f']&&G.state==='play';
@@ -289,10 +293,10 @@ function update(dt){
   const longPress=ptr&&(performance.now()-ptr.t>400);
   cloud.raining=G.state==='play'&&!!(longPress||keyRain);
   if(cloud.raining){if(ptr)ptr.rained=true;cloud.charge=0;
-    if(fishes.length<24&&Math.random()<dt*7)spawnFish(false);
+    if(fishes.length<16&&Math.random()<dt*3.4)spawnFish(false);
     for(let i=0;i<3;i++)parts.push({x:cloud.x+R(-64,64),y:cloud.y+30,vx:R(-14,14),vy:R(380,560),
       life:.75,t:0,r:1.6,c:'#4fc3f7',grav:0,rain:1});
-    G.wet=CL(G.wet+dt*4.0,0,100);addChaos(dt*2.4);
+    G.wet=CL(G.wet+dt*1.7,0,100);addChaos(dt*1.2);
     citizens.forEach(c=>{if(Math.abs(c.x-cloud.x)<78){c.wet=Math.min(1,c.wet+dt*.8);
       if(Math.random()<dt*1.4){c.flee=.8;c.dir=c.x<cloud.x?-1:1;}}});
     if(Math.random()<dt*7)noise(.07,.05,'highpass',2400);
@@ -300,7 +304,7 @@ function update(dt){
 
   // 颱風吸東西
   if(cloud.tornado>0){cloud.tornado-=dt;G.shake=Math.max(G.shake,4.5);
-    G.wet=CL(G.wet+dt*3.4,0,100);addChaos(dt*6.5);
+    G.wet=CL(G.wet+dt*1.6,0,100);addChaos(dt*6.5);
     for(let i=0;i<4;i++){const a=R(0,6.28),r=R(14,66);
       parts.push({x:cloud.x+Math.cos(a)*r,y:cloud.y+60+R(0,GROUND-cloud.y-70),
         vx:-Math.sin(a)*R(200,380),vy:R(-160,-40),life:R(.3,.7),t:0,r:R(2,4.5),c:'#e1f5fe',grav:-160});}
@@ -358,12 +362,12 @@ function update(dt){
         fishes.splice(fishes.indexOf(best),1);G.fishEaten++;G.lastFedAt=G.elapsed;
         c.belly+=best.golden?2:1;c.hop=1;sfxEat();ring(c.x,GROUND-24,'#c8e6c9');
         burst(c.x,GROUND-26,12,['#ffecb3','#c8e6c9','#fff'],170);
-        if(c.belly>=2&&!c.full){c.full=true;addScore(150,c.x,GROUND-64,'🐱吃飽');
+        if(c.belly>=3&&!c.full){c.full=true;addScore(150,c.x,GROUND-64,'🐱吃飽');
           popups.push({x:c.x,y:GROUND-92,txt:'😻 飽了!',t:0,c:'#c8e6c9'});buzz(45);
           if(cats.every(k=>k.full)){G.score+=600;popups.push({x:W/2,y:H*.34,txt:'🐱 全城貓吃飽 +600',t:0,c:'#c8e6c9',big:1});
             burst(W/2,H*.42,80,['#ffecb3','#a5d6a7','#fff59d']);sfxMeow(true);}}
         else addScore(best.golden?90:45,c.x,GROUND-56,'🐟');
-        addChaos(1.6);
+        addChaos(.8);
       }}
     else{c.x+=c.dir*22*dt;if(c.x<22)c.dir=1;if(c.x>W-22)c.dir=-1;}
     c.x=CL(c.x,16,W-16);
@@ -460,7 +464,7 @@ function draw(){
     [-9,9].forEach(lx=>{ctx.beginPath();ctx.moveTo(lx,-3);ctx.lineTo(lx+Math.sin(c.phase+lx)*4,3);ctx.stroke();});
     ctx.restore();
     if(c.full){ctx.font='15px serif';ctx.fillText('💤',c.x+16,GROUND-26-Math.sin(G.elapsed*2+c.phase)*3);}
-    else if(c.belly>0){ctx.font='13px serif';ctx.fillText('🐟',c.x,GROUND-40);}
+    else if(c.belly>0){ctx.font='11px serif';ctx.fillText('🐟'.repeat(c.belly),c.x,GROUND-40);}
   });
   // 海鷗
   gulls.forEach(g=>{ctx.save();ctx.translate(g.x,g.y);ctx.scale(g.vx>=0?1:-1,1);
@@ -505,6 +509,9 @@ function draw(){
     ctx.font='900 21px sans-serif';ctx.lineWidth=5;
     ctx.strokeText('👆 拖我！點我！喵！！',W/2,ty+40);ctx.fillStyle='#ffe082';
     ctx.fillText('👆 拖我！點我！喵！！',W/2,ty+40);
+    ctx.font='900 18px sans-serif';ctx.lineWidth=5;ctx.strokeStyle='#123352';
+    ctx.strokeText('60秒：餵飽8隻貓、弄濕全城！',W/2,ty+74);ctx.fillStyle='#fff';
+    ctx.fillText('60秒：餵飽8隻貓、弄濕全城！',W/2,ty+74);
   }
   ctx.restore();
   if(G.flash>0){ctx.fillStyle=`rgba(255,255,240,${G.flash*.8})`;ctx.fillRect(0,0,W,H);}
@@ -524,19 +531,20 @@ function drawCloud(){
     ctx.save();ctx.rotate(cloud.tilt); // 歪頭
     ctx.drawImage(catImg,-82,-104,164,161);
     // 兩眼都霧、程度不同：看得見的那隻大片霧，另一隻小塊霧（不可修好）
-    const fog=ctx.createRadialGradient(-47,-43,1,-47,-43,8);
-    fog.addColorStop(0,'rgba(220,242,255,.9)');fog.addColorStop(1,'rgba(220,242,255,0)');
-    ctx.fillStyle=fog;ctx.beginPath();ctx.arc(-47,-43,8,0,6.29);ctx.fill();
-    const fog2=ctx.createRadialGradient(-38,-46,0,-38,-46,4.5);
-    fog2.addColorStop(0,'rgba(220,242,255,.55)');fog2.addColorStop(1,'rgba(220,242,255,0)');
-    ctx.fillStyle=fog2;ctx.beginPath();ctx.arc(-38,-46,4.5,0,6.29);ctx.fill();
+    const fog=ctx.createRadialGradient(-49,-42,1,-49,-42,9);
+    fog.addColorStop(0,'rgba(205,238,255,.96)');fog.addColorStop(.55,'rgba(195,232,255,.75)');fog.addColorStop(1,'rgba(195,232,255,0)');
+    ctx.fillStyle=fog;ctx.beginPath();ctx.arc(-49,-42,9,0,6.29);ctx.fill();
+    const fog2=ctx.createRadialGradient(-36,-47,0,-36,-47,5.5);
+    fog2.addColorStop(0,'rgba(205,238,255,.8)');fog2.addColorStop(.55,'rgba(195,232,255,.45)');fog2.addColorStop(1,'rgba(195,232,255,0)');
+    ctx.fillStyle=fog2;ctx.beginPath();ctx.arc(-36,-47,5.5,0,6.29);ctx.fill();
     ctx.restore();
   }
   ctx.restore();
   // 對話泡泡：只喊飯呢/罐頭呢/喵（不講人話）
-  if(cloud.speechT>0){ctx.save();ctx.translate(x+86,y-92+Math.sin(G.elapsed*5)*3);
+  if(cloud.speechT>0){const flip=x>W-132; // 靠右緣泡泡翻到左側不出界
+    ctx.save();ctx.translate(x+(flip?-86:86),y-92+Math.sin(G.elapsed*5)*3);
     ctx.fillStyle='#fff';rr(-42,-22,84,40,16);ctx.fill();
-    ctx.beginPath();ctx.moveTo(-26,14);ctx.lineTo(-40,30);ctx.lineTo(-8,17);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(flip?26:-26,14);ctx.lineTo(flip?40:-40,30);ctx.lineTo(flip?8:-8,17);ctx.closePath();ctx.fill();
     ctx.fillStyle='#123352';ctx.font='1000 20px sans-serif';ctx.fillText(cloud.speech,0,7);ctx.restore();}
 }
 
@@ -544,14 +552,15 @@ function drawCloud(){
 function finish(){
   G.state='done';cloud.raining=false;
   const fed=cats.filter(c=>c.full).length;
-  const total=G.wet+fed/8*100+G.chaosBursts*34;
-  const grade=total>=215?'S':total>=160?'A':total>=105?'B':'C';
+  const total=G.wet+fed/8*100+Math.min(G.chaosBursts,4)*22; // 爆表封頂，單招刷不滿
+  const grade=(total>=270&&G.wet>=80)?'S':total>=170?'A':total>=115?'B':'C'; // S須真濕>=80
   document.getElementById('grade').textContent=grade;
-  document.getElementById('verdict').textContent=
-    grade==='S'?'全城濕透！貓全飽！喵！！':grade==='A'?'市民全濕！攤販哭了！':
-    grade==='B'?'有點濕…再瘋一點！':'焗米還沒吃飽…飯呢？';
+  document.getElementById('verdict').textContent= // 依wet實值選句，不騙人
+    (grade==='S'&&fed===8)?'全城濕透！貓全飽！喵！！':
+    G.wet>=90?'全城濕透！喵！！':G.wet>=70?'大半座城都濕了！喵！':
+    G.wet>=45?'濕了一半…再瘋一點！':G.wet>=20?'只有幾條街濕了…':'幾乎沒濕…飯呢？';
   document.getElementById('stats').innerHTML=
-    `⭐ 分數 <b>${G.score}</b><br>💧 全城濕透 <b>${Math.round(G.wet)}%</b><br>`+
+    `⭐ 分數 <b>${G.score}</b><br>💧 濕透程度 <b>${Math.round(G.wet)}%</b><br>`+
     `🐱 貓吃飽 <b>${fed}/8</b>（吃了 ${G.fishEaten} 條魚）<br>`+
     `🌪 混亂爆表 <b>${G.chaosBursts} 次</b>・捲走 ${G.sucked} 樣東西<br>⚡ 喵雷 <b>${G.thunders} 發</b>`;
   document.getElementById('settle').style.display='flex';
@@ -561,7 +570,7 @@ function finish(){
 document.getElementById('again').onclick=()=>{initAudio();reset();};
 document.getElementById('share').onclick=async()=>{
   const fed=cats.filter(c=>c.full).length;
-  const text=`《焗米是天氣》我讓全城濕透 ${Math.round(G.wet)}%、餵飽 ${fed}/8 隻貓、混亂爆表 ${G.chaosBursts} 次，得分 ${G.score}！喵！！`;
+  const text=`《焗米是天氣》我把全城弄濕 ${Math.round(G.wet)}%、餵飽 ${fed}/8 隻貓、混亂爆表 ${G.chaosBursts} 次，得分 ${G.score}！喵！！`;
   try{if(navigator.share)await navigator.share({title:'焗米是天氣',text});
     else{await navigator.clipboard.writeText(text);toast('📋 戰績已複製！');}}
   catch(e){toast('分享取消了喵');}};
