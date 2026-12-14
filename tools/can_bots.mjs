@@ -103,7 +103,7 @@ async function runLocal(kind, n) {
 }
 async function runOnline(kind, n, base) {
   const scores = [], cans = [], endings = {};
-  for (let i = 0; i < n; i++) {
+  async function one(i) {
     const bot = makeBot(kind, 5000 + i * 13);
     let res = await fetch(`${base}/api/can/new`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
@@ -120,9 +120,17 @@ async function runOnline(kind, n, base) {
       s = await res.json();
       if (!s.ok) throw new Error(`act ${a} failed ${res.status} ${JSON.stringify(s)}`);
     }
-    scores.push(s.score); cans.push(s.cans_found);
-    endings[s.ending] = (endings[s.ending] || 0) + 1;
     console.log(`  ${kind} #${i + 1} score=${s.score} cans=${s.cans_found} ending=${s.ending} game=${s.game_id}`);
+    return s;
+  }
+  // 10 局平行（非同步回合本來就允許；仍在限流內）
+  for (let i = 0; i < n; i += 10) {
+    const batch = await Promise.all(
+      Array.from({ length: Math.min(10, n - i) }, (_, k) => one(i + k)));
+    for (const s of batch) {
+      scores.push(s.score); cans.push(s.cans_found);
+      endings[s.ending] = (endings[s.ending] || 0) + 1;
+    }
   }
   return summarize(kind, scores, cans, endings);
 }
