@@ -7,6 +7,7 @@ import {
   validateGame, validateSubmission, jsonResponse, errorResponse,
   hashIp, RATE_LIMIT,
 } from '../_lib/validate.js';
+import { hitUsage } from '../_lib/usage.js';
 
 const TOP_N = 20;
 
@@ -34,6 +35,13 @@ export async function onRequestGet({ request, env }) {
 
 export async function onRequestPost({ request, env }) {
   if (!env.DB) return errorResponse(503, 'db_not_bound', '排行榜還沒開張，晚點再來，喵。');
+
+  // 爆紅熔斷 §8.7：用量 >=90% 排行榜唯讀——GET 照常服務，POST 擋下保額度。
+  // fail-open：計數失敗 hitUsage 回 level 0 照常收分。
+  const usage = await hitUsage(env);
+  if (!usage.gates.scoreWrite) {
+    return errorResponse(503, 'usage_90', '人太多了，排行榜暫時唯讀，分數先記在本地，喵。');
+  }
 
   let body;
   try {

@@ -20,6 +20,7 @@
 // 限流同理依事件：card_viewed 一頁最多 106 張，舊的 60/h 全域上限會把
 //   第 61 張之後的曝光全打成 429，所以曝光給 300/h、點擊 120/h、其餘 60/h。
 import { jsonResponse, errorResponse, hashIp } from '../_lib/validate.js';
+import { hitUsage } from '../_lib/usage.js';
 
 // slug：games/<slug> 或全站路徑 slug（comics-ep1、home、en-home…），2–60 字
 const GAME_RE = /^[a-z0-9][a-z0-9-]{1,59}$/;
@@ -82,6 +83,13 @@ export async function onRequestPost({ request, env }) {
   const list = rawList.map(parseEvent);
   // 批次裡混非法事件整批拒絕：前端 bug 要吵出來，不要默默吞一半
   if (list.some(e => e === null)) return errorResponse(400, 'invalid_event', '事件不對，喵。');
+
+  // 爆紅熔斷 §8.7：用量 >=70% 停 play_events 寫入，量測讓路給遊戲本體。
+  // 回 ok 讓前端無感（fail-open：計數失敗 hitUsage 回 level 0 照常寫）。
+  const usage = await hitUsage(env);
+  if (!usage.gates.playWrite) {
+    return jsonResponse({ ok: true, degraded: 'usage_70', accepted: 0, deduped: 0 });
+  }
 
   const ipHash = await hashIp(request.headers.get('cf-connecting-ip') || '');
   const now = Math.floor(Date.now() / 1000);

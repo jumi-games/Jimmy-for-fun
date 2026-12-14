@@ -1,5 +1,6 @@
 // GET /api/health — 服務存活與 D1 binding 狀態
 import { jsonResponse } from '../_lib/validate.js';
+import { peekUsage } from '../_lib/usage.js';
 
 export async function onRequestGet({ env }) {
   let db = 'not_bound';
@@ -17,6 +18,7 @@ export async function onRequestGet({ env }) {
     db,
     ai: !!(env.GEMINI_API_KEY || env.OPENROUTER_API_KEY || env.AI),
     time: new Date().toISOString(),
+    usage: await peekUsage(env), // 爆紅熔斷狀態（§8.7）：day/used/budget/level/gates
     message: '焗米在，喵。',
   });
 }

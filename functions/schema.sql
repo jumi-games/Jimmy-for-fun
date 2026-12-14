@@ -51,3 +51,10 @@ CREATE INDEX IF NOT EXISTS idx_can_score ON can_games (finished, score DESC, cre
 CREATE INDEX IF NOT EXISTS idx_can_ip ON can_games (ip_hash, created_at DESC);
 CREATE TABLE IF NOT EXISTS can_act_log (ip_hash TEXT NOT NULL, created_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_can_act_ip ON can_act_log (ip_hash, created_at DESC);
+
+-- 爆紅用量計數器（BACKEND-API.md §8.7 分級熔斷，程式也會 CREATE IF NOT EXISTS 兜底）
+-- 只存 UTC 日總請求數，不存 IP/個資；00:00 UTC（台北 08:00）換日歸零。
+CREATE TABLE IF NOT EXISTS usage_daily (
+  day      TEXT PRIMARY KEY,  -- YYYY-MM-DD (UTC)
+  requests INTEGER NOT NULL DEFAULT 0
+);
