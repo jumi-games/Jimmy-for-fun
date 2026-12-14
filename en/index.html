@@ -647,6 +647,89 @@ chips.forEach(ch=>ch.addEventListener('click',()=>{
 q.addEventListener('input',apply);
 apply();
 </script>
+<script>
+/* 漏斗曝光/點擊（2026-12-14 壩壩）：card_viewed（IntersectionObserver，每卡一次、
+   節流批次）+ card_clicked（點擊即送）→ POST /api/play。聚焦三款 position 1-3，
+   卡片牆 position 1001 起，分區看得出來。外部卡也量曝光/點擊（落地量不到，
+   至少 CTR 分母有它）。 */
+(function(){
+  var anonId='';
+  try{
+    anonId=localStorage.getItem('jumi-anon-id')||'';
+    if(!/^[a-zA-Z0-9-]{8,64}$/.test(anonId)){
+      anonId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID()
+        :'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,14);
+      localStorage.setItem('jumi-anon-id',anonId);
+    }
+  }catch(e){}
+  function utm(k){try{return sessionStorage.getItem('jumi-'+k)||'';}catch(e){return '';}}
+  function slugOf(href){
+    try{
+      var u=new URL(href,location.href);
+      if(u.origin!==location.origin)return u.hostname.split('.')[0].slice(0,60);
+      var seg=u.pathname.split('/').filter(function(s){return s&&s!=='.'&&s!=='..';});
+      var gi=seg.indexOf('games'); if(gi>=0&&seg[gi+1])return seg[gi+1];
+      var ci=seg.indexOf('comics'); if(ci>=0&&seg[ci+1])return 'comics-'+seg[ci+1];
+      return (seg.join('-')||'home').replace(/[^a-z0-9-]/g,'-').slice(0,60);
+    }catch(e){return '';}
+  }
+  function beacon(payload){
+    var body=JSON.stringify(payload);
+    try{
+      if(navigator.sendBeacon&&navigator.sendBeacon('/api/play',new Blob([body],{type:'application/json'})))return;
+    }catch(e){}
+    fetch('/api/play',{method:'POST',headers:{'content-type':'application/json'},body:body,keepalive:true}).catch(function(){});
+  }
+  function ev(event,slug,position){
+    return {game:slug,event:event,position:position,schema_version:'v1',anon_id:anonId,
+      utm_source:utm('utm_source'),utm_campaign:utm('utm_campaign')};
+  }
+  var queue=[],timer=null;
+  function flush(){
+    if(timer){clearTimeout(timer);timer=null;}
+    if(!queue.length)return;
+    var batch=queue.splice(0,50);
+    beacon(batch.length===1?batch[0]:{events:batch});
+    if(queue.length)timer=setTimeout(flush,300);
+  }
+  function queueView(slug,position){
+    queue.push(ev('card_viewed',slug,position));
+    if(queue.length>=20)flush();
+    else if(!timer)timer=setTimeout(flush,1500);
+  }
+  var items=[];
+  document.querySelectorAll('.focus-item').forEach(function(el,i){
+    var a=el.querySelector('a.focus-play'); if(!a)return;
+    items.push({el:el,link:a,slug:slugOf(a.getAttribute('href')),position:i+1});
+  });
+  document.querySelectorAll('a.card').forEach(function(a,i){
+    items.push({el:a,link:a,slug:slugOf(a.getAttribute('href')),position:1001+i});
+  });
+  items=items.filter(function(it){return /^[a-z0-9][a-z0-9-]{1,59}$/.test(it.slug);});
+  if('IntersectionObserver' in window){
+    var seen=new WeakSet();
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(!en.isIntersecting||seen.has(en.target))return;
+        seen.add(en.target); io.unobserve(en.target);
+        var it=items.find(function(x){return x.el===en.target;});
+        if(it)queueView(it.slug,it.position);
+      });
+    },{threshold:0.35});
+    items.forEach(function(it){io.observe(it.el);});
+  }
+  items.forEach(function(it){
+    it.link.addEventListener('click',function(){
+      flush();
+      beacon(ev('card_clicked',it.slug,it.position));
+    });
+  });
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='hidden')flush();
+  });
+  window.addEventListener('pagehide',flush);
+})();
+</script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics -->
 <script src="../assets/motion.js" defer></script>
 <script src="../assets/mobile.js" defer></script></body>

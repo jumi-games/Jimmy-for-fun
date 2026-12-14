@@ -23,7 +23,8 @@ function mulberry32(seed) {
 const STRATEGIES = {
   perfect: { actEvery: 0.78, eventReact: 0.4, mistakeRate: 0, think: 0.55 },
   slow:    { actEvery: 1.6, eventReact: 2.5, mistakeRate: 0.18, think: 1.3 },
-  random:  { actEvery: 0.65, eventReact: Infinity, mistakeRate: 0, think: 0 }
+  random:  { actEvery: 0.65, eventReact: Infinity, mistakeRate: 0, think: 0 },
+  idle:    { actEvery: 999, eventReact: Infinity, mistakeRate: 0, think: 999 } // 掛機:什麼都不做
 };
 
 function playOne(strategyName, seed) {
@@ -112,6 +113,8 @@ const assert = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); i
 assert(p > sl && sl > ra, 'ordering perfect > slow > random');
 assert(p / sl >= 1.8, `perfect/slow >= 1.8x (got ${(p / sl).toFixed(2)})`);
 assert(sl / Math.max(ra, 1) >= 1.8, `slow/random >= 1.8x (got ${(sl / Math.max(ra, 1)).toFixed(2)})`);
+assert(results.idle.avg <= 60 && results.idle.served === 0, `idle cannot win: avg=${results.idle.avg.toFixed(1)} served=${results.idle.served}`);
+assert(results.perfect.avg >= 5 * Math.max(results.random.avg,1), 'serious >> random (>=5x)');
 assert(results.perfect.served >= 8, `perfect serves >=8 customers (got ${results.perfect.served.toFixed(2)})`);
 const ev = results.perfect.events;
 assert(['scanner', 'knock', 'beg', 'sleep', 'rub'].every(k => (ev[k] || 0) > 0),

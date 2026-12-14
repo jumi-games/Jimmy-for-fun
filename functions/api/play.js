@@ -1,11 +1,35 @@
-// 有效遊玩量測 — POST /api/play {game,event,utm_source,utm_campaign}
-// event: stay30（遊戲頁可見停留≥30秒）| complete（完成1局，前端主動呼叫）
-// GET /api/play?days=7 → 聚合（不回 ip_hash 明細）：事件數、去重 ip×game、依遊戲/來源
-// 只存 IP 雜湊。自家 IP 排除：查詢時比對已知自家 ip_hash 清單（見公司 METRICS 報告）。
+// 有效遊玩量測＋漏斗事件 — POST /api/play
+// 單筆 {game,event,utm_source,utm_campaign,position?,medium?,anon_id?,schema_version?}
+// 批次 {events:[...]}（首頁 card_viewed 一次看一排卡，節流後一批送；上限 50/批）
+// event 白名單（noun_verb 新名＋舊名並行，舊資料不斷）：
+//   card_viewed（首頁卡進 viewport）| card_clicked（點卡）| game_started（遊戲頁載入）
+//   stay30（可見停留≥30s，舊名）| complete（完成1局，舊名）
+//   share_clicked（分享成功/複製）| visitor_returned（anon id 跨日再訪）
+// GET /api/play?days=7 → 聚合（不回 ip_hash/anon_hash 明細）：
+//   總量、byEvent（依事件分組）、byGame（每款拆各事件數）、bySource。
+// 只存 IP 雜湊與 anon id 雜湊，不存原始 IP / anon id。
+//
+// 去重設計（依事件，鍵含 game 是關鍵）：
+//   一次捲首頁看到 20 張卡 = 20 個不同 game 的 card_viewed，去重鍵
+//   ip×game×event 下互不吃掉；若鍵只有 ip×event，第一張之後全被吃掉，
+//   CTR 分母直接歸零——所以鍵必須含 game。同卡同人 1 小時只記一次，
+//   量到的是「不重複觀看者/點擊者/開始者」，不是原始次數。
+//   share_clicked 鍵再加 medium、窗口 10 分鐘：分享到兩個地方算兩次，
+//   連點同一鈕不灌水。visitor_returned 前端保證一天只送一次，後端以
+//   anon_hash×event 1 小時去重擋重送（跨午夜 <1h 的邊界會被吃掉，罕見，接受）。
+// 限流同理依事件：card_viewed 一頁最多 106 張，舊的 60/h 全域上限會把
+//   第 61 張之後的曝光全打成 429，所以曝光給 300/h、點擊 120/h、其餘 60/h。
 import { jsonResponse, errorResponse, hashIp } from '../_lib/validate.js';
 
-const GAME_RE = /^[a-z0-9][a-z0-9-]{1,39}$/;
-const EVENTS = new Set(['stay30', 'complete']);
+// slug：games/<slug> 或全站路徑 slug（comics-ep1、home、en-home…），2–60 字
+const GAME_RE = /^[a-z0-9][a-z0-9-]{1,59}$/;
+const ANON_RE = /^[a-zA-Z0-9-]{8,64}$/;
+const EVENTS = new Set([
+  'card_viewed', 'card_clicked', 'game_started',
+  'stay30', 'complete', 'share_clicked', 'visitor_returned',
+]);
+const RATE_LIMIT = { card_viewed: 300, card_clicked: 120 }; // 其餘 60/h
+const DEDUP_WINDOW = { share_clicked: 600 }; // 其餘 3600s
 const clean = (v, n) => (typeof v === 'string' ? v.slice(0, n).replace(/[^\w\-./ ]/g, '') : '');
 
 async function ensureTable(db) {
@@ -15,34 +39,92 @@ async function ensureTable(db) {
        game TEXT NOT NULL, event TEXT NOT NULL,
        ip_hash TEXT NOT NULL DEFAULT '',
        utm_source TEXT NOT NULL DEFAULT '', utm_campaign TEXT NOT NULL DEFAULT '',
+       position INTEGER NOT NULL DEFAULT -1,
+       medium TEXT NOT NULL DEFAULT '',
+       anon_hash TEXT NOT NULL DEFAULT '',
        created_at INTEGER NOT NULL)`
   ).run();
+  // 舊表補欄（已存在會 throw，吞掉即可；D1/SQLite 無 ADD COLUMN IF NOT EXISTS）
+  for (const col of [
+    "position INTEGER NOT NULL DEFAULT -1",
+    "medium TEXT NOT NULL DEFAULT ''",
+    "anon_hash TEXT NOT NULL DEFAULT ''",
+  ]) {
+    try { await db.prepare(`ALTER TABLE play_events ADD COLUMN ${col}`).run(); } catch { /* 已有此欄 */ }
+  }
+}
+
+function parseEvent(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+  const game = typeof body.game === 'string' ? body.game : '';
+  const event = typeof body.event === 'string' ? body.event : '';
+  if (!GAME_RE.test(game) || !EVENTS.has(event)) return null;
+  const position = Number.isInteger(body.position) && body.position >= 0 && body.position <= 9999
+    ? body.position : -1;
+  return {
+    game, event, position,
+    utm_source: clean(body.utm_source, 40),
+    utm_campaign: clean(body.utm_campaign, 60),
+    medium: clean(body.medium, 40),
+    anon_id: typeof body.anon_id === 'string' && ANON_RE.test(body.anon_id) ? body.anon_id : '',
+  };
 }
 
 export async function onRequestPost({ request, env }) {
   if (!env.DB) return errorResponse(503, 'db_not_bound', '量測還沒開張，喵。');
   let body;
   try { body = await request.json(); } catch { return errorResponse(400, 'invalid_json', '資料格式不對，喵。'); }
-  const game = typeof body?.game === 'string' ? body.game : '';
-  const event = typeof body?.event === 'string' ? body.event : '';
-  if (!GAME_RE.test(game) || !EVENTS.has(event)) return errorResponse(400, 'invalid_event', '事件不對，喵。');
+  const isBatch = Array.isArray(body?.events);
+  const rawList = isBatch ? body.events : [body];
+  if (rawList.length === 0 || rawList.length > 50) {
+    return errorResponse(400, 'invalid_event', '事件不對，喵。');
+  }
+  const list = rawList.map(parseEvent);
+  // 批次裡混非法事件整批拒絕：前端 bug 要吵出來，不要默默吞一半
+  if (list.some(e => e === null)) return errorResponse(400, 'invalid_event', '事件不對，喵。');
+
   const ipHash = await hashIp(request.headers.get('cf-connecting-ip') || '');
   const now = Math.floor(Date.now() / 1000);
   try {
     await ensureTable(env.DB);
-    const recent = await env.DB.prepare(
-      'SELECT COUNT(*) AS c FROM play_events WHERE ip_hash = ? AND created_at > ?'
-    ).bind(ipHash, now - 3600).first();
-    if (recent && recent.c >= 60) return errorResponse(429, 'rate_limited', '太頻繁了，喵。');
-    // 同 ip×game×event 一小時內只記一次，防重整灌水
-    const dup = await env.DB.prepare(
-      'SELECT COUNT(*) AS c FROM play_events WHERE ip_hash = ? AND game = ? AND event = ? AND created_at > ?'
-    ).bind(ipHash, game, event, now - 3600).first();
-    if (dup && dup.c > 0) return jsonResponse({ ok: true, deduped: true });
-    await env.DB.prepare(
-      'INSERT INTO play_events (game,event,ip_hash,utm_source,utm_campaign,created_at) VALUES (?,?,?,?,?,?)'
-    ).bind(game, event, ipHash, clean(body.utm_source, 40), clean(body.utm_campaign, 60), now).run();
-    return jsonResponse({ ok: true }, 201);
+    let accepted = 0, deduped = 0;
+    for (const e of list) {
+      const limit = RATE_LIMIT[e.event] || 60;
+      const recent = await env.DB.prepare(
+        'SELECT COUNT(*) AS c FROM play_events WHERE ip_hash = ? AND event = ? AND created_at > ?'
+      ).bind(ipHash, e.event, now - 3600).first();
+      if (recent && recent.c >= limit) {
+        if (!isBatch) return errorResponse(429, 'rate_limited', '太頻繁了，喵。');
+        continue; // 批次超限的跳過，已接受的不回滾
+      }
+      const anonHash = e.anon_id ? await hashIp('anon:' + e.anon_id) : '';
+      const window = DEDUP_WINDOW[e.event] || 3600;
+      let dup;
+      if (e.event === 'visitor_returned' && anonHash) {
+        dup = await env.DB.prepare(
+          'SELECT COUNT(*) AS c FROM play_events WHERE anon_hash = ? AND event = ? AND created_at > ?'
+        ).bind(anonHash, e.event, now - window).first();
+      } else if (e.event === 'share_clicked') {
+        dup = await env.DB.prepare(
+          'SELECT COUNT(*) AS c FROM play_events WHERE ip_hash = ? AND game = ? AND event = ? AND medium = ? AND created_at > ?'
+        ).bind(ipHash, e.game, e.event, e.medium, now - window).first();
+      } else {
+        dup = await env.DB.prepare(
+          'SELECT COUNT(*) AS c FROM play_events WHERE ip_hash = ? AND game = ? AND event = ? AND created_at > ?'
+        ).bind(ipHash, e.game, e.event, now - window).first();
+      }
+      if (dup && dup.c > 0) { deduped++; continue; }
+      await env.DB.prepare(
+        'INSERT INTO play_events (game,event,ip_hash,utm_source,utm_campaign,position,medium,anon_hash,created_at) VALUES (?,?,?,?,?,?,?,?,?)'
+      ).bind(e.game, e.event, ipHash, e.utm_source, e.utm_campaign, e.position, e.medium, anonHash, now).run();
+      accepted++;
+    }
+    if (!isBatch) {
+      return deduped
+        ? jsonResponse({ ok: true, deduped: true })
+        : jsonResponse({ ok: true }, 201);
+    }
+    return jsonResponse({ ok: true, accepted, deduped }, accepted ? 201 : 200);
   } catch { return errorResponse(500, 'db_error', '量測存不進去，喵。'); }
 }
 
@@ -57,14 +139,27 @@ export async function onRequestGet({ request, env }) {
               COUNT(DISTINCT ip_hash) AS ips,
               COUNT(DISTINCT ip_hash || ':' || game) AS ip_game
        FROM play_events WHERE created_at >= ?`).bind(since).first();
+    const byEvent = (await env.DB.prepare(
+      `SELECT event, COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips,
+              COUNT(DISTINCT NULLIF(anon_hash, '')) AS anons
+       FROM play_events WHERE created_at >= ? GROUP BY event ORDER BY events DESC`
+    ).bind(since).all()).results;
+    // 每款拆事件：漏斗六段逐款算 CTR/開始率/完成率靠這張
     const byGame = (await env.DB.prepare(
-      `SELECT game, COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips
-       FROM play_events WHERE created_at >= ? GROUP BY game ORDER BY events DESC LIMIT 20`
+      `SELECT game, COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips,
+              SUM(CASE WHEN event = 'card_viewed' THEN 1 ELSE 0 END) AS card_viewed,
+              SUM(CASE WHEN event = 'card_clicked' THEN 1 ELSE 0 END) AS card_clicked,
+              SUM(CASE WHEN event = 'game_started' THEN 1 ELSE 0 END) AS game_started,
+              SUM(CASE WHEN event = 'stay30' THEN 1 ELSE 0 END) AS stay30,
+              SUM(CASE WHEN event = 'complete' THEN 1 ELSE 0 END) AS complete,
+              SUM(CASE WHEN event = 'share_clicked' THEN 1 ELSE 0 END) AS share_clicked,
+              SUM(CASE WHEN event = 'visitor_returned' THEN 1 ELSE 0 END) AS visitor_returned
+       FROM play_events WHERE created_at >= ? GROUP BY game ORDER BY events DESC LIMIT 150`
     ).bind(since).all()).results;
     const bySource = (await env.DB.prepare(
       `SELECT utm_source, COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips
        FROM play_events WHERE created_at >= ? GROUP BY utm_source ORDER BY events DESC LIMIT 20`
     ).bind(since).all()).results;
-    return jsonResponse({ ok: true, days, ...total, byGame, bySource });
+    return jsonResponse({ ok: true, days, ...total, byEvent, byGame, bySource });
   } catch { return errorResponse(500, 'db_error', '量測讀取失敗，喵。'); }
 }

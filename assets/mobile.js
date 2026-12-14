@@ -37,31 +37,74 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 
-/* 有效遊玩量測（2026-12-13 嗡嗡+鉗鉗）：遊戲頁可見停留≥30秒 → POST /api/play stay30，
-   每 session 每遊戲只送一次；完成1局可呼叫 window.JumiPlay.complete()。
-   UTM 從網址帶入並存 session，之後同 session 進遊戲也算得到來源。 */
+/* 漏斗量測（2026-12-13 嗡嗡+鉗鉗；2026-12-14 壩壩擴全段）：
+   game_started（遊戲頁載入）／stay30（可見停留≥30秒，全站頁面都送）／
+   complete（JumiPlay.complete()）／share_clicked（JumiShare 成功回呼）／
+   visitor_returned（anon id 跨日再訪）。曝光/點擊在首頁 index.html 送。
+   每 session 每頁每事件只送一次（share 除外，後端 10 分鐘去重）。
+   UTM 從網址帶入並存 session，之後同 session 進遊戲也算得到來源。
+   slug 全站化：games/<slug> 用遊戲 slug，其餘用路徑 slug（comics-ep1、
+   home、en-home），漫畫/互動頁不再是量測盲區。 */
 (function(){
   if(window.__jumiPlay)return; window.__jumiPlay=1;
   try{
     var q=new URLSearchParams(location.search);
     ['utm_source','utm_campaign'].forEach(function(k){
       if(q.get(k))sessionStorage.setItem('jumi-'+k,q.get(k).slice(0,60));});
-    var m=location.pathname.match(/\/games\/([a-z0-9-]+)\//);
-    if(!m)return;
-    var game=m[1], sent={};
-    function send(event){
-      if(sent[event])return; sent[event]=1;
-      var key='jumi-play-'+game+'-'+event;
-      try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,'1');}catch(e){}
-      var payload=JSON.stringify({game:game,event:event,
-        utm_source:sessionStorage.getItem('jumi-utm_source')||'',
-        utm_campaign:sessionStorage.getItem('jumi-utm_campaign')||''});
-      try{
-        if(navigator.sendBeacon&&navigator.sendBeacon('/api/play',new Blob([payload],{type:'application/json'})))return;
-      }catch(e){}
-      fetch('/api/play',{method:'POST',headers:{'content-type':'application/json'},body:payload,keepalive:true}).catch(function(){});
+    function pageSlug(){
+      var m=location.pathname.match(/\/games\/([a-z0-9-]+)\//);
+      if(m)return m[1];
+      var p=location.pathname.replace(/\/index\.html$/,'/').replace(/^\/|\/$/g,'');
+      if(!p)return 'home';
+      if(p==='en')return 'en-home';
+      return p.replace(/\//g,'-').replace(/[^a-z0-9-]/g,'-').slice(0,60);
     }
-    window.JumiPlay={complete:function(){send('complete');}};
+    var game=pageSlug(), isGame=/\/games\/[a-z0-9-]+\//.test(location.pathname), sent={};
+    /* anon id：隨機、無 PII，只為跨日回訪；後端只存它的雜湊 */
+    var anonId='';
+    try{
+      anonId=localStorage.getItem('jumi-anon-id')||'';
+      if(!/^[a-zA-Z0-9-]{8,64}$/.test(anonId)){
+        anonId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID()
+          :'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,14);
+        localStorage.setItem('jumi-anon-id',anonId);
+      }
+    }catch(e){}
+    function post(payload){
+      var body=JSON.stringify(payload);
+      try{
+        if(navigator.sendBeacon&&navigator.sendBeacon('/api/play',new Blob([body],{type:'application/json'})))return;
+      }catch(e){}
+      fetch('/api/play',{method:'POST',headers:{'content-type':'application/json'},body:body,keepalive:true}).catch(function(){});
+    }
+    function send(event,extra,allowRepeat){
+      var slug=(extra&&extra.game)||game;
+      if(!allowRepeat){
+        var skey=slug+'|'+event;
+        if(sent[skey])return; sent[skey]=1;
+        var key='jumi-play-'+slug+'-'+event;
+        try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,'1');}catch(e){}
+      }
+      var payload={game:slug,event:event,schema_version:'v1',anon_id:anonId,
+        utm_source:sessionStorage.getItem('jumi-utm_source')||'',
+        utm_campaign:sessionStorage.getItem('jumi-utm_campaign')||''};
+      if(extra){for(var k in extra)payload[k]=extra[k];}
+      post(payload);
+    }
+    window.JumiPlay={
+      complete:function(){send('complete');},
+      track:function(event,extra){send(event,extra);},
+      shareClicked:function(medium,slug){
+        send('share_clicked',{game:slug||game,medium:medium||'page'},true);}
+    };
+    /* 跨日回訪：上次造訪日 != 今天才送，一天最多一次（送完更新日期） */
+    try{
+      var today=new Date().toLocaleDateString('en-CA'); /* YYYY-MM-DD 本地日 */
+      var lastDay=localStorage.getItem('jumi-last-day')||'';
+      if(lastDay&&lastDay!==today)send('visitor_returned');
+      localStorage.setItem('jumi-last-day',today);
+    }catch(e){}
+    if(isGame)send('game_started');
     var visibleMs=0,last=Date.now();
     var timer=setInterval(function(){
       var now=Date.now();
@@ -111,20 +154,26 @@
       }catch(e){res(false);}
     });
   }
+  function trackShare(opts,result){
+    /* 分享事件：成功/複製才送；使用者取消（AbortError）不算分享，不灌水 */
+    if((result==='shared'||result==='copied')&&window.JumiPlay)
+      window.JumiPlay.shareClicked(opts.medium||'page',opts.campaign||slug());
+    return result;
+  }
   function share(opts){
     opts=opts||{};
-    if(core)return core.share(opts);
+    if(core)return core.share(opts).then(function(r){return trackShare(opts,r);});
     var url=shareUrl(opts.medium,opts.campaign);
     var text=opts.text||document.title;
     if(navigator.share){
       return navigator.share({title:document.title,text:text,url:url})
-        .then(function(){return 'shared';})
+        .then(function(){return trackShare(opts,'shared');})
         .catch(function(e){
-          if(e&&e.name==='AbortError')return 'shared'; /* 使用者自己取消，不算失敗 */
-          return copyText(text+' '+url).then(function(ok){return ok?'copied':'failed';});
+          if(e&&e.name==='AbortError')return 'shared'; /* 使用者自己取消，不算失敗、也不送事件 */
+          return copyText(text+' '+url).then(function(ok){return trackShare(opts,ok?'copied':'failed');});
         });
     }
-    return copyText(text+' '+url).then(function(ok){return ok?'copied':'failed';});
+    return copyText(text+' '+url).then(function(ok){return trackShare(opts,ok?'copied':'failed');});
   }
   window.JumiShare={share:share,url:shareUrl,slug:slug};
   function init(){

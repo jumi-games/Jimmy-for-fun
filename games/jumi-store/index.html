@@ -7,105 +7,157 @@
 <meta name="description" content="你是便利商店店員，焗米是坐在櫃檯上的店長貓。60 秒照訂單拿商品結帳賺錢——但店長會坐上掃描器嗶自己、把商品撥到地上、討罐頭、睡在收銀機上。">
 <link rel="icon" type="image/png" href="../../assets/favicon.png">
 <style>
+/* 後現代拼貼「收據宇宙」:新聞紙+收據+條碼+特價貼紙+剪報字+錯位印刷 */
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-:root{--ink:#3d2410;--orange:#ff9f1c;--orange-d:#d97a00;--green:#00a86b;--red:#e63946;--cream:#fff6e5}
-body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#0f5e46 0%,#12805c 34%,#ffd9a0 100%);min-height:100dvh;color:var(--ink);user-select:none;-webkit-user-select:none;overflow-x:hidden}
-.wrap{max-width:460px;margin:0 auto;padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
-.top{display:flex;justify-content:space-between;align-items:center;padding:2px 2px 7px}
-.top a{color:#fff;text-decoration:none;font-weight:800;text-shadow:0 2px 6px rgba(0,0,0,.35);font-size:15px}
-.top .tools{display:flex;gap:6px}
-.iconbtn{width:42px;height:42px;border:0;border-radius:12px;background:rgba(255,255,255,.94);font-size:19px;font-weight:900;color:var(--ink);box-shadow:0 3px 0 rgba(60,30,0,.4);cursor:pointer}
-.iconbtn:active{transform:translateY(2px);box-shadow:none}
-.hud{display:flex;gap:6px;font-weight:900;margin-bottom:8px}
-.hud span{flex:1;background:rgba(255,255,255,.95);border-radius:999px;padding:7px 4px;font-size:16px;box-shadow:0 2px 8px rgba(0,0,0,.25);text-align:center;white-space:nowrap}
-.hud .low{background:var(--red);color:#fff;animation:pulse .45s infinite alternate}
-.hud .combo-on{background:#ffe066}
-@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.07)}}
-@keyframes glow{from{box-shadow:0 5px 0 #c93a68}to{box-shadow:0 5px 0 #c93a68,0 0 22px rgba(255,93,143,.95)}}
-/* ---- scene ---- */
-#scene{position:relative;border-radius:22px;overflow:hidden;box-shadow:0 14px 36px rgba(0,40,25,.45),inset 0 0 0 4px rgba(255,255,255,.5);background:linear-gradient(180deg,#fff3d6 0%,#ffe3ae 58%,#f7c873 58.2%,#e8a94e 100%);min-height:238px}
-#scene::before{content:"🏪 焗米便利商店 · 24H · 店長是貓";position:absolute;top:0;left:0;right:0;background:var(--green);color:#fff;font-weight:900;font-size:15px;text-align:center;padding:6px 4px;letter-spacing:1px;z-index:3}
-#sceneInner{display:flex;align-items:flex-end;gap:2px;padding:44px 8px 0}
-#frontCust{flex:0 0 128px;text-align:center;position:relative;z-index:2}
-#orderBubble{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:6px 4px 5px;box-shadow:3px 3px 0 rgba(61,36,16,.85);position:relative;min-height:58px}
-#orderBubble::after{content:"";position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);border:6px solid transparent;border-top:8px solid var(--ink)}
-#orderBubble .want{font-size:12px;font-weight:900;color:#8a5a2b}
-#orderItems{display:flex;justify-content:center;gap:3px;flex-wrap:wrap;margin-top:2px}
-.oi{display:inline-flex;flex-direction:column;align-items:center;background:#fff6e5;border:2px solid #f0c98a;border-radius:10px;padding:2px 5px;font-size:11px;font-weight:900;line-height:1.15}
-.oi .ic{font-size:21px}
-.oi.got{background:#d8f5e3;border-color:var(--green)}
-.oi.got::after{content:"✓";color:var(--green);font-size:12px;line-height:1}
-#custImg{width:86px;height:86px;object-fit:contain;margin-top:12px;filter:drop-shadow(0 5px 6px rgba(90,50,0,.35))}
-#custName{font-weight:900;font-size:14px;background:rgba(255,255,255,.85);display:inline-block;border-radius:999px;padding:1px 10px;margin-top:1px}
-#patienceWrap{height:13px;background:rgba(61,36,16,.22);border-radius:999px;margin:6px 4px 10px;overflow:hidden;border:2px solid rgba(61,36,16,.55)}
-#patienceBar{height:100%;width:100%;background:linear-gradient(90deg,#2ec4b6,#00a86b);border-radius:999px;transition:width .12s linear}
-#patienceBar.warn{background:linear-gradient(90deg,#ffb03a,#ff8a00)}
-#patienceBar.danger{background:linear-gradient(90deg,#ff6b6b,#e63946)}
-#queue{flex:1;display:flex;flex-direction:column;align-items:center;gap:0;padding-bottom:34px;z-index:1}
-#queue .qlabel{font-size:12px;font-weight:900;color:#7a4a16;background:rgba(255,255,255,.75);border-radius:999px;padding:1px 9px}
-.qcust{text-align:center;opacity:.92}
-.qcust img{width:44px;height:44px;object-fit:contain}
-.qcust .qorder{font-size:15px;background:rgba(255,255,255,.85);border-radius:999px;padding:0 7px;font-weight:900}
-#jumiZone{flex:0 0 138px;text-align:center;position:relative;z-index:2;cursor:pointer;background:none;border:0;font:inherit;color:inherit;padding:0}
-#jumiBubble{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:6px 7px;font-weight:900;font-size:14.5px;line-height:1.35;box-shadow:3px 3px 0 rgba(61,36,16,.85);min-height:52px;display:flex;align-items:center;justify-content:center}
-#jumiImg{width:118px;height:118px;object-fit:contain;margin-top:4px;filter:drop-shadow(0 6px 8px rgba(90,50,0,.4));animation:bob 1.6s ease-in-out infinite alternate}
-@keyframes bob{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-5px) rotate(2deg)}}
+:root{--ink:#141414;--paper:#fffdf2;--news:#e9e1cb;--red:#e6392b;--yellow:#ffd21f;--cyan:#19b8c9;--pink:#ff5d8f;--green:#0a8a4d;--orange:#f5821f}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--ink);min-height:100dvh;user-select:none;-webkit-user-select:none;overflow-x:hidden;
+ background:
+ radial-gradient(circle,rgba(20,20,20,.16) 1.1px,transparent 1.2px) 0 0/9px 9px,
+ repeating-linear-gradient(90deg,transparent 0 118px,rgba(20,20,20,.14) 118px 119px),
+ repeating-linear-gradient(0deg,transparent 0 26px,rgba(20,20,20,.07) 26px 27px),
+ var(--news)}
+.wrap{max-width:460px;margin:0 auto;padding:10px 12px calc(14px + env(safe-area-inset-bottom));background:var(--paper);
+ box-shadow:0 0 0 3px var(--ink),10px 10px 0 rgba(20,20,20,.85),-6px -4px 0 rgba(25,184,201,.55);
+ background-image:radial-gradient(circle,rgba(20,20,20,.10) 1px,transparent 1.1px);background-size:8px 8px;min-height:100dvh}
+.top{display:flex;justify-content:space-between;align-items:center;padding:2px 0 8px}
+.top a{color:#fff;background:var(--ink);text-decoration:none;font-weight:900;font-size:15px;padding:9px 12px;transform:rotate(-2deg);box-shadow:3px 3px 0 var(--pink);min-height:44px;display:inline-flex;align-items:center}
+.top .tools{display:flex;gap:8px}
+.iconbtn{width:48px;height:48px;border:3px solid var(--ink);border-radius:50%;background:var(--yellow);font-size:20px;font-weight:900;color:var(--ink);box-shadow:3px 3px 0 var(--ink);cursor:pointer}
+.iconbtn:last-child{background:var(--cyan);color:#fff;transform:rotate(6deg)}
+.iconbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.hud{display:flex;gap:8px;font-weight:900;margin-bottom:8px}
+.hud span{flex:1;position:relative;border:3px solid var(--ink);padding:8px 2px 13px;font-size:16.5px;text-align:center;white-space:nowrap;box-shadow:3px 3px 0 var(--ink);overflow:hidden}
+.hud span::after{content:"";position:absolute;left:6px;right:6px;bottom:3px;height:7px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 7px,transparent 7px 9px)}
+#scoreHud{background:var(--yellow);transform:rotate(-1.4deg)}
+#timeHud{background:#fff;transform:rotate(1deg)}
+#comboHud{background:#ffd7e6;transform:rotate(-.8deg)}
+.hud .low{background:var(--red)!important;color:#fff;animation:pulse .4s infinite alternate}
+.hud .combo-on{background:var(--pink)!important;color:#fff}
+@keyframes pulse{from{transform:scale(1) rotate(1deg)}to{transform:scale(1.08) rotate(-1deg)}}
+@keyframes glow{from{box-shadow:4px 4px 0 var(--ink)}to{box-shadow:4px 4px 0 var(--ink),0 0 24px rgba(255,93,143,.95)}}
+.ticker{overflow:hidden;background:var(--ink);color:var(--yellow);font-weight:900;font-size:13.5px;letter-spacing:2px;transform:rotate(-.7deg);margin:0 -4px 10px;border:2px solid var(--ink)}
+.ticker div{display:inline-block;white-space:nowrap;padding:4px 0;animation:tick 14s linear infinite}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+/* ---- scene: 雜誌拼貼頁 ---- */
+#scene{position:relative;border:3px solid var(--ink);overflow:hidden;box-shadow:6px 6px 0 var(--ink),-4px -3px 0 rgba(255,93,143,.6);min-height:252px;
+ background:
+ radial-gradient(circle,rgba(230,57,43,.20) 1.4px,transparent 1.5px) 0 0/11px 11px,
+ linear-gradient(115deg,rgba(25,184,201,.28) 0 34%,transparent 34.2%),
+ linear-gradient(245deg,rgba(255,210,31,.5) 0 26%,transparent 26.2%),
+ linear-gradient(180deg,#fff8e2 0%,#ffe9bd 60%,#f6c97b 60.2%,#eaa94f 100%)}
+#scene::before{content:"焗米便利商店 ★ 24H ★ 店長是貓";position:absolute;top:8px;left:-6px;right:-6px;background:var(--ink);color:#fff;font-weight:900;font-size:16px;text-align:center;padding:7px 4px;letter-spacing:3px;z-index:3;transform:rotate(-1.2deg);box-shadow:0 3px 0 var(--red);animation:signwig 2.6s ease-in-out infinite alternate}
+@keyframes signwig{from{transform:rotate(-1.6deg)}to{transform:rotate(-.6deg) translateY(1px)}}
+#sceneInner{display:flex;align-items:flex-end;gap:2px;padding:48px 8px 0}
+#frontCust{flex:0 1 132px;min-width:0;text-align:center;position:relative;z-index:2}
+#orderBubble{background:#fff;border:2.5px dashed var(--ink);padding:9px 4px 7px;position:relative;min-height:60px;transform:rotate(-2deg);box-shadow:3px 3px 0 rgba(20,20,20,.8)}
+#orderBubble::before{content:"";position:absolute;top:-11px;left:50%;width:56px;height:18px;transform:translateX(-50%) rotate(-4deg);background:rgba(255,230,120,.75);border-left:2px dashed rgba(0,0,0,.25);border-right:2px dashed rgba(0,0,0,.25)}
+#orderBubble::after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:7px;background:linear-gradient(-45deg,transparent 5px,#fff 0) 0 0/10px 10px repeat-x,linear-gradient(45deg,transparent 5px,#fff 0) 5px 0/10px 10px repeat-x}
+#orderBubble .want{font-size:12px;font-weight:900;letter-spacing:2px}
+#orderItems{display:flex;justify-content:center;gap:3px;flex-wrap:wrap;margin-top:3px}
+.oi{display:inline-flex;flex-direction:column;align-items:center;background:var(--yellow);border:2px solid var(--ink);padding:2px 5px;font-size:11px;font-weight:900;line-height:1.15;transform:rotate(-2deg)}
+.oi:nth-child(2){transform:rotate(2deg);background:#c9f2f7}
+.oi:nth-child(3){transform:rotate(-1deg);background:#ffd7e6}
+.oi svg{width:24px;height:24px}
+.oi.got{background:#b9f0cd}
+.oi.got::after{content:"✓買到";color:var(--green);font-size:11px;line-height:1.2}
+#custImg{width:76px;height:76px;object-fit:contain;margin-top:14px;background:#fff;padding:4px;border:3px solid var(--ink);transform:rotate(2.5deg);box-shadow:4px 4px 0 rgba(20,20,20,.75)}
+#custName{font-weight:900;font-size:14px;background:var(--ink);color:#fff;display:inline-block;padding:2px 12px;margin-top:3px;transform:rotate(-2deg)}
+#patienceWrap{height:15px;background:#fff;border:2.5px solid var(--ink);margin:7px 2px 11px;overflow:hidden;transform:rotate(-.6deg)}
+#patienceBar{height:100%;width:100%;background:repeating-linear-gradient(90deg,var(--green) 0 5px,#0cc46a 5px 8px,transparent 8px 10px);transition:width .12s linear}
+#patienceBar.warn{background:repeating-linear-gradient(90deg,var(--orange) 0 5px,#ffb03a 5px 8px,transparent 8px 10px)}
+#patienceBar.danger{background:repeating-linear-gradient(90deg,var(--red) 0 5px,#ff7a6b 5px 8px,transparent 8px 10px)}
+#queue{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;padding-bottom:36px;z-index:1}
+#queue .qlabel{font-size:12px;font-weight:900;background:var(--pink);color:#fff;border:2px solid var(--ink);padding:2px 9px;transform:rotate(2deg);box-shadow:2px 2px 0 var(--ink)}
+.qcust{text-align:center;margin-top:5px}
+.qcust img{width:46px;height:46px;object-fit:contain;background:#fff;padding:2px;border:2.5px solid var(--ink);transform:rotate(-3deg);box-shadow:3px 3px 0 rgba(20,20,20,.6)}
+.qcust:nth-child(2) img{transform:rotate(3deg)}
+.qcust .qorder{font-size:11px;white-space:nowrap;background:var(--yellow);border:2px solid var(--ink);padding:0 7px;font-weight:900;display:inline-block;transform:rotate(-1.5deg)}
+#jumiZone{flex:0 1 140px;min-width:0;text-align:center;position:relative;z-index:2;cursor:pointer;background:none;border:0;font:inherit;color:inherit;padding:0;min-height:44px}
+#jumiBubble{background:#fff;border:3px solid var(--ink);padding:7px;font-weight:900;font-size:14.5px;line-height:1.35;box-shadow:4px 4px 0 var(--cyan);min-height:54px;display:flex;align-items:center;justify-content:center;transform:rotate(1.6deg);position:relative}
+#jumiBubble::before{content:"";position:absolute;top:-11px;right:14px;width:48px;height:17px;transform:rotate(7deg);background:rgba(160,235,245,.8);border-left:2px dashed rgba(0,0,0,.25);border-right:2px dashed rgba(0,0,0,.25)}
+#jumiImg{width:106px;height:106px;object-fit:contain;margin-top:5px;background:#fff;padding:4px;border:3px solid var(--ink);box-shadow:5px 5px 0 rgba(20,20,20,.8);animation:bob 1.5s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(0) rotate(-2.5deg)}to{transform:translateY(-6px) rotate(1.5deg)}}
 #jumiImg.shake{animation:shake .4s}
-@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px) rotate(-4deg)}75%{transform:translateX(6px) rotate(4deg)}}
-#counter{height:26px;background:repeating-linear-gradient(90deg,#8a5a2b 0 34px,#7a4c22 34px 68px);border-top:4px solid #5d3a17;position:relative;z-index:2}
-#counter::after{content:"🧾 收銀機 · 掃描器 · 店長專用座位";position:absolute;inset:0;color:#ffe9c4;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;letter-spacing:1px}
-#toast{position:absolute;top:118px;left:50%;transform:translateX(-50%) rotate(-3deg) scale(.7);background:var(--red);color:#fff;font-weight:900;font-size:21px;padding:8px 20px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:0;transition:all .16s;pointer-events:none;z-index:8;white-space:nowrap;max-width:96%}
-#toast.on{opacity:1;transform:translateX(-50%) rotate(-3deg) scale(1)}
-.floater{position:absolute;font-weight:900;font-size:23px;color:var(--green);text-shadow:0 2px 0 #fff,0 4px 10px rgba(0,0,0,.3);pointer-events:none;z-index:9;animation:floatUp 1s ease-out forwards;white-space:nowrap}
-.floater.bad{color:var(--red)}
-@keyframes floatUp{from{transform:translateY(0) scale(.8);opacity:0}18%{opacity:1;transform:translateY(-10px) scale(1.12)}to{transform:translateY(-58px) scale(1);opacity:0}}
-#giveCanBtn{display:none;width:100%;margin-top:8px;height:56px;border:0;border-radius:16px;background:linear-gradient(180deg,#ff7aa8,#ff5d8f);color:#fff;font-size:20px;font-weight:900;box-shadow:0 5px 0 #c93a68;cursor:pointer;animation:glow .5s infinite alternate}
+@keyframes shake{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-7px) rotate(-5deg)}75%{transform:translateX(7px) rotate(5deg)}}
+#counter{height:30px;border-top:3px solid var(--ink);position:relative;z-index:2;background:repeating-linear-gradient(90deg,var(--ink) 0 3px,#fff 3px 5px,var(--ink) 5px 11px,#fff 11px 14px,var(--ink) 14px 16px,#fff 16px 21px)}
+#counter::after{content:"收銀機 · 掃描器 · 店長專用座位";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-1deg);background:var(--yellow);border:2px solid var(--ink);color:var(--ink);font-size:12px;font-weight:900;padding:1px 10px;letter-spacing:1px;white-space:nowrap}
+#toast{position:absolute;top:112px;left:50%;transform:translateX(-50%) rotate(-4deg) scale(.6);background:var(--red);color:#fff;font-weight:900;font-size:20px;padding:12px 26px;opacity:0;transition:all .15s;pointer-events:none;z-index:8;white-space:nowrap;max-width:97%;clip-path:polygon(50% 0,59% 12%,72% 4%,76% 17%,90% 13%,90% 27%,100% 33%,93% 45%,100% 58%,90% 64%,93% 79%,80% 79%,79% 94%,66% 88%,57% 100%,47% 90%,34% 98%,30% 85%,15% 90%,15% 75%,2% 70%,8% 57%,0 45%,10% 36%,5% 22%,19% 20%,22% 6%,35% 12%)}
+#toast.on{opacity:1;transform:translateX(-50%) rotate(-4deg) scale(1)}
+.floater{position:absolute;font-weight:900;font-size:24px;color:var(--green);background:#fff;border:2.5px solid var(--ink);padding:0 8px;box-shadow:3px 3px 0 var(--ink);pointer-events:none;z-index:9;animation:floatUp 1s ease-out forwards;white-space:nowrap}
+.floater.bad{color:#fff;background:var(--red)}
+@keyframes floatUp{from{transform:translateY(0) rotate(-4deg) scale(.8);opacity:0}18%{opacity:1;transform:translateY(-10px) rotate(2deg) scale(1.12)}to{transform:translateY(-58px) rotate(-2deg) scale(1);opacity:0}}
+#giveCanBtn{display:none;width:100%;margin-top:10px;min-height:58px;border:3px solid var(--ink);background:var(--pink);color:#fff;font-size:20px;font-weight:900;box-shadow:4px 4px 0 var(--ink);cursor:pointer;animation:glow .5s infinite alternate;transform:rotate(-.8deg);font-family:inherit}
 #giveCanBtn.on{display:block}
-#giveCanBtn:active{transform:translateY(4px);box-shadow:none}
-/* ---- tray + shelf ---- */
-#trayRow{display:flex;align-items:center;gap:7px;margin-top:9px;background:rgba(255,255,255,.95);border-radius:16px;padding:7px 9px;box-shadow:0 3px 10px rgba(0,0,0,.22);min-height:58px}
-#trayRow .tlabel{font-weight:900;font-size:14px;white-space:nowrap}
-#tray{flex:1;display:flex;gap:5px;flex-wrap:wrap;align-items:center}
-#tray .empty{color:#a07a4a;font-weight:700;font-size:14px}
-.trayItem{border:2px solid #f0c98a;background:#fff6e5;border-radius:11px;padding:3px 8px;font-size:19px;font-weight:900;cursor:pointer;font-family:inherit}
+#giveCanBtn:active{transform:translate(3px,3px) rotate(-.8deg);box-shadow:1px 1px 0 var(--ink)}
+/* ---- tray: 折價券 ---- */
+#trayRow{display:flex;align-items:center;gap:7px;margin-top:9px;background:#fff;border:2.5px dashed var(--ink);padding:8px 9px;min-height:62px;position:relative;transform:rotate(.4deg)}
+#trayRow::before{content:"✂";position:absolute;top:-13px;left:8px;background:var(--paper);padding:0 4px;font-size:15px}
+#trayRow .tlabel{font-weight:900;font-size:14px;white-space:nowrap;background:var(--ink);color:#fff;padding:4px 8px;transform:rotate(-2deg)}
+#tray{flex:1;display:flex;gap:5px;flex-wrap:wrap;align-items:center;min-width:0}
+#tray .empty{color:#6b5a3a;font-weight:800;font-size:14px}
+.trayItem{border:2.5px solid var(--ink);background:var(--yellow);padding:4px 9px;font-size:15px;font-weight:900;cursor:pointer;font-family:inherit;min-height:44px;box-shadow:2px 2px 0 var(--ink);transform:rotate(-1.5deg)}
 .trayItem:active{transform:scale(.92)}
-#clearBtn{border:0;background:#ffe1a8;border-radius:11px;padding:9px 12px;font-weight:900;font-size:14px;cursor:pointer;font-family:inherit;color:var(--ink)}
-#shelf{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:9px}
-.prod{position:relative;border:3px solid rgba(61,36,16,.85);background:#fffdf7;border-radius:16px;padding:8px 2px 6px;cursor:pointer;font-family:inherit;color:var(--ink);box-shadow:0 4px 0 rgba(61,36,16,.8);transition:transform .08s}
-.prod:active{transform:translateY(3px) scale(.97);box-shadow:0 1px 0 rgba(61,36,16,.8)}
-.prod .ic{font-size:31px;line-height:1.15;display:block}
-.prod .nm{font-weight:900;font-size:15px;display:block}
-.prod .pr{font-size:12.5px;font-weight:800;color:#8a5a2b;display:block}
-.prod.needed{border-color:var(--green);background:#e9fbf1;box-shadow:0 4px 0 var(--green)}
-.prod.out{opacity:.45;filter:grayscale(.8)}
-.prod .outTag{position:absolute;inset:auto 3px 3px 3px;background:var(--red);color:#fff;font-size:11.5px;font-weight:900;border-radius:8px;padding:2px 0;display:none}
+#clearBtn{border:2.5px solid var(--ink);background:#fff;min-height:44px;padding:9px 12px;font-weight:900;font-size:14px;cursor:pointer;font-family:inherit;color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
+/* ---- shelf: 雜誌剪貼貨架 ---- */
+#shelf{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:10px}
+.prod{position:relative;border:3px solid var(--ink);background:#fff;padding:7px 2px 5px;cursor:pointer;font-family:inherit;color:var(--ink);box-shadow:4px 4px 0 var(--ink);transition:transform .08s;min-height:82px}
+.prod:nth-child(4n+1){transform:rotate(-1.6deg);background:#fff6d8}
+.prod:nth-child(4n+2){transform:rotate(1.3deg);background:#e3f7fa}
+.prod:nth-child(4n+3){transform:rotate(-.8deg);background:#ffe9f1}
+.prod:nth-child(4n+4){transform:rotate(1.8deg);background:#e9f9e4}
+.prod:active{transform:translate(3px,3px) scale(.97);box-shadow:1px 1px 0 var(--ink)}
+.prod svg{width:36px;height:36px;display:block;margin:0 auto}
+.prod .nm{font-weight:900;font-size:15.5px;display:block;margin-top:2px}
+.prod .pr{position:absolute;top:-9px;right:-6px;background:var(--red);color:#fff;font-size:12.5px;font-weight:900;border:2px solid var(--ink);border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;transform:rotate(12deg)}
+.prod.needed{outline:4px solid var(--green);outline-offset:1px}
+.prod.needed::after{content:"★要這個";position:absolute;left:-7px;bottom:16px;background:var(--green);color:#fff;font-size:11.5px;font-weight:900;padding:2px 6px;transform:rotate(-9deg);border:2px solid var(--ink)}
+.prod.out{opacity:.5;filter:grayscale(.9)}
+.prod .outTag{position:absolute;inset:auto 2px 22px 2px;background:transparent;color:var(--red);border:3px solid var(--red);font-size:15px;font-weight:900;padding:1px 0;display:none;transform:rotate(-11deg);letter-spacing:2px}
 .prod.out .outTag{display:block}
-#checkoutBtn{width:100%;min-height:68px;margin-top:10px;border:0;border-radius:18px;background:linear-gradient(180deg,#ffb03a,#ff8a00);color:#fff;font-size:22px;font-weight:900;letter-spacing:1px;padding:8px 6px;text-shadow:0 2px 3px rgba(120,50,0,.5);box-shadow:0 6px 0 #c25e00,0 10px 22px rgba(0,0,0,.3);cursor:pointer;font-family:inherit}
-#checkoutBtn:active{transform:translateY(5px);box-shadow:0 1px 0 #c25e00}
-#checkoutBtn:disabled{filter:grayscale(.55) brightness(.88);cursor:default;transform:none}
-.hint{text-align:center;color:#fff;font-weight:700;font-size:13.5px;padding:8px 4px 2px;text-shadow:0 1px 5px rgba(0,0,0,.5);line-height:1.55}
-/* ---- overlays ---- */
-.overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,45,32,.62);backdrop-filter:blur(2px)}
+#checkoutBtn{width:100%;min-height:64px;margin-top:12px;border:3px solid var(--ink);color:#fff;font-size:24px;font-weight:900;letter-spacing:3px;padding:10px 6px;cursor:pointer;font-family:inherit;transform:rotate(-.7deg);
+ background:var(--red);text-shadow:2px 2px 0 var(--ink);box-shadow:5px 5px 0 var(--ink);position:relative;overflow:hidden;padding-top:21px}
+#checkoutBtn::before{content:"";position:absolute;top:0;left:0;right:0;height:15px;background:repeating-linear-gradient(90deg,#fff 0 3px,var(--ink) 3px 6px,#fff 6px 8px,var(--ink) 8px 14px,#fff 14px 17px)}
+#checkoutBtn:active{transform:translate(4px,4px) rotate(-.7deg);box-shadow:1px 1px 0 var(--ink)}
+#checkoutBtn:disabled{filter:grayscale(.6) brightness(.85);cursor:default}
+.hint{text-align:center;font-weight:800;font-size:13.5px;padding:10px 4px 2px;line-height:1.5}
+.hint b{background:var(--yellow);padding:0 5px;border:1.5px solid var(--ink)}
+/* ---- overlays: 撕下來的海報 ---- */
+.overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(20,20,20,.66)}
 .hidden{display:none!important}
-.card{background:var(--cream);border:4px solid var(--ink);border-radius:24px;box-shadow:7px 7px 0 rgba(0,0,0,.35);padding:20px 18px;width:100%;max-width:400px;text-align:center;max-height:92dvh;overflow-y:auto}
-.card h1{font-size:32px;white-space:nowrap;font-weight:900;letter-spacing:1px;transform:rotate(-1.5deg)}
-.card h2{font-size:29px;font-weight:900}
-.card .goal{font-size:17.5px;font-weight:900;margin-top:8px;line-height:1.55}
-.card .goal b{color:var(--orange-d)}
-.steps{text-align:left;background:#fff;border:3px solid #f0c98a;border-radius:16px;padding:12px 16px;margin-top:13px;font-size:16px;font-weight:700;line-height:1.75}
-.steps b{color:var(--green)}
-.warnline{margin-top:11px;font-weight:800;font-size:15px;line-height:1.6;color:#7a4a16}
-.bigbtn{background:linear-gradient(180deg,#ffb03a,#ff8a00);color:#fff;border:0;border-radius:999px;padding:16px 40px;font-size:23px;font-weight:900;margin-top:16px;cursor:pointer;box-shadow:0 6px 0 #c25e00;letter-spacing:1px;font-family:inherit;width:100%}
-.bigbtn:active{transform:translateY(5px);box-shadow:0 1px 0 #c25e00}
-.subbtn{background:#fff;color:var(--ink);border:3px solid #e8c88f;border-radius:999px;padding:13px 30px;font-size:18px;font-weight:900;margin-top:10px;cursor:pointer;font-family:inherit;width:100%}
-.best{color:#8a5a2b;font-weight:800;margin-top:11px}
-#titleJumi{width:128px;height:128px;object-fit:contain;animation:bob 1.2s ease-in-out infinite alternate}
-#resultScore{font-size:54px;font-weight:900;color:var(--orange-d);line-height:1.08}
-#resultTitle{font-size:23px;font-weight:900;color:#d6336c;margin-top:3px}
-#resultStats{font-weight:800;font-size:16px;margin-top:9px;line-height:1.7}
-#resultJumiLine{font-weight:800;font-size:15.5px;margin-top:7px;line-height:1.55}
-#shareFallback{width:100%;margin-top:11px;border:2px dashed #e0a458;border-radius:12px;padding:9px;font-size:14px;font-family:inherit;background:#fffdf6;color:var(--ink);resize:none}
-@media (max-width:360px){.card h1{font-size:31px}#jumiZone{flex-basis:118px}#frontCust{flex-basis:112px}.prod .ic{font-size:26px}}
+.card{background:var(--paper);border:3.5px solid var(--ink);box-shadow:8px 8px 0 var(--ink),-5px -4px 0 rgba(25,184,201,.65);padding:22px 18px;width:100%;max-width:400px;text-align:center;max-height:92dvh;overflow-y:auto;transform:rotate(-.8deg);position:relative;
+ background-image:radial-gradient(circle,rgba(20,20,20,.12) 1.1px,transparent 1.2px);background-size:9px 9px}
+.card::before{content:"";position:absolute;top:-4px;left:50%;width:110px;height:24px;transform:translateX(-50%) rotate(-3deg);background:rgba(255,230,120,.8);border-left:2px dashed rgba(0,0,0,.3);border-right:2px dashed rgba(0,0,0,.3)}
+.card h1{font-size:28px;white-space:nowrap;font-weight:900;letter-spacing:1px;line-height:1.5}
+.card h1 span{display:inline-block;padding:0 5px;border:2.5px solid var(--ink);box-shadow:2.5px 2.5px 0 var(--ink);margin:0 1px}
+.card h1 span:nth-child(odd){background:var(--ink);color:#fff;transform:rotate(-3deg)}
+.card h1 span:nth-child(even){background:var(--yellow);transform:rotate(2.5deg)}
+.card h1 span:nth-child(3n){background:var(--pink);color:#fff}
+.card h1 span:nth-child(4n){background:var(--cyan);color:#fff}
+.card h2{font-size:30px;font-weight:900;transform:rotate(-1.5deg)}
+.card h2 span{background:var(--red);color:#fff;padding:0 10px;border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);display:inline-block}
+.card .goal{font-size:18px;font-weight:900;margin-top:10px;line-height:1.55}
+.card .goal b{background:var(--yellow);padding:0 5px;border:2px solid var(--ink)}
+.steps3{display:flex;gap:7px;margin-top:14px}
+.steps3 div{flex:1;background:#fff;border:2.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:9px 3px;font-weight:900;font-size:14.5px;line-height:1.45}
+.steps3 div:nth-child(1){transform:rotate(-2deg)}
+.steps3 div:nth-child(2){transform:rotate(1.5deg);background:#e3f7fa}
+.steps3 div:nth-child(3){transform:rotate(-1deg);background:#ffe9f1}
+.steps3 .n{display:block;font-size:21px}
+.warnline{margin-top:13px;font-weight:800;font-size:14.5px;line-height:1.55;background:#fff;border:2px dashed var(--ink);padding:8px 10px;transform:rotate(.6deg)}
+.bigbtn{background:var(--red);color:#fff;border:3px solid var(--ink);padding:16px 30px;font-size:24px;font-weight:900;margin-top:16px;cursor:pointer;box-shadow:5px 5px 0 var(--ink);letter-spacing:2px;font-family:inherit;width:100%;min-height:64px;transform:rotate(-1deg);text-shadow:2px 2px 0 rgba(0,0,0,.4)}
+.bigbtn:active{transform:translate(4px,4px) rotate(-1deg);box-shadow:1px 1px 0 var(--ink)}
+.subbtn{background:#fff;color:var(--ink);border:2.5px solid var(--ink);padding:13px 30px;font-size:17px;font-weight:900;margin-top:10px;cursor:pointer;font-family:inherit;width:100%;min-height:52px;box-shadow:3px 3px 0 var(--ink)}
+.subbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.best{font-weight:900;margin-top:12px;background:var(--yellow);border:2px solid var(--ink);display:inline-block;padding:2px 12px;transform:rotate(-1.5deg)}
+.best:empty{display:none}
+#titleJumi{width:132px;height:132px;object-fit:contain;background:#fff;padding:5px;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);margin-top:12px;animation:bob 1.2s ease-in-out infinite alternate}
+#resultScore{font-size:56px;font-weight:900;color:var(--red);line-height:1.1;text-shadow:3px 3px 0 var(--yellow);transform:rotate(-2deg)}
+#resultTitle{font-size:22px;font-weight:900;margin-top:5px}
+#resultTitle span{background:var(--ink);color:var(--yellow);padding:2px 12px;display:inline-block;transform:rotate(1.5deg)}
+#resultStats{font-weight:800;font-size:16px;margin-top:11px;line-height:1.75;background:#fff;border:2px dashed var(--ink);padding:9px}
+#resultJumiLine{font-weight:800;font-size:15.5px;margin-top:9px;line-height:1.55}
+#shareFallback{width:100%;margin-top:11px;border:2px dashed var(--ink);padding:9px;font-size:14px;font-family:inherit;background:#fff;color:var(--ink);resize:none}
+@media (max-width:360px){.card h1{font-size:26px}#jumiImg{width:104px;height:104px}#custImg{width:74px;height:74px}.prod svg{width:34px;height:34px}}
 </style>
 </head>
 <body>
@@ -118,16 +170,17 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
     </div>
   </div>
   <div class="hud">
-    <span id="scoreHud">💰 $0</span>
-    <span id="timeHud">⏱ 60 秒</span>
-    <span id="comboHud">🔥 連擊 0</span>
+    <span id="scoreHud">營業額 $0</span>
+    <span id="timeHud">剩 60 秒</span>
+    <span id="comboHud">連擊 0</span>
   </div>
+  <div class="ticker"><div>店長是貓 ★ 60秒結帳 ★ 嗶！嗶！嗶！ ★ 罐頭呢？ ★ 店長是貓 ★ 60秒結帳 ★ 嗶！嗶！嗶！ ★ 罐頭呢？ ★&nbsp;</div></div>
 
   <div id="scene">
     <div id="sceneInner">
       <div id="frontCust">
         <div id="orderBubble">
-          <div class="want">我要這些 ↓</div>
+          <div class="want">— 訂單 —</div>
           <div id="orderItems"></div>
         </div>
         <img id="custImg" src="../../assets/sprites/customer-dog.png" alt="客人">
@@ -140,38 +193,37 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
       </div>
       <button id="jumiZone" aria-label="點焗米">
         <div id="jumiBubble">喵！我是店長。<br>快點工作！</div>
-        <img id="jumiImg" src="../../assets/sprites/jumi3-boss.png" alt="店長焗米：橘白貓沒穿衣服，兩眼都霧程度不同，坐在櫃檯上">
+        <img id="jumiImg" src="../../assets/sprites/jumi-pop-boss.png" alt="店長焗米：橘白貓沒穿衣服，兩眼都霧程度不同，坐在櫃檯上">
       </button>
     </div>
     <div id="counter"></div>
     <div id="toast"></div>
   </div>
 
-  <button id="giveCanBtn">🥫 給店長罐頭！（下次結帳 ×2）</button>
+  <button id="giveCanBtn">給店長罐頭！下次結帳 ×2</button>
 
   <div id="trayRow">
-    <span class="tlabel">🧺 托盤</span>
+    <span class="tlabel">托盤</span>
     <div id="tray"><span class="empty">點下面的商品放進來</span></div>
     <button id="clearBtn">清空</button>
   </div>
 
   <div id="shelf"></div>
-  <button id="checkoutBtn" disabled>🧾 結帳！</button>
-  <p class="hint">照客人頭上的訂單拿商品 → 湊齊按結帳。給錯或讓客人等太久，他會生氣走人扣分！<br>店長焗米隨時會搞事——點他屁股可以趕走他。</p>
+  <button id="checkoutBtn" disabled>結帳！</button>
+  <p class="hint">照訂單拿商品 → <b>結帳</b>。店長搞事就點他屁股！</p>
 </div>
 
 <div class="overlay" id="titleOv">
   <div class="card">
-    <h1>🏪 焗米便利商店！</h1>
-    <img id="titleJumi" src="../../assets/sprites/jumi3-boss.png" alt="店長焗米：橘白貓沒穿衣服，兩眼都霧程度不同">
-    <p class="goal">你是店員，焗米是店長貓。<br><b>60 秒內服務越多客人、賺越多錢越好！</b></p>
-    <div class="steps">
-      1️⃣ 看客人頭上想要什麼（1～3 樣）<br>
-      2️⃣ 點貨架商品放進托盤<br>
-      3️⃣ 湊齊了按 <b>「結帳」</b> 賺錢！<br>
-      ⚠️ 給錯、或耐心條跑完，客人生氣走人扣分。連續結對有連擊倍率！
+    <h1><span>焗</span><span>米</span><span>便</span><span>利</span><span>商</span><span>店</span><span>！</span></h1>
+    <img id="titleJumi" src="../../assets/sprites/jumi-pop-boss.png" alt="店長焗米：橘白貓沒穿衣服，兩眼都霧程度不同">
+    <p class="goal">你是店員，焗米是店長貓。<br><b>60 秒，賺越多越好！</b></p>
+    <div class="steps3">
+      <div><span class="n">1</span>看訂單</div>
+      <div><span class="n">2</span>點商品進托盤</div>
+      <div><span class="n">3</span>按結帳賺錢</div>
     </div>
-    <p class="warnline">🐱 店長警告：他會坐上掃描器嗶自己、把商品撥到地上、討罐頭、睡在收銀機上……點他屁股趕他走，給他罐頭有雙倍分！</p>
+    <p class="warnline">店長警告：他會坐上掃描器嗶自己、撥商品、討罐頭、睡收銀機。點他屁股趕走，給罐頭雙倍分！給錯或等太久，客人氣走扣分。</p>
     <button class="bigbtn" id="startBtn">開始營業！喵！</button>
     <div class="best" id="bestLine"></div>
   </div>
@@ -179,7 +231,7 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
 
 <div class="overlay hidden" id="pauseOv">
   <div class="card">
-    <h2>⏸ 休息一下</h2>
+    <h2><span>休息一下</span></h2>
     <p class="goal">店長在櫃檯上盯著你。</p>
     <button class="bigbtn" id="resumeBtn">繼續營業</button>
     <button class="subbtn" id="pauseRestartBtn">重新開始</button>
@@ -189,14 +241,14 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
 
 <div class="overlay hidden" id="resultOv">
   <div class="card">
-    <h2>🔔 打烊啦！</h2>
+    <h2><span>打烊啦！</span></h2>
     <img id="titleJumi2" src="../../assets/sprites/jumi2-eatcan.png" alt="焗米抱著罐頭吃" style="width:104px;height:104px;object-fit:contain">
     <div id="resultScore">$0</div>
     <div id="resultTitle"></div>
     <div id="resultStats"></div>
     <div id="resultJumiLine"></div>
     <button class="bigbtn" id="againBtn">再開一班！</button>
-    <button class="subbtn" id="shareBtn">📋 複製分享文字</button>
+    <button class="subbtn" id="shareBtn">複製分享文字</button>
     <textarea id="shareFallback" class="hidden" rows="3" readonly></textarea>
     <button class="subbtn" id="resultHomeBtn">回首頁</button>
   </div>
@@ -215,7 +267,7 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
     { img: 'customer-pig2.png', name: '圓圓' }, { img: 'customer-penguin.png', name: '冰冰' }
   ];
   var JUMI_IMG = {
-    idle: 'jumi3-boss.png', scanner: 'jumi3-loaf.png', knock: 'jumi2-pounce.png',
+    idle: 'jumi-pop-boss.png', scanner: 'jumi3-loaf.png', knock: 'jumi2-pounce.png',
     beg: 'jumi2-beg.png', sleep: 'jumi-sleep.webp', rub: 'jumi6-rubcheek.png'
   };
   var EVENT_TEXT = {
@@ -227,6 +279,18 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
   };
   var IDLE_LINES = ['喵！快點工作！', '飯呢？…先工作啦', '我是店長，我說了算', '客人等很久了喵！', '賺錢買罐頭！衝！'];
 
+
+  /* 商品剪貼圖示:手繪感 SVG,不是 emoji */
+  var ICON = {
+    can:'<svg viewBox="0 0 48 48"><rect x="12" y="8" width="24" height="34" rx="3" fill="#19b8c9" stroke="#141414" stroke-width="3"/><rect x="12" y="18" width="24" height="13" fill="#ffd21f" stroke="#141414" stroke-width="2.5"/><circle cx="24" cy="24.5" r="4" fill="#e6392b" stroke="#141414" stroke-width="2"/><ellipse cx="24" cy="8" rx="12" ry="3.5" fill="#e8e8e8" stroke="#141414" stroke-width="2.5"/></svg>',
+    onigiri:'<svg viewBox="0 0 48 48"><path d="M24 6 L43 40 Q44 44 39 44 L9 44 Q4 44 5 40 Z" fill="#fff" stroke="#141414" stroke-width="3"/><rect x="17" y="30" width="14" height="14" fill="#14532d" stroke="#141414" stroke-width="2.5"/><circle cx="18" cy="22" r="1.8" fill="#141414"/><circle cx="30" cy="18" r="1.8" fill="#141414"/><circle cx="25" cy="26" r="1.8" fill="#141414"/></svg>',
+    milk:'<svg viewBox="0 0 48 48"><path d="M14 16 L24 6 L34 16 L34 43 L14 43 Z" fill="#fff" stroke="#141414" stroke-width="3"/><path d="M14 16 L34 16 L24 6 Z" fill="#19b8c9" stroke="#141414" stroke-width="2.5"/><rect x="14" y="27" width="20" height="9" fill="#ff5d8f" stroke="#141414" stroke-width="2"/></svg>',
+    pudding:'<svg viewBox="0 0 48 48"><path d="M10 20 L38 20 L34 43 L14 43 Z" fill="#ffd21f" stroke="#141414" stroke-width="3"/><path d="M10 20 Q16 12 24 19 Q32 12 38 20 Q30 25 24 21 Q17 25 10 20Z" fill="#a0521a" stroke="#141414" stroke-width="2.5"/><circle cx="24" cy="12" r="4.5" fill="#e6392b" stroke="#141414" stroke-width="2.5"/></svg>',
+    banana:'<svg viewBox="0 0 48 48"><path d="M10 8 Q12 34 40 40 Q24 44 13 30 Q6 20 10 8Z" fill="#ffd21f" stroke="#141414" stroke-width="3"/><path d="M10 8 Q16 30 38 38" fill="none" stroke="#c79a00" stroke-width="2.5"/><rect x="7" y="4" width="7" height="7" fill="#5d8a2a" stroke="#141414" stroke-width="2.5" transform="rotate(-18 10 8)"/></svg>',
+    fish:'<svg viewBox="0 0 48 48"><path d="M4 24 Q16 10 30 14 L44 6 L40 24 L44 42 L30 34 Q16 38 4 24Z" fill="#f5821f" stroke="#141414" stroke-width="3"/><circle cx="14" cy="21" r="3" fill="#141414"/><path d="M24 15 Q20 24 24 33" fill="none" stroke="#141414" stroke-width="2.5"/></svg>',
+    bread:'<svg viewBox="0 0 48 48"><path d="M8 22 Q4 10 16 9 L32 9 Q44 10 40 22 L38 42 L10 42 Z" fill="#f2b25c" stroke="#141414" stroke-width="3"/><path d="M15 18 L20 14 M24 18 L29 14 M33 18 L37 15" stroke="#a0521a" stroke-width="3" stroke-linecap="round"/></svg>',
+    juice:'<svg viewBox="0 0 48 48"><rect x="14" y="14" width="21" height="30" fill="#ff8a3d" stroke="#141414" stroke-width="3"/><path d="M28 14 L36 4" stroke="#e6392b" stroke-width="4" stroke-linecap="round"/><circle cx="24.5" cy="30" r="7" fill="#ffd21f" stroke="#141414" stroke-width="2.5"/><path d="M24 23 Q27 19 30 20" fill="none" stroke="#0a8a4d" stroke-width="2.5"/></svg>'
+  };
   var game = null, running = false, paused = false, lastTs = 0;
   var lastSig = '', lastEventType = null, lastResultAt = -1, idleTimer = 0, beepCount = 0;
   var best = +(localStorage.getItem('jumi-store-best') || 0);
@@ -261,12 +325,12 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
   L.PRODUCTS.forEach(function (p) {
     var b = document.createElement('button');
     b.className = 'prod'; b.dataset.id = p.id;
-    b.innerHTML = '<span class="ic">' + p.icon + '</span><span class="nm">' + p.name +
-      '</span><span class="pr">$' + p.price + '</span><span class="outTag">缺貨中…</span>';
+    b.innerHTML = ICON[p.id] + '<span class="nm">' + p.name +
+      '</span><span class="pr">$' + p.price + '</span><span class="outTag">售完!</span>';
     b.addEventListener('click', function () {
       if (!running || paused) return;
       if (game.addItem(p.id)) { sfx('pop'); render(true); }
-      else if (game.isOut(p.id)) { toast('😾 ' + p.name + '被店長撥到地上了！'); sfx('bad'); }
+      else if (game.isOut(p.id)) { toast(p.name + '被店長撥到地上了！'); sfx('bad'); }
     });
     $('shelf').appendChild(b); shelfBtns[p.id] = b;
   });
@@ -291,7 +355,7 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
     audio(); newGame();
     running = true; paused = false;
     $('titleOv').classList.add('hidden'); $('resultOv').classList.add('hidden'); $('pauseOv').classList.add('hidden');
-    toast('🔔 叮咚！開始營業！'); sfx('meow');
+    toast('叮咚！開始營業！'); sfx('meow');
   }
   function finish() {
     running = false;
@@ -299,27 +363,28 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
     var isBest = s.score > best;
     if (isBest) { best = s.score; localStorage.setItem('jumi-store-best', String(best)); }
     $('resultScore').textContent = '$' + s.score;
-    $('resultTitle').textContent = L.titleFor(s.score, s.served);
+    $('resultTitle').innerHTML = '<span>' + L.titleFor(s.score, s.served) + '</span>';
     $('resultStats').innerHTML = '服務客人 ' + s.served + ' 位 · 氣走 ' + s.lost + ' 位<br>' +
-      '最高連擊 🔥' + s.bestCombo + ' · 店長搞笑分 ' + (s.funny * 5) +
-      (isBest ? '<br>🎉 新紀錄！' : '<br>最高營業額 $' + best);
+      '最高連擊 ' + s.bestCombo + ' · 店長搞笑分 ' + (s.funny * 5) +
+      (isBest ? '<br>新紀錄！' : '<br>最高營業額 $' + best);
     $('resultJumiLine').textContent = s.score >= 1700
       ? '焗米：「喵！！賺好多！罐頭山！你是本店王牌！」'
       : s.score >= 500 ? '焗米：「還可以啦。明天繼續，我監督你。」'
       : '焗米：「喵……店差點被你開倒。換我當店員你當貓？」';
     $('shareFallback').classList.add('hidden');
     $('resultOv').classList.remove('hidden');
+    if (window.JumiPlay) JumiPlay.complete(); /* 有效遊玩:完成1局 */
     sfx('cash'); setTimeout(function () { sfx('meow'); }, 250);
   }
 
   function render(force) {
     if (!game) return;
     var s = game.state, cust = game.front();
-    $('scoreHud').textContent = '💰 $' + s.score;
+    $('scoreHud').textContent = '營業額 $' + s.score;
     var tl = Math.ceil(s.timeLeft);
-    $('timeHud').textContent = '⏱ ' + tl + ' 秒';
+    $('timeHud').textContent = '剩 ' + tl + ' 秒';
     $('timeHud').className = tl <= 10 && running ? 'low' : '';
-    $('comboHud').textContent = '🔥 連擊 ' + s.combo + (s.combo >= 2 ? ' ×' + L.comboMult(s.combo).toFixed(2).replace(/0$/, '') : '');
+    $('comboHud').textContent = '連擊 ' + s.combo + (s.combo >= 2 ? ' ×' + L.comboMult(s.combo).toFixed(2).replace(/0$/, '') : '');
     $('comboHud').className = s.combo >= 3 ? 'combo-on' : '';
 
     // patience bar every frame
@@ -337,11 +402,11 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
       $('jumiImg').src = '../../assets/sprites/' + (JUMI_IMG[evType] || JUMI_IMG.idle);
       if (evType) {
         $('jumiBubble').innerHTML = EVENT_TEXT[evType];
-        if (evType === 'scanner') { toast('😹 店長坐上掃描器了！'); sfx('meow'); }
-        if (evType === 'knock') { var p = L.PRODUCTS.filter(function (x) { return x.id === s.event.item; })[0]; toast('🐾 店長把' + p.name + '撥到地上！'); sfx('bad'); }
-        if (evType === 'beg') { toast('🥫 店長討罐頭！'); sfx('meow'); }
-        if (evType === 'sleep') { toast('💤 店長睡在收銀機上！'); }
-        if (evType === 'rub') { toast('💛 店長蹭客人，耐心回復！'); sfx('purr'); }
+        if (evType === 'scanner') { toast('店長坐上掃描器了！'); sfx('meow'); }
+        if (evType === 'knock') { var p = L.PRODUCTS.filter(function (x) { return x.id === s.event.item; })[0]; toast('店長把' + p.name + '撥到地上！'); sfx('bad'); }
+        if (evType === 'beg') { toast('店長討罐頭！'); sfx('meow'); }
+        if (evType === 'sleep') { toast('店長睡在收銀機上！'); }
+        if (evType === 'rub') { toast('店長蹭客人，耐心回復！'); sfx('purr'); }
       } else {
         $('jumiBubble').innerHTML = s.boost ? '罐頭好吃！下次結帳 ×2 喵！' : IDLE_LINES[(Math.random() * IDLE_LINES.length) | 0];
       }
@@ -352,8 +417,8 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
     // result feedback
     if (s.lastResult && s.lastResult.at !== lastResultAt) {
       lastResultAt = s.lastResult.at;
-      if (s.lastResult.kind === 'ok') { floater('+$' + s.lastResult.gain + ' 😻', false, 8); sfx('cash'); }
-      else if (s.lastResult.kind === 'wrong') { floater('給錯了！-$40 😡', true, 8); sfx('bad'); toast('😡 客人氣走了！'); }
+      if (s.lastResult.kind === 'ok') { floater('+$' + s.lastResult.gain, false, 8); sfx('cash'); }
+      else if (s.lastResult.kind === 'wrong') { floater('給錯了！-$40', true, 8); sfx('bad'); toast('客人氣走了！'); }
       else { floater('等太久走了！-$25', true, 8); sfx('bad'); }
     }
 
@@ -373,21 +438,21 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
         var p = L.PRODUCTS.filter(function (x) { return x.id === id; })[0];
         var gi = trayCopy.indexOf(id), got = gi >= 0;
         if (got) trayCopy.splice(gi, 1);
-        return '<span class="oi' + (got ? ' got' : '') + '"><span class="ic">' + p.icon + '</span>' + p.name + '</span>';
+        return '<span class="oi' + (got ? ' got' : '') + '">' + ICON[p.id] + p.name + '</span>';
       }).join('');
     }
     $('queueList').innerHTML = s.queue.slice(1).map(function (c) {
       var cc = CUST[c.face % CUST.length];
       var icons = c.order.map(function (id) {
-        return L.PRODUCTS.filter(function (x) { return x.id === id; })[0].icon;
-      }).join('');
+        return L.PRODUCTS.filter(function (x) { return x.id === id; })[0].name;
+      }).join('·');
       return '<div class="qcust"><img src="../../assets/sprites/' + cc.img + '" alt="' + cc.name +
         '"><div class="qorder">' + icons + '</div></div>';
     }).join('');
 
     $('tray').innerHTML = s.tray.length ? s.tray.map(function (id, i) {
       var p = L.PRODUCTS.filter(function (x) { return x.id === id; })[0];
-      return '<button class="trayItem" data-i="' + i + '" aria-label="拿掉' + p.name + '">' + p.icon + ' ' + p.name + ' ✕</button>';
+      return '<button class="trayItem" data-i="' + i + '" aria-label="拿掉' + p.name + '">' + p.name + ' ✕</button>';
     }).join('') : '<span class="empty">點下面的商品放進來</span>';
     Array.prototype.forEach.call($('tray').querySelectorAll('.trayItem'), function (el) {
       el.addEventListener('click', function () { if (game.removeTray(+el.dataset.i)) { sfx('pop'); render(true); } });
@@ -400,14 +465,14 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
         s.tray.filter(function (x) { return x === p.id; }).length <
         cust.order.filter(function (x) { return x === p.id; }).length;
       b.classList.toggle('needed', !!needed && !game.isOut(p.id));
-      if (game.isOut(p.id)) b.querySelector('.outTag').textContent = '缺貨 ' + Math.ceil(game.outLeft(p.id)) + ' 秒';
+      if (game.isOut(p.id)) b.querySelector('.outTag').textContent = '售完 ' + Math.ceil(game.outLeft(p.id)) + '秒';
     });
 
     var btn = $('checkoutBtn');
-    if (s.checkoutLeft > 0) { btn.disabled = true; btn.textContent = evType === 'sleep' ? '💤 店長睡死了…點他！' : '🧾 嗶——結帳中…'; }
-    else if (evType === 'scanner') { btn.disabled = true; btn.textContent = '😹 掃描器被店長坐住了！點他屁股'; }
-    else if (!s.tray.length) { btn.disabled = true; btn.textContent = '🧾 先把商品放進托盤'; }
-    else { btn.disabled = false; btn.textContent = '🧾 結帳！' + (s.boost ? '（×2！）' : ''); }
+    if (s.checkoutLeft > 0) { btn.disabled = true; btn.textContent = evType === 'sleep' ? '店長睡死了…點他！' : '嗶——結帳中…'; }
+    else if (evType === 'scanner') { btn.disabled = true; btn.textContent = '店長坐住掃描器！點他'; }
+    else if (!s.tray.length) { btn.disabled = true; btn.textContent = '先把商品放進托盤'; }
+    else { btn.disabled = false; btn.textContent = '結帳！' + (s.boost ? '（×2！）' : ''); }
   }
 
   function loop(ts) {
@@ -445,13 +510,13 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
     var r = game.tapJumi();
     var img = $('jumiImg');
     img.classList.remove('shake'); void img.offsetWidth; img.classList.add('shake');
-    if (r === 'scanner-off') { toast('🍑 拍屁股！店長下來了'); sfx('meow'); }
-    else if (r === 'woke') { toast('⏰ 店長醒了！'); sfx('meow'); }
+    if (r === 'scanner-off') { toast('拍屁股！店長下來了'); sfx('meow'); }
+    else if (r === 'woke') { toast('店長醒了！'); sfx('meow'); }
     else sfx('meow');
     render(true);
   });
   $('giveCanBtn').addEventListener('click', function () {
-    if (game && game.giveCan()) { toast('🥫 店長開心！下次結帳 ×2'); sfx('meow'); render(true); }
+    if (game && game.giveCan()) { toast('店長開心！下次結帳 ×2'); sfx('meow'); render(true); }
   });
   $('shareBtn').addEventListener('click', function () {
     var s = game.state;
@@ -460,10 +525,10 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
     function fallback() {
       var ta = $('shareFallback');
       ta.value = text; ta.classList.remove('hidden'); ta.focus(); ta.select();
-      toast('📋 長按複製這段文字');
+      toast('長按複製這段文字');
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { toast('📋 已複製！貼給朋友吧'); }, fallback);
+      navigator.clipboard.writeText(text).then(function () { toast('已複製！貼給朋友吧'); }, fallback);
     } else fallback();
   });
 
@@ -484,5 +549,7 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
   };
 })();
 </script>
+<script src="../../assets/mobile.js" defer></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

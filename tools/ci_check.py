@@ -17,6 +17,10 @@ Checks:
   9. Real-cat photo overlay ban: a file that loads a real Jumi photo
      asset must not also contain eye-palette paint (hex/rgba/眼色票) -
      style goes on the world, never on the cat's face (2026-12-14)
+ 10. Funnel instrumentation: every homepage card (zh + en) whose target
+     is a local games/<slug>/ page must load assets/mobile.js there,
+     else stay30/game_started silently never fire (2026-12-14 audit:
+     newest 10 cards shipped blind). External cards are exempt.
 """
 import argparse, base64, glob, json, os, re, shutil, subprocess, sys, tempfile
 import urllib.parse, xml.etree.ElementTree as ET
@@ -292,6 +296,43 @@ def check_real_cat_overlay(root, files):
     stats["real_cat_files_scanned"] = scanned
 
 
+# Cards known to be missing mobile.js while a parallel fix is in flight.
+# WARN only for these; any other local games/ card missing it FAILs.
+# Remove entries as they land - an empty set is the goal.
+FUNNEL_PENDING = set()  # 2026-12-14 首批 12 張已全補齊，名單清空
+
+
+def check_funnel_instrumentation(root):
+    targets = {}  # slug -> set of homepages linking it
+    for home in ("index.html", "en/index.html"):
+        p = root / home
+        if not p.is_file():
+            continue
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        for href in re.findall(r'<a class="card" href="([^"]+)"', text):
+            m = re.search(r"(?:^|/)games/([a-z0-9-]+)/?$", href)
+            if m and not href.startswith(("http://", "https://")):
+                targets.setdefault(m.group(1), set()).add(home)
+    checked = missing = 0
+    for slug in sorted(targets):
+        page = root / "games" / slug / "index.html"
+        if not page.is_file():
+            continue  # broken-link check already reports this
+        checked += 1
+        if "assets/mobile.js" not in page.read_text(
+                encoding="utf-8", errors="ignore"):
+            missing += 1
+            msg = (f"games/{slug}/ is a homepage card "
+                   f"({', '.join(sorted(targets[slug]))}) but does not load "
+                   f"assets/mobile.js - funnel events will never fire")
+            if slug in FUNNEL_PENDING:
+                warn("funnel", msg + " [known pending, parallel fix]")
+            else:
+                err("funnel", msg)
+    stats["funnel_game_cards"] = checked
+    stats["funnel_missing_mobile"] = missing
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=str(Path(__file__).resolve().parent.parent))
@@ -343,7 +384,7 @@ def main():
             except Exception as e:
                 err("json", f"{rel}:{line} embedded JSON invalid: {e}")
         css_urls = [(m.group(1), text[:m.start()].count("\n") + 1)
-                    for m in re.finditer(r"url\(\s*['\"]?([^'\")]+)['\"]?\s*\)", text)]
+                    for m in re.finditer(r"(?<![A-Za-z])url\(\s*['\"]?([^'\")]+)['\"]?\s*\)", text)]
         for url, line in parser.refs + css_urls:
             p = resolve_ref(root, f, url)
             if p is None:
@@ -360,7 +401,7 @@ def main():
             continue
         rel = f.relative_to(root).as_posix()
         text = f.read_text(encoding="utf-8", errors="ignore")
-        for m in re.finditer(r"url\(\s*['\"]?([^'\")]+)['\"]?\s*\)", text):
+        for m in re.finditer(r"(?<![A-Za-z])url\(\s*['\"]?([^'\")]+)['\"]?\s*\)", text):
             p = resolve_ref(root, f, m.group(1))
             if p is None:
                 continue
@@ -403,6 +444,9 @@ def main():
 
     # 9. real-cat photo overlay ban
     check_real_cat_overlay(root, files)
+
+    # 10. funnel instrumentation on homepage game cards
+    check_funnel_instrumentation(root)
 
     # 8. size budgets
     total = 0
