@@ -201,6 +201,8 @@ export function publicState(s, gameId, name, seedHash, events, opts = {}) {
   // 故 daily 局 seed 延到台北日期翻日後才揭露; 當日只給 seed_hash 承諾。
   const today = opts.today_taipei || taipeiToday();
   const revealHeld = !!(meta && meta.mode === 'daily' && today <= meta.date_taipei);
+  // daily 局翻日後才完成不計入當日分榜 (seed 已揭露, 開卷考不算); 未完賽先講明。
+  const boardExpired = !!(meta && meta.mode === 'daily' && !s.finished && today > meta.date_taipei);
   const out = {
     ok: true, game: 'foggy-can', version: '0.1',
     game_id: gameId, name,
@@ -219,12 +221,15 @@ export function publicState(s, gameId, name, seedHash, events, opts = {}) {
     finished: s.finished, ending: s.ending,
     seed_hash: seedHash,
     ...(events ? { events } : {}),
+    ...(boardExpired ? { board_expired: true } : {}),
     log: s.log,
     hint: s.finished
       ? (revealHeld
         ? '遊戲結束。當日同種子公平: seed 台北翻日後才揭露驗證 seed_hash，先記下 game_id 對帳。'
         : '遊戲結束，seed 已揭露可驗證 seed_hash。POST /api/can/new 再來一局。')
-      : `下一步：POST /api/can/${gameId}/act {"action":"${legalActions(s)[0] || 'meow'}"}`,
+      : boardExpired
+        ? '這局的台北日期已翻日：完成也不計入當日分榜（seed 已揭露）。可練完，或開今日 daily，喵。'
+        : `下一步：POST /api/can/${gameId}/act {"action":"${legalActions(s)[0] || 'meow'}"}`,
   };
   if (s.finished && revealHeld) {
     out.reveal_pending = { seed_label: meta.seed_label, reveal_after_taipei_date: meta.date_taipei,

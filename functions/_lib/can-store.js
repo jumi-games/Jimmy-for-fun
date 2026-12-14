@@ -47,8 +47,16 @@ export async function sha256Hex(text) {
 }
 
 export function cleanName(raw) {
-  const name = String(raw || 'anonymous-agent')
-    .replace(/[<>\u0000-\u001F\u007F]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
+  // 只接受字串/數字暱稱; 物件/布林等一律匿名, 不出現 "[object Object]" 這種列名。
+  // 剝 zero-width/bidi 控制字元: 視覺同名不能靠隱形字元分身繞每日次數/冒名。
+  // 以 code point 截 24 字並剝 lone surrogate: emoji 不被切一半。
+  const base = (typeof raw === 'string' || typeof raw === 'number') ? String(raw) : '';
+  const cleaned = base
+    .replace(/[<>\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
+    .replace(/\s+/g, ' ').trim();
+  const name = [...cleaned]
+    .filter(ch => { const cp = ch.codePointAt(0); return cp < 0xD800 || cp > 0xDFFF; })
+    .slice(0, 24).join('').trim();
   return name || 'anonymous-agent';
 }
 
@@ -132,25 +140,38 @@ export async function leaderboard(db, limit = 20, filter = null) {
   if (filter.mode) { where.push('mode = ?'); binds.push(filter.mode); }
   if (filter.date) { where.push('date_taipei = ?'); binds.push(filter.date); }
   if (filter.group) { where.push('group_name = ?'); binds.push(filter.group); }
+  // daily 局必須在該台北日期內完成才計分: 翻日後 seed 已揭露, 晚完成等於開卷考,
+  // 不能回頭登上昨日榜 (date_taipei 午夜台北 = 前日16:00Z, 次日午夜 = 當日16:00Z)。
+  where.push(`(mode <> 'daily' OR (
+    COALESCE(NULLIF(finished_at,0), created_at) >= CAST(strftime('%s', date_taipei, '-8 hours') AS INTEGER)
+    AND COALESCE(NULLIF(finished_at,0), created_at) < CAST(strftime('%s', date_taipei, '+16 hours') AS INTEGER)))`);
+  // window function 在 DB 內先取每人前 3 局完成局: 不用 LIMIT 1000 撈列再算,
+  // 否則 >1000 局洪水會把晚到的合法高分整列擠出榜外。分區含 mode/date:
+  // group-only 查詢也不會把 free 練習局與 daily 計分局混成同一列。
   const { results } = await db.prepare(
-    `SELECT id, name, group_name, date_taipei, score, state, created_at, finished_at
-     FROM can_games WHERE ${where.join(' AND ')}
-     ORDER BY COALESCE(NULLIF(finished_at,0), created_at) ASC, created_at ASC LIMIT 1000`
-  ).bind(...binds).all();
+    `SELECT id, name, mode, group_name, date_taipei, score, state, created_at, finished_at, finished_games
+     FROM (
+       SELECT id, name, mode, group_name, date_taipei, score, state, created_at, finished_at,
+         COUNT(*) OVER (PARTITION BY mode, date_taipei, group_name, name) AS finished_games,
+         ROW_NUMBER() OVER (PARTITION BY mode, date_taipei, group_name, name
+           ORDER BY COALESCE(NULLIF(finished_at,0), created_at) ASC, created_at ASC, id ASC) AS rn
+       FROM can_games WHERE ${where.join(' AND ')}
+     ) WHERE rn <= ?`
+  ).bind(...binds, DAILY_MAX_ATTEMPTS).all();
   const byEntrant = new Map();
   for (const r of results) {
-    const k = `${r.group_name}\u0000${r.name}`;
+    const k = `${r.mode}\u0000${r.date_taipei}\u0000${r.group_name}\u0000${r.name}`;
     if (!byEntrant.has(k)) byEntrant.set(k, []);
     byEntrant.get(k).push(r);
   }
   const rows = [...byEntrant.values()].map(games => {
-    const counted = games.slice(0, DAILY_MAX_ATTEMPTS);
+    const counted = games; // DB 已只回前 DAILY_MAX_ATTEMPTS 局完成局
     const best = counted.reduce((a, b) => (b.score > a.score ? b : a));
     let cans = null, ending = null, steps = null;
     try { const s = JSON.parse(best.state); cans = s.cans_found; ending = s.ending; steps = s.step; } catch {}
-    return { name: best.name, group: best.group_name, date_taipei: best.date_taipei,
+    return { name: best.name, mode: best.mode, group: best.group_name, date_taipei: best.date_taipei,
       score: best.score, game_id: best.id, cans_found: cans, ending, steps,
-      counted_games: counted.length, finished_games: games.length,
+      counted_games: counted.length, finished_games: best.finished_games,
       finished_at: best.finished_at || best.created_at };
   });
   rows.sort((a, b) => b.score - a.score || a.counted_games - b.counted_games

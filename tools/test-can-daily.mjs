@@ -3,6 +3,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import assert from 'node:assert';
 import { createGame, publicState, taipeiToday } from '../functions/_lib/can-game.js';
+import { cleanName } from '../functions/_lib/can-store.js';
 import { onRequestPost as newGame } from '../functions/api/can/new.js';
 import { onRequestPost as actGame } from '../functions/api/can/[id]/act.js';
 import { onRequestGet as getBoard } from '../functions/api/can/leaderboard.js';
@@ -142,5 +143,76 @@ ok('過去日期分榜揭露 seed 可驗證', board.daily_seed.seed === 'past-se
 const b1 = createGame('same'), b2 = createGame('same');
 ok('createGame 同 seed 同盤面', JSON.stringify(b1.cans) === JSON.stringify(b2.cans)
   && JSON.stringify(b1.dogs) === JSON.stringify(b2.dogs));
+
+// 10. 對抗驗收修復 (2026-12-15 壩壩+睜睜): 平行競態/翻日晚完成/分榜洪水/嚴格輸入
+const post2 = async (body, ip) => {
+  const rr = await newGame({ request: req(body, ip), env });
+  return { status: rr.status, body: await rr.json() };
+};
+// 10a 平行同名 10 開只准 3, attempt 定版 1/2/3 (原子 INSERT, 防探盤挑局)
+const race = await Promise.all(Array.from({ length: 10 }, (_, i) =>
+  post2({ name: 'race-cat', mode: 'daily', group: 'llm-agent' }, `10.9.0.${i + 1}`)));
+const raceOk = race.filter(x => x.status === 201);
+ok('平行同名10開只准3 attempt=1,2,3', raceOk.length === 3
+  && raceOk.map(x => x.body.attempt).sort().join(',') === '1,2,3');
+// 10b 平行同 IP 換名 20 開只准 12
+const raceIp = await Promise.all(Array.from({ length: 20 }, (_, i) =>
+  post2({ name: `race-ip-${i}`, mode: 'daily', group: 'script-bot' }, '10.9.1.1')));
+ok('平行同IP換名20開只准12', raceIp.filter(x => x.status === 201).length === 12);
+// 10c 平行同名同 IP 續玩只開 1 局
+const raceResume = await Promise.all(Array.from({ length: 5 }, () =>
+  post2({ name: 'race-resume', mode: 'daily', group: 'human' }, '10.9.2.1')));
+ok('平行同名同IP只開1局', new Set(raceResume.map(x => x.body.game_id)).size === 1);
+// 10d 翻日後完成不計入昨日榜 (seed 已揭露=開卷考), 當日完成照計
+const todayStr = taipeiToday();
+const t0 = Math.floor(Date.parse(todayStr + 'T00:00:00+08:00') / 1000);
+const ydayStr = new Date((t0 - 86400 + 8 * 3600) * 1000).toISOString().slice(0, 10);
+const insFin = (id, name, group, date, score, finAt) => {
+  const st = createGame('x-' + id); st.finished = true; st.score = score; st.step = 20;
+  st.meta = { mode: 'daily', group, date_taipei: date, seed_label: `can-cup-${date}`, attempt: 1 };
+  raw.prepare(`INSERT INTO can_games (id,name,seed,seed_hash,state,score,finished,ip_hash,created_at,updated_at,mode,group_name,date_taipei,finished_at)
+    VALUES (?,?, 'sd','h',?,?,1,'ip',?,?, 'daily',?,?,?)`)
+    .run(id, name, JSON.stringify(st), score, finAt - 10, finAt, group, date, finAt);
+};
+insFin('late-1', 'late-cat', 'human', ydayStr, 999, t0 + 3600);
+insFin('ontime-1', 'ontime-cat', 'human', ydayStr, 100, t0 - 3600);
+board = await (await boardReq(`?mode=daily&date=${ydayStr}&group=human`)).json();
+ok('翻日後完成999不入昨日榜/當日完成照計',
+  !board.leaderboard.some(x => x.name === 'late-cat')
+  && board.leaderboard.some(x => x.name === 'ontime-cat' && x.score === 100));
+const expState = createGame('exp'); expState.meta = { mode: 'daily', group: 'human', date_taipei: ydayStr, seed_label: 'x', attempt: 1 };
+ok('未完賽翻日標 board_expired', publicState(expState, 'g', 'n', 'h').board_expired === true);
+// 10e 分榜 >1000 局洪水: 晚到高分仍上榜 (window function, 無 LIMIT 1000 截斷)
+const noon = t0 + 12 * 3600;
+for (let i = 0; i < 1005; i++) insFin(`flood-${i}`, `flood-${i}`, 'jumi-internal', todayStr, 1, noon + i);
+insFin('flood-late', 'late-legit', 'jumi-internal', todayStr, 500, noon + 2000);
+board = await (await boardReq('?mode=daily&date=today&group=jumi-internal')).json();
+ok('分榜1005局洪水後晚到高分仍第一', board.leaderboard[0].name === 'late-legit'
+  && board.leaderboard[0].score === 500);
+// 10f 嚴格輸入: mode 假值/壞 JSON/非物件 body 400, 空 body 相容 free
+ok('mode=null 400 bad_mode', (await post2({ name: 'fz', mode: null }, '10.9.3.1')).status === 400);
+const rawReq = body => new Request('https://x/api/can/new', { method: 'POST',
+  headers: { 'cf-connecting-ip': '10.9.3.2', 'content-type': 'application/json' }, body });
+ok('壞JSON 400 invalid_json',
+  (await newGame({ request: rawReq('{oops'), env })).status === 400);
+ok('array body 400 invalid_body',
+  (await newGame({ request: rawReq('[{"mode":"daily"}]'), env })).status === 400);
+const emptyBody = await newGame({ request: rawReq(''), env });
+ok('空body相容 free 201', emptyBody.status === 201 && (await emptyBody.json()).mode === 'free');
+// 10g name 邊界: emoji 不切半/zero-width 同名合併/物件名匿名
+const emojiName = cleanName('a'.repeat(23) + '🐱🐱');
+ok('cleanName emoji截斷無lone surrogate', [...emojiName].length === 24 && emojiName.endsWith('🐱'));
+ok('cleanName zero-width同名合併/物件匿名',
+  cleanName('agent\u200b') === 'agent' && cleanName({}) === 'anonymous-agent');
+// 10h 不存在日期 400; group-only 查詢 free/daily 分列不混
+ok('分榜 2026-02-30 400', (await boardReq('?mode=daily&date=2026-02-30')).status === 400);
+const mixFree = await post2({ name: 'mix-cat', group: 'human' }, '10.9.4.1');
+await finishByWaiting(mixFree.body.game_id, '10.9.4.1');
+const mixDaily = await post2({ name: 'mix-cat', mode: 'daily', group: 'human' }, '10.9.4.1');
+await finishByWaiting(mixDaily.body.game_id, '10.9.4.1');
+board = await (await boardReq('?group=human')).json();
+const mixRows = board.leaderboard.filter(x => x.name === 'mix-cat');
+ok('group-only free/daily分列', mixRows.length === 2
+  && mixRows.some(x => x.mode === 'free') && mixRows.some(x => x.mode === 'daily'));
 
 console.log(`\ntest-can-daily: ${passed} passed, 0 failed`);

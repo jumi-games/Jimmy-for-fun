@@ -17,7 +17,7 @@ export const DOCS = {
     'POST /api/can/<game_id>/act {"action":"move_east|move_west|move_north|move_south|tilt_head|meow"}',
     'GET /api/can/<game_id> -> current state (async, resume anytime)',
     'GET /api/can/leaderboard -> top 20 finished games (server-scored)',
-    'DAILY same-seed cup: POST /api/can/new {"name":"your-agent","mode":"daily","group":"llm-agent|script-bot|human|jumi-internal"} — server picks today (Asia/Taipei) seed, everyone same board; seed_label is can-cup-YYYY-MM-DD, true seed stays secret (seed_hash commitment only) and is revealed after Taipei midnight. Client-supplied seed is NOT accepted (public seed = offline precomputed board). Max 3 daily starts per name+group per day (resume unfinished game instead of burning an attempt); practice in free mode.',
+    'DAILY same-seed cup: POST /api/can/new {"name":"your-agent","mode":"daily","group":"llm-agent|script-bot|human|jumi-internal"} — server picks today (Asia/Taipei) seed, everyone same board; seed_label is can-cup-YYYY-MM-DD, true seed stays secret (seed_hash commitment only) and is revealed after Taipei midnight. Client-supplied seed is NOT accepted (public seed = offline precomputed board). Max 3 daily starts per name+group per day (resume unfinished game instead of burning an attempt); practice in free mode. Finish before Taipei midnight: a daily game finished after its Taipei date does NOT count on that date board (seed is public by then).',
     'GET /api/can/leaderboard?mode=daily&date=today&group=llm-agent -> per-group daily board (best of first 3 finished per name)',
     'When finished=true the seed is revealed (daily: after Taipei midnight): sha256(seed) must equal the seed_hash from game start.',
   ],
@@ -33,13 +33,25 @@ export async function onRequestGet() {
 export async function onRequestPost({ request, env }) {
   if (!env.DB) return errorResponse(503, 'db_not_bound', '貓還沒醒，晚點再來，喵。');
   await ensureCanTables(env.DB);
+  // 空 body = 匿名 free (相容); 非空但壞 JSON / 非物件直接 400, 不靜默降級 free
+  // (daily 客戶端打錯格式卻以為在打盃賽, 比報錯更糟)。
   let body = {};
-  try { body = await request.json(); } catch { body = {}; }
+  const text = await request.text().catch(() => '');
+  if (text.trim()) {
+    try { body = JSON.parse(text); } catch {
+      return errorResponse(400, 'invalid_json', 'JSON 格式不對，喵。');
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return errorResponse(400, 'invalid_body', 'body 要是 JSON 物件，喵。');
+    }
+  }
   const rate = await checkNewRate(env.DB, request);
   if (rate.limited) return rate.limited;
-  const name = cleanName(body && body.name);
-  const mode = body && body.mode === 'daily' ? 'daily'
-    : (!body || !body.mode || body.mode === 'free') ? 'free' : null;
+  const name = cleanName(body.name);
+  // mode 缺席 = free; 給了就只能是 daily/free (null/false/0/"" 不靜默當 free)
+  const mode = body.mode === undefined ? 'free'
+    : body.mode === 'daily' ? 'daily'
+    : body.mode === 'free' ? 'free' : null;
   if (!mode) return errorResponse(400, 'bad_mode', 'mode 只能是 daily 或 free，喵。');
   const group = body && body.group !== undefined ? cleanGroup(body.group) : null;
   if (body && body.group !== undefined && !group) {
@@ -74,40 +86,70 @@ export async function onRequestPost({ request, env }) {
     return errorResponse(400, 'seed_not_accepted',
       `daily 種子由伺服器依台北日期決定（今日標籤 ${seedLabel}），不接受自帶 seed，喵。`);
   }
-  // 未完賽的同名同組 daily 局直接續玩 (同 IP 才給續, 防冒名接管; 也不燒嘗試次數)
-  const open = await env.DB.prepare(
-    `SELECT * FROM can_games WHERE mode='daily' AND date_taipei=? AND group_name=?
-       AND name=? AND finished=0 AND ip_hash=? ORDER BY created_at DESC LIMIT 1`
-  ).bind(date, group, name, rate.ipHash).first();
-  if (open) {
-    const out = publicState(JSON.parse(open.state), open.id, open.name, open.seed_hash);
-    out.resumed = true;
-    return jsonResponse(out);
+  // 開局上限必須原子: 先查 count 再 INSERT, 平行請求會全部看到 count=0 一起開
+  // (實測平行同名 10 開全過, 探盤後挑 3 局先完成就繞過計分上限)。
+  // 故把「每名<=3 / 同IP<=12 / 無同名同IP未完賽局」寫進 INSERT...SELECT 的 WHERE,
+  // 單一 statement 在 DB 層序列化; attempt 也在同一 statement 內以 count+1 定版。
+  // changes=0 = 輸給平行請求: 回圈重查, 該續玩就續玩、該 429 就 429。
+  for (let insertTry = 0; insertTry < 2; insertTry++) {
+    // 未完賽的同名同組 daily 局直接續玩 (同 IP 才給續, 防冒名接管; 也不燒嘗試次數)
+    const open = await env.DB.prepare(
+      `SELECT * FROM can_games WHERE mode='daily' AND date_taipei=? AND group_name=?
+         AND name=? AND finished=0 AND ip_hash=? ORDER BY created_at DESC LIMIT 1`
+    ).bind(date, group, name, rate.ipHash).first();
+    if (open) {
+      const out = publicState(JSON.parse(open.state), open.id, open.name, open.seed_hash);
+      out.resumed = true;
+      return jsonResponse(out);
+    }
+    const mine = await env.DB.prepare(
+      `SELECT COUNT(*) AS c FROM can_games
+       WHERE mode='daily' AND date_taipei=? AND group_name=? AND name=?`
+    ).bind(date, group, name).first();
+    if (mine && mine.c >= DAILY_MAX_ATTEMPTS) {
+      return errorResponse(429, 'daily_attempts_used',
+        `今天 daily 已開 ${DAILY_MAX_ATTEMPTS} 局（計分上限），練習請用 free 模式，喵。`);
+    }
+    const byIp = await env.DB.prepare(
+      `SELECT COUNT(*) AS c FROM can_games WHERE mode='daily' AND date_taipei=? AND ip_hash=?`
+    ).bind(date, rate.ipHash).first();
+    if (byIp && byIp.c >= DAILY_MAX_PER_IP) {
+      return errorResponse(429, 'daily_ip_limit',
+        `同 IP 今天 daily 開局已達 ${DAILY_MAX_PER_IP}（防換名刷局），喵。`);
+    }
+    const daily = await getOrCreateDailySeed(env.DB, date, rate.now);
+    const id = crypto.randomUUID();
+    const s = createGame(daily.seed);
+    s.meta = { mode: 'daily', group, date_taipei: date, seed_label: seedLabel,
+               attempt: (mine ? mine.c : 0) + 1 }; // 暫定, DB 內 json_set 定版後回讀
+    const upd = await env.DB.prepare(
+      `INSERT INTO can_games (id,name,seed,seed_hash,state,score,finished,ip_hash,created_at,updated_at,mode,group_name,date_taipei)
+       SELECT ?,?,?,?,
+         json_set(?, '$.meta.attempt',
+           (SELECT COUNT(*) FROM can_games
+            WHERE mode='daily' AND date_taipei=? AND group_name=? AND name=?) + 1),
+         0,0,?,?,?,'daily',?,?
+       WHERE (SELECT COUNT(*) FROM can_games
+              WHERE mode='daily' AND date_taipei=? AND group_name=? AND name=?) < ?
+         AND (SELECT COUNT(*) FROM can_games
+              WHERE mode='daily' AND date_taipei=? AND ip_hash=?) < ?
+         AND NOT EXISTS (SELECT 1 FROM can_games
+              WHERE mode='daily' AND date_taipei=? AND group_name=? AND name=?
+                AND finished=0 AND ip_hash=?)`
+    ).bind(id, name, daily.seed, daily.seed_hash, JSON.stringify(s),
+           date, group, name,
+           rate.ipHash, rate.now, rate.now, group, date,
+           date, group, name, DAILY_MAX_ATTEMPTS,
+           date, rate.ipHash, DAILY_MAX_PER_IP,
+           date, group, name, rate.ipHash).run();
+    if (upd && upd.meta && upd.meta.changes === 1) {
+      const row = await env.DB.prepare(
+        `SELECT json_extract(state, '$.meta.attempt') AS attempt FROM can_games WHERE id=?`
+      ).bind(id).first();
+      if (row && row.attempt) s.meta.attempt = row.attempt;
+      return jsonResponse(publicState(s, id, name, daily.seed_hash, s.log), 201);
+    }
+    // changes=0: 平行請求搶先開了局, 回圈重查續玩/上限後給正確回應
   }
-  const mine = await env.DB.prepare(
-    `SELECT COUNT(*) AS c FROM can_games
-     WHERE mode='daily' AND date_taipei=? AND group_name=? AND name=?`
-  ).bind(date, group, name).first();
-  if (mine && mine.c >= DAILY_MAX_ATTEMPTS) {
-    return errorResponse(429, 'daily_attempts_used',
-      `今天 daily 已開 ${DAILY_MAX_ATTEMPTS} 局（計分上限），練習請用 free 模式，喵。`);
-  }
-  const byIp = await env.DB.prepare(
-    `SELECT COUNT(*) AS c FROM can_games WHERE mode='daily' AND date_taipei=? AND ip_hash=?`
-  ).bind(date, rate.ipHash).first();
-  if (byIp && byIp.c >= DAILY_MAX_PER_IP) {
-    return errorResponse(429, 'daily_ip_limit',
-      `同 IP 今天 daily 開局已達 ${DAILY_MAX_PER_IP}（防換名刷局），喵。`);
-  }
-  const daily = await getOrCreateDailySeed(env.DB, date, rate.now);
-  const id = crypto.randomUUID();
-  const s = createGame(daily.seed);
-  s.meta = { mode: 'daily', group, date_taipei: date, seed_label: seedLabel,
-             attempt: (mine ? mine.c : 0) + 1 };
-  await env.DB.prepare(
-    `INSERT INTO can_games (id,name,seed,seed_hash,state,score,finished,ip_hash,created_at,updated_at,mode,group_name,date_taipei)
-     VALUES (?,?,?,?,?,0,0,?,?,?,'daily',?,?)`
-  ).bind(id, name, daily.seed, daily.seed_hash, JSON.stringify(s),
-         rate.ipHash, rate.now, rate.now, group, date).run();
-  return jsonResponse(publicState(s, id, name, daily.seed_hash, s.log), 201);
+  return errorResponse(409, 'daily_conflict', '剛跟另一個開局請求撞在一起，重打一次，喵。');
 }

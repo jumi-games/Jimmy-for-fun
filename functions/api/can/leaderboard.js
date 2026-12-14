@@ -26,6 +26,13 @@ export async function onRequestGet({ request, env }) {
   if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     return errorResponse(400, 'bad_date', 'date 要是 today 或 YYYY-MM-DD，喵。');
   }
+  if (date) { // 格式對但不存在的日期 (2026-02-30) 也擋, 不回一張假空榜
+    const [y, m, d] = date.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) {
+      return errorResponse(400, 'bad_date', 'date 不是真實日期，喵。');
+    }
+  }
   const board = await leaderboard(env.DB, 20, { mode, date, group });
   const out = { ok: true, game: 'foggy-can', mode: mode || null,
     date_taipei: date || null, group: group || null, leaderboard: board };
