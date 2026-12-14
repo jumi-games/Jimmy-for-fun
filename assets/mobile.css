@@ -20,3 +20,15 @@ body.jumi-game{overscroll-behavior:none}
 #jumi-install-close{width:48px;height:48px;min-height:48px!important;min-width:48px!important;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(20,16,12,.55);color:#fff;font-size:13px;line-height:1;cursor:pointer}
 #jumi-fs:active,#jumi-install:active,#jumi-install-close:active{transform:scale(.94)}
 @media (min-width:900px){#jumi-fs{display:none}} /* 桌機不擋畫面 */
+/* P0-4 共用無障礙層（2026-12-15）：focus 環 + reduced-motion + 橘底白字對比修復 */
+/* 焦點環：內圈深橘（白底 5.09 / 紙底 4.74）+ 外圈金（深底如霧眼 #12233f 上 10.89），明暗底都看得見；只在鍵盤 :focus-visible 顯示，滑鼠點擊不擾民 */
+:focus-visible{outline:3px solid #a85a00;outline-offset:2px;box-shadow:0 0 0 6px #ffd166}
+/* 橘底白字主按鈕對比只有 2.05（霧眼 .big #ff9f1c/白）→ #333 = 6.15。只鎖 button.big（div.big 是分數大字，不碰）；
+   排除 .alt（fate-can 紫底 #7c3aed 白字 5.70 本來就合格，改深字反而掉到 2.22）。
+   首頁/en 的 .btn.primary、.focus-play、.focus-badge 同為 #ff9f1c 底白字 2.05，一併修到 6.15（此三選擇器全站只出現在首頁/en）。 */
+button.big:not(.alt),a.btn.primary,a.focus-play,.focus-badge{color:#333}
+/* reduced-motion：使用者系統設定要求減少動態時，CSS 動畫/過渡近乎瞬間完成（.01ms 而非 none，animationend/transitionend 仍會觸發，不會卡死等事件的遊戲流程；iteration 只跑 1 次停掉無限循環裝飾動畫）。
+   注意：這只管 CSS。canvas 內部繪圖與 JS rAF 動畫不受 CSS 影響，各遊戲若要尊重此設定須自己 matchMedia 檢查（motion.js 已有）。 */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
