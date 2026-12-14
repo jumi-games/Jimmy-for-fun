@@ -44,7 +44,7 @@ def apply_action(s, act, rng, repeat):
         if s["cans"] > 0:
             s["cans"] -= 1
             s["hunger"] -= int(32 * damp)
-            s["mood"] += int(12 * damp)
+            s["mood"] += int(8 * damp)
             s["noise"] -= int(18 * damp)
             s["energy"] += 4
             gain = 20 if s["hunger"] >= 15 else 8  # 餓的時候餵才值錢, 亂餵浪費
@@ -60,38 +60,40 @@ def apply_action(s, act, rng, repeat):
         gain = 10 if s["mood"] <= 85 else 3  # 心情滿了再蹭沒分
     elif act == "play":
         if s["energy"] >= 15:
+            mood_before = s["mood"]
             s["mood"] += int(18 * damp)
             s["energy"] -= 15
             s["hunger"] += 8
             s["noise"] += 12
-            gain = 16
+            # 越無聊玩越值錢: mood 50->18 分, mood 0->28, mood 100->8 (2026-12-15 平衡)
+            gain = 8 + max(0, 100 - mood_before) // 5
         else:  # 累趴還玩: 玩具砸臉
             s["mood"] -= 10
             s["noise"] += 8
             gain = 0
     elif act == "forage":
-        s["energy"] -= 10
+        s["energy"] -= 12
         s["hunger"] += 6
         s["noise"] += 5
         r = rng.random()
         if r < 0.50:
             s["cans"] += 1
-            s["mood"] += int(6 * damp)
             gain = 12
         elif r < 0.60:
             s["cans"] += 2
-            s["mood"] += int(10 * damp)
             gain = 20
         else:
             s["mood"] -= 8
             gain = 2
     elif act == "nap":
         if s["hunger"] < 80:
+            energy_before = s["energy"]
             s["energy"] += int(32 * damp)
             s["noise"] -= int(22 * damp)
             s["mood"] += int(6 * damp)
             s["hunger"] += 10
-            gain = 6 if s["energy"] <= 95 else 1
+            # 越累睡越值錢: energy 95+->6 分, 55->11, 15->16 (2026-12-15 平衡)
+            gain = 6 + max(0, 95 - energy_before) // 8
         else:  # 太餓睡不著, 餓醒大叫
             s["energy"] += 6
             s["noise"] += 14
@@ -101,10 +103,12 @@ def apply_action(s, act, rng, repeat):
         s["noise"] += 22
         s["mood"] += int(6 * damp)
         r = rng.random()
-        if r < 0.30:  # 吵到有人投餵
+        # 越餓叫越有人理: hunger 50->30%, 90->50% 投餵 (2026-12-15 平衡)
+        p_feed = 0.30 + max(0, s["hunger"] - 50) / 200
+        if r < p_feed:  # 吵到有人投餵
             s["hunger"] -= int(16 * damp)
             gain = 14
-        elif r < 0.40:  # 吵到掉罐頭
+        elif r < p_feed + 0.10:  # 吵到掉罐頭
             s["cans"] += 1
             gain = 14
         else:
@@ -117,7 +121,7 @@ def apply_action(s, act, rng, repeat):
 def end_of_turn(s, rng):
     """回合結算: 自然消耗 + 隨機事件 + 存活分。回傳事件 id 或 None。"""
     s["hunger"] += 6
-    s["mood"] -= 4
+    s["mood"] -= 5
     s["noise"] -= 3  # 鄰居慢慢消氣
     s["energy"] -= 4
     ev = None

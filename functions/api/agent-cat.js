@@ -118,7 +118,7 @@ function applyAction(s, action, rand = Math.random) {
     case 'feed':
       if (s.cans <= 0) { s.noise += 12; s.mood -= 6; msgs.push('沒罐頭！「罐頭呢？！」噪音+12'); }
       else {
-        s.cans -= 1; s.hunger += f(-32); s.mood += f(12); s.noise += f(-18); s.energy += 4;
+        s.cans -= 1; s.hunger += f(-32); s.mood += f(8); s.noise += f(-18); s.energy += 4;
         s.score += s.hunger >= 15 ? 20 : 8;
         msgs.push('🥫 開罐！焗米埋頭狂吃，呼嚕呼嚕。');
       }
@@ -130,10 +130,10 @@ function applyAction(s, action, rand = Math.random) {
       break;
     case 'play':
       if (s.energy < 15) { s.mood -= 10; s.noise += 8; msgs.push('累趴了，玩具砸臉。喵嗚。'); }
-      else { s.mood += f(18); s.energy -= 15; s.hunger += 8; s.noise += 12; s.score += 16; msgs.push('🎾 張牙舞爪跳舞！玩具飛滿天。'); }
+      else { const moodBefore = s.mood; s.mood += f(18); s.energy -= 15; s.hunger += 8; s.noise += 12; s.score += 8 + Math.floor(Math.max(0, 100 - moodBefore) / 5); msgs.push('🎾 張牙舞爪跳舞！玩具飛滿天。'); }
       break;
     case 'forage': {
-      s.energy -= 10; s.hunger += 6; s.noise += 5;
+      s.energy -= 12; s.hunger += 6; s.noise += 5;
       const r = rand();
       if (r < 0.50) { s.cans += 1; s.score += 12; msgs.push('找到一罐！叼回來邀功。'); }
       else if (r < 0.60) { s.cans += 2; s.score += 20; msgs.push('大豐收！兩罐！焗米得意歪頭。'); }
@@ -143,16 +143,18 @@ function applyAction(s, action, rand = Math.random) {
     case 'nap':
       if (s.hunger >= 80) { s.energy += 6; s.noise += 14; s.mood -= 8; msgs.push('餓醒大叫，睡不著。「飯呢？！」'); }
       else {
+        const energyBefore = s.energy;
         s.energy += f(32); s.noise += f(-22); s.mood += f(6); s.hunger += 10;
-        s.score += s.energy <= 95 ? 6 : 1;
+        s.score += 6 + Math.floor(Math.max(0, 95 - energyBefore) / 8);
         msgs.push('💤 焗米蜷成一團睡了，世界安靜了。');
       }
       break;
     case 'meow': {
       s.noise += 22; s.mood += f(6);
       const r = rand();
-      if (r < 0.30) { s.hunger += f(-16); s.score += 14; msgs.push('📣 你喵他也喵——有人投餵了！飢餓-16'); }
-      else if (r < 0.40) { s.cans += 1; s.score += 14; msgs.push('📣 吵到罐頭掉下來！罐頭+1'); }
+      const pFeed = 0.30 + Math.max(0, s.hunger - 50) / 200; // 越餓叫越有人理
+      if (r < pFeed) { s.hunger += f(-16); s.score += 14; msgs.push('📣 你喵他也喵——有人投餵了！飢餓-16'); }
+      else if (r < pFeed + 0.10) { s.cans += 1; s.score += 14; msgs.push('📣 吵到罐頭掉下來！罐頭+1'); }
       else { s.score += 4; msgs.push('📣 合唱開始。鄰居要崩潰了。'); }
       break;
     }
@@ -162,7 +164,7 @@ function applyAction(s, action, rand = Math.random) {
   if (checkEnding(s, msgs)) { s.log = [...(s.log || []), `回合${s.turn} [${action}] ${msgs.join(' ')}`].slice(-12); return msgs; }
 
   // 自然消耗
-  s.hunger += 6; s.mood -= 4; s.noise -= 3; s.energy -= 4;
+  s.hunger += 6; s.mood -= 5; s.noise -= 3; s.energy -= 4;
   // 隨機事件 35%
   if (rand() < 0.35) {
     let roll = rand() * EVENT_TOTAL_W;
@@ -191,9 +193,9 @@ const ENDINGS = {
   collapsed: { title: '焗米不吵了', cause: '體力與心情同時歸零，趴下不動。', quote: '……（不吵的焗米最可怕）' },
 };
 // 門檻依 bot 60 天分佈校準（tools/test-agent-cat-daily.mjs）
-// 2026-12-14 狀態 clamp 改 0–100 後分佈下移：中位 669→649、p90 710→690、max 723→701，門檻同步 -20
+// 2026-12-15 平衡改版後分數尺度上移：中位 649→699、p90 690→738、max 701→752，門檻同步 +50
 function gradeOf(s) {
-  if (s.ending === 'survived') return s.score >= 680 ? 'S' : s.score >= 610 ? 'A' : 'B';
+  if (s.ending === 'survived') return s.score >= 730 ? 'S' : s.score >= 660 ? 'A' : 'B';
   return s.score >= 400 ? 'C' : 'D';
 }
 function reportCard(id, name, s) {
@@ -339,12 +341,12 @@ const DOCS = {
     'Repeat actions until finished=true. Your score enters the public leaderboard.',
   ],
   actions: {
-    feed: 'Use 1 can: hunger-32 mood+12 noise-18 (no cans = he screams)',
+    feed: 'Use 1 can: hunger-32 mood+8 noise-18 (no cans = he screams)',
     rub: 'Rub his head: mood+14 noise-12 hunger+2',
-    play: 'Play: mood+18 noise+13 energy-16 hunger+9',
-    forage: 'Hunt for cans: 50% +1 can, 10% +2 cans, 40% foggy eyes bring a sock',
-    nap: 'Nap: energy+32 noise-22 hunger+10 (too hungry = wakes screaming)',
-    meow: 'Meow back: noise+22, 30% someone feeds him, 10% a can drops (neighbors hate this)',
+    play: 'Play: mood+18 noise+12 energy-15 hunger+8; score 8+(100-mood)/5 — bored cat, bigger payoff',
+    forage: 'Hunt for cans (energy-12): 50% +1 can, 10% +2 cans, 40% foggy eyes bring a sock',
+    nap: 'Nap: energy+32 noise-22 hunger+10; score 6+(95-energy)/8 — tired cat, bigger payoff (too hungry = wakes screaming)',
+    meow: 'Meow back: noise+22, someone feeds him 30%+ (hungrier = likelier, up to ~55%), 10% a can drops (neighbors hate this)',
   },
   lose: 'noise>=100 evicted; hunger>=100 starved-screaming',
   win: 'survive 30 turns; repeating the same action halves its effect and adds noise',

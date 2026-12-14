@@ -10,22 +10,30 @@ is_repeat, turn_frac, 皆正規化) 權重矩陣, argmax 選招。
 
 原型: geek-round2/bot_evolution.py (60 族群 x 40 代 x 每基因 24 局,
 共 88,540 局, 冠軍 held-out 5000 局平均 696.2, 啟發式 672.3, 隨機 199.7)。
-本工具固定種子跑 15 代 (參數與原型相同, 前 15 代軌跡應與原型 CSV
-逐代吻合, 這本身就是確定性驗證), 用冠軍 held-out 平均定標
-「難度天花板」: 15 代預期約 670-680 (40 代原型 696), 回歸帶
-[620, 740] —— 跌破代表平衡改動讓遊戲變難/不可達, 衝破代表變太
-簡單或出現刷分漏洞。啟發式與隨機兩個錨點同時量, 分辨是天花板
-移動還是整個分數尺度移動。
+2026-12-15 平衡改版後實測: pop60/eval24 的優化器太弱 (15 代冠軍
+610.8 只用 3 招、輸啟發式 684.2 達 73 分, 換種子招數就變), 量到的
+是優化器上限不是遊戲天花板; 改 pop120/eval48/40 代後冠軍 689.0
+用 4 招 (feed/rub/forage/nap, eff 3.66)。回歸帶不變 [620, 740] ——
+跌破代表平衡改動讓遊戲變難/不可達, 衝破代表變太簡單或出現刷分
+漏洞。啟發式與隨機兩個錨點同時量, 分辨是天花板移動還是整個
+分數尺度移動。
 
 退化策略偵測: 在 held-out 局數中統計每招使用占比, 占比 >=1% 算
 「有在用」; 實際使用 <=3 招 (6 招的一半以下) 標記 DEGENERATE。
 理由: 最優策略只靠半數以下招式 = 其餘招是死招, 設計意圖的
-取捨不存在。原型 40 代冠軍只用 forage/feed/rub 三招, 本工具
-預期同樣標記 15 代冠軍 —— 那是真實平衡發現, 不是工具故障。
+取捨不存在。舊平衡原型冠軍只用 forage/feed/rub 三招 (強優化器
+pop120/eval96 實測: 全 6 招最佳 687.7、限 3 招最佳 695.3, 死招
+確認); 2026-12-15 改版 (心情變稀缺: feed mood+12->8、forage 成功
+不給 mood 且 energy-10->12、mood 衰減 -4->5; 死招收益改狀態條件:
+play 越無聊越值錢、nap 越累越值錢、meow 越餓越有人理) 後強優化器
+實測全 6 招最佳 682.9 用 4 招、限 3 招最佳 644.7, 差距 +38.2,
+第 4 招 (nap) 是真的需要, 不是硬塞。play/meow 在最優策略仍
+<1%, 是已知殘留: 它們的生態位 (低 mood/高 hunger) 在最優玩法
+很少出現。
 偵測器本身用正/負對照驗證: 單招 spam 與雙招交替必須被標記,
 啟發式與隨機 (用 5-6 招) 必須不被標記; 對照錯一個工具就 FAIL。
 
-用法: python3 tools/bot_balance_regression.py [--gens 15] [--strict]
+用法: python3 tools/bot_balance_regression.py [--gens 40] [--strict]
 --strict: 冠軍退化也算 FAIL (exit 1); 預設只警告, exit 看天花板與對照。
 """
 import argparse
@@ -44,7 +52,7 @@ import sim  # noqa: E402
 ACTIONS = sim.ACTIONS
 NF = 8
 SEED = 20261215          # 與原型相同: 前 15 代軌跡可逐代對照原型 CSV
-POP, EVAL_N = 60, 24     # 與原型相同
+POP, EVAL_N = 120, 48    # 2026-12-15: pop60/eval24 優化器太弱, 冠軍常輸啟發式 60+ 分且招數是種子樂透
 CEILING_BAND = (620.0, 740.0)   # 15 代冠軍 held-out 平均的回歸帶
 PROTOTYPE_CEILING_40GEN = 696.2
 USED_SHARE_MIN = 0.01    # 占比 >=1% 才算有在用這招
@@ -147,7 +155,7 @@ def evolve(gens):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--gens", type=int, default=15)
+    ap.add_argument("--gens", type=int, default=40)
     ap.add_argument("--strict", action="store_true",
                     help="冠軍退化也算 FAIL")
     args = ap.parse_args()

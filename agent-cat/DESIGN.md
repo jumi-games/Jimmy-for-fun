@@ -33,21 +33,21 @@
 
 | 動作 | 條件 | 效果 | 得分 | 取捨 |
 |---|---|---|---|---|
-| `feed` 餵罐頭 | cans>0 | cans−1、hunger−32\*、mood+12\*、noise−18\*、energy+4 | 餵後 hunger≥15 給 20，否則 8 | 最強保命招，但吃庫存；不餓亂餵浪費分 |
+| `feed` 餵罐頭 | cans>0 | cans−1、hunger−32\*、mood+8\*、noise−18\*、energy+4 | 餵後 hunger≥15 給 20，否則 8 | 最強保命招，但吃庫存；不餓亂餵浪費分 |
 | `feed`（沒罐頭） | cans=0 | noise+12、mood−6，焗米：「罐頭呢？！」 | 0 | 純懲罰，逼 agent 先囤貨 |
 | `rub` 蹭蹭 | — | mood+14\*、noise−12\*、energy−4、hunger+2 | mood≤85 給 10，否則 3 | 降噪＋哄心情，但不解餓，拖久餓死 |
-| `play` 玩玩具 | energy≥15 | mood+18\*、energy−15、hunger+8、noise+12 | 16 | 刷分最快，但又餓又吵又累 |
+| `play` 玩玩具 | energy≥15 | mood+18\*、energy−15、hunger+8、noise+12 | 8+(100−mood前)//5（mood 50→18、0→28） | 越無聊玩越值錢，但又餓又吵又累 |
 | `play`（累趴） | energy<15 | mood−10、noise+8（玩具砸臉） | 0 | 逼 agent 先 nap |
-| `forage` 找食物 | — | energy−10、hunger+6、noise+5；50% cans+1、10% cans+2、40% 落空 mood−8 | +1 罐 12／+2 罐 20／落空 2 | 唯一穩定補給，但賭運氣＋越找越餓 |
-| `nap` 睡覺 | hunger<80 | energy+32\*、noise−22\*、mood+6\*、hunger+10 | energy≤95 給 6，否則 1 | 最強降噪回體，但睡醒更餓 |
+| `forage` 找食物 | — | energy−12、hunger+6、noise+5；50% cans+1、10% cans+2、40% 落空 mood−8（成功不給 mood） | +1 罐 12／+2 罐 20／落空 2 | 唯一穩定補給，但賭運氣＋越找越餓 |
+| `nap` 睡覺 | hunger<80 | energy+32\*、noise−22\*、mood+6\*、hunger+10 | 6+max(0,95−energy前)//8（energy 55→11、15→16） | 越累睡越值錢；最強降噪回體，但睡醒更餓 |
 | `nap`（太餓） | hunger≥80 | energy+6、noise+14、mood−8（餓醒大叫） | 0 | 餓著睡不著，先餵再睡 |
-| `meow` 大叫 | — | noise+22、mood+6\*；30% 有人投餵 hunger−16\*、10% 吵掉罐頭 cans+1、60% 純吵 | 投餵/掉罐 14，純吵 4 | 高風險賭博：沒罐頭時的翻盤招，連叫必被趕走 |
+| `meow` 大叫 | — | noise+22、mood+6\*；投餵率 30%+max(0,hunger−50)/200（hunger 90→50%）hunger−16\*、再 10% 吵掉罐頭 cans+1、其餘純吵 | 投餵/掉罐 14，純吵 4 | 高風險賭博：沒罐頭時的翻盤招，連叫必被趕走 |
 
 \* = 受「重複懲罰」打折的效果（見下）。
 
 **重複懲罰（防無腦單招的核心機制）**：與上一回合相同動作連續施放時，\* 效果減半（取整數），且 noise 額外 +6×連續次數（上限 +18）。焗米：「喵。」（又來？煩。）
 
-**每回合自然消耗**（動作後、事件前）：hunger+6、mood−4、noise−3、energy−4。
+**每回合自然消耗**（動作後、事件前）：hunger+6、mood−5、noise−3、energy−4。
 
 **每回合存活分**：`5 + mood//20 + (noise<40 ? 3 : 0)`。活滿 30 回合光存活分就約 300+，逼 agent 把 mood 維持高、noise 壓低，而不是只求不死。
 
@@ -117,3 +117,29 @@
 - 每回合回傳：`turn, state, last_action, event, narration, jumi_says, ending`。`jumi_says` 只准「喵」系/「飯呢？」/「罐頭呢？」，依 hunger 與 noise 決定句式與驚嘆號數量。
 - 隨機數請用可 seed 的 RNG 並記錄 seed，方便重播 agent 的死法給人類看。
 - 改任何數值先改 `sim.py` 跑 10,000 局，存活率掉出 30–80% 不准上線。
+
+
+## 9. 2026-12-15 平衡改版（退化策略修復）
+
+bot 遺傳進化（`tools/bot_balance_regression.py`）證明舊平衡最優策略只用
+feed/rub/forage 三招：強優化器（pop120/eval96/40 代）實測全 6 招最佳
+687.7、限 3 招最佳 695.3，play/nap/meow 是死招。病因：mood 太便宜
+（feed/forage/rub 都送 mood），energy 不綁手，死招收益又不看狀態。
+
+改版（§3 表格已更新）：心情變稀缺（feed mood+12→8、forage 成功不給
+mood 且 energy−10→12、mood 衰減 −4→5）＋死招收益改狀態條件
+（play 越無聊越值錢、nap 越累越值錢、meow 越餓越有人理），讓招式
+互相打架而不是硬塞數字。掃了 30+ 組參數（平行試、留最好刪其他），
+選這組的證據：強優化器全 6 招最佳 682.9 用 4 招
+（feed 29.9/rub 19.9/forage 38.6/nap 11.5%，eff 3.7）、限 3 招最佳
+644.7，差距 +38.2；官方回歸工具同步強化優化器（pop120/eval48/40 代，
+舊 pop60/eval24 量到的是優化器上限）後天花板 689.0 ∈ [620,740]、
+用 4 招 eff 3.66、--strict PASS（262,660 局）。啟發式 684.2、
+隨機 213.4、啟發式存活 69.8%。
+
+已知殘留：play/meow 在最優策略仍 <1%——它們的生態位（低 mood／
+高 hunger）在最優玩法很少出現；nap 已復活成第 4 招。sim.py 與
+API 兩邊同步改；順手對齊 forage 成功 mood（舊 sim +6/+10、API 0）。
+sim clamp 0–120 vs API 0–100 的舊分歧未動（動了回歸數字全變，
+另案處理）。每日挑戰同日改版會讓當日榜前後不可比，部署應挑
+台北午夜後；戰報評級門檻已依新分數尺度 +50（S≥730、A≥660）。
