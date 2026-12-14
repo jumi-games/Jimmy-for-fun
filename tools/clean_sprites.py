@@ -25,6 +25,7 @@ FRAGMENTS = {
     'jumi2-roar.png': [(468, 234)],
     'jumi2-tilt.png': [(445, 260), (416, 198)],
     'jumi2-yawn.png': [(218, 0), (0, 354), (128, 0)],
+    'jumi4-boss.png': [(0, 158), (0, 270)],  # QA P2-6 interview 結算左側鄰格碎片 (2026-12-14)
 }
 
 def clean_png(path):
