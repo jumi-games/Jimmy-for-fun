@@ -6,13 +6,9 @@
 
 一次生 6 個,3x2 格。關鍵字缺一不可:
 
-```
-Game sprite sheet, exactly 6 separate cute cartoon characters in a clean
-3 columns x 2 rows grid on pure solid white background, wide empty white
-gaps between them, no text, no labels, no shadows, flat colorful mobile
-game art, thick outlines, each character centered in its cell and fully
-visible: 1) ..., 2) ..., ... No cats, no people, no clothes.
-```
+**風格先讀 `assets/STYLE-BIBLE.md`（2026-12-14 起唯一標準）。舊的 cute cartoon / flat colorful prompt 已廢止——那正是狗豬電器不合風格的根源。**
+生成必須上傳真焗米+合格素材作參考，prompt 用聖經模板：手作拼貼+粗糙水粉墨線、奶油/褪橘/深綠、全身鄰居、舊物電器，負面詞全帶（NOT emoji/mascot/children's book/glossy 3D/clean vector）。
+交件附與焗米錨點並排的 contact sheet 親驗，沒附退回。
 
 - 純白底:去背靠它。不要綠幕(深綠玩具會被吃)。
 - 格間留白:鄰居滲入靠留白+腳本清。

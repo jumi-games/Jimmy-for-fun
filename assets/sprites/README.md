@@ -69,3 +69,9 @@ jumi-motion-swat 8幀+animated webp/gif(原始影片揮爪抓綠玩具段,rembg�
 切圖:連通元件分割(非格線),四角透明驗證,預覽 contact-sheet-v6.webp(棋盤+深底親眼看過)。
 Wired 4款:jumi-interview(bg6-office舞台+jumi6-pointboss結算)/jumi-weather(jumi6-rainshake結算)/draw-feed-jumi(jumi6-chaseline開場)/racing(tex-sand沙地圈)。
 其餘庫存待接入。
+
+## 風格修復批 2026-12-14（配角/動物/電器統一）
+依 assets/STYLE-BIBLE.md（手作拼貼+粗糙水粉、奶油/褪橘/深綠、全身鄰居、舊物電器）重做 17 件並接入原路徑：
+customer-dog/pig/pig2(新,便利商店圓圓)/rabbit/penguin、dog-fighter、enemy2-blackdog、seagull、seagull-king、
+enemy3-monkey、enemy3-crow、vacuum、enemy5-fridge/ricecooker/microwave/kettle/printer。
+刪除重複爛版 enemy4-blackdog。生成前必讀 STYLE-BIBLE，交件附並排 contact sheet。
