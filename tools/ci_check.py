@@ -14,6 +14,9 @@ Checks:
   6. sitemap.xml vs pages on disk (same scan rules as tools/gen_sitemap.py)
   7. Broken local references: href/src/poster/srcset + CSS url()
   8. File-size budgets (single file / html / image / repo total)
+  9. Real-cat photo overlay ban: a file that loads a real Jumi photo
+     asset must not also contain eye-palette paint (hex/rgba/眼色票) -
+     style goes on the world, never on the cat's face (2026-12-14)
 """
 import argparse, base64, glob, json, os, re, shutil, subprocess, sys, tempfile
 import urllib.parse, xml.etree.ElementTree as ET
@@ -258,6 +261,37 @@ def check_sitemap(root):
                        f"(run tools/gen_sitemap.py)")
 
 
+# Real Jumi photo assets (cut-outs of the actual cat). Generated/hand-drawn
+# sprites under assets/sprites/ are NOT in this list: they may be fully
+# stylised (both eyes cloudy, different degrees). Painting eye-palette
+# colours over a real photo is banned - the photo's eyes are already right.
+REAL_CAT_RE = re.compile(
+    r"assets/jumi-(?:body|head|sit|stand|dance|new|play)[a-z0-9-]*\."
+    r"(?:webp|png|jpe?g)")
+EYE_PAINT_RE = re.compile(
+    r"眼色票|#5f7688|#9eb0be|#a2b2be|rgba\(\s*95\s*,\s*118\s*,\s*136"
+    r"|rgba\(\s*162\s*,\s*178\s*,\s*190", re.IGNORECASE)
+
+
+def check_real_cat_overlay(root, files):
+    scanned = 0
+    for f in files:
+        if f.suffix.lower() not in (".html", ".js", ".mjs"):
+            continue
+        text = f.read_text(encoding="utf-8", errors="ignore")
+        if not REAL_CAT_RE.search(text):
+            continue
+        scanned += 1
+        m = EYE_PAINT_RE.search(text)
+        if m:
+            line = text[:m.start()].count("\n") + 1
+            err("real-cat", f"{f.relative_to(root).as_posix()}:{line} loads a "
+                            f"real Jumi photo and contains eye-palette paint "
+                            f"({m.group(0)!r}) - never paint over the real "
+                            f"cat; style the world, not the face")
+    stats["real_cat_files_scanned"] = scanned
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=str(Path(__file__).resolve().parent.parent))
@@ -366,6 +400,9 @@ def main():
     # 5+6. count / sitemap consistency
     check_count(root)
     check_sitemap(root)
+
+    # 9. real-cat photo overlay ban
+    check_real_cat_overlay(root, files)
 
     # 8. size budgets
     total = 0
