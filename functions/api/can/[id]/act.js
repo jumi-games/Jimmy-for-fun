@@ -1,6 +1,7 @@
 // POST /api/can/:id/act {action} → 做一步，回新狀態（伺服器算分，不接受自報分數）
 import { ensureCanTables, handleAct, errorResponse } from '../../../_lib/can-store.js';
 import { hitUsage } from '../../../_lib/usage.js';
+import { readJsonBody } from '../../../_lib/validate.js';
 
 export async function onRequestPost({ request, params, env }) {
   if (!env.DB) return errorResponse(503, 'db_not_bound', '貓還沒醒，晚點再來，喵。');
@@ -9,9 +10,8 @@ export async function onRequestPost({ request, params, env }) {
   // 一次請求只進一個入口，不重複計。
   await hitUsage(env);
   await ensureCanTables(env.DB);
-  let body;
-  try { body = await request.json(); } catch {
-    return errorResponse(400, 'invalid_json', 'JSON 格式不對，喵。');
-  }
+  const parsed = await readJsonBody(request, 4096);
+  if (!parsed.ok) return errorResponse(parsed.status, parsed.error, parsed.message);
+  const body = parsed.body;
   return handleAct(env.DB, request, params.id, body && body.action);
 }

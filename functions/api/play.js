@@ -19,7 +19,7 @@
 //   anon_hash×event 1 小時去重擋重送（跨午夜 <1h 的邊界會被吃掉，罕見，接受）。
 // 限流同理依事件：card_viewed 一頁最多 106 張，舊的 60/h 全域上限會把
 //   第 61 張之後的曝光全打成 429，所以曝光給 300/h、點擊 120/h、其餘 60/h。
-import { jsonResponse, errorResponse, hashIp } from '../_lib/validate.js';
+import { jsonResponse, errorResponse, hashIp, readJsonBody, browserOriginBlocked } from '../_lib/validate.js';
 import { hitUsage } from '../_lib/usage.js';
 
 // slug：games/<slug> 或全站路徑 slug（comics-ep1、home、en-home…），2–60 字
@@ -33,7 +33,12 @@ const RATE_LIMIT = { card_viewed: 300, card_clicked: 120 }; // 其餘 60/h
 const DEDUP_WINDOW = { share_clicked: 600 }; // 其餘 3600s
 const clean = (v, n) => (typeof v === 'string' ? v.slice(0, n).replace(/[^\w\-./ ]/g, '') : '');
 
-async function ensureTable(db) {
+let tableReady = null;
+function ensureTable(db) {
+  if (!tableReady) tableReady = ensureTableOnce(db).catch(e => { tableReady = null; throw e; });
+  return tableReady;
+}
+async function ensureTableOnce(db) {
   await db.prepare(
     `CREATE TABLE IF NOT EXISTS play_events (
        id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -53,6 +58,7 @@ async function ensureTable(db) {
   ]) {
     try { await db.prepare(`ALTER TABLE play_events ADD COLUMN ${col}`).run(); } catch { /* 已有此欄 */ }
   }
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_play_created ON play_events (created_at)').run();
 }
 
 function parseEvent(body) {
@@ -73,8 +79,10 @@ function parseEvent(body) {
 
 export async function onRequestPost({ request, env }) {
   if (!env.DB) return errorResponse(503, 'db_not_bound', '量測還沒開張，喵。');
-  let body;
-  try { body = await request.json(); } catch { return errorResponse(400, 'invalid_json', '資料格式不對，喵。'); }
+  if (browserOriginBlocked(request)) return errorResponse(403, 'origin_blocked', '別站的網頁不准灌量測，喵。');
+  const parsed = await readJsonBody(request, 16384);
+  if (!parsed.ok) return errorResponse(parsed.status, parsed.error, parsed.message);
+  const body = parsed.body;
   const isBatch = Array.isArray(body?.events);
   const rawList = isBatch ? body.events : [body];
   if (rawList.length === 0 || rawList.length > 50) {
@@ -168,6 +176,6 @@ export async function onRequestGet({ request, env }) {
       `SELECT utm_source, COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips
        FROM play_events WHERE created_at >= ? GROUP BY utm_source ORDER BY events DESC LIMIT 20`
     ).bind(since).all()).results;
-    return jsonResponse({ ok: true, days, ...total, byEvent, byGame, bySource });
+    return jsonResponse({ ok: true, days, ...total, byEvent, byGame, bySource }, 200, { 'cache-control': 'public, max-age=60' });
   } catch { return errorResponse(500, 'db_error', '量測讀取失敗，喵。'); }
 }

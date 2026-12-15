@@ -131,7 +131,9 @@ function mockDb(seedUsage) {
   };
 }
 const req = (body) => ({
-  url: 'https://x/api', headers: { get: () => '1.2.3.4' },
+  url: 'https://x/api',
+  headers: { get: (h) => h === 'origin' ? 'https://jumi-games.pages.dev' : h === 'cf-connecting-ip' ? '1.2.3.4' : null },
+  text: async () => JSON.stringify(body),
   json: async () => body,
 });
 const envFor = (db) => ({ DB: db, USAGE_DAILY_BUDGET: '1000' });
@@ -181,7 +183,7 @@ const envFor = (db) => ({ DB: db, USAGE_DAILY_BUDGET: '1000' });
   const r = await healthGet({ env: envFor(db) });
   const j = await r.json();
   check('health 回 usage level=70 gates 正確',
-    j.usage && j.usage.level === 70 && j.usage.budget === 1000 &&
+    j.usage && j.usage.level === 70 && j.usage.budget === undefined &&
     j.usage.gates.playWrite === false && j.usage.gates.scoreWrite === true,
     JSON.stringify(j.usage));
 }

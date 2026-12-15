@@ -18,7 +18,7 @@ export async function onRequestGet({ env }) {
     db,
     ai: !!(env.GEMINI_API_KEY || env.OPENROUTER_API_KEY || env.AI),
     time: new Date().toISOString(),
-    usage: await peekUsage(env), // 爆紅熔斷狀態（§8.7）：day/used/budget/level/gates
+    usage: await peekUsage(env).then(u => ({ day: u.day, level: u.level, gates: u.gates })), // 只給等級不給精確用量（資安審查 2026-12-15）
     message: '焗米在，喵。',
   });
 }

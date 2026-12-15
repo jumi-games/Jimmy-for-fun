@@ -5,7 +5,7 @@
 
 import {
   validateGame, validateSubmission, jsonResponse, errorResponse,
-  hashIp, RATE_LIMIT,
+  hashIp, RATE_LIMIT, readJsonBody, browserOriginBlocked,
 } from '../_lib/validate.js';
 import { hitUsage } from '../_lib/usage.js';
 
@@ -35,23 +35,21 @@ export async function onRequestGet({ request, env }) {
 
 export async function onRequestPost({ request, env }) {
   if (!env.DB) return errorResponse(503, 'db_not_bound', '排行榜還沒開張，晚點再來，喵。');
+  if (browserOriginBlocked(request)) return errorResponse(403, 'origin_blocked', '別站的網頁不准灌榜，喵。');
 
-  // 爆紅熔斷 §8.7：用量 >=90% 排行榜唯讀——GET 照常服務，POST 擋下保額度。
-  // fail-open：計數失敗 hitUsage 回 level 0 照常收分。
+  const parsed = await readJsonBody(request, 4096);
+  if (!parsed.ok) return errorResponse(parsed.status, parsed.error, parsed.message);
+  const body = parsed.body;
+
+  const v = validateSubmission(body);
+  if (!v.ok) return errorResponse(400, v.error, v.message);
+
+  // 爆紅熔斷 §8.7：用量 >=90% 排行榜唯讀。驗證通過才計數，
+  // 垃圾請求不能灌爆計數把全站打進降級（資安審查 2026-12-15）。
   const usage = await hitUsage(env);
   if (!usage.gates.scoreWrite) {
     return errorResponse(503, 'usage_90', '人太多了，排行榜暫時唯讀，分數先記在本地，喵。');
   }
-
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return errorResponse(400, 'invalid_json', '資料格式不對，喵。');
-  }
-
-  const v = validateSubmission(body);
-  if (!v.ok) return errorResponse(400, v.error, v.message);
 
   const ip = request.headers.get('cf-connecting-ip') || '';
   const ipHash = await hashIp(ip);

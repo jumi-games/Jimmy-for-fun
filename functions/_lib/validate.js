@@ -81,6 +81,19 @@ export function validateDailyGame(game, now = new Date()) {
   if (wm) {
     const wk = +wm[2];
     if (wk < 1 || wk > 53) return { ok: false, error: 'unknown_game', message: '這個週不存在，喵。' };
+    // 未來週不可先佔榜（資安審查 2026-12-15）：比台北現在的 ISO 年週
+    const tp = new Date(now.getTime() + 8 * 3600 * 1000);
+    const d = new Date(Date.UTC(tp.getUTCFullYear(), tp.getUTCMonth(), tp.getUTCDate()));
+    const dayNum = (d.getUTCDay() + 6) % 7;
+    d.setUTCDate(d.getUTCDate() - dayNum + 3);
+    const isoYear = d.getUTCFullYear();
+    const firstThu = new Date(Date.UTC(isoYear, 0, 4));
+    const fDay = (firstThu.getUTCDay() + 6) % 7;
+    firstThu.setUTCDate(firstThu.getUTCDate() - fDay + 3);
+    const isoWeek = 1 + Math.round((d - firstThu) / (7 * 864e5));
+    if (+wm[1] > isoYear || (+wm[1] === isoYear && wk > isoWeek)) {
+      return { ok: false, error: 'unknown_game', message: '下週的比賽還沒開始，急什麼，喵。' };
+    }
     return { ok: true, game, cap: STREET_WEEK_CAP };
   }
   const m = typeof game === 'string' && game.match(DAILY_RE);
@@ -113,7 +126,7 @@ export const NAME_MAX = 12;      // 暱稱最多 12 個字（Unicode code point�
 export const RATE_LIMIT = { max: 5, windowSeconds: 60 }; // 同 IP 每分鐘最多 5 次提交
 
 export function validateGame(game) {
-  if (typeof game === 'string' && game in GAMES) {
+  if (typeof game === 'string' && Object.hasOwn(GAMES, game)) { // hasOwn: 'constructor'/'__proto__' 不是遊戲（資安審查 2026-12-15）
     return { ok: true, game, cap: GAMES[game] };
   }
   const daily = validateDailyGame(game);
@@ -142,6 +155,9 @@ export function validateName(raw) {
 }
 
 export function validateScore(raw, cap) {
+  if (typeof cap !== 'number' || !Number.isFinite(cap)) {
+    return { ok: false, error: 'unknown_game', message: '不認識的遊戲，喵。' };
+  }
   if (typeof raw !== 'number' || !Number.isFinite(raw) || !Number.isInteger(raw)) {
     return { ok: false, error: 'invalid_score', message: '分數格式不對，喵。' };
   }
@@ -167,15 +183,34 @@ export function validateSubmission(body) {
   return { ok: true, game: g.game, name: n.name, score: s.score };
 }
 
-export function jsonResponse(data, status = 200) {
+export function jsonResponse(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       'content-type': 'application/json; charset=utf-8',
       'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
       'access-control-allow-origin': '*', // 大街獨立站跨域讀寫榜;無憑證,POST有頻率限制
+      ...extraHeaders,
     },
   });
+}
+
+// 瀏覽器跨站額度盜用防線（資安審查 2026-12-15）：有 Origin 且不在白名單的
+// 瀏覽器 POST 直接擋（別站網頁借訪客 IP 燒 AI 額度/灌榜）。無 Origin 的
+// curl/agent 不受影響（偽造 Origin 的非瀏覽器本來就用自己 IP 吃限流）。
+const ORIGIN_ALLOW = new Set([
+  'https://jumi-games.pages.dev', 'https://jumi-games.github.io',
+]);
+export function browserOriginBlocked(request) {
+  const origin = request.headers.get('origin');
+  if (!origin) return false;
+  if (ORIGIN_ALLOW.has(origin)) return false;
+  try {
+    const u = new URL(origin);
+    if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') return false;
+  } catch { return true; }
+  return true;
 }
 
 export function errorResponse(status, error, message) {
@@ -187,4 +222,44 @@ export async function hashIp(ip) {
   const data = new TextEncoder().encode('jumi-scores:' + (ip || 'unknown'));
   const digest = await crypto.subtle.digest('SHA-256', data);
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// 有上限地讀 JSON body（資安審查 2026-12-15）：request.json() 無大小上限，
+// 大 body 可燒 Worker 記憶體/CPU。先看 content-length 再看實際長度。
+// 回 { ok:true, body } 或 { ok:false, status, error, message }。
+export async function readJsonBody(request, maxBytes = 8192) {
+  const declared = Number(request.headers.get('content-length') || 0);
+  if (declared > maxBytes) {
+    return { ok: false, status: 413, error: 'body_too_large', message: '交太多東西了，喵。' };
+  }
+  // 串流讀取：chunked 無 content-length 也擋得住，超限立刻 cancel 不全量緩衝
+  let text;
+  try {
+    if (!request.body) { text = await request.text(); }
+    else {
+      const reader = request.body.getReader();
+      const chunks = []; let total = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel().catch(() => {});
+          return { ok: false, status: 413, error: 'body_too_large', message: '交太多東西了，喵。' };
+        }
+        chunks.push(value);
+      }
+      const buf = new Uint8Array(total); let off = 0;
+      for (const c of chunks) { buf.set(c, off); off += c.byteLength; }
+      text = new TextDecoder().decode(buf);
+    }
+  } catch {
+    return { ok: false, status: 400, error: 'invalid_body', message: '資料讀不到，喵。' };
+  }
+  if (text.length > maxBytes) {
+    return { ok: false, status: 413, error: 'body_too_large', message: '交太多東西了，喵。' };
+  }
+  try { return { ok: true, body: JSON.parse(text) }; } catch {
+    return { ok: false, status: 400, error: 'invalid_json', message: '資料格式不對，要 JSON，喵。' };
+  }
 }

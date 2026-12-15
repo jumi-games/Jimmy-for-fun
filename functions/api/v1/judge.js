@@ -11,6 +11,7 @@ import {
   v1Json, v1Error, v1Options, rateLimit, rateHeaders,
   rateLimitedResponse, RATE_POST,
 } from '../../_lib/public-v1.js';
+import { readJsonBody } from '../../_lib/validate.js';
 
 const BODY_MAX = 4096;
 
@@ -18,23 +19,12 @@ export async function onRequestPost({ request }) {
   const rl = await rateLimit(request, RATE_POST);
   if (!rl.ok) return rateLimitedResponse(rl);
 
-  const declared = Number(request.headers.get('content-length') || 0);
-  if (declared > BODY_MAX) {
-    return v1Error(413, 'body_too_large', '交太多東西了，晶片只有 128 bytes，喵。',
+  const parsed = await readJsonBody(request, BODY_MAX);
+  if (!parsed.ok) {
+    return v1Error(parsed.status, parsed.error, '交太多東西了，晶片只有 128 bytes，喵。',
       rateHeaders(rl));
   }
-  let text;
-  try { text = await request.text(); } catch {
-    return v1Error(400, 'invalid_body', '資料讀不到，喵。', rateHeaders(rl));
-  }
-  if (text.length > BODY_MAX) {
-    return v1Error(413, 'body_too_large', '交太多東西了，晶片只有 128 bytes，喵。',
-      rateHeaders(rl));
-  }
-  let body;
-  try { body = JSON.parse(text); } catch {
-    return v1Error(400, 'invalid_json', '資料格式不對，要 JSON，喵。', rateHeaders(rl));
-  }
+  const body = parsed.body;
   if (!body || typeof body !== 'object' || Array.isArray(body) ||
       typeof body.hex !== 'string') {
     return v1Error(400, 'invalid_hex', '要給 {"hex":"..."}，喵。', rateHeaders(rl));
@@ -68,7 +58,7 @@ export function onRequestGet() {
     how: 'POST /api/v1/judge {"hex":"31c0...c3"}',
     example_ancestor_hex: '31c04885f6741631d20fb60c1783f963750383c00a48ffc24839f272ecc3',
     note: '祖先只數 c 不數 m，拿不到滿分；冠軍 38 bytes 滿分 962。自己寫，喵。',
-  });
+  }, { cache: 'public, max-age=300' });
 }
 
 export function onRequestOptions() { return v1Options('GET, POST, OPTIONS'); }

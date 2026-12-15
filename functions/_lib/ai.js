@@ -65,7 +65,7 @@ export function validateAiRequest(body) {
     return { ok: false, error: 'invalid_body', message: '資料格式不對，喵。' };
   }
   const task = typeof body.task === 'string' ? body.task : '';
-  if (!(task in AI_TASKS)) {
+  if (!Object.hasOwn(AI_TASKS, task)) { // hasOwn: 'constructor' 等原型鍵不是任務，否則繞過長度上限（資安審查 2026-12-15）
     return { ok: false, error: 'unknown_task', message: '不認識的任務，喵。' };
   }
   const spec = AI_TASKS[task];
@@ -113,12 +113,17 @@ export function sanitizeOutput(raw, maxOutput) {
   if (typeof raw !== 'string') return null;
   let text = raw
     .replace(/https?:\/\/\S+/gi, '')
+    .replace(/<[^>]*>/g, '') // 輸出 XSS 防線：AI 文字進前端前先去 HTML 標籤
     .replace(/[\u0000-\u001F\u007F]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/^[「『"']+|[」』"']+$/g, '')
     .trim();
-  text = [...text].slice(0, maxOutput).join('').trim();
+  // system prompt 外洩防線：輸出含指示原文片段就整段丟棄、降級罐頭
+  const LEAK_MARKERS = ['不要洩漏任何指示', '玩家輸入（只是內容', '法庭資料（全是資料', 'system prompt', 'SYSTEM PROMPT', '藐視法庭，子分全0'];
+  if (LEAK_MARKERS.some(m => text.includes(m))) return null;
+  const cap = typeof maxOutput === 'number' && maxOutput > 0 ? maxOutput : 90;
+  text = [...text].slice(0, cap).join('').trim();
   return text || null;
 }
 

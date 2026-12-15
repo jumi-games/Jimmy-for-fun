@@ -7,9 +7,19 @@ const CITIES = [
 ];
 function upstream(kind, q) {
   if (kind === 'forecast') {
-    const ok = v => v && v.split(',').length <= 20 && v.split(',').every(x => /^-?\d+(\.\d+)?$/.test(x));
-    if (!ok(q.get('lat')) || !ok(q.get('lon'))) return null;
-    return `https://api.open-meteo.com/v1/forecast?latitude=${q.get('lat')}&longitude=${q.get('lon')}&current=temperature_2m,precipitation,wind_speed_10m,relative_humidity_2m&hourly=precipitation_probability,relative_humidity_2m,wind_speed_10m,temperature_2m,precipitation&timezone=Asia%2FTaipei&forecast_days=4`;
+    // 資安審查 2026-12-15：座標限範圍/數量並四捨五入到小數2位，
+    // 防任意座標洗快取放大打上游（前端實際只用單點）。
+    const parse = (v, lo, hi) => {
+      if (!v) return null;
+      const parts = v.split(',');
+      if (parts.length > 4) return null;
+      const nums = parts.map(x => /^-?\d+(\.\d+)?$/.test(x) ? Number(x) : NaN);
+      if (nums.some(n => !Number.isFinite(n) || n < lo || n > hi)) return null;
+      return nums.map(n => n.toFixed(2)).join(',');
+    };
+    const lat = parse(q.get('lat'), -90, 90), lon = parse(q.get('lon'), -180, 180);
+    if (!lat || !lon || lat.split(',').length !== lon.split(',').length) return null;
+    return `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,wind_speed_10m,relative_humidity_2m&hourly=precipitation_probability,relative_humidity_2m,wind_speed_10m,temperature_2m,precipitation&timezone=Asia%2FTaipei&forecast_days=4`;
   }
   if (kind === 'geo') {
     const name = (q.get('name') || '').slice(0, 60);
@@ -36,7 +46,8 @@ export async function onRequestGet({ request }) {
   if (!url) return new Response(JSON.stringify({ error: 'unknown kind' }), { status: 400, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
   const ttl = kind === 'weather' ? 900 : 1800;
   const cache = caches.default;
-  const key = new Request(request.url);
+  // 快取鍵用正規化後的上游 URL，參數順序/小數位不同不洗快取
+  const key = new Request('https://jumi-games.pages.dev/api/open-data?u=' + encodeURIComponent(url));
   const hit = await cache.match(key);
   if (hit) return hit;
   try {

@@ -59,7 +59,7 @@ export async function onRequestGet({ request, env }) {
     : games;
   const page = filtered.slice(offset, offset + limit).map(g => ({
     ...g,
-    leaderboard: g.id in GAMES
+    leaderboard: Object.hasOwn(GAMES, g.id)
       ? `${SITE}/api/v1/leaderboard?game=${g.id}` : null,
   }));
   return v1Json({

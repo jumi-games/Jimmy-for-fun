@@ -6,7 +6,8 @@
 // 設計與設定步驟見 repo 根目錄 API-AI.md。key 只放 CF Secret，永遠不進前端/repo。
 
 import { AI_TASKS, AI_LIMITS, validateAiRequest, buildPrompt, sanitizeOutput, pickCanned } from '../_lib/ai.js';
-import { jsonResponse, errorResponse, hashIp } from '../_lib/validate.js';
+import { jsonResponse, errorResponse, hashIp, readJsonBody, browserOriginBlocked } from '../_lib/validate.js';
+import { aiAllowed } from '../_lib/usage.js';
 
 const TIMEOUT_MS = 6000;
 
@@ -109,26 +110,25 @@ async function callCloudflareAi(env, system, user, spec) {
 // 額度保護：D1 ai_usage 計數。DB 沒綁/表沒建 → 不擋（但全域額度靠 provider 自己爆了降級）。
 // 回 true = 可以打 provider；false = 超額，直接罐頭。
 async function checkAndRecordUsage(env, ipHash) {
-  if (!env.DB) return true;
+  if (!env.DB) return true; // 無 DB 只能靠 provider 額度（線上 DB 已綁）
   const now = Math.floor(Date.now() / 1000);
   const dayStart = now - (now % 86400);
   try {
     await env.DB.prepare(
       'CREATE TABLE IF NOT EXISTS ai_usage (ip_hash TEXT NOT NULL, created_at INTEGER NOT NULL)'
     ).run();
-    const [minute, day, global] = await Promise.all([
-      env.DB.prepare('SELECT COUNT(*) AS c FROM ai_usage WHERE ip_hash = ? AND created_at > ?')
-        .bind(ipHash, now - 60).first(),
-      env.DB.prepare('SELECT COUNT(*) AS c FROM ai_usage WHERE ip_hash = ? AND created_at >= ?')
-        .bind(ipHash, dayStart).first(),
-      env.DB.prepare('SELECT COUNT(*) AS c FROM ai_usage WHERE created_at >= ?')
-        .bind(dayStart).first(),
-    ]);
-    if (minute.c >= AI_LIMITS.perIpPerMinute) return false;
-    if (day.c >= AI_LIMITS.perIpPerDay) return false;
-    if (global.c >= AI_LIMITS.globalPerDay) return false;
-    await env.DB.prepare('INSERT INTO ai_usage (ip_hash, created_at) VALUES (?, ?)')
-      .bind(ipHash, now).run();
+    // 原子檢查+記錄（資安審查 2026-12-15）：舊版先查後寫，平行請求全過檢查
+    // 可繞過每分/每日/全域額度燒成本。單一 INSERT...SELECT WHERE 讓 D1 串行判定。
+    const ins = await env.DB.prepare(
+      `INSERT INTO ai_usage (ip_hash, created_at) SELECT ?, ?
+       WHERE (SELECT COUNT(*) FROM ai_usage WHERE ip_hash = ? AND created_at > ?) < ?
+         AND (SELECT COUNT(*) FROM ai_usage WHERE ip_hash = ? AND created_at >= ?) < ?
+         AND (SELECT COUNT(*) FROM ai_usage WHERE created_at >= ?) < ?`
+    ).bind(ipHash, now,
+      ipHash, now - 60, AI_LIMITS.perIpPerMinute,
+      ipHash, dayStart, AI_LIMITS.perIpPerDay,
+      dayStart, AI_LIMITS.globalPerDay).run();
+    if (!ins.meta || ins.meta.changes !== 1) return false;
     // 順手清舊資料（約 1/50 機率觸發，不每筆都刪）
     if (now % 50 === 0) {
       await env.DB.prepare('DELETE FROM ai_usage WHERE created_at < ?')
@@ -136,17 +136,15 @@ async function checkAndRecordUsage(env, ipHash) {
     }
     return true;
   } catch {
-    return true; // 計數壞了不擋玩家，provider 爆額會自己降級
+    return false; // 計數壞了改 fail-closed 降級罐頭：玩家照玩，成本不失控（資安審查 2026-12-15）
   }
 }
 
 export async function onRequestPost({ request, env }) {
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return errorResponse(400, 'invalid_json', '資料格式不對，喵。');
-  }
+  if (browserOriginBlocked(request)) return errorResponse(403, 'origin_blocked', '別站的網頁不准借別人的額度，喵。');
+  const parsed = await readJsonBody(request, 8192);
+  if (!parsed.ok) return errorResponse(parsed.status, parsed.error, parsed.message);
+  const body = parsed.body;
   const v = validateAiRequest(body);
   if (!v.ok) return errorResponse(400, v.error, v.message);
 
@@ -155,6 +153,8 @@ export async function onRequestPost({ request, env }) {
 
   const chain = providers(env);
   if (chain.length === 0) return canned();
+  // 爆紅熔斷 50%：用量過半 AI 讓路降級罐頭（usage.js 閘門接線，資安審查 2026-12-15）
+  if (!(await aiAllowed(env))) return canned();
 
   const ipHash = await hashIp(request.headers.get('cf-connecting-ip') || '');
   if (!(await checkAndRecordUsage(env, ipHash))) return canned();

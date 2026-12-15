@@ -33,6 +33,10 @@ const CHEAT_SEQS = [
 // 靜態驗證。輸入已正規化的 hex 字串（小寫、無空白）。
 // 回傳 { ok, bytes?:Uint8Array, reject_code?, message? }
 export function verifyLeafHex(hex) {
+  if (typeof hex === 'string' && hex.length > LEAF_MAX_BYTES * 2) {
+    return { ok: false, reject_code: 'too-big-128', bytes: Math.floor(hex.length / 2),
+             message: `超過 ${LEAF_MAX_BYTES} bytes，塞不進晶片，喵。` };
+  }
   if (typeof hex !== 'string' || hex.length === 0 || hex.length % 2 !== 0 ||
       !/^[0-9a-f]+$/.test(hex)) {
     return { ok: false, reject_code: 'bad-hex', message: 'hex 格式爛掉，喵。' };
@@ -90,6 +94,7 @@ function runOne(code, input) {
   }
   function writeMem(addr, v, size) {
     if (!Number.isInteger(addr) || !inWindow(addr, size)) throw new Crash('mem write OOB');
+    if (addr < 512) throw new Crash('code window read-only'); // W^X：不可自改程式碼
     v = trunc(v, size);
     for (let i = 0; i < size; i++) { mem[addr + i] = v % 256; v = Math.floor(v / 256); }
   }
@@ -143,14 +148,15 @@ function runOne(code, input) {
 
   while (true) {
     if (++steps > STEP_LIMIT) throw new Crash('step limit');
-    if (rip < 0 || rip >= MEM_SIZE) throw new Crash('rip OOB');
-    let p = rip, opSize16 = false, rex = 0;
+    if (rip < 0 || rip >= code.length) throw new Crash('rip outside code'); // 只執行 code 窗
+    let p = rip, opSize16 = false, rex = 0, prefixes = 0;
     while (true) {
+      if (p >= code.length) throw new Crash('prefix OOB');
       const b = mem[p];
       if (b === 0x66) { opSize16 = true; p++; }
       else if ([0x67, 0xf0, 0xf2, 0xf3, 0x2e, 0x36, 0x3e, 0x26, 0x64, 0x65].includes(b)) p++;
       else break;
-      if (p >= MEM_SIZE) throw new Crash('prefix OOB');
+      if (++prefixes > 4) throw new Crash('too many prefixes'); // x86 指令長度上限防 CPU 放大
     }
     if (mem[p] >= 0x40 && mem[p] <= 0x4f) { rex = mem[p]; p++; }
     const rexW = (rex >> 3) & 1, rexR = (rex >> 2) & 1, rexX = (rex >> 1) & 1, rexB = rex & 1;
@@ -327,6 +333,11 @@ function runOne(code, input) {
 // 完整判分（鏡像 judge.py judge() 的輸出形狀）。
 // hexRaw: 使用者輸入（可含空白、大小寫）。回傳物件可直接 JSON 化。
 export function judgeLeaf(hexRaw) {
+  if (typeof hexRaw === 'string' && hexRaw.length > 4096) {
+    return { verified: false, reject_code: 'too-big-128', message: '太長了，喵。',
+             score: 0, bytes: Math.floor(hexRaw.length / 2), passed: 0,
+             total: JUDGE_CASES.length, cases: [] };
+  }
   const hex = typeof hexRaw === 'string' ? hexRaw.replace(/\s+/g, '').toLowerCase() : '';
   const v = verifyLeafHex(hex);
   if (!v.ok) {

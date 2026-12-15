@@ -11,7 +11,7 @@
 // 設計：設計部爪爪（agent-cat/DESIGN.md）；實作：工程部壩壩
 // 防濫用：同 IP 雜湊開局/動作頻率限制；不收個資，只存暱稱與 IP 雜湊。
 
-import { jsonResponse, errorResponse, hashIp } from '../_lib/validate.js';
+import { jsonResponse, errorResponse, hashIp, readJsonBody } from '../_lib/validate.js';
 import { hitUsage } from '../_lib/usage.js';
 
 const MAX_TURNS = 30;
@@ -270,7 +270,10 @@ function ensureTable(db) {
         score INTEGER NOT NULL DEFAULT 0, finished INTEGER NOT NULL DEFAULT 0,
         ip_hash TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
       )`).run();
+      await db.prepare(`CREATE TABLE IF NOT EXISTS agent_act_log (
+        ip_hash TEXT NOT NULL, created_at INTEGER NOT NULL)`).run();
       await Promise.all([
+        db.prepare('CREATE INDEX IF NOT EXISTS idx_agent_act_ip ON agent_act_log (ip_hash, created_at DESC)').run(),
         db.prepare('CREATE INDEX IF NOT EXISTS idx_agent_cat_score ON agent_cat_sessions (finished, score DESC)').run(),
         db.prepare('CREATE INDEX IF NOT EXISTS idx_agent_cat_ip ON agent_cat_sessions (ip_hash, created_at DESC)').run(),
         (async () => {
@@ -400,15 +403,17 @@ export async function onRequestPost({ request, env }) {
   // （70% 是量測讓路、90% 是排行榜唯讀），擋開局/動作會腰斬進行中局與 daily 盃賽。
   // GET（說明/榜/狀態/戰報卡）不計，同 scores/play 讀取不計的既有語意。
   // fail-open：hitUsage 永不 throw 且回傳值不影響流程，計數壞掉不可能擋玩家。
-  await hitUsage(env);
   await ensureTable(env.DB);
-  let body;
-  try { body = await request.json(); } catch { return errorResponse(400, 'invalid_json', 'JSON 格式不對，喵。'); }
+  const parsed = await readJsonBody(request, 4096);
+  if (!parsed.ok) return errorResponse(parsed.status, parsed.error, parsed.message);
+  const body = parsed.body;
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return errorResponse(400, 'invalid_body', 'body 要是 JSON 物件，喵。');
+  await hitUsage(env); // 驗證後才計數，垃圾請求灌不爆熔斷（資安審查 2026-12-15）
   const now = Math.floor(Date.now() / 1000);
 
   if (body.action === 'start') {
     const ipHash = await hashIp(request.headers.get('cf-connecting-ip') || '');
-    const name = String(body.name || 'anonymous-agent').replace(/[<>\u0000-\u001F\u007F]/g, '').trim().slice(0, 24) || 'anonymous-agent';
+    const name = [...String(body.name || 'anonymous-agent').replace(/[<>\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '').trim()].slice(0, 24).join('') || 'anonymous-agent';
     const recent = await env.DB.prepare(
       'SELECT COUNT(*) AS c FROM agent_cat_sessions WHERE ip_hash = ? AND created_at > ?'
     ).bind(ipHash, now - 3600).first();
@@ -440,12 +445,28 @@ export async function onRequestPost({ request, env }) {
     if (daily) out.daily_challenge = daily;
     return jsonResponse(out);
   }
-  if (now - row.updated_at < 0) return errorResponse(429, 'rate_limited', '太快了，喵。');
+  // act 限流（資安審查 2026-12-15）：舊版 act 完全沒限流，單 IP 可無限燒 D1 寫入。
+  // 上限 1800/時/IP = 合法上限（30 局/時 × 30 回合）的 2 倍。
+  const actIpHash = await hashIp(request.headers.get('cf-connecting-ip') || '');
+  const actRecent = await env.DB.prepare(
+    'SELECT COUNT(*) AS c FROM agent_act_log WHERE ip_hash = ? AND created_at > ?'
+  ).bind(actIpHash, now - 3600).first();
+  if (actRecent && actRecent.c >= 1800) return errorResponse(429, 'rate_limited', '動作太頻繁了，休息一下，喵。');
+  await env.DB.prepare('INSERT INTO agent_act_log (ip_hash, created_at) VALUES (?, ?)').bind(actIpHash, now).run();
+  if (Math.random() < 0.02) {
+    await env.DB.prepare('DELETE FROM agent_act_log WHERE created_at <= ?').bind(now - 3600).run();
+  }
 
+  const prevTurn = s.turn;
   // 每日局全程走種子隨機流：同日同動作序列 = 同結果
   const msgs = s.daily ? applyAction(s, body.action, () => nextRand(s)) : applyAction(s, body.action);
-  await env.DB.prepare('UPDATE agent_cat_sessions SET state=?, score=?, finished=?, updated_at=? WHERE id=?')
-    .bind(JSON.stringify(s), s.score, s.finished ? 1 : 0, now, row.id).run();
+  // 樂觀鎖：平行 act 同 session 只有一個寫得進去，另一個 409 不重複計分
+  const upd = await env.DB.prepare(
+    "UPDATE agent_cat_sessions SET state=?, score=?, finished=?, updated_at=? WHERE id=? AND json_extract(state, '$.turn') = ?"
+  ).bind(JSON.stringify(s), s.score, s.finished ? 1 : 0, now, row.id, prevTurn).run();
+  if (upd && upd.meta && upd.meta.changes === 0) {
+    return errorResponse(409, 'conflict', '這局剛被另一個動作推進了，看最新狀態再下下一步，喵。');
+  }
   const out = publicState(row.id, row.name, s, msgs);
   if (s.finished) {
     // 完賽才查榜（一般 act 不查），且全域榜與每日榜並行，不循序等

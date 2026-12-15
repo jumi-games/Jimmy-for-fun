@@ -49,7 +49,7 @@ const BUCKET_CAP = 10000;  // 防記憶體被灌爆：超過就清最舊的 key
 
 export async function rateLimit(request, { max, windowMs }) {
   const ip = request.headers.get('cf-connecting-ip') || '';
-  const key = await hashIp(ip); // 只存雜湊；沒 IP（本地測試）共用 unknown 桶
+  const key = (await hashIp(ip)) + ':' + max; // 只存雜湊；讀/寫分桶不互吃額度
   const now = Date.now();
   let hits = (buckets.get(key) || []).filter(t => now - t < windowMs);
   if (hits.length >= max) {
@@ -123,7 +123,7 @@ export const MEOW_LINES = {
 export const MEOW_MOODS = Object.keys(MEOW_LINES);
 
 export function randomMeow(mood) {
-  const pool = mood && MEOW_LINES[mood]
+  const pool = mood && Object.hasOwn(MEOW_LINES, mood)
     ? MEOW_LINES[mood].map(line => ({ line, mood }))
     : Object.entries(MEOW_LINES).flatMap(([m, lines]) => lines.map(line => ({ line, mood: m })));
   const buf = new Uint32Array(1);

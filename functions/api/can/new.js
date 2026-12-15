@@ -36,12 +36,15 @@ export async function onRequestPost({ request, env }) {
   // 爆紅用量計數 §8.7（P0-8 尾巴）：開局是寫入類，計 1；只計數不擋
   // （非 AI 不套 50% 閘門、usage.js 無遊戲寫入閘門，理由同 agent-cat.js）。
   // GET 說明不計。fail-open：hitUsage 永不 throw、回傳不影響流程。
-  await hitUsage(env);
   await ensureCanTables(env.DB);
   // 空 body = 匿名 free (相容); 非空但壞 JSON / 非物件直接 400, 不靜默降級 free
   // (daily 客戶端打錯格式卻以為在打盃賽, 比報錯更糟)。
   let body = {};
+  if (Number(request.headers.get('content-length') || 0) > 4096) {
+    return errorResponse(413, 'body_too_large', '交太多東西了，喵。');
+  }
   const text = await request.text().catch(() => '');
+  if (text.length > 4096) return errorResponse(413, 'body_too_large', '交太多東西了，喵。');
   if (text.trim()) {
     try { body = JSON.parse(text); } catch {
       return errorResponse(400, 'invalid_json', 'JSON 格式不對，喵。');
@@ -62,6 +65,7 @@ export async function onRequestPost({ request, env }) {
   if (body && body.group !== undefined && !group) {
     return errorResponse(400, 'bad_group', `group 只能是 ${CAN_GROUPS.join('/')}，喵。`);
   }
+  await hitUsage(env); // 驗證後才計數，垃圾請求灌不爆熔斷（資安審查 2026-12-15）
 
   if (mode === 'free') {
     if (body && body.seed !== undefined) {
