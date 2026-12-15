@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>焗米曬衣服大作戰｜看真天氣，晾到最乾的城市</title>
+<meta name="description" content="用台灣即時天氣判斷哪裡適合曬衣服、要不要帶傘、能不能曬貓，再來挑戰限時晾衣大賽。">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#3b2a1a;--mut:#7a6650;--orange:#f28c28;--orange2:#ffb347;--cream:#fff8ec;--card:#fffdf7;--line:#f0ddc0;--blue:#2b7fb8;--good:#1d9e6c;--bad:#d64545;--mid:#e09a00}
+html,body{margin:0;padding:0}
+body{font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,#bfe6fb 0,#e8f6fd 340px,#fff3dc 100%);min-height:100dvh;transition:background .6s}
+body.rainy{background:linear-gradient(180deg,#8fa9bd 0,#c3d2dd 340px,#e9e2d4 100%)}
+body.cloudy{background:linear-gradient(180deg,#c9dbe8 0,#eef3f2 340px,#fff3dc 100%)}
+.wrap{max-width:480px;margin:0 auto;padding:14px 14px 34px;position:relative}
+/* 曬衣繩 */
+.line{position:relative;height:74px;margin:2px -4px 0}
+.line svg{width:100%;height:100%;overflow:visible}
+.sway{transform-origin:50% 0;animation:sway 2.6s ease-in-out infinite alternate}
+.sway2{animation-duration:3.1s;animation-delay:.4s}.sway3{animation-duration:2.2s;animation-delay:.8s}
+@keyframes sway{from{transform:rotate(-3.5deg)}to{transform:rotate(3.5deg)}}
+.sun{position:absolute;right:6px;top:-4px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#fff3b0,#ffd23f 65%,#ffb703);box-shadow:0 0 34px 12px rgba(255,210,63,.55);animation:pulse 3s ease-in-out infinite}
+body.rainy .sun,body.cloudy .sun{display:none}
+@keyframes pulse{50%{transform:scale(1.07)}}
+.rainfx{position:absolute;inset:0;pointer-events:none;overflow:hidden;display:none}
+body.rainy .rainfx{display:block}
+.drop{position:absolute;top:-14px;width:2px;height:13px;border-radius:2px;background:rgba(70,130,180,.55);animation:fall .7s linear infinite}
+@keyframes fall{to{transform:translateY(105dvh)}}
+h1{margin:4px 0 2px;font-size:31px;line-height:1.15;letter-spacing:.5px;text-align:center;text-shadow:0 2px 0 rgba(255,255,255,.7)}
+.goal{margin:0;text-align:center;font-size:17px;font-weight:700;color:#5b4326}
+.hero{display:flex;align-items:flex-end;gap:6px;margin-top:10px}
+.catbox{flex:0 0 132px;text-align:center}
+.catbox svg{width:132px;height:auto;display:block}
+.tilt{transform-origin:50% 62%;animation:tilt 3.4s ease-in-out infinite}
+@keyframes tilt{0%,100%{transform:rotate(0)}30%{transform:rotate(-7deg)}62%{transform:rotate(6deg)}}
+.bubble{flex:1;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:11px 13px;font-size:16.5px;font-weight:700;line-height:1.45;position:relative;box-shadow:4px 4px 0 rgba(59,42,26,.16);min-height:76px;display:flex;align-items:center}
+.bubble:before{content:"";position:absolute;left:-14px;bottom:26px;border:7px solid transparent;border-right:9px solid var(--ink)}
+.bubble:after{content:"";position:absolute;left:-8px;bottom:28px;border:5px solid transparent;border-right:7px solid #fff}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 12px}
+.tab{appearance:none;border:3px solid var(--ink);background:#fff;color:var(--ink);border-radius:16px;padding:14px 6px;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 var(--ink);font-family:inherit}
+.tab.on{background:var(--orange);color:#fff}
+.tab:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px;box-shadow:0 8px 22px rgba(120,80,20,.10);margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:19px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{appearance:none;border:2px solid #e3c99e;background:#fff7e8;color:var(--ink);border-radius:999px;padding:10px 15px;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit;min-height:44px}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.verdict{text-align:center;padding:6px 0 2px}
+.bigscore{font-size:64px;font-weight:1000;line-height:1;color:var(--orange)}
+.bigscore small{font-size:20px;color:var(--mut)}
+.vtitle{font-size:25px;font-weight:1000;margin:6px 0 2px}
+.vsub{color:var(--mut);font-size:15.5px;line-height:1.5;margin:0}
+.meter{height:16px;background:#f3e4c8;border-radius:999px;overflow:hidden;margin:12px 0 4px}
+.meter i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#ffb347,#f28c28,#1d9e6c);transition:width .7s cubic-bezier(.2,.9,.3,1)}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:14px}
+.mini{background:#fff7e8;border:2px solid var(--line);border-radius:16px;padding:11px 6px;text-align:center}
+.mini .ic{font-size:27px;line-height:1.1}
+.mini .t{font-weight:1000;font-size:14px;white-space:nowrap;margin:3px 0 2px}
+.mini .d{font-size:12.5px;color:var(--mut);line-height:1.4}
+.now{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;margin-top:14px}
+.now div{background:#eef7fd;border-radius:14px;padding:10px 2px}
+.now b{display:block;font-size:19px;color:var(--blue)}
+.now span{font-size:12.5px;color:var(--mut);font-weight:700}
+.hours{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;align-items:end;margin-top:8px}
+.hour{text-align:center;font-size:12px;color:var(--mut);font-weight:700}
+.hour .bar{height:64px;background:#eef3f6;border-radius:9px;display:flex;align-items:flex-end;overflow:hidden;margin:4px 0}
+.hour .bar i{display:block;width:100%;background:linear-gradient(180deg,#7cc3ee,#2b7fb8);border-radius:9px 9px 0 0;transition:height .5s}
+.hour b{color:var(--blue);font-size:13.5px}
+.rankrow{display:flex;align-items:center;gap:9px;padding:9px 2px;border-bottom:1px dashed var(--line);font-size:16px}
+.rankrow:last-child{border-bottom:0}
+.rankrow .rk{flex:0 0 30px;height:30px;border-radius:50%;background:#ffe3b3;font-weight:1000;display:grid;place-items:center}
+.rankrow:first-child .rk{background:var(--orange);color:#fff}
+.rankrow .nm{font-weight:900;flex:0 0 66px;white-space:nowrap}
+.rankrow span:nth-child(3){flex:1;text-align:right;color:var(--mut);font-size:14px}
+.rankrow .sc{font-weight:1000;color:var(--orange)}
+.btn{appearance:none;width:100%;border:3px solid var(--ink);background:var(--orange);color:#fff;border-radius:18px;padding:17px 10px;font-size:20px;font-weight:1000;cursor:pointer;box-shadow:0 5px 0 var(--ink);font-family:inherit;min-height:60px}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.btn.blue{background:var(--blue)}.btn.ghost{background:#fff;color:var(--ink)}
+.btn:disabled{opacity:.55}
+.src{font-size:13px;color:var(--mut);text-align:center;line-height:1.6;margin:4px 6px 0}
+.warn{background:#fff1d6;border:2px dashed var(--mid);color:#7a5200;border-radius:16px;padding:12px 14px;font-weight:800;font-size:15px;line-height:1.55;margin-bottom:14px;display:none}
+.warn.show{display:block}
+.loading{text-align:center;padding:26px 10px;font-size:17px;font-weight:800;color:var(--mut)}
+.spin{display:inline-block;animation:spin 1s linear infinite;font-size:30px}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* 遊戲 */
+.hud{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-bottom:12px}
+.hud div{background:#fff;border:2px solid var(--line);border-radius:16px;text-align:center;padding:9px 2px}
+.hud b{display:block;font-size:23px;line-height:1.1}
+.hud span{font-size:12.5px;color:var(--mut);font-weight:800}
+.hud .time b{color:var(--blue)} .hud .time.low b{color:var(--bad);animation:blink .5s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+.cloth{text-align:center;font-size:19px;font-weight:1000;line-height:1.5}
+.cloth .big{font-size:56px;display:block;line-height:1.15;animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-7px) rotate(-3deg)}}
+.cloth.wet .big{animation:none;filter:saturate(.4) brightness(.85);transform:rotate(8deg)}
+.cloth.dry .big{animation:drypop .6s ease}
+@keyframes drypop{40%{transform:scale(1.35) rotate(-8deg)}}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:14px}
+.opt{appearance:none;text-align:left;background:#fff;border:3px solid #e3c99e;border-radius:20px;padding:14px 13px;cursor:pointer;font-family:inherit;color:var(--ink);box-shadow:0 4px 0 #e3c99e;min-height:132px}
+.opt:active{transform:translateY(3px);box-shadow:0 1px 0 #e3c99e}
+.opt .city{font-size:23px;font-weight:1000;margin-bottom:7px}
+.opt .row{font-size:14.5px;line-height:1.65;color:#5b4326;font-weight:700}
+.opt.best{border-color:var(--good);background:#e9f9f1;box-shadow:0 4px 0 var(--good)}
+.opt.picked-bad{border-color:var(--bad);background:#fdeeee;box-shadow:0 4px 0 var(--bad)}
+.opt .tag{display:none;margin-top:8px;font-weight:1000;font-size:15px}
+.opt.best .tag{display:block;color:var(--good)}
+.opt.picked-bad .tag{display:block;color:var(--bad)}
+.opt:disabled{cursor:default;opacity:1}
+.feedback{font-size:17px;font-weight:900;line-height:1.6;text-align:center;margin:14px 2px 0;min-height:27px}
+.end{text-align:center}
+.end .grade{font-size:29px;font-weight:1000;margin:6px 0}
+.end .pts{font-size:58px;font-weight:1000;color:var(--orange);line-height:1.1}
+.hidden{display:none!important}
+.rowbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.foot{text-align:center;color:var(--mut);font-size:13px;line-height:1.7;margin-top:18px}
+@media (max-width:360px){h1{font-size:27px}.catbox{flex-basis:112px}.catbox svg{width:112px}.now b{font-size:16px}.opt .city{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="rainfx" id="rainfx" aria-hidden="true"></div>
+<main class="wrap">
+  <div class="line" aria-hidden="true">
+    <div class="sun"></div>
+    <svg viewBox="0 0 440 74" preserveAspectRatio="none">
+      <path d="M0 12 Q220 44 440 10" fill="none" stroke="#8a6a45" stroke-width="3"/>
+      <g class="sway"><path d="M52 20 l16-6 8 12-9 5v26H44V31l-9-5 8-12z" fill="#ff8fab" stroke="#d65d7f" stroke-width="2.5"/></g>
+      <g class="sway sway2"><rect x="128" y="26" width="40" height="34" rx="4" fill="#7cc3ee" stroke="#2b7fb8" stroke-width="2.5"/><path d="M128 38h40M128 49h40" stroke="#fff" stroke-width="4"/></g>
+      <g class="sway sway3"><path d="M232 30h30v18l-14 12h-16z" fill="#fff" stroke="#c9b18c" stroke-width="2.5"/><path d="M232 38h30" stroke="#f28c28" stroke-width="5"/></g>
+      <g class="sway sway2"><path d="M318 24 l16-6 8 12-9 5v26h-23V35l-9-5 8-12z" fill="#ffd23f" stroke="#d9a400" stroke-width="2.5"/></g>
+      <g class="sway"><rect x="382" y="18" width="36" height="30" rx="4" fill="#95d5a2" stroke="#1d9e6c" stroke-width="2.5"/></g>
+    </svg>
+  </div>
+
+  <h1>👕 焗米曬衣服大作戰</h1>
+  <p class="goal">看真天氣，把衣服晾到最乾的城市！</p>
+
+  <div class="hero">
+    <div class="catbox" aria-label="焗米：一隻橘白貓，兩隻眼睛都霧霧的，程度不一樣，歪著頭看你">
+      <!-- 焗米：橘白、不穿衣服、左眼整片很霧、右眼小塊霧、歪頭 -->
+      <svg viewBox="0 0 160 150" role="img" aria-hidden="true">
+        <path d="M118 128 q34 4 30-24 q-2-14-14-16" fill="none" stroke="#f28c28" stroke-width="13" stroke-linecap="round"/>
+        <path d="M132 96 q8 2 10 10" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round"/>
+        <ellipse cx="76" cy="116" rx="46" ry="30" fill="#f6a13c"/>
+        <ellipse cx="76" cy="124" rx="27" ry="21" fill="#fff7ea"/>
+        <path d="M38 104 q10-6 18 0 M96 104 q10-6 18 0" stroke="#e07b1f" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <ellipse cx="48" cy="142" rx="15" ry="7" fill="#fff7ea"/><ellipse cx="104" cy="142" rx="15" ry="7" fill="#fff7ea"/>
+        <g class="tilt">
+          <path d="M34 44 L26 10 L58 26 Z" fill="#f6a13c"/><path d="M118 44 L126 10 L94 26 Z" fill="#f6a13c"/>
+          <path d="M38 38 L34 20 L50 29 Z" fill="#ffb3c1"/><path d="M114 38 L118 20 L102 29 Z" fill="#ffb3c1"/>
+          <circle cx="76" cy="62" r="46" fill="#f6a13c"/>
+          <path d="M52 24 q6 10 2 18 M76 18 v16 M100 24 q-6 10-2 18" stroke="#e07b1f" stroke-width="6" fill="none" stroke-linecap="round"/>
+          <ellipse cx="76" cy="84" rx="27" ry="19" fill="#fff7ea"/>
+          <!-- 左眼：整片很霧 -->
+          <circle cx="57" cy="60" r="11" fill="#eaf4f6"/>
+          <circle cx="57" cy="60" r="11" fill="url(#fogL)"/>
+          <circle cx="53" cy="55" r="5" fill="#fff" opacity=".85"/>
+          <circle cx="57" cy="60" r="11" fill="none" stroke="#c8d8dc" stroke-width="2"/>
+          <!-- 右眼：琥珀色瞳孔＋小塊霧 -->
+          <circle cx="95" cy="60" r="11" fill="#d98a1f"/>
+          <ellipse cx="95" cy="60" rx="3.4" ry="8" fill="#3b2a1a"/>
+          <path d="M86 52 a11 11 0 0 1 13-3 a8 8 0 0 1-4 9 a7 7 0 0 1-9-6z" fill="#eef6f7" opacity=".92"/>
+          <circle cx="99" cy="66" r="2.4" fill="#fff" opacity=".8"/>
+          <defs><radialGradient id="fogL" cx="42%" cy="38%"><stop offset="0%" stop-color="#ffffff" stop-opacity=".95"/><stop offset="60%" stop-color="#dfeef2" stop-opacity=".9"/><stop offset="100%" stop-color="#b9d2da" stop-opacity=".95"/></radialGradient></defs>
+          <path d="M71 76 h10 l-5 6z" fill="#e56b8c"/>
+          <ellipse cx="76" cy="91" rx="7" ry="6" fill="#7a3b2e"/>
+          <ellipse cx="76" cy="93.5" rx="4.4" ry="3" fill="#ff8fab"/>
+          <path d="M14 74 h30 M18 86 l27-5 M138 74 H108 M134 86 l-27-5" stroke="#d8c6a8" stroke-width="2.6" stroke-linecap="round"/>
+        </g>
+      </svg>
+    </div>
+    <div class="bubble" id="bubble" aria-live="polite">喵——！衣服再不乾，我就要穿濕的了！飯呢？</div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab on" id="tabCheck" type="button">☀️ 查天氣</button>
+    <button class="tab" id="tabGame" type="button">👕 晾衣大賽</button>
+  </div>
+
+  <div class="warn" id="demoWarn">⚠️ 現在抓不到即時天氣，下面是<b>示範資料</b>，不是真的喔。等網路好了按「重新抓天氣」。</div>
+
+  <!-- 查天氣 -->
+  <section id="panelCheck">
+    <div class="card" id="loadingCard"><div class="loading"><span class="spin">🧺</span><br>正在看全台灣的天空…</div></div>
+    <div id="checkBody" class="hidden">
+      <div class="card">
+        <h2>📍 你在哪個城市？</h2>
+        <div class="chips" id="chips"></div>
+        <div class="verdict">
+          <div class="bigscore"><span id="scoreNum">--</span><small> 分乾爽</small></div>
+          <div class="vtitle" id="vTitle">—</div>
+          <p class="vsub" id="vSub">—</p>
+          <div class="meter"><i id="meterFill"></i></div>
+        </div>
+        <div class="three">
+          <div class="mini"><div class="ic" id="laundryIc">👕</div><div class="t" id="laundryT">曬衣服</div><div class="d" id="laundryD">—</div></div>
+          <div class="mini"><div class="ic" id="umbrellaIc">☂️</div><div class="t" id="umbrellaT">帶傘嗎</div><div class="d" id="umbrellaD">—</div></div>
+          <div class="mini"><div class="ic" id="catIc">🐱</div><div class="t" id="catT">曬貓嗎</div><div class="d" id="catD">—</div></div>
+        </div>
+        <div class="now">
+          <div><b id="nTemp">--°</b><span>現在溫度</span></div>
+          <div><b id="nHum">--%</b><span>空氣濕度</span></div>
+          <div><b id="nWind">--</b><span>風速 km/h</span></div>
+          <div><b id="nRain">--</b><span>現在降雨</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>🌧️ 未來 6 小時，會下雨嗎？</h2>
+        <div class="hours" id="hours"></div>
+        <p class="vsub" style="margin-top:10px" id="hoursNote"></p>
+      </div>
+      <div class="card">
+        <h2>🏆 現在全台哪裡最適合曬衣服？</h2>
+        <div id="ranking"></div>
+      </div>
+      <button class="btn blue" id="goGame" type="button">👕 來玩晾衣大賽！</button>
+      <div class="rowbtns">
+        <button class="btn ghost" id="refresh" type="button" style="font-size:17px">🔄 重新抓天氣</button>
+        <button class="btn ghost" id="soundBtn" type="button" style="font-size:17px">🔊 喵聲：開</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 遊戲 -->
+  <section id="panelGame" class="hidden">
+    <div class="card" id="gameIntro">
+      <div class="cloth"><span class="big">🧺</span>60 秒晾 8 件衣服！</div>
+      <p style="font-size:16.5px;line-height:1.7;text-align:center;margin:10px 2px 16px">
+        每回合給你 4 個城市的<b>真天氣</b>，<br>
+        選出<b>最適合曬衣服</b>的那個。<br>
+        選對又快，分數越高；選到下雨的，<br>衣服就濕給你看。梅雨季也一樣！</p>
+      <button class="btn" id="startGame" type="button">▶️ 開始晾衣服！</button>
+    </div>
+
+    <div id="gamePlay" class="hidden">
+      <div class="hud">
+        <div><b id="hudScore">0</b><span>分數</span></div>
+        <div><b id="hudRound">1 / 8</b><span>第幾件</span></div>
+        <div class="time" id="hudTimeBox"><b id="hudTime">60</b><span>剩下秒數</span></div>
+      </div>
+      <div class="card">
+        <div class="cloth" id="clothBox"><span class="big" id="clothIc">👕</span><span id="clothText">這件要晾去哪？</span></div>
+        <div class="opts" id="opts"></div>
+        <p class="feedback" id="feedback" aria-live="polite"></p>
+        <button class="btn hidden" id="nextBtn" type="button" style="margin-top:14px">下一件 ➜</button>
+      </div>
+    </div>
+
+    <div class="card end hidden" id="gameEnd">
+      <div style="font-size:56px" id="endIc">🏆</div>
+      <div class="grade" id="endGrade">曬衣高手</div>
+      <div class="pts" id="endPts">0</div>
+      <p class="vsub" id="endSub" style="font-size:16px"></p>
+      <button class="btn" id="againBtn" type="button" style="margin-top:16px">🔁 再晾一次</button>
+      <div class="rowbtns">
+        <button class="btn ghost" id="shareBtn" type="button" style="font-size:17px">📋 複製戰績</button>
+        <button class="btn ghost" id="backCheck" type="button" style="font-size:17px">☀️ 回去查天氣</button>
+      </div>
+    </div>
+  </section>
+
+  <p class="src" id="srcLine">天氣資料來自 Open-Meteo 免費公開天氣，正在抓…</p>
+  <p class="foot">焗米提醒：曬貓要在陰影旁邊，貓說不要就不要。<br>衣服曬不乾的時候，先吃飯。飯呢？🍚</p>
+</main>
+
+<script>
+"use strict";
+const CITIES=[
+ {name:"台北",lat:25.033,lon:121.565},
+ {name:"桃園",lat:24.993,lon:121.301},
+ {name:"新竹",lat:24.803,lon:120.969},
+ {name:"台中",lat:24.137,lon:120.686},
+ {name:"嘉義",lat:23.480,lon:120.449},
+ {name:"台南",lat:22.999,lon:120.227},
+ {name:"高雄",lat:22.620,lon:120.312},
+ {name:"宜蘭",lat:24.702,lon:121.738},
+ {name:"花蓮",lat:23.987,lon:121.601},
+ {name:"台東",lat:22.758,lon:121.144},
+ {name:"澎湖",lat:23.565,lon:119.579}
+];
+const CLOTHES=[
+ {ic:"🧦",name:"一雙襪子"},{ic:"👕",name:"一件 T 恤"},{ic:"🛏️",name:"一條床單"},
+ {ic:"🧣",name:"一條圍巾"},{ic:"👖",name:"一條牛仔褲"},{ic:"🧸",name:"焗米的布偶"},
+ {ic:"🩳",name:"一條短褲"},{ic:"🧤",name:"一雙手套"},{ic:"👗",name:"一件洋裝"},
+ {ic:"🧥",name:"一件厚外套"}
+];
+const MEOWS=[
+ "喵——！衣服再不乾，我就要穿濕的了！飯呢？",
+ "歪頭看天空…左邊霧、右邊也霧，靠你了！",
+ "梅雨季曬不乾不是你的錯，是雲的錯。喵！",
+ "風大一點好，衣服乾得快；太大會飛去別人家！",
+ "我餓了。曬完衣服記得餵我，罐頭呢？",
+ "濕度太高，衣服會臭臭的，我聞得出來。喵嗚——"
+];
+let data=null, isDemo=false, dataTime="", selected=0, soundOn=true, audioCtx=null;
+const $=id=>document.getElementById(id);
+
+/* ---------- 聲音（小小喵聲，不吵人） ---------- */
+function tone(f1,f2,dur,type,vol){
+  if(!soundOn)return;
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime;
+    o.type=type||"sine";o.frequency.setValueAtTime(f1,t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(f2,1),t+dur);
+    g.gain.setValueAtTime(vol||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+dur+.02);
+  }catch(e){}
+}
+const meow=()=>{tone(720,980,.16,"sawtooth",.045);setTimeout(()=>tone(980,520,.24,"sawtooth",.045),130);};
+const pop =()=>tone(520,880,.12,"sine",.12);
+const sad =()=>tone(420,180,.4,"triangle",.12);
+
+/* ---------- 乾爽分數 ---------- */
+function dryScore(d){
+  let s=100;
+  s-=Math.max(0,d.hum-40)*0.9;                       // 太濕扣分
+  s-=Math.min(55,d.precip*28);                        // 正在下雨大扣
+  const p3=d.probs.slice(0,3);
+  s-=(p3.reduce((a,b)=>a+b,0)/Math.max(p3.length,1))*0.45; // 未來3小時降雨機率
+  s+=Math.max(-14,Math.min(10,(d.temp-21)*0.8));      // 暖一點好乾，太冷扣
+  if(d.wind>=6&&d.wind<=28)s+=6;                      // 微風剛剛好
+  else if(d.wind<3)s-=6;                              // 沒風悶著
+  else if(d.wind>38)s-=Math.min(22,(d.wind-38)*0.7);  // 風太大衣服會飛
+  return Math.max(0,Math.min(100,Math.round(s)));
+}
+function verdict(d){
+  const s=d.score;
+  if(d.precip>0.1)return{t:"🌧️ 正在下雨，別晾！",sub:"衣服拿出去只會更濕。先收進來，陪焗米等雨停。"};
+  if(s>=78)return{t:"☀️ 曬爆！快晾！",sub:"又乾又有風，今天晾什麼乾什麼，連焗米的毯子都行。"};
+  if(s>=62)return{t:"👕 很適合曬衣服",sub:"條件不錯，晾出去大半天應該就乾了。"};
+  if(s>=45)return{t:"😐 勉強可以，要盯著天",sub:"乾得慢一點，記得傍晚前收，別讓露水打濕。"};
+  if(s>=28)return{t:"💧 曬不太乾…",sub:"空氣太濕，衣服晾一天還是潮潮的。梅雨梗就是這樣來的。"};
+  return{t:"🚫 今天放棄曬衣服",sub:"濕到不行，晾出去只會發霉味。開除濕機，或等明天。"};
+}
+function laundryJudge(d){
+  if(d.precip>0.1)return["🌧️","別晾","正在下雨"];
+  if(d.score>=62)return["👕","放心晾","乾得快"];
+  if(d.score>=45)return["👕","可以晾","記得早點收"];
+  if(d.score>=28)return["💧","曬不乾","潮潮臭臭的"];
+  return["🚫","別晾了","等明天吧"];
+}
+function umbrellaJudge(d){
+  const p=Math.max(...d.probs.slice(0,3),0);
+  if(d.precip>0.1)return["☂️","一定要帶","現在就在下"];
+  if(p>=55)return["☂️","帶傘吧","未來3小時很可能下"];
+  if(p>=30)return["🌂","帶摺傘","有機會下一下"];
+  return["😎","不用帶","應該不會下"];
+}
+function catJudge(d){
+  if(d.precip>0.1)return["🐱","不能曬貓","會變落湯貓"];
+  if(d.temp>=33)return["🥵","太熱了","貓會中暑，不行"];
+  if(d.temp<16)return["🧣","太冷了","抱著就好"];
+  if(d.wind>38)return["💨","風太大","貓毛亂飛"];
+  if(d.temp>=21&&d.hum<80)return["😻","適合曬貓","陰影旁邊最舒服"];
+  return["🐱","普通","貓自己決定"];
+}
+
+/* ---------- 抓真天氣 ---------- */
+async function fetchWeather(){
+  const lat=CITIES.map(c=>c.lat).join(","),lon=CITIES.map(c=>c.lon).join(",");
+  const url="https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+
+    "&current=temperature_2m,precipitation,wind_speed_10m,relative_humidity_2m"+
+    "&hourly=precipitation_probability&timezone=Asia%2FTaipei&forecast_days=2";
+  const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),9000);
+  try{
+    const r=await fetch(url,{signal:ctrl.signal});
+    if(!r.ok)throw new Error("bad");
+    const j=await r.json();
+    const arr=Array.isArray(j)?j:[j];
+    if(arr.length!==CITIES.length)throw new Error("bad");
+    return arr.map((w,i)=>{
+      const cur=w.current||{},times=(w.hourly&&w.hourly.time)||[],probs=(w.hourly&&w.hourly.precipitation_probability)||[];
+      const curHour=String(cur.time||"").slice(0,13)+":00";
+      let idx=times.indexOf(curHour);if(idx<0)idx=0;
+      const hours=[];
+      for(let k=0;k<6;k++){
+        const t=times[idx+k]||"",p=probs[idx+k];
+        hours.push({label:t?t.slice(11,13)+"時":"—",prob:(p==null?0:p)});
+      }
+      const d={name:CITIES[i].name,temp:cur.temperature_2m,hum:cur.relative_humidity_2m,
+        wind:cur.wind_speed_10m,precip:cur.precipitation||0,hours,
+        probs:hours.map(h=>h.prob)};
+      if(d.temp==null||d.hum==null||d.wind==null)throw new Error("bad");
+      d.score=dryScore(d);
+      if(i===0)dataTime=String(cur.time||"").replace("T"," ").slice(0,16);
+      return d;
+    });
+  }finally{clearTimeout(timer);}
+}
+/* 示範資料（抓不到才用，會明講） */
+function demoData(){
+  const seed=[["台北",26,84,9,0.4,70],["桃園",27,78,12,0,45],["新竹",28,66,24,0,15],
+   ["台中",30,58,11,0,10],["嘉義",31,62,8,0,20],["台南",32,60,10,0,10],
+   ["高雄",33,64,13,0,15],["宜蘭",25,88,10,0.8,80],["花蓮",28,74,9,0,35],
+   ["台東",30,68,12,0,20],["澎湖",29,72,30,0,10]];
+  const tpHour=+new Intl.DateTimeFormat("en-GB",{hour:"numeric",hour12:false,timeZone:"Asia/Taipei"}).format(new Date());
+  return seed.map(s=>{
+    const hours=[0,1,2,3,4,5].map(k=>({label:(tpHour+k)%24+"時",
+      prob:Math.max(0,Math.min(95,s[5]+((k*7)%17)-8))}));
+    const d={name:s[0],temp:s[1],hum:s[2],wind:s[3],precip:s[4],hours,probs:hours.map(h=>h.prob)};
+    d.score=dryScore(d);return d;
+  });
+}
+async function load(){
+  $("loadingCard").classList.remove("hidden");$("checkBody").classList.add("hidden");
+  try{
+    data=await fetchWeather();isDemo=false;
+    $("srcLine").textContent="天氣資料來自 Open-Meteo 免費公開天氣・資料時間 "+dataTime+"（台灣時間）";
+  }catch(e){
+    data=demoData();isDemo=true;dataTime="";
+    $("srcLine").textContent="⚠️ 即時天氣抓不到，現在顯示的是示範資料，不是真的天氣喔。";
+  }
+  $("demoWarn").classList.toggle("show",isDemo);
+  $("loadingCard").classList.add("hidden");$("checkBody").classList.remove("hidden");
+  buildChips();showCity(selected);buildRanking();
+}
+
+/* ---------- 查天氣畫面 ---------- */
+function buildChips(){
+  $("chips").innerHTML=data.map((d,i)=>
+    `<button type="button" class="chip${i===selected?" on":""}" data-i="${i}">${d.name}</button>`).join("");
+  $("chips").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{
+    selected=+b.dataset.i;pop();buildChips();showCity(selected);
+  });
+}
+function showCity(i){
+  const d=data[i],v=verdict(d);
+  $("scoreNum").textContent=d.score;
+  $("vTitle").textContent=d.name+"："+v.t;
+  $("vSub").textContent=v.sub;
+  requestAnimationFrame(()=>$("meterFill").style.width=d.score+"%");
+  const L=laundryJudge(d),U=umbrellaJudge(d),C=catJudge(d);
+  $("laundryIc").textContent=L[0];$("laundryT").textContent="曬衣服："+L[1];$("laundryD").textContent=L[2];
+  $("umbrellaIc").textContent=U[0];$("umbrellaT").textContent="帶傘："+U[1];$("umbrellaD").textContent=U[2];
+  $("catIc").textContent=C[0];$("catT").textContent="曬貓："+C[1];$("catD").textContent=C[2];
+  $("nTemp").textContent=Math.round(d.temp)+"°C";
+  $("nHum").textContent=Math.round(d.hum)+"%";
+  $("nWind").textContent=Math.round(d.wind);
+  $("nRain").textContent=d.precip>0.1?d.precip.toFixed(1)+" mm":"沒下雨";
+  $("hours").innerHTML=d.hours.map(h=>
+    `<div class="hour">${h.label}<div class="bar"><i style="height:${Math.max(4,h.prob)}%"></i></div><b>${Math.round(h.prob)}%</b></div>`).join("");
+  const worst=Math.max(...d.probs);
+  $("hoursNote").textContent=worst>=55?"⚠️ 有幾個小時降雨機率很高，衣服記得提早收！"
+    :worst>=30?"有一點下雨的機會，出門帶把摺傘比較安心。"
+    :"未來幾小時應該都乾乾的，放心晾、放心出門。";
+  document.body.className=d.precip>0.1?"rainy":(d.score<45?"cloudy":"");
+  say(d.precip>0.1?d.name+"在下雨！我的衣服…我的飯呢？喵——"
+    :d.score>=70?d.name+"好乾！快把衣服晾出去，順便曬我！"
+    :d.name+"濕濕的，衣服曬不乾啦。歪頭也看不到太陽…");
+}
+function buildRanking(){
+  const sorted=[...data].sort((a,b)=>b.score-a.score);
+  $("ranking").innerHTML=sorted.map((d,i)=>
+    `<div class="rankrow"><span class="rk">${i+1}</span><span class="nm">${d.name}${i===0?" 👑":""}</span>`+
+    `<span>${Math.round(d.temp)}°C・濕度${Math.round(d.hum)}%${d.precip>0.1?"・🌧️下雨中":""}</span>`+
+    `<span class="sc">${d.score}分</span></div>`).join("");
+}
+let sayTimer=null;
+function say(t){$("bubble").textContent=t;}
+setInterval(()=>{if(!$("panelCheck").classList.contains("hidden")&&Math.random()<.5)
+  say(MEOWS[Math.floor(Math.random()*MEOWS.length)]);},14000);
+
+/* ---------- 分頁 ---------- */
+function setTab(game){
+  $("tabCheck").classList.toggle("on",!game);
+  $("tabGame").classList.toggle("on",game);
+  $("panelCheck").classList.toggle("hidden",game);
+  $("panelGame").classList.toggle("hidden",!game);
+  if(game)say("晾衣大賽！選最乾的城市，選錯衣服濕給你看。喵！");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+$("tabCheck").onclick=()=>setTab(false);
+$("tabGame").onclick=()=>setTab(true);
+$("goGame").onclick=()=>setTab(true);
+$("backCheck").onclick=()=>setTab(false);
+$("refresh").onclick=()=>{pop();load();};
+$("soundBtn").onclick=()=>{soundOn=!soundOn;$("soundBtn").textContent=soundOn?"🔊 喵聲：開":"🔇 喵聲：關";if(soundOn)meow();};
+
+/* ---------- 遊戲 ---------- */
+const ROUNDS=8,TOTAL=60;
+let g={score:0,round:0,time:TOTAL,timer:null,opts:[],cloth:null,roundStart:0,streak:0,locked:false,hits:0};
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function startGame(){
+  if(!data)return;
+  g={score:0,round:0,time:TOTAL,timer:null,opts:[],cloth:null,roundStart:0,streak:0,locked:false,hits:0};
+  $("gameIntro").classList.add("hidden");$("gameEnd").classList.add("hidden");
+  $("gamePlay").classList.remove("hidden");
+  meow();nextRound();startTimer();
+}
+function startTimer(){
+  clearInterval(g.timer);
+  g.timer=setInterval(()=>{
+    if(g.locked)return;
+    g.time--;updateHud();
+    if(g.time<=0){clearInterval(g.timer);endGame(true);}
+  },1000);
+}
+function updateHud(){
+  $("hudScore").textContent=g.score;
+  $("hudRound").textContent=Math.min(g.round+1,ROUNDS)+" / "+ROUNDS;
+  $("hudTime").textContent=Math.max(0,g.time);
+  $("hudTimeBox").classList.toggle("low",g.time<=10);
+}
+function nextRound(){
+  if(g.round>=ROUNDS)return endGame(false);
+  g.locked=false;g.roundStart=Date.now();
+  g.opts=shuffle(data).slice(0,4);
+  g.cloth=CLOTHES[Math.floor(Math.random()*CLOTHES.length)];
+  $("clothBox").className="cloth";
+  $("clothIc").textContent=g.cloth.ic;
+  $("clothText").textContent=g.cloth.name+"，要晾去哪個城市？";
+  $("feedback").textContent="";
+  $("nextBtn").classList.add("hidden");
+  $("opts").innerHTML=g.opts.map((d,i)=>{
+    const p3=Math.round(d.probs.slice(0,3).reduce((a,b)=>a+b,0)/3);
+    return `<button type="button" class="opt" data-i="${i}">
+      <div class="city">${d.name}</div>
+      <div class="row">🌡️ ${Math.round(d.temp)}°C<br>💧 濕度 ${Math.round(d.hum)}%<br>
+      💨 風速 ${Math.round(d.wind)} km/h<br>
+      ${d.precip>0.1?"🌧️ 現在下雨中！":"☁️ 現在沒下雨"}<br>
+      🌦️ 未來3小時降雨 ${p3}%</div>
+      <div class="tag"></div></button>`;
+  }).join("");
+  $("opts").querySelectorAll(".opt").forEach(b=>b.onclick=()=>pick(+b.dataset.i));
+  updateHud();
+  say(["這件晾哪？看濕度、看降雨機率！","歪頭想一想…哪裡最乾？","快快快，衣服在等太陽！喵！","濕度低、沒下雨的，就是它！"][g.round%4]);
+}
+function pick(i){
+  if(g.locked)return;g.locked=true;
+  const chosen=g.opts[i],best=[...g.opts].sort((a,b)=>b.score-a.score)[0];
+  const secs=(Date.now()-g.roundStart)/1000;
+  let pts=0,msg="";
+  if(chosen.score>=best.score-2){
+    g.streak++;g.hits++;
+    pts=100+Math.max(0,Math.round(50-secs*5))+ (g.streak-1)*15;
+    msg=`✅ 答對了！${chosen.name}乾爽 ${chosen.score} 分，${g.cloth.name}曬得香香的！+${pts} 分`;
+    $("clothBox").className="cloth dry";pop();setTimeout(meow,180);
+    say("喵嗚——曬對了！衣服香香的，飯也該來了！");
+  }else if(chosen.score>=best.score-14&&chosen.precip<=0.1){
+    g.streak=0;pts=40;g.hits++;
+    msg=`😐 還可以，${chosen.name} ${chosen.score} 分，乾得慢一點。其實${best.name}最乾（${best.score} 分）。+40 分`;
+    say("勉強乾啦…下次選更乾的！");
+    tone(520,660,.18,"sine",.1);
+  }else{
+    g.streak=0;pts=0;
+    msg=chosen.precip>0.1
+      ?`🌧️ 濕透了！${chosen.name}正在下雨，${g.cloth.name}全濕。最乾的是${best.name}（${best.score} 分）。`
+      :`💧 曬不乾！${chosen.name}只有 ${chosen.score} 分，潮潮臭臭。最乾的是${best.name}（${best.score} 分）。`;
+    $("clothBox").className="cloth wet";sad();
+    say("喵——濕掉了！梅雨梗又來了！飯呢？安慰我！");
+  }
+  g.score+=pts;
+  $("opts").querySelectorAll(".opt").forEach((b,j)=>{
+    b.disabled=true;const d=g.opts[j],tag=b.querySelector(".tag");
+    if(d===best){b.classList.add("best");tag.textContent="👑 最乾 "+d.score+" 分";}
+    else if(j===i){b.classList.add("picked-bad");tag.textContent="你選的 "+d.score+" 分";}
+    else{tag.style.display="block";tag.style.color="#7a6650";tag.textContent=d.score+" 分";}
+  });
+  $("feedback").textContent=msg;
+  g.round++;updateHud();
+  $("nextBtn").textContent=g.round>=ROUNDS?"看成績 🏁":"下一件 ➜";
+  $("nextBtn").classList.remove("hidden");
+}
+$("nextBtn").onclick=()=>{pop();nextRound();};
+function endGame(timeUp){
+  clearInterval(g.timer);
+  $("gamePlay").classList.add("hidden");$("gameEnd").classList.remove("hidden");
+  const s=g.score;
+  const grade=s>=950?["🏆","梅雨戰神！","連梅雨季都難不倒你，衣服件件香。焗米封你為曬衣大臣！"]
+    :s>=700?["☀️","曬衣高手","眼光很準，焗米的毯子以後都交給你晾。"]
+    :s>=450?["👕","普通晾衣人","有乾有濕，跟台灣天氣一樣捉摸不定。再來一次會更好！"]
+    :s>=200?["💧","潮濕受災戶","衣服大多潮潮的…記得看濕度和降雨機率再選！"]
+    :["🌧️","落湯貓夥伴","全濕了啦！沒關係，焗米陪你一起等太陽。先吃飯。"];
+  $("endIc").textContent=grade[0];$("endGrade").textContent=grade[1];
+  $("endPts").textContent=s+" 分";
+  $("endSub").textContent=(timeUp?"時間到！":"")+"答對 "+g.hits+" / "+ROUNDS+" 件。"+grade[2]+(isDemo?"（這次用的是示範天氣喔）":"");
+  say(grade[1]+"！喵——現在可以餵我了嗎？罐頭呢？");
+  meow();
+}
+$("startGame").onclick=startGame;
+$("againBtn").onclick=startGame;
+$("shareBtn").onclick=async()=>{
+  const t=`👕 焗米曬衣服大作戰：我拿了 ${g.score} 分（${$("endGrade").textContent}）！用真天氣選最乾的城市晾衣服，你敢挑戰嗎？`;
+  try{await navigator.clipboard.writeText(t);$("shareBtn").textContent="✅ 已複製！";}
+  catch(e){$("shareBtn").textContent="複製失敗，截圖吧";}
+  setTimeout(()=>$("shareBtn").textContent="📋 複製戰績",2200);
+};
+
+/* 雨滴 */
+$("rainfx").innerHTML=Array.from({length:42},(_,i)=>
+  `<span class="drop" style="left:${(i*37)%100}%;animation-delay:${(i%13)*0.09}s;animation-duration:${0.55+(i%5)*0.08}s"></span>`).join("");
+
+load();
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>

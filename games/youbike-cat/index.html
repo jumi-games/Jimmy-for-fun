@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>焗米借車買罐頭</title>
+<meta name="description" content="焗米餓了！猜哪一站 YouBike 車最多，騎去買罐頭。也能即時查台北各站可借、可還。">
+<style>
+  :root{
+    --ink:#2b2118; --paper:#fff6e8; --card:#fffdf7; --orange:#f08a24; --orange2:#ffb347;
+    --yellow:#ffd23f; --green:#1f9d63; --red:#e0483e; --teal:#12808a; --sky:#bfe8f2;
+    --shadow:0 4px 0 rgba(43,33,24,.18);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+    background:linear-gradient(180deg,#8fd8ec 0,#cdeef5 220px,var(--paper) 221px);
+    color:var(--ink); min-height:100dvh;
+  }
+  .wrap{max-width:560px;margin:0 auto;padding:10px 14px calc(28px + env(safe-area-inset-bottom))}
+  header{text-align:center;padding:6px 0 2px}
+  h1{margin:0;font-size:clamp(30px,9vw,42px);letter-spacing:.04em;line-height:1.15;
+     text-shadow:2px 2px 0 #fff,4px 4px 0 rgba(240,138,36,.45)}
+  .goal{margin:6px auto 0;font-size:clamp(16px,4.6vw,19px);font-weight:800;
+        background:var(--ink);color:#fff;display:inline-block;padding:7px 16px;border-radius:999px}
+  .goal b{color:var(--yellow)}
+
+  /* ---------- 舞台：焗米騎車 ---------- */
+  .stage{position:relative;margin-top:12px;border:3px solid var(--ink);border-radius:20px;overflow:hidden;
+         background:linear-gradient(180deg,#a5e0f0 0 58%,#ffe9b8 58% 74%,#8a8f98 74% 100%);height:196px;box-shadow:var(--shadow)}
+  .sun{position:absolute;top:14px;right:18px;width:44px;height:44px;border-radius:50%;
+       background:var(--yellow);border:3px solid var(--ink);animation:sunbob 2.6s ease-in-out infinite}
+  @keyframes sunbob{50%{transform:translateY(5px) rotate(12deg)}}
+  .city{position:absolute;left:0;right:0;bottom:50px;height:74px;overflow:hidden}
+  .city-track{display:flex;gap:10px;width:max-content;animation:scroll 9s linear infinite;padding:0 5px}
+  .stage.turbo .city-track{animation-duration:2.2s}
+  .stage.idle .city-track{animation-duration:26s}
+  @keyframes scroll{to{transform:translateX(-50%)}}
+  .bld{flex:0 0 auto;border:3px solid var(--ink);border-bottom:none;border-radius:8px 8px 0 0;position:relative}
+  .bld::after{content:"";position:absolute;inset:8px 7px;background:
+    repeating-linear-gradient(180deg,rgba(255,255,255,.85) 0 9px,transparent 9px 17px),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.85) 0 9px,transparent 9px 17px)}
+  .road{position:absolute;left:0;right:0;bottom:0;height:50px;background:#6f757e;border-top:4px solid var(--ink)}
+  .road::after{content:"";position:absolute;left:0;right:0;top:22px;height:6px;
+    background:repeating-linear-gradient(90deg,#fff 0 34px,transparent 34px 62px);
+    animation:dash .55s linear infinite}
+  .stage.idle .road::after{animation-duration:2.4s}
+  .stage.turbo .road::after{animation-duration:.18s}
+  @keyframes dash{to{background-position-x:-62px}}
+  .rider{position:absolute;left:50%;bottom:16px;width:min(300px,80vw);transform:translateX(-54%);
+         animation:bob .5s ease-in-out infinite;z-index:3}
+  .stage.idle .rider{animation-duration:1.4s}
+  @keyframes bob{50%{transform:translateX(-54%) translateY(-4px) rotate(-.6deg)}}
+  .rider.jump{animation:jump .65s ease}
+  @keyframes jump{35%{transform:translateX(-54%) translateY(-34px) rotate(-4deg)}70%{transform:translateX(-54%) translateY(2px)}}
+  .wheel{transform-origin:center;transform-box:fill-box;animation:spin .7s linear infinite}
+  .stage.idle .wheel{animation-duration:2.6s}
+  .stage.turbo .wheel{animation-duration:.22s}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .tail{transform-origin:0% 100%;transform-box:fill-box;animation:wag .8s ease-in-out infinite}
+  @keyframes wag{50%{transform:rotate(-13deg)}}
+  .leg{transform-origin:50% 0%;transform-box:fill-box;animation:pedal .5s ease-in-out infinite}
+  .leg.b{animation-delay:-.25s}
+  @keyframes pedal{50%{transform:rotate(26deg)}}
+  .head{transform-origin:50% 90%;transform-box:fill-box;animation:tilt 2.8s ease-in-out infinite}
+  @keyframes tilt{0%,100%{transform:rotate(0)}30%{transform:rotate(7deg)}62%{transform:rotate(-5deg)}}
+  .bubble{position:absolute;top:12px;left:12px;z-index:4;background:#fff;border:3px solid var(--ink);
+          border-radius:16px;padding:7px 13px;font-weight:900;font-size:18px;box-shadow:var(--shadow)}
+  .bubble::after{content:"";position:absolute;right:18px;bottom:-13px;border:7px solid transparent;
+                 border-top-color:var(--ink);border-bottom:none}
+  .demo-badge{position:absolute;top:12px;right:74px;z-index:4;background:var(--red);color:#fff;
+              font-weight:900;font-size:13px;padding:5px 10px;border-radius:999px;border:2px solid var(--ink);display:none}
+  .demo-badge.on{display:block}
+
+  /* ---------- 分頁 ---------- */
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 12px}
+  .tabs button{min-height:58px;font-size:20px;font-weight:900;border:3px solid var(--ink);border-radius:16px;
+    background:#fff;color:var(--ink);cursor:pointer;box-shadow:var(--shadow);font-family:inherit}
+  .tabs button[aria-selected="true"]{background:var(--orange);color:#fff;transform:translateY(2px);box-shadow:0 2px 0 rgba(43,33,24,.25)}
+  .tabs button:active{transform:translateY(3px)}
+  section[hidden]{display:none}
+
+  /* ---------- 遊戲 ---------- */
+  .hud{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center}
+  .hud .cell{background:var(--card);border:3px solid var(--ink);border-radius:14px;padding:7px 2px;box-shadow:var(--shadow)}
+  .hud .lab{font-size:12px;font-weight:800;opacity:.65}
+  .hud .num{font-size:26px;font-weight:900;line-height:1.1}
+  .hud .num.hot{color:var(--red)}
+  .timerbar{height:14px;border:3px solid var(--ink);border-radius:999px;background:#fff;overflow:hidden;margin:10px 0 4px}
+  .timerbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--green),var(--yellow),var(--orange));
+              transition:width .12s linear}
+  .cans{display:flex;align-items:center;gap:6px;justify-content:center;margin:8px 0 2px;font-weight:900}
+  .can-dot{width:20px;height:24px;border:3px solid var(--ink);border-radius:5px;background:#e8e2d4;position:relative}
+  .can-dot::before{content:"";position:absolute;left:0;right:0;top:5px;height:4px;background:rgba(43,33,24,.25)}
+  .can-dot.got{background:var(--orange2)}
+  .can-dot.got::before{background:var(--red)}
+  .ask{text-align:center;font-size:clamp(19px,5.4vw,23px);font-weight:900;margin:10px 0 4px}
+  .hint{text-align:center;font-size:14px;font-weight:700;opacity:.75;margin:0 0 10px}
+  .choices{display:grid;gap:10px}
+  .choice{text-align:left;font-family:inherit;cursor:pointer;background:var(--card);color:var(--ink);
+    border:3px solid var(--ink);border-radius:18px;padding:13px 15px;box-shadow:var(--shadow);
+    display:flex;align-items:center;gap:12px;min-height:76px;width:100%}
+  .choice:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(43,33,24,.25)}
+  .choice .pin{flex:0 0 auto;width:44px;height:44px;border-radius:50%;background:var(--teal);color:#fff;
+    display:grid;place-items:center;font-weight:900;font-size:17px;border:3px solid var(--ink)}
+  .choice .main{flex:1;min-width:0}
+  .choice .name{font-size:19px;font-weight:900;line-height:1.25;word-break:break-word}
+  .choice .sub{font-size:14px;font-weight:700;opacity:.7;margin-top:2px}
+  .choice .reveal{flex:0 0 auto;text-align:center;min-width:64px}
+  .choice .reveal .big{font-size:30px;font-weight:900;line-height:1}
+  .choice .reveal .cap{font-size:12px;font-weight:800;opacity:.65}
+  .choice.right{background:#d9f5e3;border-color:var(--green)}
+  .choice.right .pin{background:var(--green)}
+  .choice.wrong{background:#fde3e0;border-color:var(--red);animation:shake .4s}
+  .choice.wrong .pin{background:var(--red)}
+  .choice.dim{opacity:.62}
+  @keyframes shake{25%{transform:translateX(-5px)}55%{transform:translateX(5px)}80%{transform:translateX(-3px)}}
+  .verdict{text-align:center;font-size:19px;font-weight:900;min-height:30px;margin:12px 0 0}
+  .big-btn{display:block;width:100%;min-height:64px;margin-top:12px;font-family:inherit;cursor:pointer;
+    font-size:23px;font-weight:900;color:#fff;background:var(--orange);border:3px solid var(--ink);
+    border-radius:18px;box-shadow:0 5px 0 rgba(43,33,24,.3)}
+  .big-btn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(43,33,24,.3)}
+  .big-btn:disabled{opacity:.45;cursor:wait}
+  .big-btn.green{background:var(--green)}
+  .endcard{background:var(--card);border:3px solid var(--ink);border-radius:20px;box-shadow:var(--shadow);
+    padding:18px 16px;text-align:center;margin-top:12px}
+  .endcard .score{font-size:52px;font-weight:900;line-height:1;color:var(--orange)}
+  .endcard p{font-weight:800;margin:8px 0 0;font-size:16px}
+
+  /* ---------- 查車站 ---------- */
+  .search{width:100%;min-height:58px;font-size:19px;font-family:inherit;font-weight:700;
+    border:3px solid var(--ink);border-radius:16px;padding:0 16px;background:#fff;color:var(--ink)}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 6px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;min-height:48px;padding:0 18px;font-family:inherit;font-size:17px;font-weight:900;
+    border:3px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);cursor:pointer}
+  .chip[aria-pressed="true"]{background:var(--teal);color:#fff}
+  .sortrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 12px}
+  .sortrow button{min-height:52px;font-family:inherit;font-size:17px;font-weight:900;cursor:pointer;
+    border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink)}
+  .sortrow button[aria-pressed="true"]{background:var(--yellow)}
+  .station{background:var(--card);border:3px solid var(--ink);border-radius:18px;box-shadow:var(--shadow);
+    padding:13px 15px;margin-bottom:10px}
+  .station .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .station .name{font-size:19px;font-weight:900;line-height:1.3}
+  .station .area{display:inline-block;background:var(--sky);border:2px solid var(--ink);border-radius:999px;
+    font-size:13px;font-weight:900;padding:2px 10px;margin-top:5px}
+  .station .nums{display:flex;gap:8px;flex:0 0 auto}
+  .station .nbox{text-align:center;border:3px solid var(--ink);border-radius:14px;padding:5px 10px;min-width:66px;background:#fff}
+  .station .nbox .v{font-size:28px;font-weight:900;line-height:1}
+  .station .nbox .k{font-size:12px;font-weight:800;opacity:.65}
+  .station .nbox.rent.good .v{color:var(--green)}
+  .station .nbox.rent.low .v{color:var(--orange)}
+  .station .nbox.rent.zero{background:#fde3e0}.station .nbox.rent.zero .v{color:var(--red)}
+  .station .bar{height:12px;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:#e8e2d4;margin-top:11px}
+  .station .bar i{display:block;height:100%;background:var(--green)}
+  .station .foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px}
+  .station .note{font-size:14px;font-weight:800}
+  .station a.map{flex:0 0 auto;min-height:48px;display:inline-flex;align-items:center;padding:0 18px;
+    background:var(--teal);color:#fff;font-weight:900;font-size:16px;text-decoration:none;
+    border:3px solid var(--ink);border-radius:14px}
+  .empty{text-align:center;font-weight:900;font-size:18px;padding:28px 10px;opacity:.75}
+
+  .fallback{display:none;background:#fde3e0;border:3px solid var(--red);border-radius:18px;
+    padding:14px 16px;margin-top:12px;font-weight:800;font-size:16px;line-height:1.55}
+  .fallback.on{display:block}
+  .fallback button{margin-top:10px;min-height:52px;width:100%;font-family:inherit;font-size:18px;font-weight:900;
+    background:var(--red);color:#fff;border:3px solid var(--ink);border-radius:14px;cursor:pointer}
+  footer{margin-top:20px;text-align:center;font-size:13.5px;font-weight:700;opacity:.8;line-height:1.7}
+  .soundrow{text-align:center;margin-top:10px}
+  .soundrow button{min-height:44px;padding:0 18px;font-family:inherit;font-size:15px;font-weight:900;
+    border:3px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);cursor:pointer}
+  @media (prefers-reduced-motion:reduce){
+    .city-track,.road::after,.wheel,.tail,.leg,.head,.rider,.sun{animation:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>焗米借車買罐頭</h1>
+    <div><span class="goal">焗米餓了！猜哪站<b>車最多</b>，騎去買罐頭！</span></div>
+  </header>
+
+  <div class="stage idle" id="stage" aria-hidden="true">
+    <div class="sun"></div>
+    <div class="bubble" id="bubble">飯呢？</div>
+    <div class="demo-badge" id="demoBadge">示範模式</div>
+    <div class="city"><div class="city-track" id="cityTrack"></div></div>
+    <div class="road"></div>
+    <svg class="rider" id="rider" viewBox="0 0 320 190" role="img" aria-label="橘白貓焗米騎著腳踏車">
+      <!-- 車輪 -->
+      <g class="wheel">
+        <circle cx="72" cy="152" r="34" fill="none" stroke="#2b2118" stroke-width="7"/>
+        <path d="M72 118v68M38 152h68M48 128l48 48M96 128l-48 48" stroke="#9aa3ad" stroke-width="4"/>
+        <circle cx="72" cy="152" r="7" fill="#f08a24" stroke="#2b2118" stroke-width="3"/>
+      </g>
+      <g class="wheel">
+        <circle cx="252" cy="152" r="34" fill="none" stroke="#2b2118" stroke-width="7"/>
+        <path d="M252 118v68M218 152h68M228 128l48 48M276 128l-48 48" stroke="#9aa3ad" stroke-width="4"/>
+        <circle cx="252" cy="152" r="7" fill="#f08a24" stroke="#2b2118" stroke-width="3"/>
+      </g>
+      <!-- 車架（YouBike 黃） -->
+      <path d="M72 152 L140 96 L252 152 L168 152 L140 96 M168 152 L196 92 L252 152" fill="none"
+            stroke="#f5b301" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M196 92 L232 84 M232 84 q16 -4 18 8" fill="none" stroke="#2b2118" stroke-width="7" stroke-linecap="round"/>
+      <path d="M118 88 h44" stroke="#2b2118" stroke-width="9" stroke-linecap="round"/>
+      <circle cx="168" cy="152" r="13" fill="#fff" stroke="#2b2118" stroke-width="4"/>
+      <!-- 尾巴 -->
+      <path class="tail" d="M96 92 q-44 -6 -50 -44 q-2 -14 12 -14 q12 0 13 13 q3 30 34 34 z"
+            fill="#f08a24" stroke="#2b2118" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M58 44 q8 2 13 8" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <!-- 後腳（踩踏） -->
+      <g class="leg b"><path d="M132 112 q-4 30 14 44" fill="none" stroke="#e07a18" stroke-width="15" stroke-linecap="round"/>
+        <ellipse cx="152" cy="158" rx="13" ry="7" fill="#fff" stroke="#2b2118" stroke-width="3"/></g>
+      <!-- 身體：橘白 -->
+      <ellipse cx="142" cy="88" rx="56" ry="38" fill="#f59a33" stroke="#2b2118" stroke-width="4" transform="rotate(-14 142 88)"/>
+      <ellipse cx="158" cy="104" rx="38" ry="24" fill="#fff" transform="rotate(-14 158 104)"/>
+      <path d="M112 60 q6 12 2 24 M134 54 q7 12 3 25" stroke="#d96f0e" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <!-- 前腳 -->
+      <g class="leg"><path d="M150 116 q6 28 26 38" fill="none" stroke="#f59a33" stroke-width="15" stroke-linecap="round"/>
+        <ellipse cx="182" cy="156" rx="13" ry="7" fill="#fff" stroke="#2b2118" stroke-width="3"/></g>
+      <!-- 前爪抓把手 -->
+      <path d="M184 78 q30 2 46 10" fill="none" stroke="#f59a33" stroke-width="15" stroke-linecap="round"/>
+      <circle cx="234" cy="90" r="10" fill="#fff" stroke="#2b2118" stroke-width="3"/>
+      <!-- 頭：歪頭看世界，兩眼都霧、程度不同 -->
+      <g class="head">
+        <path d="M188 34 L182 4 L212 20 Z" fill="#f59a33" stroke="#2b2118" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M232 24 L244 -4 L254 28 Z" fill="#f59a33" stroke="#2b2118" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M191 27 L188 13 L202 21 Z M239 20 L245 6 L249 23 Z" fill="#ffb3c1"/>
+        <circle cx="220" cy="52" r="40" fill="#f59a33" stroke="#2b2118" stroke-width="4"/>
+        <ellipse cx="228" cy="72" rx="26" ry="19" fill="#fff"/>
+        <path d="M202 20 q4 9 1 17 M220 15 q5 9 2 18 M238 20 q5 8 3 16" stroke="#d96f0e" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <!-- 左眼：整顆很霧 -->
+        <ellipse cx="206" cy="50" rx="10" ry="12" fill="#dfeef2" stroke="#2b2118" stroke-width="3"/>
+        <ellipse cx="206" cy="50" rx="8" ry="10" fill="#b9d9e2" opacity=".85"/>
+        <circle cx="203" cy="45" r="4.5" fill="#f4fbfd" opacity=".95"/>
+        <circle cx="210" cy="56" r="3.5" fill="#eef7fa" opacity=".9"/>
+        <!-- 右眼：小塊的霧 -->
+        <ellipse cx="238" cy="50" rx="10" ry="12" fill="#7a4a21" stroke="#2b2118" stroke-width="3"/>
+        <circle cx="238" cy="52" r="4.6" fill="#2b2118"/>
+        <ellipse cx="241" cy="44" rx="5.5" ry="4.5" fill="#cfe6ee" opacity=".92"/>
+        <circle cx="243" cy="43" r="2.2" fill="#f4fbfd"/>
+        <!-- 鼻嘴鬍鬚 -->
+        <path d="M219 66 h10 l-5 6 z" fill="#e56b7f" stroke="#2b2118" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M224 72 q0 7 -9 7 M224 72 q1 7 10 6" fill="none" stroke="#2b2118" stroke-width="3" stroke-linecap="round"/>
+        <path d="M186 64 l-24 -4 M188 73 l-23 4 M256 62 l22 -6 M255 72 l22 3" stroke="#2b2118" stroke-width="2.6" stroke-linecap="round"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="fallback" id="fallback" role="alert">
+    現在連不上台北的即時車站，焗米先用<b>示範車站</b>陪你玩——下面的數字不是真的喔，出門借車請再重新整理看看。
+    <button id="retryBtn" type="button">再試一次連即時車站</button>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="玩法切換">
+    <button id="tabGame" role="tab" aria-selected="true" type="button">玩遊戲買罐頭</button>
+    <button id="tabLookup" role="tab" aria-selected="false" type="button">查車站借還車</button>
+  </nav>
+
+  <!-- ============ 遊戲 ============ -->
+  <section id="panelGame" role="tabpanel">
+    <div class="hud">
+      <div class="cell"><div class="lab">分數</div><div class="num" id="hudScore">0</div></div>
+      <div class="cell"><div class="lab">剩下秒數</div><div class="num" id="hudTime">45</div></div>
+      <div class="cell"><div class="lab">連對</div><div class="num" id="hudStreak">0</div></div>
+    </div>
+    <div class="timerbar"><i id="timerFill"></i></div>
+    <div class="cans" id="cans" aria-label="罐頭進度"></div>
+    <p class="ask" id="ask">哪一站現在車最多？</p>
+    <p class="hint">小提示：空位越多，通常車越少。45 秒內連續猜，連對加分更多！</p>
+    <div class="choices" id="choices"></div>
+    <p class="verdict" id="verdict" aria-live="polite"></p>
+    <div id="endSlot"></div>
+    <button class="big-btn" id="startBtn" type="button" disabled>正在找車站…</button>
+  </section>
+
+  <!-- ============ 查車站 ============ -->
+  <section id="panelLookup" role="tabpanel" hidden>
+    <input class="search" id="search" type="search" placeholder="搜尋站名，例如：公館、捷運、公園" aria-label="搜尋站名">
+    <div class="chips" id="chips" aria-label="選行政區"></div>
+    <div class="sortrow">
+      <button id="sortRent" type="button" aria-pressed="true">車多的排前面</button>
+      <button id="sortReturn" type="button" aria-pressed="false">空位多的排前面</button>
+    </div>
+    <div id="stationList"></div>
+    <button class="big-btn green" id="refreshBtn" type="button">更新成最新車況</button>
+  </section>
+
+  <div class="soundrow"><button id="soundBtn" type="button" aria-pressed="true">聲音：開</button></div>
+  <footer>
+    <div id="sourceLine">資料：臺北市政府交通局 YouBike 即時資訊，正在更新…</div>
+    <div>焗米提醒：車況變很快，到了車站再確認一次。騎車不要看手機喔，喵。</div>
+  </footer>
+</div>
+
+<script>
+"use strict";
+var DATA_URL = "https://tcgbusfs.blob.core.windows.net/dotapp/youbike/v2/youbike_immediate.json";
+var GAME_SECONDS = 45, CAN_GOAL = 8;
+var DISTRICT_ORDER = ["中正區","大同區","中山區","松山區","大安區","萬華區","信義區","士林區","北投區","內湖區","南港區","文山區"];
+
+/* 示範車站：連不上即時資料時才用，畫面會明說是示範 */
+var DEMO = [
+  ["捷運公館站","大安區",6,92],["臺灣科技大學側門","大安區",74,19],["捷運科技大樓站","大安區",15,13],
+  ["捷運台北車站","中正區",22,30],["中正紀念堂","中正區",31,9],["西門町","萬華區",4,26],
+  ["捷運市政府站","信義區",18,41],["台北101","信義區",9,12],["饒河街夜市","松山區",27,6],
+  ["捷運士林站","士林區",12,20],["士林夜市","士林區",3,34],["捷運北投站","北投區",25,15],
+  ["大湖公園","內湖區",16,16],["南港展覽館","南港區",38,22],["捷運木柵站","文山區",11,8],
+  ["大稻埕碼頭","大同區",20,5],["捷運中山站","中山區",7,28],["行天宮","中山區",29,11]
+].map(function(d){ return {name:d[0], area:d[1], rent:d[2], ret:d[3], lat:null, lng:null}; });
+
+var stations = [], isDemo = false, updateTime = "";
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+
+/* ---------- 背景大樓 ---------- */
+(function(){
+  var colors=["#f6c177","#9ccfd8","#f2a7bb","#a8d5a2","#c4a7e7","#f9e2ae"], html="";
+  for(var r=0;r<2;r++) for(var i=0;i<9;i++){
+    var h=34+((i*23+r*7)%42), w=34+((i*13)%22);
+    html+='<div class="bld" style="height:'+h+'px;width:'+w+'px;background:'+colors[(i+r)%colors.length]+'"></div>';
+  }
+  $("cityTrack").innerHTML=html;
+})();
+
+/* ---------- 聲音（合成喵聲與叮咚） ---------- */
+var soundOn = true, audioCtx = null;
+function beep(freq, dur, type, slideTo, delay){
+  if(!soundOn) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    var t = audioCtx.currentTime + (delay||0);
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type||"sine"; o.frequency.setValueAtTime(freq,t);
+    if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t+dur);
+    g.gain.setValueAtTime(.16,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+dur+.02);
+  }catch(e){}
+}
+function meow(){ beep(720,.28,"sawtooth",420); beep(1080,.2,"triangle",640,.02); }
+function ding(){ beep(880,.14,"sine"); beep(1320,.22,"sine",null,.1); }
+function thud(){ beep(180,.22,"square",90); }
+$("soundBtn").addEventListener("click",function(){
+  soundOn=!soundOn; this.textContent="聲音："+(soundOn?"開":"關");
+  this.setAttribute("aria-pressed",String(soundOn)); if(soundOn) meow();
+});
+
+/* ---------- 拿即時車況 ---------- */
+function normalize(raw){
+  return raw.filter(function(s){ return s && s.sna && String(s.act)!=="0"; }).map(function(s){
+    return {
+      name: String(s.sna).replace(/^YouBike2\.0_/, ""),
+      area: s.sarea || "台北市",
+      rent: Math.max(0, parseInt(s.available_rent_bikes,10)||0),
+      ret:  Math.max(0, parseInt(s.available_return_bikes,10)||0),
+      lat: parseFloat(s.latitude), lng: parseFloat(s.longitude),
+      updateTime: s.updateTime || ""
+    };
+  });
+}
+function loadStations(){
+  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 9000) : null;
+  return fetch(DATA_URL, ctrl ? {signal:ctrl.signal, cache:"no-store"} : {cache:"no-store"})
+    .then(function(r){ if(!r.ok) throw new Error("bad"); return r.json(); })
+    .then(function(raw){
+      if(timer) clearTimeout(timer);
+      var list = normalize(raw);
+      if(list.length < 10) throw new Error("few");
+      stations = list; isDemo = false;
+      updateTime = list[0].updateTime || "";
+    })
+    .catch(function(){
+      if(timer) clearTimeout(timer);
+      stations = DEMO.slice(); isDemo = true; updateTime = "";
+    })
+    .then(afterLoad);
+}
+function afterLoad(){
+  $("fallback").classList.toggle("on", isDemo);
+  $("demoBadge").classList.toggle("on", isDemo);
+  if(isDemo){
+    $("sourceLine").textContent = "現在是示範模式，數字不是真的。資料來源：臺北市政府交通局 YouBike 即時資訊";
+  }else{
+    var t = updateTime ? updateTime.slice(11,19) : "";
+    $("sourceLine").textContent = "資料：臺北市政府交通局 YouBike 即時資訊"
+      + (t ? "，更新時間 "+t : "") + "，共 "+stations.length+" 站";
+  }
+  buildChips(); renderList();
+  var btn=$("startBtn");
+  btn.disabled=false;
+  btn.textContent = game.playing ? "騎啊騎啊！" : (game.played ? "再騎一趟買罐頭" : "開始騎！45 秒猜車站");
+  if(!game.playing && !game.round) prepareRound();
+}
+$("retryBtn").addEventListener("click",function(){
+  this.textContent="正在連…"; var self=this;
+  loadStations().then(function(){ self.textContent="再試一次連即時車站"; });
+});
+$("refreshBtn").addEventListener("click",function(){
+  var self=this; self.disabled=true; self.textContent="正在更新車況…";
+  loadStations().then(function(){
+    self.disabled=false; self.textContent="更新成最新車況";
+    $("verdict").textContent="";
+  });
+});
+
+/* ---------- 分頁 ---------- */
+function showTab(gameTab){
+  $("tabGame").setAttribute("aria-selected",String(gameTab));
+  $("tabLookup").setAttribute("aria-selected",String(!gameTab));
+  $("panelGame").hidden=!gameTab; $("panelLookup").hidden=gameTab;
+  say(gameTab ? "罐頭呢？" : "哪站有車？");
+}
+$("tabGame").addEventListener("click",function(){ showTab(true); });
+$("tabLookup").addEventListener("click",function(){ showTab(false); });
+function say(text){ $("bubble").textContent=text; }
+
+/* ---------- 遊戲 ---------- */
+var game = {playing:false, played:false, score:0, streak:0, bestStreak:0, correct:0, rounds:0,
+            timeLeft:GAME_SECONDS, round:null, locked:false, tick:null, nextTimer:null};
+var SAY_RIGHT=["喵！有車！","罐頭在等我！","騎啊——","歪頭也看得準！","這站車好多！"];
+var SAY_WRONG=["喵嗚…沒車","飯呢？飯呢？","霧霧的看錯了","下一站一定有！"];
+
+function renderCans(){
+  var html="";
+  for(var i=0;i<CAN_GOAL;i++) html+='<span class="can-dot'+(i<game.correct?" got":"")+'"></span>';
+  html+='<span>罐頭 '+Math.min(game.correct,CAN_GOAL)+' / '+CAN_GOAL+'</span>';
+  $("cans").innerHTML=html;
+}
+function renderHud(){
+  $("hudScore").textContent=game.score;
+  var t=Math.max(0,Math.ceil(game.timeLeft));
+  $("hudTime").textContent=t;
+  $("hudTime").classList.toggle("hot", game.playing && t<=10);
+  $("hudStreak").textContent=game.streak;
+  $("timerFill").style.width=(Math.max(0,game.timeLeft)/GAME_SECONDS*100)+"%";
+}
+function pickRound(){
+  var pool=stations.slice(), best=null;
+  for(var attempt=0;attempt<40;attempt++){
+    var cand=shuffle(pool.slice()).slice(0,3);
+    var sorted=cand.slice().sort(function(a,b){return b.rent-a.rent;});
+    if(sorted[0].rent>sorted[1].rent+1){ best=cand; break; }
+    if(!best || sorted[0].rent>Math.max.apply(null,best.map(function(s){return s.rent;}))) best=cand;
+  }
+  return shuffle(best);
+}
+function prepareRound(){
+  if(!stations.length) return;
+  game.round=pickRound(); game.locked=false;
+  $("ask").textContent="哪一站現在車最多？";
+  $("choices").innerHTML=game.round.map(function(s,i){
+    return '<button type="button" class="choice" data-i="'+i+'">'
+      +'<span class="pin">'+(i+1)+'</span>'
+      +'<span class="main"><span class="name">'+esc(s.name)+'</span>'
+      +'<span class="sub" style="display:block">'+esc(s.area)+' · 空位 '+s.ret+' 個</span></span>'
+      +'<span class="reveal"><span class="big">?</span><span class="cap" style="display:block">可借</span></span>'
+      +'</button>';
+  }).join("");
+  Array.prototype.forEach.call($("choices").querySelectorAll(".choice"),function(btn){
+    btn.addEventListener("click",function(){ answer(parseInt(btn.getAttribute("data-i"),10)); });
+  });
+}
+function answer(i){
+  if(!game.playing || game.locked || !game.round) return;
+  game.locked=true; game.rounds++;
+  var picked=game.round[i];
+  var maxRent=Math.max.apply(null,game.round.map(function(s){return s.rent;}));
+  var right = picked.rent===maxRent;
+  var btns=$("choices").querySelectorAll(".choice");
+  game.round.forEach(function(s,j){
+    btns[j].querySelector(".reveal .big").textContent=s.rent;
+    if(s.rent===maxRent) btns[j].classList.add("right");
+    else if(j===i) btns[j].classList.add("wrong");
+    else btns[j].classList.add("dim");
+  });
+  if(right){
+    game.streak++; game.bestStreak=Math.max(game.bestStreak,game.streak); game.correct++;
+    var gain=100+(game.streak-1)*30;
+    game.score+=gain;
+    $("verdict").textContent="猜對了！"+picked.name+" 有 "+picked.rent+" 台車，+"+gain+" 分";
+    say(SAY_RIGHT[Math.floor(Math.random()*SAY_RIGHT.length)]);
+    ding(); meow();
+    $("stage").classList.add("turbo");
+    var rider=$("rider"); rider.classList.remove("jump"); void rider.getBoundingClientRect(); rider.classList.add("jump");
+    setTimeout(function(){ $("stage").classList.remove("turbo"); },900);
+  }else{
+    game.streak=0;
+    var winner=game.round.filter(function(s){return s.rent===maxRent;})[0];
+    $("verdict").textContent="喵嗚，"+picked.name+" 只有 "+picked.rent+" 台。最多的是 "+winner.name+"，"+maxRent+" 台！";
+    say(SAY_WRONG[Math.floor(Math.random()*SAY_WRONG.length)]);
+    thud();
+  }
+  renderHud(); renderCans();
+  game.nextTimer=setTimeout(function(){
+    if(game.playing){ $("verdict").textContent=""; prepareRound(); }
+  }, right?950:1500);
+}
+function startGame(){
+  if(!stations.length) return;
+  clearInterval(game.tick); clearTimeout(game.nextTimer);
+  game.playing=true; game.played=true; game.score=0; game.streak=0; game.bestStreak=0;
+  game.correct=0; game.rounds=0; game.timeLeft=GAME_SECONDS;
+  $("endSlot").innerHTML=""; $("verdict").textContent="";
+  $("stage").classList.remove("idle");
+  var btn=$("startBtn"); btn.disabled=true; btn.textContent="騎啊騎啊！";
+  say("罐頭呢？衝啊！"); meow();
+  prepareRound(); renderHud(); renderCans();
+  var last=Date.now();
+  game.tick=setInterval(function(){
+    var now=Date.now();
+    game.timeLeft-=(now-last)/1000; last=now;
+    if(game.timeLeft<=0){ game.timeLeft=0; renderHud(); endGame(); return; }
+    renderHud();
+  },100);
+}
+function endGame(){
+  game.playing=false; clearInterval(game.tick); clearTimeout(game.nextTimer);
+  $("stage").classList.add("idle"); $("stage").classList.remove("turbo");
+  var best=0;
+  try{ best=parseInt(localStorage.getItem("youbike-cat-best"),10)||0;
+       if(game.score>best){ best=game.score; localStorage.setItem("youbike-cat-best",String(best)); } }catch(e){}
+  var title = game.correct>=CAN_GOAL ? "罐頭買好買滿，焗米吃飽了！"
+            : game.correct>=5 ? "買到好多罐頭，焗米很滿意！"
+            : game.correct>=2 ? "有買到罐頭，還想再吃！"
+            : "喵嗚…罐頭還在路上，再騎一趟！";
+  say(game.correct>=2 ? "吃飽了，喵——" : "飯呢？再來！");
+  if(game.correct>=2){ ding(); setTimeout(meow,180); } else thud();
+  $("endSlot").innerHTML='<div class="endcard"><div class="score">'+game.score+'</div>'
+    +'<p>'+esc(title)+'</p>'
+    +'<p>猜對 '+game.correct+' / '+game.rounds+' 站 · 最高連對 '+game.bestStreak+' · 歷史最高 '+best+' 分</p></div>';
+  var btn=$("startBtn"); btn.disabled=false; btn.textContent="再騎一趟買罐頭";
+  $("endSlot").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+$("startBtn").addEventListener("click",startGame);
+
+/* ---------- 查車站 ---------- */
+var lookup={area:"全部", sort:"rent", q:""};
+function buildChips(){
+  var present={};
+  stations.forEach(function(s){ present[s.area]=true; });
+  var areas=["全部"].concat(DISTRICT_ORDER.filter(function(d){return present[d];}))
+    .concat(Object.keys(present).filter(function(d){return DISTRICT_ORDER.indexOf(d)<0;}).sort());
+  if(areas.indexOf(lookup.area)<0) lookup.area="全部";
+  $("chips").innerHTML=areas.map(function(a){
+    return '<button type="button" class="chip" data-area="'+esc(a)+'" aria-pressed="'+(a===lookup.area)+'">'+esc(a)+'</button>';
+  }).join("");
+  Array.prototype.forEach.call($("chips").querySelectorAll(".chip"),function(chip){
+    chip.addEventListener("click",function(){
+      lookup.area=chip.getAttribute("data-area"); buildChips(); renderList();
+    });
+  });
+}
+function stationNote(s){
+  if(s.rent===0) return "沒車了，換一站吧";
+  if(s.rent<=3) return "車很少，要借要快";
+  if(s.ret===0) return "車很多，但沒空位還車";
+  if(s.ret<=3) return "空位很少，還車要快";
+  return "有車也有空位，放心騎";
+}
+function renderList(){
+  var q=lookup.q.trim();
+  var list=stations.filter(function(s){
+    if(lookup.area!=="全部" && s.area!==lookup.area) return false;
+    if(q && (s.name+s.area).indexOf(q)<0) return false;
+    return true;
+  }).sort(function(a,b){
+    return lookup.sort==="rent" ? (b.rent-a.rent)||(b.ret-a.ret) : (b.ret-a.ret)||(b.rent-a.rent);
+  });
+  if(!list.length){
+    $("stationList").innerHTML='<div class="empty">找不到這一站，換個名字或行政區看看，喵。</div>';
+    return;
+  }
+  var shown=list.slice(0,40);
+  $("stationList").innerHTML=shown.map(function(s){
+    var total=s.rent+s.ret, pct=total?Math.round(s.rent/total*100):0;
+    var cls=s.rent===0?"zero":(s.rent<=3?"low":"good");
+    var map=(s.lat&&s.lng)
+      ? '<a class="map" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='
+        +encodeURIComponent(s.lat+","+s.lng)+'">開地圖</a>' : "";
+    return '<article class="station"><div class="top"><div>'
+      +'<div class="name">'+esc(s.name)+'</div><span class="area">'+esc(s.area)+'</span></div>'
+      +'<div class="nums">'
+      +'<div class="nbox rent '+cls+'"><div class="v">'+s.rent+'</div><div class="k">可借</div></div>'
+      +'<div class="nbox"><div class="v">'+s.ret+'</div><div class="k">可還</div></div>'
+      +'</div></div>'
+      +'<div class="bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>'
+      +'<div class="foot"><span class="note">'+stationNote(s)+(isDemo?"（示範）":"")+'</span>'+map+'</div>'
+      +'</article>';
+  }).join("")
+  + (list.length>shown.length
+      ? '<div class="empty">還有 '+(list.length-shown.length)+' 站，搜尋站名或選行政區縮小範圍。</div>' : "");
+}
+$("search").addEventListener("input",function(){ lookup.q=this.value; renderList(); });
+$("sortRent").addEventListener("click",function(){
+  lookup.sort="rent"; this.setAttribute("aria-pressed","true");
+  $("sortReturn").setAttribute("aria-pressed","false"); renderList();
+});
+$("sortReturn").addEventListener("click",function(){
+  lookup.sort="return"; this.setAttribute("aria-pressed","true");
+  $("sortRent").setAttribute("aria-pressed","false"); renderList();
+});
+
+/* ---------- 開場 ---------- */
+renderHud(); renderCans();
+loadStations();
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>
