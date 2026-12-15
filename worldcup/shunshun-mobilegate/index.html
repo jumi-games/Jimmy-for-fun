@@ -78,6 +78,10 @@
   .fix{color:var(--muted);font-size:13.5px}
   details{margin-top:6px}
   summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:700}
+  #edge-table{table-layout:fixed;font-size:13.5px}
+  #edge-table th:nth-child(1){width:30%} #edge-table th:nth-child(2){width:13%}
+  #edge-table th:nth-child(3){width:17%} #edge-table th:nth-child(4){width:40%}
+  #edge-table td{word-break:break-word}
   .worst{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;
     background:#faf3e3;border-radius:10px;padding:10px 12px;white-space:pre-wrap;word-break:break-all}
   footer{color:var(--muted);font-size:13.5px;margin-top:28px}
@@ -164,6 +168,18 @@
     <div id="results"></div>
   </section>
 
+  <section class="card" id="edge-card">
+    <h2>自測清單：15 個邊界案例</h2>
+    <p class="note">第二家 AI（ChatGPT 網頁版，2026-12-15）出題，依站規（一般按鈕 ≥48px、主 CTA ≥64px）寫預期判決，
+    再對照本工具現行門檻（44px）的實際判決。判不了的誠實標「待工具支援」，不假裝判過。</p>
+    <p id="edge-summary" style="font-weight:800"></p>
+    <div style="overflow-x:auto">
+    <table id="edge-table">
+      <tr><th>案例</th><th>預期</th><th>工具實際</th><th>盲點／備註</th></tr>
+    </table>
+    </div>
+  </section>
+
   <footer>
     <p>限制：跨站頁只能靜態掃描；動畫中途尺寸、真機觸控延遲量不到。紅燈先修，綠燈也要真人玩一遍。</p>
     <p>焗米遊戲公司 UX部 · World Cup 專案《順順的手機門禁》</p>
@@ -177,6 +193,29 @@
 var TAP_MIN = 44;        /* Apple HIG / WCAG 2.5.5 AAA */
 var TAP_RED = 32;        /* 小於此 = 手指真的按不準 */
 var INPUT_FONT_MIN = 16; /* iOS Safari 小於 16px 會自動縮放 */
+
+/* 自測清單：15 個邊界案例（第二家 AI ChatGPT 網頁版 2026-12-15 出題，
+   原文存 second-ai-raw-2026-12-15.md）。expect=依站規（一般 ≥48px、
+   主 CTA ≥64px）的預期判決；actual=本工具現行門檻的實際判決
+   （靜態層 node 實跑 staticScan、觸控層依 TAP_MIN/TAP_RED 邏輯推得）；
+   工具判不了的盲點在 note 誠實標「待工具支援」，不假裝判過。 */
+var EDGE_CASES = [
+  {name:'1. 44px 一般按鈕', expect:'red', actual:'grn', blind:'工具門檻 44px 比站規 48px 鬆，會漏放', note:'漏放；待工具支援：門檻對齊站規 48px（RESEARCH §4.1 待拍板）'},
+  {name:'2. 47px 一般按鈕', expect:'red', actual:'grn', blind:'只差 1px，查四捨五入／border／box-sizing 誤判', note:'漏放；同上，門檻未對齊'},
+  {name:'3. 48px 一般按鈕', expect:'grn', actual:'grn', blind:'邊界值採 >= 不是 >', note:'符合'},
+  {name:'4. 52px 主 CTA', expect:'red', actual:'grn', blind:'一般按鈕合格但主 CTA 要 64px，不分角色會漏放', note:'漏放；待工具支援：CTA 角色辨識＋64px 另查'},
+  {name:'5. 64px 主 CTA', expect:'grn', actual:'grn', blind:'主 CTA 最低合格邊界', note:'符合（但工具其實沒分 CTA，靠 52px 也過的同一條線）'},
+  {name:'6. Media query 固定寬 420px', expect:'red', actual:'yel', blind:'360px 手機水平溢出，只查桌面寬會漏', note:'靜態層實跑 fixed-width 黃燈（1 處）；實量溢出應紅，等級待加強'},
+  {name:'7. Media query 剛好等於螢幕寬 375px', expect:'grn', actual:'grn', blind:'media query 邊界與 viewport 寬是否一致', note:'靜態層實跑綠燈'},
+  {name:'8. rem 小字 .75rem（=12px）', expect:'red', actual:'grn', blind:'只讀 CSS 字面值、不換算 rem 會漏判', note:'漏判；待工具支援：rem/em 換算（靜態層實跑 tiny-font 0 處）'},
+  {name:'9. em 小字 .85em（≈11.9px）', expect:'red', actual:'grn', blind:'em 依父層字體計算', note:'漏判；待工具支援：同上'},
+  {name:'10. maximum-scale=1', expect:'red', actual:'yel', blind:'禁止放大屬可及性問題，只看版面會漏', note:'靜態層實跑 zoom-lock 黃燈；站規應紅，等級待加強'},
+  {name:'11. 目錄頁 100 個連結', expect:'grn', actual:'grn', blind:'連結多不等於字牆，目錄頁不能只數文字量', note:'本案例靜態實跑 491 字綠燈；待工具支援：目錄頁／遊戲頁分標準（長標題目錄仍會誤殺）'},
+  {name:'12. Transform 縮小按鈕 64px×.7（≈44.8px）', expect:'red', actual:'grn', blind:'版面 64px 實際觸控 44.8px，只讀 offsetWidth 會漏', note:'實量 getBoundingClientRect 量得到轉換後尺寸，但 44.8≥44 仍漏放（門檻問題）'},
+  {name:'13. Transform 放大按鈕 36px×1.5（=54px）', expect:'grn', actual:'grn', blind:'只看原始尺寸會誤殺', note:'實量量轉換後尺寸，符合'},
+  {name:'14. 偽元素撐大點擊區 32px+inset:-8px（=48px）', expect:'grn', actual:'yel', blind:'本體 32px 實際熱區 48px，只量本體會誤判', note:'誤殺；待工具支援：偽元素熱區量測'},
+  {name:'15. 偽元素被 overflow:hidden 裁切', expect:'red', actual:'yel', blind:'偽元素被裁掉實際仍 32px，不能只看宣告尺寸', note:'方向對（黃）但等級不足；待工具支援：裁切判定'}
+];
 
 function stripTags(html){
   return html
@@ -268,7 +307,8 @@ function normalizeFetchPath(p){
 
 if (typeof module !== 'undefined' && module.exports){
   module.exports = { staticScan: staticScan, judge: judge, stripTags: stripTags,
-                     normalizeFetchPath: normalizeFetchPath, TAP_MIN: TAP_MIN };
+                     normalizeFetchPath: normalizeFetchPath, TAP_MIN: TAP_MIN,
+                     EDGE_CASES: EDGE_CASES };
 }
 
 /* ===== 實量區：iframe 內真實佈局 ===== */
@@ -532,7 +572,23 @@ var SAMPLE_GOOD = '<!DOCTYPE html><html><head><meta name="viewport" content="wid
   '<h1>焗米餓了</h1><p>按下去，餵他。</p><button>餵罐頭</button> <button>再來</button>'+
   '</body></html>';
 
+function renderEdgeCases(){
+  var dot = {red:'🔴 紅', yel:'🟡 黃', grn:'🟢 綠'};
+  var match = EDGE_CASES.filter(function(c){ return c.expect === c.actual; }).length;
+  document.getElementById('edge-summary').textContent =
+    '共 ' + EDGE_CASES.length + ' 案：工具判決與站規一致 ' + match + ' 案、不一致 ' +
+    (EDGE_CASES.length - match) + ' 案（多為 44px 門檻漏放，見下表）。';
+  var rows = EDGE_CASES.map(function(c){
+    return '<tr><td>' + esc(c.name) + '</td>' +
+      '<td class="v ' + c.expect + '">' + dot[c.expect] + '</td>' +
+      '<td class="v ' + c.actual + '">' + dot[c.actual] + (c.expect === c.actual ? '' : ' ⚠') + '</td>' +
+      '<td>' + esc(c.blind) + '<div class="fix">' + esc(c.note) + '</div></td></tr>';
+  }).join('');
+  document.getElementById('edge-table').insertAdjacentHTML('beforeend', rows);
+}
+
 function init(){
+  renderEdgeCases();
   document.getElementById('width-seg').addEventListener('click', function(e){
     var b = e.target.closest('button[data-w]'); if (!b) return;
     phoneW = parseInt(b.dataset.w, 10);

@@ -413,8 +413,26 @@ function gradeOf(r, p){
   let score = 100 - r.crashPct * 1.6 - Math.max(0, r.avgLeft - 0.8) * 6 - p.rub * 0.06;
   if (p.supply === 0) score = Math.min(score, 5);
   score = Math.max(0, Math.min(100, Math.round(score)));
-  const letter = score >= 90 ? "S" : score >= 80 ? "A" : score >= 65 ? "B" : score >= 45 ? "C" : "D";
-  return { score, letter };
+  /* S 級硬門檻（第二家 AI ChatGPT 網頁版 2026-12-15 統計審查，原文存
+     second-ai-raw-2026-12-15.md）：幾何平均讓任一行為為零就歸零，
+     不喊、不蹭、不餵永遠拿不到 S。滑桿 0–100 換算回原文單位：
+     can=供給罐數、db=喊餓分貝、rubMinutes=蹭蹭分鐘。 */
+  const clamp01 = x => Math.max(0, Math.min(1, x));
+  const can = p.supply / 10, db = 40 + p.shout * 0.6, rubMinutes = p.rub * 1.2;
+  const crashRate = r.crashPct / 100;
+  const foodScore = clamp01(can / 6);           // 至少餵到 6 罐才滿分
+  const shoutScore = clamp01((db - 60) / 30);   // 60dB 以下不算有效喊餓
+  const rubScore = clamp01(rubMinutes / 60);    // 至少蹭 60 分鐘
+  const themeScore = Math.cbrt(foodScore * shoutScore * rubScore);
+  const safetyScore = clamp01((0.10 - crashRate) / 0.05);
+  const total = 100 * (0.55 * safetyScore + 0.45 * themeScore);
+  const sGate = crashRate < 0.05 && foodScore >= 0.8 &&
+                shoutScore >= 0.7 && rubScore >= 0.7 && total >= 85;
+  const letter = sGate ? "S"
+    : score >= 80 ? "A" : score >= 65 ? "B" : score >= 45 ? "C" : "D";
+  if (sGate) score = Math.max(score, Math.round(total)); // S 級分數以原文 total 計，避免 85 分掛 S、88 分掛 A
+  return { score, letter, themeScore, total, sGate,
+           foodScore, shoutScore, rubScore, crashRate };
 }
 
 function verdictOf(r, p){
@@ -422,6 +440,7 @@ function verdictOf(r, p){
   if (r.crashPct >= 50) return "過半的焗米撐不過今天。這不是平衡，這是虐貓數據。快加罐頭！";
   if (r.crashPct >= 20) return "五隻裡有一隻以上會崩。供給或安撫，至少補一樣。";
   if (r.crashPct >= 5) return "接近目標了。差一點點——多半罐，或多蹭十分鐘。";
+  if (!gradeOf(r, p).sGate) return "崩盤壓住了，但 S 級要又喊又蹭又餵：喊餓拉到 81dB 以上、蹭滿 42 分鐘、罐頭至少 4.8 罐，缺一不可。";
   if (r.avgLeft > 2.5) return "穩是穩，但剩罐太多。豪門式餵法，錢包先崩盤。";
   if (r.crashPct < 1 && r.avgLeft <= 1.2) return "教科書級平衡：幾乎不崩、幾乎不浪費。焗米滿意，人類也滿意。";
   return "達標！崩盤壓在 5% 以下，剩罐也還算合理。";

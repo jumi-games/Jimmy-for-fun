@@ -34,3 +34,5 @@
 - [ ] 修 media query 假陽性、目錄頁／遊戲頁分標準（上全站巡檢前必修）
 - [ ] 補盲區：opacity:0 互動元素、fixed 浮鈕遮 CTA、safe-area 靜態檢查
 - [ ] 全站巡檢清單擴張與 CI 接入（BUILD.md 下一步，等拍板）
+
+- 第二家 AI（ChatGPT 網頁版，2026-12-15 11:49–11:52 CST）成功：15 邊界案例結構化進 `index.html` `EDGE_CASES` 自測清單（預期／工具實際判決／待工具支援標記），原文存 `second-ai-raw-2026-12-15.md`，裁決見 RESEARCH §5。

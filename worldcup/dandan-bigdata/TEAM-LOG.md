@@ -31,3 +31,5 @@
 - 真人姓名：本目錄全部檔案 grep 0 命中 ✅
 - 未 push、未上首頁卡 ✅
 - 數字宣稱皆有實跑證據（Copilot 輸出照錄、OpenCode 失敗照錄、重跑數字附表）✅
+
+- 第二家 AI（ChatGPT 網頁版，2026-12-15 11:49–11:52 CST）成功：S 級硬門檻公式（幾何平均 themeScore＋crashRate<0.05／food≥0.8／shout≥0.7／rub≥0.7）落進 `index.html` `gradeOf`，零互動實測非 S、滿互動可達 S，原文存 `second-ai-raw-2026-12-15.md`，裁決見 RESEARCH §6（§4.3 待拍板項以此處置）。
