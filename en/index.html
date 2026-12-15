@@ -131,6 +131,23 @@ footer p{color:var(--brown);font-size:.92rem}
   .focus-play{min-height:48px;font-size:1rem;padding:6px 10px;margin-top:8px}
   .toolbar{margin-top:18px}
 }
+/* home P1 fix parity (2026-12-16, mirrors zh v4 P1): anchor targets land
+   below the sticky toolbar; mobile toolbar slimmed from 201px (3 rows) to
+   2 rows — search+count, then one horizontally scrollable chip row
+   (English chip labels cannot fit 390px on one line: measured 563px). */
+.chiprow{display:contents}
+#featured,#all{scroll-margin-top:96px}
+@media(max-width:640px){
+  #featured,#all{scroll-margin-top:136px}
+  .toolbar{padding:8px 0}
+  .toolbar-in{gap:6px}
+  .search{order:0;flex:1 1 150px;min-width:0}
+  .search input{padding:9px 14px}
+  .count{order:1;font-size:.9rem}
+  .chiprow{order:2;display:flex;gap:6px;width:100%;overflow-x:auto;padding:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .chiprow::-webkit-scrollbar{display:none}
+  .chip{flex:none;padding:8px 12px;font-size:.92rem}
+}
 </style>
 <link rel="stylesheet" href="../assets/motion.css">
 <link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../assets/icon-192.png"><link rel="stylesheet" href="../assets/mobile.css"></head>
@@ -150,7 +167,7 @@ footer p{color:var(--brown);font-size:.92rem}
   </div>
 </div></header>
 
-<section class="focus"><div class="wrap">
+<section class="focus" id="featured"><div class="wrap">
   <h2>Play these three first. MEOW!</h2>
   <p class="focus-sub">137 works can wait. Start with these three — I'm hungry.</p>
   <div class="focus-grid">
@@ -170,17 +187,19 @@ footer p{color:var(--brown);font-size:.92rem}
 </div></section>
 
 <div class="toolbar"><div class="wrap toolbar-in" role="group" aria-label="Filter by category">
+  <div class="chiprow">
   <button class="chip" data-filter="all" aria-pressed="true">All</button>
   <button class="chip" data-filter="new" aria-pressed="false">New</button>
   <button class="chip" data-filter="game" aria-pressed="false">Games</button>
   <button class="chip" data-filter="inter" aria-pressed="false">Interactive</button>
   <button class="chip" data-filter="comic" aria-pressed="false">Comics &amp; stickers</button>
+  </div>
   <label class="search"><input id="q" type="search" placeholder="Find a game… try &quot;hook&quot;" aria-label="Search works"></label>
   <span class="count" id="count" aria-live="polite"></span>
 </div></div>
 
-<main class="wrap">
-  <h2 class="all-head">All works · 106</h2>
+<main class="wrap" id="all">
+  <h2 class="all-head">All works · 107</h2>
   <div class="grid" id="grid">
   <a class="card" href="../games/jumi-metro/" data-cat="game" data-new="1" data-search="jumi metro squeeze train doors commute timing absurd">
     <img src="../assets/covers/jumi-metro.webp" alt="Jumi Metro Squeeze gameplay" loading="lazy" width="800" height="500"><span class="new">New</span>
@@ -644,11 +663,35 @@ function apply(){
   count.textContent=shown+' / '+cards.length;
   empty.style.display=shown?'none':'block';
 }
+/* P1 (2026-12-16, mirrors zh): after search/filter, bring results into
+   view. Search input lives in the sticky toolbar, so scrolling keeps it
+   visible and focused; debounce so we never yank the page mid-keystroke
+   (paste jumps 0->N chars, which a length check would miss). */
+const allSec=document.getElementById('all');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+function scrollToResults(){
+  allSec.scrollIntoView({behavior:reduceMotion.matches?'auto':'smooth',block:'start'});
+}
+function resultsInView(){
+  const head=allSec.querySelector('.all-head').getBoundingClientRect();
+  const stickyBottom=document.querySelector('.toolbar').getBoundingClientRect().bottom;
+  return head.top>=Math.min(stickyBottom,innerHeight*.5)&&head.top<innerHeight;
+}
 chips.forEach(ch=>ch.addEventListener('click',()=>{
   chips.forEach(x=>x.setAttribute('aria-pressed',x===ch?'true':'false'));
-  filter=ch.dataset.filter;apply();
+  filter=ch.dataset.filter;apply();scrollToResults();
 }));
-q.addEventListener('input',apply);
+let searchScrollTimer=null;
+q.addEventListener('input',()=>{
+  apply();
+  clearTimeout(searchScrollTimer);
+  if(!q.value.trim())return;
+  searchScrollTimer=setTimeout(()=>{if(q.value.trim()&&!resultsInView())scrollToResults();},700);
+});
+q.addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;
+  clearTimeout(searchScrollTimer);apply();scrollToResults();q.blur();
+});
 apply();
 </script>
 <script>

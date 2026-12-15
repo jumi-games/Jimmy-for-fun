@@ -27,6 +27,26 @@ a{color:#9be7ff}
 .sw{display:inline-block;width:14px;height:14px;border:1px solid #fff3d6;vertical-align:-2px;margin-right:3px}
 label{font-weight:700;margin-right:14px}
 details button{min-height:48px;font-size:16px}
+
+/* tw: 文字牆第十五批首屏 */
+.tw-start{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:radial-gradient(120% 90% at 50% 0%,#3a2a52,#20142b 72%)}
+.tw-start img{width:min(36vw,160px);filter:drop-shadow(0 10px 18px #0009);animation:twbob 1s ease-in-out infinite}
+.tw-start h1{color:#fff6e8;margin:0;font-size:clamp(30px,8vw,44px);line-height:1.15}
+.tw-goal{margin:0;font-size:clamp(18px,5vw,23px);font-weight:900;background:#fff6e8;color:#33241a;border-radius:16px;padding:12px 18px;max-width:560px}
+.tw-big{flex:none;width:min(92vw,520px);min-height:72px;font-size:26px;font-weight:900;border:4px solid #33241a;border-radius:20px;background:#f2a541;color:#33241a;cursor:pointer;box-shadow:0 6px 0 #33241a;font-family:inherit}
+.tw-big:active{transform:translateY(4px);box-shadow:0 2px 0 #33241a}
+.tw-help-btn{flex:none;position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:70;width:48px;height:48px;border-radius:50%;border:3px solid #33241a;background:#fff6e8;color:#33241a;font-size:24px;font-weight:900;cursor:pointer;font-family:inherit;padding:0;min-height:48px}
+.tw-help-btn:active{transform:scale(.92)}
+.tw-modal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:#000a;padding:18px}
+.tw-modal.on{display:flex}
+.tw-card{background:#fff6e8;color:#33241a;max-width:min(92vw,520px);max-height:86dvh;overflow:auto;border-radius:20px;padding:20px 22px;text-align:left;line-height:1.75;font-size:16px}
+.tw-card h2{margin:0 0 8px;color:#33241a}
+.tw-close{flex:none;width:100%;min-height:56px;font-size:20px;font-weight:900;border:3px solid #33241a;border-radius:16px;background:#f2a541;color:#33241a;cursor:pointer;font-family:inherit;margin-top:12px}
+.tw-close:active{transform:scale(.97)}
+@keyframes twbob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){.tw-start img{animation:none}}
+body.tw-pre main{visibility:hidden}
+#btnRestart{display:block;margin:8px auto 0;min-height:56px;padding:10px 26px;font-size:19px;background:#4a4e69;color:#fff3d6}
 </style><link rel="stylesheet" href="../../assets/mobile.css"><!-- seo-p2:start -->
 <link rel="canonical" href="https://jumi-games.pages.dev/games/zero-cat/">
 <link rel="alternate" hreflang="zh-Hant" href="https://jumi-games.pages.dev/games/zero-cat/">
@@ -39,11 +59,11 @@ details button{min-height:48px;font-size:16px}
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/zero-cat/#game","name":"焗米吃罐頭 — 吃掉 3 個罐頭，躲開掃地機","description":"像素焗米吃罐頭：吃掉 3 個罐頭，躲開掃地機，喵一聲暈住它。","url":"https://jumi-games.pages.dev/games/zero-cat/","image":"https://jumi-games.pages.dev/assets/covers/zero-cat.webp","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
 <!-- seo-p2:end -->
-</head><body><main>
+</head><body class="tw-pre"><main>
 <h1>焗米吃罐頭</h1>
-<p class="goal">🎯 吃掉 3 個罐頭，躲開掃地機！</p>
-<div id="hud"><span class="pill">🥫 罐頭 <span id="score">0</span>/3</span><span class="pill">❤️ <span id="hearts">3</span></span></div>
-<div id="msg" aria-live="polite">往右走，第一個罐頭在前面！</div>
+<p class="goal">🎯 吃 3 罐頭，躲掃地機！</p>
+<div id="hud"><span class="pill">🥫 <span id="score">0</span>/3</span><span class="pill">❤️ <span id="hearts">3</span></span></div>
+<div id="msg" aria-live="polite">往右走，罐頭在前面！</div>
 <canvas id="fb" width="192" height="160" aria-label="像素遊戲畫面：橘白貓在草地上收集罐頭"></canvas>
 <div class="pad">
   <button id="btnL" aria-label="向左">◀ 左</button>
@@ -51,7 +71,8 @@ details button{min-height:48px;font-size:16px}
   <button id="btnJ" aria-label="跳">⬆ 跳</button>
   <button id="btnM" class="meow" aria-label="喵">喵！</button>
 </div>
-<p class="hint">橘白貓是你，紅罐頭要收集，灰掃地機是敵人——靠近它按「喵！」可以暈住它。鍵盤：← → 移動、空白鍵跳、J 喵。</p>
+<p class="hint">近身按喵暈掃地機！鍵盤 ←→／空白／J</p>
+<button id="btnRestart">↻ 重新開始</button>
 
 <details><summary>給 agent / 工程師（人類不用看）</summary>
 <p><b>經典版</b>：<a href="classic.html">128 Bytes 開放世界（leaf / hex 版）</a>——機器碼 leaf 組裝世界、改 hex 貓變形、byte 變異進化、verifier 擋作弊。給 agent 與愛 hex 的人類，完整保留。</p>
@@ -232,6 +253,7 @@ function burst(x,y,n,cols,spd=46){
       col:cols[i%cols.length],sz:Math.random()<.3?2:1}); }
 }
 function doMeow(){
+  if(document.body.classList.contains('tw-pre'))return;
   if(cat.meowCd>0)return; cat.meowCd=.8;
   if(window.JumiMeow)JumiMeow.play('boss'); /* 原本喵是無聲的，補真喵老闆叫暈掃地機 */
   burst(cat.x+12*cat.face,cat.y-18,10,[PAL.P,PAL.W],34);
@@ -241,6 +263,7 @@ function doMeow(){
   else say('喵！（靠近掃地機再喵可以暈住它）');
 }
 function doJump(){
+  if(document.body.classList.contains('tw-pre'))return;
   if(!cat.onGround)return;
   cat.vy=-238; cat.onGround=false; cat.squash=-1; // stretch
   burst(cat.x+12,cat.y,6,[PAL.W,PAL.g],26);
@@ -399,6 +422,7 @@ function loop(now){
   requestAnimationFrame(loop);
   let dt=Math.min((now-last)/1000,.033); last=now;
   if(hitstop>0){ hitstop-=dt; render(); return; } // freeze world, keep drawing
+  if(document.body.classList.contains('tw-pre')){ render(); return; }
   update(dt); render();
 }
 requestAnimationFrame(loop);
@@ -419,6 +443,11 @@ function hold(id,name){ const el=document.getElementById(id);
 hold('btnL','left'); hold('btnR','right');
 document.getElementById('btnJ').addEventListener('pointerdown',e=>{doJump();e.preventDefault();});
 document.getElementById('btnM').addEventListener('pointerdown',e=>{doMeow();e.preventDefault();});
+document.getElementById('btnRestart').addEventListener('click',()=>{
+  state.score=0;state.hearts=3;state.won=false;resetCans();
+  cat.x=20;cat.y=GROUND_Y;cat.vx=0;cat.vy=0;cat.invuln=0;
+  enemy.x=98;enemy.dir=1;enemy.stun=0;particles=[];syncHud();
+  say('往右走，罐頭在前面！');if(window.JumiMeow)JumiMeow.play('hungry');});
 syncHud();
 
 /* test hooks (engineering verification, not gameplay) */
@@ -428,4 +457,16 @@ window.__proto={PAL,FB_W,FB_H,cat,enemy,cans:()=>cans,state,
   scale:()=>scale,particles:()=>particles.length,hitstop:()=>hitstop,
   frames:CAT_FRAMES.length,doMeow,doJump,
   teleport:(x,y)=>{cat.x=x;cat.y=y;cat.vy=0;}};
-</script><script src="../../assets/mobile.js" defer></script></body></html>
+</script><script src="../../assets/mobile.js" defer></script><div class="tw-start"><img src="../../assets/jumi-sit-trim.webp" alt="焗米：橘白貓，兩隻眼睛都霧霧的、程度不同，不穿衣服"><h1>焗米吃罐頭</h1><p class="tw-goal">🎯 吃 3 罐頭，躲掃地機！</p><button class="tw-big" id="twStartBtn">▶ 開始吃！</button></div><button class="tw-help-btn" aria-label="怎麼玩">?</button><div class="tw-modal" role="dialog" aria-label="怎麼玩"><div class="tw-card"><h2>怎麼玩</h2><p>橘白貓是你，紅罐頭要收集，吃滿 3 個贏；灰掃地機是敵人，靠近它按「喵！」可以暈住它再溜過去。</p><p>操作：左／右／跳／喵四顆鈕；鍵盤 ← → 移動、空白鍵跳、J 喵。</p><p>被掃地機撞到扣一顆心，心用完自動重來；想自己重玩就按「↻ 重新開始」。</p><p>頁面下方摺疊區是給 agent／工程師的經典版入口，人類不用看。</p><button class="tw-close">知道了，喵！</button></div></div>
+<script>/* tw 首屏 */
+(function(){var m=document.querySelector('.tw-modal');
+document.querySelector('.tw-help-btn').onclick=function(){m.classList.add('on')};
+m.querySelector('.tw-close').onclick=function(){m.classList.remove('on')};
+m.addEventListener('click',function(e){if(e.target===m)m.classList.remove('on')});
+var b=document.getElementById('twStartBtn');
+function go(){document.body.classList.remove('tw-pre');var s=document.querySelector('.tw-start');if(s)s.style.display='none'}
+if(b)b.onclick=function(){go();if(window.JumiMeow)JumiMeow.play('happy');else if(window.sfx)sfx('pop')};
+if(b&&new URLSearchParams(location.search).has('bot'))go();
+})();
+</script>
+</body></html>

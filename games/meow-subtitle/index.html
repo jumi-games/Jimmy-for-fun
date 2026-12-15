@@ -36,6 +36,27 @@ button:active{transform:scale(.98)}
 .grid button{min-height:52px;font-size:15px;background:#ffd98a;color:#3a1c00;padding:6px 2px}
 .dl{display:block;text-align:center;margin-top:10px;color:#ffd98a;font-weight:800;font-size:15px}
 .note{font-size:13px;color:#b9a8e0;text-align:center;margin:0}
+
+/* tw: 文字牆第十五批首屏 */
+.tw-start{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#1d1430}
+.tw-start img{width:min(36vw,160px);filter:drop-shadow(0 10px 18px #0009);animation:twbob 1s ease-in-out infinite}
+.tw-start h1{color:#fff6e8;margin:0;font-size:clamp(30px,8vw,44px);line-height:1.15}
+.tw-goal{margin:0;font-size:clamp(18px,5vw,23px);font-weight:900;background:#fff6e8;color:#33241a;border-radius:16px;padding:12px 18px;max-width:560px}
+.tw-big{flex:none;width:min(92vw,520px);min-height:72px;font-size:26px;font-weight:900;border:4px solid #33241a;border-radius:20px;background:#f2a541;color:#33241a;cursor:pointer;box-shadow:0 6px 0 #33241a;font-family:inherit}
+.tw-big:active{transform:translateY(4px);box-shadow:0 2px 0 #33241a}
+.tw-help-btn{flex:none;position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:70;width:48px;height:48px;border-radius:50%;border:3px solid #33241a;background:#fff6e8;color:#33241a;font-size:24px;font-weight:900;cursor:pointer;font-family:inherit;padding:0;min-height:48px}
+.tw-help-btn:active{transform:scale(.92)}
+.tw-modal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:#000a;padding:18px}
+.tw-modal.on{display:flex}
+.tw-card{background:#fff6e8;color:#33241a;max-width:min(92vw,520px);max-height:86dvh;overflow:auto;border-radius:20px;padding:20px 22px;text-align:left;line-height:1.75;font-size:16px}
+.tw-card h2{margin:0 0 8px;color:#33241a}
+.tw-close{flex:none;width:100%;min-height:56px;font-size:20px;font-weight:900;border:3px solid #33241a;border-radius:16px;background:#f2a541;color:#33241a;cursor:pointer;font-family:inherit;margin-top:12px}
+.tw-close:active{transform:scale(.97)}
+@keyframes twbob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){.tw-start img{animation:none}}
+body.tw-pre .pack,body.tw-pre .note{display:none!important}
+.cat{animation:twbob 1.2s ease-in-out infinite}
+body.tw-pre main{justify-content:center}
 </style>
 <!-- seo-p2:start -->
 <link rel="canonical" href="https://jumi-games.pages.dev/games/meow-subtitle/">
@@ -47,16 +68,16 @@ button:active{transform:scale(.98)}
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/meow-subtitle/#game","name":"焗米叫聲字幕組","description":"真焗米錄音！聽他喵，猜字幕組翻成什麼，還要分辨哪聲是真貓、哪聲是合成的。","url":"https://jumi-games.pages.dev/games/meow-subtitle/","image":"../../assets/og-jumi.jpg","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
 <!-- seo-p2:end -->
 </head>
-<body>
+<body class="tw-pre">
 <main>
-<h1>🎬 焗米叫聲字幕組</h1>
-<p class="goal">真錄音！聽焗米喵，猜他在說什麼</p>
+<h1>焗米叫聲字幕組</h1>
+<p class="goal">聽真喵猜意思！</p>
 <img class="cat" id="cat" src="../../assets/jumi-dance-keyed.webp" alt="焗米張牙舞爪">
 <div class="bars" id="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-<p class="say" id="say">AI 把他的喵聽成「咸咸咸」。<br>字幕組表示：你來翻翻看。</p>
+<p class="say" id="say">「咸咸咸」？</p>
 
 <div id="home">
-  <button class="big" id="startBtn">▶ 開始翻譯（10 題）</button>
+  <button class="big" id="startBtn">▶ 開始翻譯！</button>
 </div>
 
 <div id="game" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:12px;width:100%">
@@ -153,6 +174,7 @@ function synthMeow(dur){
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 var deck=[],qi=0,score=0,streak=0,cur=null,answered=false;
 function start(){
+  document.body.classList.remove('tw-pre');
   deck=shuffle(CLIPS);qi=0;score=0;streak=0;
   $('home').classList.add('hidden');$('end').classList.add('hidden');
   $('game').classList.remove('hidden');
@@ -258,5 +280,17 @@ SYNTH.forEach(function(c){
 });
 </script>
 <script src="../../assets/mobile.js" defer></script>
+<button class="tw-help-btn" aria-label="怎麼玩">?</button><div class="tw-modal" role="dialog" aria-label="怎麼玩"><div class="tw-card"><h2>怎麼玩</h2><p>真錄音！聽焗米喵，猜字幕組翻成什麼，共 10 題。AI 把他的喵聽成「咸咸咸」，字幕組表示：你來翻翻看。</p><p>奇數題是真假喵考驗：先聽 A 再聽 B，哪聲是真焗米、哪聲是合成的？</p><p>開始後往下滑還有兩包音效：🔊 焗米真喵音效包（10 段真錄音，點了就叫，長按可下載當鈴聲）和 🤖 AI 合成喵聲包（種子是真錄音，誠實標示：合成的，不是真錄音，別被騙）。</p><p>錄音：2026-12-15 首席人類體驗官提供・字幕為字幕組腦補，焗米本人未確認・合成喵為真錄音種子 LPC 合成。呼嚕不是喵叫，分開標。</p><button class="tw-close">知道了，喵！</button></div></div>
+<script>/* tw 首屏 */
+(function(){var m=document.querySelector('.tw-modal');
+document.querySelector('.tw-help-btn').onclick=function(){m.classList.add('on')};
+m.querySelector('.tw-close').onclick=function(){m.classList.remove('on')};
+m.addEventListener('click',function(e){if(e.target===m)m.classList.remove('on')});
+var b=document.getElementById('twStartBtn');
+function go(){document.body.classList.remove('tw-pre');var s=document.querySelector('.tw-start');if(s)s.style.display='none'}
+if(b)b.onclick=function(){go();if(window.JumiMeow)JumiMeow.play('happy');else if(window.sfx)sfx('pop')};
+if(b&&new URLSearchParams(location.search).has('bot'))go();
+})();
+</script>
 </body>
 </html>

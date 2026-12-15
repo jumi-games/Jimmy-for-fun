@@ -158,6 +158,26 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:v
 #resultJumiLine{font-weight:800;font-size:15.5px;margin-top:9px;line-height:1.55}
 #shareFallback{width:100%;margin-top:11px;border:2px dashed var(--ink);padding:9px;font-size:14px;font-family:inherit;background:#fff;color:var(--ink);resize:none}
 @media (max-width:360px){.card h1{font-size:26px}#jumiImg{width:104px;height:104px}#custImg{width:74px;height:74px}.prod svg{width:34px;height:34px}}
+
+/* tw: 文字牆第十五批首屏 */
+.tw-start{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#e9e1cb}
+.tw-start img{width:min(36vw,160px);filter:drop-shadow(0 10px 18px #0009);animation:twbob 1s ease-in-out infinite}
+.tw-start h1{color:#fff6e8;margin:0;font-size:clamp(30px,8vw,44px);line-height:1.15}
+.tw-goal{margin:0;font-size:clamp(18px,5vw,23px);font-weight:900;background:#fff6e8;color:#33241a;border-radius:16px;padding:12px 18px;max-width:560px}
+.tw-big{flex:none;width:min(92vw,520px);min-height:72px;font-size:26px;font-weight:900;border:4px solid #33241a;border-radius:20px;background:#f2a541;color:#33241a;cursor:pointer;box-shadow:0 6px 0 #33241a;font-family:inherit}
+.tw-big:active{transform:translateY(4px);box-shadow:0 2px 0 #33241a}
+.tw-help-btn{flex:none;position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:70;width:48px;height:48px;border-radius:50%;border:3px solid #33241a;background:#fff6e8;color:#33241a;font-size:24px;font-weight:900;cursor:pointer;font-family:inherit;padding:0;min-height:48px}
+.tw-help-btn:active{transform:scale(.92)}
+.tw-modal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:#000a;padding:18px}
+.tw-modal.on{display:flex}
+.tw-card{background:#fff6e8;color:#33241a;max-width:min(92vw,520px);max-height:86dvh;overflow:auto;border-radius:20px;padding:20px 22px;text-align:left;line-height:1.75;font-size:16px}
+.tw-card h2{margin:0 0 8px;color:#33241a}
+.tw-close{flex:none;width:100%;min-height:56px;font-size:20px;font-weight:900;border:3px solid #33241a;border-radius:16px;background:#f2a541;color:#33241a;cursor:pointer;font-family:inherit;margin-top:12px}
+.tw-close:active{transform:scale(.97)}
+@keyframes twbob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){.tw-start img{animation:none}}
+body.tw-pre .wrap{visibility:hidden}
+.tw-help-btn{right:124px}/* 不蓋暫停/重開 */
 </style>
 <link rel="stylesheet" href="../../assets/mobile.css">
 <!-- seo-p2:start -->
@@ -173,7 +193,7 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:v
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/jumi-store/#game","name":"焗米便利商店！","description":"你是便利商店店員，焗米是坐在櫃檯上的店長貓。60 秒照訂單拿商品結帳賺錢——但店長會坐上掃描器嗶自己、把商品撥到地上、討罐頭、睡在收銀機上。","url":"https://jumi-games.pages.dev/games/jumi-store/","image":"https://jumi-games.pages.dev/assets/covers/jumi-store.webp","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
 <!-- seo-p2:end -->
 </head>
-<body>
+<body class="tw-pre">
 <div class="wrap">
   <div class="top">
     <a href="../../">← 回首頁</a>
@@ -230,13 +250,7 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:v
   <div class="card">
     <h1><span>焗</span><span>米</span><span>便</span><span>利</span><span>商</span><span>店</span><span>！</span></h1>
     <img id="titleJumi" src="../../assets/sprites/jumi-pop-boss.webp" alt="店長焗米：橘白貓沒穿衣服，兩眼都霧程度不同">
-    <p class="goal"><b>60 秒結帳，賺越多越好！</b></p>
-    <div class="steps3">
-      <div><span class="n">1</span>看訂單</div>
-      <div><span class="n">2</span>點商品</div>
-      <div><span class="n">3</span>結帳賺錢</div>
-    </div>
-    <p class="warnline">🐱 搞事點屁股！🥫罐頭 ×2</p>
+    <p class="goal"><b>60 秒結帳賺錢！</b></p>
     <button class="bigbtn" id="startBtn">開始營業！喵！</button>
     <div class="best" id="bestLine"></div>
   </div>
@@ -365,6 +379,7 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:v
     render(true);
   }
   function start() {
+    document.body.classList.remove('tw-pre');
     audio(); newGame();
     running = true; paused = false;
     $('titleOv').classList.add('hidden'); $('resultOv').classList.add('hidden'); $('pauseOv').classList.add('hidden');
@@ -565,5 +580,17 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:v
 <script src="../../assets/mobile.js" defer></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics -->
 <script src="../../assets/meow.js"></script>
+<button class="tw-help-btn" aria-label="怎麼玩">?</button><div class="tw-modal" role="dialog" aria-label="怎麼玩"><div class="tw-card"><h2>怎麼玩</h2><p>1 看訂單 → 2 點商品放進托盤 → 3 按結帳賺錢。60 秒內服務越多客人，營業額越高，連擊有加倍。</p><p>🐱 店長焗米會搞事：坐上掃描器嗶自己、把商品撥到地上、討罐頭、睡在收銀機上。搞事時點牠屁股！</p><p>🥫 店長討罐頭時給牠罐頭，下次結帳 ×2。給錯商品或讓客人等太久，客人會氣走還扣錢。</p><p>右上 ⏸ 暫停、↻ 重新開始；托盤裡的商品點一下可以拿掉。</p><button class="tw-close">知道了，喵！</button></div></div>
+<script>/* tw 首屏 */
+(function(){var m=document.querySelector('.tw-modal');
+document.querySelector('.tw-help-btn').onclick=function(){m.classList.add('on')};
+m.querySelector('.tw-close').onclick=function(){m.classList.remove('on')};
+m.addEventListener('click',function(e){if(e.target===m)m.classList.remove('on')});
+var b=document.getElementById('twStartBtn');
+function go(){document.body.classList.remove('tw-pre');var s=document.querySelector('.tw-start');if(s)s.style.display='none'}
+if(b)b.onclick=function(){go();if(window.JumiMeow)JumiMeow.play('happy');else if(window.sfx)sfx('pop')};
+if(b&&new URLSearchParams(location.search).has('bot'))go();
+})();
+</script>
 </body>
 </html>

@@ -31,7 +31,8 @@
   /* 晶片裁判貓判決牌 */
   #referee{position:fixed;left:12px;bottom:86px;z-index:6;display:flex;align-items:center;gap:9px;background:rgba(10,26,20,.82);border:3px solid #00e5c7;border-radius:16px;padding:7px 13px 7px 8px;max-width:min(74vw,360px);pointer-events:none}
   #pixelCat{width:46px;height:46px;image-rendering:pixelated;flex:none}
-  #referee .who{font-size:.68rem;color:#00e5c7;font-weight:900;letter-spacing:.08em}
+  #referee .who{font-size:.68rem;color:#00e5c7;font-weight:900;letter-spacing:.08em;display:flex;align-items:center;gap:5px}
+  #referee .who canvas{width:18px;height:18px;image-rendering:pixelated;flex:none}
   #verdict{font-size:.95rem;font-weight:900;line-height:1.3}
   #scoreLine{font-size:.8rem;color:#ffe600;font-weight:900}
   .bar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding:12px;pointer-events:none}
@@ -96,7 +97,7 @@
 <div id="referee">
   <canvas id="pixelCat" width="16" height="16"></canvas>
   <div>
-    <div class="who">🐱裁判貓</div>
+    <div class="who"><canvas data-jumi-cat width="16" height="16" aria-hidden="true"></canvas>裁判貓</div>
     <div id="verdict">待命，開始逛！</div>
     <div id="scoreLine">PASS 0・REJECT 0</div>
   </div>
@@ -173,7 +174,9 @@ function drawPixelCat(ctx,ox,oy,scale,blink){
 }
 (function(){
   var c=$("pixelCat"),x=c.getContext("2d"),blink=false;
-  function paint(){x.clearRect(0,0,16,16);drawPixelCat(x,0,0,1,blink)}
+  var icons=document.querySelectorAll("canvas[data-jumi-cat]");
+  function paint(){x.clearRect(0,0,16,16);drawPixelCat(x,0,0,1,blink);
+    icons.forEach(function(ic){var g=ic.getContext("2d");g.clearRect(0,0,16,16);drawPixelCat(g,0,0,1,blink)})}
   paint();
   setInterval(function(){blink=true;paint();setTimeout(function(){blink=false;paint()},160)},3400);
 })();

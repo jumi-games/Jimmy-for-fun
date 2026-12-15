@@ -87,6 +87,26 @@ h1{font-size:30px;margin:10px 0 4px;line-height:1.25}
 a.home{color:#ffd7a8;font-size:15px;font-weight:800}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#141b38;border:2px solid #ffb347;color:#ffe3b3;font-weight:900;padding:10px 18px;border-radius:999px;z-index:40;font-size:16px;box-shadow:0 8px 24px rgba(0,0,0,.5);max-width:92vw;text-align:center}
 @media (prefers-reduced-motion:reduce){.hot{animation:none}}
+
+/* tw: 文字牆第十五批首屏 */
+.tw-start{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:radial-gradient(120% 90% at 50% 0%,#2b3560,#141b38 72%)}
+.tw-start img{width:min(36vw,160px);filter:drop-shadow(0 10px 18px #0009);animation:twbob 1s ease-in-out infinite}
+.tw-start h1{color:#fff6e8;margin:0;font-size:clamp(30px,8vw,44px);line-height:1.15}
+.tw-goal{margin:0;font-size:clamp(18px,5vw,23px);font-weight:900;background:#fff6e8;color:#33241a;border-radius:16px;padding:12px 18px;max-width:560px}
+.tw-big{flex:none;width:min(92vw,520px);min-height:72px;font-size:26px;font-weight:900;border:4px solid #33241a;border-radius:20px;background:#f2a541;color:#33241a;cursor:pointer;box-shadow:0 6px 0 #33241a;font-family:inherit}
+.tw-big:active{transform:translateY(4px);box-shadow:0 2px 0 #33241a}
+.tw-help-btn{flex:none;position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:70;width:48px;height:48px;border-radius:50%;border:3px solid #33241a;background:#fff6e8;color:#33241a;font-size:24px;font-weight:900;cursor:pointer;font-family:inherit;padding:0;min-height:48px}
+.tw-help-btn:active{transform:scale(.92)}
+.tw-modal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:#000a;padding:18px}
+.tw-modal.on{display:flex}
+.tw-card{background:#fff6e8;color:#33241a;max-width:min(92vw,520px);max-height:86dvh;overflow:auto;border-radius:20px;padding:20px 22px;text-align:left;line-height:1.75;font-size:16px}
+.tw-card h2{margin:0 0 8px;color:#33241a}
+.tw-close{flex:none;width:100%;min-height:56px;font-size:20px;font-weight:900;border:3px solid #33241a;border-radius:16px;background:#f2a541;color:#33241a;cursor:pointer;font-family:inherit;margin-top:12px}
+.tw-close:active{transform:scale(.97)}
+@keyframes twbob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){.tw-start img{animation:none}}
+body.tw-pre .wrap{visibility:hidden}
+.jumi-help-btn,.jumi-hint-bar{visibility:hidden!important}
 </style>
 <link rel="stylesheet" href="../../assets/motion.css">
 <link rel="stylesheet" href="../../assets/jumi-ui.css">
@@ -105,7 +125,7 @@ a.home{color:#ffd7a8;font-size:15px;font-weight:800}
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/detective/#game","name":"焗米推理事務所","description":"焗米的罐頭被偷了！搜集證據、讀嫌疑人筆錄、拼時間線、指證邏輯矛盾。三件案件難度遞增，燒腦推理，免費玩。","url":"https://jumi-games.pages.dev/games/detective/","image":"https://jumi-games.pages.dev/assets/covers/detective.webp","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
 <!-- seo-p2:end -->
 </head>
-<body class="jumi-scene--night">
+<body class="jumi-scene--night tw-pre">
 <div class="wrap">
   <div class="topbar">
     <div class="logo">🔍 焗米推理事務所<small>JUMI DETECTIVE AGENCY</small></div>
@@ -264,8 +284,8 @@ function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor
 
 function home(){
  cur=null;caseScore=0;setScore();$('#endOverlay').classList.add('hidden');
- view.innerHTML='<h1><span class="tw-bob">🐱🔍</span> 罐頭失竊，誰在說謊？</h1>'+
- '<p class="lede">搜證、讀筆錄、抓說謊的！點第一案開查 👇</p>'+
+ view.innerHTML='<h1><span class="tw-bob">🔍</span> 罐頭失竊，誰在說謊？</h1>'+
+ '<p class="lede">點第一案開查 👇</p>'+
  CASES.map((c,i)=>{
    const locked=i>0&&!solved.includes(CASES[i-1].id);
    return '<button class="casecard'+(locked?' locked':'')+'" data-case="'+i+'" '+(locked?'disabled':'')+'>'+
@@ -273,7 +293,7 @@ function home(){
    '<h2>'+esc(c.title)+'</h2><p>'+esc(c.sub)+'</p>'+
    '<div class="meta">'+c.stars+'　🔎'+c.spots.length+'　🐾'+c.suspects.length+(locked?'　🔒先破前案':'')+'</div></button>';
  }).join('')+
- '<div class="jumi"><img src="../../assets/jumi-sit-trim.webp" alt="焗米"><div><b>焗米所長：</b>眼睛霧霧的，證據做很大。飯呢？先破案！</div></div>';
+ '<div class="jumi"><img src="../../assets/jumi-sit-trim.webp" alt="焗米"><div><b>焗米所長：</b>眼睛霧，證據做很大。飯呢？</div></div>';
  view.querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>startCase(+b.dataset.case));
 }
 function startCase(i){
@@ -451,5 +471,17 @@ if(window.JumiJuice&&JumiJuice.tutorial){tutInit=true;
 </script>
 <script src="../../assets/leaderboard.js"></script>
 <script>JumiBoard.init({game:'detective',mount:'#endOverlay',score:()=>totalScore});</script>
-<script src="../../assets/street-protocol.js"></script><script>if(window.JumiStreet)JumiStreet.report({game:'detective',scoreEl:'#final-score',mount:'#end-screen',par:6000});</script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics --></body>
+<script src="../../assets/street-protocol.js"></script><script>if(window.JumiStreet)JumiStreet.report({game:'detective',scoreEl:'#final-score',mount:'#end-screen',par:6000});</script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics --><div class="tw-start"><img src="../../assets/jumi-sit-trim.webp" alt="焗米：橘白貓，兩隻眼睛都霧霧的、程度不同，不穿衣服"><h1>罐頭失竊，誰在說謊？</h1><p class="tw-goal">🔎 搜證抓說謊的！</p><button class="tw-big" id="twStartBtn">▶ 選案件開查</button></div><button class="tw-help-btn" aria-label="怎麼玩">?</button><div class="tw-modal" role="dialog" aria-label="怎麼玩"><div class="tw-card"><h2>怎麼玩</h2><p>🔎 現場：點發光的地方搜集證據，每件 +50 分。</p><p>📋 筆錄：讀嫌疑人的說法，找跟證據矛盾的地方。</p><p>🕐 時間線：把事件排回正確順序，全對有獎勵。</p><p>⚖️ 指證：選兇手＋關鍵證據＋手法。指錯 -200，可以重指。</p><p>💡 卡住就按焗米提示，每次 -100（最多 3 次）。</p><p>三案依序解鎖：第一案金罐頭不見了，只剩碎屑（★☆☆）；第二案反鎖的曬衣間，魚乾少一半（★★☆，先破前案）；第三案珍藏罐頭變空罐，標籤貼歪了（★★★，先破前案）。</p><p>🐱 焗米所長兩隻眼睛都霧、程度不同，歪頭是在看線索。證據不會說謊，嫌疑人會！</p><button class="tw-close">知道了，喵！</button></div></div>
+<script>/* tw 首屏 */
+(function(){var m=document.querySelector('.tw-modal');
+document.querySelector('.tw-help-btn').onclick=function(){m.classList.add('on')};
+m.querySelector('.tw-close').onclick=function(){m.classList.remove('on')};
+m.addEventListener('click',function(e){if(e.target===m)m.classList.remove('on')});
+var b=document.getElementById('twStartBtn');
+function go(){document.body.classList.remove('tw-pre');var s=document.querySelector('.tw-start');if(s)s.style.display='none'}
+if(b)b.onclick=function(){go();if(window.JumiMeow)JumiMeow.play('happy');else if(window.sfx)sfx('pop')};
+if(b&&new URLSearchParams(location.search).has('bot'))go();
+})();
+</script>
+</body>
 </html>
