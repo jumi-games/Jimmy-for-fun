@@ -85,6 +85,10 @@ export function buildPrompt(task, input) {
 
 // 輸出清理：去連結、去引號包裝、截長度。空了就回 null 讓呼叫端降級。
 export function sanitizeOutput(raw, maxOutput) {
+  // Workers AI 會把合法 JSON 回覆解析成物件（真 AI 遊戲 world/draw/law 全因此被誤降級）
+  if (raw && typeof raw === 'object') {
+    try { raw = JSON.stringify(raw); } catch { return null; }
+  }
   if (typeof raw !== 'string') return null;
   let text = raw
     .replace(/https?:\/\/\S+/gi, '')
