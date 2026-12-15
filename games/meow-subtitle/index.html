@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>焗米叫聲字幕組｜焗米</title>
+<meta name="description" content="真焗米錄音！聽他喵，猜字幕組翻成什麼，還要分辨哪聲是真貓、哪聲是合成的。">
+<meta property="og:title" content="焗米叫聲字幕組｜焗米">
+<meta property="og:description" content="AI 把焗米的喵聽成「咸咸咸」。你聽得懂他嗎？真錄音、真字幕組、真假喵大考驗。">
+<meta property="og:image" content="../../assets/og-jumi.jpg">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Noto Sans TC",system-ui,sans-serif;background:#1d1430;color:#fff7e8}
+main{max-width:480px;margin:0 auto;min-height:100dvh;padding:14px 12px 30px;display:flex;flex-direction:column;align-items:center;gap:12px}
+h1{margin:0;font-size:34px;text-align:center}.goal{margin:0;font-size:18px;font-weight:800;color:#ffd98a;text-align:center}
+.cat{width:170px;height:170px;object-fit:contain;filter:drop-shadow(0 12px 24px #000a)}
+.cat.shake{animation:shk .45s}@keyframes shk{0%,100%{transform:rotate(0)}20%{transform:rotate(-4deg) scale(1.05)}50%{transform:rotate(4deg)}80%{transform:rotate(-2deg)}}
+.bars{display:flex;gap:4px;align-items:flex-end;height:44px}
+.bars i{width:9px;background:#ff9d3c;border-radius:4px;height:8px;transition:height .08s}
+.say{font-size:19px;font-weight:800;text-align:center;min-height:30px;margin:0}.say b{color:#ffd98a}
+button{font:inherit;font-weight:900;border:0;border-radius:16px;min-height:60px;padding:13px;cursor:pointer;font-size:20px}
+button:active{transform:scale(.98)}
+.big{background:#ff9d3c;color:#3a1c00;width:min(360px,94vw);font-size:24px}
+.play{background:#ffd98a;color:#3a1c00;width:min(360px,94vw)}
+.opts{display:grid;gap:10px;width:min(380px,94vw)}
+.opt{background:#fff7e8;color:#2a1a08;text-align:left}
+.opt.right{background:#7ee08a}.opt.wrong{background:#ff8a7a}
+.opt:disabled{opacity:.85}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(380px,94vw)}
+.vs button{background:#fff7e8;color:#2a1a08}
+.vs button.right{background:#7ee08a}.vs button.wrong{background:#ff8a7a}
+.hidden{display:none!important}
+.pack{width:min(420px,96vw);background:#2a1e47;border-radius:18px;padding:14px}
+.pack h2{margin:0 0 4px;font-size:20px}.pack p{margin:0 0 10px;font-size:14px;color:#cbb8ff}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.grid button{min-height:52px;font-size:15px;background:#ffd98a;color:#3a1c00;padding:6px 2px}
+.dl{display:block;text-align:center;margin-top:10px;color:#ffd98a;font-weight:800;font-size:15px}
+.note{font-size:13px;color:#b9a8e0;text-align:center;margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>🎬 焗米叫聲字幕組</h1>
+<p class="goal">真錄音！聽焗米喵，猜他在說什麼</p>
+<img class="cat" id="cat" src="../../assets/jumi-dance-keyed.webp" alt="焗米張牙舞爪">
+<div class="bars" id="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<p class="say" id="say">AI 把他的喵聽成「咸咸咸」。<br>字幕組表示：你來翻翻看。</p>
+
+<div id="home">
+  <button class="big" id="startBtn">▶ 開始翻譯（10 題）</button>
+</div>
+
+<div id="game" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:12px;width:100%">
+  <button class="play" id="playBtn">🔊 播放這一聲</button>
+  <div class="opts" id="opts"></div>
+  <div class="vs hidden" id="vs">
+    <button id="vsA">🅰️ 這聲是真貓</button>
+    <button id="vsB">🅱️ 這聲是真貓</button>
+  </div>
+  <button class="big hidden" id="nextBtn">下一題 ▶</button>
+</div>
+
+<div id="end" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:12px;width:100%">
+  <p class="say" id="grade"></p>
+  <button class="big" id="shareBtn">📣 分享戰績嗆朋友</button>
+  <button class="play" id="againBtn">再翻一次 ▶</button>
+</div>
+
+<section class="pack">
+  <h2>🔊 焗米真喵音效包</h2>
+  <p>10 段真錄音剪輯、去噪、響度統一。點了就叫，長按可下載當鈴聲。</p>
+  <div class="grid" id="packGrid"></div>
+  <a class="dl" href="sounds/meow-01.mp3" download>⬇ 下載「飯呢大叫」MP3</a>
+</section>
+<p class="note">錄音：2026-12-15 首席人類體驗官提供・字幕為字幕組腦補，焗米本人未確認・合成喵為瀏覽器即時合成</p>
+</main>
+<script>
+var $=function(id){return document.getElementById(id)};
+// 字幕組定版（腦補）+ 每段來源
+var CLIPS=[
+ {f:'sounds/meow-01.mp3',name:'飯呢大叫',sub:'飯呢？？？我等很久了！！'},
+ {f:'sounds/meow-02.mp3',name:'罐頭警報',sub:'罐頭呢！開罐頭的聲音我聽得到！'},
+ {f:'sounds/meow-03.mp3',name:'抗議長嚎',sub:'我抗議！為什麼抱別的貓！'},
+ {f:'sounds/meow-04.mp3',name:'委屈尾音',sub:'……你都不理我，喵。'},
+ {f:'sounds/meow-05.mp3',name:'半夜開唱',sub:'半夜三點，演唱會開始！'},
+ {f:'sounds/meow-06.mp3',name:'短喵一聲',sub:'欸。'},
+ {f:'sounds/meow-07.mp3',name:'驚嚇短叫',sub:'哇！那是什麼！'},
+ {f:'sounds/meow-08.mp3',name:'蹭蹭邀請',sub:'過來蹭蹭，快點。'},
+ {f:'sounds/meow-09.mp3',name:'老闆訓話',sub:'員工們！今天也要吃飽！'},
+ {f:'sounds/meow-10.mp3',name:'睡前小聲',sub:'晚安，明天記得罐頭。'}
+];
+var WHISPER=['AI 聽成：「咸咸咸」','AI 聽成：「Jimmy!」','AI 聽成：「咸咸咸」','AI 聽成：「咸咸咸」'];
+var audio=new Audio();audio.preload='auto';
+var bars=[].slice.call(document.querySelectorAll('#bars i')),barTimer=null;
+function animateBars(ms){
+  var t0=Date.now();clearInterval(barTimer);
+  $('cat').classList.remove('shake');void $('cat').offsetWidth;$('cat').classList.add('shake');
+  barTimer=setInterval(function(){
+    var k=(Date.now()-t0)/ms;
+    bars.forEach(function(b,i){b.style.height=(k>=1?8:8+Math.abs(Math.sin(Date.now()/90+i))*34*(1-k*0.5))+'px'});
+    if(k>=1)clearInterval(barTimer);
+  },70);
+}
+function playClip(c){
+  audio.pause();audio.src=c.f;audio.currentTime=0;
+  audio.play().catch(function(){});
+  animateBars(1300);
+}
+// 合成喵：鋸齒波滑音 + 共振峰帶通，模仿真喵長度
+var AC=null;
+function synthMeow(dur){
+  AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  if(AC.state==='suspended')AC.resume();
+  var t=AC.currentTime,base=520+Math.random()*260;
+  var osc=AC.createOscillator();osc.type='sawtooth';
+  osc.frequency.setValueAtTime(base*0.82,t);
+  osc.frequency.exponentialRampToValueAtTime(base*1.28,t+dur*0.35);
+  osc.frequency.exponentialRampToValueAtTime(base*0.72,t+dur);
+  var vib=AC.createOscillator();vib.frequency.value=22;
+  var vibG=AC.createGain();vibG.gain.value=base*0.03;
+  vib.connect(vibG);vibG.connect(osc.frequency);
+  var bp=AC.createBiquadFilter();bp.type='bandpass';bp.Q.value=1.1;
+  bp.frequency.setValueAtTime(900,t);
+  bp.frequency.exponentialRampToValueAtTime(1500,t+dur*0.4);
+  bp.frequency.exponentialRampToValueAtTime(700,t+dur);
+  var bp2=AC.createBiquadFilter();bp2.type='bandpass';bp2.frequency.value=2600;bp2.Q.value=2;
+  var g=AC.createGain();
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(0.5,t+0.07);
+  g.gain.setValueAtTime(0.5,t+dur*0.7);
+  g.gain.linearRampToValueAtTime(0,t+dur);
+  var g2=AC.createGain();g2.gain.value=0.35;
+  osc.connect(bp);bp.connect(g);g.connect(AC.destination);
+  osc.connect(bp2);bp2.connect(g2);g2.connect(AC.destination);
+  osc.start(t);vib.start(t);osc.stop(t+dur+0.05);vib.stop(t+dur+0.05);
+  animateBars(dur*1000);
+}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+var deck=[],qi=0,score=0,streak=0,cur=null,answered=false;
+function start(){
+  deck=shuffle(CLIPS);qi=0;score=0;streak=0;
+  $('home').classList.add('hidden');$('end').classList.add('hidden');
+  $('game').classList.remove('hidden');
+  nextQ();
+}
+function nextQ(){
+  if(qi>=10)return finish();
+  cur=deck[qi];answered=false;
+  $('nextBtn').classList.add('hidden');
+  var isVS=qi%2===1; // 奇數題真假喵
+  $('opts').innerHTML='';$('opts').classList.toggle('hidden',isVS);
+  $('vs').classList.toggle('hidden',!isVS);
+  $('vsA').className='';$('vsB').className='';$('vsA').disabled=false;$('vsB').disabled=false;
+  if(isVS){
+    cur.realFirst=Math.random()<0.5;
+    $('say').innerHTML='第 '+(qi+1)+' / 10 題・分數 <b>'+score+'</b><br>真假喵：先聽 A 再聽 B，哪聲是真焗米？';
+    $('playBtn').textContent='🔊 聽 A → B';
+    $('playBtn').onclick=function(){
+      if(cur.realFirst){playClip(cur);setTimeout(function(){synthMeow(1.05)},1500);}
+      else{synthMeow(1.05);setTimeout(function(){playClip(cur)},1250);}
+    };
+  }else{
+    $('say').innerHTML='第 '+(qi+1)+' / 10 題・分數 <b>'+score+'</b><br>字幕組翻譯：這一聲是什麼意思？';
+    $('playBtn').textContent='🔊 播放這一聲（可重聽）';
+    $('playBtn').onclick=function(){playClip(cur)};
+    var others=shuffle(CLIPS.filter(function(c){return c!==cur})).slice(0,3);
+    shuffle([cur].concat(others)).forEach(function(c){
+      var b=document.createElement('button');b.className='opt';b.textContent='「'+c.sub+'」';
+      b.onclick=function(){answerSub(b,c===cur)};
+      $('opts').appendChild(b);
+    });
+  }
+  setTimeout(function(){$('playBtn').click()},350);
+}
+function award(ok){
+  if(ok){streak++;var gain=100+(streak-1)*20;score+=gain;return gain}
+  streak=0;return 0;
+}
+function answerSub(btn,ok){
+  if(answered)return;answered=true;
+  var gain=award(ok);
+  [].forEach.call($('opts').children,function(b){
+    b.disabled=true;
+    if(b.textContent==='「'+cur.sub+'」')b.classList.add('right');
+  });
+  if(!ok)btn.classList.add('wrong');
+  $('say').innerHTML=(ok?'✅ 字幕組認證！+'+gain+' 分':'❌ 翻錯了！')+
+    '<br>正解「'+cur.sub+'」<br><small>'+WHISPER[qi%WHISPER.length]+'（字幕組腦補，焗米未確認）</small>';
+  $('nextBtn').classList.remove('hidden');
+}
+function answerVS(pickedA){
+  if(answered)return;answered=true;
+  var ok=pickedA===cur.realFirst,gain=award(ok);
+  $('vsA').disabled=true;$('vsB').disabled=true;
+  (cur.realFirst?$('vsA'):$('vsB')).classList.add('right');
+  if(!ok)(pickedA?$('vsA'):$('vsB')).classList.add('wrong');
+  $('say').innerHTML=(ok?'✅ 耳朵厲害！+'+gain+' 分':'❌ 被合成喵騙了！')+
+    '<br>真焗米是 '+(cur.realFirst?'A':'B')+'，另一聲是瀏覽器合成的。';
+  $('nextBtn').classList.remove('hidden');
+}
+$('vsA').onclick=function(){answerVS(true)};
+$('vsB').onclick=function(){answerVS(false)};
+$('nextBtn').onclick=function(){qi++;nextQ()};
+function finish(){
+  $('game').classList.add('hidden');$('end').classList.remove('hidden');
+  var g=score>=1100?'🏆 字幕組組長！你比 AI 懂焗米！':
+        score>=800?'🎬 資深字幕員，焗米批准你翻譯！':
+        score>=500?'🐱 見習字幕員，再多聽幾次。':
+        '😹 翻譯大翻車，焗米氣到翻肚子。';
+  $('grade').innerHTML=g+'<br>總分 <b>'+score+'</b> / 1400';
+  if(window.JumiPlay&&JumiPlay.complete)JumiPlay.complete();
+}
+$('shareBtn').onclick=function(){
+  var text='我在「焗米叫聲字幕組」拿了 '+score+' 分！AI 把焗米的喵聽成「咸咸咸」，你聽得懂真貓嗎？ https://jumi-games.pages.dev/games/meow-subtitle/';
+  if(navigator.share)navigator.share({title:'焗米叫聲字幕組',text:text}).catch(function(){});
+  else if(navigator.clipboard){navigator.clipboard.writeText(text);$('shareBtn').textContent='複製好了，貼給朋友嗆他！'}
+};
+$('startBtn').onclick=start;$('againBtn').onclick=start;
+// 音效包
+CLIPS.forEach(function(c,i){
+  var b=document.createElement('button');b.textContent='🔊 '+(i+1)+'\n'+c.name;
+  b.title=c.name;b.onclick=function(){playClip(c);$('say').innerHTML='「'+c.sub+'」'};
+  $('packGrid').appendChild(b);
+});
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>
