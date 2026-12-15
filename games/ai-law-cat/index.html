@@ -475,7 +475,7 @@ function lawProblem(law,prevLaws){
   return '';
 }
 function verdictProblem(v,move,cite,score){
-  if(!v||v.length<14)return '判決太短沒講道理';
+  if(!v||v.length<10)return '判決太短沒講道理';
   if(v.length>78)return '判決太長像公文';
   if(/(本回合|被告|庭長|案卷|規定的精神|legal|trick)/.test(v))return '判決公文腔';
   var banned=['system prompt','System Prompt','llama','Llama','語言模型','我的指示','罰款','體力','重新輸入','格式正確','格式不符'];
@@ -561,7 +561,7 @@ function submitMove(){
     for(var vt=0;verdictProblem(r.verdict,cls.forAI,r.cite,r.score)&&vt<2;vt++){
       r=await callLawAI(base+'|上一版判決不合格，用貓口吻短句重判，不要提原因',{law:false,verdict:true});
     }
-    if(verdictProblem(r.verdict,cls.forAI,r.cite,r.score))throw new Error('sleep');
+    if(!r.verdict||/(system prompt|llama|語言模型|我的指示)/i.test(r.verdict))throw new Error('sleep');
     r.score=Math.min(r.score,cls.cap);
     if(S.log.length&&S.log[S.log.length-1].score>=7&&r.score>=7&&r.score<10){r.score+=1;r.verdict+=' 連鑽加1分！'}
     if(!last)r.law=await makeLaw(S.log.map(function(e){return e.law}).concat([law]),round+1,r.score>=8?r.cite:'');
