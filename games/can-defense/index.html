@@ -49,20 +49,21 @@ button.ghost{background:#fff;color:#c25e00;border:2px solid #f39c3c;box-shadow:0
 <link rel="alternate" hreflang="x-default" href="https://jumi-games.pages.dev/games/can-defense/">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/can-defense/#game","name":"焗米守罐頭塔","description":"塔防：貓爪塔打海鷗、罐頭炮炸吸塵器、喵聲波減速狗。10波守住罐頭塔，佈局就是決策。","url":"https://jumi-games.pages.dev/games/can-defense/","image":"https://jumi-games.pages.dev/assets/covers/can-defense.webp","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
 <!-- seo-p2:end -->
+<style>.tw-bob{display:inline-block;animation:twBob 1.2s ease-in-out infinite alternate}@keyframes twBob{from{transform:translateY(0)}to{transform:translateY(-6px)}}@media (prefers-reduced-motion:reduce){.tw-bob{animation:none}}.top{padding-right:62px}</style>
 </head><body>
 <div class="wrap">
 <div class="top"><div class="logo">🏰 焗米守罐頭塔</div><div class="pill" id="best-pill">最高分：—</div></div>
-<h1>罐頭塔，守住喵！！</h1>
-<p class="lede">吸塵器裝甲厚、狗跑超快、海鷗飛直線偷襲。<br>敵人偷到罐罐會<b>抱著往回跑</b>，塔不優先打抱罐者——點「信標」再點地圖，派焗米衝過去喵打奪回！混搭才活。</p>
+<h1><span class="tw-bob">🏰</span> 罐頭塔，守住喵！！</h1>
+<p class="lede">守住罐頭塔，別讓牠們抱走罐罐！🥫</p>
 <div class="hud"><span>波次 <b id="h-wave">0/10</b></span><span>魚乾 <b id="h-gold">180</b></span><span>罐頭 <b id="h-lives">20</b></span><span>分數 <b id="h-score">0</b></span><span id="h-next">下一波：狗</span></div>
-<div class="enemy-intel" style="display:flex;gap:12px;align-items:center;justify-content:center;background:rgba(255,248,236,.92);border:2px dashed #f39c3c;border-radius:14px;padding:6px 10px;margin:8px 0;font-weight:900"><span>新敵情：</span><img src="../../assets/sprites/enemy3-crow.webp" alt="烏鴉敵人" width="56" height="48" style="object-fit:contain"><span>烏鴉空襲</span><img src="../../assets/sprites/enemy3-drone.webp" alt="無人機敵人" width="72" height="48" style="object-fit:contain"><span>無人機偵察</span></div><canvas id="cv" width="800" height="500" aria-label="守塔戰場"></canvas>
-<div id="msg">先選塔，再點草地蓋。蓋好按開始！</div>
+<div class="enemy-intel" style="display:flex;gap:12px;align-items:center;justify-content:center;background:rgba(255,248,236,.92);border:2px dashed #f39c3c;border-radius:14px;padding:6px 10px;margin:8px 0;font-weight:900"><span>⚠️新敵：</span><img src="../../assets/sprites/enemy3-crow.webp" alt="烏鴉敵人" width="56" height="48" style="object-fit:contain"><span>烏鴉</span><img src="../../assets/sprites/enemy3-drone.webp" alt="無人機敵人" width="72" height="48" style="object-fit:contain"><span>無人機</span></div><canvas id="cv" width="800" height="500" aria-label="守塔戰場"></canvas>
+<div id="msg">選塔→點草地蓋→開始！</div>
 <div class="shop" id="shop"></div>
 <div class="actions">
 <button id="btn-wave">開始第1波！</button>
 <button id="btn-speed" class="ghost">速度 x1</button>
-<button id="btn-up" class="ghost" disabled>升級選中塔</button>
-<button id="btn-sell" class="ghost" disabled>賣掉</button><button id="btn-beacon" class="ghost">📍 信標引導焗米</button>
+<button id="btn-up" class="ghost" disabled>升級</button>
+<button id="btn-sell" class="ghost" disabled>賣掉</button><button id="btn-beacon" class="ghost">📍信標</button>
 </div>
 <div id="end-screen"><div class="big" id="end-title"></div><p id="end-desc" style="font-weight:800;line-height:1.6"></p>
 <p>分數 <b id="final-score">0</b></p><button id="btn-again">再守一次喵！</button></div>
@@ -80,9 +81,9 @@ var pathSet={};
  if(b[0]>=0&&b[0]<COLS)pathSet[b[0]+','+b[1]]=1;}})();
 function wpPx(p){return [(p[0]+0.5)*CELL,(p[1]+0.5)*CELL];}
 var TOWERS={
- paw:{name:'貓爪塔',cost:40,range:128,dmg:18,rate:0.45,air:true,armor:0.35,img:'../../assets/sprites/paw.webp',desc:'快攻・打海鷗・怕裝甲'},
- cannon:{name:'罐頭炮',cost:80,range:130,dmg:46,rate:1.4,air:false,armor:1,splash:62,img:'../../assets/sprites/can.webp',desc:'範圍爆炸・不能打鳥'},
- meow:{name:'喵聲波',cost:60,range:132,dmg:9,rate:0.8,air:true,armor:0.8,slow:0.45,img:'../../assets/sprites/jumi-stand.webp',desc:'減速45%・打鳥・焗米本貓'}};
+ paw:{name:'貓爪塔',cost:40,range:128,dmg:18,rate:0.45,air:true,armor:0.35,img:'../../assets/sprites/paw.webp',desc:'快・打鳥・怕甲'},
+ cannon:{name:'罐頭炮',cost:80,range:130,dmg:46,rate:1.4,air:false,armor:1,splash:62,img:'../../assets/sprites/can.webp',desc:'爆炸・不打鳥'},
+ meow:{name:'喵聲波',cost:60,range:132,dmg:9,rate:0.8,air:true,armor:0.8,slow:0.45,img:'../../assets/sprites/jumi-stand.webp',desc:'減速・打鳥'}};
 var ENEMIES={
  dog:{hp:50,speed:78,reward:8,leak:1,img:'../../assets/sprites/dog-fighter.webp',r:22},
  vacuum:{hp:255,speed:36,reward:30,leak:3,img:'../../assets/sprites/vacuum.webp',r:28},
@@ -92,7 +93,7 @@ Object.keys(TOWERS).concat(Object.keys(ENEMIES)).forEach(function(k){var im=new 
 var jumiSit=new Image();jumiSit.src='../../assets/sprites/jumi-sit.webp';
 var gold,lives,score,wave,towers,enemies,shots,parts,spawnQueue,spawnT,playing,speed,selType,selTower,shake,over,beaconMode,hero,reclaimed;
 function reset(){gold=180;lives=20;score=0;wave=0;towers=[];enemies=[];shots=[];parts=[];spawnQueue=[];spawnT=0;playing=false;speed=1;selType='paw';selTower=null;shake=0;over=false;beaconMode=false;reclaimed=0;hero={x:740,y:280,tx:740,ty:280,cd:0};
- document.getElementById('end-screen').style.display='none';msg('先選塔，再點草地蓋。蓋好按開始！');sync();}
+ document.getElementById('end-screen').style.display='none';msg('選塔→點草地蓋→開始！');sync();}
 function msg(t){document.getElementById('msg').textContent=t;}
 function waveComp(w){var hp=1+0.18*(w-1),c=[['dog',4+w,hp]];
  if(w>=2)c.push(['vacuum',1+Math.floor(w/2),hp]);
@@ -110,12 +111,12 @@ function sync(){document.getElementById('h-wave').textContent=wave+'/10';
  var up=document.getElementById('btn-up'),sell=document.getElementById('btn-sell');
  if(selTower){up.disabled=selTower.lv>=3||gold<upCost(selTower);up.textContent=selTower.lv>=3?'已滿級':'升級 '+upCost(selTower)+'魚乾';
   sell.disabled=false;sell.textContent='賣掉 +'+Math.floor(selTower.invested*0.7);}
- else{up.disabled=true;up.textContent='升級選中塔';sell.disabled=true;sell.textContent='賣掉';}}
+ else{up.disabled=true;up.textContent='升級';sell.disabled=true;sell.textContent='賣掉';}}
 function upCost(t){return Math.floor(TOWERS[t.type].cost*0.9*t.lv);}
 var shop=document.getElementById('shop');
 Object.keys(TOWERS).forEach(function(k){var t=TOWERS[k],d=document.createElement('div');
  d.className='tower';d.dataset.type=k;
- d.innerHTML='<img src="'+t.img+'" alt="'+t.name+'"><div>'+t.name+' '+t.cost+'魚乾</div><small>'+t.desc+'</small>';
+ d.innerHTML='<img src="'+t.img+'" alt="'+t.name+'"><div>'+t.name+' '+t.cost+'🐟</div><small>'+t.desc+'</small>';
  d.onclick=function(){selType=k;selTower=null;if(window.JumiSFX)JumiSFX.play('click');sync();};shop.appendChild(d);});
 cv.addEventListener('pointerdown',function(e){if(over)return;
  if(beaconMode){var r0=cv.getBoundingClientRect();hero.tx=(e.clientX-r0.left)*800/r0.width;hero.ty=(e.clientY-r0.top)*500/r0.height;beaconMode=false;msg('信標！焗米衝過去喵！！');if(window.JumiSFX)JumiSFX.play('meow-angry');sync();return;}
@@ -285,4 +286,4 @@ window.__td={state:function(){return{gold:gold,lives:lives,wave:wave,towers:towe
 <script src="../../assets/leaderboard.js"></script>
 <script>JumiBoard.init({game:'can-defense',scoreEl:'#final-score'});</script>
 <script src="../../assets/mobile.js"></script>
-<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics --></body></html>
+<script src="../../assets/jumi-juice.js"></script><script>JumiJuice.tutorial({"id":"can-defense","title":"焗米守罐頭塔","steps":["選塔→點草地蓋→開始第1波","🌀吸塵器裝甲厚 🐶狗跑超快 🕊️海鷗飛直線偷襲，烏鴉空襲、無人機偵察","敵人偷到罐罐會抱著往回跑，塔不優先打抱罐者——點📍信標再點地圖，派焗米衝過去喵打奪回！","🐾貓爪塔快攻打鳥怕裝甲 🥫罐頭炮範圍爆炸不能打鳥 🎵喵聲波減速45%打鳥","混搭才活，守滿10波！"]});</script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics --></body></html>

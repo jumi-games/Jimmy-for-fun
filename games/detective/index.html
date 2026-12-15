@@ -103,6 +103,7 @@ a.home{color:#ffd7a8;font-size:15px;font-weight:800}
 <link rel="alternate" hreflang="x-default" href="https://jumi-games.pages.dev/games/detective/">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/detective/#game","name":"焗米推理事務所","description":"焗米的罐頭被偷了！搜集證據、讀嫌疑人筆錄、拼時間線、指證邏輯矛盾。三件案件難度遞增，燒腦推理，免費玩。","url":"https://jumi-games.pages.dev/games/detective/","image":"https://jumi-games.pages.dev/assets/covers/detective.webp","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
 <!-- seo-p2:end -->
+<style>.tw-bob{display:inline-block;animation:twBob 1.2s ease-in-out infinite alternate}@keyframes twBob{from{transform:translateY(0)}to{transform:translateY(-6px)}}@media (prefers-reduced-motion:reduce){.tw-bob{animation:none}}</style>
 </head>
 <body class="jumi-scene--night">
 <div class="wrap">
@@ -144,7 +145,7 @@ function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.remove('hi
 const CASES=[
 {
  id:'case1',stars:'★☆☆',title:'第一案：金罐頭不翼而飛',
- sub:'晚餐前，限量金罐頭放在廚房櫃上。焗米去喊「飯呢？」回來，罐頭沒了。',
+ sub:'金罐頭不見了，只剩碎屑。',
  story:'18:30，焗米衝進廚房大喊「罐頭呢？」——櫃子上空空的，只剩一點碎屑。金罐頭是本月最後一罐，兇手就在這間屋子裡。四個嫌疑人，各說各話。證據不會說謊，筆錄會。',
  suspects:[
   {id:'sweep',face:'🤖',name:'阿掃',role:'掃地機器人',say:'「我整晚在客廳充電，連廚房門都沒進去。我的集塵盒可以檢查。」'},
@@ -175,7 +176,7 @@ const CASES=[
 },
 {
  id:'case2',stars:'★★☆',title:'第二案：魚乾密室',
- sub:'曬衣間的門從裡面反鎖，魚乾卻少了一半。密室，怎麼偷？',
+ sub:'反鎖的曬衣間，魚乾少一半。',
  story:'隔天早上，曬衣間掛著的魚乾少了一半。門是從裡面反鎖的，鑰匙在焗米脖子上。窗戶只開了一條小縫。這是一間密室——除非兇手根本不用門。小心：這次有兩個人說謊，但只有一個是兇手。',
  suspects:[
   {id:'black',face:'🐈‍⬛',name:'小黑',role:'鄰居黑貓',say:'「我整晚沒離開陽台。曬衣間？那種地方我才不去，魚乾味太重。」'},
@@ -211,7 +212,7 @@ const CASES=[
 },
 {
  id:'case3',stars:'★★★',title:'第三案：珍藏罐頭調包案',
- sub:'限量珍藏罐頭變成了空罐，標籤還貼得歪歪的。五個嫌疑人，不在場證明全都有。',
+ sub:'珍藏罐頭變空罐，標籤貼歪了。',
  story:'焗米的珍藏罐頭——絕版鮪魚口味——今早變成了一個空罐，標籤重新貼過，歪了 15 度。五個嫌疑人都有不在場證明，時間還互相咬合。牆上的時鐘好像怪怪的。這一案，沒有一個證據是多餘的。',
  suspects:[
   {id:'black',face:'🐈‍⬛',name:'小黑',role:'鄰居黑貓',say:'「21:00 我在陽台，監視器拍到我了。之後我一直在那睡覺。」'},
@@ -263,16 +264,16 @@ function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor
 
 function home(){
  cur=null;caseScore=0;setScore();$('#endOverlay').classList.add('hidden');
- view.innerHTML='<h1>🐱🔍 罐頭失竊，誰在說謊？</h1>'+
- '<p class="lede">我是焗米，橘白貓，事務所所長。罐頭一直被偷，我受夠了。搜證、讀筆錄、指證矛盾——證據不會說謊，嫌疑人會。點第一案直接開查！</p>'+
+ view.innerHTML='<h1><span class="tw-bob">🐱🔍</span> 罐頭失竊，誰在說謊？</h1>'+
+ '<p class="lede">搜證、讀筆錄、抓說謊的！點第一案開查 👇</p>'+
  CASES.map((c,i)=>{
    const locked=i>0&&!solved.includes(CASES[i-1].id);
    return '<button class="casecard'+(locked?' locked':'')+'" data-case="'+i+'" '+(locked?'disabled':'')+'>'+
    (solved.includes(c.id)?'<span class="done">已破案 ✓</span>':'')+
    '<h2>'+esc(c.title)+'</h2><p>'+esc(c.sub)+'</p>'+
-   '<div class="meta">難度 '+c.stars+'　證據 '+c.spots.length+' 件　嫌疑人 '+c.suspects.length+' 名'+(locked?'　🔒 先破上一案':'')+'</div></button>';
+   '<div class="meta">'+c.stars+'　🔎'+c.spots.length+'　🐾'+c.suspects.length+(locked?'　🔒先破前案':'')+'</div></button>';
  }).join('')+
- '<div class="jumi"><img src="../../assets/jumi-sit-trim.webp" alt="焗米"><div><b>焗米所長：</b>兩隻眼睛都霧霧的、程度不同，所以證據都做得很大。歪頭不是賣萌，是在看線索。飯呢？破案先，飯後吃。</div></div>';
+ '<div class="jumi"><img src="../../assets/jumi-sit-trim.webp" alt="焗米"><div><b>焗米所長：</b>眼睛霧霧的，證據做很大。飯呢？先破案！</div></div>';
  view.querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>startCase(+b.dataset.case));
 }
 function startCase(i){
@@ -432,7 +433,8 @@ const _hb=$('#helpBtn');if(_hb)_hb.onclick=()=>{
    '📋 筆錄：讀嫌疑人的說法，找跟證據矛盾的地方',
    '🕐 時間線：把事件排回正確順序，全對有獎勵',
    '⚖️ 指證：選兇手＋關鍵證據＋手法。指錯 -200',
-   '💡 卡住就按焗米提示，每次 -100。證據不會說謊！']});
+   '💡 卡住就按焗米提示，每次 -100。證據不會說謊！',
+   '🐱 焗米所長兩隻眼睛都霧、程度不同，歪頭是在看線索。證據不會說謊，嫌疑人會！']});
  }else toast('搜證→讀筆錄→排時間線→指證矛盾');
 };
 window.__detective={start:startCase,cases:CASES.length};
@@ -443,7 +445,8 @@ if(window.JumiJuice&&JumiJuice.tutorial){tutInit=true;
   '📋 筆錄：讀嫌疑人的說法，找跟證據矛盾的地方',
   '🕐 時間線：把事件排回正確順序，全對有獎勵',
   '⚖️ 指證：選兇手＋關鍵證據＋手法。指錯 -200',
-  '💡 卡住就按焗米提示，每次 -100。證據不會說謊！']});
+  '💡 卡住就按焗米提示，每次 -100。證據不會說謊！',
+   '🐱 焗米所長兩隻眼睛都霧、程度不同，歪頭是在看線索。證據不會說謊，嫌疑人會！']});
 }
 </script>
 <script src="../../assets/leaderboard.js"></script>
