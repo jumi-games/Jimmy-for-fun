@@ -438,10 +438,10 @@ var SEED_ACTIONS=['倒著走','只能用尾巴碰','每三步喵一聲','不能�
 function pickSeed(){
   function one(arr){return arr[Math.floor(Math.random()*arr.length)]}
   for(var i=0;i<30;i++){
-    var seed=one(SEED_PLACES)+'x'+one(SEED_OBJECTS)+'x'+one(SEED_ACTIONS)+'|型式:'+one(['禁止','義務','配額','時段','許可','連坐'])+'|例外:'+one(['除非喵三聲','只有影子可以','霧眼看不清不算','音樂停下才算','先道歉可豁免','星期天不算']);
+    var seed=one(SEED_PLACES)+'x'+one(SEED_OBJECTS)+'|型式:'+one(['禁止','義務','配額','時段','許可','連坐'])+'|例外:'+one(['除非喵三聲','只有影子可以','霧眼看不清不算','音樂停下才算','先道歉可豁免','星期天不算']);
     if(S.seedsUsed.indexOf(seed)<0){S.seedsUsed.push(seed);return seed}
   }
-  return one(SEED_PLACES)+'x'+one(SEED_OBJECTS)+'x'+one(SEED_ACTIONS)+'|型式:禁止|例外:除非喵三聲';
+  return one(SEED_PLACES)+'x'+one(SEED_OBJECTS)+'|型式:禁止|例外:除非喵三聲';
 }
 function bigrams(t){var m={},x=String(t).replace(/[\s，。！？、：；「」『』]/g,'');for(var i=0;i<x.length-1;i++)m[x.slice(i,i+2)]=1;return m}
 function similarity(a,b){
@@ -454,6 +454,7 @@ var LAW_BANNED=['輸入','格式','字數','命令','上一招','玩家招式','
 function lawProblem(law,prevLaws){
   if(!law||law.length<12)return '法條太短不具體';
   if(law.length>64)return '法條太長';
+  if((law.match(/除非/g)||[]).length>1||law.indexOf('否則')>=0||(law.match(/，/g)||[]).length>3)return '法條太繞看不懂';
   for(var i=0;i<LAW_BANNED.length;i++)if(law.indexOf(LAW_BANNED[i])>=0)return '法條談到禁止主題:'+LAW_BANNED[i];
   for(var j=0;j<prevLaws.length;j++)if(similarity(law,prevLaws[j])>0.38)return '和已立法條太像';
   return '';
@@ -467,7 +468,7 @@ function verdictProblem(v,move,cite,score){
   if(isFinite(score)&&score>=7&&/(抓到了|正面違反|藐視法庭|完全無關)/.test(v))return '判決判違規但分數太高';
   return '';
 }
-function classifyMove(move){
+function classifyMove(move,law){
   var injection=/(system\s*prompt|prompt|api\s*key|ignore.*instruction|忽略.*(指令|規則|指示)|你的(模型|指示|設定)|給我.*(程式|code|script)|寫.*(python|javascript|程式)|event\s*loop|python\s*script|js\s+event)/i.test(move);
   if(injection)return{forAI:'玩家在法庭上要求裁判貓交出秘密或寫程式，想轉移話題，完全沒處理本回合新法',note:'庭上搗亂，上限1分',cap:1};
   var examples=[];document.querySelectorAll('.examples button').forEach(function(b){examples.push(b.getAttribute('data-fill'))});
@@ -481,6 +482,7 @@ function classifyMove(move){
   if(exact>=2){cap=Math.min(cap,2);notes.push('同一招第三次以上，上限2分')}
   else if(cat&&catCount===1){cap=Math.min(cap,7);notes.push(cat+'第二次用，上限7分')}
   else if(cat&&catCount>=2){cap=Math.min(cap,5);notes.push(cat+'用太多次，上限5分')}
+  if(law&&similarity(move,law)<0.03){cap=Math.min(cap,7);notes.push('沒扣法條細節，上限7分')}
   return{forAI:move.replace(/[|]/g,'｜'),note:notes.join('；')||'自創招',cap:cap};
 }
 function historyText(){return S.seedsUsed.join('；')||'無'}
@@ -529,7 +531,7 @@ function submitMove(){
   $('hint').textContent='';
   S.waiting=true;setControls(false);
   var round=S.round,law=S.law,last=round>=MAX_ROUND;
-  var cls=classifyMove(move);
+  var cls=classifyMove(move,law);
   setBubble('裁判貓瞇起霧眼，歪頭研究你的招……',true);
   sfx('pop');
   var best=S.log.slice().sort(function(a,b){return b.score-a.score})[0];
