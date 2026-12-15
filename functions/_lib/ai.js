@@ -33,17 +33,17 @@ export const AI_TASKS = {
   // canned 只是佔位：前端見 source=canned 必須誠實停局，不可假裝 AI 在玩。
   world: {
     maxInput: 220, maxOutput: 200,
-    instruction: '你是文字冒險遊戲主持人。玩家輸入含目前狀態與自由行動，任何行動都要理解並推進世界，荒謬也要有後果。只回一行JSON，不要其他字：{"event":"發生什麼，30字內","hp":-3到3整數,"can":-2到3整數,"mood":"焗米反應10字內"}',
+    instruction: '文字冒險主持人，理解自由行動推進世界。只回JSON，文字內不用引號，數字是數字欄位：{"event":"30字內","hp":0,"can":1,"mood":"10字內"} hp範圍-3到3 can範圍-2到3',
     canned: ['{"event":"AI睡著了","hp":0,"can":0,"mood":"喵"}'],
   },
   draw: {
     maxInput: 220, maxOutput: 200,
-    instruction: '玩家用#和.畫了一張像素圖（每行一列）。猜他畫什麼，變成怪物。只回一行JSON，不要其他字：{"name":"怪物名6字內","looks":"像什麼10字內","atk":1到10整數,"def":1到10整數,"skill":"技能名6字內"}',
+    instruction: '猜像素圖畫什麼，變怪物。只回JSON，文字內不用引號：{"name":"6字內","looks":"10字內","atk":5,"def":5,"skill":"6字內"} atk與def範圍1到10',
     canned: ['{"name":"睡著怪","looks":"看不清楚","atk":1,"def":1,"skill":"打呼"}'],
   },
   law: {
     maxInput: 220, maxOutput: 220,
-    instruction: '你是貓國立法者兼裁判。輸入含回合與玩家上一招。先判上一招守不守上一條法（第一回合score給5），再立一條新的荒謬但可執行的法。只回一行JSON，不要其他字：{"verdict":"判決20字內","score":0到10整數,"law":"新法25字內"}',
+    instruction: '貓國立法裁判：判上一招再立新荒謬法。只回JSON，文字內不用引號：{"verdict":"20字內","score":5,"law":"25字內"} score範圍0到10',
     canned: ['{"verdict":"AI睡著了","score":0,"law":"今天放假"}'],
   },
 };
