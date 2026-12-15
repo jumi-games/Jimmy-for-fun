@@ -37,6 +37,15 @@ Checks:
      (touch targets, focus ring, reduced-motion). New pages kept
      shipping without it (2026-12-15 audit: 13/140 missing) - fail CI
      instead of re-auditing by hand.
+ 13. Discovery chain: agents.json / ai-plugin.json (root + .well-known,
+     identical) / llms.txt / feed.json / rss.xml / feed.xml / atom.xml /
+     sitemap / robots / embed / challenge must exist as real files with
+     parseable content and reconciled item counts, IndexNow key file
+     must match its name, agents.json discovery URLs must resolve to
+     files on disk, and every game page needs non-empty og:title /
+     og:description / og:image with the image present on disk. Without
+     the real file the SPA fallback answers 200 text/html and the hole
+     is invisible to a status-code check (2026-12-15 audit).
 """
 import argparse, base64, glob, json, os, re, shutil, subprocess, sys, tempfile
 import urllib.parse, xml.etree.ElementTree as ET
@@ -400,6 +409,109 @@ def check_tfidf_dup(root, strict=False, threshold=0.5):
             warn("dup", msg)
 
 
+def check_discovery(root):
+    """Check 13: the external discovery chain must be real, not SPA 200s."""
+    base = "https://jumi-games.pages.dev"
+    required = ["agents.json", "ai-plugin.json", ".well-known/ai-plugin.json",
+                "llms.txt", "feed.json", "rss.xml", "feed.xml", "atom.xml",
+                "sitemap.xml", "robots.txt", "embed.js", "embed/index.html",
+                "challenge/index.html"]
+    missing = [rel for rel in required if not (root / rel).is_file()]
+    for rel in missing:
+        err("discovery", f"{rel} missing - SPA fallback will fake a 200")
+    # No early return: one missing file must not blind the rest of the
+    # chain (negative test 2026-12-15 caught exactly that).
+
+    def xml_count(rel, tag):
+        if rel in missing:
+            return None
+        try:
+            r = ET.parse(root / rel).getroot()
+        except Exception as e:
+            err("discovery", f"{rel} does not parse as XML: {e}")
+            return None
+        return len(r.findall(f".//{tag}"))
+
+    counts = {}
+    try:
+        counts["feed.json"] = None if "feed.json" in missing else len(json.loads(
+            (root / "feed.json").read_text(encoding="utf-8"))["items"])
+    except Exception as e:
+        err("discovery", f"feed.json items unreadable: {e}")
+    counts["rss.xml"] = xml_count("rss.xml", "item")
+    counts["feed.xml"] = xml_count("feed.xml", "item")
+    counts["atom.xml"] = xml_count(
+        "atom.xml", "{http://www.w3.org/2005/Atom}entry")
+    counts["sitemap.xml"] = xml_count(
+        "sitemap.xml", "{http://www.sitemaps.org/schemas/sitemap/0.9}url")
+    vals = {v for v in counts.values() if v is not None}
+    if len(vals) > 1:
+        err("discovery", f"feed/sitemap counts disagree: {counts} - "
+                         "run tools/gen_sitemap.py && tools/gen_feeds.py")
+    stats["discovery_items"] = counts.get("sitemap.xml")
+
+    if "ai-plugin.json" not in missing and \
+            ".well-known/ai-plugin.json" not in missing and \
+            (root / "ai-plugin.json").read_text(encoding="utf-8") != \
+            (root / ".well-known/ai-plugin.json").read_text(encoding="utf-8"):
+        err("discovery", "ai-plugin.json != .well-known/ai-plugin.json - "
+                         "run tools/gen_feeds.py to sync")
+
+    llms = "" if "llms.txt" in missing else \
+        (root / "llms.txt").read_text(encoding="utf-8", errors="ignore")
+    if "llms.txt" not in missing and not llms.lstrip().startswith("#"):
+        err("discovery", "llms.txt does not start with a markdown heading")
+
+    keys = [p for p in root.iterdir()
+            if re.fullmatch(r"[0-9a-f]{32}\.txt", p.name)]
+    if len(keys) != 1:
+        err("discovery", f"IndexNow key file count={len(keys)}, want exactly 1")
+    elif keys[0].read_text(encoding="utf-8").strip() != keys[0].stem:
+        err("discovery", f"IndexNow key file {keys[0].name} body != filename")
+
+    try:
+        discovery = {} if "agents.json" in missing else json.loads((root / "agents.json").read_text(
+            encoding="utf-8")).get("discovery", {})
+    except Exception as e:
+        err("discovery", f"agents.json unreadable: {e}")
+        discovery = {}
+    for name, url in discovery.items():
+        if not url.startswith(base):
+            continue
+        rel = url[len(base):].lstrip("/")
+        target = root / rel if rel else root / "index.html"
+        if rel.endswith("/") or not rel:
+            target = target / "index.html" if rel else target
+        if not target.is_file():
+            err("discovery", f"agents.json discovery.{name} -> {url} "
+                             "has no file on disk")
+    stats["discovery_urls"] = len(discovery)
+
+    home = (root / "index.html").read_text(encoding="utf-8", errors="ignore")
+    for mime in ("application/feed+json", "application/rss+xml",
+                 "application/atom+xml"):
+        if f'type="{mime}"' not in home:
+            err("discovery", f"homepage missing feed alternate {mime}")
+
+    games = sorted((root / "games").glob("*/index.html"))
+    og_bad = 0
+    for page in games:
+        text = page.read_text(encoding="utf-8", errors="ignore")
+        for prop in ("og:title", "og:description", "og:image"):
+            m = re.findall(rf'property="{prop}"\s+content="([^"]*)"', text)
+            if len(m) != 1 or not m[0].strip():
+                err("discovery", f"{page.relative_to(root).as_posix()} "
+                                 f"{prop} x{len(m)} or empty")
+                og_bad += 1
+            elif prop == "og:image" and m[0].startswith(base):
+                if not (root / m[0][len(base):].lstrip("/")).is_file():
+                    err("discovery", f"{page.relative_to(root).as_posix()} "
+                                     f"og:image {m[0]} not on disk")
+                    og_bad += 1
+    stats["og_game_pages"] = len(games)
+    stats["og_bad"] = og_bad
+
+
 def main():
     ap = argparse.ArgumentParser(
         description="Jumi CI gate. TF-IDF dup pairs WARN by default; "
@@ -529,6 +641,9 @@ def main():
 
     # 12. every page loads assets/mobile.css
     check_mobile_css(root, html_files)
+
+    # 13. discovery chain (feeds/OG/IndexNow/embed) is real, not SPA 200s
+    check_discovery(root)
 
     # 8. size budgets
     total = 0

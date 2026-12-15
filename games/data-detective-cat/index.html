@@ -13,18 +13,30 @@ button{font-size:18px;font-weight:900;padding:14px 18px;border:3px solid #33241a
 .bar{height:12px;background:#eee;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:#58a05c}
 #verdict{font-size:21px;line-height:1.55}.small{color:#6b5546;font-size:14px;line-height:1.5}.pill{display:inline-block;background:#ffe1ae;border-radius:99px;padding:4px 10px;margin:2px;font-weight:800}
 #rain{width:100%;height:150px} .cat{font-size:54px;line-height:1}.score{font-size:22px;font-weight:900}
-</style></head><body><div class="wrap">
-<div class="cat" aria-hidden="true">🐱</div><h1>焗米今晚睡哪？</h1>
-<p class="goal">🎯 拉滑桿告訴焗米你在乎什麼，資料偵探立刻重算：全台哪座城市今晚最好睡？</p>
+</style><!-- seo-p2:start -->
+<link rel="canonical" href="https://jumi-games.pages.dev/games/data-detective-cat/">
+<link rel="alternate" hreflang="zh-Hant" href="https://jumi-games.pages.dev/games/data-detective-cat/">
+<link rel="alternate" hreflang="x-default" href="https://jumi-games.pages.dev/games/data-detective-cat/">
+<meta property="og:title" content="焗米今晚睡哪？資料偵探">
+<meta property="og:description" content="拉滑桿，用真天氣、真地震、台北真車況即時分析全台城市，幫焗米找今晚最好睡的地方。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/data-detective-cat/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/data-detective-cat.webp">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/data-detective-cat/#game","name":"焗米今晚睡哪？資料偵探","description":"拉滑桿，用真天氣、真地震、台北真車況即時分析全台城市，幫焗米找今晚最好睡的地方。","url":"https://jumi-games.pages.dev/games/data-detective-cat/","image":"https://jumi-games.pages.dev/assets/covers/data-detective-cat.webp","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
+<!-- seo-p2:end -->
+</head><body><div class="wrap">
+<style>@keyframes twBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(2deg)}}.tw-bob{animation:twBob .9s ease-in-out infinite;display:inline-block}@media (prefers-reduced-motion:reduce){.tw-bob{animation:none}}</style><div class="cat tw-bob" aria-hidden="true">🐱</div><h1>焗米今晚睡哪？</h1>
+<p class="goal">🎯 拉滑桿，找今晚最好睡的城市！</p>
 <p id="status">正在抓真天氣、真地震、台北真車況…</p>
 <div class="grid">
-<section class="card"><h2>1. 你在乎什麼？</h2>
-<label>衣服要曬乾 <span id="wDryV"></span></label><input id="wDry" type="range" min="0" max="10" value="6">
-<label>地要夠穩 <span id="wCalmV"></span></label><input id="wCalm" type="range" min="0" max="10" value="5">
-<label>騎車買罐頭方便 <span id="wBikeV"></span></label><input id="wBike" type="range" min="0" max="10" value="4">
-<label>溫度要舒服 <span id="wWarmV"></span></label><input id="wWarm" type="range" min="0" max="10" value="5">
-<label>先猜猜看：哪座城市會第一？</label><select id="guess"></select>
-<p><button id="reveal">揭曉！焗米睡這裡</button></p><p class="score" id="gameScore"></p>
+<section class="card"><h2>1. 你在乎什麼？👇</h2>
+<label>👕 曬乾 <span id="wDryV"></span></label><input id="wDry" type="range" min="0" max="10" value="6">
+<label>🪨 地穩 <span id="wCalmV"></span></label><input id="wCalm" type="range" min="0" max="10" value="5">
+<label>🚲 買罐頭 <span id="wBikeV"></span></label><input id="wBike" type="range" min="0" max="10" value="4">
+<label>🌡️ 溫度 <span id="wWarmV"></span></label><input id="wWarm" type="range" min="0" max="10" value="5">
+<label>猜：哪座第一？</label><select id="guess"></select>
+<p><button id="reveal">揭曉！😴</button></p><p class="score" id="gameScore"></p>
 <label>找城市</label><input id="q" type="search" placeholder="輸入城市名，例如：台南">
 </section>
 <section class="card"><h2>2. 台灣地圖探索</h2><canvas id="map" width="700" height="860" aria-label="台灣城市分數地圖，點城市看細節"></canvas>
@@ -72,7 +84,7 @@ async function load(){
  try{let lat=CITIES.map(c=>c[1]).join(","),lon=CITIES.map(c=>c[2]).join(",");let r=await fetch("/api/open-data?kind=weather");if(!r.ok)r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&hourly=precipitation_probability&forecast_days=2&timezone=Asia%2FTaipei`);let j=await r.json();j.forEach((w,i)=>{let now=new Date(),h=w.hourly.time.findIndex(t=>new Date(t)>=now);if(h<0)h=0;data[i].temp=w.current.temperature_2m;data[i].hum=w.current.relative_humidity_2m;data[i].wind=w.current.wind_speed_10m;data[i].hourly=w.hourly.precipitation_probability.slice(h,h+24);data[i].rain=Math.max(...data[i].hourly.slice(0,12))});ok.push("天氣")}catch(e){}
  try{let start=new Date(Date.now()-30*864e5).toISOString().slice(0,10);let r=await fetch("/api/open-data?kind=quake");if(!r.ok)r=await fetch(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=${start}&minlatitude=21.5&maxlatitude=25.5&minlongitude=119.5&maxlongitude=122.5&minmagnitude=3.5&orderby=time`);let j=await r.json();data.forEach(d=>{let best=null,pen=0;j.features.forEach(f=>{let km=dist(d.lat,d.lon,f.geometry.coordinates[1],f.geometry.coordinates[0]);pen+=Math.max(0,f.properties.mag-3)*Math.max(0,1-km/250)*18;if(!best||km<best.km)best={km,mag:f.properties.mag}});d.quake=Math.max(25,100-pen);d.nearQ=best});ok.push("地震")}catch(e){}
  try{let r=await fetch("/api/youbike");let j=await r.json();let st=j.stations||j;let avg=st.reduce((a,s)=>a+(s.available_rent_bikes??s.sbi??0),0)/st.length;let t=data[0];t.bike=Math.min(100,avg*8);t.bikeInfo=avg.toFixed(1);ok.push("台北車況")}catch(e){}
- demo=ok.length<3;$("status").textContent=ok.length?`✅ 真資料已進來：${ok.join("、")}（${new Date().toLocaleTimeString("zh-TW")} 更新）`+(demo?"，沒抓到的部分用示範數字並明說。":""):"⚠️ 現在抓不到真資料，先用示範數字玩，結論不要當真。";
+ demo=ok.length<3;$("status").textContent=ok.length?`✅ 真資料：${ok.join("、")}`+(demo?"（缺的用示範數字）":""):"⚠️ 示範數字，結論別當真（細節在最下面）";
  render();
 }
 render();load();
