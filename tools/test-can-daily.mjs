@@ -86,11 +86,13 @@ const dLabel = await newGame({ request: req(
   { name: 'label-cat', mode: 'daily', group: 'human', seed: `can-cup-${taipeiToday()}` }, '10.0.0.3'), env });
 ok('daily 帶當日 seed_label 接受', dLabel.status === 201);
 
-// 4. 未完賽續玩不燒次數 (同 IP); 換 IP 同名 = 新局 (冒名接管擋住, 代價見報告)
+// 4. 未完賽續玩不燒次數: 續玩鍵 = name+group+日期, 不綁 IP
+// (2026-12-15 修: 外部 agent 出口 IP 輪換, 綁 IP 續玩永遠對不上、重打燒次數)
 const resume = await (await newGame({ request: req({ name: 'agent-a', mode: 'daily', group: 'llm-agent' }, '10.0.0.1'), env })).json();
 ok('daily 未完賽續玩同 game_id', resume.game_id === d1.game_id && resume.resumed === true && resume.attempt === 1);
 const otherIp = await (await newGame({ request: req({ name: 'agent-a', mode: 'daily', group: 'llm-agent' }, '10.9.9.9'), env })).json();
-ok('daily 換 IP 不給續玩 (新局 attempt=2)', otherIp.game_id !== d1.game_id && otherIp.attempt === 2);
+ok('daily 換 IP 同名同組仍續玩不燒 (attempt=1)', otherIp.game_id === d1.game_id
+  && otherIp.resumed === true && otherIp.attempt === 1 && otherIp.attempts_left_today === 2);
 
 // 5. daily 完賽當日不 reveal; 分榜分組
 const d1End = await finishByWaiting(d1.game_id, '10.0.0.1');
@@ -149,12 +151,14 @@ const post2 = async (body, ip) => {
   const rr = await newGame({ request: req(body, ip), env });
   return { status: rr.status, body: await rr.json() };
 };
-// 10a 平行同名 10 開只准 3, attempt 定版 1/2/3 (原子 INSERT, 防探盤挑局)
+// 10a 平行同名同組 10 開 (全不同 IP): 只開 1 局, 其餘續玩同一局 (原子 INSERT,
+// 防探盤挑局 + 換 IP 燒次數)。attempt 上限的平行證明在 11 節 (2 完賽+平行搶第 3 局)。
 const race = await Promise.all(Array.from({ length: 10 }, (_, i) =>
   post2({ name: 'race-cat', mode: 'daily', group: 'llm-agent' }, `10.9.0.${i + 1}`)));
-const raceOk = race.filter(x => x.status === 201);
-ok('平行同名10開只准3 attempt=1,2,3', raceOk.length === 3
-  && raceOk.map(x => x.body.attempt).sort().join(',') === '1,2,3');
+ok('平行同名10開(不同IP)只開1局其餘續玩', new Set(race.map(x => x.body.game_id)).size === 1
+  && race.filter(x => x.status === 201).length === 1
+  && race.filter(x => x.body.resumed === true).length === 9
+  && race.every(x => x.body.attempt === 1));
 // 10b 平行同 IP 換名 20 開只准 12
 const raceIp = await Promise.all(Array.from({ length: 20 }, (_, i) =>
   post2({ name: `race-ip-${i}`, mode: 'daily', group: 'script-bot' }, '10.9.1.1')));
@@ -214,5 +218,77 @@ board = await (await boardReq('?group=human')).json();
 const mixRows = board.leaderboard.filter(x => x.name === 'mix-cat');
 ok('group-only free/daily分列', mixRows.length === 2
   && mixRows.some(x => x.mode === 'free') && mixRows.some(x => x.mode === 'daily'));
+
+// 11. 續玩鐵壁 property test (2026-12-15 壩壩): 外部 agent 怎麼亂打都燒不掉
+// 自己次數、也作不了弊。bug 本體: 未完賽重打 new 燒 attempt (IP 輪換對不上續玩鍵)。
+const rowCount = (name, group) => raw.prepare(
+  `SELECT COUNT(*) AS c FROM can_games WHERE mode='daily' AND date_taipei=? AND group_name=? AND name=?`
+).get(taipeiToday(), group, name).c;
+// 11a property: 任意多次、任意 IP 重打 new, 未完賽永遠同一局、attempt 不動、DB 不多列
+for (let trial = 0; trial < 3; trial++) {
+  const name = `prop-cat-${trial}`;
+  const first = await post2({ name, mode: 'daily', group: 'llm-agent' }, `10.11.${trial}.1`);
+  assert.equal(first.status, 201);
+  let allSame = true;
+  for (let i = 0; i < 6; i++) {
+    const again = await post2({ name, mode: 'daily', group: 'llm-agent' },
+      `10.11.${trial}.${10 + i * 37 % 200}`); // 亂跳 IP 模擬 proxy 池
+    allSame &&= again.status === 200 && again.body.resumed === true
+      && again.body.game_id === first.body.game_id && again.body.attempt === 1
+      && again.body.attempts_left_today === 2 && !('seed' in again.body);
+  }
+  ok(`property 續玩不燒 trial${trial}: 6 次亂IP重打同局 attempt=1 DB=1列`,
+    allSame && rowCount(name, 'llm-agent') === 1);
+}
+// 11b 完賽後再 new 才開新局燒次數; 新局未完賽重打又續玩
+const propEnd = await finishByWaiting(
+  (await post2({ name: 'prop-cat-0', mode: 'daily', group: 'llm-agent' }, '10.11.9.1')).body.game_id, '10.11.9.1');
+ok('property 續玩局可完賽', propEnd.finished === true);
+const second = await post2({ name: 'prop-cat-0', mode: 'daily', group: 'llm-agent' }, '10.11.9.2');
+ok('完賽後 new 開新局 attempt=2', second.status === 201 && second.body.attempt === 2
+  && !second.body.resumed && rowCount('prop-cat-0', 'llm-agent') === 2);
+const secondAgain = await post2({ name: 'prop-cat-0', mode: 'daily', group: 'llm-agent' }, '10.11.9.3');
+ok('第2局未完賽重打續玩不燒', secondAgain.body.game_id === second.body.game_id
+  && secondAgain.body.resumed === true && secondAgain.body.attempt === 2);
+// 11c 隔離: 不同 group 同名、不同 name 同組都不互串 (各開各的 attempt=1)
+const isoGroup = await post2({ name: 'prop-cat-1', mode: 'daily', group: 'script-bot' }, '10.11.10.1');
+ok('不同group同名不互串', isoGroup.status === 201 && isoGroup.body.attempt === 1
+  && rowCount('prop-cat-1', 'script-bot') === 1 && rowCount('prop-cat-1', 'llm-agent') === 1);
+const isoName = await post2({ name: 'prop-cat-other', mode: 'daily', group: 'llm-agent' }, '10.11.10.2');
+ok('不同name同組不互串', isoName.status === 201 && isoName.body.attempt === 1
+  && isoName.body.game_id !== isoGroup.body.game_id);
+// 11d 作弊面不放寬: 有未完賽局也不能靠壞 group/缺 group/自帶 seed 繞過或探盤
+ok('亂填group 400 (有未完賽局也一樣)',
+  (await post2({ name: 'prop-cat-1', mode: 'daily', group: 'bogus' }, '10.11.11.1')).status === 400);
+ok('缺group 400 (有未完賽局也一樣)',
+  (await post2({ name: 'prop-cat-1', mode: 'daily' }, '10.11.11.2')).status === 400);
+const seedTry = await post2(
+  { name: 'prop-cat-1', mode: 'daily', group: 'llm-agent', seed: 'can-cup-2026-12-17' }, '10.11.11.3');
+ok('自帶seed 400 不給續玩捷徑', seedTry.status === 400 && seedTry.body.error === 'seed_not_accepted'
+  && rowCount('prop-cat-1', 'llm-agent') === 1);
+// 11e 上限邊界: 2 完賽 + 第 3 局未完賽 -> 重打續玩不 429; 完賽後第 4 局 429
+await finishByWaiting(second.body.game_id, '10.11.9.2');
+const third = await post2({ name: 'prop-cat-0', mode: 'daily', group: 'llm-agent' }, '10.11.9.4');
+ok('第3局 attempt=3 attempts_left=0', third.status === 201 && third.body.attempt === 3
+  && third.body.attempts_left_today === 0);
+const thirdAgain = await post2({ name: 'prop-cat-0', mode: 'daily', group: 'llm-agent' }, '10.11.9.5');
+ok('第3局未完賽重打續玩不429', thirdAgain.status === 200 && thirdAgain.body.resumed === true
+  && thirdAgain.body.game_id === third.body.game_id && thirdAgain.body.attempts_left_today === 0);
+await finishByWaiting(third.body.game_id, '10.11.9.4');
+const fourth = await post2({ name: 'prop-cat-0', mode: 'daily', group: 'llm-agent' }, '10.11.9.6');
+ok('3局完賽後第4局429', fourth.status === 429 && fourth.body.error === 'daily_attempts_used'
+  && rowCount('prop-cat-0', 'llm-agent') === 3);
+// 11f 平行搶最後名額: 已完賽 2 局, 平行 10 開 (不同 IP) 只准 1 局 attempt=3, 其餘續玩
+for (let i = 0; i < 2; i++) {
+  const g = await post2({ name: 'prop-race', mode: 'daily', group: 'human' }, `10.11.12.${i + 1}`);
+  await finishByWaiting(g.body.game_id, `10.11.12.${i + 1}`);
+}
+const raceLast = await Promise.all(Array.from({ length: 10 }, (_, i) =>
+  post2({ name: 'prop-race', mode: 'daily', group: 'human' }, `10.11.13.${i + 1}`)));
+ok('平行搶第3局只開1局其餘續玩 attempt全=3',
+  new Set(raceLast.map(x => x.body.game_id)).size === 1
+  && raceLast.filter(x => x.status === 201).length === 1
+  && raceLast.every(x => x.body.attempt === 3)
+  && rowCount('prop-race', 'human') === 3);
 
 console.log(`\ntest-can-daily: ${passed} passed, 0 failed`);

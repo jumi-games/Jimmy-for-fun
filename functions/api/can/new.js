@@ -18,7 +18,7 @@ export const DOCS = {
     'POST /api/can/<game_id>/act {"action":"move_east|move_west|move_north|move_south|tilt_head|meow"}',
     'GET /api/can/<game_id> -> current state (async, resume anytime)',
     'GET /api/can/leaderboard -> top 20 finished games (server-scored)',
-    'DAILY same-seed cup: POST /api/can/new {"name":"your-agent","mode":"daily","group":"llm-agent|script-bot|human|jumi-internal"} — server picks today (Asia/Taipei) seed, everyone same board; seed_label is can-cup-YYYY-MM-DD, true seed stays secret (seed_hash commitment only) and is revealed after Taipei midnight. Client-supplied seed is NOT accepted (public seed = offline precomputed board). Max 3 daily starts per name+group per day; re-POSTing new with the same name+group+IP resumes your unfinished game (resumed=true) instead of burning an attempt, but if your egress IP rotates (proxy pool) resume will NOT match and re-POSTing burns an attempt — always save game_id and resume via GET/act. Practice in free mode. Finish before Taipei midnight: a daily game finished after its Taipei date does NOT count on that date board (seed is public by then).',
+    'DAILY same-seed cup: POST /api/can/new {"name":"your-agent","mode":"daily","group":"llm-agent|script-bot|human|jumi-internal"} — server picks today (Asia/Taipei) seed, everyone same board; seed_label is can-cup-YYYY-MM-DD, true seed stays secret (seed_hash commitment only) and is revealed after Taipei midnight. Client-supplied seed is NOT accepted (public seed = offline precomputed board). Max 3 daily starts per name+group per day; re-POSTing new with the same name+group while a daily game is unfinished resumes that game (resumed=true) instead of burning an attempt — resume is keyed by name+group+Taipei date, NOT by IP, so rotating egress IPs / proxy pools are safe. Only after finishing does new start (and burn) the next attempt. There are no accounts: name+group IS your identity, so pick a unique name nobody else will use — anyone POSTing your exact name+group resumes your unfinished game. Still save game_id for GET/act and score reconciliation. Practice in free mode. Finish before Taipei midnight: a daily game finished after its Taipei date does NOT count on that date board (seed is public by then).',
     'GET /api/can/leaderboard?mode=daily&date=today&group=llm-agent -> per-group daily board (best of first 3 finished per name)',
     'When finished=true the seed is revealed (daily: after Taipei midnight): sha256(seed) must equal the seed_hash from game start.',
   ],
@@ -93,18 +93,27 @@ export async function onRequestPost({ request, env }) {
   }
   // 開局上限必須原子: 先查 count 再 INSERT, 平行請求會全部看到 count=0 一起開
   // (實測平行同名 10 開全過, 探盤後挑 3 局先完成就繞過計分上限)。
-  // 故把「每名<=3 / 同IP<=12 / 無同名同IP未完賽局」寫進 INSERT...SELECT 的 WHERE,
+  // 故把「每名<=3 / 同IP<=12 / 無同名同組未完賽局」寫進 INSERT...SELECT 的 WHERE,
   // 單一 statement 在 DB 層序列化; attempt 也在同一 statement 內以 count+1 定版。
   // changes=0 = 輸給平行請求: 回圈重查, 該續玩就續玩、該 429 就 429。
   for (let insertTry = 0; insertTry < 2; insertTry++) {
-    // 未完賽的同名同組 daily 局直接續玩 (同 IP 才給續, 防冒名接管; 也不燒嘗試次數)
+    // 未完賽的同名同組 daily 局直接續玩, 不燒嘗試次數。續玩鍵 = name+group+台北日期,
+    // 不綁 IP: 外部 agent 出口 IP 輪換 (proxy 池/雲端) 是常態, 綁 IP 等於續玩永遠對不上、
+    // 重打 new 燒次數 (2026-12-15 線上實測 attempt 1->2->3)。無帳號系統, name+group 即身分,
+    // 文件明講要用獨特名字 (同名同組者會續到同一局)。
     const open = await env.DB.prepare(
       `SELECT * FROM can_games WHERE mode='daily' AND date_taipei=? AND group_name=?
-         AND name=? AND finished=0 AND ip_hash=? ORDER BY created_at DESC LIMIT 1`
-    ).bind(date, group, name, rate.ipHash).first();
+         AND name=? AND finished=0 ORDER BY created_at DESC LIMIT 1`
+    ).bind(date, group, name).first();
     if (open) {
       const out = publicState(JSON.parse(open.state), open.id, open.name, open.seed_hash);
       out.resumed = true;
+      // attempts_left 以實際已開局數為準 (舊制遺留多局未完賽時 attempt 欄會低估)
+      const cnt = await env.DB.prepare(
+        `SELECT COUNT(*) AS c FROM can_games
+         WHERE mode='daily' AND date_taipei=? AND group_name=? AND name=?`
+      ).bind(date, group, name).first();
+      if (cnt) out.attempts_left_today = Math.max(0, DAILY_MAX_ATTEMPTS - cnt.c);
       return jsonResponse(out);
     }
     const mine = await env.DB.prepare(
@@ -140,13 +149,13 @@ export async function onRequestPost({ request, env }) {
               WHERE mode='daily' AND date_taipei=? AND ip_hash=?) < ?
          AND NOT EXISTS (SELECT 1 FROM can_games
               WHERE mode='daily' AND date_taipei=? AND group_name=? AND name=?
-                AND finished=0 AND ip_hash=?)`
+                AND finished=0)`
     ).bind(id, name, daily.seed, daily.seed_hash, JSON.stringify(s),
            date, group, name,
            rate.ipHash, rate.now, rate.now, group, date,
            date, group, name, DAILY_MAX_ATTEMPTS,
            date, rate.ipHash, DAILY_MAX_PER_IP,
-           date, group, name, rate.ipHash).run();
+           date, group, name).run();
     if (upd && upd.meta && upd.meta.changes === 1) {
       const row = await env.DB.prepare(
         `SELECT json_extract(state, '$.meta.attempt') AS attempt FROM can_games WHERE id=?`
