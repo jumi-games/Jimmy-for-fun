@@ -12,7 +12,11 @@ button{font-size:18px;font-weight:900;padding:14px 18px;border:3px solid #33241a
 .rank{display:grid;gap:8px}.row{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;background:#fff8ec;border:2px solid #e8cfae;border-radius:12px;padding:9px;cursor:pointer;text-align:left;width:100%}
 .bar{height:12px;background:#eee;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:#58a05c}
 #verdict{font-size:21px;line-height:1.55}.small{color:#6b5546;font-size:14px;line-height:1.5}.pill{display:inline-block;background:#ffe1ae;border-radius:99px;padding:4px 10px;margin:2px;font-weight:800}
-#rain{width:100%;height:150px} .cat{font-size:54px;line-height:1}.score{font-size:22px;font-weight:900}
+#rain{width:100%;height:150px}.score{font-size:22px;font-weight:900}
+.hero{display:flex;align-items:center;gap:12px}.hero img{width:128px;height:104px;object-fit:contain;flex:none}
+.bubble{background:#fff;border:3px solid #33241a;border-radius:16px;padding:10px 14px;font-weight:900;font-size:18px;position:relative}
+#reveal{width:100%;font-size:22px;padding:18px}#zeroWarn{display:none;background:#ffe1ae;border:3px dashed #d64545;border-radius:12px;padding:10px 12px;font-weight:900}
+.row .q{font-size:20px;color:#a08b76}
 </style><!-- seo-p2:start -->
 <link rel="canonical" href="https://jumi-games.pages.dev/games/data-detective-cat/">
 <link rel="alternate" hreflang="zh-Hant" href="https://jumi-games.pages.dev/games/data-detective-cat/">
@@ -26,63 +30,86 @@ button{font-size:18px;font-weight:900;padding:14px 18px;border:3px solid #33241a
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/data-detective-cat/#game","name":"焗米今晚睡哪？資料偵探","description":"拉滑桿，用真天氣、真地震、台北真車況即時分析全台城市，幫焗米找今晚最好睡的地方。","url":"https://jumi-games.pages.dev/games/data-detective-cat/","image":"https://jumi-games.pages.dev/assets/covers/data-detective-cat.webp","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
 <!-- seo-p2:end -->
 </head><body><div class="wrap">
-<style>@keyframes twBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(2deg)}}.tw-bob{animation:twBob .9s ease-in-out infinite;display:inline-block}@media (prefers-reduced-motion:reduce){.tw-bob{animation:none}}</style><div class="cat tw-bob" aria-hidden="true">🐱</div><h1>焗米今晚睡哪？</h1>
-<p class="goal">🎯 拉滑桿，找今晚最好睡的城市！</p>
+<style>@keyframes twBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(2deg)}}.tw-bob{animation:twBob .9s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.tw-bob{animation:none}}</style>
+<div class="hero"><img id="catImg" class="tw-bob" src="../../assets/sprites/jumi-sleep.webp" alt="焗米，橘白貓，捲成一團睡覺"><p class="bubble" id="catSay">喵——今晚睡哪？先猜，揭曉才給看分數！</p></div>
+<h1>焗米今晚睡哪？</h1>
+<p class="goal">🎯 拉滑桿、猜第一名，揭曉看焗米今晚睡哪！</p>
 <p id="status">正在抓真天氣、真地震、台北真車況…</p>
 <div class="grid">
 <section class="card"><h2>1. 你在乎什麼？👇</h2>
 <label>👕 曬乾 <span id="wDryV"></span></label><input id="wDry" type="range" min="0" max="10" value="6">
 <label>🪨 地穩 <span id="wCalmV"></span></label><input id="wCalm" type="range" min="0" max="10" value="5">
 <label>🚲 買罐頭 <span id="wBikeV"></span></label><input id="wBike" type="range" min="0" max="10" value="4">
+<p class="small">老實說：只有台北有真車況資料，其他城市這項給中間分 50，不假裝有資料。拉滿這根，台北幾乎必勝。</p>
+<p id="zeroWarn">😾 四根全 0，焗米不知道你在乎什麼——至少拉一根！</p>
 <label>🌡️ 溫度 <span id="wWarmV"></span></label><input id="wWarm" type="range" min="0" max="10" value="5">
 <label>猜：哪座第一？</label><select id="guess"></select>
 <p><button id="reveal">揭曉！😴</button></p><p class="score" id="gameScore"></p>
 <label>找城市</label><input id="q" type="search" placeholder="輸入城市名，例如：台南">
 </section>
 <section class="card"><h2>2. 台灣地圖探索</h2><canvas id="map" width="700" height="860" aria-label="台灣城市分數地圖，點城市看細節"></canvas>
-<p class="small">點地圖上的城市。綠色越深越好睡，紅色是焗米會歪頭的地方。</p></section>
+<p class="small" id="mapNote">點地圖上的城市看線索。揭曉前分數先藏起來，猜完才上色。</p></section>
 </div>
 <div class="grid" style="margin-top:14px">
-<section class="card"><h2>3. 即時排行榜</h2><div class="rank" id="rank"></div></section>
+<section class="card"><h2 id="rankTitle">3. 城市名單（分數先藏起來）</h2><div class="rank" id="rank"></div></section>
 <section class="card"><h2 id="detailTitle">城市細節</h2><p id="verdict"></p><div id="pills"></div>
 <h3>未來 24 小時下雨機會</h3><canvas id="rain" width="700" height="220"></canvas>
 <p class="small" id="why"></p></section>
 </div>
 <section class="card" style="margin-top:14px"><h2>資料怎麼來的？</h2>
-<p class="small" id="source">天氣：Open-Meteo 即時與預報；地震：USGS 近 30 天台灣附近紀錄；車況：台北市 YouBike 即時站點（只有台北有這份資料，其他城市車況給中間分，不假裝）。分數是焗米的睡覺偏好，不是官方排名。抓不到資料時會明說示範模式。</p>
+<p class="small" id="source">天氣資料（Open-Meteo 即時與預報）；地震資料（USGS 近 30 天台灣附近、規模 3.0 以上紀錄）；台北腳踏車車況（台北市 YouBike 即時站點，只有台北有這份資料，其他城市車況給中間分，不假裝）。分數是焗米的睡覺偏好，不是官方排名。抓不到資料時會明說示範模式。</p>
 <p><a href="../youbike-cat/">🚲 借車買罐頭</a> · <a href="../weather-laundry-cat/">👕 曬衣服大作戰</a> · <a href="../quake-whisker-cat/">🐱 鬍鬚地震台</a> · <a href="../../">回首頁</a></p></section>
 </div>
 <script>
 const CITIES=[["台北",25.03,121.56],["新北",25.01,121.46],["桃園",24.99,121.30],["新竹",24.80,120.97],["台中",24.14,120.68],["彰化",24.08,120.54],["嘉義",23.48,120.45],["台南",22.99,120.21],["高雄",22.62,120.31],["屏東",22.67,120.49],["宜蘭",24.70,121.74],["花蓮",23.99,121.60],["台東",22.75,121.15]];
 let data=CITIES.map((c,i)=>({name:c[0],lat:c[1],lon:c[2],temp:19+i%5,hum:65,rain:20,wind:10,hourly:[],quake:70,bike:c[0]=="台北"?70:50,nearQ:null}));
-let selected="台北",demo=true,played=0;
+let selected="台北",demo=true,played=0,revealed=false;
+new Image().src="../../assets/sprites/jumi-stand.webp";
 const $=id=>document.getElementById(id);
 $("guess").innerHTML=CITIES.map(c=>`<option>${c[0]}</option>`).join("");
 function dist(a,b,c,d){const R=6371,p=Math.PI/180;let x=(c-a)*p,y=(d-b)*p;let h=Math.sin(x/2)**2+Math.cos(a*p)*Math.cos(c*p)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 function parts(d){return{dry:Math.max(0,100-d.rain*0.8-Math.max(0,d.hum-55)*0.8+d.wind*0.4),calm:d.quake,bike:d.bike,warm:Math.max(0,100-Math.abs(d.temp-23)*7)}}
-function score(d){let w={dry:+$("wDry").value,calm:+$("wCalm").value,bike:+$("wBike").value,warm:+$("wWarm").value},p=parts(d),t=w.dry+w.calm+w.bike+w.warm||1;return Math.round((p.dry*w.dry+p.calm*w.calm+p.bike*w.bike+p.warm*w.warm)/t)}
-function ranked(){return data.map(d=>({...d,s:score(d),p:parts(d)})).filter(d=>d.name.includes($("q").value.trim())).sort((a,b)=>b.s-a.s)}
+function weights(){return{dry:+$("wDry").value,calm:+$("wCalm").value,bike:+$("wBike").value,warm:+$("wWarm").value}}
+function allZero(){let w=weights();return w.dry+w.calm+w.bike+w.warm==0}
+function score(d){let w=weights(),p=parts(d),t=w.dry+w.calm+w.bike+w.warm||1;return Math.round((p.dry*w.dry+p.calm*w.calm+p.bike*w.bike+p.warm*w.warm)/t)}
+function ranked(full){let r=data.map(d=>({...d,s:score(d),p:parts(d)}));if(!full)r=r.filter(d=>d.name.includes($("q").value.trim()));return r.sort((a,b)=>b.s-a.s)}
 function render(){
  ["Dry","Calm","Bike","Warm"].forEach(k=>$("w"+k+"V").textContent="· "+$("w"+k).value+"/10");
- let r=ranked();$("rank").innerHTML=r.length?r.map((d,i)=>`<button class="row" data-city="${d.name}"><b>${i+1}</b><span><b>${d.name}</b> ${d.temp.toFixed(1)}°C · 下雨機會 ${Math.round(d.rain)}%<span class="bar"><i style="width:${d.s}%"></i></span></span><b>${d.s}分</b></button>`).join(""):"找不到這座城市，換個名字試試。";
+ $("zeroWarn").style.display=allZero()?"block":"none";
+ $("rankTitle").textContent=revealed?"3. 即時排行榜":"3. 城市名單（分數先藏起來）";
+ $("mapNote").textContent=revealed?"點地圖上的城市。綠色越深越好睡，紅色是焗米會歪頭的地方。":"點地圖上的城市看線索。揭曉前分數先藏起來，猜完才上色。";
+ let r=ranked();
+ if(revealed){$("rank").innerHTML=r.length?r.map((d,i)=>`<button class="row" data-city="${d.name}"><b>${i+1}</b><span><b>${d.name}</b> ${d.temp.toFixed(1)}°C · 下雨機會 ${Math.round(d.rain)}%<span class="bar"><i style="width:${d.s}%"></i></span></span><b>${d.s}分</b></button>`).join(""):"找不到這座城市，換個名字試試。"}
+ else{let clues=data.filter(d=>d.name.includes($("q").value.trim()));$("rank").innerHTML=clues.length?clues.map(d=>`<button class="row" data-city="${d.name}"><b>·</b><span><b>${d.name}</b> ${d.temp.toFixed(1)}°C · 下雨機會 ${Math.round(d.rain)}%</span><b class="q">？分</b></button>`).join(""):"找不到這座城市，換個名字試試。"}
  document.querySelectorAll("[data-city]").forEach(b=>b.onclick=()=>{selected=b.dataset.city;render()});
- let d=data.find(x=>x.name==selected)||r[0];if(!d)return;selected=d.name;let p=parts(d),s=score(d);
- $("detailTitle").textContent=d.name+" 細節 · "+s+" 分";
- $("verdict").textContent=s>=75?"焗米會在這裡翻肚子睡。":s>=60?"可以睡，焗米先蹭一下再決定。":"焗米歪頭看你：真的要睡這裡？";
- $("pills").innerHTML=[["曬乾",p.dry],["地穩",p.calm],["買罐頭",p.bike],["溫度",p.warm]].map(x=>`<span class="pill">${x[0]} ${Math.round(x[1])}</span>`).join("");
- $("why").textContent=`現在 ${d.temp.toFixed(1)}°C、濕度 ${Math.round(d.hum)}%、風速 ${d.wind.toFixed(0)} 公里/小時。`+(d.nearQ?`近 30 天最近一次有感紀錄約在 ${Math.round(d.nearQ.km)} 公里外，規模 ${d.nearQ.mag}。`:"近 30 天附近沒有抓到規模 3.5 以上紀錄。")+(d.name=="台北"&&d.bikeInfo?` 台北現在平均每站可借 ${d.bikeInfo} 台車。`:"");
+ let d=data.find(x=>x.name==selected)||data[0];selected=d.name;let p=parts(d),s=score(d);
+ $("detailTitle").textContent=revealed?d.name+" 細節 · "+s+" 分":d.name+" 的線索 · 分數藏起來了";
+ $("verdict").textContent=!revealed?"先看線索猜猜看，揭曉後焗米再決定翻不翻肚子。":s>=75?"焗米會在這裡翻肚子睡。":s>=60?"可以睡，焗米先蹭一下再決定。":"焗米歪頭看你：真的要睡這裡？";
+ $("pills").innerHTML=[["曬乾",p.dry],["地穩",p.calm],["買罐頭",p.bike],["溫度",p.warm]].map(x=>`<span class="pill">${x[0]} ${revealed?Math.round(x[1]):"？"}</span>`).join("");
+ $("why").textContent=`現在 ${d.temp.toFixed(1)}°C、濕度 ${Math.round(d.hum)}%、風速 ${d.wind.toFixed(0)} 公里/小時。`+(d.nearQ?`近 30 天最近一次有感紀錄約在 ${Math.round(d.nearQ.km)} 公里外，規模 ${d.nearQ.mag}。`:"近 30 天附近沒有抓到規模 3.0 以上紀錄。")+(d.name=="台北"&&d.bikeInfo?` 台北現在平均每站可借 ${d.bikeInfo} 台車。`:"");
  drawMap(r);drawRain(d);
 }
 function drawMap(r){let c=$("map"),x=c.getContext("2d");x.clearRect(0,0,700,860);x.fillStyle="#8fd0a0";x.beginPath();x.ellipse(350,430,190,390,.25,0,7);x.fill();
- data.forEach(d=>{let px=(d.lon-119.7)/(122.1-119.7)*700,py=(25.4-d.lat)/(25.4-21.7)*860,s=score(d);x.fillStyle=s>=75?"#238636":s>=60?"#f2a541":"#d64545";x.beginPath();x.arc(px,py,d.name==selected?24:17,0,7);x.fill();x.strokeStyle="#33241a";x.lineWidth=d.name==selected?6:3;x.stroke();x.fillStyle="#33241a";x.font="bold 25px sans-serif";x.textAlign="center";x.fillText(d.name,px,py-28);x.font="bold 20px sans-serif";x.fillText(s,px,py+7);d._x=px;d._y=py})}
+ data.forEach(d=>{let px=(d.lon-119.7)/(122.1-119.7)*700,py=(25.4-d.lat)/(25.4-21.7)*860,s=score(d);x.fillStyle=!revealed?"#cbb79b":s>=75?"#238636":s>=60?"#f2a541":"#d64545";x.beginPath();x.arc(px,py,d.name==selected?24:17,0,7);x.fill();x.strokeStyle="#33241a";x.lineWidth=d.name==selected?6:3;x.stroke();x.fillStyle="#33241a";x.font="bold 25px sans-serif";x.textAlign="center";x.fillText(d.name,px,py-28);x.font="bold 20px sans-serif";x.fillText(revealed?s:"？",px,py+7);d._x=px;d._y=py})}
 $("map").onclick=e=>{let r=$("map").getBoundingClientRect(),px=(e.clientX-r.left)/r.width*700,py=(e.clientY-r.top)/r.height*860;let d=data.map(d=>[Math.hypot(d._x-px,d._y-py),d]).sort((a,b)=>a[0]-b[0])[0];if(d&&d[0]<70){selected=d[1].name;render()}};
-function drawRain(d){let c=$("rain"),x=c.getContext("2d");x.clearRect(0,0,700,220);x.strokeStyle="#33241a";x.strokeRect(35,15,640,170);let h=(d.hourly.length?d.hourly:Array(24).fill(d.rain)).slice(0,24);h.forEach((v,i)=>{x.fillStyle=v>60?"#2b6cb0":v>30?"#63b3ed":"#bfe8ff";let bh=v/100*170;x.fillRect(40+i*26,185-bh,20,bh)});x.fillStyle="#33241a";x.font="20px sans-serif";x.fillText("現在",35,212);x.fillText("+24小時",590,212)}
-["wDry","wCalm","wBike","wWarm","q"].forEach(id=>$(id).addEventListener("input",render));
-$("reveal").onclick=()=>{let r=ranked();if(!r.length)return;let top=r[0],idx=r.findIndex(d=>d.name==$("guess").value);played++;let pts=idx==0?100:idx>0?Math.max(10,80-idx*10):0;selected=top.name;render();$("gameScore").textContent=`第 ${played} 局：第一名是 ${top.name}（${top.s}分），你猜 ${$("guess").value}，得 ${pts} 分。改滑桿再猜一次，排名會變！`};
+function drawRain(d){let c=$("rain"),x=c.getContext("2d");x.clearRect(0,0,700,220);let h=(d.hourly.length?d.hourly:Array(24).fill(d.rain)).slice(0,24).map(v=>v||0);
+ [0,50,100].forEach(g=>{let y=185-g/100*170;x.strokeStyle=g?"#d8c6ae":"#33241a";x.lineWidth=g?2:3;x.beginPath();x.moveTo(55,y);x.lineTo(675,y);x.stroke();x.fillStyle="#6b5546";x.font="bold 18px sans-serif";x.textAlign="right";x.fillText(g+"%",50,y+6)});
+ h.forEach((v,i)=>{x.fillStyle=v>60?"#2b6cb0":v>30?"#63b3ed":"#7fc4e8";let bh=Math.max(3,v/100*170);x.fillRect(60+i*25.5,185-bh,19,bh)});
+ x.fillStyle="#33241a";x.font="bold 19px sans-serif";x.textAlign="center";
+ [[0,"現在"],[6,"+6小時"],[12,"+12小時"],[18,"+18小時"],[23,"+24小時"]].forEach(a=>x.fillText(a[1],70+a[0]*25.5,214));
+ if(Math.max(...h)<5){x.font="bold 26px sans-serif";x.fillText("☀️ 未來 24 小時幾乎不下雨",365,95)}
+ else{x.font="bold 20px sans-serif";x.textAlign="right";x.fillText("最高 "+Math.round(Math.max(...h))+"%",670,38)}}
+["wDry","wCalm","wBike","wWarm"].forEach(id=>$(id).addEventListener("input",()=>{if(revealed){revealed=false;$("catImg").src="../../assets/sprites/jumi-sleep.webp";$("catImg").alt="焗米，橘白貓，捲成一團睡覺";$("catSay").textContent="喵？權重變了，排名重洗——重新猜！";$("gameScore").textContent="權重變了，分數重新藏起來，猜完再揭曉。"}render()}));
+$("q").addEventListener("input",render);
+$("reveal").onclick=()=>{if(allZero()){$("gameScore").textContent="😾 四根全 0 不算一局——至少拉一根，告訴焗米你在乎什麼！";$("catSay").textContent="喵？至少拉一根啦！";render();return}
+ let r=ranked(true),top=r[0],idx=r.findIndex(d=>d.name==$("guess").value);played++;let pts=idx==0?100:Math.max(10,80-idx*10);revealed=true;selected=top.name;render();
+ $("catImg").src="../../assets/sprites/jumi-stand.webp";$("catImg").alt="焗米，橘白貓，站起來揮爪，兩隻眼睛都霧霧的、程度不同";
+ $("catSay").textContent=idx==0?`喵！！猜中了，今晚睡${top.name}！`:`喵——第一名是${top.name}，你猜的排第 ${idx+1}。`;
+ $("gameScore").textContent=`第 ${played} 局：第一名是 ${top.name}（${top.s}分），你猜 ${$("guess").value}（第 ${idx+1} 名），得 ${pts} 分。改滑桿再猜一次，排名會變！`};
 async function load(){
  let ok=[];
  try{let lat=CITIES.map(c=>c[1]).join(","),lon=CITIES.map(c=>c[2]).join(",");let r=await fetch("/api/open-data?kind=weather");if(!r.ok)r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&hourly=precipitation_probability&forecast_days=2&timezone=Asia%2FTaipei`);let j=await r.json();j.forEach((w,i)=>{let now=new Date(),h=w.hourly.time.findIndex(t=>new Date(t)>=now);if(h<0)h=0;data[i].temp=w.current.temperature_2m;data[i].hum=w.current.relative_humidity_2m;data[i].wind=w.current.wind_speed_10m;data[i].hourly=w.hourly.precipitation_probability.slice(h,h+24);data[i].rain=Math.max(...data[i].hourly.slice(0,12))});ok.push("天氣")}catch(e){}
- try{let start=new Date(Date.now()-30*864e5).toISOString().slice(0,10);let r=await fetch("/api/open-data?kind=quake");if(!r.ok)r=await fetch(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=${start}&minlatitude=21.5&maxlatitude=25.5&minlongitude=119.5&maxlongitude=122.5&minmagnitude=3.5&orderby=time`);let j=await r.json();data.forEach(d=>{let best=null,pen=0;j.features.forEach(f=>{let km=dist(d.lat,d.lon,f.geometry.coordinates[1],f.geometry.coordinates[0]);pen+=Math.max(0,f.properties.mag-3)*Math.max(0,1-km/250)*18;if(!best||km<best.km)best={km,mag:f.properties.mag}});d.quake=Math.max(25,100-pen);d.nearQ=best});ok.push("地震")}catch(e){}
+ try{let start=new Date(Date.now()-30*864e5).toISOString().slice(0,10);let r=await fetch("/api/open-data?kind=quake");if(!r.ok)r=await fetch(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=${start}&minlatitude=21.5&maxlatitude=25.5&minlongitude=119.5&maxlongitude=122.5&minmagnitude=3.0&orderby=time`);let j=await r.json();data.forEach(d=>{let best=null,pen=0;j.features.forEach(f=>{let km=dist(d.lat,d.lon,f.geometry.coordinates[1],f.geometry.coordinates[0]);pen+=Math.max(0,f.properties.mag-3)*Math.max(0,1-km/250)*18;if(!best||km<best.km)best={km,mag:f.properties.mag}});d.quake=Math.max(25,100-pen);d.nearQ=best});ok.push("地震")}catch(e){}
  try{let r=await fetch("/api/youbike");let j=await r.json();let st=j.stations||j;let avg=st.reduce((a,s)=>a+(s.available_rent_bikes??s.sbi??0),0)/st.length;let t=data[0];t.bike=Math.min(100,avg*8);t.bikeInfo=avg.toFixed(1);ok.push("台北車況")}catch(e){}
  demo=ok.length<3;$("status").textContent=ok.length?`✅ 真資料：${ok.join("、")}`+(demo?"（缺的用示範數字）":""):"⚠️ 示範數字，結論別當真（細節在最下面）";
  render();
