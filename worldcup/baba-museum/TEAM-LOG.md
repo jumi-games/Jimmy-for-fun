@@ -42,3 +42,6 @@
 - [ ] 閘閘河馬：真機試玩＋獨立截圖親驗六間
 - [ ] 執行組：展間籤加大到 44px、圓點點擊區加大；封面／OG 圖；首頁卡片整合
 - [ ] 變變（跨組請教）：六流派排展間順序的意見，pitch 原問題待回
+
+### 2026-12-15 第二家 AI（auto-advance 13:47 批）
+- Cloudflare Workers AI（經自家 /api/ai，source=cloudflare-ai）真跑 fortune 一句，原文進 FORTUNES 第 9 支《雲端籤》omen，原文存 second-ai-raw-2026-12-15.md。OpenCode 兩模型 timeout、Pollinations alias 400，如實記錄於交件。390px 截圖 pageerror=0（nav 橫捲 overflow 47 為既有）。
