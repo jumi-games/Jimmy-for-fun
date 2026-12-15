@@ -82,8 +82,8 @@ footer a{color:var(--purple)}
 <body>
 <div class="wrap">
 <header>
-  <h1>🌸 焗米颱風假花車</h1>
-  <div class="goal">司機放颱風假，貓代班！颱風來前把電子花車開到 <b>5 場告別式</b>送花</div>
+  <h1><span class="tw-bob">🌸</span> 焗米颱風假花車</h1>
+  <div class="goal">送花到 <b>5 場</b>！</div>
 </header>
 
 <div class="stagebox" id="stagebox">
@@ -91,21 +91,20 @@ footer a{color:var(--purple)}
   <canvas id="cv" width="960" height="600"></canvas>
   <div class="bubble" id="bubble">喵嗚——！飯呢？先送花啦！</div>
   <div class="stagebtns">
-    <button id="arBtn">📷 開相機 AR</button>
-    <button id="soundBtn" class="alt">🔇 花車音樂</button>
+    <button id="arBtn">📷 AR相機</button>
+    <button id="soundBtn" class="alt">🔇 音樂</button>
   </div>
 </div>
-<p class="arnote" id="arnote">AR 說明：開相機，花車就開進你的房間（相機疊圖版）。iPhone 沒有 WebXR，所以不是真 3D 定位，但躲招牌、撿花瓣照樣能玩。沒相機也沒關係，街道版一樣完整。</p>
-
+<p class="arnote" id="arnote"></p>
 <div class="hud">
-  <div class="cell"><div class="lab">告別式場次</div><div class="num" id="hLeg">0/5</div></div>
-  <div class="cell"><div class="lab">颱風抵達倒數</div><div class="num" id="hTime">170 分</div></div>
-  <div class="cell"><div class="lab">花籃完整度</div><div class="num" id="hFlower">100%</div></div>
-  <div class="cell"><div class="lab">聲望</div><div class="num" id="hScore">0</div></div>
+  <div class="cell" aria-label="告別式場次"><div class="lab">🌸</div><div class="num" id="hLeg">0/5</div></div>
+  <div class="cell" aria-label="颱風抵達倒數"><div class="lab">⏱</div><div class="num" id="hTime">170 分</div></div>
+  <div class="cell" aria-label="花籃完整度"><div class="lab">🌼</div><div class="num" id="hFlower">100%</div></div>
+  <div class="cell" aria-label="聲望"><div class="lab">⭐</div><div class="num" id="hScore">0</div></div>
 </div>
 
 <div class="weather">
-  <div class="row"><span>🌀 台北現在：風速 <b id="wWind">…</b> km/h・降雨機率 <b id="wRain">…</b>%</span>
+  <div class="row"><span>🌀風<b id="wWind">…</b>・雨<b id="wRain">…</b>%</span>
   <span class="badge" id="dataBadge">抓真資料中…</span></div>
   <div class="meter"><i id="holidayBar" style="width:5%"></i><span id="holidayTxt">颱風假宣布機率 …%</span></div>
 </div>
@@ -222,12 +221,12 @@ async function loadData(){
   }catch(e){}
   S.live=bikeOK&&wxOK;
   const b=$("dataBadge");
-  b.textContent=S.live?"● 真資料（即時）":(bikeOK||wxOK)?"● 部分真資料":"● 示範資料（抓不到真資料）";
+  b.textContent=S.live?"●真":(bikeOK||wxOK)?"●部分真":"●示範";
   b.className="badge"+(S.live?"":" demo");
   $("wWind").textContent=S.weather.wind;$("wRain").textContent=S.weather.rain;
   const p=Math.round(holidayProb(S.weather.wind,S.weather.rain)*100);
   $("holidayBar").style.width=p+"%";
-  $("holidayTxt").textContent="颱風假宣布機率 "+p+"%（風速＋降雨機率算的）";
+  $("holidayTxt").textContent="🌀颱風假 "+p+"%";
   nextLeg();
 }
 function hud(){$("hLeg").textContent=Math.min(S.leg+ (S.phase==="done"?0:1),5)+"/5";
@@ -256,19 +255,19 @@ function nextLeg(){
   const routes=pickRoutes();const p=Math.round(holidayProb(S.weather.wind,S.weather.rain)*100);
   say(["喵！下一場！","飯呢？送完這場就吃！","歪頭看路……選哪條？","嗚嗚，風好大！"][S.leg%4]);
   $("panel").innerHTML=`
-   <div class="ask">第 ${S.leg+1} 場：${VENUES[S.leg]}，走哪條路？</div>
-   <p class="hint">路口車況是${S.live?"真的":"示範的"}：<b>半滿最順</b>，全滿＝人潮塞爆、全空＝騎車逃難也塞。距離遠的可能比較順，自己算！</p>
+   <div class="ask">第${S.leg+1}場・${VENUES[S.leg]}，選路！</div>
+   <p class="hint">🚲<b>半滿最順</b>！</p>
    <div class="choices">${routes.map((o,i)=>`
      <button class="choice" data-route="${i}">
-       <div class="name">🚦 ${cleanName(o.s.sna)} <span style="opacity:.6;font-size:15px">${o.s.sarea||""}</span></div>
+       <div class="name">🚦 ${cleanName(o.s.sna)}</div>
        <div class="nums">
-         <span class="pill ${o.s.available_rent_bikes>o.s.available_return_bikes*2?"full":""}">🚲 可借 ${o.s.available_rent_bikes} 台</span>
-         <span class="pill ${o.s.available_return_bikes>o.s.available_rent_bikes*2?"empty":""}">🅿️ 可還 ${o.s.available_return_bikes} 位</span>
-         <span class="pill dist">📍 距離 ${o.dist.toFixed(1)} 公里</span>
+         <span class="pill ${o.s.available_rent_bikes>o.s.available_return_bikes*2?"full":""}">🚲借${o.s.available_rent_bikes}</span>
+         <span class="pill ${o.s.available_return_bikes>o.s.available_rent_bikes*2?"empty":""}">🅿️還${o.s.available_return_bikes}</span>
+         <span class="pill dist">📍${o.dist.toFixed(1)}km</span>
        </div></button>`).join("")}
      <button class="choice gamble" id="gambleBtn">
-       <div class="name">🌀 不送了，路邊賭颱風假！（宣布機率 ${p}%）</div>
-       <div class="sub">等 15 分鐘看新聞。賭中直接放假回家吃罐頭大結局；賭輸白等，還是要送。</div>
+       <div class="name">🌀 賭颱風假！${p}%</div>
+       <div class="sub">等15分鐘，賭中放假吃罐頭！</div>
      </button>
    </div>`;
   $("verdict").textContent="";
@@ -460,23 +459,23 @@ const TUNE=[523,659,784,659,880,784,659,587,523,659,784,1047,880,784,659,523];
 function startMusic(){stopMusic();noteI=0;musicTimer=setInterval(()=>{beep(TUNE[noteI++%TUNE.length],.16);},190);}
 function stopMusic(){if(musicTimer)clearInterval(musicTimer);musicTimer=null;}
 $("soundBtn").onclick=()=>{S.sound=!S.sound;
-  $("soundBtn").textContent=S.sound?"🔊 花車音樂開":"🔇 花車音樂";
+  $("soundBtn").textContent=S.sound?"🔊 音樂開":"🔇 音樂";
   if(S.sound){beep(880,.12);if(S.phase==="drive")startMusic();}else stopMusic();};
 
 // ---- AR 相機 ----
 let stream=null;
 $("arBtn").onclick=async()=>{
   if(S.ar){stream&&stream.getTracks().forEach(t=>t.stop());stream=null;S.ar=false;
-    $("stagebox").classList.remove("ar");$("arBtn").textContent="📷 開相機 AR";
+    $("stagebox").classList.remove("ar");$("arBtn").textContent="📷 AR相機";
     say("回街道啦，喵！");return;}
   try{
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false});
     $("cam").srcObject=stream;await $("cam").play();
-    S.ar=true;$("stagebox").classList.add("ar");$("arBtn").textContent="📷 關 AR 回街道";
+    S.ar=true;$("stagebox").classList.add("ar");$("arBtn").textContent="📷 關AR";
     say("花車開進你家啦！喵嗚！");
-    $("arnote").textContent="AR 開了！這是相機疊圖版（iPhone 沒有 WebXR，不是真 3D 定位）——花車就在你的房間裡，照樣躲招牌撿花瓣。";
+    $("arnote").textContent="📷 AR開了！花車在你房間（相機疊圖）";
   }catch(e){
-    $("arnote").textContent="相機開不了（沒權限或沒相機）——沒關係，街道版一樣完整，照樣送花躲招牌。";
+    $("arnote").textContent="📷 相機開不了，街道版一樣玩";
     say("沒相機也沒關係，喵！");
   }
 };
@@ -485,5 +484,5 @@ $("panel").innerHTML='<div class="ask">🌀 抓台北真車況＋真天氣中…
 hud();loadData();
 </script>
 <script src="../../assets/mobile.js" defer></script>
-</body>
+<style>.tw-bob{display:inline-block;animation:twBob 1.2s ease-in-out infinite alternate}@keyframes twBob{from{transform:translateY(0)}to{transform:translateY(-6px)}}@media (prefers-reduced-motion:reduce){.tw-bob{animation:none}}details:not([open])>*:not(summary){display:none!important}.tw-help-btn{position:fixed;top:8px;right:8px;z-index:9998;width:44px;height:44px;border-radius:50%;border:3px solid #33241a;background:#ffd166;color:#33241a;font-size:22px;font-weight:1000;cursor:pointer;box-shadow:0 3px 0 #33241a}.tw-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(20,10,30,.55);padding:16px}.tw-modal.on{display:flex}.tw-card{background:#fff8ec;color:#33241a;border:4px solid #33241a;border-radius:20px;padding:18px 20px;max-width:420px;max-height:82vh;overflow:auto;font-weight:700;line-height:1.65}.tw-card h2{margin:0 0 8px}.tw-card ol{margin:0;padding-left:22px}.tw-card li{margin:6px 0}.tw-close{margin-top:12px;width:100%;padding:13px;border-radius:999px;border:3px solid #33241a;background:#e63946;color:#fff;font-size:17px;font-weight:1000;cursor:pointer}</style><button class="tw-help-btn" aria-label="怎麼玩">?</button><div class="tw-modal" role="dialog" aria-label="怎麼玩"><div class="tw-card"><h2>🌸 怎麼玩</h2><ol><li>司機放颱風假，貓代班！颱風來前把電子花車開到 5 場告別式送花。先選一條路（點路口卡片）就是第一步。</li><li>選路線：每場 3 個真 YouBike 站當路口，看可借／可還判斷塞不塞——半滿最順，全滿＝人潮塞爆、全空＝騎車逃難也塞；距離遠的可能比較順，自己算。</li><li>選開法：燈光全開衝最快又漲聲望，但風越大花籃越容易被吹散；鑽巷子最快、花最危險；穩穩開最安全。</li><li>開車：按 ◀ ▶ 或點畫面左右換車道，躲招牌雨傘、撿花瓣漲聲望；真風速越大，東西飛越快。</li><li>賭颱風假：路邊等宣布，機率看真風速＋真降雨機率算；賭中放假回家吃罐頭，賭輸白等 15 分鐘。AR：開相機花車進你房間（相機疊圖，iPhone 無 WebXR 不是真 3D 定位）；沒相機街道版一樣完整。資料抓不到會明說示範資料。</li></ol><button class="tw-close">懂了，開始！</button></div></div><script>(function(){var m=document.querySelector(".tw-modal");document.querySelector(".tw-help-btn").addEventListener("click",function(){m.classList.add("on")});m.querySelector(".tw-close").addEventListener("click",function(){m.classList.remove("on")});m.addEventListener("click",function(e){if(e.target===m)m.classList.remove("on")});})();</script></body>
 </html>

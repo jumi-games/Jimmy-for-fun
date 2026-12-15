@@ -217,18 +217,18 @@
       <div class="scrap s3">半糖九分甜</div>
       <div class="tape" style="top:8px;right:64px;transform:rotate(24deg)"></div>
       <h1><span class="a">焗米</span><br><span class="b">在你<em>房間</em>裡！</span></h1>
-      <p id="goal">點地板<span class="hl">放罐頭</span>，焗米衝過去吃，<br>吃飽就來<span class="hl">蹭你</span>。就這樣，喵。</p>
+      <p id="goal">點地板<span class="hl">放罐頭</span>，焗米來<span class="hl">蹭你</span>！</p>
       <div id="previewWrap">
         <canvas id="preview" width="216" height="198"></canvas>
-        <div id="previewSay">飯呢？</div>
+        <div id="previewSay" class="tw-bob">飯呢？</div>
       </div>
-      <button class="bigbtn" id="btnAR">進 AR，把焗米放進房間<small>這台手機支援真 AR：對著地板點一下放貓</small></button>
-      <button class="bigbtn" id="btnCam">開相機，把焗米放進房間<small>焗米疊在你的房間畫面上跑</small></button>
-      <button class="bigbtn" id="btnNoCam">不用相機，直接玩<small>達達拼貼房間，焗米一樣吵</small></button>
-      <p id="supportLine">正在檢查這台手機支援哪種玩法…</p>
-      <div id="todayPanel"><span class="h">今日房間</span><br><span id="todayText">正在抓台北即時天氣跟 YouBike 車況…</span></div>
+      <button class="bigbtn" id="btnAR">進AR放焗米<small>對地板點一下</small></button>
+      <button class="bigbtn" id="btnCam">📷 開相機放焗米</button>
+      <button class="bigbtn" id="btnNoCam">直接玩<small>拼貼房間</small></button>
+      <p id="supportLine">檢查支援中…</p>
+      <details id="todayPanel"><summary class="h">🌦️今日房間</summary><span id="todayText">抓天氣／車況中…</span></details>
       <details id="eng">
-        <summary>給工程師（偵測結果與限制）</summary>
+        <summary>給工程師</summary>
         <pre id="engInfo">偵測中…</pre>
       </details>
     </div>
@@ -482,13 +482,13 @@ async function detectXR(){
   const line = $("supportLine");
   if(detect.arSupported){
     $("btnAR").style.display = "block";
-    line.textContent = "這台手機支援真 AR！按綠色按鈕，焗米真的站到你地板上。";
+    line.textContent = "✅ 支援真AR！按綠鈕放貓。";
   }else if(detect.ios){
-    line.textContent = "iPhone 的 Safari 不支援 WebXR AR（蘋果的限制，不是焗米偷懶）。按紅色按鈕開相機，焗米照樣進你房間跑。";
+    line.textContent = "📷 iPhone用相機模式，一樣玩。";
   }else if(!detect.secure){
-    line.textContent = "現在不是 HTTPS，相機和 AR 都被瀏覽器擋。先用拼貼房間玩，或換 https 網址再來。";
+    line.textContent = "⚠️ 非HTTPS，先拼貼玩。";
   }else{
-    line.textContent = "這台裝置不支援 WebXR AR，改用相機模式：焗米疊在你的房間畫面上跑，一樣吵。";
+    line.textContent = "📷 相機模式，一樣吵。";
   }
 }
 
@@ -624,15 +624,15 @@ async function fetchOpenData(){
 }
 function refreshToday(){
   const w = weather.status === "ok"
-    ? weather.place + "現在 " + weather.temp + "°C、濕度" + weather.humidity + "%，" + weather.label +
-      "（曬衣指數 " + weather.dryIndex + "）。" + (weather.isRain ? "房間會漏雨，地板滑。" : "衣服晾在房間裡慢慢乾。")
-    : weather.status === "fail" ? "天氣抓不到，房間先拼貼晴天（誠實標示，不是即時天氣）。"
-    : "正在抓台北即時天氣…";
+    ? weather.place + " " + weather.temp + "°C・濕" + weather.humidity + "%・" + weather.label +
+      "・曬衣" + weather.dryIndex + (weather.isRain ? "・會漏雨" : "") + "。"
+    : weather.status === "fail" ? "天氣抓不到，拼貼晴天（非即時）。"
+    : "抓天氣中…";
   const y = youbike.status === "ok"
-    ? "YouBike 全台北可借率 " + Math.round(youbike.ratio*100) + "%，罐頭補給約每 " + youbike.interval + " 秒送一顆。"
-    : youbike.status === "fail" ? "YouBike 車況抓不到，罐頭補給用普通速度。"
-    : "正在抓 YouBike 車況…";
-  $("todayText").textContent = w + y + "垃圾車快來了，阿嬤會來蹭，半糖九分甜在房間右邊。";
+    ? "🚲可借率" + Math.round(youbike.ratio*100) + "%，罐頭每" + youbike.interval + "秒一顆。"
+    : youbike.status === "fail" ? "🚲抓不到，普通速度。"
+    : "抓車況中…";
+  $("todayText").textContent = w + y + "阿嬤會來蹭，半糖在右邊。";
 }
 function refreshLifeBar(){
   const w = weather.status === "ok"
@@ -1904,5 +1904,5 @@ window.__ARCAT__ = { get mode(){ return mode; }, cat, can, placeCan, callRub, go
                      get cansEaten(){ return cansEaten; } };
 </script>
 <script src="../../assets/mobile.js" defer></script>
-</body>
+<style>.tw-bob{display:inline-block;animation:twBob 1.2s ease-in-out infinite alternate}@keyframes twBob{from{transform:translateY(0)}to{transform:translateY(-6px)}}@media (prefers-reduced-motion:reduce){.tw-bob{animation:none}}details:not([open])>*:not(summary){display:none!important}.tw-help-btn{position:fixed;bottom:78px;right:12px;z-index:9998;width:44px;height:44px;border-radius:50%;border:3px solid #33241a;background:#ffd166;color:#33241a;font-size:22px;font-weight:1000;cursor:pointer;box-shadow:0 3px 0 #33241a}.tw-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(20,10,30,.55);padding:16px}.tw-modal.on{display:flex}.tw-card{background:#fff8ec;color:#33241a;border:4px solid #33241a;border-radius:20px;padding:18px 20px;max-width:420px;max-height:82vh;overflow:auto;font-weight:700;line-height:1.65}.tw-card h2{margin:0 0 8px}.tw-card ol{margin:0;padding-left:22px}.tw-card li{margin:6px 0}.tw-close{margin-top:12px;width:100%;padding:13px;border-radius:999px;border:3px solid #33241a;background:#e63946;color:#fff;font-size:17px;font-weight:1000;cursor:pointer}</style><button class="tw-help-btn" aria-label="怎麼玩">?</button><div class="tw-modal" role="dialog" aria-label="怎麼玩"><div class="tw-card"><h2>🐱 怎麼玩</h2><ol><li>點地板放罐頭，焗米衝過去吃，吃飽就來蹭你。就這樣，喵。先選一種進房間方式就是第一步。</li><li>真 AR（支援的 Android）：對著地板點一下放貓。iPhone 沒有 WebXR AR，用相機模式：焗米疊在你的房間畫面上跑，一樣吵。</li><li>不用相機也可以：達達拼貼房間，焗米一樣吵。非 HTTPS 時相機和 AR 被瀏覽器擋，先拼貼玩。</li><li>今日房間（點開看）：真天氣決定房間下不下雨、YouBike 可借率決定罐頭補給速度；抓不到會誠實標示，不假裝即時。垃圾車快來了阿嬤會來蹭，半糖九分甜在房間右邊。</li></ol><button class="tw-close">懂了，開始！</button></div></div><script>(function(){var m=document.querySelector(".tw-modal");document.querySelector(".tw-help-btn").addEventListener("click",function(){m.classList.add("on")});m.querySelector(".tw-close").addEventListener("click",function(){m.classList.remove("on")});m.addEventListener("click",function(e){if(e.target===m)m.classList.remove("on")});})();</script></body>
 </html>

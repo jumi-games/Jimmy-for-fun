@@ -336,9 +336,9 @@ h1{font-size:clamp(1.9rem,5vw,2.8rem)}
     <img src="assets/covers/photo-ugly.webp" alt="拍到焗米最醜瞬間 實際畫面" loading="lazy" width="800" height="500"><span class="new">新作</span>
     <div class="body"><h3>📸 拍到焗米最醜瞬間</h3><p>丟魚乾引他、喵一聲叫他歪頭，膠卷只有5張，拍下最醜一幀！</p><span class="tag">引誘拍照評分</span><div class="best" data-best="jumi-photo-ugly-best">最高分：—</div></div>
   </a>
-  <a class="card" href="games/foggy-gifts/" data-cat="game" data-new="1" data-search="🎁 焗米的霧眼送禮 聖誕 禮物 白內障 歪頭 花紋">
-    <img src="assets/covers/foggy-gifts.webp" alt="焗米的霧眼送禮 實際畫面" loading="lazy" width="800" height="500"><span class="new">新作</span>
-    <div class="body"><h3>🎁 焗米的霧眼送禮</h3><p>花紋在霧眼裡糊成一團，歪頭換角度認出來，送對人才算數！</p><span class="tag">聖誕送禮</span><div class="best" data-best="jumi-foggy-gifts-best">最高分：—</div></div>
+  <a class="card" href="games/foggy-gifts/" data-cat="game" data-new="1" data-search="🎁 焗米的霧眼送禮 聖誕 禮物 白內障 歪頭 花紋 滑桿 送對人">
+    <img src="assets/covers/foggy-gifts.webp" alt="焗米的霧眼送禮實際畫面：橘白貓焗米歪頭看花紋模糊的禮物" loading="lazy" width="800" height="500"><span class="new">新作</span>
+    <div class="body"><h3>🎁 焗米的霧眼送禮</h3><p>霧眼看不清花紋！拖滑桿歪頭認出來，把8份禮物點送給對的人，喵！</p><span class="tag">點開就玩</span><div class="best" data-best="jumi-foggy-gifts-best">最高分：—</div></div>
   </a>
   <a class="card" href="games/uganda-corn/" data-cat="game" data-new="1" data-search="🌽 焗米去烏干達吃玉米 烏干達 玉米 Bwindi 守田 大猩猩 HuGo 茶葉 狒狒 野豬">
     <img src="assets/covers/uganda-corn.webp" alt="焗米去烏干達吃玉米 實際畫面" loading="lazy" width="800" height="500"><span class="new">新作</span>
@@ -900,6 +900,27 @@ sortSel.addEventListener('change',async()=>{
       beacon(ev('card_clicked',it.slug,it.position));
     });
   });
+  /* 今日主菜（首屏入口）也要量：renderToday 會換內容，用委派點擊+MutationObserver，
+     position 0 與卡片牆 1001+ 分區。改前今日入口曝光/點擊全漏（2026-12-15 實測）。 */
+  var todayCard=document.getElementById('todayCard'),todaySeen='';
+  function todaySlug(){var a=todayCard&&todayCard.querySelector('a.focus-play');return a?slugOf(a.getAttribute('href')):'';}
+  function todayView(){
+    var s=todaySlug();
+    if(!s||s===todaySeen||!/^[a-z0-9][a-z0-9-]{1,59}$/.test(s))return;
+    var r=todayCard.getBoundingClientRect();
+    var vis=Math.min(r.bottom,innerHeight)-Math.max(r.top,0);
+    if(vis<r.height*0.35)return;
+    todaySeen=s;queueView(s,0);
+  }
+  if(todayCard){
+    document.addEventListener('click',function(e){
+      var a=e.target.closest&&e.target.closest('#todayCard a.focus-play');
+      if(a){flush();beacon(ev('card_clicked',slugOf(a.getAttribute('href')),0));}
+    });
+    if('MutationObserver' in window)new MutationObserver(todayView).observe(todayCard,{childList:true});
+    if('IntersectionObserver' in window)new IntersectionObserver(function(es){if(es[0].isIntersecting)todayView();},{threshold:0.35}).observe(todayCard);
+    todayView();
+  }
   document.addEventListener('visibilitychange',function(){
     if(document.visibilityState==='hidden')flush();
   });

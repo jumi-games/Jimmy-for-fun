@@ -90,35 +90,29 @@ body{font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,san
 <div id="sceneWrap">
   <canvas id="scene" aria-label="菜市場巷子：阿嬤的攤子、晾衣繩上的衣服、橘白貓焗米歪著頭，兩隻眼睛都霧霧的，程度不一樣。拖曳可以左右看巷子。"></canvas>
   <div id="title">
-    <h1>🧺 阿嬤！垃圾車來了！</h1>
-    <p>衣服還沒乾！押哪件先乾，搶收賺菜錢！</p>
+    <h1><span class="tw-bob">🧺</span> 阿嬤！垃圾車來了！</h1>
   </div>
   <div id="hud">
     <span class="pill" id="roundPill">第 <b>1</b> / 3 天</span>
     <span class="pill" id="dataPill">天氣抓取中…</span>
     <span class="pill" id="moneyPill">菜錢 <b>0</b> 元</span>
   </div>
-  <div id="speech"><small>菜市場阿嬤</small><span id="speechText">梅雨天衣服曬三天還潮潮的，氣死我了！</span></div>
+  <div id="speech"><small>阿嬤</small><span id="speechText">衣服曬三天還潮！氣死！</span></div>
   <div id="lookHint">👆 拖曳看巷子</div>
 </div>
 
 <main id="panel"><div class="inner">
 
   <section class="phase on" id="ph-start">
-    <h2>阿嬤的衣服，交給你了！</h2>
-    <p class="sub">梅雨季衣服曬不乾，垃圾車音樂一響就得搶收。曬得越乾、押得越準、殺價越狠，菜錢賺越多。</p>
-    <div class="how">
-      <div><span>🌦️</span>看真天氣<br>選城市時段</div>
-      <div><span>👕</span>掛晾衣繩<br>押哪件先乾</div>
-      <div><span>🚛</span>跟音樂甩水<br>搶收再殺價</div>
-    </div>
-    <button class="bigbtn" id="startBtn" disabled>天氣抓取中，等等阿嬤…</button>
+    <h2>阿嬤的衣服交給你！</h2>
+    <p class="sub">🌦️看天氣 👕押先乾 🚛音樂響搶收！</p>
+    <button class="bigbtn" id="startBtn" disabled>天氣抓取中…</button>
     <div class="row2">
-      <button class="bigbtn ghost" id="gyroBtn" style="font-size:16px;min-height:54px">📱 傾斜手機看巷子</button>
-      <button class="bigbtn ghost" id="soundBtn" style="font-size:16px;min-height:54px">🔊 音樂：開</button>
+      <button class="bigbtn ghost" id="gyroBtn" style="font-size:16px;min-height:54px">📱 傾斜看巷子</button>
+      <button class="bigbtn ghost" id="soundBtn" style="font-size:16px;min-height:54px">🔊 音樂開</button>
     </div>
     <p class="src" id="srcLine">天氣資料來自 Open-Meteo 免費公開天氣，全台 13 城即時抓取中…</p>
-    <p class="src">沒有頭盔也沒關係：拖曳畫面或傾斜手機，就能左右看整條市場巷子，衣服一樣照曬。</p>
+    <p class="src">沒頭盔也能玩。</p>
   </section>
 
   <section class="phase" id="ph-pick">
@@ -198,7 +192,7 @@ const SPOTS=[
  {id:"eave",name:"🏠 屋簷下",sub:"乾得慢，淋不到雨"}];
 const SLOTS=[{id:"now",name:"現在",off:0},{id:"later",name:"幾小時後",off:5},{id:"tomorrow",name:"明天早上",off:-1}];
 const GRANDMA={
- start:["梅雨天衣服曬三天還潮潮的，氣死我了！","少年仔，幫阿嬤曬衣服，曬乾請你吃滷蛋！"],
+ start:["衣服曬三天還潮！氣死！","幫阿嬤曬衣，曬乾請吃滷蛋！"],
  pick:["看天吃飯啦！濕氣重的地方不要去。","風大的地方好，衣服一下就乾。"],
  hang:["厚的押中賺得多，少年仔敢不敢？","屋簷下淋不到雨，可是乾得慢喔。"],
  dry:["垃圾車來了！快甩快甩！","音樂越近車越近，耳朵打開！"],
@@ -670,7 +664,7 @@ $("againBtn").onclick=()=>{ popS(); newGame(); };
 $("dryBtn").onclick=startDry;
 $("startBtn").onclick=()=>{ ac(); meow(); newGame(); };
 $("soundBtn").onclick=()=>{ soundOn=!soundOn;
-  $("soundBtn").textContent=soundOn?"🔊 音樂：開":"🔇 音樂：關"; if(soundOn)popS(); };
+  $("soundBtn").textContent=soundOn?"🔊 音樂開":"🔇 音樂關"; if(soundOn)popS(); };
 $("gyroBtn").onclick=async()=>{
   const btn=$("gyroBtn");
   try{
@@ -689,14 +683,14 @@ $("gyroBtn").onclick=async()=>{
 /* ---------- 開場 ---------- */
 (async()=>{ resize(); requestAnimationFrame(drawScene);
   await loadWeather();
-  $("dataPill").textContent=isDemo?"⚠️ 示範天氣":"🌦️ 真天氣・13 城";
+  $("dataPill").textContent=isDemo?"⚠️ 示範天氣":"🌦️ 真天氣";
   $("srcLine").textContent=isDemo?
-    "⚠️ 即時天氣抓不到，現在是示範資料，不是真的天氣喔。":
-    "天氣資料來自 Open-Meteo 免費公開天氣・全台 13 城・資料時間 "+dataTime+"（台灣時間）。選的城市和時段，真的會改變衣服乾的速度。";
-  const b=$("startBtn"); b.disabled=false; b.textContent="🧺 開始幫阿嬤曬衣服！";
-  say("菜市場阿嬤",pick(GRANDMA.start));
+    "⚠️ 示範天氣，不是真的。":
+    "🌦️ 真天氣・13城・"+dataTime;
+  const b=$("startBtn"); b.disabled=false; b.textContent="🧺 開始曬衣服！";
+  say("阿嬤",pick(GRANDMA.start));
 })();
 </script>
 <script src="../../assets/mobile.js" defer></script>
-</body>
+<style>.tw-bob{display:inline-block;animation:twBob 1.2s ease-in-out infinite alternate}@keyframes twBob{from{transform:translateY(0)}to{transform:translateY(-6px)}}@media (prefers-reduced-motion:reduce){.tw-bob{animation:none}}details:not([open])>*:not(summary){display:none!important}.tw-help-btn{position:fixed;top:8px;right:8px;z-index:9998;width:44px;height:44px;border-radius:50%;border:3px solid #33241a;background:#ffd166;color:#33241a;font-size:22px;font-weight:1000;cursor:pointer;box-shadow:0 3px 0 #33241a}.tw-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(20,10,30,.55);padding:16px}.tw-modal.on{display:flex}.tw-card{background:#fff8ec;color:#33241a;border:4px solid #33241a;border-radius:20px;padding:18px 20px;max-width:420px;max-height:82vh;overflow:auto;font-weight:700;line-height:1.65}.tw-card h2{margin:0 0 8px}.tw-card ol{margin:0;padding-left:22px}.tw-card li{margin:6px 0}.tw-close{margin-top:12px;width:100%;padding:13px;border-radius:999px;border:3px solid #33241a;background:#e63946;color:#fff;font-size:17px;font-weight:1000;cursor:pointer}</style><button class="tw-help-btn" aria-label="怎麼玩">?</button><div class="tw-modal" role="dialog" aria-label="怎麼玩"><div class="tw-card"><h2>🧺 怎麼玩</h2><ol><li>衣服還沒乾！押哪件先乾，搶收賺菜錢。按「開始曬衣服」是第一步，共 3 天。</li><li>看真天氣選城市時段：濕度低、風大、雨機率低乾得快；風太狂衣服會飛去隔壁攤。</li><li>掛晾衣繩，押一件先乾：點衣服再點位置換地方，押中先乾的菜錢翻倍，越厚的押中賺越多。</li><li>垃圾車音樂響就跟節拍甩水搶收，再跟阿嬤殺價；拖太久泥水會噴到衣服。曬得越乾、押得越準、殺價越狠，菜錢越多。</li><li>沒頭盔也沒關係：拖曳畫面或傾斜手機左右看市場巷子。天氣來自 Open-Meteo 全台 13 城，選的城市時段真的改變乾的速度；抓不到會明說示範天氣。</li></ol><button class="tw-close">懂了，開始！</button></div></div><script>(function(){var m=document.querySelector(".tw-modal");document.querySelector(".tw-help-btn").addEventListener("click",function(){m.classList.add("on")});m.querySelector(".tw-close").addEventListener("click",function(){m.classList.remove("on")});m.addEventListener("click",function(e){if(e.target===m)m.classList.remove("on")});})();</script></body>
 </html>
