@@ -80,6 +80,7 @@
 </div></div>
 <div id="toast"></div>
 
+<script src="../../assets/meow.js"></script>
 <script>
 "use strict";
 /* 《焗米是天氣》B版瘋原型
@@ -139,14 +140,7 @@ function noise(dur,vol,fType,fFr,fEnd){if(!AC)return;const t=AC.currentTime;
   if(fEnd)f.frequency.exponentialRampToValueAtTime(fEnd,t+dur);
   const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
   s.connect(f);f.connect(g);g.connect(sfxBus);s.start(t);}
-function sfxMeow(big){if(!AC)return;const t=AC.currentTime; // 喵：鋸齒波滑音+共振峰
-  const o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();
-  o.type='sawtooth';const base=big?520:680;
-  o.frequency.setValueAtTime(base,t);o.frequency.linearRampToValueAtTime(base*1.7,t+.09);
-  o.frequency.exponentialRampToValueAtTime(base*.62,t+(big?.42:.28));
-  f.type='bandpass';f.frequency.setValueAtTime(1100,t);f.frequency.linearRampToValueAtTime(700,t+.3);f.Q.value=2.2;
-  g.gain.setValueAtTime(big?.5:.32,t);g.gain.exponentialRampToValueAtTime(.001,t+(big?.45:.3));
-  o.connect(f);f.connect(g);g.connect(sfxBus);o.start(t);o.stop(t+.5);}
+function sfxMeow(big){if(window.JumiMeow)JumiMeow.play(big?'angry':'happy');} // 真喵：大喵=抗議長嚎，小喵=開心
 const sfxThunder=()=>{duck(.08,.5);noise(.55,.85,'lowpass',2600,90);tone(120,.5,'sine',.7,null,34);sfxMeow(true);};
 const sfxPlop=()=>tone(R(420,640),.12,'sine',.16,null,180);
 const sfxPop=()=>tone(R(760,980),.09,'square',.1,null,1400);

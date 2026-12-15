@@ -151,6 +151,7 @@ footer{text-align:center;font-weight:900;margin-top:26px;color:#6b5138}
 <footer>焗米遊戲公司 · 部門C出品｜飯呢？罐頭呢？hex 呢？</footer>
 </main>
 
+<script src="../../assets/meow.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -253,26 +254,10 @@ document.querySelectorAll(".note.on").forEach(e=>e.classList.remove("on"));
 $("meterFill").style.width="0"; playing=false; $("playBtn").textContent="▶ 播放喵聲";
 }
 function meow(freq,dur,when,accent){
-const t=audioCtx.currentTime+when;
-const osc=audioCtx.createOscillator(), sub=audioCtx.createOscillator();
-const gain=audioCtx.createGain(), filter=audioCtx.createBiquadFilter();
-osc.type="sawtooth"; sub.type="sine";
-// meow contour: rise, wobble, fall
-osc.frequency.setValueAtTime(freq*.72,t);
-osc.frequency.exponentialRampToValueAtTime(freq*1.18,t+dur*.35);
-osc.frequency.exponentialRampToValueAtTime(freq*.82,t+dur);
-sub.frequency.setValueAtTime(freq*.36,t);
-sub.frequency.exponentialRampToValueAtTime(freq*.5,t+dur);
-filter.type="bandpass"; filter.Q.value=4.5;
-filter.frequency.setValueAtTime(750,t);
-filter.frequency.exponentialRampToValueAtTime(1450,t+dur*.4);
-filter.frequency.exponentialRampToValueAtTime(650,t+dur);
-gain.gain.setValueAtTime(0,t);
-gain.gain.linearRampToValueAtTime(accent?.24:.17,t+.045);
-gain.gain.setValueAtTime(accent?.24:.17,t+dur*.65);
-gain.gain.linearRampToValueAtTime(0,t+dur);
-osc.connect(filter); sub.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
-osc.start(t); sub.start(t); osc.stop(t+dur+.03); sub.stop(t+dur+.03);
+/* 真喵當音符：音高只壓縮成輕微變速（不誇張變調免得不像貓），排程進 timers 讓停止鈕真的停得掉 */
+if(!window.JumiMeow)return;
+const rate=Math.max(.75,Math.min(1.35,Math.sqrt(freq/440)));
+timers.push(setTimeout(()=>JumiMeow.play({kind:'short',rate:rate,vol:accent?.9:.6}),when*1000));
 }
 async function playMusic(){
 if(playing){ stopMusic(); return;}

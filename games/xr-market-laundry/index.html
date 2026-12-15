@@ -85,6 +85,7 @@ body{font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,san
 .hidden{display:none!important}
 @media (max-width:380px){.city .nm{font-size:20px}.city .row{font-size:12.5px}.gar .nm{font-size:14px}.dbar{grid-template-columns:88px 1fr 46px;font-size:13px}}
 </style>
+<script src="../../assets/meow.js"></script>
 </head>
 <body>
 <div id="sceneWrap">
@@ -212,7 +213,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
-/* ---------- 聲音：垃圾車音樂（給愛麗絲）＋喵 ---------- */
+/* ---------- 聲音：垃圾車音樂（給愛麗絲，合成）＋真喵（assets/meow.js） ---------- */
 function ac(){ if(!audioCtx){ try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} }
   if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume(); return audioCtx; }
 function tone(f,dur,type,vol,when){
@@ -222,12 +223,7 @@ function tone(f,dur,type,vol,when){
   g.gain.setValueAtTime(vol||.14,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
   o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+dur+.03);
 }
-function meow(){ if(!soundOn)return; const ctx=ac(); if(!ctx)return; const t=ctx.currentTime;
-  [[720,980,.14],[980,520,.22]].forEach((s,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();
-    o.type="sawtooth";o.frequency.setValueAtTime(s[0],t+i*.13);
-    o.frequency.exponentialRampToValueAtTime(s[1],t+i*.13+s[2]);
-    g.gain.setValueAtTime(.04,t+i*.13);g.gain.exponentialRampToValueAtTime(.001,t+i*.13+s[2]);
-    o.connect(g).connect(ctx.destination);o.start(t+i*.13);o.stop(t+i*.13+s[2]+.03);}); }
+function meow(){ if(!soundOn)return; if(window.JumiMeow)JumiMeow.play('happy'); }
 const popS=()=>tone(620,.1,"sine",.12);
 const goodS=()=>{[660,880,1100].forEach((f,i)=>tone(f,.16,"triangle",.13,(ac()||{}).currentTime+i*.09));};
 const badS=()=>tone(330,.35,"triangle",.12);

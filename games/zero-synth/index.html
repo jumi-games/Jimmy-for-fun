@@ -58,6 +58,7 @@ a{color:#9be7ff}
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/zero-synth/#game","name":"焗米喵喵合唱團 — 點喵鍵跟焗米合唱","description":"音符掉到線時點對應的喵鍵，連對得分。唱完選一隻後代貓，牠的歌就是下一代，還能把旋律變成分享碼寄給朋友。","url":"https://jumi-games.pages.dev/games/zero-synth/","image":"https://jumi-games.pages.dev/assets/covers/zero-synth.webp","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
 <!-- seo-p2:end -->
+<script src="../../assets/meow.js"></script>
 </head>
 <body><main>
 <h1>🐱 焗米喵喵合唱團</h1>
@@ -237,7 +238,7 @@ let score=0,combo=0,maxCombo=0,hits=0,perfects=0,goods=0,misses=0,wrongs=0;
 let notes=[],roundTotal=16,roundsDone=0,lastGrade='',lastWin=null;
 let offspring=[],singUntil=[0,0,0,0],shakeUntil=0,previewLane=-1,previewUntil=0;
 const noteCount=()=>16+Math.min(gen-1,2)*4;
-/* ===== Audio: WebAudio meow synth ===== */
+/* ===== Audio: 真喵取樣樂器（assets/meow.js clip 6 短喵，playbackRate 依音高） ===== */
 let AC=null;
 function audio(){
   if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}
@@ -245,32 +246,13 @@ function audio(){
   return AC;
 }
 function meow(freq,opts){
-  opts=opts||{};const ac=audio();if(!ac)return;
-  const t=ac.currentTime,dur=opts.dur||0.34,vol=opts.vol||0.5;
-  const vib=3+(genome[17]/255)*6, bright=600+(genome[18]/255)*1600;
-  const osc=ac.createOscillator();osc.type='sawtooth';
-  const f=opts.flat?freq*0.94:freq;
-  osc.frequency.setValueAtTime(f*0.82,t);
-  osc.frequency.exponentialRampToValueAtTime(f*1.14,t+dur*0.35);
-  osc.frequency.exponentialRampToValueAtTime(f*0.9,t+dur);
-  const lfo=ac.createOscillator();lfo.frequency.value=vib*2;
-  const lfoG=ac.createGain();lfoG.gain.value=f*0.012;
-  lfo.connect(lfoG);lfoG.connect(osc.frequency);
-  const bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=2.2;
-  bp.frequency.setValueAtTime(bright*0.7,t);
-  bp.frequency.exponentialRampToValueAtTime(bright*1.5,t+dur*0.35);
-  bp.frequency.exponentialRampToValueAtTime(bright*0.6,t+dur);
-  const sub=ac.createOscillator();sub.type='sine';sub.frequency.value=f;
-  const subG=ac.createGain();subG.gain.value=0.35;
-  const g=ac.createGain();
-  g.gain.setValueAtTime(0.0001,t);
-  g.gain.exponentialRampToValueAtTime(vol,t+0.04);
-  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  osc.connect(bp);bp.connect(g);sub.connect(subG);subG.connect(g);g.connect(ac.destination);
-  osc.start(t);lfo.start(t);sub.start(t);
-  osc.stop(t+dur+0.05);lfo.stop(t+dur+0.05);sub.stop(t+dur+0.05);
+  opts=opts||{};
+  const vol=opts.vol||0.5;
+  /* 中喵 659.25Hz = rate 1；其餘音高依頻率比變速，音程關係不變。flat=唱錯壓半音 */
+  const rate=(freq/659.25)*(opts.flat?0.94:1);
+  if(window.JumiMeow)JumiMeow.play({clip:6,rate:rate,vol:Math.min(1,vol*1.6)});
   if(opts.harmony&&genome[19]>30)
-    setTimeout(()=>meow(freq*0.667,{dur:dur,vol:vol*(genome[19]/255)*0.5}),30);
+    setTimeout(()=>meow(freq*0.667,{dur:opts.dur,vol:vol*(genome[19]/255)*0.5}),30);
 }
 /* ===== Pixel cats ===== */
 // 16x14 sitting cat. O orange, o stripe, W white, P pink. Eyes/mouth drawn on top.

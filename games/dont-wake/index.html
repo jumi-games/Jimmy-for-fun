@@ -51,6 +51,7 @@ h1{font-size:1.4rem;text-align:center}
 <link rel="alternate" hreflang="x-default" href="https://jumi-games.pages.dev/games/dont-wake/">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/dont-wake/#game","name":"凌晨三點不要吵醒人類","description":"凌晨三點焗米想喵。指針到綠色區點下去，小小聲喵；點到紅色就爆發大叫，人類會醒！","url":"https://jumi-games.pages.dev/games/dont-wake/","image":"https://jumi-games.pages.dev/assets/covers/dont-wake.webp","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
 <!-- seo-p2:end -->
+<script src="../../assets/meow.js"></script>
 </head><body>
 <div class="top"><a href="../../">← 焗米小遊戲</a><div class="hud"><span id="prog">小聲喵 0/10</span><span id="score">分數 0</span></div></div>
 <div class="wrap">
@@ -81,7 +82,12 @@ h1{font-size:1.4rem;text-align:center}
 const $=id=>document.getElementById(id);
 let quiet=0,score=0,wake=0,combo=0,playing=true;
 let pos=0,dir=1,speed=55,zoneC=50,zoneW=26,last=performance.now(),louds=0;
-function sfx(n){try{if(window.JumiSFX)JumiSFX.play(n)}catch(e){}}
+function sfx(n){try{
+ if(window.JumiMeow&&(n==='purr'||n==='meow-happy'||n==='meow-angry')){
+   /* 綠區小小聲=sleepy小音量／黃區短喵／紅區爆發大叫 */
+   JumiMeow.play(n==='purr'?{kind:'sleepy',vol:.35}:n==='meow-happy'?{kind:'short',vol:.7}:{kind:'angry',vol:1});
+   return;}
+ if(window.JumiSFX)JumiSFX.play(n)}catch(e){}}
 function newZone(){
  zoneW=Math.max(11,26-quiet*1.6);
  zoneC=18+Math.random()*64;

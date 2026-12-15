@@ -113,6 +113,7 @@ button{font-family:inherit;cursor:pointer}
   <p class="note">怎麼挑的（老實說）：76 款遊戲的標題＋一句描述、20 種心情範例，先在焗米公司本機用中文語意模型 bge-small-zh-v1.5 算好向量，烘成靜態檔。你的手機不跑模型（太重），只把你打的字跟心情關鍵詞比對，選出最接近的心情，再用預烘向量算相似度排名。打得越具體，挑得越準。</p>
 </div>
 
+<script src="../../assets/meow.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -205,21 +206,8 @@ function burst(){
     setTimeout(() => el.remove(), 1050);
   }
 }
-let audioCtx = null;
 function meow(){
-  try{
-    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    const t = audioCtx.currentTime, o = audioCtx.createOscillator(), gn = audioCtx.createGain();
-    o.type = "sawtooth";
-    o.frequency.setValueAtTime(620, t);
-    o.frequency.exponentialRampToValueAtTime(980, t + 0.12);
-    o.frequency.exponentialRampToValueAtTime(520, t + 0.32);
-    gn.gain.setValueAtTime(0.0001, t);
-    gn.gain.exponentialRampToValueAtTime(0.08, t + 0.05);
-    gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
-    o.connect(gn).connect(audioCtx.destination);
-    o.start(t); o.stop(t + 0.4);
-  }catch(e){ /* sound is a bonus, never a blocker */ }
+  if(window.JumiMeow)JumiMeow.play("happy"); /* 真喵：挑到遊戲/換一款的開心叫 */
 }
 
 fetch("vectors.json").then(r => r.json()).then(d => {

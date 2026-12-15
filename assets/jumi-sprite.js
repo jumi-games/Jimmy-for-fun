@@ -43,7 +43,7 @@
       var t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
       o.connect(g); g.connect(AC.destination);
       if (kind === 'swipe') { o.type = 'sawtooth'; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(180, t + .12); g.gain.setValueAtTime(.05, t); }
-      else if (kind === 'meow') { o.type = 'triangle'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(980, t + .09); o.frequency.exponentialRampToValueAtTime(520, t + .22); g.gain.setValueAtTime(.12, t); }
+      else if (kind === 'meow') { if (global.JumiMeow) global.JumiMeow.play('happy'); else { var ms=document.createElement('script'); ms.src=base+'meow.js'; ms.onload=function(){ if(global.JumiMeow) global.JumiMeow.play('happy'); }; document.head.appendChild(ms); } return; }
       else { o.type = 'sine'; o.frequency.setValueAtTime(160 + 60 * power, t); o.frequency.exponentialRampToValueAtTime(45, t + .16); g.gain.setValueAtTime(.22 * Math.min(1.6, power), t); }
       g.gain.exponentialRampToValueAtTime(.001, t + .24);
       o.start(t); o.stop(t + .26);
@@ -53,7 +53,7 @@
     power = power || 1;
     try {
       if (global.JumiSFX && global.JumiSFX.play) {
-        global.JumiSFX.play(kind === 'meow' ? 'meow' : power >= 1.8 ? 'heavy' : 'score');
+        global.JumiSFX.play(kind === 'meow' ? 'meow-happy' : power >= 1.8 ? 'heavy' : 'score');
         return;
       }
     } catch (e) {}

@@ -155,6 +155,7 @@
     background:#d64541;color:#fffdf4;border:3px solid #1d1a16;box-shadow:4px 4px 0 #1d1a16}
 </style>
 <link rel="stylesheet" href="../../assets/mobile.css">
+<script src="../../assets/meow.js"></script>
 </head>
 <body>
 <div id="stage">
@@ -383,7 +384,7 @@ const DRINK_MAP = [
 const DRINK_SPRITE = withStickerBorder(spriteFromMap(DRINK_MAP, DRINK_PALETTE));
 const CAT_W = CAT_SPRITES[0].width, CAT_H = CAT_SPRITES[0].height; /* 26 x 24（含白邊） */
 
-/* ---------- 聲音：WebAudio 合成喵叫/呼嚕/啃罐頭 ---------- */
+/* ---------- 聲音：真喵（assets/meow.js）＋合成呼嚕/啃罐頭 ---------- */
 let audioCtx = null, soundOn = true;
 function ensureAudio(){
   if(!audioCtx){
@@ -395,29 +396,9 @@ function ensureAudio(){
 }
 function meow(kind){
   if(!soundOn) return;
-  const ctx = ensureAudio(); if(!ctx) return;
-  const t = ctx.currentTime;
-  const osc = ctx.createOscillator(), gain = ctx.createGain(), filt = ctx.createBiquadFilter();
-  osc.type = "sawtooth";
-  filt.type = "bandpass"; filt.Q.value = 2.2;
-  /* kind: hungry=長聲討飯, happy=短促開心, call=喊人 */
-  const P = {
-    hungry:{f0:620, f1:1080, f2:540, dur:.62, vol:.20},
-    happy: {f0:880, f1:1320, f2:980, dur:.28, vol:.16},
-    call:  {f0:720, f1:1180, f2:700, dur:.45, vol:.18}
-  }[kind] || {f0:700,f1:1100,f2:600,dur:.4,vol:.16};
-  osc.frequency.setValueAtTime(P.f0, t);
-  osc.frequency.exponentialRampToValueAtTime(P.f1, t + P.dur*.38);
-  osc.frequency.exponentialRampToValueAtTime(P.f2, t + P.dur);
-  filt.frequency.setValueAtTime(P.f0*1.6, t);
-  filt.frequency.exponentialRampToValueAtTime(P.f1*1.5, t + P.dur*.4);
-  filt.frequency.exponentialRampToValueAtTime(P.f2*1.6, t + P.dur);
-  gain.gain.setValueAtTime(0, t);
-  gain.gain.linearRampToValueAtTime(P.vol, t + .05);
-  gain.gain.setValueAtTime(P.vol, t + P.dur*.7);
-  gain.gain.exponentialRampToValueAtTime(.001, t + P.dur);
-  osc.connect(filt).connect(gain).connect(ctx.destination);
-  osc.start(t); osc.stop(t + P.dur + .05);
+  /* kind: hungry=長聲討飯, happy=短促開心, call=大聲喊人（老闆嗓） */
+  const k={hungry:'hungry',happy:'happy',call:'boss'}[kind]||'any';
+  if(window.JumiMeow)JumiMeow.play(k);
 }
 function purr(dur){
   if(!soundOn) return;

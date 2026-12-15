@@ -142,6 +142,7 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
   </div>
 </div>
 <script src="../../assets/jumi-core.js"></script>
+<script src="../../assets/meow.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -259,28 +260,12 @@ function addScore(base,x,y,label){
   updateHUD();return pts;
 }
 
-/* ---------- 聲音：合成喵叫 ---------- */
+/* ---------- 聲音：真喵（assets/meow.js）＋合成 pop ---------- */
 function ensureAudio(){
   if(!audioCtx){try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}
   if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume();
 }
-function meow(power){
-  if(!audioCtx)return;
-  const t=audioCtx.currentTime,dur=0.28+power*0.0022;
-  const osc=audioCtx.createOscillator(),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();
-  osc.type="sawtooth";f.type="bandpass";f.Q.value=2.2;
-  const base=520+power*4.5+Math.random()*90;
-  osc.frequency.setValueAtTime(base*0.82,t);
-  osc.frequency.exponentialRampToValueAtTime(base*1.55,t+dur*0.35);
-  osc.frequency.exponentialRampToValueAtTime(base*0.9,t+dur);
-  f.frequency.setValueAtTime(900+power*9,t);
-  f.frequency.exponentialRampToValueAtTime(650,t+dur);
-  g.gain.setValueAtTime(0.0001,t);
-  g.gain.exponentialRampToValueAtTime(0.10+power*0.0016,t+0.045);
-  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  osc.connect(f).connect(g).connect(audioCtx.destination);
-  osc.start(t);osc.stop(t+dur+0.02);
-}
+function meow(power){if(window.JumiMeow)JumiMeow.play({kind:'hungry',vol:Math.min(1,0.55+(power||0)/120)});} /* 喊飯呢真喵，power 只調音量 */
 function pop(freq){
   if(!audioCtx)return;
   const t=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();

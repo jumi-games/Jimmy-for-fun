@@ -84,6 +84,7 @@ canvas{display:block;width:100%;border-radius:18px;border:4px solid #ffd166;back
   </div>
 </div>
 <p class="hint">湯呢？罐頭呢？</p>
+<script src="../../assets/meow.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
@@ -100,7 +101,7 @@ $('mute-btn').textContent=muted?'🔇':'🔊';
 $('mute-btn').onclick=()=>{muted=!muted;localStorage.setItem('jumi-muted',muted?'1':'0');$('mute-btn').textContent=muted?'🔇':'🔊';};
 let AC=null;
 function beep(f,d,type='sine',g=.12){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),gn=AC.createGain();o.type=type;o.frequency.value=f;gn.gain.setValueAtTime(g,AC.currentTime);gn.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(gn).connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}}
-function meow(big){beep(big?520:700,big?.5:.22,'sawtooth',big?.2:.08);if(big)setTimeout(()=>beep(380,.6,'sawtooth',.2),180);}
+function meow(big){if(muted)return;if(window.JumiMeow)JumiMeow.play(big?'angry':'short');} /* 冷到大叫angry/被冷風吹・開局short 真喵 */
 function say(t,ms=1600){const s=$('speech');s.textContent=t;s.style.display='block';speechT=ms/1000;}
 function reset(){score=0;timeLeft=DUR;hearts=3;cans=0;cocoas=0;warm=100;items=[];hazards=[];spawnT=0;shake=0;cat.x=W/2;cat.y=H-150;cat.inv=0;syncHud();}
 function syncHud(){$('score').textContent=score;$('time').textContent=Math.ceil(timeLeft);$('hearts').textContent='❤️'.repeat(Math.max(0,hearts))||'💔';const f=$('warm-fill');f.style.width=Math.max(0,warm)+'%';f.style.background=warm>45?'#ffb347':warm>22?'#ffd166':'#7ec8e3';}

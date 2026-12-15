@@ -116,6 +116,7 @@
 </div></div>
 <div id="loadError">3D載入失敗，重新整理。<br>焗米餓著等你。</div>
 
+<script src="../../assets/meow.js"></script>
 <script>
 (function(){
 "use strict";
@@ -161,26 +162,9 @@ function drawPixelCat(ctx,ox,oy,scale,blink){
 var AC=null;
 function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==="suspended")AC.resume();return AC}
 function meow(kind){
-  var ac=audio();if(!ac)return;
-  var t=ac.currentTime,dur=kind==="hiss"?0.35:0.55;
-  var osc=ac.createOscillator(),osc2=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();
-  osc.type="sawtooth";osc2.type="square";
-  var base=kind==="happy"?880:kind==="scared"?1150:kind==="hiss"?1500:660;
-  osc.frequency.setValueAtTime(base*0.72,t);
-  osc.frequency.exponentialRampToValueAtTime(base*1.25,t+dur*0.35);
-  osc.frequency.exponentialRampToValueAtTime(base*0.62,t+dur);
-  osc2.frequency.setValueAtTime(base*1.5,t);
-  osc2.frequency.exponentialRampToValueAtTime(base*0.9,t+dur);
-  f.type="bandpass";f.Q.value=2.2;
-  f.frequency.setValueAtTime(900,t);
-  f.frequency.exponentialRampToValueAtTime(2100,t+dur*0.4);
-  f.frequency.exponentialRampToValueAtTime(700,t+dur);
-  g.gain.setValueAtTime(0.0001,t);
-  g.gain.exponentialRampToValueAtTime(kind==="hiss"?0.10:0.20,t+0.06);
-  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  var g2=ac.createGain();g2.gain.value=0.35;
-  osc.connect(f);osc2.connect(g2);g2.connect(f);f.connect(g);g.connect(ac.destination);
-  osc.start(t);osc2.start(t);osc.stop(t+dur+0.05);osc2.stop(t+dur+0.05);
+  if(!window.JumiMeow)return;
+  var map={happy:"happy",scared:"surprise",hiss:"angry",hungry:"hungry"};
+  JumiMeow.play(map[kind]||"any"); /* 真喵 */
 }
 function blip(freq){
   var ac=audio();if(!ac)return;var t=ac.currentTime;

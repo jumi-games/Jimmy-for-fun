@@ -107,6 +107,7 @@ body.endMode .card .desc{font-size:15.5px;line-height:1.5;margin:6px 0}
 </div>
 </div>
 
+<script src="../../assets/meow.js"></script>
 <script>
 "use strict";
 /* 屬性: can 罐頭力 / noise 抗吵力 / rub 蹭人親和 / boss 老闆緣 */
@@ -249,25 +250,11 @@ function drawCat(now){
 }
 requestAnimationFrame(drawCat);
 
-/* ---------- 聲音:WebAudio 合成喵 ---------- */
-let AC=null;
+/* ---------- 聲音:真喵（assets/meow.js） ---------- */
 function meow(kind){
- try{
-  AC=AC||new (window.AudioContext||window.webkitAudioContext)();
-  if(AC.state==="suspended")AC.resume();
-  const o=AC.createOscillator(),g=AC.createGain(),now=AC.currentTime;
-  o.type="sawtooth";
-  const f=kind==="angry"?[520,880,420]:kind==="hungry"?[620,940,560]:kind==="shock"?[900,1400,900]:[660,990,720];
-  o.frequency.setValueAtTime(f[0],now);
-  o.frequency.exponentialRampToValueAtTime(f[1],now+0.14);
-  o.frequency.exponentialRampToValueAtTime(f[2],now+0.34);
-  const fl=AC.createBiquadFilter();fl.type="bandpass";fl.frequency.value=1100;fl.Q.value=2.2;
-  g.gain.setValueAtTime(0.0001,now);
-  g.gain.exponentialRampToValueAtTime(0.16,now+0.05);
-  g.gain.exponentialRampToValueAtTime(0.0001,now+0.38);
-  o.connect(fl);fl.connect(g);g.connect(AC.destination);
-  o.start(now);o.stop(now+0.4);
- }catch(e){}
+ if(!window.JumiMeow)return;
+ const map={angry:"angry",hungry:"hungry",shock:"surprise",happy:"happy",rub:"happy"};
+ JumiMeow.play(map[kind]||"boss"); /* normal/其他=老闆訓話 */
 }
 
 /* ---------- 遊戲流程 ---------- */

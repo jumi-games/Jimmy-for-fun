@@ -120,6 +120,7 @@ else if(!ok())show();})();
 </div></div>
 <script src="../../assets/three.min.js"></script>
 <script src="../../assets/jumi-core.js"></script>
+<script src="../../assets/meow.js"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -548,20 +549,12 @@ $('#nameIn').addEventListener('input',e=>{family[editIdx].name=e.target.value||'
 $('#diceBtn').onclick=()=>{const n=family[editIdx].name;family[editIdx]=defaultCfg();family[editIdx].name=n;
  refreshPreview();renderCreator();meowSound(family[editIdx].voice,1)};
 
-/* ===== 聲音：合成喵 ===== */
-let audioCtx=null,muted=false;
+/* ===== 聲音：真喵（assets/meow.js）；pitch 只壓縮成輕微變速，免得不像貓 ===== */
+let muted=false;
 function meowSound(pitch,vol){
- if(muted)return;
- try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
-  const t=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();
-  o.type='sawtooth';const f=520*(pitch||1);
-  o.frequency.setValueAtTime(f*0.7,t);o.frequency.exponentialRampToValueAtTime(f*1.5,t+0.09);
-  o.frequency.exponentialRampToValueAtTime(f*0.55,t+0.32);
-  const fl=audioCtx.createBiquadFilter();fl.type='bandpass';fl.frequency.value=1100*(pitch||1);fl.Q.value=2.2;
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.16*(vol||1),t+0.05);
-  g.gain.exponentialRampToValueAtTime(0.001,t+0.36);
-  o.connect(fl).connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+0.4);
- }catch(e){}
+ if(muted||!window.JumiMeow)return;
+ const rate=Math.max(0.85,Math.min(1.3,1+((pitch||1)-1)*0.3));
+ JumiMeow.play({kind:'any',rate:rate,vol:vol||1});
 }
 $('#soundBtn').onclick=()=>{muted=!muted;$('#soundBtn').textContent=muted?'🔇':'🔊'};
 

@@ -98,7 +98,8 @@ details a{color:#ffd166}
  #panel{left:auto;width:460px;border-radius:20px 0 0 0;max-height:78dvh}
  #speech{max-width:380px}
 }
-</style></head><body>
+</style><script src="../../assets/meow.js"></script>
+</head><body>
 <canvas id="gl" aria-label="台灣 3D 資料塔：拖曳旋轉環視，點城市柱子看數值"></canvas>
 
 <div id="top">
@@ -441,21 +442,19 @@ function pick(cx,cy){
   const city=pickCity(ray.ray.origin,ray.ray.direction);
   if(city)selectCity(city,true)}
 
-/* ── 聲音：合成喵（不用音檔） ── */
+/* ── 聲音：真喵（assets/meow.js 本貓錄音）；垃圾車雙音非貓聲，保留合成 ── */
 let AC=null;
 function meow(f0=760,f1=1180,dur=.42){
+  const kind=f1<f0?'angry':dur<=.35?'short':'happy';
+  if(window.JumiMeow)JumiMeow.play(kind);}
+function truckTone(f,dur){
   try{
     AC=AC||new(window.AudioContext||window.webkitAudioContext)();
     if(AC.state==='suspended')AC.resume();
     const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
-    o.type='sawtooth';
-    o.frequency.setValueAtTime(f0,t);
-    o.frequency.exponentialRampToValueAtTime(f1,t+dur*.45);
-    o.frequency.exponentialRampToValueAtTime(f0*.72,t+dur);
-    const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=1400;f.Q.value=1.1;
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.14,t+.06);
-    g.gain.exponentialRampToValueAtTime(.001,t+dur);
-    o.connect(f).connect(g).connect(AC.destination);o.start(t);o.stop(t+dur+.05);
+    o.type='triangle';o.frequency.value=f;
+    g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur+.05);
   }catch(e){}}
 let speechLock=0;
 function say(txt,lockMs=0){$('speech').textContent=txt;speechLock=performance.now()+lockMs}
@@ -581,7 +580,7 @@ function nextRound(){
   applyTargets();
   const ev=EVENTS[eventIdx];
   say(ev.icon+' '+ev.name+'！'+ev.desc+'。喵，再猜一次！',5200);
-  if(eventIdx===1){meow(1046,1046,.22);setTimeout(()=>meow(784,784,.3),240)} /* 垃圾車雙音 */
+  if(eventIdx===1){truckTone(1046,.22);setTimeout(()=>truckTone(784,.3),240)} /* 垃圾車雙音（非貓聲） */
   else meow(760,1150,.4);
   refreshUI()}
 $('mainBtn').onclick=()=>phase==='guess'?reveal():nextRound();

@@ -1,4 +1,4 @@
-/* 焗米共用音效庫 + BGM 生成器 — 全 WebAudio 合成，零版權、零外部檔案。
+/* 焗米共用音效庫 + BGM 生成器 — 喵叫用本貓真錄音（assets/meow.js），其餘 WebAudio 合成。
    用法：<script src="../assets/sfx.js"></script>
          JumiSFX.play('meow-hungry'); JumiSFX.bgm.play('march'); JumiSFX.bgm.stop();
          JumiSFX.setVolume(0.8); JumiSFX.toggleMute();
@@ -28,6 +28,21 @@
     return ctx;
   }
   function now() { return ac() ? ctx.currentTime : 0; }
+
+  /* 真喵：動態載入同目錄 meow.js，喵叫一律真錄音，不再合成假喵 */
+  var meowLoading = false, meowQueue = [];
+  function realMeow(kind, opts) {
+    if (global.JumiMeow) { global.JumiMeow.play(Object.assign({ kind: kind }, opts || {})); return; }
+    meowQueue.push([kind, opts]);
+    if (meowLoading) return;
+    meowLoading = true;
+    var cur = document.currentScript;
+    var s = document.createElement('script');
+    s.src = (cur && cur.src ? cur.src.replace(/sfx\.js(\?.*)?$/, 'meow.js') : '/assets/meow.js');
+    s.onload = function () { meowQueue.splice(0).forEach(function (q) { realMeow(q[0], q[1]); }); };
+    s.onerror = function () { meowQueue.length = 0; };
+    document.head.appendChild(s);
+  }
 
   function tone(o) {
     if (!ac()) return;
@@ -74,36 +89,11 @@
     src.connect(flt); flt.connect(g); g.connect(master);
     src.start(t); src.stop(t + o.dur + 0.05);
   }
-  /* 喵：鋸齒波 + 帶通共振峰掃頻，模擬貓叫的母音變化 */
-  function meow(base, dur, vol, rough) {
-    if (!ac()) return;
-    var t = ctx.currentTime;
-    var osc = ctx.createOscillator(), g = ctx.createGain(), flt = ctx.createBiquadFilter();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(base * 0.8, t);
-    osc.frequency.exponentialRampToValueAtTime(base * 1.25, t + dur * 0.35);
-    osc.frequency.exponentialRampToValueAtTime(base * 0.7, t + dur);
-    if (rough) { /* 生氣：加顫音粗糙感 */
-      var lfo = ctx.createOscillator(), lg = ctx.createGain();
-      lfo.frequency.value = 38; lg.gain.value = base * 0.12;
-      lfo.connect(lg); lg.connect(osc.frequency); lfo.start(t); lfo.stop(t + dur);
-    }
-    flt.type = 'bandpass'; flt.Q.value = 4;
-    flt.frequency.setValueAtTime(900, t);
-    flt.frequency.exponentialRampToValueAtTime(1600, t + dur * 0.4);
-    flt.frequency.exponentialRampToValueAtTime(700, t + dur);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.04);
-    g.gain.setValueAtTime(vol, t + dur * 0.7);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(flt); flt.connect(g); g.connect(master);
-    osc.start(t); osc.stop(t + dur + 0.05);
-  }
-
   var SFX = {
-    'meow-hungry': function () { meow(620, 0.55, 0.5); setTimeout(function () { meow(700, 0.7, 0.55); }, 420); },
-    'meow-angry': function () { meow(380, 0.8, 0.55, true); },
-    'meow-happy': function () { meow(760, 0.32, 0.42); setTimeout(function () { meow(880, 0.38, 0.42); }, 260); },
+    'meow': function () { realMeow('any'); },
+    'meow-hungry': function () { realMeow('hungry'); },
+    'meow-angry': function () { realMeow('angry'); },
+    'meow-happy': function () { realMeow('happy'); },
     'can-open': function () { var t = now(); noise({ t: t, dur: 0.08, f: 3200, q: 6, vol: 0.4 }); noise({ t: t + 0.12, dur: 0.35, f: 2400, f2: 900, q: 3, vol: 0.3 }); tone({ t: t + 0.12, f: 1900, f2: 1200, type: 'triangle', dur: 0.3, vol: 0.12 }); },
     'chew': function () { for (var i = 0; i < 4; i++) noise({ t: now() + i * 0.22, dur: 0.1, f: 500, f2: 200, q: 2, vol: 0.35, attack: 0.005 }); },
     'jump': function () { tone({ f: 300, f2: 900, type: 'square', dur: 0.22, vol: 0.16 }); },
@@ -116,7 +106,7 @@
     'vacuum': function () { noise({ dur: 1.4, f: 700, f2: 1100, q: 2, vol: 0.32, attack: 0.25 }); tone({ f: 110, f2: 150, type: 'sawtooth', dur: 1.4, vol: 0.1, attack: 0.25, filter: { f: 500 } }); },
     'watergun': function () { noise({ dur: 0.45, f: 2600, f2: 700, q: 1.5, vol: 0.3 }); tone({ f: 900, f2: 300, type: 'sine', dur: 0.4, vol: 0.08 }); },
     'bell': function () { var t = now(); [2093, 2637, 3136].forEach(function (f) { tone({ t: t, f: f, dur: 0.9, vol: 0.14 }); }); setTimeout(function () { tone({ f: 2093, dur: 0.7, vol: 0.12 }); }, 180); },
-    'purr': function () { if (!ac()) return; var t = ctx.currentTime; var o = ctx.createOscillator(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain(); o.type = 'triangle'; o.frequency.value = 55; lfo.frequency.value = 24; lg.gain.value = 0.22; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.34, t + 0.2); g.gain.setValueAtTime(0.34, t + 1.6); g.gain.exponentialRampToValueAtTime(0.0001, t + 2); lfo.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(master); o.start(t); lfo.start(t); o.stop(t + 2.05); lfo.stop(t + 2.05); },
+    'purr': function () { realMeow('purr'); },
     'hiss': function () { noise({ dur: 0.7, f: 5200, q: 0.7, ftype: 'highpass', vol: 0.3, attack: 0.05 }); },
     'pop': function () { tone({ f: 500, f2: 1400, dur: 0.09, vol: 0.3 }); },
     'scratch': function () { for (var i = 0; i < 3; i++) noise({ t: now() + i * 0.16, dur: 0.12, f: 1800, f2: 700, q: 4, vol: 0.26 }); },
