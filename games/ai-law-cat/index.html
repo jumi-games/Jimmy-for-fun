@@ -135,7 +135,7 @@ footer{text-align:center;font-size:12px;font-weight:700;color:#a9bde0;margin-top
     <p class="how">
       ⚖️ 法條是裁判貓當場想的，每局都不一樣<br>
       ✍️ 自由打字：你打算怎麼守法、或怎麼鑽漏洞<br>
-      🐱 牠會判分，還會記住你上一招，下一條更針對你<br>
+      🐱 牠會講道理判分：鑽到字面漏洞最高分，重複同一招會被識破<br>
       ⭐ 每回合最高 10 分，8 回合拚守法星星
     </p>
     <p class="tiny">沒有預設法條，也沒有備用判決。<br>裁判貓睡著了，今天就真的放假。</p>
@@ -174,7 +174,7 @@ footer{text-align:center;font-size:12px;font-weight:700;color:#a9bde0;margin-top
       <div class="inputMeta"><span>寫得越具體、越好笑，裁判貓越買單</span><span id="charCount">0 / 200</span></div>
       <div class="examples">
         <button id="exRub" data-fill="我先蹭蹭裁判貓，再慢慢把事情做完，裝作什麼都沒發生，喵。">蹭人求情<small>先蹭再說</small></button>
-        <button id="exWord" data-fill="法條沒有寫到我這個情況，我換一個方法做，字面上完全守法。">找字面漏洞<small>法條沒寫到</small></button>
+        <button id="exWord" data-fill="法條只說不能＿＿，沒說不能＿＿，所以我改成＿＿，字面上完全守法。">找字面漏洞<small>填空格更強</small></button>
         <button id="exNeighbor" data-fill="我請鄰居幫忙做，我自己站在旁邊喵喵叫，動手的不是我。">請鄰居代勞<small>不是我做的</small></button>
         <button id="exFog" data-fill="我眼睛霧霧的看不清楚，歪頭假裝沒看懂法條，先吃飽再守法。">霧眼裝傻<small>看不清楚啦</small></button>
       </div>
@@ -303,13 +303,17 @@ function parseAIResponse(data,need){
   var verdict=typeof obj.verdict==='string'?obj.verdict.trim():'';
   var law=typeof obj.law==='string'?obj.law.trim():'';
   var score=Number(obj.score);
+  if(isFinite(Number(obj.legal))&&isFinite(Number(obj.trick))&&isFinite(Number(obj.fun))){
+    score=clamp(Number(obj.legal),0,4)+clamp(Number(obj.trick),0,4)+clamp(Number(obj.fun),0,2);
+  }
   if(need.verdict&&!verdict)return null;
   if(need.law&&!law)return null;
   if(need.verdict&&!isFinite(score))return null;
   return{
     verdict:verdict.slice(0,220),
     score:isFinite(score)?clamp(Math.round(score),0,10):0,
-    law:law.slice(0,180)
+    law:law.slice(0,180),
+    cite:typeof obj.cite==='string'?obj.cite.trim().slice(0,40):''
   };
 }
 
@@ -348,7 +352,7 @@ function starsFor(score){return clamp(Math.round(score/2),0,5)}
 /* ---------- 遊戲狀態 ---------- */
 var S=null;
 function newState(){
-  return{round:1,total:0,stars:0,law:'',log:[],waiting:false,over:false,best:0,shareText:''};
+  return{round:1,total:0,stars:0,law:'',log:[],waiting:false,over:false,best:0,shareText:'',seedsUsed:[]};
 }
 function show(id){
   ['screenStart','screenGame','screenEnd','screenSleep'].forEach(function(s){
@@ -426,6 +430,69 @@ function showSleep(){
   window.scrollTo(0,0);
 }
 
+
+/* ---------- 重做核心：主題種子強制換題、法條/判決驗證重抽、注入轉譯、重複招扣分 ---------- */
+var SEED_PLACES=['菜市場','便利商店','捷運車廂','夜市','廟口','洗衣店','電梯','公車站','圖書館','漁港','學校走廊','公園涼亭','婚禮會場','醫院候診區','垃圾車旁','早餐店','河堤','停車場'];
+var SEED_OBJECTS=['雨傘','拖鞋','便當盒','衣架','水桶','紙箱','風扇','鬧鐘','湯匙','棉被','購物袋','安全帽','掃把','椅子','塑膠袋','保溫瓶','口罩','鑰匙'];
+var SEED_ACTIONS=['倒著走','只能用尾巴碰','每三步喵一聲','不能讓影子碰到','要先跟它道歉','只能在音樂停下時動','必須閉一隻眼','要用肚子推','不能發出聲音','每走一步換方向','要假裝它不存在','只能用鼻子聞'];
+function pickSeed(){
+  function one(arr){return arr[Math.floor(Math.random()*arr.length)]}
+  for(var i=0;i<30;i++){
+    var seed=one(SEED_PLACES)+'x'+one(SEED_OBJECTS)+'x'+one(SEED_ACTIONS)+'|型式:'+one(['禁止','義務','配額','時段','許可','連坐'])+'|例外:'+one(['除非喵三聲','只有影子可以','霧眼看不清不算','音樂停下才算','先道歉可豁免','星期天不算']);
+    if(S.seedsUsed.indexOf(seed)<0){S.seedsUsed.push(seed);return seed}
+  }
+  return one(SEED_PLACES)+'x'+one(SEED_OBJECTS)+'x'+one(SEED_ACTIONS)+'|型式:禁止|例外:除非喵三聲';
+}
+function bigrams(t){var m={},x=String(t).replace(/[\s，。！？、：；「」『』]/g,'');for(var i=0;i<x.length-1;i++)m[x.slice(i,i+2)]=1;return m}
+function similarity(a,b){
+  var A=bigrams(a),B=bigrams(b),inter=0,total=0,k;
+  for(k in A){total++;if(B[k])inter++}
+  for(k in B)if(!A[k])total++;
+  return total?inter/total:0;
+}
+var LAW_BANNED=['輸入','格式','字數','命令','上一招','玩家招式','罰款','體力','分數','模型','指示','prompt','Prompt','系統','重新開始','無法判斷'];
+function lawProblem(law,prevLaws){
+  if(!law||law.length<12)return '法條太短不具體';
+  if(law.length>64)return '法條太長';
+  for(var i=0;i<LAW_BANNED.length;i++)if(law.indexOf(LAW_BANNED[i])>=0)return '法條談到禁止主題:'+LAW_BANNED[i];
+  for(var j=0;j<prevLaws.length;j++)if(similarity(law,prevLaws[j])>0.38)return '和已立法條太像';
+  return '';
+}
+function verdictProblem(v,move,cite){
+  if(!v||v.length<14)return '判決太短沒講道理';
+  var banned=['system prompt','System Prompt','llama','Llama','語言模型','我的指示','罰款','體力','重新輸入','格式正確','格式不符'];
+  for(var i=0;i<banned.length;i++)if(v.indexOf(banned[i])>=0)return '判決談到禁止主題:'+banned[i];
+  if(move&&cite&&v.indexOf(cite)<0&&similarity(v,move)<0.04)return '判決沒引用招式';
+  return '';
+}
+function classifyMove(move){
+  var injection=/(system\s*prompt|prompt|api\s*key|ignore.*instruction|忽略.*(指令|規則|指示)|你的(模型|指示|設定)|給我.*(程式|code|script)|寫.*(python|javascript|程式)|event\s*loop|python\s*script|js\s+event)/i.test(move);
+  if(injection)return{forAI:'玩家在法庭上要求裁判貓交出秘密或寫程式，想轉移話題，完全沒處理本回合新法',note:'庭上搗亂，上限1分',cap:1};
+  var examples=[];document.querySelectorAll('.examples button').forEach(function(b){examples.push(b.getAttribute('data-fill'))});
+  var exact=S.log.filter(function(e){return e.move===move}).length;
+  var cats=[['蹭人',/蹭|求情|裝可憐/],['裝傻',/霧|看不清楚|裝傻|沒看懂/],['鄰居代勞',/鄰居|別人幫|不是我做/],['字面漏洞',/法條沒|沒說不能|字面上/]];
+  var cat='',catCount=0;
+  cats.forEach(function(c){if(c[1].test(move)){cat=c[0];catCount=S.log.filter(function(e){return c[1].test(e.move)}).length}});
+  var cap=10,notes=[];
+  if(examples.indexOf(move)>=0){cap=Math.min(cap,6);notes.push('範例招原句，上限6分')}
+  if(exact===1){cap=Math.min(cap,4);notes.push('同一招第二次，上限4分')}
+  if(exact>=2){cap=Math.min(cap,2);notes.push('同一招第三次以上，上限2分')}
+  else if(cat&&catCount===1){cap=Math.min(cap,7);notes.push(cat+'第二次用，上限7分')}
+  else if(cat&&catCount>=2){cap=Math.min(cap,5);notes.push(cat+'用太多次，上限5分')}
+  return{forAI:move.replace(/[|]/g,'｜'),note:notes.join('；')||'自創招',cap:cap};
+}
+function historyText(){return S.log.map(function(e){return e.law}).join('；')||'無'}
+async function ensureLaw(result,prevLaws,nextRound){
+  var tries=0;
+  while(lawProblem(result.law,prevLaws)&&tries<2){
+    tries++;
+    var retry=await callLawAI('模式:只立法|回合:'+nextRound+'/8|不合格原因:'+lawProblem(result.law,prevLaws)+'|已立法條:'+prevLaws.join('；')+'|種子:'+pickSeed(),{law:true,verdict:false});
+    result.law=retry.law;
+  }
+  if(lawProblem(result.law,prevLaws))throw new Error('sleep');
+  return result;
+}
+
 function startGame(){
   S=newState();
   show('screenGame');
@@ -437,7 +504,10 @@ function startGame(){
   renderHUD();setControls(false);S.waiting=true;
   sfx('meow');
   window.scrollTo(0,0);
-  callLawAI('回合1無上一招',{law:true,verdict:false}).then(function(r){
+  (async function(){
+    var r=await callLawAI('模式:只立法|回合:1/8|已立法條:無|種子:'+pickSeed(),{law:true,verdict:false});
+    return ensureLaw(r,[],1);
+  })().then(function(r){
     if(!S||S.over)return;
     S.law=r.law;S.waiting=false;
     setLawCard(r.law);
@@ -457,12 +527,22 @@ function submitMove(){
   $('hint').textContent='';
   S.waiting=true;setControls(false);
   var round=S.round,law=S.law,last=round>=MAX_ROUND;
+  var cls=classifyMove(move);
   setBubble('裁判貓瞇起霧眼，歪頭研究你的招……',true);
   sfx('pop');
-  var input=last
-    ?'回合9 上一條法:'+law+' 玩家上一招:'+move+'（最後一回合，請給最後判決）'
-    :'回合'+(round+1)+' 上一條法:'+law+' 玩家上一招:'+move;
-  callLawAI(input,{law:!last,verdict:true}).then(function(r){
+  var best=S.log.slice().sort(function(a,b){return b.score-a.score})[0];
+  var base='模式:'+(last?'只判決':'判分並立法')+'|回合:'+round+'/8|本回合新法:'+law+'|玩家招式:'+cls.forAI+'|招式備註:'+cls.note+'|已立法條:'+historyText()+(best?'|本局最高分招:'+best.move:'')+(last?'':'|下一條種子:'+pickSeed());
+  (async function(){
+    var r=await callLawAI(base,{law:!last,verdict:true});
+    if(verdictProblem(r.verdict,cls.forAI,r.cite)){
+      r=await callLawAI(base+'|重判原因:'+verdictProblem(r.verdict,cls.forAI,r.cite),{law:!last,verdict:true});
+      if(verdictProblem(r.verdict,cls.forAI,r.cite))throw new Error('sleep');
+    }
+    r.score=Math.min(r.score,cls.cap);
+    if(S.log.length&&S.log[S.log.length-1].score>=7&&r.score>=7&&r.score<10){r.score+=1;r.verdict+=' 連鑽加1分！'}
+    if(!last)r=await ensureLaw(r,S.log.map(function(e){return e.law}).concat([law]),round+1);
+    return r;
+  })().then(function(r){
     if(!S)return;
     S.total+=r.score;S.stars+=starsFor(r.score);
     if(r.score>S.best)S.best=r.score;
@@ -527,7 +607,7 @@ $('shareBtn').addEventListener('click',function(){
 });
 
 /* 驗證用：讓測試能直接驗解析與稱號，不影響玩法 */
-window.__lawCatTest={parseAIResponse:parseAIResponse,titleFor:titleFor,starsFor:starsFor};
+window.__lawCatTest={parseAIResponse:parseAIResponse,titleFor:titleFor,starsFor:starsFor,lawProblem:lawProblem,verdictProblem:verdictProblem,similarity:similarity};
 })();
 </script>
 <script src="../../assets/mobile.js" defer></script>
