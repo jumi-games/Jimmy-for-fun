@@ -73,7 +73,12 @@ button:active{transform:scale(.98)}
   <a class="dl" href="sounds/meow-01.mp3" download>⬇ 下載「飯呢大叫」MP3</a>
   <a class="dl" href="sounds/purr-01.mp3" download>⬇ 下載真呼嚕 MP3（呼嚕不是喵叫，分開標）</a>
 </section>
-<p class="note">錄音：2026-12-15 首席人類體驗官提供・字幕為字幕組腦補，焗米本人未確認・合成喵為瀏覽器即時合成</p>
+<section class="pack">
+  <h2>🤖 AI 合成喵聲包（誠實標示：合成的）</h2>
+  <p>種子是上面真錄音：抽焗米聲道音色，AI 合成新叫法——開心、餓、生氣、撒嬌、呼嚕延長。不是真錄音，別被騙。</p>
+  <div class="grid" id="synthGrid"></div>
+</section>
+<p class="note">錄音：2026-12-15 首席人類體驗官提供・字幕為字幕組腦補，焗米本人未確認・合成喵為真錄音種子 LPC 合成</p>
 </main>
 <script>
 var $=function(id){return document.getElementById(id)};
@@ -156,9 +161,10 @@ function nextQ(){
     cur.realFirst=Math.random()<0.5;
     $('say').innerHTML='第 '+(qi+1)+' / 10 題・分數 <b>'+score+'</b><br>真假喵：先聽 A 再聽 B，哪聲是真焗米？';
     $('playBtn').textContent='🔊 聽 A → B';
+    var fake=SYNTH[Math.floor(Math.random()*14)]; // 前14段合成喵（呼嚕不算）
     $('playBtn').onclick=function(){
-      if(cur.realFirst){playClip(cur);setTimeout(function(){synthMeow(1.05)},1500);}
-      else{synthMeow(1.05);setTimeout(function(){playClip(cur)},1250);}
+      if(cur.realFirst){playClip(cur);setTimeout(function(){playClip(fake)},1500);}
+      else{playClip(fake);setTimeout(function(){playClip(cur)},1500);}
     };
   }else{
     $('say').innerHTML='第 '+(qi+1)+' / 10 題・分數 <b>'+score+'</b><br>字幕組翻譯：這一聲是什麼意思？';
@@ -222,6 +228,24 @@ CLIPS.forEach(function(c,i){
   var b=document.createElement('button');b.textContent='🔊 '+(i+1)+'\n'+c.name;
   b.title=c.name;b.onclick=function(){playClip(c);$('say').innerHTML='「'+c.sub+'」'};
   $('packGrid').appendChild(b);
+});
+
+// AI 合成喵聲包：真錄音種子 LPC 合成，誠實標示非真錄音
+var SYNTH=[
+ {f:'sounds/synth-happy-01.mp3',name:'開心啾啾'},{f:'sounds/synth-happy-02.mp3',name:'開心雙啾'},
+ {f:'sounds/synth-happy-03.mp3',name:'蹭蹭開心'},{f:'sounds/synth-hungry-01.mp3',name:'餓了長嚎'},
+ {f:'sounds/synth-hungry-02.mp3',name:'飯呢連環'},{f:'sounds/synth-hungry-03.mp3',name:'罐頭委屈'},
+ {f:'sounds/synth-angry-01.mp3',name:'生氣低吼'},{f:'sounds/synth-angry-02.mp3',name:'抗議怒喵'},
+ {f:'sounds/synth-angry-03.mp3',name:'老闆發火'},{f:'sounds/synth-coquet-01.mp3',name:'撒嬌顫音'},
+ {f:'sounds/synth-coquet-02.mp3',name:'蹭人奶音'},{f:'sounds/synth-coquet-03.mp3',name:'翻肚撒嬌'},
+ {f:'sounds/synth-sleepy-01.mp3',name:'睡前夢話'},{f:'sounds/synth-surprise-01.mp3',name:'驚嚇尖叫'},
+ {f:'sounds/synth-purr-01.mp3',name:'延長呼嚕1'},{f:'sounds/synth-purr-02.mp3',name:'延長呼嚕2'},
+ {f:'sounds/synth-purr-03.mp3',name:'延長呼嚕3'},{f:'sounds/synth-purr-04.mp3',name:'延長呼嚕4'}
+];
+SYNTH.forEach(function(c){
+  var b=document.createElement('button');b.textContent='🤖\n'+c.name;
+  b.title=c.name+'（AI合成）';b.onclick=function(){playClip(c);$('say').innerHTML='🤖 合成聲「'+c.name+'」——種子是真焗米，這聲是 AI 生的。'};
+  $('synthGrid').appendChild(b);
 });
 </script>
 <script src="../../assets/mobile.js" defer></script>
