@@ -33,7 +33,7 @@ function upstream(kind, q) {
 export async function onRequestGet({ request }) {
   const kind = new URL(request.url).searchParams.get('kind');
   const url = upstream(kind, new URL(request.url).searchParams);
-  if (!url) return new Response(JSON.stringify({ error: 'unknown kind' }), { status: 400, headers: { 'content-type': 'application/json' } });
+  if (!url) return new Response(JSON.stringify({ error: 'unknown kind' }), { status: 400, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
   const ttl = kind === 'weather' ? 900 : 1800;
   const cache = caches.default;
   const key = new Request(request.url);
@@ -43,10 +43,10 @@ export async function onRequestGet({ request }) {
     const r = await fetch(url, { cf: { cacheTtl: ttl, cacheEverything: true } });
     if (!r.ok) throw new Error('upstream ' + r.status);
     const body = await r.text();
-    const res = new Response(body, { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${ttl}`, 'x-jumi-source': kind } });
+    const res = new Response(body, { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${ttl}`, 'x-jumi-source': kind, 'access-control-allow-origin': '*' } });
     await cache.put(key, res.clone());
     return res;
   } catch (e) {
-    return new Response(JSON.stringify({ error: 'upstream unavailable' }), { status: 502, headers: { 'content-type': 'application/json' } });
+    return new Response(JSON.stringify({ error: 'upstream unavailable' }), { status: 502, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
   }
 }

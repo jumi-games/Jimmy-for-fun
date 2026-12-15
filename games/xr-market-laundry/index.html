@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>阿嬤！垃圾車來了，衣服還沒乾！｜焗米菜市場曬衣大逃亡</title>
+<meta name="description" content="菜市場阿嬤的衣服梅雨天曬不乾，垃圾車音樂已經響了！用全台 13 城真天氣選城市、選時段、掛晾衣繩、押哪件先乾，跟著垃圾車音樂甩衣服，趕在車到之前收下來，再跟阿嬤殺價賺菜錢。拖曳或傾斜手機看整條市場巷子。">
+<link rel="canonical" href="https://jumi-games.pages.dev/games/xr-market-laundry/">
+<meta property="og:title" content="阿嬤！垃圾車來了，衣服還沒乾！">
+<meta property="og:description" content="真天氣選城市掛衣服，押哪件先乾，跟垃圾車音樂甩水搶收，再跟菜市場阿嬤殺價。焗米在旁邊吵。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/xr-market-laundry/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/xr-market-laundry.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;background:#2b1d12;color:#3b2a1a;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+#sceneWrap{position:relative;flex:1 1 auto;min-height:270px;overflow:hidden;background:#bfe6fb}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#scene:active{cursor:grabbing}
+#title{position:absolute;top:calc(8px + env(safe-area-inset-top));left:10px;right:10px;z-index:4;pointer-events:none;text-align:center}
+#title h1{margin:0;font-size:clamp(24px,7vw,34px);white-space:nowrap;font-weight:1000;color:#fff;text-shadow:0 2px 0 #b3541e,0 4px 14px #0008;letter-spacing:.5px}
+#title p{margin:3px 0 0;font-size:clamp(14px,4vw,18px);font-weight:900;color:#fff8ec;text-shadow:0 2px 8px #000a}
+#hud{position:absolute;top:calc(88px + env(safe-area-inset-top));left:10px;right:10px;z-index:4;display:flex;gap:8px;pointer-events:none}
+.pill{background:#000a;color:#fff8ec;border:2px solid #ffffff66;border-radius:999px;padding:5px 12px;font-weight:900;font-size:14px;white-space:nowrap}
+.pill b{color:#ffd166}
+#moneyPill{margin-left:auto}
+#speech{position:absolute;left:10px;bottom:10px;z-index:4;max-width:min(60vw,330px);background:#fff8ec;border:3px solid #3b2a1a;border-radius:16px;padding:9px 13px;font-weight:900;font-size:16.5px;line-height:1.45;box-shadow:4px 4px 0 #b3541e;pointer-events:none}
+#speech small{display:block;font-size:12.5px;color:#8a6a45;font-weight:800}
+#lookHint{position:absolute;right:10px;bottom:10px;z-index:4;background:#0009;color:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:800;pointer-events:none}
+#panel{flex:0 1 auto;max-height:54dvh;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(#fff8ec,#ffeeda);border-top:4px solid #b3541e;border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));margin-top:-14px;position:relative;z-index:5;box-shadow:0 -8px 24px #0005}
+.inner{max-width:560px;margin:0 auto}
+.phase{display:none}.phase.on{display:block}
+.phase h2{margin:0 0 6px;font-size:21px;font-weight:1000}
+.phase .sub{margin:0 0 12px;color:#7a6650;font-weight:700;font-size:15px;line-height:1.55}
+.bigbtn{appearance:none;width:100%;border:3px solid #3b2a1a;background:#f28c28;color:#fff;border-radius:18px;padding:17px 10px;font-size:21px;font-weight:1000;cursor:pointer;box-shadow:0 5px 0 #3b2a1a;font-family:inherit;min-height:62px}
+.bigbtn:active{transform:translateY(4px);box-shadow:0 1px 0 #3b2a1a}
+.bigbtn:disabled{opacity:.5}
+.bigbtn.green{background:#1d9e6c}.bigbtn.blue{background:#2b7fb8}.bigbtn.ghost{background:#fff;color:#3b2a1a}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.how{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}
+.how div{background:#fff;border:2px solid #f0ddc0;border-radius:16px;padding:8px 6px;text-align:center;font-weight:900;font-size:14.5px;line-height:1.45}
+.how span{display:block;font-size:26px}
+.slots{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+.slot{appearance:none;border:3px solid #e3c99e;background:#fff;color:#3b2a1a;border-radius:16px;padding:11px 4px;font-size:16px;font-weight:1000;cursor:pointer;font-family:inherit;min-height:56px;line-height:1.3}
+.slot small{display:block;font-size:12.5px;color:#8a6a45;font-weight:800}
+.slot.on{background:#2b7fb8;border-color:#2b7fb8;color:#fff}.slot.on small{color:#d6ecfa}
+.cities{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
+.city{appearance:none;text-align:left;background:#fff;border:3px solid #e3c99e;border-radius:18px;padding:12px 10px;cursor:pointer;font-family:inherit;color:#3b2a1a;box-shadow:0 4px 0 #e3c99e;min-height:132px}
+.city:active{transform:translateY(3px);box-shadow:0 1px 0 #e3c99e}
+.city .nm{font-size:23px;font-weight:1000;margin-bottom:5px}
+.city .row{font-size:14px;font-weight:800;line-height:1.65;color:#5b4326;white-space:nowrap}
+.city .warn{color:#d64545}
+.garments{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
+.gar{border:3px solid #e3c99e;background:#fff;border-radius:18px;padding:10px 8px;text-align:center;position:relative}
+.gar.sel{border-color:#f28c28;box-shadow:0 0 0 3px #ffd9ae}
+.gar .ic{font-size:29px;line-height:1.15}
+.gar .nm{font-weight:1000;font-size:15.5px;line-height:1.3;min-height:20px}
+.gar .meta{font-size:12.5px;color:#8a6a45;font-weight:800;line-height:1.5}
+.gar .bet{appearance:none;margin-top:7px;width:100%;border:2px solid #e3c99e;background:#fff7e8;border-radius:999px;padding:8px 2px;font-size:14px;font-weight:1000;font-family:inherit;cursor:pointer;color:#7a5200;min-height:42px}
+.gar .bet.on{background:#ffd166;border-color:#d9a400;color:#5b3a00}
+.gar .pick{appearance:none;position:absolute;inset:0;width:100%;background:transparent;border:0;cursor:pointer}
+.gar .bet{position:relative;z-index:2}
+.spots{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin:10px 0}
+.spot{appearance:none;border:3px solid #b9d6a8;background:#f2faec;color:#2c4a1e;border-radius:16px;padding:11px 4px;font-size:16.5px;font-weight:1000;cursor:pointer;font-family:inherit;min-height:64px;line-height:1.35}
+.spot small{display:block;font-size:12px;color:#5f7a4e;font-weight:800}
+.spot:active{transform:translateY(2px)}
+.drybars{display:grid;gap:8px;margin:10px 0}
+.dbar{display:grid;grid-template-columns:104px 1fr 52px;gap:8px;align-items:center;font-weight:900;font-size:14.5px}
+.dbar .track{height:20px;background:#f3e4c8;border-radius:999px;overflow:hidden;border:2px solid #e3c99e}
+.dbar .fill{height:100%;width:0;background:linear-gradient(90deg,#7cc3ee,#ffd166,#1d9e6c);border-radius:999px;transition:width .35s}
+.dbar.done .fill{background:#1d9e6c}
+#beatLine{text-align:center;font-size:19px;font-weight:1000;margin:4px 0 2px;min-height:28px}
+#beatDots{text-align:center;font-size:15px;letter-spacing:3px;color:#d9b98a;min-height:22px}
+#beatDots b{color:#f28c28}
+#shakeBtn{font-size:26px;padding:20px 10px;min-height:76px}
+.result{font-size:16.5px;font-weight:800;line-height:1.75;background:#fff;border:2px solid #f0ddc0;border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.result b{color:#b3541e}
+.end{text-align:center}
+.end .grade{font-size:30px;font-weight:1000;margin:4px 0}
+.end .pts{font-size:60px;font-weight:1000;color:#f28c28;line-height:1.1}
+.src{font-size:12.5px;color:#8a6a45;text-align:center;line-height:1.6;margin:12px 4px 0}
+.hidden{display:none!important}
+@media (max-width:380px){.city .nm{font-size:20px}.city .row{font-size:12.5px}.gar .nm{font-size:14px}.dbar{grid-template-columns:88px 1fr 46px;font-size:13px}}
+</style>
+</head>
+<body>
+<div id="sceneWrap">
+  <canvas id="scene" aria-label="菜市場巷子：阿嬤的攤子、晾衣繩上的衣服、橘白貓焗米歪著頭，兩隻眼睛都霧霧的，程度不一樣。拖曳可以左右看巷子。"></canvas>
+  <div id="title">
+    <h1>🧺 阿嬤！垃圾車來了！</h1>
+    <p>衣服還沒乾！押哪件先乾，搶收賺菜錢！</p>
+  </div>
+  <div id="hud">
+    <span class="pill" id="roundPill">第 <b>1</b> / 3 天</span>
+    <span class="pill" id="dataPill">天氣抓取中…</span>
+    <span class="pill" id="moneyPill">菜錢 <b>0</b> 元</span>
+  </div>
+  <div id="speech"><small>菜市場阿嬤</small><span id="speechText">梅雨天衣服曬三天還潮潮的，氣死我了！</span></div>
+  <div id="lookHint">👆 拖曳看巷子</div>
+</div>
+
+<main id="panel"><div class="inner">
+
+  <section class="phase on" id="ph-start">
+    <h2>阿嬤的衣服，交給你了！</h2>
+    <p class="sub">梅雨季衣服曬不乾，垃圾車音樂一響就得搶收。曬得越乾、押得越準、殺價越狠，菜錢賺越多。</p>
+    <div class="how">
+      <div><span>🌦️</span>看真天氣<br>選城市時段</div>
+      <div><span>👕</span>掛晾衣繩<br>押哪件先乾</div>
+      <div><span>🚛</span>跟音樂甩水<br>搶收再殺價</div>
+    </div>
+    <button class="bigbtn" id="startBtn" disabled>天氣抓取中，等等阿嬤…</button>
+    <div class="row2">
+      <button class="bigbtn ghost" id="gyroBtn" style="font-size:16px;min-height:54px">📱 傾斜手機看巷子</button>
+      <button class="bigbtn ghost" id="soundBtn" style="font-size:16px;min-height:54px">🔊 音樂：開</button>
+    </div>
+    <p class="src" id="srcLine">天氣資料來自 Open-Meteo 免費公開天氣，全台 13 城即時抓取中…</p>
+    <p class="src">沒有頭盔也沒關係：拖曳畫面或傾斜手機，就能左右看整條市場巷子，衣服一樣照曬。</p>
+  </section>
+
+  <section class="phase" id="ph-pick">
+    <h2 id="pickTitle">今天把衣服晾去哪？</h2>
+    <p class="sub">濕度低、風大、雨機率低，乾得快。風太狂，衣服會飛去隔壁攤！先選時段，再點城市。</p>
+    <div class="slots" id="slotRow"></div>
+    <div class="cities" id="cityRow"></div>
+  </section>
+
+  <section class="phase" id="ph-hang">
+    <h2>掛上晾衣繩，押一件先乾！</h2>
+    <p class="sub" id="hangSub">點衣服，再點位置換地方。押中先乾的那件，菜錢翻倍——越厚的押中賺越多。</p>
+    <div class="garments" id="garRow"></div>
+    <div class="spots" id="spotRow"></div>
+    <button class="bigbtn green" id="dryBtn">🚛 垃圾車音樂響了，開始曬！</button>
+  </section>
+
+  <section class="phase" id="ph-dry">
+    <div id="beatLine">🎵 垃圾車慢慢開過來了…</div>
+    <div id="beatDots" aria-hidden="true"></div>
+    <div class="drybars" id="dryBars"></div>
+    <button class="bigbtn" id="shakeBtn">💦 跟著音樂甩衣服！</button>
+    <div class="row2">
+      <button class="bigbtn green" id="collectBtn" style="font-size:18px">🧺 收衣服！</button>
+      <button class="bigbtn ghost" id="waitBtn" style="font-size:18px">☀️ 再曬一下</button>
+    </div>
+    <p class="sub" style="margin-top:10px;text-align:center">音樂節拍上按「甩」最有效。拖太久沒收，垃圾車濺起的泥水會噴到衣服！</p>
+  </section>
+
+  <section class="phase" id="ph-haggle">
+    <h2>阿嬤要付菜錢了…</h2>
+    <div class="result" id="roundResult"></div>
+    <p class="sub" id="haggleText"></p>
+    <div class="row2" style="margin-top:0">
+      <button class="bigbtn green" id="dealBtn" style="font-size:18px">🤝 好啦成交</button>
+      <button class="bigbtn" id="haggleBtn" style="font-size:18px">🗣️ 再加一點啦！</button>
+    </div>
+  </section>
+
+  <section class="phase end" id="ph-end">
+    <h2>三天曬衣大逃亡結束！</h2>
+    <div class="grade" id="endGrade"></div>
+    <div class="pts" id="endPts"></div>
+    <p class="sub" id="endText"></p>
+    <button class="bigbtn" id="shareBtn">📣 炫耀給朋友看</button>
+    <div class="row2">
+      <button class="bigbtn ghost" id="againBtn" style="font-size:17px">🔁 再曬三天</button>
+      <a class="bigbtn ghost" href="../../" style="font-size:17px;text-decoration:none;display:grid;place-items:center">🏠 回焗米家</a>
+    </div>
+    <p class="src" id="endSrc"></p>
+  </section>
+
+</div></main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+/* 全台 13 城（座標與站上天氣代理同一份清單） */
+const CITIES=[
+ {name:"台北",lat:25.03,lon:121.56},{name:"新北",lat:25.01,lon:121.46},
+ {name:"桃園",lat:24.99,lon:121.30},{name:"新竹",lat:24.80,lon:120.97},
+ {name:"台中",lat:24.14,lon:120.68},{name:"彰化",lat:24.08,lon:120.54},
+ {name:"嘉義",lat:23.48,lon:120.45},{name:"台南",lat:22.99,lon:120.21},
+ {name:"高雄",lat:22.62,lon:120.31},{name:"屏東",lat:22.67,lon:120.49},
+ {name:"宜蘭",lat:24.70,lon:121.74},{name:"花蓮",lat:23.99,lon:121.60},
+ {name:"台東",lat:22.75,lon:121.15}];
+/* 衣服：thick 越大越難乾，odds 押中先乾的倍率 */
+const GARMENTS=[
+ {ic:"🧣",name:"阿嬤的薄紗巾",thick:.65,odds:1.5,color:"#ff8fab",pat:"dots"},
+ {ic:"👕",name:"孫子的制服",thick:1.0,odds:2.5,color:"#ffffff",pat:"stripe"},
+ {ic:"👖",name:"阿嬤碎花褲",thick:1.25,odds:3.5,color:"#c084fc",pat:"floral"},
+ {ic:"🎽",name:"菜市場圍裙",thick:1.45,odds:4,color:"#4caf7d",pat:"stripe"},
+ {ic:"👖",name:"厚牛仔褲",thick:1.9,odds:6,color:"#3b6ea5",pat:"plain"},
+ {ic:"🛏️",name:"厚棉被套",thick:2.5,odds:9,color:"#ffb347",pat:"plaid"}];
+const SPOTS=[
+ {id:"wind",name:"🌬️ 風口",sub:"風大乾得快，太狂會飛走"},
+ {id:"sun",name:"☀️ 日頭位",sub:"最曬，下雨也淋最兇"},
+ {id:"eave",name:"🏠 屋簷下",sub:"乾得慢，淋不到雨"}];
+const SLOTS=[{id:"now",name:"現在",off:0},{id:"later",name:"幾小時後",off:5},{id:"tomorrow",name:"明天早上",off:-1}];
+const GRANDMA={
+ start:["梅雨天衣服曬三天還潮潮的，氣死我了！","少年仔，幫阿嬤曬衣服，曬乾請你吃滷蛋！"],
+ pick:["看天吃飯啦！濕氣重的地方不要去。","風大的地方好，衣服一下就乾。"],
+ hang:["厚的押中賺得多，少年仔敢不敢？","屋簷下淋不到雨，可是乾得慢喔。"],
+ dry:["垃圾車來了！快甩快甩！","音樂越近車越近，耳朵打開！"],
+ rain:["雲來了雲來了！要收趁現在！","哎喲要下雨了，我的衣服啊！"],
+ good:["香香的！這才是曬過太陽的味道！","厲害喔少年仔，阿嬤沒看錯人！"],
+ bad:["潮潮臭臭的…這件要重洗了啦。","曬不乾就曬不乾，梅雨季嘛，認命。"],
+ fly:["飛去隔壁攤了！快去撿回來！"],
+ haggle:["菜錢給你這些，夠意思了吧？","阿嬤賣菜也不容易，差不多就好啦。"],
+ deal:["成交！明天再來幫阿嬤曬。"],
+ haggleWin:["好啦好啦，再加一點，看你乖。"],
+ haggleLose:["哼！不加了，送你一把蔥，回家煮麵。"]};
+const MEOWS=["喵——！！","喵嗚！罐頭呢？","喵！喵！喵！","呼嚕呼嚕…喵！"];
+let data=null,isDemo=false,dataTime="",soundOn=true,audioCtx=null;
+let G=null; /* game state */
+let lookX=0,lookTarget=0,shakeImpulse=0,sceneT=0;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ---------- 聲音：垃圾車音樂（給愛麗絲）＋喵 ---------- */
+function ac(){ if(!audioCtx){ try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} }
+  if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume(); return audioCtx; }
+function tone(f,dur,type,vol,when){
+  if(!soundOn)return; const ctx=ac(); if(!ctx)return;
+  const t=when||ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();
+  o.type=type||"triangle";o.frequency.setValueAtTime(f,t);
+  g.gain.setValueAtTime(vol||.14,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+dur+.03);
+}
+function meow(){ if(!soundOn)return; const ctx=ac(); if(!ctx)return; const t=ctx.currentTime;
+  [[720,980,.14],[980,520,.22]].forEach((s,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type="sawtooth";o.frequency.setValueAtTime(s[0],t+i*.13);
+    o.frequency.exponentialRampToValueAtTime(s[1],t+i*.13+s[2]);
+    g.gain.setValueAtTime(.04,t+i*.13);g.gain.exponentialRampToValueAtTime(.001,t+i*.13+s[2]);
+    o.connect(g).connect(ctx.destination);o.start(t+i*.13);o.stop(t+i*.13+s[2]+.03);}); }
+const popS=()=>tone(620,.1,"sine",.12);
+const goodS=()=>{[660,880,1100].forEach((f,i)=>tone(f,.16,"triangle",.13,(ac()||{}).currentTime+i*.09));};
+const badS=()=>tone(330,.35,"triangle",.12);
+/* 給愛麗絲開頭 16 個音 = 垃圾車越來越近的 16 拍 */
+const TRUCK_NOTES=[659.25,622.25,659.25,622.25,659.25,493.88,587.33,523.25,
+                   440,261.63,329.63,440,493.88,329.63,415.3,493.88];
+function truckNote(i){ const f=TRUCK_NOTES[i%TRUCK_NOTES.length];
+  tone(f,.42,"triangle",.16); tone(f/2,.42,"sine",.07); }
+
+/* ---------- 真天氣：同源代理 → 正式站代理 → 示範（明講） ---------- */
+function parseCity(w,name){
+  const cur=w.current||{},H=w.hourly||{},times=H.time||[];
+  const curHour=String(cur.time||"").slice(0,13)+":00";
+  let idx=times.indexOf(curHour); if(idx<0)idx=0;
+  const series=[];
+  for(let k=0;k<=72;k++){ const j=idx+k,t=times[j]||"";
+    const g=(arr,fb)=>arr&&arr[j]!=null?arr[j]:fb;
+    series.push({hour:t?+t.slice(11,13):0,
+      prob:g(H.precipitation_probability,0),hum:g(H.relative_humidity_2m,cur.relative_humidity_2m),
+      wind:g(H.wind_speed_10m,cur.wind_speed_10m),temp:g(H.temperature_2m,cur.temperature_2m),
+      precip:g(H.precipitation,0)}); }
+  if(cur.temperature_2m==null||cur.relative_humidity_2m==null)throw new Error("bad");
+  return {name,series,time:String(cur.time||"").replace("T"," ").slice(0,16)};
+}
+async function fetchJson(url,ms){ const c=new AbortController();
+  const tm=setTimeout(()=>c.abort(),ms||9000);
+  try{ const r=await fetch(url,{signal:c.signal}); if(!r.ok)throw new Error("bad"); return await r.json(); }
+  finally{ clearTimeout(tm); } }
+async function loadWeather(){
+  const lat=CITIES.map(c=>c.lat).join(","),lon=CITIES.map(c=>c.lon).join(",");
+  const q="kind=forecast&lat="+lat+"&lon="+lon;
+  const urls=["/api/open-data?"+q,"https://jumi-games.pages.dev/api/open-data?"+q];
+  for(const u of urls){ try{ const j=await fetchJson(u);
+    const arr=Array.isArray(j)?j:[j]; if(arr.length!==CITIES.length)continue;
+    data=arr.map((w,i)=>parseCity(w,CITIES[i].name)); isDemo=false; dataTime=data[0].time; return;
+  }catch(e){} }
+  /* 示範資料：抓不到才用，畫面明講不是真天氣 */
+  isDemo=true; dataTime="";
+  const seed=[[26,84,9,70],[26,85,8,65],[27,78,12,45],[28,66,24,15],[30,58,11,10],[30,60,13,12],
+    [31,62,8,20],[32,60,10,10],[33,64,13,15],[32,66,11,18],[25,88,10,80],[28,74,9,35],[30,68,12,20]];
+  const tpHour=+new Intl.DateTimeFormat("en-GB",{hour:"numeric",hour12:false,timeZone:"Asia/Taipei"}).format(new Date());
+  data=CITIES.map((c,ci)=>{ const s=seed[ci],series=[];
+    for(let k=0;k<=72;k++){ const hour=(tpHour+k)%24,wave=Math.sin((hour-9)/24*Math.PI*2);
+      series.push({hour,prob:clamp(Math.round(s[3]+((k*7+ci*3)%21)-10-wave*8),0,95),
+        hum:clamp(Math.round(s[1]-wave*10+((k+ci)%5)-2),35,98),
+        wind:Math.max(1,Math.round(s[2]+((k*3+ci)%9)-4)),temp:Math.round(s[0]+wave*2),precip:0}); }
+    return {name:c.name,series,time:""}; });
+}
+/* 時段 → 在逐時序列裡的位置 */
+function slotIndex(city,slot){
+  if(slot.off>=0)return Math.min(slot.off,city.series.length-1);
+  for(let k=12;k<city.series.length;k++)if(city.series[k].hour===8)return k;
+  return 20;
+}
+function slotWeather(city,slot){ return city.series[slotIndex(city,slot)]; }
+
+/* ---------- 曬衣物理：真天氣決定乾的速度 ---------- */
+function dryRate(w,gar,spotId){
+  let base=((100-w.hum)*0.20+(w.temp-15)*0.26+Math.min(w.wind,28)*0.16-w.prob*0.04)*0.5;
+  base=clamp(base,1.2,7);
+  let mult=1;
+  if(spotId==="wind")mult=0.75+Math.min(w.wind,35)/35*0.9;
+  else if(spotId==="sun")mult=clamp(0.8+Math.max(0,w.temp-20)*0.035,0.8,1.35);
+  else mult=0.62;
+  return base*mult/gar.thick;
+}
+
+/* ---------- 像素角色：焗米（橘白、不穿衣服、左眼整片霧、右眼小塊霧）與阿嬤 ---------- */
+const JUMI_MAP=[
+"OO............OO","OPO..........OPO","OOOO........OOOO",".OOOOOOOOOOOOOO.",
+".OODDOOOODDOOOO.",".OOOOOOOOOOOOOO.",".OOOFFOOOOOfKOOO.",".OOOOOWWWOOOOOO.",
+".OOOOWWnnWWOOOO.",".OOOOWWWWWWOOOO.","..OOOOOOOOOOOO..",".OOOOOWWWWWWOOO.",
+".OOOOWWWWWWWWOO.",".OOOWWWWWWWWWOO.","..WW........WW.."];
+const JUMI_PAL={O:"#f28c28",D:"#d96f16",W:"#fff7ea",P:"#ffb3c1",F:"#eef6f8",f:"#cfe3e8",K:"#3b2a1a",n:"#e56b8c"};
+const GRANDMA_MAP=[
+"....GGGG....","..GGGGGGGG..","..GSSSSSSG..","..SSSSSSSS..","..SKSSSSKS..",
+"..SSSKKSSS..","...SSSSSS...",".FFFFFFFFFF.","FFF.AAAA.FFF","FFF.AAAA.FFF",
+"SS..AAAA..SS","....AAAA....","...BBBBBB...","...BB..BB...","...BB..BB...","..KKK..KKK.."];
+const GRANDMA_PAL={G:"#cfd4d8",S:"#f2c49b",F:"#e56b8c",A:"#fff3d6",B:"#5b7fa6",K:"#3b2a1a"};
+function drawPixel(ctx,map,pal,x,y,px){
+  for(let r=0;r<map.length;r++){ const row=map[r];
+    for(let c=0;c<row.length;c++){ const col=pal[row[c]]; if(!col)continue;
+      ctx.fillStyle=col; ctx.fillRect(x+c*px,y+r*px,px+0.5,px+0.5); } }
+}
+
+/* ---------- 市場巷子場景（拖曳／傾斜 = 左右看，層層視差） ---------- */
+const cv=$("scene"),cx=cv.getContext("2d");
+let CW=0,CH=0;
+function resize(){ const r=cv.parentElement.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);
+  CW=r.width;CH=r.height;cv.width=CW*d;cv.height=CH*d;cx.setTransform(d,0,0,d,0,0); }
+addEventListener("resize",resize);
+let dragX=null;
+cv.addEventListener("pointerdown",e=>{dragX=e.clientX;cv.setPointerCapture(e.pointerId);});
+cv.addEventListener("pointermove",e=>{ if(dragX==null)return;
+  lookTarget=clamp(lookTarget-(e.clientX-dragX)/160,-1,1); dragX=e.clientX; });
+cv.addEventListener("pointerup",()=>dragX=null);
+cv.addEventListener("pointercancel",()=>dragX=null);
+
+function rr(x,y,w,h,r){cx.beginPath();cx.roundRect(x,y,w,h,r);}
+function drawScene(){
+  if(!CW)resize();
+  sceneT+=1/60; lookX+=(lookTarget-lookX)*0.07; shakeImpulse*=0.92;
+  const w=G&&G.weather?G.weather:{prob:35,hum:75,wind:10,temp:27};
+  const gray=clamp(w.prob/130,0,0.75);
+  const sky=cx.createLinearGradient(0,0,0,CH);
+  sky.addColorStop(0,gray>0.4?"#8fa9bd":"#7ec8f2");sky.addColorStop(0.65,gray>0.4?"#c3d2dd":"#cdeffb");
+  sky.addColorStop(1,"#ffe9c4");cx.fillStyle=sky;cx.fillRect(0,0,CW,CH);
+  const L=d=>lookX*d;
+  /* 太陽／雲（遠層） */
+  if(w.prob<55){ cx.fillStyle="#ffd23f";cx.beginPath();
+    cx.arc(CW*0.84+L(14),CH*0.16,26+Math.sin(sceneT*2)*2,0,7);cx.fill();
+    cx.fillStyle="#fff3b0";cx.beginPath();cx.arc(CW*0.84+L(14),CH*0.16,19,0,7);cx.fill(); }
+  cx.fillStyle="rgba(255,255,255,.92)";
+  [[0.16,0.13,46],[0.55,0.09,58],[0.36,0.2,36]].forEach((c,i)=>{
+    const x=((c[0]*CW+sceneT*(4+w.wind*0.5)*(i+1))%(CW+180))-90+L(18),y=c[1]*CH,s=c[2];
+    cx.beginPath();cx.ellipse(x,y,s,s*0.36,0,0,7);cx.ellipse(x+s*0.5,y+4,s*0.7,s*0.3,0,0,7);cx.fill(); });
+  /* 遠樓 */
+  cx.fillStyle="#a8c3d4";
+  for(let i=0;i<7;i++){ const bw=CW/5.2,bh=CH*(0.3+((i*37)%23)/90);
+    cx.fillRect(i*bw-bw*0.3+L(26),CH*0.66-bh,bw*0.82,bh); }
+  /* 市場攤棚（中層） */
+  const signs=["菜","魚","肉","花","豆腐","水果"],awn=["#e56b8c","#2b7fb8","#f28c28","#1d9e6c","#c084fc","#e0a100"];
+  for(let i=0;i<6;i++){ const sw=CW/4.6,sx=i*sw-sw*0.55+L(52),sy=CH*0.6;
+    cx.fillStyle="#8a6a45";cx.fillRect(sx+6,sy,5,CH*0.3);cx.fillRect(sx+sw-16,sy,5,CH*0.3);
+    for(let s=0;s<6;s++){ cx.fillStyle=s%2?"#fff8ec":awn[i];
+      cx.beginPath();cx.moveTo(sx+s*sw/6,sy);cx.lineTo(sx+(s+1)*sw/6,sy);
+      cx.lineTo(sx+(s+1)*sw/6+7,sy+24);cx.lineTo(sx+s*sw/6-7,sy+24);cx.fill(); }
+    cx.fillStyle="#fff8ec";rr(sx+sw/2-26,sy+27,52,30,6);cx.fill();
+    cx.strokeStyle="#b3541e";cx.lineWidth=2;cx.stroke();
+    cx.fillStyle="#b3541e";cx.font="1000 19px 'Noto Sans TC',sans-serif";
+    cx.textAlign="center";cx.fillText(signs[i],sx+sw/2,sy+49);
+    /* 菜籃 */
+    cx.fillStyle="#a9713f";rr(sx+10,CH*0.86,sw-30,CH*0.09,5);cx.fill();
+    for(let v=0;v<7;v++){ cx.fillStyle=["#57a639","#e64545","#ffb347","#7ac74f"][v%4];
+      cx.beginPath();cx.arc(sx+22+v*(sw-52)/6,CH*0.86+2,9,0,7);cx.fill(); } }
+  /* 地面 */
+  cx.fillStyle="#d9b98a";cx.fillRect(0,CH*0.9,CW,CH*0.1);
+  cx.fillStyle="#c9a66e";for(let i=0;i<10;i++)cx.fillRect(i*CW/9+L(70)%40,CH*0.9+8+(i%3)*9,26,4);
+  /* 垃圾車（曬衣時開過來） */
+  const truckP=G&&G.phase==="dry"?clamp(G.beat/G.beats,0,1):(G&&G.phase==="haggle"?1:-1);
+  if(truckP>=0){ const tx=-CW*0.42+truckP*CW*1.05+L(60),ty=CH*0.92,tw=Math.min(190,CW*0.46),th=tw*0.42;
+    cx.fillStyle="#f5f5f0";rr(tx,ty-th,tw*0.68,th,8);cx.fill();
+    cx.strokeStyle="#9aa5a1";cx.lineWidth=3;cx.stroke();
+    cx.fillStyle="#1d9e6c";cx.font="1000 "+Math.round(th*0.3)+"px 'Noto Sans TC',sans-serif";
+    cx.textAlign="center";cx.fillText("資源回收",tx+tw*0.34,ty-th*0.42);
+    cx.fillStyle="#57a639";rr(tx+tw*0.7,ty-th*0.78,tw*0.3,th*0.78,8);cx.fill();
+    cx.fillStyle="#cdeffb";rr(tx+tw*0.76,ty-th*0.7,tw*0.18,th*0.34,5);cx.fill();
+    cx.fillStyle="#333";[0.16,0.82].forEach(p=>{cx.beginPath();cx.arc(tx+tw*p,ty+4,th*0.17,0,7);cx.fill();
+      cx.fillStyle="#bbb";cx.beginPath();cx.arc(tx+tw*p,ty+4,th*0.08,0,7);cx.fill();cx.fillStyle="#333";});
+    if(G.phase==="dry"){ cx.fillStyle="#b3541e";cx.font="900 24px sans-serif";
+      for(let n=0;n<3;n++){ const nx=tx+tw*0.5+Math.sin(sceneT*3+n*2)*16,ny=ty-th-16-((sceneT*36+n*26)%64);
+        cx.globalAlpha=clamp(1-((sceneT*36+n*26)%64)/64,0,1);cx.fillText("♪",nx,ny); }
+      cx.globalAlpha=1; } }
+  /* 阿嬤（近層左） */
+  const gp=Math.max(4.2,Math.min(6.4,CW/78));
+  const gx=CW*0.63+L(86),gy=CH*0.93-16*gp+Math.sin(sceneT*2.4)*2;
+  drawPixel(cx,GRANDMA_MAP,GRANDMA_PAL,gx,gy,gp);
+  /* 焗米（近層右，歪頭、蹭人晃） */
+  const jp=Math.max(4.6,Math.min(7,CW/70));
+  const jx=CW*0.87-8*jp+L(96),jy=CH*0.95-15*jp;
+  cx.save();cx.translate(jx+8*jp,jy+13*jp);cx.rotate(Math.sin(sceneT*1.7)*0.09);
+  /* 尾巴 */
+  cx.strokeStyle="#f28c28";cx.lineWidth=jp*1.5;cx.lineCap="round";
+  cx.beginPath();cx.moveTo(7*jp,-2*jp);
+  cx.quadraticCurveTo(12*jp,-4*jp+Math.sin(sceneT*4)*4,11*jp,-9*jp);cx.stroke();
+  cx.strokeStyle="#fff7ea";cx.beginPath();
+  cx.moveTo(11.4*jp,-6.5*jp);cx.lineTo(11*jp,-9*jp);cx.stroke();
+  drawPixel(cx,JUMI_MAP,JUMI_PAL,-8*jp,-13*jp,jp);
+  cx.restore();
+  /* 晾衣繩＋衣服（最前層） */
+  drawLine(w);
+  /* 雨 */
+  if(G&&G.raining){ cx.strokeStyle="rgba(70,130,180,.65)";cx.lineWidth=2;cx.beginPath();
+    for(let i=0;i<70;i++){ const rx=(i*53+sceneT*420)%CW,ry=(i*97+sceneT*640)%CH;
+      cx.moveTo(rx,ry);cx.lineTo(rx-4,ry+15); } cx.stroke(); }
+  requestAnimationFrame(drawScene);
+}
+function garmentPath(gw,gh,name){
+  cx.beginPath();
+  if(name.includes("褲")){ /* 褲子：腰頭＋兩條褲管 */
+    cx.moveTo(-gw/2,4);cx.lineTo(gw/2,4);cx.lineTo(gw*0.42,4+gh);cx.lineTo(gw*0.08,4+gh);
+    cx.lineTo(0,4+gh*0.45);cx.lineTo(-gw*0.08,4+gh);cx.lineTo(-gw*0.42,4+gh);cx.closePath();
+  }else if(name.includes("制服")||name.includes("圍裙")){ /* 上衣：袖子＋身 */
+    cx.moveTo(-gw*0.28,4);cx.lineTo(-gw/2,4+gh*0.16);cx.lineTo(-gw*0.34,4+gh*0.34);
+    cx.lineTo(-gw*0.3,4+gh);cx.lineTo(gw*0.3,4+gh);cx.lineTo(gw*0.34,4+gh*0.34);
+    cx.lineTo(gw/2,4+gh*0.16);cx.lineTo(gw*0.28,4);
+    cx.quadraticCurveTo(0,4+gh*0.14,-gw*0.28,4);cx.closePath();
+  }else{ cx.roundRect(-gw/2,4,gw,gh,7); } /* 紗巾／棉被套：一整片 */
+}
+function lineY(x){ const t=x/CW; return CH*0.3+Math.sin(t*Math.PI)*CH*0.045; }
+function drawLine(w){
+  const off=lookX*110;
+  cx.strokeStyle="#6b4a2a";cx.lineWidth=3.5;cx.beginPath();
+  for(let x=-140;x<=CW+140;x+=16){ const y=lineY(clamp(x,0,CW));
+    x===-140?cx.moveTo(x+off,y):cx.lineTo(x+off,y); } cx.stroke();
+  const items=G&&G.garments?G.garments:[
+    {gar:GARMENTS[0],spot:"wind",dry:35},{gar:GARMENTS[2],spot:"sun",dry:25},{gar:GARMENTS[5],spot:"eave",dry:15}];
+  const spotX={wind:0.24,sun:0.52,eave:0.79};
+  items.forEach(it=>{ if(it.flew)return;
+    const x=spotX[it.spot]*CW+off,y=lineY(spotX[it.spot]*CW);
+    const gw=clamp(CW*0.17,56,88),gh=gw*(it.gar.thick>2?1.25:1.05);
+    const sway=Math.sin(sceneT*(1.6+w.wind*0.06)+x)* (0.03+w.wind*0.0016)+shakeImpulse*Math.sin(sceneT*26+x)*0.12;
+    cx.save();cx.translate(x,y);cx.rotate(sway);
+    /* 夾子 */
+    cx.fillStyle="#e0a100";cx.fillRect(-gw/2+6,-7,7,13);cx.fillRect(gw/2-13,-7,7,13);
+    /* 衣服本體：濕的時候顏色深、垂垂的 */
+    const wet=1-(it.dry==null?30:it.dry)/100;
+    cx.globalAlpha=1-wet*0.25;cx.fillStyle=it.gar.color;
+    garmentPath(gw,gh,it.gar.name);cx.fill();cx.globalAlpha=1;
+    cx.strokeStyle="rgba(59,42,26,.45)";cx.lineWidth=2.5;cx.stroke();
+    cx.save();garmentPath(gw,gh,it.gar.name);cx.clip();
+    if(it.gar.pat==="dots"||it.gar.pat==="floral"){ cx.fillStyle="rgba(255,255,255,.85)";
+      for(let i=0;i<14;i++){cx.beginPath();cx.arc(-gw/2+((i*29)%gw),8+((i*41)%gh),4.5,0,7);cx.fill();} }
+    else if(it.gar.pat==="stripe"){ cx.fillStyle="rgba(43,127,184,.55)";
+      for(let i=0;i<4;i++)cx.fillRect(-gw/2,10+i*gh/4,gw,6); }
+    else if(it.gar.pat==="plaid"){ cx.fillStyle="rgba(214,69,69,.45)";
+      for(let i=0;i<3;i++){cx.fillRect(-gw/2+i*gw/3,0,7,gh+8);cx.fillRect(-gw/2,8+i*gh/3,gw,7);} }
+    if(wet>0.35){ cx.fillStyle="rgba(43,127,184,.28)";cx.fillRect(-gw/2,4+gh*(1-wet*0.7),gw,gh*wet*0.7); }
+    cx.restore();
+    /* 滴水 */
+    if(wet>0.3&&G&&G.phase==="dry"){ cx.fillStyle="rgba(70,150,210,.85)";
+      for(let d=0;d<3;d++){ const dy=gh+8+((sceneT*130+d*23+x)%44);
+        cx.beginPath();cx.ellipse(-gw/3+d*gw/3,dy,3,5,0,0,7);cx.fill(); } }
+    cx.restore();
+    /* 乾度標籤 */
+    if(G&&(G.phase==="dry"||G.phase==="hang")){
+      cx.font="1000 15px 'Noto Sans TC',sans-serif";cx.textAlign="center";
+      const label=(it.dry>=90?"☀️ 全乾 ":Math.round(it.dry)+"% 乾")+(G.bet===it?" ⭐":"");
+      const tw2=cx.measureText(label).width+18;
+      cx.fillStyle=it.dry>=90?"#1d9e6c":"#000a";rr(x-tw2/2,y+gh+16,tw2,26,13);cx.fill();
+      cx.fillStyle="#fff";cx.fillText(label,x,y+gh+34); }
+  });
+}
+
+/* ---------- 遊戲流程 ---------- */
+function say(who,text){ $("speech").querySelector("small").textContent=who; $("speechText").textContent=text; }
+function showPhase(id){ document.querySelectorAll(".phase").forEach(p=>p.classList.toggle("on",p.id===id));
+  if(G)G.phase=id.replace("ph-",""); $("panel").scrollTop=0; }
+function hud(){ $("roundPill").innerHTML="第 <b>"+(G?G.round:1)+"</b> / 3 天";
+  $("moneyPill").innerHTML="菜錢 <b>"+(G?G.money:0)+"</b> 元"; }
+
+function newGame(){ G={round:1,money:0,phase:"pick",slot:SLOTS[0],cityChoices:[],city:null,
+  weather:null,garments:null,bet:null,selGar:0,beat:0,beats:16,raining:false,rainBeat:-1,
+  firstDry:null,shakeBeat:-1,streak:0,timer:null,beatStart:0,interval:620,roundScore:0,offer:0};
+  hud(); startRound(); }
+function startRound(){
+  G.city=null;G.weather=null;G.garments=null;G.bet=null;G.raining=false;G.firstDry=null;G.streak=0;
+  /* 抽 3 城（不跟上一天完全重複） */
+  const pool=[...data].sort(()=>Math.random()-0.5);
+  G.cityChoices=pool.slice(0,3);
+  /* 抽 3 件衣服：薄、中、厚各一，押注才有得選 */
+  const tiers=[[0,1],[2,3],[4,5]].map(t=>GARMENTS[pick(t)]);
+  G.garments=tiers.map((gar,i)=>({gar,spot:SPOTS[i].id,dry:20,flew:false}));
+  G.bet=G.garments[0]; G.selGar=0;
+  $("pickTitle").textContent="第 "+G.round+" 天：把衣服晾去哪？";
+  say("菜市場阿嬤",pick(GRANDMA.pick)); hud(); renderSlots(); renderCities(); showPhase("ph-pick");
+}
+function renderSlots(){
+  $("slotRow").innerHTML=SLOTS.map((s,i)=>{
+    const w=slotWeather(G.cityChoices[0],s);
+    const label=s.id==="now"?"現在":s.id==="later"?"幾小時後":"明天早上";
+    return '<button class="slot'+(G.slot===s?" on":"")+'" data-slot="'+i+'">'+label+
+      "<small>"+w.hour+" 點的天氣</small></button>"; }).join("");
+  $("slotRow").querySelectorAll("[data-slot]").forEach(b=>b.onclick=()=>{
+    G.slot=SLOTS[+b.dataset.slot];popS();renderSlots();renderCities(); });
+}
+function renderCities(){
+  $("cityRow").innerHTML=G.cityChoices.map((c,i)=>{ const w=slotWeather(c,G.slot);
+    return '<button class="city" data-city="'+i+'"><div class="nm">'+c.name+'</div>'+
+    '<div class="row">🌡️ '+Math.round(w.temp)+'°C</div>'+
+    '<div class="row'+(w.hum>=85?" warn":"")+'">💧 濕度 '+Math.round(w.hum)+'%</div>'+
+    '<div class="row'+(w.wind>=26?" warn":"")+'">🌬️ 風 '+Math.round(w.wind)+' km/h</div>'+
+    '<div class="row'+(w.prob>=50?" warn":"")+'">🌧️ 雨機率 '+Math.round(w.prob)+'%</div></button>'; }).join("");
+  $("cityRow").querySelectorAll("[data-city]").forEach(b=>b.onclick=()=>chooseCity(+b.dataset.city));
+}
+function chooseCity(i){
+  G.city=G.cityChoices[i]; G.weather=slotWeather(G.city,G.slot); popS();
+  const w=G.weather;
+  $("hangSub").textContent=G.city.name+" "+w.hour+" 點："+Math.round(w.temp)+"°C、濕度 "+Math.round(w.hum)+
+    "%、風 "+Math.round(w.wind)+"、雨機率 "+Math.round(w.prob)+"%。點衣服再點位置換地方，押中先乾賺翻倍。";
+  say("菜市場阿嬤",pick(GRANDMA.hang)); renderGarments(); renderSpots(); showPhase("ph-hang");
+}
+function renderGarments(){
+  $("garRow").innerHTML=G.garments.map((it,i)=>
+    '<div class="gar'+(G.selGar===i?" sel":"")+'"><button class="pick" data-pick="'+i+'" aria-label="選'+it.gar.name+'"></button>'+
+    '<div class="ic">'+it.gar.ic+'</div><div class="nm">'+it.gar.name+'</div>'+
+    '<div class="meta">'+(it.gar.thick<=1?"薄薄的，好乾":it.gar.thick<1.6?"中等厚度":"厚厚的，難乾")+
+    "<br>押中先乾 ×"+it.gar.odds+"</div>"+
+    '<button class="bet'+(G.bet===it?" on":"")+'" data-bet="'+i+'">'+(G.bet===it?"⭐ 押這件！":"押它先乾")+"</button></div>").join("");
+  $("garRow").querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{G.selGar=+b.dataset.pick;popS();renderGarments();});
+  $("garRow").querySelectorAll("[data-bet]").forEach(b=>b.onclick=()=>{
+    G.bet=G.garments[+b.dataset.bet];popS();meow();renderGarments();
+    say("焗米","喵！⭐"); });
+}
+function renderSpots(){
+  $("spotRow").innerHTML=SPOTS.map(s=>{
+    const it=G.garments.find(g=>g.spot===s.id);
+    return '<button class="spot" data-spot="'+s.id+'">'+s.name+"<small>"+
+      (it?it.gar.name:s.sub)+"</small></button>"; }).join("");
+  $("spotRow").querySelectorAll("[data-spot]").forEach(b=>b.onclick=()=>{
+    const me=G.garments[G.selGar],other=G.garments.find(g=>g.spot===b.dataset.spot);
+    if(other&&other!==me)other.spot=me.spot;
+    me.spot=b.dataset.spot; popS(); renderSpots(); });
+}
+
+/* ---------- 曬衣：垃圾車音樂 16 拍 ---------- */
+function startDry(){
+  G.beat=0;G.beats=16;G.interval=[640,560,490][G.round-1];G.shakeBeat=-1;G.firstDry=null;
+  G.garments.forEach(it=>{it.dry=20;it.flew=false;});
+  /* 下不下雨，照真雨機率擲 */
+  G.rainBeat=(Math.random()<G.weather.prob/100*0.85)?Math.floor(rnd(5,11)):-1;
+  G.raining=false;
+  say("菜市場阿嬤",pick(GRANDMA.dry)); showPhase("ph-dry"); renderDry();
+  $("beatLine").textContent="🎵 垃圾車音樂響了！跟著節拍甩衣服！";
+  ac(); G.beatStart=performance.now()+G.interval;
+  clearInterval(G.timer);
+  G.timer=setInterval(tickBeat,40);
+}
+function tickBeat(){
+  const now=performance.now();
+  if(now<G.beatStart)return;
+  /* 進到下一拍 */
+  G.beat++; G.beatStart=now+G.interval;
+  if(G.beat>G.beats){ finishDry(true); return; }
+  truckNote(G.beat-1);
+  if(G.rainBeat>0&&G.beat===G.rainBeat-2){ say("菜市場阿嬤",pick(GRANDMA.rain));
+    $("beatLine").textContent="☁️ 雲來了！要收趁現在，還是賭它不下？"; }
+  if(G.rainBeat>0&&G.beat>=G.rainBeat&&!G.raining){ G.raining=true;
+    $("beatLine").textContent="🌧️ 下雨了！屋簷外的衣服越淋越濕！"; badS(); }
+  /* 每拍曬乾進度 */
+  G.garments.forEach(it=>{ if(it.flew)return;
+    if(G.raining&&it.spot!=="eave")it.dry=clamp(it.dry-3.5,5,100);
+    else it.dry=clamp(it.dry+dryRate(G.weather,it.gar,it.spot),0,100);
+    if(it.dry>=90&&!G.firstDry){ G.firstDry=it;
+      $("beatLine").textContent="☀️ "+it.gar.name+" 先乾了！香香的！"; goodS();
+      say("焗米",pick(MEOWS)); } });
+  if(G.beat===G.beats-3&&!G.raining)$("beatLine").textContent="🚛 車快到了！再曬還是快收？";
+  renderDry();
+}
+function renderDry(){
+  $("beatDots").innerHTML=Array.from({length:G.beats},(_,i)=>
+    i<G.beat?"<b>●</b>":"○").join("");
+  $("dryBars").innerHTML=G.garments.map(it=>
+    '<div class="dbar'+(it.dry>=90?" done":"")+'"><span>'+(it.flew?"🌀 飛走了":it.gar.name+(G.bet===it?" ⭐":""))+
+    '</span><div class="track"><div class="fill" style="width:'+(it.flew?0:it.dry)+'%"></div></div>'+
+    "<span>"+(it.flew?"0":Math.round(it.dry))+"%</span></div>").join("");
+}
+$("shakeBtn").onclick=()=>{
+  if(!G||G.phase!=="dry")return;
+  shakeImpulse=1;
+  const now=performance.now();
+  /* 距離最近一拍的時間差 */
+  const sinceBeat=G.interval-(G.beatStart-now);
+  const off=Math.min(Math.abs(sinceBeat),Math.abs(G.beatStart-now));
+  const beatId=sinceBeat<G.interval/2?G.beat:G.beat+1;
+  if(beatId===G.shakeBeat){ $("beatLine").textContent="甩太多次了，等下一拍！"; return; }
+  G.shakeBeat=beatId;
+  let bonus=0,label="";
+  if(off<=110){ bonus=1.6;label="🎯 完美跟上音樂！水甩光光！";G.streak++; }
+  else if(off<=230){ bonus=0.9;label="💦 甩得不錯！";G.streak=0; }
+  else { bonus=0.3;label="🌀 沒跟上節拍，甩了個寂寞";G.streak=0; }
+  G.garments.forEach(it=>{ if(it.flew)return;
+    if(!(G.raining&&it.spot!=="eave"))it.dry=clamp(it.dry+bonus/it.gar.thick,0,100);
+    if(it.dry>=90&&!G.firstDry)G.firstDry=it;
+    /* 風太狂＋風口＋用力甩 = 飛去隔壁攤 */
+    if(it.spot==="wind"&&G.weather.wind>=26&&bonus>=0.9&&Math.random()<(G.weather.wind>=32?0.14:0.07)){
+      it.flew=true;label="🌀 "+it.gar.name+" 飛去隔壁攤了！";say("菜市場阿嬤",pick(GRANDMA.fly));badS(); } });
+  $("beatLine").textContent=label+(G.streak>=3?" 焗米跟著吵：喵喵喵！":"");
+  if(G.streak>=3)meow(); else popS();
+  renderDry();
+};
+$("waitBtn").onclick=()=>{ if(G&&G.phase==="dry"){
+  $("beatLine").textContent="☀️ 好，再曬一下…車越來越近了喔。"; popS(); } };
+$("collectBtn").onclick=()=>{ if(G&&G.phase==="dry")finishDry(false); };
+
+function finishDry(tooLate){
+  clearInterval(G.timer); G.raining=false;
+  let score=0,lines=[];
+  G.garments.forEach(it=>{
+    if(it.flew){ lines.push("🌀 "+it.gar.name+" 飛去隔壁攤，0 元"); return; }
+    let pts=Math.round(it.dry); if(it.dry>=90)pts+=50;
+    if(tooLate)pts=Math.max(0,pts-35);
+    score+=pts;
+    lines.push((it.dry>=90?"☀️ ":"💧 ")+it.gar.name+" "+Math.round(it.dry)+"% 乾 → "+pts+" 元"); });
+  let betLine="";
+  if(G.firstDry&&G.firstDry===G.bet){ const bonus=Math.round(80*G.bet.gar.odds);
+    score+=bonus; betLine="⭐ 押中了！"+G.bet.gar.name+" 先乾，×"+G.bet.gar.odds+" 賺 "+bonus+" 元！"; goodS(); }
+  else if(G.firstDry){ betLine="⭐ 先乾的是"+G.firstDry.gar.name+"，你押的"+G.bet.gar.name+" 慢了一步。"; }
+  else betLine="⭐ 沒有一件曬到全乾，押注落空。梅雨季就是這麼狠。";
+  if(tooLate)lines.push("🚛 拖太久，垃圾車濺起泥水，每件扣 35 元！");
+  G.roundScore=score; G.offer=Math.max(20,Math.round(score*0.3));
+  $("roundResult").innerHTML=lines.join("<br>")+"<br>"+betLine+
+    "<br>本日小計 <b>"+score+" 元</b>（"+G.city.name+" "+G.weather.hour+" 點的"+(isDemo?"示範天氣":"真天氣")+"）";
+  $("haggleText").textContent="阿嬤掏出菜錢：「再給你 "+G.offer+" 元小費，夠意思了吧？」成交穩穩拿，殺價有機會多賺、也可能只剩一把蔥。";
+  say("菜市場阿嬤",score>=300?pick(GRANDMA.good):pick(GRANDMA.bad));
+  showPhase("ph-haggle");
+}
+function settle(extra,line){
+  G.money+=G.roundScore+extra; hud(); say("菜市場阿嬤",line);
+  if(G.round>=3)return endGame();
+  G.round++; hud();
+  setTimeout(startRound,650);
+  $("haggleText").textContent=line+"（下一天馬上開始…）";
+  $("dealBtn").disabled=$("haggleBtn").disabled=true;
+  setTimeout(()=>{$("dealBtn").disabled=$("haggleBtn").disabled=false;},700);
+}
+$("dealBtn").onclick=()=>{ popS(); settle(G.offer,pick(GRANDMA.deal)+" 小費 "+G.offer+" 元到手。"); };
+$("haggleBtn").onclick=()=>{
+  if(Math.random()<0.55){ const win=Math.round(G.offer*1.8); goodS();
+    settle(win,pick(GRANDMA.haggleWin)+" 小費變 "+win+" 元！"); }
+  else { badS(); settle(10,pick(GRANDMA.haggleLose)+" 一把蔥值 10 元。"); } };
+
+function endGame(){
+  showPhase("ph-end");
+  const m=G.money;
+  const grade=m>=1500?"🏆 菜市場傳說":m>=1150?"🥬 阿嬤的乖孫":m>=800?"👕 衣服半乾俠":"🌧️ 梅雨受害者";
+  $("endGrade").textContent=grade;
+  $("endPts").textContent=m+" 元";
+  $("endText").textContent="三天菜錢到手！焗米在晾衣繩下蹭你，吵著要罐頭。喵——！";
+  $("endSrc").textContent=isDemo?"⚠️ 這局用的是示範天氣（即時資料抓不到），不是真的天氣。":
+    "這局用的是全台 13 城真天氣（Open-Meteo，資料時間 "+dataTime+"）。";
+  say("焗米","喵——！！罐頭呢？"); meow(); goodS();
+  try{ const best=+localStorage.getItem("xr-market-laundry-best")||0;
+    if(m>best)localStorage.setItem("xr-market-laundry-best",m); }catch(e){}
+}
+$("shareBtn").onclick=async()=>{
+  const t="🧺《阿嬤！垃圾車來了，衣服還沒乾！》我三天賺了 "+G.money+" 元菜錢（"+$("endGrade").textContent+
+    "）！用全台真天氣選城市曬衣服，跟垃圾車音樂甩水搶收，你敢挑戰阿嬤嗎？ https://jumi-games.pages.dev/games/xr-market-laundry/";
+  try{ if(navigator.share){ await navigator.share({text:t}); return; } throw 0; }
+  catch(e){ try{ await navigator.clipboard.writeText(t);
+    $("shareBtn").textContent="✅ 已複製，貼給朋友吧！"; }catch(e2){} }
+};
+$("againBtn").onclick=()=>{ popS(); newGame(); };
+$("dryBtn").onclick=startDry;
+$("startBtn").onclick=()=>{ ac(); meow(); newGame(); };
+$("soundBtn").onclick=()=>{ soundOn=!soundOn;
+  $("soundBtn").textContent=soundOn?"🔊 音樂：開":"🔇 音樂：關"; if(soundOn)popS(); };
+$("gyroBtn").onclick=async()=>{
+  const btn=$("gyroBtn");
+  try{
+    if(typeof DeviceOrientationEvent!=="undefined"&&DeviceOrientationEvent.requestPermission){
+      const r=await DeviceOrientationEvent.requestPermission();
+      if(r!=="granted")throw 0; }
+    let got=false;
+    addEventListener("deviceorientation",e=>{ if(e.gamma==null)return; got=true;
+      lookTarget=clamp(e.gamma/28,-1,1); });
+    setTimeout(()=>{ btn.textContent=got?"📱 傾斜中！左右晃晃看":"📱 這台沒陀螺儀，拖曳也可以";
+      if(!got)$("lookHint").textContent="👆 拖曳看巷子"; },700);
+    btn.textContent="📱 傾斜手機試試看…";
+  }catch(e){ btn.textContent="📱 不能傾斜，拖曳也可以玩"; }
+};
+
+/* ---------- 開場 ---------- */
+(async()=>{ resize(); requestAnimationFrame(drawScene);
+  await loadWeather();
+  $("dataPill").textContent=isDemo?"⚠️ 示範天氣":"🌦️ 真天氣・13 城";
+  $("srcLine").textContent=isDemo?
+    "⚠️ 即時天氣抓不到，現在是示範資料，不是真的天氣喔。":
+    "天氣資料來自 Open-Meteo 免費公開天氣・全台 13 城・資料時間 "+dataTime+"（台灣時間）。選的城市和時段，真的會改變衣服乾的速度。";
+  const b=$("startBtn"); b.disabled=false; b.textContent="🧺 開始幫阿嬤曬衣服！";
+  say("菜市場阿嬤",pick(GRANDMA.start));
+})();
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>
