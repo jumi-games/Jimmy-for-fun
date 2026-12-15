@@ -1,0 +1,687 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>焗米資料塔 XR｜猜今晚最好睡的城市</title>
+<meta name="description" content="拖曳環視台灣 3D 資料塔：用真天氣、真地震、台北真 YouBike 先猜第一名，再拉滑桿即時重排城市柱子。支援 WebXR 的裝置還能進 VR 看。">
+<link rel="canonical" href="https://jumi-games.pages.dev/games/xr-data-cat/">
+<meta property="og:title" content="焗米資料塔 XR｜猜今晚最好睡的城市">
+<meta property="og:description" content="先猜第一名，揭曉後拉滑桿，13 座城市柱子即時長高變色。焗米站在塔上吵。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/xr-data-cat/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/xr-data-cat.webp">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:system-ui,"Noto Sans TC",sans-serif;background:#12233f;color:#fff6e8}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+/* 普普藝術網點（halftone）覆蓋層 */
+body::before{content:"";position:fixed;inset:0;z-index:3;pointer-events:none;opacity:.16;
+ background-image:radial-gradient(circle,#fff 1.6px,transparent 1.7px),radial-gradient(circle,#ffd166 1.2px,transparent 1.3px);
+ background-size:22px 22px,22px 22px;background-position:0 0,11px 11px}
+#gl:active{cursor:grabbing}
+/* ── 頂欄 ── */
+#top{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;gap:8px;align-items:center;
+ padding:calc(8px + env(safe-area-inset-top)) 12px 8px;pointer-events:none;flex-wrap:wrap}
+#top .t{font-weight:900;font-size:18px;text-shadow:0 2px 8px #000a}
+.pill{background:#0009;border:2px solid #fff6e866;border-radius:99px;padding:5px 12px;font-weight:800;font-size:14px}
+.pill.ok{border-color:#58d68d;color:#b8ffd2}.pill.demo{border-color:#ffd166;color:#ffe9b0}
+#scorePill{margin-left:auto}
+/* ── 焗米吵 ── */
+#speech{position:fixed;top:calc(52px + env(safe-area-inset-top));left:12px;z-index:5;max-width:min(78vw,340px);
+ background:#fff6e8;color:#33241a;border:3px solid #33241a;border-radius:16px;padding:9px 13px;
+ font-weight:900;font-size:17px;box-shadow:4px 4px 0 #f2a541;pointer-events:none}
+#speech:after{content:"";position:absolute;left:26px;bottom:-13px;border:7px solid transparent;border-top-color:#33241a}
+/* ── 底部面板 ── */
+#panel{position:fixed;left:0;right:0;bottom:0;z-index:6;background:linear-gradient(#1b2f52f2,#12233ff8);
+ border-top:3px solid #f2a541;border-radius:20px 20px 0 0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+ max-height:52dvh;overflow-y:auto;overscroll-behavior:contain}
+#phaseLine{font-size:19px;font-weight:900;margin:2px 0 8px}
+#phaseLine .sub{font-size:14px;font-weight:700;color:#cfe0ff}
+#chips{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+#chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:3px solid #fff6e855;background:#ffffff14;color:#fff6e8;border-radius:99px;
+ padding:8px 14px;font-size:16px;font-weight:900;cursor:pointer}
+.chip.sel{border-color:#ffd166;background:#ffd166;color:#33241a}
+.chip.top{border-color:#58d68d;background:#58d68d;color:#0d2b18}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px}
+.sliders label{font-weight:900;font-size:15px;display:flex;align-items:center;gap:8px}
+.sliders label output{margin-left:auto;color:#ffd166;min-width:2.2em;text-align:right}
+.sliders input[type=range]{flex:1;min-width:0;height:48px;accent-color:#f2a541}
+#detail{background:#ffffff12;border:2px solid #fff6e844;border-radius:14px;padding:9px 12px;margin:8px 0;font-size:15px;line-height:1.55}
+#detail b{color:#ffd166}
+.bar{display:grid;grid-template-columns:64px 1fr 36px;gap:8px;align-items:center;font-size:13px;font-weight:800;margin-top:3px}
+.bar i{display:block;height:10px;border-radius:99px;background:#ffffff22;overflow:hidden}
+.bar i u{display:block;height:100%;background:linear-gradient(90deg,#f2a541,#58d68d);text-decoration:none;transition:width .25s}
+#actions{display:flex;gap:10px;margin-top:8px}
+#mainBtn{flex:1;font-size:21px;font-weight:900;padding:16px;border:3px solid #33241a;border-radius:16px;
+ background:#f2a541;color:#33241a;cursor:pointer;box-shadow:0 4px 0 #33241a}
+#mainBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #33241a}
+#mainBtn:disabled{opacity:.45;cursor:not-allowed}
+#vrBtn{font-size:17px;font-weight:900;padding:16px 18px;border:3px solid #58d68d;border-radius:16px;
+ background:#0d2b18;color:#b8ffd2;cursor:pointer}
+#lifeRow{display:flex;gap:8px;align-items:stretch;margin:0 0 8px}
+#eventBanner{flex:1;background:#ffd166;color:#33241a;border:3px solid #33241a;border-radius:14px;
+ padding:8px 12px;font-weight:900;font-size:15px;line-height:1.4;box-shadow:3px 3px 0 #33241a}
+#halfBtn{flex:0 0 auto;border:3px solid #33241a;border-radius:14px;background:#fff6e8;color:#33241a;
+ font-weight:900;font-size:15px;padding:8px 12px;cursor:pointer}
+#halfBtn[aria-pressed="true"]{background:#f7a8c4}
+#referee{display:flex;gap:10px;align-items:center;background:#0d2b18;border:2px solid #58d68d;
+ border-radius:14px;padding:7px 10px;margin:8px 0;font-size:13.5px;line-height:1.5}
+#referee canvas{width:46px;height:46px;image-rendering:pixelated;flex:0 0 auto;background:#fff6e8;border-radius:10px}
+#referee .mono{font-family:ui-monospace,monospace;word-break:break-all;color:#b8ffd2}
+#tamperBtn{flex:0 0 auto;border:2px solid #ffd166;background:transparent;color:#ffd166;border-radius:10px;
+ font-weight:900;font-size:13px;padding:8px 10px;cursor:pointer}
+#tamperBtn:disabled{opacity:.35;cursor:not-allowed}
+details{margin-top:10px;font-size:14px;line-height:1.65;color:#cfe0ff}
+summary{font-weight:900;cursor:pointer;color:#fff6e8;padding:8px 0}
+details a{color:#ffd166}
+#hint{position:fixed;right:12px;top:calc(52px + env(safe-area-inset-top));z-index:5;text-align:right;
+ font-size:13px;font-weight:800;color:#cfe0ff;text-shadow:0 1px 6px #000;pointer-events:none}
+/* ── 首屏 ── */
+#start{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:14px;padding:22px;text-align:center;
+ background-image:radial-gradient(circle,#ffffff38 2.2px,transparent 2.3px),radial-gradient(120% 90% at 50% 0%,#2b4a7dcc,#12233fe8 70%);
+ background-size:24px 24px,100% 100%}
+#start img{width:min(38vw,170px);filter:drop-shadow(0 10px 18px #0009);animation:bob 1s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){#start img{animation:none}}
+#start h1{margin:0;font-size:clamp(30px,8vw,48px);line-height:1.15}
+#start .goal{margin:0;font-size:clamp(18px,5vw,23px);font-weight:900;background:#fff6e8;color:#33241a;
+ border-radius:16px;padding:12px 18px;max-width:560px}
+#startBtn{width:min(92vw,560px);font-size:26px;font-weight:900;padding:22px;border:4px solid #33241a;border-radius:20px;
+ background:#f2a541;color:#33241a;cursor:pointer;box-shadow:0 6px 0 #33241a}
+#startBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #33241a}
+#start .mini{font-size:14px;color:#cfe0ff;font-weight:700;margin:0}
+.hidden{display:none!important}
+@media(max-width:700px){#hint{display:none}#speech{max-width:80vw;font-size:15px;top:calc(146px + env(safe-area-inset-top))}
+ #phaseLine{font-size:17px}#detail{font-size:14px}}
+@media(min-width:900px){
+ #panel{left:auto;width:460px;border-radius:20px 0 0 0;max-height:78dvh}
+ #speech{max-width:380px}
+}
+</style></head><body>
+<canvas id="gl" aria-label="台灣 3D 資料塔：拖曳旋轉環視，點城市柱子看數值"></canvas>
+
+<div id="top">
+  <span class="t">🗼 焗米資料塔</span>
+  <span class="pill" id="dataPill">抓真資料中…</span>
+  <span class="pill" id="scorePill">總分 0</span>
+</div>
+<div id="speech" aria-live="polite">喵！柱子全被我的霧眼罩住了，先猜第一名！</div>
+<div id="hint">👆 拖曳環視<br>🔍 雙指/滾輪縮放<br>🏙️ 點柱子看數值</div>
+
+<section id="panel" aria-label="遊戲面板">
+  <p id="phaseLine">🤔 先猜：今晚哪座城市最好睡？<br><span class="sub">點柱子或城市名看真數值，選好再揭曉。猜中第一名 100 分！</span></p>
+  <div id="lifeRow">
+    <div id="eventBanner" aria-live="polite">👕 生活事件載入中…</div>
+    <button id="halfBtn" aria-pressed="false" title="權重往中間壓一半，排名更溫和">🧋 半糖模式</button>
+  </div>
+  <div id="chips" role="group" aria-label="選城市"></div>
+  <div class="sliders">
+    <label>👕 曬乾 <input id="wDry" type="range" min="0" max="10" step="1" value="6" aria-label="曬乾權重"><output id="wDryV">6</output></label>
+    <label>🪨 地穩 <input id="wCalm" type="range" min="0" max="10" step="1" value="5" aria-label="地穩權重"><output id="wCalmV">5</output></label>
+    <label>🚲 買罐頭 <input id="wBike" type="range" min="0" max="10" step="1" value="4" aria-label="買罐頭權重"><output id="wBikeV">4</output></label>
+    <label>🌡️ 溫度 <input id="wWarm" type="range" min="0" max="10" step="1" value="5" aria-label="溫度權重"><output id="wWarmV">5</output></label>
+  </div>
+  <div id="detail" aria-live="polite">點一座城市柱子，我把它的真數值念給你聽。喵。</div>
+  <div id="referee">
+    <canvas id="refCat" width="48" height="48" aria-label="晶片裁判貓（像素貓）"></canvas>
+    <div style="flex:1;min-width:0"><b>💾 晶片裁判貓</b> <span id="refStatus">預測還沒鎖進晶片。選好城市按揭曉，我先驗 leaf 再放行，喵。</span>
+    <div class="mono" id="refLeaf"></div></div>
+    <button id="tamperBtn" disabled>偷改預測試試 😼</button>
+  </div>
+  <div id="actions">
+    <button id="mainBtn" class="bigbtn" disabled>先選一座城市 👆</button>
+    <button id="vrBtn" class="hidden">🥽 進 VR 看塔</button>
+  </div>
+  <details>
+    <summary>🔧 資料來源與工程細節（想看再點）</summary>
+    <p>天氣：Open-Meteo 即時溫度/濕度/風速＋未來下雨機會，經同源代理 <code>/api/open-data?kind=weather</code> 抓，失敗退直連上游。地震：USGS 近 30 天台灣附近規模 3.0+ 紀錄，經 <code>/api/open-data?kind=quake</code>，離城市越近、規模越大扣越多。YouBike：台北市即時站點經 <code>/api/youbike</code>——只有台北有這份真資料，其他城市「買罐頭」給中間分 50，不假裝有車。</p>
+    <p>柱子位置依經緯度放，北部城市太擠有微調顯示位置（不影響數值）。分數是焗米的睡覺偏好（曬乾/地穩/買罐頭/溫度四項依滑桿權重加權），不是官方排名。任一來源抓不到時，頂欄會明說「示範」並標出缺哪項，示範數字別當真。</p>
+    <p>💾 zerolang 晶片裁判：你的預測在揭曉前會被編成一串 leaf bytes（局數・城市・四個權重・生活事件・半糖旗標＋checksum），裁判貓重算 checksum 驗證，改任何一個 byte 就被拒——跟 zerolang verifier 拒絕作弊 leaf 是同一個概念。本頁是同概念的 JS 實作，不假裝瀏覽器裡跑 zerolang 本體。</p>
+    <p>📦 容器判分：判分公式與公司的容器判分包同一套邏輯（本機 Podman 實測過、免費容器部署包備好但尚未上線）。本頁即時判分在你的瀏覽器跑，不假裝已連上容器；但 leaf bytes 可以原封不動丟進容器重驗 checksum 與分數，判分輸出格式就是裁判貓那行 JSON。</p>
+    <p>🎨 美術方向：普普藝術（Pop Art）——網點 halftone、粗黑框、飽和色塊。柱子與島面都印了網點，揭曉有漫畫爆字。🧋 半糖模式是台灣日常：權重往中間壓一半，排名像半糖去冰一樣溫和；生活事件（曬衣服／垃圾車／阿嬤）每局隨機撞進來改權重，要算進預測裡。</p>
+    <p id="xrNote">WebXR：正在偵測這台裝置支不支援 VR…</p>
+    <p><a href="../data-detective-cat/">🔎 資料偵探（2D 版）</a> · <a href="../youbike-cat/">🚲 借車買罐頭</a> · <a href="../../">回首頁</a></p>
+  </details>
+</section>
+
+<div id="start">
+  <img src="../../assets/jumi-sit-trim.webp" alt="焗米：橘白貓，兩隻眼睛都霧霧的、程度不同，不穿衣服">
+  <h1>焗米資料塔 XR</h1>
+  <p class="goal">🎯 猜今晚全台哪座城市最好睡，站上 3D 資料塔揭曉！</p>
+  <button id="startBtn" class="bigbtn">進塔猜第一名 🗼</button>
+  <p class="mini">真天氣・真地震・台北真 YouBike｜拖曳環視，點柱子看數值</p>
+</div>
+
+<script src="../../assets/three.min.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const CITIES=[["台北",25.03,121.56],["新北",25.01,121.46],["桃園",24.99,121.30],["新竹",24.80,120.97],
+["台中",24.14,120.68],["彰化",24.08,120.54],["嘉義",23.48,120.45],["台南",22.99,120.21],
+["高雄",22.62,120.31],["屏東",22.67,120.49],["宜蘭",24.70,121.74],["花蓮",23.99,121.60],["台東",22.75,121.15]];
+/* 示範預設值（抓不到真資料時用，頂欄會誠實標示） */
+let data=CITIES.map((c,i)=>({name:c[0],lat:c[1],lon:c[2],
+  temp:20+(i*7)%9,hum:55+(i*13)%35,rain:(i*17)%80,wind:6+(i*5)%22,
+  quake:45+(i*11)%55,nearQ:null,bike:c[0]==='台北'?70:50,bikeInfo:null}));
+let phase='guess',guess=null,selected=null,round=1,total=0,streak=0,loadDone=false,sources=[];
+/* 創意生活撞擊：每局一個生活事件改權重，預測要算進去 */
+const EVENTS=[
+ {icon:'👕',name:'阿嬤曬衣服日',desc:'曬乾權重 +4，棉被也要曬！',bonus:{dry:4}},
+ {icon:'🚛',name:'垃圾車來了',desc:'買罐頭權重 +4，追車順便買罐頭！',bonus:{bike:4}},
+ {icon:'👵',name:'阿嬤說地要穩',desc:'地穩權重 +4，阿嬤的膝蓋比地震儀準（大概）',bonus:{calm:4}},
+ {icon:'🍲',name:'阿嬤薑湯日',desc:'溫度權重 +4，太冷太熱都不行',bonus:{warm:4}},
+ {icon:'🧋',name:'半糖珍奶日',desc:'曬乾 +2、溫度 +2，半糖去冰、資料全糖',bonus:{dry:2,warm:2}},
+ {icon:'🏮',name:'夜市開張',desc:'買罐頭 +3、曬乾 +1，逛完要好睡',bonus:{bike:3,dry:1}}];
+let eventIdx=Math.floor(Math.random()*EVENTS.length),halfSugar=false,lockedLeaf=null;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ── 計分（與資料偵探同公式） ── */
+function parts(d){return{
+  dry:Math.max(0,Math.min(100,100-d.rain*.8-Math.max(0,d.hum-55)*.8+d.wind*.4)),
+  calm:d.quake,bike:d.bike,warm:Math.max(0,100-Math.abs(d.temp-23)*7)}}
+function baseWeights(){return{dry:+$('wDry').value,calm:+$('wCalm').value,bike:+$('wBike').value,warm:+$('wWarm').value}}
+function weights(){const w=baseWeights(),b=EVENTS[eventIdx].bonus;
+  for(const k in b)w[k]+=b[k];
+  if(halfSugar)for(const k in w)w[k]=5+(w[k]-5)/2; /* 半糖：往中間壓一半 */
+  return w}
+function score(d){const w=weights(),p=parts(d),t=w.dry+w.calm+w.bike+w.warm||1;
+  return Math.round((p.dry*w.dry+p.calm*w.calm+p.bike*w.bike+p.warm*w.warm)/t)}
+function ranked(){return data.map(d=>({...d,s:score(d)})).sort((a,b)=>b.s-a.s)}
+function distKm(a,b,c,d){const R=6371,p=Math.PI/180,x=(c-a)*p,y=(d-b)*p;
+  const h=Math.sin(x/2)**2+Math.cos(a*p)*Math.cos(c*p)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+
+/* ── 真資料：同源代理優先，失敗退直連，再失敗留示範 ── */
+async function fetchJSON(url,ms=9000){
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),ms);
+  try{const r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw new Error(r.status);return await r.json()}
+  finally{clearTimeout(t)}}
+async function loadData(){
+  const jobs=[
+    (async()=>{ /* 天氣 */
+      const lat=CITIES.map(c=>c[1]).join(','),lon=CITIES.map(c=>c[2]).join(',');
+      let j;try{j=await fetchJSON('/api/open-data?kind=weather')}
+      catch(e){j=await fetchJSON('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+
+        '&current=temperature_2m,relative_humidity_2m,wind_speed_10m&hourly=precipitation_probability&forecast_days=2&timezone=Asia%2FTaipei')}
+      if(!Array.isArray(j)||j.length<CITIES.length||!j[0].current)throw new Error('bad weather');
+      j.forEach((w,i)=>{const now=new Date();let h=w.hourly.time.findIndex(t=>new Date(t)>=now);if(h<0)h=0;
+        data[i].temp=w.current.temperature_2m;data[i].hum=w.current.relative_humidity_2m;
+        data[i].wind=w.current.wind_speed_10m;
+        data[i].rain=Math.max(...w.hourly.precipitation_probability.slice(h,h+12))});
+      sources.push('天氣')})(),
+    (async()=>{ /* 地震 */
+      const start=new Date(Date.now()-30*864e5).toISOString().slice(0,10);
+      let j;try{j=await fetchJSON('/api/open-data?kind=quake')}
+      catch(e){j=await fetchJSON('https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime='+start+
+        '&minlatitude=21.5&maxlatitude=25.5&minlongitude=119.5&maxlongitude=122.5&minmagnitude=3.5&orderby=time')}
+      if(!j||!Array.isArray(j.features))throw new Error('bad quake');
+      data.forEach(d=>{let best=null,pen=0;
+        j.features.forEach(f=>{const km=distKm(d.lat,d.lon,f.geometry.coordinates[1],f.geometry.coordinates[0]);
+          pen+=Math.max(0,f.properties.mag-3)*Math.max(0,1-km/250)*18;
+          if(!best||km<best.km)best={km,mag:f.properties.mag}});
+        d.quake=Math.max(25,100-pen);d.nearQ=best});
+      sources.push('地震')})(),
+    (async()=>{ /* 台北 YouBike（只有台北有真資料） */
+      const j=await fetchJSON('/api/youbike');
+      const st=Array.isArray(j)?j:(j.stations||[]);
+      if(st.length<10)throw new Error('bad youbike');
+      const avg=st.reduce((a,s)=>a+(s.available_rent_bikes??s.sbi??0),0)/st.length;
+      data[0].bike=Math.min(100,avg*8);data[0].bikeInfo=avg.toFixed(1);
+      sources.push('台北車況')})()
+  ];
+  await Promise.allSettled(jobs);
+  loadDone=true;
+  const pill=$('dataPill');
+  if(sources.length===3){pill.textContent='✅ 真資料：天氣・地震・台北車況';pill.className='pill ok'}
+  else if(sources.length){pill.textContent='⚠️ 真資料：'+sources.join('・')+'（缺的用示範數字）';pill.className='pill demo'}
+  else{pill.textContent='⚠️ 示範數字，結論別當真';pill.className='pill demo'}
+  refreshUI();if(phase==='reveal')applyTargets();
+}
+
+/* ── 3D 場景 ── */
+const canvas=$('gl');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.xr.enabled=true;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x12233f);
+scene.fog=new THREE.Fog(0x12233f,55,120);
+const camera=new THREE.PerspectiveCamera(50,1,.1,300);
+scene.add(new THREE.HemisphereLight(0xcfe8ff,0x2b4a2b,.95));
+const sun=new THREE.DirectionalLight(0xfff2d8,1.1);sun.position.set(18,30,12);scene.add(sun);
+const world=new THREE.Group();scene.add(world);
+
+const X=lon=>(lon-121.0)*9, Z=lat=>-(lat-23.65)*9;
+/* 普普網點貼圖：白底灰點，靠材質顏色染色 */
+function makeHalftone(rx,ry){const c=document.createElement('canvas');c.width=c.height=128;
+  const x=c.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,128,128);
+  x.fillStyle='#8a8a8a';
+  for(let j=0;j<4;j++)for(let i=0;i<4;i++){
+    x.beginPath();x.arc(i*32+(j%2?24:8),j*32+16,7,0,7);x.fill()}
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t}
+const halftoneTex=makeHalftone(1.6,3);
+/* 台灣島平台 */
+(function island(){
+  const pts=[[121.95,25.15],[121.9,24.85],[121.75,24.6],[121.85,24.2],[121.65,23.9],[121.45,23.2],
+    [121.25,22.6],[120.85,21.95],[120.7,22.55],[120.2,22.65],[120.1,23.0],[120.15,23.5],
+    [120.35,24.0],[120.85,24.65],[121.2,25.0],[121.55,25.25]];
+  const sh=new THREE.Shape();
+  pts.forEach((p,i)=>{const x=X(p[0]),y=(p[1]-23.65)*9;i?sh.lineTo(x,y):sh.moveTo(x,y)});
+  sh.closePath();
+  const geo=new THREE.ExtrudeGeometry(sh,{depth:.8,bevelEnabled:true,bevelThickness:.25,bevelSize:.25,bevelSegments:1});
+  geo.rotateX(-Math.PI/2);
+  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x35a05a,roughness:.85,map:makeHalftone(.14,.14)}));
+  mesh.position.y=-.8;world.add(mesh);
+  const sea=new THREE.Mesh(new THREE.CircleGeometry(35,48),
+    new THREE.MeshStandardMaterial({color:0x1b5f8a,roughness:.5,metalness:.1,map:makeHalftone(16,16)}));
+  sea.rotation.x=-Math.PI/2;sea.position.y=-1.15;world.add(sea);
+  /* 星塵 */
+  const n=420,pos=new Float32Array(n*3);
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,r=34+Math.random()*46;
+    pos[i*3]=Math.cos(a)*r;pos[i*3+1]=Math.random()*30-2;pos[i*3+2]=Math.sin(a)*r}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  world.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xbfe0ff,size:.22,transparent:true,opacity:.8})));
+})();
+
+/* 城市柱子＋標籤 */
+const FOG_H=3.4,FOG_C=new THREE.Color(0x9db8d6);
+const pillars={};
+function labelTexture(name,sub,top){
+  const c=document.createElement('canvas');c.width=256;c.height=128;
+  const x=c.getContext('2d');
+  x.fillStyle=top?'#58d68d':'#fff6e8';x.strokeStyle='#33241a';x.lineWidth=7;
+  x.beginPath();if(x.roundRect)x.roundRect(10,10,236,108,26);else x.rect(10,10,236,108);x.fill();x.stroke();
+  x.fillStyle='#33241a';x.textAlign='center';
+  x.font='900 52px system-ui,"Noto Sans TC",sans-serif';x.fillText(name,128,66);
+  x.font='900 38px system-ui,sans-serif';x.fillText(sub,128,108);
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
+const NUDGE={'台北':[.7,-.5],'新北':[-.55,.55],'桃園':[-.5,-.6],'宜蘭':[.4,0],'彰化':[-.35,.3]};
+data.forEach(d=>{
+  const n=NUDGE[d.name]||[0,0];
+  const g=new THREE.Group();g.position.set(X(d.lon)+n[0],0,Z(d.lat)+n[1]);world.add(g);
+  const geo=new THREE.BoxGeometry(1.3,1,1.3);geo.translate(0,.5,0);
+  const mat=new THREE.MeshStandardMaterial({color:FOG_C.clone(),roughness:.4,transparent:true,opacity:.94,
+    map:halftoneTex,emissive:0x223a55,emissiveIntensity:.3});
+  const mesh=new THREE.Mesh(geo,mat);mesh.scale.y=FOG_H;mesh.userData.city=d.name;g.add(mesh);
+  const hitGeo=new THREE.CylinderGeometry(1.0,1.0,1,8);hitGeo.translate(0,.5,0);
+  const hit=new THREE.Mesh(hitGeo,new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}));
+  hit.scale.y=10;hit.userData.city=d.name;g.add(hit);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(1.15,1.5,36),
+    new THREE.MeshBasicMaterial({color:0xffd166,side:THREE.DoubleSide,transparent:true,opacity:0}));
+  ring.rotation.x=-Math.PI/2;ring.position.y=.06;g.add(ring);
+  const label=new THREE.Sprite(new THREE.SpriteMaterial({map:labelTexture(d.name,'？',false),depthTest:false,transparent:true}));
+  label.scale.set(3.1,1.55,1);label.position.y=FOG_H+1.25;label.renderOrder=5;g.add(label);
+  pillars[d.name]={g,mesh,hit,ring,label,h:FOG_H,targetH:FOG_H,
+    color:FOG_C.clone(),targetColor:FOG_C.clone(),labelKey:'？'};
+});
+function setLabel(name,sub,top){
+  const p=pillars[name],key=sub+(top?'!':'');
+  if(p.labelKey===key)return;p.labelKey=key;
+  p.label.material.map.dispose();p.label.material.map=labelTexture(name,sub,top);p.label.material.needsUpdate=true}
+function scoreColor(s){ /* 普普飽和色：分數帶拉開，紅→橘→黃→綠 */
+  const t=Math.max(0,Math.min(1,(s-32)/58));
+  return new THREE.Color().setHSL(t*.36,.9,.5)}
+function applyTargets(){
+  const r=ranked();
+  r.forEach((d,i)=>{const p=pillars[d.name];
+    if(phase==='guess'){p.targetH=FOG_H;p.targetColor=FOG_C.clone();setLabel(d.name,'？',false)}
+    else{p.targetH=1.3+d.s/100*8.2;p.targetColor=scoreColor(d.s);
+      setLabel(d.name,d.s+' 分',i===0)}});
+}
+
+/* 像素焗米：程式逐格畫，橘白、不穿衣服、兩眼都霧程度不同 */
+function drawPixelCat(ctx,size){
+  const u=size/24,R=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x*u,y*u,w*u,h*u)};
+  const O='#f59e42',D='#d97706',W='#fff8ee',P='#f7a8c4',K='#33241a';
+  R(18,16,3,6,O);R(18,16,3,1,D);R(18,19,3,1,D);            /* 尾巴 */
+  R(4,2,4,5,O);R(16,2,4,5,O);R(5,3,2,3,P);R(17,3,2,3,P);  /* 耳朵 */
+  R(4,5,16,9,O);                                            /* 頭 */
+  R(7,5,2,2,D);R(11,5,2,2,D);R(15,5,2,2,D);                /* 額頭紋 */
+  R(6,8,3,2,'#d7eef7');R(6,8,1,1,W);                       /* 左眼：整片很霧 */
+  R(15,8,1,2,K);R(16,8,2,2,'#9fb6c4');                     /* 右眼：小塊霧＋還看得到一點深色 */
+  R(8,10,8,4,W);R(11,11,2,1,P);R(10,12,1,1,K);R(13,12,1,1,K); /* 白口鼻 */
+  R(2,10,2,1,K);R(20,10,2,1,K);R(2,12,2,1,K);R(20,12,2,1,K);  /* 鬍鬚 */
+  R(5,14,14,8,O);R(9,14,6,8,W);                            /* 身體＋白胸 */
+  R(5,16,2,1,D);R(17,16,2,1,D);R(5,19,2,1,D);R(17,19,2,1,D);
+  R(7,21,3,2,W);R(14,21,3,2,W);                            /* 白腳掌 */
+}
+(function refAvatar(){const c=$('refCat');if(c)drawPixelCat(c.getContext('2d'),48)})();
+
+/* 焗米本貓：像素貓坐在資料塔上吵 */
+const jumiTex=(()=>{const c=document.createElement('canvas');c.width=c.height=192;
+  drawPixelCat(c.getContext('2d'),192);
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+  t.magFilter=THREE.NearestFilter;return t})();
+const jumi=new THREE.Sprite(new THREE.SpriteMaterial({map:jumiTex,transparent:true,depthTest:false}));
+jumi.scale.set(3.4,3.4,1);jumi.renderOrder=9;world.add(jumi);
+/* 生活事件圖示飄在島上 */
+const eventSprite=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthTest:false}));
+eventSprite.scale.set(4.2,4.2,1);eventSprite.position.set(-7.5,11.5,-2);eventSprite.renderOrder=8;world.add(eventSprite);
+let eventSpriteIdx=-1;
+function setEventSprite(){if(eventSpriteIdx===eventIdx)return;eventSpriteIdx=eventIdx;
+  const c=document.createElement('canvas');c.width=c.height=160;
+  const x=c.getContext('2d');x.font='118px system-ui';x.textAlign='center';x.textBaseline='middle';
+  x.fillText(EVENTS[eventIdx].icon,80,86);
+  if(eventSprite.material.map)eventSprite.material.map.dispose();
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+  eventSprite.material.map=t;eventSprite.material.needsUpdate=true}
+/* 普普漫畫爆字 */
+const powSprite=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthTest:false,opacity:0}));
+powSprite.renderOrder=10;world.add(powSprite);let powT0=0;
+function pow(city,txt){const c=document.createElement('canvas');c.width=384;c.height=256;
+  const x=c.getContext('2d');x.translate(192,128);
+  x.fillStyle='#ffd166';x.strokeStyle='#33241a';x.lineWidth=9;x.beginPath();
+  for(let i=0;i<24;i++){const a=i/24*Math.PI*2,r=i%2?78:118;
+    const px=Math.cos(a)*r*1.45,py=Math.sin(a)*r;i?x.lineTo(px,py):x.moveTo(px,py)}
+  x.closePath();x.fill();x.stroke();
+  x.fillStyle='#d64545';x.font='900 74px system-ui,"Noto Sans TC",sans-serif';
+  x.textAlign='center';x.textBaseline='middle';x.fillText(txt,0,4);
+  if(powSprite.material.map)powSprite.material.map.dispose();
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+  powSprite.material.map=t;powSprite.material.needsUpdate=true;
+  const p=pillars[city];powSprite.position.set(p.g.position.x,p.targetH+4.6,p.g.position.z);
+  powT0=performance.now()}
+let jumiCity='台北';
+function jumiPos(t){
+  const p=pillars[jumiCity];if(!p)return new THREE.Vector3(0,6,0);
+  const bob=reduced?0:Math.sin(t*3.2)*.28;
+  return new THREE.Vector3(p.g.position.x,p.h+2.1+bob,p.g.position.z)}
+jumi.position.copy(jumiPos(0));
+
+/* 揭曉彩帶 */
+let burst=null;
+function confetti(city){
+  const p=pillars[city],n=260,pos=new Float32Array(n*3),vel=[];
+  for(let i=0;i<n;i++){pos[i*3]=p.g.position.x;pos[i*3+1]=p.targetH+1;pos[i*3+2]=p.g.position.z;
+    vel.push([(Math.random()-.5)*9,Math.random()*8+4,(Math.random()-.5)*9])}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const pts=new THREE.Points(g,new THREE.PointsMaterial({color:0xffd166,size:.34,transparent:true}));
+  world.add(pts);burst={pts,vel,t0:performance.now()}}
+
+/* ── 環視控制：拖曳旋轉＋捏合/滾輪縮放 ── */
+let theta=.18,phi=.98,radius=38,autoSpin=!reduced,userMoved=false;
+const pointers=new Map();let downAt=null,pinchD=0;
+canvas.addEventListener('pointerdown',e=>{
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===1)downAt={x:e.clientX,y:e.clientY,t:performance.now()};
+  if(pointers.size===2){const[a,b]=[...pointers.values()];pinchD=Math.hypot(a.x-b.x,a.y-b.y)}});
+canvas.addEventListener('pointermove',e=>{
+  if(!pointers.has(e.pointerId))return;
+  const prev=pointers.get(e.pointerId);
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===1){
+    theta-=(e.clientX-prev.x)*.0055;phi-=(e.clientY-prev.y)*.0045;
+    phi=Math.max(.28,Math.min(1.42,phi));userMoved=true;autoSpin=false;
+  }else if(pointers.size===2){
+    const[a,b]=[...pointers.values()],d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(pinchD>0)radius=Math.max(18,Math.min(58,radius*pinchD/d));
+    pinchD=d;userMoved=true;autoSpin=false}});
+function endPointer(e){
+  const wasSingle=pointers.size===1;
+  pointers.delete(e.pointerId);
+  if(wasSingle&&downAt&&Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)<7&&performance.now()-downAt.t<450)
+    pick(e.clientX,e.clientY);
+  downAt=null}
+canvas.addEventListener('pointerup',endPointer);
+canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);downAt=null});
+canvas.addEventListener('wheel',e=>{e.preventDefault();
+  radius=Math.max(18,Math.min(58,radius*(e.deltaY>0?1.09:.92)));autoSpin=false},{passive:false});
+
+const ray=new THREE.Raycaster();
+function pickCity(origin,dir){
+  ray.set(origin,dir);
+  const hits=ray.intersectObjects(Object.values(pillars).map(p=>p.hit));
+  return hits.length?hits[0].object.userData.city:null}
+function pick(cx,cy){
+  const v=new THREE.Vector2(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);
+  ray.setFromCamera(v,camera);
+  const city=pickCity(ray.ray.origin,ray.ray.direction);
+  if(city)selectCity(city,true)}
+
+/* ── 聲音：合成喵（不用音檔） ── */
+let AC=null;
+function meow(f0=760,f1=1180,dur=.42){
+  try{
+    AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended')AC.resume();
+    const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
+    o.type='sawtooth';
+    o.frequency.setValueAtTime(f0,t);
+    o.frequency.exponentialRampToValueAtTime(f1,t+dur*.45);
+    o.frequency.exponentialRampToValueAtTime(f0*.72,t+dur);
+    const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=1400;f.Q.value=1.1;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.14,t+.06);
+    g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(f).connect(g).connect(AC.destination);o.start(t);o.stop(t+dur+.05);
+  }catch(e){}}
+let speechLock=0;
+function say(txt,lockMs=0){$('speech').textContent=txt;speechLock=performance.now()+lockMs}
+const NOISE=['喵！飯呢？先猜完再吃！','我兩隻眼都霧，柱子全一樣高啦！','歪頭看…還是霧。靠數據！',
+  '罐頭呢？猜中第一名才有！','吵死了是我，選城市啦喵！','蹭一下柱子，選它嗎？',
+  '半糖去冰，資料全糖！喵！','裁判貓盯著你，改 byte 會被抓！','阿嬤的棉被曬乾了沒？'];
+setInterval(()=>{if(phase==='guess'&&performance.now()>speechLock&&$('start').classList.contains('hidden'))
+  say(NOISE[Math.floor(Math.random()*NOISE.length)])},5200);
+
+/* ── UI ── */
+function fmtDetail(d){
+  const bike=d.name==='台北'&&d.bikeInfo?`平均每站可借 <b>${d.bikeInfo}</b> 台車`
+    :(d.name==='台北'?'車況抓不到，用示範值':'沒有 YouBike 真資料，買罐頭給中間分，不假裝');
+  const quake=d.nearQ?`近 30 天最近紀錄約 <b>${Math.round(d.nearQ.km)} 公里</b>外、規模 <b>${d.nearQ.mag}</b>`
+    :'近 30 天附近沒有抓到紀錄（或地震資料未到）';
+  let h=`<b>${d.name}</b>：現在 <b>${d.temp.toFixed(1)}°C</b>、濕度 <b>${Math.round(d.hum)}%</b>、`+
+    `未來 12 小時下雨機會最高 <b>${Math.round(d.rain)}%</b>、風速 <b>${d.wind.toFixed(0)} 公里/小時</b>。${quake}。🚲 ${bike}。`;
+  if(phase==='reveal'){
+    const r=ranked(),idx=r.findIndex(x=>x.name===d.name),p=parts(d);
+    h+=`<br>🏆 目前第 <b>${idx+1}</b> 名・<b>${score(d)} 分</b>（拉滑桿即時變）`;
+    h+=[['👕 曬乾',p.dry],['🪨 地穩',p.calm],['🚲 買罐頭',p.bike],['🌡️ 溫度',p.warm]]
+      .map(x=>`<span class="bar">${x[0]}<i><u style="width:${Math.round(x[1])}%"></u></i>${Math.round(x[1])}</span>`).join('');
+  }else if(guess===d.name)h+='<br>👉 你猜它第一名。按揭曉，喵！';
+  return h}
+function lifeUI(){
+  const ev=EVENTS[eventIdx];
+  $('eventBanner').textContent=ev.icon+' 生活事件：'+ev.name+'——'+ev.desc;
+  $('halfBtn').setAttribute('aria-pressed',halfSugar?'true':'false');
+  $('halfBtn').textContent=halfSugar?'🧋 半糖中（開）':'🧋 半糖模式';
+  setEventSprite()}
+$('halfBtn').onclick=()=>{
+  halfSugar=!halfSugar;meow(halfSugar?900:700,halfSugar?1250:950,.35);
+  say(halfSugar?'喵！半糖去冰，權重壓一半，排名變溫和了！':'喵！全糖！權重全開，排名大風吹！',3800);
+  if(phase==='reveal'){applyTargets();jumiCity=ranked()[0].name}
+  refreshUI()};
+function refreshUI(){
+  lifeUI();
+  const bonus=EVENTS[eventIdx].bonus,keyOf={Dry:'dry',Calm:'calm',Bike:'bike',Warm:'warm'};
+  ['Dry','Calm','Bike','Warm'].forEach(k=>{
+    const b=bonus[keyOf[k]]||0;
+    $('w'+k+'V').textContent=$('w'+k).value+(b?'+'+b:'')});
+  $('scorePill').textContent=`總分 ${total}・第 ${round} 局`+(streak>1?`・連勝 ${streak}🔥`:'');
+  const chips=$('chips');
+  if(phase==='guess'){
+    chips.innerHTML=data.map(d=>`<button class="chip${guess===d.name?' sel':''}" data-city="${d.name}">${guess===d.name?'👉 ':''}${d.name}</button>`).join('');
+    const btn=$('mainBtn');
+    if(!loadDone){btn.disabled=true;btn.textContent='抓真資料中…喵'}
+    else if(!guess){btn.disabled=true;btn.textContent='先選一座城市 👆'}
+    else{btn.disabled=false;btn.textContent=`鎖進晶片揭曉！我猜 ${guess} 💾`}
+  }else{
+    const r=ranked();
+    chips.innerHTML=r.map((d,i)=>`<button class="chip${i===0?' top':selected===d.name?' sel':''}" data-city="${d.name}">${i+1}. ${d.name} ${d.s}分</button>`).join('');
+    const btn=$('mainBtn');btn.disabled=false;btn.textContent='再猜一局（換權重）🔀';
+  }
+  chips.querySelectorAll('[data-city]').forEach(b=>b.onclick=()=>selectCity(b.dataset.city,true));
+  Object.entries(pillars).forEach(([name,p])=>{
+    p.ring.material.opacity=(phase==='guess'&&guess===name)||(phase==='reveal'&&selected===name)?.95:0;
+    p.ring.material.color.set(phase==='guess'?0xffd166:0x58d68d)});
+  const d=data.find(x=>x.name===selected);
+  if(d)$('detail').innerHTML=fmtDetail(d);
+}
+function selectCity(name,announce){
+  selected=name;
+  if(phase==='guess'){guess=name;jumiCity=name;
+    if(announce){meow(700+Math.random()*200,1050,.3);
+      say(`喵！你猜${name}？我先坐上去蹭一下。`,2600)}}
+  else if(announce)meow(620,900,.25);
+  refreshUI()}
+function leafChecksum(bytes){return bytes.reduce((a,b)=>(a*31+b)&255,7)}
+function encodeLeaf(){
+  const w=baseWeights(),idx=CITIES.findIndex(c=>c[0]===guess);
+  const bytes=[0x4A,round&255,idx,w.dry,w.calm,w.bike,w.warm,eventIdx,halfSugar?1:0];
+  bytes.push(leafChecksum(bytes));return bytes}
+function verifyLeaf(bytes){
+  return bytes.length===10&&bytes[0]===0x4A&&
+    leafChecksum(bytes.slice(0,9))===bytes[9]}
+const leafHex=b=>b.map(x=>x.toString(16).padStart(2,'0')).join(' ');
+function refereeSay(status,leaf){$('refStatus').textContent=status;
+  if(leaf!==undefined)$('refLeaf').textContent=leaf}
+$('tamperBtn').onclick=()=>{
+  if(!lockedLeaf)return;
+  const fake=lockedLeaf.slice();
+  fake[2]=(fake[2]+1)%CITIES.length; /* 偷改城市 byte，不重算 checksum */
+  const ok=verifyLeaf(fake);
+  meow(420,300,.5);if(navigator.vibrate)navigator.vibrate([80,40,80]);
+  refereeSay(ok?'？？居然過了？不可能，喵！':
+    `🚫 作弊 leaf 被拒！你偷改成${CITIES[fake[2]][0]}，checksum 對不上，verifier 直接打回。原預測不動，喵！`,
+    'fake leaf: '+leafHex(fake)+' ✗ REJECTED');
+  say('喵！裁判貓抓到作弊了！改 byte 沒用的！',4500)};
+function reveal(){
+  if(phase!=='guess'||!guess||!loadDone)return;
+  lockedLeaf=encodeLeaf();
+  if(!verifyLeaf(lockedLeaf)){refereeSay('🚫 leaf 驗證失敗，不揭曉！喵。','leaf: '+leafHex(lockedLeaf));return}
+  phase='reveal';
+  const r=ranked(),top=r[0],idx=r.findIndex(d=>d.name===guess);
+  const pts=idx===0?100:idx===1?70:idx===2?50:Math.max(10,45-idx*5);
+  total+=pts;streak=idx===0?streak+1:0;selected=top.name;jumiCity=top.name;
+  applyTargets();confetti(top.name);pow(top.name,idx===0?'喵！猜中！':'喵！');
+  $('tamperBtn').disabled=false;
+  refereeSay(`✅ leaf 驗證 PASS，預測鎖死在${guess}，揭曉後改滑桿也不算你的功勞，喵。`,
+    'leaf: '+leafHex(lockedLeaf)+'  judge: {"verdict":"PASS","pts":'+pts+'}');
+  meow(820,1420,.65);setTimeout(()=>meow(980,1560,.5),260);
+  if(navigator.vibrate)navigator.vibrate(idx===0?[60,40,120]:40);
+  $('phaseLine').innerHTML=idx===0
+    ?`🎉 猜中！${top.name} ${top.s} 分第一名，+${pts} 分！<br><span class="sub">現在拉滑桿，柱子即時重排——換個偏好，誰變第一？</span>`
+    :`😼 第一名是 ${top.name}（${top.s} 分），你猜的 ${guess} 第 ${idx+1} 名，+${pts} 分。<br><span class="sub">拉滑桿即時重排，看看你的偏好下誰贏。</span>`;
+  $('panel').scrollTop=0;
+  say(idx===0?`喵嗚——${top.name}！我今晚睡這裡，罐頭拿來！`
+    :`喵！是${top.name}啦！我坐塔頂了，你再猜。`,6000);
+  refreshUI()}
+function nextRound(){
+  round++;phase='guess';guess=null;selected=null;lockedLeaf=null;
+  let ne;do{ne=Math.floor(Math.random()*EVENTS.length)}while(ne===eventIdx);eventIdx=ne;
+  $('tamperBtn').disabled=true;
+  refereeSay('新的一局，預測還沒鎖進晶片。生活事件換了，算進去再猜，喵。','');
+  /* 隨機權重：一項當主角，逼你重新分析 */
+  const keys=['wDry','wCalm','wBike','wWarm'];
+  keys.forEach(k=>$(k).value=1+Math.floor(Math.random()*6));
+  $(keys[Math.floor(Math.random()*4)]).value=8+Math.floor(Math.random()*3);
+  $('phaseLine').innerHTML=`🤔 第 ${round} 局：權重換了，先猜第一名！<br><span class="sub">柱子又被霧罩住了。看滑桿、點城市查數值，再下注。</span>`;
+  $('detail').textContent='新的一局！點一座城市柱子查數值。喵。';
+  $('panel').scrollTop=0;
+  applyTargets();
+  const ev=EVENTS[eventIdx];
+  say(ev.icon+' '+ev.name+'！'+ev.desc+'。喵，再猜一次！',5200);
+  if(eventIdx===1){meow(1046,1046,.22);setTimeout(()=>meow(784,784,.3),240)} /* 垃圾車雙音 */
+  else meow(760,1150,.4);
+  refreshUI()}
+$('mainBtn').onclick=()=>phase==='guess'?reveal():nextRound();
+['wDry','wCalm','wBike','wWarm'].forEach(id=>$(id).addEventListener('input',()=>{
+  if(phase==='reveal'){applyTargets();
+    const top=ranked()[0];if(top.name!==jumiCity)jumiCity=top.name}
+  refreshUI()}));
+$('startBtn').onclick=()=>{
+  $('start').classList.add('hidden');meow(820,1300,.55);
+  const ev=EVENTS[eventIdx];
+  say(ev.icon+' '+ev.name+'！'+ev.desc+'。拖曳環視，先猜第一名！',5600);
+  if(navigator.vibrate)navigator.vibrate(30)};
+
+/* ── WebXR：支援才顯示可用按鈕 ── */
+(async function xrDetect(){
+  const note=$('xrNote'),btn=$('vrBtn');
+  if(!('xr' in navigator)){note.textContent='WebXR：這台裝置/瀏覽器不支援 VR，用拖曳環視一樣玩。';return}
+  let ok=false;
+  try{ok=await navigator.xr.isSessionSupported('immersive-vr')}catch(e){}
+  if(!ok){note.textContent='WebXR：裝置回報不支援 immersive-vr，VR 按鈕不顯示；拖曳環視照常玩。';return}
+  note.textContent='WebXR：這台裝置支援 VR！按「進 VR 看塔」，資料塔會變成桌上模型，手把指柱子扣扳機可選城市。';
+  btn.classList.remove('hidden');
+  btn.onclick=async()=>{
+    try{
+      const session=await navigator.xr.requestSession('immersive-vr',
+        {optionalFeatures:['local-floor','bounded-floor']});
+      await renderer.xr.setSession(session);meow(880,1400,.5);
+    }catch(e){say('喵？VR 開不起來，用拖曳環視啦。',4000)}};
+  renderer.xr.addEventListener('sessionstart',()=>{
+    world.scale.setScalar(.085);world.position.set(0,.85,-1.7)});
+  renderer.xr.addEventListener('sessionend',()=>{
+    world.scale.setScalar(1);world.position.set(0,0,0)});
+  /* 手把射線選城市 */
+  [0,1].forEach(i=>{
+    const ctl=renderer.xr.getController(i);scene.add(ctl);
+    const line=new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-6)]),
+      new THREE.LineBasicMaterial({color:0xffd166}));
+    ctl.add(line);
+    ctl.addEventListener('selectstart',()=>{
+      const m=new THREE.Matrix4().identity().extractRotation(ctl.matrixWorld);
+      const dir=new THREE.Vector3(0,0,-1).applyMatrix4(m).normalize();
+      const origin=new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld);
+      /* 柱子在 world 群組裡，射線先轉進 world 座標 */
+      const inv=new THREE.Matrix4().copy(world.matrixWorld).invert();
+      const o2=origin.clone().applyMatrix4(inv);
+      const d2=dir.clone().transformDirection(inv);
+      const city=pickCity(o2,d2);
+      if(city)selectCity(city,true)})});
+})();
+
+/* ── 主迴圈 ── */
+function resize(){
+  const w=innerWidth,h=innerHeight;
+  renderer.setSize(w,h,false);camera.aspect=w/h;
+  if(w>=900)camera.setViewOffset(w,h,w*.15,0,w,h);
+  else camera.setViewOffset(w,h,0,h*.17,w,h);
+  camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+if(innerWidth/innerHeight<.75)radius=48;
+const clock=new THREE.Clock();
+renderer.setAnimationLoop(()=>{
+  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+  if(autoSpin&&!renderer.xr.isPresenting)theta+=dt*.12;
+  if(!renderer.xr.isPresenting){
+    camera.position.set(
+      Math.sin(phi)*Math.sin(theta)*radius,
+      Math.cos(phi)*radius+2.5,
+      Math.sin(phi)*Math.cos(theta)*radius);
+    camera.lookAt(0,2.2,0)}
+  const k=reduced?1:1-Math.pow(.0018,dt); /* 平滑長高 */
+  Object.values(pillars).forEach(p=>{
+    p.h+=(p.targetH-p.h)*k;p.mesh.scale.y=Math.max(.05,p.h);
+    p.label.position.y=p.h+1.25;
+    p.mesh.material.color.lerp(p.targetColor,k);
+    p.mesh.material.emissive.copy(p.mesh.material.color).multiplyScalar(.32);
+    p.mesh.material.opacity=phase==='guess'?.82:.95;
+    if(p.ring.material.opacity>0){const s=1+Math.sin(t*4)*.08;p.ring.scale.set(s,s,1)}});
+  /* 焗米跟著塔頂 bob＋歪頭 */
+  const jp=jumiPos(t);
+  jumi.position.lerp(jp,reduced?1:1-Math.pow(.004,dt));
+  jumi.material.rotation=reduced?0:Math.sin(t*1.7)*.14;
+  eventSprite.position.y=11.5+(reduced?0:Math.sin(t*1.4)*.5);
+  if(powT0){const age=(performance.now()-powT0)/1000;
+    const sc=age<.25?4+age*16:8;
+    powSprite.scale.set(sc*1.5,sc,1);
+    powSprite.material.opacity=age<1.4?1:Math.max(0,1-(age-1.4)/.7);
+    if(age>2.2){powT0=0;powSprite.material.opacity=0}}
+  if(burst){
+    const pos=burst.pts.geometry.attributes.position,age=(performance.now()-burst.t0)/1000;
+    for(let i=0;i<burst.vel.length;i++){
+      burst.vel[i][1]-=9.8*dt;
+      pos.array[i*3]+=burst.vel[i][0]*dt;
+      pos.array[i*3+1]+=burst.vel[i][1]*dt;
+      pos.array[i*3+2]+=burst.vel[i][2]*dt}
+    pos.needsUpdate=true;burst.pts.material.opacity=Math.max(0,1-age/1.8);
+    if(age>1.9){world.remove(burst.pts);burst.pts.geometry.dispose();burst=null}}
+  renderer.render(scene,camera)});
+
+applyTargets();refreshUI();loadData();
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body></html>

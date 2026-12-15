@@ -1,0 +1,1908 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>焗米在你房間！AR 放貓</title>
+<meta name="description" content="把焗米放進你的房間：點地板放罐頭，焗米衝過去吃，吃飽就來蹭你。支援 WebXR AR 的手機進真 AR，iPhone 用相機模式一樣玩。">
+<link rel="canonical" href="https://jumi-games.pages.dev/games/ar-room-cat/">
+<meta property="og:title" content="焗米在你房間！AR 放貓">
+<meta property="og:description" content="點地板放罐頭，焗米衝過去吃，吃飽就來蹭你。喵——！">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/ar-room-cat/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/ar-room-cat.webp">
+<style>
+  /* 美術方向：達達拼貼日常房間 — 撕紙邊、報紙字塊、膠帶、半調網點、紅/青/黃撞色。
+     焗米本貓是 canvas 像素圖（橘白、不穿衣服、兩眼都霧程度不同），不用圖片假裝。 */
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%;overscroll-behavior:none;
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+    background:#efe3cb;color:#1d1a16}
+  #stage{position:fixed;inset:0;overflow:hidden;background:#efe3cb}
+  #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;background:#222}
+  #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #xrCanvas{position:absolute;inset:0;width:100%;height:100%;display:none}
+
+  /* ---------- HUD ---------- */
+  #hud{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;
+    display:none;align-items:flex-start;gap:8px;z-index:6;pointer-events:none}
+  .chip{background:#fffdf4;border:2.5px solid #1d1a16;padding:6px 12px;font-weight:900;font-size:16px;
+    box-shadow:3px 3px 0 #1d1a16;pointer-events:auto}
+  #canChip{transform:rotate(-2deg);background:#f2c230}
+  #modeChip{transform:rotate(1.5deg);background:#bfe3dd;font-size:14px}
+  #hud .sp{flex:1}
+  #soundBtn{pointer-events:auto;background:#fffdf4;border:2.5px solid #1d1a16;box-shadow:3px 3px 0 #1d1a16;
+    font-size:18px;font-weight:900;padding:4px 12px;cursor:pointer;font-family:inherit;transform:rotate(2deg)}
+
+  /* ---------- 底部控制 ---------- */
+  #controls{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));
+    display:none;gap:8px;z-index:6}
+  #controls button{flex:1;font-family:inherit;font-weight:900;font-size:17px;cursor:pointer;
+    border:2.5px solid #1d1a16;box-shadow:3px 3px 0 #1d1a16;padding:12px 4px;background:#fffdf4;color:#1d1a16}
+  #controls button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #1d1a16}
+  #btnCan{flex:1.5!important;background:#d64541!important;color:#fffdf4;transform:rotate(-1deg)}
+  #btnRub{background:#f2c230!important;transform:rotate(1deg)}
+  #btnChip{background:#bfe3dd!important;transform:rotate(-1deg)}
+  #btnMenu{flex:.7!important;font-size:14px!important}
+  #controls button{font-size:15.5px;white-space:nowrap;padding-left:2px;padding-right:2px}
+
+  /* ---------- 日常資訊條：天氣/YouBike/裁判分/垃圾車 ---------- */
+  #lifeBar{position:absolute;top:calc(58px + env(safe-area-inset-top));left:10px;right:10px;z-index:6;
+    display:none;background:rgba(255,253,244,.94);border:2.5px solid #1d1a16;box-shadow:3px 3px 0 #1d1a16;
+    font-size:13.5px;font-weight:800;line-height:1.5;padding:6px 10px;transform:rotate(-.3deg)}
+  #lifeBar b{color:#d64541}
+
+  /* ---------- 垃圾車計時 ---------- */
+  #truckBar{position:absolute;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:7;
+    display:none;background:#fffdf4;border:3px solid #1d1a16;box-shadow:4px 4px 0 #1d1a16;padding:10px 12px 12px;
+    transform:rotate(-.5deg)}
+  #truckBar .t{font-weight:900;font-size:17px;text-align:center;margin-bottom:8px}
+  #truckTrack{position:relative;height:26px;background:repeating-linear-gradient(45deg,#efe3cb,#efe3cb 10px,#e6d7b4 10px,#e6d7b4 20px);
+    border:2.5px solid #1d1a16}
+  #truckZone{position:absolute;top:0;bottom:0;left:62%;width:20%;background:#3fae6a;border-left:2.5px solid #1d1a16;border-right:2.5px solid #1d1a16}
+  #truckMarker{position:absolute;top:-6px;bottom:-6px;width:8px;background:#d64541;border:2px solid #1d1a16;left:0}
+  #btnTruck{display:block;width:100%;margin-top:10px;font-family:inherit;font-weight:900;font-size:20px;cursor:pointer;
+    background:#1f7a72;color:#fffdf4;border:3px solid #1d1a16;box-shadow:3px 3px 0 #1d1a16;padding:12px}
+  #btnTruck:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #1d1a16}
+
+  /* ---------- 晶片裁判貓 ---------- */
+  #chipGame{position:absolute;inset:0;z-index:10;display:none;align-items:center;justify-content:center;
+    background:rgba(29,26,22,.45);padding:14px}
+  #chipPanel{background:#f6ecd4;border:3px solid #1d1a16;box-shadow:6px 6px 0 #1d1a16;max-width:400px;width:100%;
+    padding:14px 16px 16px;transform:rotate(-.6deg);max-height:92%;overflow-y:auto}
+  #chipPanel.shake{animation:chipshake .45s}
+  @keyframes chipshake{0%,100%{transform:rotate(-.6deg) translateX(0)}25%{transform:rotate(1.5deg) translateX(-9px)}
+    55%{transform:rotate(-2deg) translateX(9px)}80%{transform:rotate(1deg) translateX(-5px)}}
+  #judgeRow{display:flex;gap:10px;align-items:center}
+  #judgeCv{width:84px;height:78px;image-rendering:pixelated;flex:none;transition:transform .5s}
+  #judgeCv.fly{transform:translate(150px,-90px) rotate(540deg)}
+  #judgeSay{background:#fffdf4;border:2.5px solid #1d1a16;font-weight:900;font-size:16.5px;line-height:1.5;
+    padding:9px 12px;box-shadow:3px 3px 0 #1d1a16;flex:1}
+  #chipSlots{display:flex;gap:8px;margin:14px 0 4px}
+  .slot{flex:1;min-height:58px;border:3px dashed #1d1a16;background:rgba(255,253,244,.7);
+    display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;text-align:center;padding:4px}
+  .slot.full{border-style:solid;background:#f2c230;box-shadow:3px 3px 0 #1d1a16}
+  #chipSum{text-align:center;font-weight:900;font-size:17px;margin:8px 0 2px}
+  #chipTiles{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .tile{flex:1 1 30%;font-family:inherit;font-weight:900;font-size:16px;cursor:pointer;padding:11px 4px;
+    background:#fffdf4;border:2.5px solid #1d1a16;box-shadow:3px 3px 0 #1d1a16;color:#1d1a16}
+  .tile small{display:block;font-size:13px;opacity:.75}
+  .tile.used{opacity:.35;box-shadow:none}
+  .tile.cheat{background:#1d1a16;color:#f2c230}
+  .tile:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #1d1a16}
+  #chipBtns{display:flex;gap:8px;margin-top:14px}
+  #btnJudge{flex:1.4;font-family:inherit;font-weight:900;font-size:19px;cursor:pointer;padding:13px;
+    background:#d64541;color:#fffdf4;border:3px solid #1d1a16;box-shadow:3px 3px 0 #1d1a16}
+  #btnChipClose{flex:1;font-family:inherit;font-weight:900;font-size:17px;cursor:pointer;padding:13px;
+    background:#fffdf4;color:#1d1a16;border:3px solid #1d1a16;box-shadow:3px 3px 0 #1d1a16}
+  #todayPanel{margin:14px 0 0;background:#bfe3dd;border:2.5px solid #1d1a16;box-shadow:4px 4px 0 #1d1a16;
+    padding:10px 13px;font-size:15px;font-weight:800;line-height:1.65;transform:rotate(.4deg)}
+  #todayPanel .h{font-size:16px;font-weight:900}
+
+  #toast{position:absolute;left:50%;top:18%;transform:translateX(-50%) rotate(-2deg);z-index:9;
+    background:#1d1a16;color:#fffdf4;font-weight:900;font-size:17px;padding:10px 18px;max-width:88%;
+    text-align:center;display:none;box-shadow:4px 4px 0 rgba(29,26,22,.35);line-height:1.45}
+
+  /* ---------- 首屏選單：達達拼貼 ---------- */
+  #menu{position:absolute;inset:0;z-index:8;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    background:
+      radial-gradient(circle,rgba(29,26,22,.16) 1.2px,transparent 1.3px) 0 0/14px 14px,
+      linear-gradient(160deg,#f6ecd4 0%,#efe3cb 55%,#e8d7b4 100%)}
+  #menuInner{max-width:430px;margin:0 auto;padding:18px 16px calc(22px + env(safe-area-inset-bottom));position:relative}
+  .scrap{position:absolute;font-weight:900;border:2px solid #1d1a16;padding:3px 9px;pointer-events:none;z-index:1}
+  .scrap.s1{top:12px;left:8px;background:#d64541;color:#fffdf4;transform:rotate(-7deg);font-size:15px}
+  .scrap.s2{top:52px;right:6px;background:#1f7a72;color:#fffdf4;transform:rotate(6deg);font-size:14px}
+  .scrap.s3{top:128px;left:2px;background:#fffdf4;transform:rotate(4deg);font-size:13px}
+  .tape{position:absolute;width:84px;height:24px;background:rgba(242,194,48,.55);
+    border-left:2px dashed rgba(29,26,22,.25);border-right:2px dashed rgba(29,26,22,.25);pointer-events:none;z-index:2}
+  h1{margin:26px 0 4px;text-align:center;line-height:1.12;font-weight:900}
+  h1 .a{display:inline-block;font-size:44px;transform:rotate(-2deg);background:#1d1a16;color:#f2c230;padding:2px 14px}
+  h1 .b{display:inline-block;font-size:34px;transform:rotate(1.5deg);margin-top:6px}
+  h1 .b em{font-style:normal;color:#d64541}
+  #goal{text-align:center;font-size:19px;font-weight:900;line-height:1.55;margin:12px 4px 2px}
+  #goal .hl{background:#f2c230;padding:0 6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+  #previewWrap{position:relative;width:216px;margin:8px auto 2px}
+  #preview{display:block;width:216px;height:198px;image-rendering:pixelated}
+  #previewSay{position:absolute;right:-58px;top:6px;background:#fffdf4;border:2.5px solid #1d1a16;
+    font-weight:900;font-size:19px;padding:5px 12px;transform:rotate(6deg);box-shadow:3px 3px 0 #1d1a16}
+  #previewSay:after{content:"";position:absolute;left:14px;bottom:-11px;width:14px;height:14px;background:#fffdf4;
+    border-right:2.5px solid #1d1a16;border-bottom:2.5px solid #1d1a16;transform:rotate(45deg)}
+  .bigbtn{display:block;width:100%;font-family:inherit;font-weight:900;cursor:pointer;color:#1d1a16;
+    border:3px solid #1d1a16;box-shadow:5px 5px 0 #1d1a16;padding:16px 10px;margin:12px 0 0;
+    font-size:21px;line-height:1.3;background:#fffdf4}
+  .bigbtn small{display:block;font-size:14px;font-weight:700;opacity:.85;margin-top:2px}
+  .bigbtn:active{transform:translate(3px,3px);box-shadow:2px 2px 0 #1d1a16}
+  #btnAR{background:#1f7a72;color:#fffdf4;transform:rotate(-.6deg);display:none}
+  #btnCam{background:#d64541;color:#fffdf4;transform:rotate(.5deg)}
+  #btnNoCam{background:#f2c230;transform:rotate(-.5deg)}
+  #supportLine{text-align:center;font-size:15px;font-weight:700;line-height:1.6;margin:14px 6px 0;
+    background:rgba(255,253,244,.85);border:2px dashed #1d1a16;padding:9px 12px;transform:rotate(-.4deg)}
+  details#eng{margin:16px 0 0;background:#fffdf4;border:2px solid #1d1a16;transform:rotate(.3deg)}
+  details#eng summary{cursor:pointer;font-weight:900;font-size:15px;padding:12px 14px;list-style:none}
+  details#eng summary::-webkit-details-marker{display:none}
+  details#eng summary:before{content:"▸ "}
+  details#eng[open] summary:before{content:"▾ "}
+  #engInfo{margin:0;padding:0 14px 14px;font-size:13px;line-height:1.65;white-space:pre-wrap;word-break:break-all;
+    font-family:ui-monospace,Menlo,Consolas,monospace}
+
+  /* ---------- WebXR dom-overlay ---------- */
+  #xrOverlay{position:fixed;inset:0;z-index:20;display:none;pointer-events:none}
+  #xrHint{position:absolute;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%) rotate(-1.5deg);
+    background:#fffdf4;border:2.5px solid #1d1a16;box-shadow:3px 3px 0 #1d1a16;font-weight:900;font-size:17px;
+    padding:9px 16px;text-align:center;max-width:90%}
+  #btnEndXR{position:absolute;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));
+    pointer-events:auto;font-family:inherit;font-weight:900;font-size:19px;padding:15px;cursor:pointer;
+    background:#d64541;color:#fffdf4;border:3px solid #1d1a16;box-shadow:4px 4px 0 #1d1a16}
+</style>
+<link rel="stylesheet" href="../../assets/mobile.css">
+</head>
+<body>
+<div id="stage">
+  <video id="cam" playsinline muted autoplay></video>
+  <canvas id="cv"></canvas>
+  <canvas id="xrCanvas"></canvas>
+
+  <div id="hud">
+    <div class="chip" id="canChip">罐頭 0</div>
+    <div class="chip" id="modeChip">拼貼房間</div>
+    <div class="sp"></div>
+    <button id="soundBtn" aria-label="聲音開關">喵聲：開</button>
+  </div>
+
+  <div id="lifeBar"></div>
+
+  <div id="truckBar">
+    <div class="t">垃圾車來了！紅針到綠區時丟垃圾</div>
+    <div id="truckTrack"><div id="truckZone"></div><div id="truckMarker"></div></div>
+    <button id="btnTruck">丟垃圾！</button>
+  </div>
+
+  <div id="controls">
+    <button id="btnCan">放罐頭</button>
+    <button id="btnRub">來蹭</button>
+    <button id="btnChip">拼晶片</button>
+    <button id="btnSmall" aria-label="焗米變小">小</button>
+    <button id="btnBig" aria-label="焗米變大">大</button>
+    <button id="btnMenu">選單</button>
+  </div>
+
+  <div id="chipGame">
+    <div id="chipPanel">
+      <div id="judgeRow">
+        <canvas id="judgeCv" width="84" height="78"></canvas>
+        <div id="judgeSay">我是裁判貓。拼三片晶片餵焗米：加起來剛好 30 就放行，作弊直接彈飛。</div>
+      </div>
+      <div id="chipSlots">
+        <div class="slot" id="slot0">空</div>
+        <div class="slot" id="slot1">空</div>
+        <div class="slot" id="slot2">空</div>
+      </div>
+      <div id="chipSum">目前總和：0 / 30</div>
+      <div id="chipTiles"></div>
+      <div id="chipBtns">
+        <button id="btnJudge">送裁判貓驗證</button>
+        <button id="btnChipClose">先不拼</button>
+      </div>
+      <p style="font-size:12.5px;font-weight:700;line-height:1.55;margin:10px 0 0;opacity:.8">
+        裁判貓是容器批次判分的即時鏡像：同一套規則，手機先判，容器後台再逐筆重驗分數事件。</p>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <div id="menu">
+    <div id="menuInner">
+      <div class="scrap s1">日常！</div>
+      <div class="scrap s2">罐頭特價</div>
+      <div class="scrap s3">半糖九分甜</div>
+      <div class="tape" style="top:8px;right:64px;transform:rotate(24deg)"></div>
+      <h1><span class="a">焗米</span><br><span class="b">在你<em>房間</em>裡！</span></h1>
+      <p id="goal">點地板<span class="hl">放罐頭</span>，焗米衝過去吃，<br>吃飽就來<span class="hl">蹭你</span>。就這樣，喵。</p>
+      <div id="previewWrap">
+        <canvas id="preview" width="216" height="198"></canvas>
+        <div id="previewSay">飯呢？</div>
+      </div>
+      <button class="bigbtn" id="btnAR">進 AR，把焗米放進房間<small>這台手機支援真 AR：對著地板點一下放貓</small></button>
+      <button class="bigbtn" id="btnCam">開相機，把焗米放進房間<small>焗米疊在你的房間畫面上跑</small></button>
+      <button class="bigbtn" id="btnNoCam">不用相機，直接玩<small>達達拼貼房間，焗米一樣吵</small></button>
+      <p id="supportLine">正在檢查這台手機支援哪種玩法…</p>
+      <div id="todayPanel"><span class="h">今日房間</span><br><span id="todayText">正在抓台北即時天氣跟 YouBike 車況…</span></div>
+      <details id="eng">
+        <summary>給工程師（偵測結果與限制）</summary>
+        <pre id="engInfo">偵測中…</pre>
+      </details>
+    </div>
+  </div>
+</div>
+
+<div id="xrOverlay">
+  <div id="xrHint">對著地板，點一下放焗米</div>
+  <button id="btnEndXR">結束 AR</button>
+</div>
+<script>
+"use strict";
+/* ============================================================
+   焗米在你房間！— 手機 AR 原型（單檔、零外部依賴）
+   美術方向：達達拼貼日常房間。焗米 = canvas 像素圖，不用圖片。
+   三種模式，誠實分級：
+   1) WebXR immersive-ar（Android Chrome + ARCore 等）：hit-test 放貓/放罐頭
+   2) 相機疊加（iOS Safari 無 WebXR AR 時的主力）：getUserMedia 背景 + 像素焗米
+   3) 拼貼房間（沒相機/拒絕授權）：達達拼貼背景，一樣能玩
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp = (a,b,t)=>a+(b-a)*t;
+
+/* ---------- 像素焗米 ----------
+   橘白、不穿衣服。兩眼都霧、程度不同：
+   左眼 L/l = 整顆霧（奶白霧面 + 更白的霧塊）；右眼 A/F = 暗琥珀虹膜 + 小塊霧斑，不是清澈眼。 */
+const CAT_PALETTE = {
+  O:"#f59b3c", D:"#c96a1e", W:"#fff6e9", P:"#f0a0a8", N:"#e56b7f",
+  L:"#d9e9ed", l:"#f6fcfd", A:"#9a6a33", F:"#c9dde2", K:"#5b4030"
+};
+const CAT_HEAD_BODY = [
+  "...OO..............OO...",
+  "..OPPO............OPPO..",
+  "..OPPOO..........OOPPO..",
+  ".OOOOOOOOOOOOOOOOOOOOOO.",
+  ".OOODDOOOOOOOOOOODDOOOO.",
+  "OOOOOOOOOOOOOOOOOOOOOOOO",
+  "OOOODDOOOOOOOOOOOODDOOOO",
+  "OOOOLlLOOOOOOOOOOAAFOOOO",
+  "OOOOLLLOOOOOOOOOOAFAOOOO",
+  "OWWOOOOOOOOOOOOOOOOOOWWO",
+  ".OWWWWWWWWONNOWWWWWWWWO.",
+  ".OWWWWWWWWKWWKWWWWWWWWO.",
+  "..OWWWWWWWWWWWWWWWWWWO..",
+  "..OOOOOWWWWWWWWWOOOO.WW.",
+  "..OOOOOWWWWWWWWWOOOODDO.",
+  ".OOOOOOWWWWWWWWWWOOOODD.",
+  ".ODOOOOWWWWWWWWWWOOOOO..",
+  ".OOOOOOWWWWWWWWWWOOODO..",
+  ".OOOOOOWWWWWWWWWWOOOO...",
+  "..OOOOOOWWWWWWWOOOOO...."
+];
+/* 腳兩幀：A 站/收、B 伸（跑動交替） */
+const CAT_LEGS_A = [
+  "..OOOO...WWWW...OOOO....",
+  "..OWWO...WWWW...OWWO...."
+];
+const CAT_LEGS_B = [
+  ".WWOOO..........OOOWW...",
+  ".WWWW............WWWW..."
+];
+const CAN_PALETTE = { S:"#cfd6da", s:"#9aa4ab", R:"#d64541", W:"#fff6e9", K:"#5b4030" };
+const CAN_MAP = [
+  ".SSSSSSSS.",
+  "SsSSSSSSsS",
+  "RRRRRRRRRR",
+  "RRWWWWWWRR",
+  "RRWWKWWsRR",
+  "RRWWWWWWRR",
+  "RRRRRRRRRR",
+  ".SSSSSSSS."
+];
+
+function spriteFromMap(map, palette){
+  const h = map.length, w = map[0].length;
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d");
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const col = palette[map[y][x]];
+    if(col){ g.fillStyle = col; g.fillRect(x,y,1,1); }
+  }
+  return c;
+}
+/* 達達拼貼剪貼邊：白色描邊（剪下來貼上去的感覺） */
+function withStickerBorder(src){
+  const pad = 1;
+  const c = document.createElement("canvas");
+  c.width = src.width + pad*2; c.height = src.height + pad*2;
+  const g = c.getContext("2d");
+  const sil = document.createElement("canvas");
+  sil.width = src.width; sil.height = src.height;
+  const sg = sil.getContext("2d");
+  sg.drawImage(src,0,0);
+  sg.globalCompositeOperation = "source-in";
+  sg.fillStyle = "#fffdf4"; sg.fillRect(0,0,sil.width,sil.height);
+  for(let dy=-pad;dy<=pad;dy++) for(let dx=-pad;dx<=pad;dx++)
+    if(dx||dy) g.drawImage(sil, pad+dx, pad+dy);
+  g.drawImage(src, pad, pad);
+  return c;
+}
+const CAT_SPRITES = [CAT_LEGS_A, CAT_LEGS_B].map(legs =>
+  withStickerBorder(spriteFromMap(CAT_HEAD_BODY.concat(legs), CAT_PALETTE)));
+const CAN_SPRITE = withStickerBorder(spriteFromMap(CAN_MAP, CAN_PALETTE));
+/* 阿嬤：灰髮髻、眼鏡、花襯衫、青裙子（來蹭人的那位） */
+const GRANDMA_PALETTE = { G:"#a7b0b8", S:"#f2c49b", F:"#c94f7c", f:"#f2c230",
+                          K:"#3a2f28", B:"#1f7a72", R:"#d64541", W:"#fff6e9" };
+const GRANDMA_MAP = [
+  "......GGGGGG......",
+  "....GGGGGGGGGG....",
+  "...GGSSSSSSSSGG...",
+  "...GSSSSSSSSSSG...",
+  "...SSKKSSSSKKSS...",
+  "...SSSSSSSSSSSS...",
+  "....SSSSKKSSSS....",
+  ".....SSSSSSSS.....",
+  "..FFFFFFFFFFFFFF..",
+  ".FFfFFFFFFFFFFfFF.",
+  ".SSFFFFFFFFFFFFSS.",
+  ".SSFFfFFFFfFFFSS..",
+  "..SFFFFFFFFFFFFS..",
+  "...BBBBBBBBBBBB...",
+  "..BBBBBBBBBBBBBB..",
+  "..BBBBBBBBBBBBBB..",
+  ".BBBBBBBBBBBBBBBB.",
+  ".BBBBBBBBBBBBBBBB.",
+  "....SSS....SSS....",
+  "....SSS....SSS....",
+  "...RRRR....RRRR..."
+];
+const GRANDMA_SPRITE = withStickerBorder(spriteFromMap(GRANDMA_MAP, GRANDMA_PALETTE));
+/* 半糖九分甜：珍奶杯（時事道具，喝了糖分衝刺） */
+const DRINK_PALETTE = { S:"#d64541", L:"#cfd6da", C:"#fff6e9", T:"#d98e4a",
+                        t:"#b56a2e", W:"#fffdf4", P:"#3a2a20" };
+const DRINK_MAP = [
+  "......SS....",
+  ".....SS.....",
+  "....SS......",
+  ".LLLLLLLLLL.",
+  ".CCCCCCCCCC.",
+  "..CTTTTTTC..",
+  "..CTTTTTTC..",
+  "..CTWWWWTC..",
+  "..CTWWWWTC..",
+  "..CTTTTTTC..",
+  "..TtTTTTtC..",
+  "...TTTTTT...",
+  "...TPPTPT...",
+  "...PPTTPP...",
+  "....CCCC...."
+];
+const DRINK_SPRITE = withStickerBorder(spriteFromMap(DRINK_MAP, DRINK_PALETTE));
+const CAT_W = CAT_SPRITES[0].width, CAT_H = CAT_SPRITES[0].height; /* 26 x 24（含白邊） */
+
+/* ---------- 聲音：WebAudio 合成喵叫/呼嚕/啃罐頭 ---------- */
+let audioCtx = null, soundOn = true;
+function ensureAudio(){
+  if(!audioCtx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(AC) audioCtx = new AC();
+  }
+  if(audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+function meow(kind){
+  if(!soundOn) return;
+  const ctx = ensureAudio(); if(!ctx) return;
+  const t = ctx.currentTime;
+  const osc = ctx.createOscillator(), gain = ctx.createGain(), filt = ctx.createBiquadFilter();
+  osc.type = "sawtooth";
+  filt.type = "bandpass"; filt.Q.value = 2.2;
+  /* kind: hungry=長聲討飯, happy=短促開心, call=喊人 */
+  const P = {
+    hungry:{f0:620, f1:1080, f2:540, dur:.62, vol:.20},
+    happy: {f0:880, f1:1320, f2:980, dur:.28, vol:.16},
+    call:  {f0:720, f1:1180, f2:700, dur:.45, vol:.18}
+  }[kind] || {f0:700,f1:1100,f2:600,dur:.4,vol:.16};
+  osc.frequency.setValueAtTime(P.f0, t);
+  osc.frequency.exponentialRampToValueAtTime(P.f1, t + P.dur*.38);
+  osc.frequency.exponentialRampToValueAtTime(P.f2, t + P.dur);
+  filt.frequency.setValueAtTime(P.f0*1.6, t);
+  filt.frequency.exponentialRampToValueAtTime(P.f1*1.5, t + P.dur*.4);
+  filt.frequency.exponentialRampToValueAtTime(P.f2*1.6, t + P.dur);
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(P.vol, t + .05);
+  gain.gain.setValueAtTime(P.vol, t + P.dur*.7);
+  gain.gain.exponentialRampToValueAtTime(.001, t + P.dur);
+  osc.connect(filt).connect(gain).connect(ctx.destination);
+  osc.start(t); osc.stop(t + P.dur + .05);
+}
+function purr(dur){
+  if(!soundOn) return;
+  const ctx = ensureAudio(); if(!ctx) return;
+  const t = ctx.currentTime;
+  const osc = ctx.createOscillator(), gain = ctx.createGain(), lfo = ctx.createOscillator(), lfoG = ctx.createGain();
+  osc.type = "triangle"; osc.frequency.value = 52;
+  lfo.frequency.value = 24; lfoG.gain.value = .05;
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(.09, t + .25);
+  gain.gain.setValueAtTime(.09, t + dur - .3);
+  gain.gain.linearRampToValueAtTime(0, t + dur);
+  lfo.connect(lfoG).connect(gain.gain);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(t); lfo.start(t); osc.stop(t + dur); lfo.stop(t + dur);
+}
+function crunch(){
+  if(!soundOn) return;
+  const ctx = ensureAudio(); if(!ctx) return;
+  const t = ctx.currentTime, len = ctx.sampleRate * .07;
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i] = (Math.random()*2-1) * (1 - i/len);
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const filt = ctx.createBiquadFilter(); filt.type = "highpass"; filt.frequency.value = 1400;
+  const gain = ctx.createGain(); gain.gain.value = .12;
+  src.connect(filt).connect(gain).connect(ctx.destination);
+  src.start(t);
+}
+
+/* ---------- 裝置偵測（誠實分級） ---------- */
+const detect = { xr:false, arSupported:null, gum:!!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+                 secure:window.isSecureContext, ios:/iPhone|iPad|iPod/.test(navigator.userAgent) };
+const engLog = [];
+function engRender(){
+  $("engInfo").textContent = engLog.join("\n");
+}
+async function detectXR(){
+  engLog.push("secureContext(HTTPS): " + detect.secure);
+  engLog.push("navigator.xr: " + ("xr" in navigator ? "有" : "無"));
+  engLog.push("getUserMedia: " + (detect.gum ? "有" : "無"));
+  engLog.push("iOS 裝置: " + (detect.ios ? "是" : "否"));
+  engLog.push("UA: " + navigator.userAgent);
+  if("xr" in navigator && navigator.xr){
+    detect.xr = true;
+    try{
+      detect.arSupported = await navigator.xr.isSessionSupported("immersive-ar");
+    }catch(e){
+      detect.arSupported = false;
+      engLog.push("isSessionSupported 例外: " + e.message);
+    }
+    engLog.push("isSessionSupported('immersive-ar'): " + detect.arSupported);
+  }else{
+    engLog.push("isSessionSupported('immersive-ar'): 無法檢查（沒有 navigator.xr）");
+  }
+  engLog.push("限制筆記:");
+  engLog.push("- iOS Safari 目前不提供 WebXR immersive-ar，iPhone 走相機疊加模式。");
+  engLog.push("- 真 AR 需要 Android Chrome + ARCore 支援的裝置 + HTTPS。");
+  engLog.push("- 相機模式是 2D 疊加：焗米不會被家具遮擋、沒有真實景深，這是降級不是 AR。");
+  engRender();
+
+  const line = $("supportLine");
+  if(detect.arSupported){
+    $("btnAR").style.display = "block";
+    line.textContent = "這台手機支援真 AR！按綠色按鈕，焗米真的站到你地板上。";
+  }else if(detect.ios){
+    line.textContent = "iPhone 的 Safari 不支援 WebXR AR（蘋果的限制，不是焗米偷懶）。按紅色按鈕開相機，焗米照樣進你房間跑。";
+  }else if(!detect.secure){
+    line.textContent = "現在不是 HTTPS，相機和 AR 都被瀏覽器擋。先用拼貼房間玩，或換 https 網址再來。";
+  }else{
+    line.textContent = "這台裝置不支援 WebXR AR，改用相機模式：焗米疊在你的房間畫面上跑，一樣吵。";
+  }
+}
+
+/* ---------- 共用狀態 ---------- */
+let toastTimer = 0;
+function toast(msg, ms){
+  const el = $("toast");
+  el.textContent = msg; el.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ el.style.display = "none"; }, ms || 2600);
+}
+let cansEaten = 0;
+function setCans(n){
+  cansEaten = n;
+  $("canChip").textContent = (typeof supply !== "undefined")
+    ? "庫存 " + supply.stock + "・吃 " + n : "罐頭 " + n;
+}
+
+/* ============================================================
+   降級模式：相機疊加 / 達達拼貼房間（同一套焗米行為）
+   ============================================================ */
+const cv = $("cv"), ctx = cv.getContext("2d");
+let W = 0, H = 0, DPR = 1, collageBG = null;
+let mode = "menu"; /* menu | room | cam | xr */
+let camStream = null;
+
+const cat = { x:0, y:0, tx:0, ty:0, state:"idle", t:0, dir:1, userScale:1,
+              bubble:"", bubbleT:0, hungryT:0, legT:0, wanderT:5, crunchT:0, rubSaid:false };
+const can = { x:0, y:0, active:false, scale:1, dropT:1 };
+const hearts = [];
+let elapsed = 0;
+
+/* ============================================================
+   日常系統：open data 決定房間怎麼活
+   - 真天氣（Open-Meteo，免金鑰）：下雨就漏雨地板滑、晴天就曬衣
+   - YouBike 車況（台北市開放資料）：可借率決定罐頭補給速度
+   - 垃圾車音樂計時 / 阿嬤來蹭 / 電子花車燈 / 半糖九分甜
+   - 晶片裁判貓：zerolang 式驗證的人話版 + 容器批次判分的即時鏡像
+   抓不到資料就誠實標示，不假裝是即時的。
+   ============================================================ */
+const weather = { status:"loading", place:"台北", temp:null, humidity:null, wind:null,
+                  precip:null, code:null, isRain:false, dryIndex:null, label:"抓天氣中" };
+const youbike = { status:"loading", stations:0, ratio:null, emptyPct:null, interval:14 };
+const supply = { stock:3, timer:0 };
+const score = { points:0, events:[] };
+const life = { dryProgress:35, sugarT:0, lightsT:0, courierT:-1, barT:0 };
+const truck = { nextIn:28, active:false, pos:0, t:0, x:-160 };
+const grandma = { state:"off", x:0, y:0, t:0, say:"", sayT:0, scored:false };
+const drink = { ready:true, respawnT:0 };
+cat.targetKind = "wander";
+
+function setStock(n){
+  supply.stock = clamp(n, 0, 6);
+  $("canChip").textContent = "庫存 " + supply.stock + "・吃 " + cansEaten;
+}
+function addScore(points, reason){
+  score.points = Math.max(0, score.points + points);
+  score.events.push({ at:new Date().toISOString(), points, reason, total:score.points });
+  refreshLifeBar();
+}
+function startLights(sec){ life.lightsT = Math.max(life.lightsT, sec || 5); }
+
+function analyzeWeather(cur){
+  const rainCodes = [51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99];
+  const isRain = rainCodes.includes(cur.weather_code) || (cur.precipitation || 0) > 0.1;
+  const dryIndex = Math.round(clamp(
+    55 + cur.temperature_2m*1.2 - cur.relative_humidity_2m*0.55
+       + cur.wind_speed_10m*2.2 - (cur.precipitation||0)*35 - (isRain ? 45 : 0), 0, 100));
+  const label = isRain ? "下雨，衣服晾不乾"
+    : dryIndex >= 65 ? "適合曬衣" : dryIndex >= 40 ? "衣服慢慢乾" : "潮潮的，衣服難乾";
+  return { isRain, dryIndex, label };
+}
+function analyzeYouBike(list){
+  const active = (Array.isArray(list) ? list : []).filter(s => String(s.act) === "1");
+  let rent = 0, total = 0, empty = 0;
+  active.forEach(s=>{
+    rent += Number(s.available_rent_bikes) || 0;
+    total += (Number(s.Quantity)||((Number(s.available_rent_bikes)||0)+(Number(s.available_return_bikes)||0)));
+    if((Number(s.available_rent_bikes) || 0) === 0) empty++;
+  });
+  const ratio = total ? rent/total : 0;
+  return { stations:active.length, ratio,
+           emptyPct: active.length ? Math.round(empty/active.length*100) : 0,
+           interval: clamp(Math.round(26 - ratio*28), 7, 26) };
+}
+async function fetchOpenData(){
+  /* 天氣：預設台北；若瀏覽器已授權定位（不主動跳授權框）就用你附近 */
+  let lat = 25.033, lon = 121.5654;
+  try{
+    if(navigator.permissions && navigator.geolocation){
+      const perm = await navigator.permissions.query({ name:"geolocation" });
+      if(perm.state === "granted"){
+        const pos = await new Promise((res, rej)=>
+          navigator.geolocation.getCurrentPosition(res, rej, { timeout:2500 }));
+        lat = pos.coords.latitude; lon = pos.coords.longitude;
+        weather.place = "你附近";
+      }
+    }
+  }catch(e){ /* 用台北 */ }
+  const wUrl = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon +
+    "&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m" +
+    "&timezone=Asia%2FTaipei";
+  const yUrl = "/api/youbike";
+  const [wRes, yRes] = await Promise.allSettled([
+    fetch(wUrl).then(r=>{ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); }),
+    fetch(yUrl).then(r=>{ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+  ]);
+  if(wRes.status === "fulfilled" && wRes.value.current){
+    const cur = wRes.value.current;
+    Object.assign(weather, { status:"ok", temp:Math.round(cur.temperature_2m),
+      humidity:cur.relative_humidity_2m, wind:cur.wind_speed_10m,
+      precip:cur.precipitation, code:cur.weather_code }, analyzeWeather(cur));
+    engLog.push("天氣 Open-Meteo(" + weather.place + "): " + weather.temp + "°C 濕度" +
+      weather.humidity + "% 風" + weather.wind + "km/h 雨量" + weather.precip +
+      "mm code" + weather.code + " → 曬衣指數" + weather.dryIndex + "（" + weather.label + "）");
+  }else{
+    weather.status = "fail"; weather.label = "天氣抓不到";
+    engLog.push("天氣抓取失敗: " + (wRes.reason && wRes.reason.message) + "，房間先用拼貼晴天（不假裝即時）");
+  }
+  if(yRes.status === "fulfilled"){
+    Object.assign(youbike, { status:"ok" }, analyzeYouBike(yRes.value));
+    engLog.push("YouBike 台北市開放資料: " + youbike.stations + " 站，可借率" +
+      Math.round(youbike.ratio*100) + "%，無車站" + youbike.emptyPct +
+      "% → 罐頭補給約每 " + youbike.interval + " 秒一顆（公式 clamp(26-可借率*28,7,26)）");
+  }else{
+    youbike.status = "fail";
+    engLog.push("YouBike 抓取失敗: " + (yRes.reason && yRes.reason.message) + "，補給用普通速度 14 秒（不假裝即時）");
+  }
+  engLog.push("晶片裁判貓: zerolang 式驗證的人話版——三片晶片(leaf)總和須剛好 30，作弊晶片直接拒絕彈飛。");
+  engLog.push("容器判分: 手機內裁判貓是即時鏡像；正式批次判分在容器(Podman/Render)重跑分數事件逐筆驗證，容器不在手機裡跑，不假裝。");
+  engRender();
+  refreshToday(); refreshLifeBar();
+}
+function refreshToday(){
+  const w = weather.status === "ok"
+    ? weather.place + "現在 " + weather.temp + "°C、濕度" + weather.humidity + "%，" + weather.label +
+      "（曬衣指數 " + weather.dryIndex + "）。" + (weather.isRain ? "房間會漏雨，地板滑。" : "衣服晾在房間裡慢慢乾。")
+    : weather.status === "fail" ? "天氣抓不到，房間先拼貼晴天（誠實標示，不是即時天氣）。"
+    : "正在抓台北即時天氣…";
+  const y = youbike.status === "ok"
+    ? "YouBike 全台北可借率 " + Math.round(youbike.ratio*100) + "%，罐頭補給約每 " + youbike.interval + " 秒送一顆。"
+    : youbike.status === "fail" ? "YouBike 車況抓不到，罐頭補給用普通速度。"
+    : "正在抓 YouBike 車況…";
+  $("todayText").textContent = w + y + "垃圾車快來了，阿嬤會來蹭，半糖九分甜在房間右邊。";
+}
+function refreshLifeBar(){
+  const w = weather.status === "ok"
+    ? weather.place + " " + weather.temp + "°C・" + weather.label + "・曬衣" + weather.dryIndex
+    : weather.status === "fail" ? "天氣抓不到（拼貼晴天）" : "抓天氣中…";
+  const y = youbike.status === "ok"
+    ? "YouBike補給約" + youbike.interval + "秒" : "補給普通速度";
+  const t = truck.active ? "垃圾車到了！"
+    : "垃圾車 " + Math.floor(truck.nextIn/60) + ":" + String(Math.floor(truck.nextIn%60)).padStart(2,"0");
+  $("lifeBar").innerHTML = w + "｜" + y + "｜裁判分 <b>" + score.points + "</b>｜" + t +
+    (life.sugarT > 0 ? "｜<b>糖分衝刺中！</b>" : "");
+}
+
+/* ---------- 補給：YouBike 外送罐頭 ---------- */
+function updateSupply(dt){
+  supply.timer += dt;
+  if(supply.timer >= youbike.interval){
+    supply.timer = 0;
+    if(supply.stock < 6){
+      setStock(supply.stock + 1);
+      life.courierT = 0;
+      if(mode === "room" || mode === "cam") toast("YouBike 補給到！罐頭庫存 " + supply.stock, 1800);
+    }
+  }
+  if(life.courierT >= 0){
+    life.courierT += dt;
+    if(life.courierT > 2.2) life.courierT = -1;
+  }
+}
+
+/* ---------- 垃圾車音樂計時 ---------- */
+function truckMelody(){
+  if(!soundOn) return;
+  const ctx = ensureAudio(); if(!ctx) return;
+  const notes = [1318,1244,1318,1244,1318,987,1174,1046]; /* 給愛麗絲開頭，台灣垃圾車味 */
+  notes.forEach((f,i)=>{
+    const t = ctx.currentTime + i*0.21;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "square"; o.frequency.value = f;
+    g.gain.setValueAtTime(0.045, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    o.connect(g).connect(ctx.destination);
+    o.start(t); o.stop(t + 0.22);
+  });
+}
+function triggerTruck(){
+  if(truck.active || (mode !== "room" && mode !== "cam")) return;
+  truck.active = true; truck.t = 0; truck.pos = 0; truck.x = -170;
+  $("truckBar").style.display = "block";
+  truckMelody();
+  say("垃圾車的音樂！", 2);
+  refreshLifeBar();
+}
+function resolveTruck(hit){
+  truck.active = false;
+  truck.nextIn = 55 + Math.random()*15;
+  $("truckBar").style.display = "none";
+  if(hit === "perfect"){
+    setStock(supply.stock + 1);
+    addScore(15, "垃圾車計時命中");
+    startLights(5);
+    say("丟準了！獎勵罐頭", 2.2); meow("happy");
+    toast("垃圾丟準了！罐頭 +1，電子花車燈亮起來", 2600);
+  }else if(hit === "near"){
+    addScore(5, "垃圾車計時差一點");
+    say("差一點喵…", 1.8);
+    toast("差一點！裁判貓給 5 分", 2200);
+  }else{
+    say("垃圾車走了喵？！", 2); meow("call");
+    toast("垃圾車走了，下次聽音樂抓時機", 2400);
+  }
+  refreshLifeBar();
+}
+
+/* ---------- 阿嬤來蹭 ---------- */
+function triggerGrandma(){
+  if(grandma.state !== "off" || (mode !== "room" && mode !== "cam")) return;
+  grandma.state = "enter"; grandma.t = 0; grandma.scored = false;
+  grandma.x = W + 70; grandma.y = H*0.87;
+  grandma.say = "焗米啊～阿嬤來了"; grandma.sayT = 2.6;
+}
+function updateGrandma(dt){
+  if(grandma.sayT > 0) grandma.sayT -= dt;
+  if(grandma.state === "enter"){
+    grandma.x -= 130*dt;
+    if(grandma.x <= W*0.71){
+      grandma.x = W*0.71; grandma.state = "stay"; grandma.t = 0;
+      if(cat.state !== "eat"){
+        cat.tx = grandma.x - 92; cat.ty = grandma.y + 6;
+        cat.targetKind = "grandma"; cat.state = "run"; cat.t = 0;
+        say("阿嬤！！蹭蹭", 1.8); meow("happy");
+      }
+    }
+  }else if(grandma.state === "stay"){
+    grandma.t += dt;
+    if(grandma.t > 9){ grandma.state = "leave"; grandma.say = "阿嬤去晾衣服了"; grandma.sayT = 2; }
+  }else if(grandma.state === "leave"){
+    grandma.x += 130*dt;
+    if(grandma.x > W + 80) grandma.state = "off";
+  }
+}
+
+/* ---------- 日常總更新 ---------- */
+function updateLife(dt){
+  updateSupply(dt);
+  updateGrandma(dt);
+  if(life.sugarT > 0) life.sugarT -= dt;
+  if(life.lightsT > 0) life.lightsT -= dt;
+  if(!drink.ready){
+    drink.respawnT -= dt;
+    if(drink.respawnT <= 0) drink.ready = true;
+  }
+  /* 曬衣進度：天氣真的影響 */
+  if(weather.status === "ok"){
+    if(weather.isRain) life.dryProgress = Math.max(0, life.dryProgress - dt*3);
+    else{
+      life.dryProgress += dt * weather.dryIndex/100 * 2.2;
+      if(life.dryProgress >= 100){
+        life.dryProgress = 35;
+        setStock(supply.stock + 1);
+        addScore(8, "衣服曬乾");
+        toast("衣服曬乾了！阿嬤獎勵罐頭 +1", 2600);
+        say("衣服香香的喵", 2);
+      }
+    }
+  }
+  /* 垃圾車 */
+  if(!truck.active){
+    truck.nextIn -= dt;
+    if(truck.nextIn <= 0) triggerTruck();
+  }else{
+    truck.t += dt;
+    truck.pos = truck.t / 3.2;
+    truck.x = -170 + (W + 340) * Math.min(1, truck.t/4.2);
+    $("truckMarker").style.left = "calc(" + (truck.pos*100) + "% - 4px)";
+    if(truck.pos >= 1) resolveTruck("miss");
+  }
+  life.barT -= dt;
+  if(life.barT <= 0){ life.barT = 0.5; refreshLifeBar(); }
+}
+
+/* ---------- 晶片裁判貓（zerolang 人話版） ---------- */
+const CHIP_TILES = [
+  { id:"meow",  name:"喵聲晶片", val:10 },
+  { id:"can",   name:"罐頭晶片", val:12 },
+  { id:"rub",   name:"蹭蹭晶片", val:8 },
+  { id:"rice",  name:"飯飯晶片", val:6 },
+  { id:"sleep", name:"睡覺晶片", val:4 },
+  { id:"play",  name:"玩耍晶片", val:14 },
+  { id:"cheat", name:"偷改分數", val:999, cheat:true }
+];
+let chipSel = [];
+function drawJudge(){
+  const c = $("judgeCv"), g = c.getContext("2d");
+  g.clearRect(0,0,c.width,c.height);
+  g.imageSmoothingEnabled = false;
+  const unit = 3.1, w = CAT_W*unit, h = CAT_H*unit;
+  g.drawImage(CAT_SPRITES[0], (c.width-w)/2, c.height-h-4, w, h);
+  /* 裁判黑袍 + 金徽章 + 小黑帽（同一隻貓，換個身分） */
+  g.fillStyle = "#1d1a16";
+  g.beginPath();
+  g.moveTo(c.width/2-26, c.height-4); g.lineTo(c.width/2-13, c.height-34);
+  g.lineTo(c.width/2+13, c.height-34); g.lineTo(c.width/2+26, c.height-4);
+  g.closePath(); g.fill();
+  g.fillStyle = "#f2c230";
+  g.beginPath(); g.arc(c.width/2, c.height-20, 6, 0, 7); g.fill();
+  g.fillStyle = "#1d1a16";
+  g.fillRect(c.width/2-17, 2, 34, 9);
+  g.fillRect(c.width/2-11, -4, 22, 8);
+}
+function renderChips(){
+  for(let i=0;i<3;i++){
+    const el = $("slot"+i), tile = chipSel[i];
+    el.textContent = tile ? tile.name + " " + tile.val : "空";
+    el.className = "slot" + (tile ? " full" : "");
+  }
+  const sum = chipSel.reduce((a,t)=>a+t.val, 0);
+  $("chipSum").textContent = "目前總和：" + (sum > 900 ? "作弊！" : sum) + " / 30";
+  document.querySelectorAll(".tile").forEach(el=>{
+    el.classList.toggle("used", chipSel.some(t=>t.id === el.dataset.id));
+  });
+}
+function buildChipTiles(){
+  const wrap = $("chipTiles");
+  CHIP_TILES.forEach(tile=>{
+    const b = document.createElement("button");
+    b.className = "tile" + (tile.cheat ? " cheat" : "");
+    b.dataset.id = tile.id;
+    b.innerHTML = tile.name + "<small>" + (tile.cheat ? "直接 +999？" : "數值 " + tile.val) + "</small>";
+    b.addEventListener("click", ()=>{
+      ensureAudio();
+      const i = chipSel.findIndex(t=>t.id === tile.id);
+      if(i >= 0) chipSel.splice(i,1);
+      else if(chipSel.length < 3) chipSel.push(tile);
+      else { $("judgeSay").textContent = "已經三片了。先點掉一片再換。"; return; }
+      renderChips();
+    });
+    wrap.appendChild(b);
+  });
+  renderChips();
+}
+function openChip(){
+  ensureAudio();
+  drawJudge();
+  $("judgeCv").classList.remove("fly");
+  $("chipGame").style.display = "flex";
+}
+function closeChip(){ $("chipGame").style.display = "none"; }
+function judgeChips(){
+  ensureAudio();
+  const sayEl = $("judgeSay"), panel = $("chipPanel");
+  if(chipSel.length < 3){
+    sayEl.textContent = "還沒拼滿三片。裁判貓不驗半套晶片。";
+    return;
+  }
+  if(chipSel.some(t=>t.cheat)){
+    /* 作弊彈飛 */
+    $("judgeCv").classList.add("fly");
+    panel.classList.remove("shake"); void panel.offsetWidth; panel.classList.add("shake");
+    addScore(-5, "晶片作弊被抓");
+    sayEl.textContent = "作弊！偷改分數的晶片直接彈飛——扣 5 分，重新拼。";
+    say("我沒有作弊喵！", 2); meow("hungry");
+    setTimeout(()=>{ chipSel = []; renderChips(); $("judgeCv").classList.remove("fly"); }, 950);
+    return;
+  }
+  const sum = chipSel.reduce((a,t)=>a+t.val, 0);
+  if(sum === 30){
+    setStock(supply.stock + 1);
+    addScore(30, "晶片驗證通過");
+    startLights(5);
+    sayEl.textContent = "驗證通過！三片總和剛好 30，合法晶片。獎勵罐頭一顆，電子花車燈亮起來！";
+    say("晶片合法！罐頭！", 2.2); meow("happy");
+    chipSel = []; renderChips();
+  }else{
+    panel.classList.remove("shake"); void panel.offsetWidth; panel.classList.add("shake");
+    sayEl.textContent = "總和是 " + sum + "，不是 30。退回重拼，不扣分——裁判貓很公平。";
+  }
+}
+
+function resize(){
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.imageSmoothingEnabled = false;
+  collageBG = makeCollage(W, H);
+  if(mode !== "menu" && mode !== "xr"){
+    cat.x = clamp(cat.x || W/2, 30, W-30);
+    cat.y = clamp(cat.y || H*0.8, H*0.42, H*0.95);
+  }
+}
+window.addEventListener("resize", resize);
+
+function catUnit(){
+  const depth = 0.55 + 0.65 * clamp(cat.y / Math.max(H,1), 0, 1);
+  return (Math.min(W, 460) * 0.40 / CAT_W) * depth * cat.userScale;
+}
+function say(text, sec){ cat.bubble = text; cat.bubbleT = sec || 1.8; }
+
+function placeCan(x, y){
+  if(supply.stock <= 0){
+    say("沒罐頭了！等 YouBike 補給", 2.2);
+    meow("hungry");
+    toast("罐頭庫存 0：等 YouBike 補給，或拼晶片、丟垃圾車賺罐頭", 3000);
+    return false;
+  }
+  setStock(supply.stock - 1);
+  const cy = clamp(y, H*0.44, H*0.94);
+  can.x = clamp(x, 36, W-36); can.y = cy;
+  can.active = true; can.scale = 1; can.dropT = 0;
+  cat.tx = can.x; cat.ty = can.y; cat.state = "run"; cat.t = 0; cat.targetKind = "can";
+  say(y < H*0.44 ? "放地板啦！罐頭！" : "罐頭！！", 1.4);
+  meow("call");
+  return true;
+}
+function callRub(){
+  if(cat.state === "eat" || cat.state === "drink") return;
+  can.active = false;
+  cat.tx = W/2; cat.ty = H*0.90; cat.state = "come"; cat.t = 0; cat.targetKind = "rub";
+  say("來了來了喵——", 1.4);
+  meow("call");
+}
+function drinkPos(){ return { x:W-58, y:H*0.66 }; }
+function goDrink(){
+  if(cat.state === "eat" || cat.state === "drink") return;
+  if(!drink.ready){ say("半糖九分甜喝完了，等補給", 2); return; }
+  const p = drinkPos();
+  can.active = false;
+  cat.tx = p.x - 52; cat.ty = p.y + 30; cat.state = "run"; cat.t = 0; cat.targetKind = "drink";
+  say("半糖九分甜！！", 1.6);
+  meow("call");
+}
+
+/* ---------- 達達拼貼房間（預先畫好一張） ---------- */
+function makeCollage(w, h){
+  const c = document.createElement("canvas");
+  c.width = Math.max(2, Math.round(w)); c.height = Math.max(2, Math.round(h));
+  const g = c.getContext("2d");
+  const ink = "#1d1a16", floorY = h * 0.62;
+  /* 牆：奶油紙 + 半調網點 */
+  g.fillStyle = "#f3e7cd"; g.fillRect(0,0,w,h);
+  g.fillStyle = "rgba(29,26,22,.14)";
+  for(let y=8;y<floorY;y+=15) for(let x=((y/15)%2)*7+6;x<w;x+=15){
+    g.beginPath(); g.arc(x,y,1.6,0,7); g.fill();
+  }
+  /* 地板：木板 + 透視線 */
+  g.fillStyle = "#d9a05b"; g.fillRect(0,floorY,w,h-floorY);
+  g.strokeStyle = "rgba(90,55,20,.55)"; g.lineWidth = 2;
+  for(let i=0;i<=6;i++){
+    const y = floorY + (h-floorY) * Math.pow(i/6, 1.6);
+    g.beginPath(); g.moveTo(0,y); g.lineTo(w,y); g.stroke();
+  }
+  for(let i=-4;i<=8;i++){
+    g.beginPath(); g.moveTo(w/2 + i*w*0.09, floorY); g.lineTo(w/2 + i*w*0.30, h); g.stroke();
+  }
+  g.fillStyle = ink; g.fillRect(0,floorY-3,w,5); /* 踢腳板 */
+  /* 地毯：紅圈青心 */
+  g.save(); g.translate(w/2, h*0.86); g.scale(1,.34);
+  g.fillStyle = "#d64541"; g.beginPath(); g.arc(0,0,w*0.44,0,7); g.fill();
+  g.fillStyle = "#1f7a72"; g.beginPath(); g.arc(0,0,w*0.34,0,7); g.fill();
+  g.fillStyle = "#f2c230"; g.beginPath(); g.arc(0,0,w*0.20,0,7); g.fill();
+  /* 浮世繪波紋（達達拼貼裡剪進一片海） */
+  g.strokeStyle = "rgba(255,253,244,.85)"; g.lineWidth = 5;
+  for(let r=0;r<3;r++){
+    g.beginPath(); g.arc(0,0,w*(0.24+r*0.055),Math.PI*1.08,Math.PI*1.92); g.stroke();
+  }
+  g.restore();
+  const outline = ()=>{ g.strokeStyle = ink; g.lineWidth = 3; g.stroke(); };
+  const tape = (x,y,rot)=>{
+    g.save(); g.translate(x,y); g.rotate(rot);
+    g.fillStyle = "rgba(242,194,48,.6)"; g.fillRect(-34,-10,68,20); g.restore();
+  };
+  const scrap = (text,x,y,rot,bg,fg,size)=>{
+    g.save(); g.translate(x,y); g.rotate(rot);
+    g.font = "900 " + size + "px 'PingFang TC','Microsoft JhengHei',sans-serif";
+    const tw = g.measureText(text).width;
+    g.fillStyle = bg; g.fillRect(-tw/2-9,-size*0.78,tw+18,size*1.5);
+    g.strokeStyle = ink; g.lineWidth = 2.5; g.strokeRect(-tw/2-9,-size*0.78,tw+18,size*1.5);
+    g.fillStyle = fg; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(text,0,1); g.restore();
+  };
+  /* 窗戶（左上，歪貼） */
+  g.save(); g.translate(w*0.24, h*0.24); g.rotate(-0.045);
+  g.fillStyle = "#a8d8e8"; g.fillRect(-w*0.17,-h*0.13,w*0.34,h*0.26); outline();
+  g.fillStyle = "#f2c230"; g.beginPath(); g.arc(w*0.09,-h*0.07,w*0.055,0,7); g.fill(); outline();
+  g.fillStyle = "#fffdf4";
+  g.beginPath(); g.ellipse(-w*0.07,-h*0.05,w*0.07,h*0.022,0,0,7); g.fill();
+  g.beginPath(); g.ellipse(-w*0.02,h*0.03,w*0.09,h*0.026,0,0,7); g.fill();
+  g.strokeStyle = ink; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(0,-h*0.13); g.lineTo(0,h*0.13);
+  g.moveTo(-w*0.17,0); g.lineTo(w*0.17,0); g.stroke();
+  g.restore(); tape(w*0.24-w*0.17, h*0.24-h*0.13, -0.7); tape(w*0.24+w*0.17, h*0.24-h*0.13, 0.7);
+  /* 海報（中上） */
+  g.save(); g.translate(w*0.66, h*0.20); g.rotate(0.035);
+  g.fillStyle = "#fffdf4"; g.fillRect(-w*0.15,-h*0.105,w*0.30,h*0.21); outline();
+  g.fillStyle = "#d64541"; g.font = "900 " + Math.round(w*0.16) + "px 'PingFang TC',sans-serif";
+  g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("喵",0,-h*0.025);
+  g.fillStyle = ink;
+  g.fillRect(-w*0.10,h*0.045,w*0.20,4); g.fillRect(-w*0.07,h*0.068,w*0.14,4);
+  g.restore(); tape(w*0.66, h*0.20-h*0.105, 0.15);
+  /* 沙發（右下牆邊） */
+  g.save(); g.translate(w*0.74, floorY); g.rotate(0.012);
+  g.fillStyle = "#c94f7c";
+  g.beginPath(); g.roundRect(-w*0.24,-h*0.17,w*0.48,h*0.17,14); g.fill(); outline();
+  g.fillStyle = "#e06a94";
+  g.beginPath(); g.roundRect(-w*0.27,-h*0.10,w*0.10,h*0.12,10); g.fill(); outline();
+  g.beginPath(); g.roundRect(w*0.17,-h*0.10,w*0.10,h*0.12,10); g.fill(); outline();
+  g.fillStyle = "#1f7a72";
+  g.save(); g.rotate(-0.18); g.fillRect(-w*0.06,-h*0.145,w*0.11,h*0.075); g.strokeRect(-w*0.06,-h*0.145,w*0.11,h*0.075); g.restore();
+  g.restore();
+  /* 盆栽（左下） */
+  g.save(); g.translate(w*0.13, floorY);
+  g.strokeStyle = "#2e7d4f"; g.lineWidth = 5; g.lineCap = "round";
+  [[-26,-86],[-8,-104],[12,-96],[28,-74]].forEach(p=>{
+    g.beginPath(); g.moveTo(0,-34); g.quadraticCurveTo(p[0]*0.5,-60,p[0],p[1]); g.stroke();
+    g.fillStyle = "#3fae6a"; g.beginPath();
+    g.ellipse(p[0],p[1],13,7,Math.atan2(p[1]+34,p[0]),0,7); g.fill();
+  });
+  g.fillStyle = "#d64541";
+  g.beginPath(); g.moveTo(-24,-38); g.lineTo(24,-38); g.lineTo(17,0); g.lineTo(-17,0); g.closePath();
+  g.fill(); outline();
+  g.restore();
+  /* 字塊拼貼 */
+  scrap("日常", w*0.88, h*0.40, 0.10, "#f2c230", ink, 19);
+  scrap("罐頭特價！", w*0.20, h*0.50, -0.07, "#d64541", "#fffdf4", 17);
+  scrap("DADA", w*0.52, h*0.42, 0.05, "#fffdf4", ink, 15);
+  scrap("焗米房間", w*0.84, h*0.075, -0.06, "#1f7a72", "#fffdf4", 16);
+  return c;
+}
+/* 相機模式：只留膠帶邊框，房間是真的 */
+function drawCamFrame(g){
+  const tape = (x,y,rot)=>{
+    g.save(); g.translate(x,y); g.rotate(rot);
+    g.fillStyle = "rgba(242,194,48,.55)"; g.fillRect(-42,-11,84,22); g.restore();
+  };
+  tape(28, 70, -0.6); tape(W-28, 70, 0.6); tape(28, H-96, 0.5); tape(W-28, H-96, -0.5);
+}
+
+/* ---------- 焗米行為 ---------- */
+function updateCat(dt){
+  cat.t += dt;
+  if(cat.bubbleT > 0) cat.bubbleT -= dt;
+  if(can.active && can.dropT < 1) can.dropT = Math.min(1, can.dropT + dt*2.6);
+  /* 天氣與糖分真的影響速度：下雨地板滑、半糖九分甜衝刺 */
+  const speed = Math.max(W,H) * 0.62
+    * (weather.isRain ? 0.8 : 1)
+    * (life.sugarT > 0 ? 1.65 : 1);
+  if(cat.state === "run" || cat.state === "come" || cat.state === "zoom"){
+    const dx = cat.tx - cat.x, dy = cat.ty - cat.y;
+    const dist = Math.hypot(dx,dy);
+    cat.legT += dt * (life.sugarT > 0 ? 16 : 10);
+    if(Math.abs(dx) > 4) cat.dir = dx > 0 ? 1 : -1;
+    if(dist < 12){
+      cat.x = cat.tx; cat.y = cat.ty;
+      if(cat.state === "zoom"){
+        if(cat.zoomLeft > 0){
+          cat.zoomLeft--;
+          cat.tx = W*(0.15 + Math.random()*0.7);
+          cat.ty = H*(0.55 + Math.random()*0.38);
+          say("衝啊喵——！", 1.2);
+        }else cat.state = "idle";
+      }
+      else if(cat.state === "come"){ startRub(); }
+      else if(cat.targetKind === "drink" && drink.ready){
+        cat.state = "drink"; cat.t = 0; cat.crunchT = 0; say("咕嚕咕嚕…九分甜", 1.6);
+      }
+      else if(cat.targetKind === "grandma"){
+        startRub();
+        if(!grandma.scored){
+          grandma.scored = true;
+          addScore(8, "蹭阿嬤");
+          grandma.say = "乖啦乖啦，蹭阿嬤最乖"; grandma.sayT = 3;
+          startLights(4);
+        }
+      }
+      else if(can.active && cat.targetKind === "can"){ cat.state = "eat"; cat.t = 0; cat.crunchT = 0; say("喵嗚喵嗚", 1.6); }
+      else cat.state = "idle";
+    }else{
+      const step = Math.min(dist, speed * dt * (cat.state === "come" ? 1.15 : 1));
+      cat.x += dx/dist*step; cat.y += dy/dist*step;
+    }
+  }else if(cat.state === "drink"){
+    cat.crunchT -= dt;
+    if(cat.crunchT <= 0){ crunch(); cat.crunchT = 0.34; }
+    if(cat.t >= 1.5){
+      drink.ready = false; drink.respawnT = 30;
+      life.sugarT = 8;
+      addScore(5, "喝半糖九分甜");
+      startLights(6);
+      say("糖分衝刺！！衝啊", 2); meow("happy");
+      cat.state = "zoom"; cat.t = 0; cat.zoomLeft = 2; cat.targetKind = "zoom";
+      cat.tx = W*(0.15 + Math.random()*0.7);
+      cat.ty = H*(0.55 + Math.random()*0.38);
+      refreshLifeBar();
+    }
+  }else if(cat.state === "eat"){
+    cat.crunchT -= dt;
+    if(cat.crunchT <= 0){ crunch(); cat.crunchT = 0.27; }
+    can.scale = Math.max(0, 1 - cat.t/1.7);
+    if(cat.t >= 1.7){
+      can.active = false; setCans(cansEaten + 1); setStock(supply.stock);
+      addScore(10, "吃罐頭（裁判貓驗證）");
+      cat.hungryT = -5;
+      meow("happy");
+      if(cansEaten % 2 === 0 && grandma.state === "off"){
+        /* 每吃兩顆，阿嬤就來被蹭 */
+        say("阿嬤來了？！", 1.6);
+        cat.state = "idle"; cat.t = 0;
+        triggerGrandma();
+      }else if(grandma.state === "stay"){
+        cat.tx = grandma.x - 92; cat.ty = grandma.y + 6;
+        cat.targetKind = "grandma"; cat.state = "run"; cat.t = 0;
+        say("吃飽了！蹭阿嬤", 1.6);
+      }else{
+        say("吃飽了！蹭蹭", 1.6);
+        cat.tx = W/2; cat.ty = H*0.90; cat.state = "come"; cat.t = 0; cat.targetKind = "rub";
+      }
+    }
+  }else if(cat.state === "rub"){
+    if(Math.random() < dt*7) hearts.push({x:cat.x+(Math.random()-0.5)*70, y:cat.y-catUnit()*CAT_H*0.9, vy:-42-Math.random()*30, t:0, s:7+Math.random()*7});
+    if(cat.t >= 3.4){ cat.state = "idle"; cat.t = 0; cat.wanderT = 6; }
+  }else if(cat.state === "idle"){
+    cat.hungryT += dt; cat.wanderT -= dt;
+    if(cat.hungryT > 6.5){
+      cat.hungryT = 0;
+      say(Math.random() < 0.5 ? "飯呢？" : "罐頭呢？", 2);
+      meow("hungry");
+    }else if(cat.wanderT <= 0){
+      cat.wanderT = 7 + Math.random()*5;
+      cat.tx = W*(0.18 + Math.random()*0.64);
+      cat.ty = H*(0.55 + Math.random()*0.38);
+      cat.state = "run"; cat.t = 0; cat.targetKind = "wander";
+    }
+  }
+  for(let i=hearts.length-1;i>=0;i--){
+    const p = hearts[i]; p.t += dt; p.y += p.vy*dt; p.x += Math.sin((elapsed+p.t)*6)*14*dt;
+    if(p.t > 1.5) hearts.splice(i,1);
+  }
+}
+function startRub(){
+  cat.state = "rub"; cat.t = 0; cat.dir = 1;
+  say("蹭蹭～", 2.2); purr(3.2);
+}
+
+/* ---------- 畫面 ---------- */
+function drawShadow(x,y,w){
+  ctx.save();
+  ctx.fillStyle = "rgba(29,26,22,.28)";
+  ctx.beginPath(); ctx.ellipse(x, y+4, Math.max(3,w*0.42), Math.max(2,w*0.11), 0, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function drawCan(){
+  if(!can.active) return;
+  const depth = 0.55 + 0.65*clamp(can.y/H,0,1);
+  const unit = (Math.min(W,460)*0.40/CAT_W) * depth * cat.userScale;
+  const w = CAN_SPRITE.width*unit*1.15*can.scale, h = CAN_SPRITE.height*unit*1.15*can.scale;
+  /* 地板標記圈 */
+  ctx.save();
+  ctx.strokeStyle = "#d64541"; ctx.lineWidth = 3; ctx.setLineDash([8,6]);
+  ctx.beginPath(); ctx.ellipse(can.x, can.y+3, Math.max(3, w*0.75 + Math.sin(elapsed*6)*3), Math.max(2, w*0.24), 0, 0, 7); ctx.stroke();
+  ctx.restore();
+  drawShadow(can.x, can.y, w);
+  const drop = (1-can.dropT)*(1-can.dropT) * -90;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(CAN_SPRITE, can.x-w/2, can.y-h+drop, w, h);
+}
+function drawCat(){
+  const unit = catUnit();
+  const w = CAT_W*unit, h = CAT_H*unit;
+  drawShadow(cat.x, cat.y, w);
+  let squashX = 1, squashY = 1, tilt = 0, bob = 0;
+  if(cat.state === "run" || cat.state === "come"){
+    bob = -Math.abs(Math.sin(cat.legT*Math.PI)) * unit*1.1;
+    squashY = 1 + Math.sin(cat.legT*Math.PI*2)*0.05;
+    squashX = 2 - squashY > 1 ? 1-(squashY-1) : 1;
+    tilt = 0.05 * cat.dir;
+  }else if(cat.state === "eat"){
+    bob = Math.abs(Math.sin(elapsed*11)) * unit*0.9; /* 低頭啃 */
+    squashY = 0.94; squashX = 1.05;
+  }else if(cat.state === "rub"){
+    tilt = Math.sin(elapsed*3.4) * 0.13;             /* 左右蹭 */
+    bob = -Math.abs(Math.sin(elapsed*3.4)) * unit*0.5;
+  }else{
+    tilt = Math.sin(elapsed*0.9) * 0.055;            /* 歪頭看世界（霧眼） */
+    bob = Math.sin(elapsed*2.2) * unit*0.25;
+  }
+  const frame = (cat.state === "run" || cat.state === "come")
+    ? (Math.floor(cat.legT) % 2) : 0;
+  ctx.save();
+  ctx.translate(cat.x, cat.y + bob);
+  ctx.rotate(tilt);
+  ctx.scale(cat.dir * unit * squashX, unit * squashY);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(CAT_SPRITES[frame], -CAT_W/2, -CAT_H);
+  /* 眨眼：霧眼也要眨 */
+  if((elapsed % 3.7) < 0.12 && cat.state !== "eat"){
+    ctx.fillStyle = CAT_PALETTE.O;
+    ctx.fillRect(-CAT_W/2+5, -CAT_H+8, 3, 2);   /* 左眼（整顆霧） */
+    ctx.fillRect(-CAT_W/2+18, -CAT_H+8, 3, 2);  /* 右眼（小塊霧） */
+  }
+  ctx.restore();
+  /* 愛心 */
+  hearts.forEach(p=>{
+    ctx.save();
+    ctx.globalAlpha = clamp(1.5-p.t, 0, 1);
+    ctx.fillStyle = "#d64541";
+    const s = p.s;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y+s*0.9);
+    ctx.bezierCurveTo(p.x-s*1.2, p.y, p.x-s*0.6, p.y-s, p.x, p.y-s*0.35);
+    ctx.bezierCurveTo(p.x+s*0.6, p.y-s, p.x+s*1.2, p.y, p.x, p.y+s*0.9);
+    ctx.fill(); ctx.restore();
+  });
+  /* 對話字塊 */
+  if(cat.bubbleT > 0 && cat.bubble){
+    ctx.save();
+    ctx.font = "900 20px 'PingFang TC','Microsoft JhengHei',sans-serif";
+    const tw = ctx.measureText(cat.bubble).width;
+    const bx = clamp(cat.x + w*0.18, tw/2+14, W-tw/2-14);
+    const by = Math.max(64, cat.y - h - 34 + bob);
+    ctx.translate(bx, by); ctx.rotate(-0.045);
+    ctx.fillStyle = "#fffdf4";
+    ctx.fillRect(-tw/2-12, -19, tw+24, 38);
+    ctx.strokeStyle = "#1d1a16"; ctx.lineWidth = 2.5;
+    ctx.strokeRect(-tw/2-12, -19, tw+24, 38);
+    ctx.beginPath();
+    ctx.moveTo(-8, 19); ctx.lineTo(2, 19); ctx.lineTo(-6, 31); ctx.closePath();
+    ctx.fillStyle = "#fffdf4"; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#1d1a16"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(cat.bubble, 0, 1);
+    ctx.restore();
+  }
+}
+/* ---------- 日常層繪圖（達達拼貼 × 浮世繪雨線，同一世界） ---------- */
+function scrapLabel(g, text, x, y, rot, bg, fg, size){
+  g.save(); g.translate(x,y); g.rotate(rot);
+  g.font = "900 " + size + "px 'PingFang TC','Microsoft JhengHei',sans-serif";
+  const tw = g.measureText(text).width;
+  g.fillStyle = bg; g.fillRect(-tw/2-8,-size*0.78,tw+16,size*1.5);
+  g.strokeStyle = "#1d1a16"; g.lineWidth = 2.5;
+  g.strokeRect(-tw/2-8,-size*0.78,tw+16,size*1.5);
+  g.fillStyle = fg; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(text,0,1); g.restore();
+}
+function drawClothesline(){
+  const y = 150;
+  const sway = Math.sin(elapsed*1.8) * (weather.wind ? clamp(weather.wind,2,14) : 5);
+  ctx.save();
+  ctx.strokeStyle = "#1d1a16"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(6,y);
+  ctx.quadraticCurveTo(W/2, y+16, W-6, y); ctx.stroke();
+  const clothes = [
+    { x:W*0.22, c:weather.isRain ? "#8fb8c9" : "#a8d8e8", w:44, h:40 },
+    { x:W*0.50, c:weather.isRain ? "#c98a94" : "#f0a0a8", w:50, h:46 },
+    { x:W*0.78, c:weather.isRain ? "#d9c27a" : "#f2c230", w:42, h:38 }
+  ];
+  clothes.forEach((cl,i)=>{
+    const cy = y + 8 + Math.sin((cl.x/W)*Math.PI)*8;
+    ctx.save(); ctx.translate(cl.x, cy); ctx.rotate(Math.sin(elapsed*1.8+i)*0.04 + sway*0.004);
+    ctx.fillStyle = cl.c;
+    ctx.beginPath();
+    ctx.moveTo(-cl.w/2,0); ctx.lineTo(cl.w/2,0); ctx.lineTo(cl.w/2-4,cl.h);
+    ctx.quadraticCurveTo(0,cl.h+7,-cl.w/2+4,cl.h); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#1d1a16"; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = "#d64541";
+    ctx.fillRect(-cl.w/2+3,-7,6,10); ctx.fillRect(cl.w/2-9,-7,6,10);
+    ctx.restore();
+  });
+  scrapLabel(ctx, weather.isRain ? "衣服晾不乾…" : "曬衣中 " + Math.round(life.dryProgress) + "%",
+             W*0.5, y+70, -0.02, "#fffdf4", "#1d1a16", 13);
+  ctx.restore();
+}
+function drawRain(){
+  if(!weather.isRain) return;
+  ctx.save();
+  ctx.strokeStyle = "rgba(70,110,150,.55)"; ctx.lineWidth = 2; ctx.lineCap = "round";
+  const n = 70;
+  for(let i=0;i<n;i++){
+    const speed = 520 + (i%5)*70;
+    const x = ((i*97) % (W+80)) - 40 + ((elapsed*60) % 30);
+    const y = ((i*173 + elapsed*speed) % (H+40)) - 20;
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x-7,y+26); ctx.stroke();
+  }
+  /* 地板水窪（浮世繪波紋） */
+  ctx.strokeStyle = "rgba(70,110,150,.7)"; ctx.lineWidth = 2.5;
+  [[W*0.3,H*0.84],[W*0.72,H*0.92]].forEach((p,i)=>{
+    for(let r=0;r<3;r++){
+      ctx.beginPath();
+      ctx.ellipse(p[0],p[1],26+r*16+Math.sin(elapsed*3+i)*3,(26+r*16)*0.3,0,0,7);
+      ctx.stroke();
+    }
+  });
+  ctx.restore();
+}
+function drawDrink(){
+  const p = drinkPos();
+  ctx.save();
+  /* 小桌子 */
+  ctx.fillStyle = "#8a5a33";
+  ctx.fillRect(p.x-42, p.y+6, 84, 9);
+  ctx.strokeStyle = "#1d1a16"; ctx.lineWidth = 2.5; ctx.strokeRect(p.x-42, p.y+6, 84, 9);
+  ctx.fillRect(p.x-34, p.y+15, 8, 44); ctx.fillRect(p.x+26, p.y+15, 8, 44);
+  if(drink.ready){
+    const bob = Math.sin(elapsed*2.6)*2;
+    const s = 4.3, w = DRINK_SPRITE.width*s, h = DRINK_SPRITE.height*s;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(DRINK_SPRITE, p.x-w/2, p.y-h+8+bob, w, h);
+    scrapLabel(ctx, "半糖九分甜", p.x, p.y-h-8+bob, 0.05, "#fffdf4", "#d64541", 13);
+  }else{
+    scrapLabel(ctx, "喝完了…", p.x, p.y-26, -0.04, "#efe3cb", "#1d1a16", 13);
+  }
+  ctx.restore();
+}
+function drawGrandma(){
+  if(grandma.state === "off") return;
+  const h = Math.min(H*0.27, 232), w = h * GRANDMA_SPRITE.width/GRANDMA_SPRITE.height;
+  const walking = grandma.state === "enter" || grandma.state === "leave";
+  const bob = walking ? -Math.abs(Math.sin(elapsed*9))*4 : Math.sin(elapsed*2)*1.5;
+  drawShadow(grandma.x, grandma.y, w*0.9);
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.translate(grandma.x, grandma.y+bob);
+  if(grandma.state === "leave") ctx.scale(-1,1);
+  ctx.drawImage(GRANDMA_SPRITE, -w/2, -h, w, h);
+  ctx.restore();
+  if(grandma.sayT > 0 && grandma.say)
+    scrapLabel(ctx, grandma.say, clamp(grandma.x, 90, W-90), grandma.y-h-24, 0.03, "#fffdf4", "#1d1a16", 15);
+}
+function drawCourier(){
+  if(life.courierT < 0) return;
+  const t = life.courierT/2.2;
+  const x = -60 + (W+120)*t, y = H*0.60 + Math.sin(t*Math.PI)*-26;
+  ctx.save(); ctx.translate(x,y);
+  ctx.strokeStyle = "#1d1a16"; ctx.lineWidth = 3.5; ctx.lineCap = "round";
+  [[-22,16],[24,16]].forEach(p=>{ ctx.beginPath(); ctx.arc(p[0],p[1],13,0,7); ctx.stroke(); });
+  ctx.strokeStyle = "#f2c230"; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(-22,16); ctx.lineTo(-2,-8); ctx.lineTo(24,16);
+  ctx.moveTo(-2,-8); ctx.lineTo(16,-10); ctx.moveTo(-8,-14); ctx.lineTo(2,-14); ctx.stroke();
+  /* 後座罐頭箱 */
+  ctx.fillStyle = "#d64541"; ctx.fillRect(-42,-24,30,24);
+  ctx.strokeStyle = "#1d1a16"; ctx.lineWidth = 2.5; ctx.strokeRect(-42,-24,30,24);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(CAN_SPRITE, -38, -44, 22, 18);
+  scrapLabel(ctx, "YouBike補給", 0, -58, -0.05, "#f2c230", "#1d1a16", 13);
+  ctx.restore();
+}
+function drawTruck(){
+  if(!truck.active) return;
+  const y = H - 178;
+  ctx.save(); ctx.translate(truck.x, y);
+  ctx.fillStyle = "#1f7a72";
+  ctx.beginPath(); ctx.roundRect(-78,-64,104,58,8); ctx.fill();
+  ctx.strokeStyle = "#1d1a16"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = "#a8d8e8";
+  ctx.beginPath(); ctx.roundRect(28,-52,44,46,8); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#fffdf4"; ctx.font = "900 19px 'PingFang TC',sans-serif";
+  ctx.textAlign = "center"; ctx.fillText("垃圾車", -26, -28);
+  ctx.fillStyle = "#1d1a16";
+  [[-46,2],[42,2]].forEach(p=>{ ctx.beginPath(); ctx.arc(p[0],p[1],15,0,7); ctx.fill();
+    ctx.fillStyle = "#cfd6da"; ctx.beginPath(); ctx.arc(p[0],p[1],6,0,7); ctx.fill();
+    ctx.fillStyle = "#1d1a16"; });
+  ctx.fillStyle = "#d64541"; ctx.font = "900 26px sans-serif";
+  for(let i=0;i<3;i++)
+    ctx.fillText("♪", -50+i*42, -86 - Math.sin(elapsed*6+i*2)*7);
+  ctx.restore();
+}
+function drawFlowerLights(){
+  if(life.lightsT <= 0) return;
+  const colors = ["#d64541","#f2c230","#1f7a72","#c94f7c","#4a90d9"];
+  ctx.save();
+  /* 燈泡串：上下兩排交替閃（電子花車） */
+  for(let row=0;row<2;row++){
+    const y = row === 0 ? 8 : H-8;
+    for(let x=14, i=0; x<W; x+=34, i++){
+      const on = Math.floor(elapsed*6 + i + row) % 2 === 0;
+      ctx.fillStyle = colors[(i+row*2) % colors.length];
+      ctx.globalAlpha = on ? 1 : 0.3;
+      ctx.beginPath(); ctx.arc(x, y + (row? -4:4), on?8:6, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#1d1a16"; ctx.lineWidth = 2; ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 0.13;
+  for(let i=0;i<3;i++){
+    const ang = Math.sin(elapsed*2.4 + i*2.1)*0.7;
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.beginPath();
+    ctx.moveTo(W/2, H*0.96);
+    ctx.lineTo(W/2 + Math.sin(ang-0.16)*H, H*0.96 - Math.cos(ang-0.16)*H);
+    ctx.lineTo(W/2 + Math.sin(ang+0.16)*H, H*0.96 - Math.cos(ang+0.16)*H);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  scrapLabel(ctx, "電子花車模式！", W/2, H-112, -0.03, "#1d1a16", "#f2c230", 16);
+  ctx.restore();
+}
+function drawScene(){
+  ctx.clearRect(0,0,W,H);
+  if(mode === "room" && collageBG) ctx.drawImage(collageBG, 0, 0, W, H);
+  if(mode === "cam") drawCamFrame(ctx);
+  drawClothesline();
+  drawDrink();
+  drawGrandma();
+  drawCan();
+  drawCat();
+  drawCourier();
+  drawTruck();
+  drawRain();
+  drawFlowerLights();
+  if(cansEaten === 0 && !can.active && cat.state === "idle"){
+    ctx.save();
+    ctx.translate(W/2, H*0.40 + Math.sin(elapsed*3)*5); ctx.rotate(-0.02);
+    ctx.font = "900 21px 'PingFang TC','Microsoft JhengHei',sans-serif";
+    const text = "點地板放罐頭！";
+    const tw = ctx.measureText(text).width;
+    ctx.fillStyle = "#f2c230"; ctx.fillRect(-tw/2-14,-20,tw+28,40);
+    ctx.strokeStyle = "#1d1a16"; ctx.lineWidth = 2.5; ctx.strokeRect(-tw/2-14,-20,tw+28,40);
+    ctx.fillStyle = "#1d1a16"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(text, 0, 1);
+    ctx.restore();
+  }
+}
+
+/* ---------- 輸入：點放罐頭 / 拖焗米 / 兩指縮放 ---------- */
+const pointers = new Map();
+let downInfo = null, pinchStart = null, draggingCat = false;
+cv.addEventListener("pointerdown", e=>{
+  if(mode !== "room" && mode !== "cam") return;
+  ensureAudio();
+  try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+  pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if(pointers.size === 2){
+    const p = [...pointers.values()];
+    pinchStart = { dist: Math.hypot(p[0].x-p[1].x, p[0].y-p[1].y), scale: cat.userScale };
+    if(draggingCat && cat.state === "drag") cat.state = "idle";
+    draggingCat = false; downInfo = null;
+  }else if(pointers.size === 1){
+    const unit = catUnit(), w = CAT_W*unit, h = CAT_H*unit;
+    /* 按在焗米身上先不判定：移動夠了才算拖，輕點算點地板/點貓 */
+    const onCat = Math.abs(e.clientX-cat.x) < w*0.5 && e.clientY > cat.y-h && e.clientY < cat.y+16;
+    const onCatCore = Math.abs(e.clientX-cat.x) < w*0.3 && e.clientY > cat.y-h*0.92 && e.clientY < cat.y-6;
+    downInfo = { x:e.clientX, y:e.clientY, t:performance.now(), onCat, onCatCore };
+  }
+});
+cv.addEventListener("pointermove", e=>{
+  if(!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if(pointers.size === 2 && pinchStart){
+    const p = [...pointers.values()];
+    const dist = Math.hypot(p[0].x-p[1].x, p[0].y-p[1].y);
+    if(pinchStart.dist > 10)
+      cat.userScale = clamp(pinchStart.scale * dist/pinchStart.dist, 0.5, 2.4);
+  }else if(downInfo && pointers.size === 1){
+    const moved = Math.hypot(e.clientX-downInfo.x, e.clientY-downInfo.y);
+    if(!draggingCat && downInfo.onCat && moved > 16){
+      draggingCat = true;
+      cat.state = "drag"; cat.targetKind = "wander";
+    }
+    if(draggingCat){
+      cat.x = clamp(e.clientX, 30, W-30);
+      cat.y = clamp(e.clientY, H*0.40, H*0.96);
+    }
+  }
+});
+function pointerEnd(e){
+  const wasDragging = draggingCat;
+  pointers.delete(e.pointerId);
+  if(pointers.size < 2) pinchStart = null;
+  if(wasDragging && pointers.size === 0){
+    draggingCat = false;
+    if(cat.state === "drag"){ cat.state = "idle"; cat.t = 0; say("喵？", 1); meow("happy"); }
+    downInfo = null;
+    return;
+  }
+  if(downInfo && pointers.size === 0){
+    const moved = Math.hypot(e.clientX-downInfo.x, e.clientY-downInfo.y);
+    const dt = performance.now() - downInfo.t;
+    if(moved < 14 && dt < 500){
+      const p = drinkPos();
+      if(Math.abs(e.clientX-p.x) < 46 && e.clientY > p.y-96 && e.clientY < p.y+18) goDrink();
+      else if(downInfo.onCatCore){ say("蹭蹭？點地板給罐頭啦", 1.6); meow("happy"); }
+      else placeCan(e.clientX, e.clientY);
+    }
+    downInfo = null;
+  }
+}
+cv.addEventListener("pointerup", pointerEnd);
+cv.addEventListener("pointercancel", pointerEnd);
+cv.addEventListener("wheel", e=>{
+  if(mode !== "room" && mode !== "cam") return;
+  e.preventDefault();
+  cat.userScale = clamp(cat.userScale * (e.deltaY < 0 ? 1.08 : 0.93), 0.5, 2.4);
+}, {passive:false});
+
+/* ---------- 模式切換 ---------- */
+function enterPlay(modeChipText){
+  $("menu").style.display = "none";
+  $("hud").style.display = "flex";
+  $("controls").style.display = "flex";
+  $("lifeBar").style.display = "block";
+  $("modeChip").textContent = modeChipText;
+  cat.x = W/2; cat.y = H*0.80; cat.state = "idle"; cat.t = 0; cat.targetKind = "wander";
+  cat.userScale = 1; cat.dir = 1;
+  cat.hungryT = 3.5; cat.wanderT = 8; can.active = false;
+  setCans(0); setStock(3); supply.timer = 0;
+  score.points = 0; score.events = [];
+  truck.nextIn = 28; truck.active = false; $("truckBar").style.display = "none";
+  grandma.state = "off"; drink.ready = true; life.sugarT = 0; life.lightsT = 0;
+  refreshLifeBar();
+  say("飯呢？", 2);
+  setTimeout(()=>meow("hungry"), 350);
+  toast("點地板放罐頭・右邊有半糖九分甜・垃圾車快來了", 3400);
+}
+async function startCamera(){
+  ensureAudio();
+  mode = "room"; /* 相機還沒開好前先拼貼房間，不讓玩家等黑畫面 */
+  enterPlay("拼貼房間");
+  if(!detect.gum){
+    toast("這台裝置沒有相機可用，先在拼貼房間玩", 3400);
+    engLog.push("相機: getUserMedia 不存在，留在拼貼房間"); engRender();
+    return;
+  }
+  try{
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video:{ facingMode:{ ideal:"environment" }, width:{ ideal:1280 }, height:{ ideal:720 } },
+      audio:false
+    });
+    const v = $("cam");
+    v.srcObject = camStream;
+    await v.play();
+    if(mode === "room"){ /* 玩家可能已回選單 */
+      mode = "cam";
+      v.style.display = "block";
+      $("modeChip").textContent = "相機模式";
+      toast("焗米進你房間了！點地板放罐頭", 3000);
+      engLog.push("相機: 已開啟（environment）"); engRender();
+    }
+  }catch(err){
+    engLog.push("相機開啟失敗: " + err.name + " " + err.message); engRender();
+    if(mode === "room")
+      toast("相機開不了（" + (err.name === "NotAllowedError" ? "你拒絕了授權" : err.name) + "），先在拼貼房間玩", 3800);
+  }
+}
+function startRoom(){
+  ensureAudio();
+  mode = "room";
+  enterPlay("拼貼房間");
+}
+function backToMenu(){
+  if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream = null; }
+  $("cam").style.display = "none";
+  $("cam").srcObject = null;
+  mode = "menu";
+  truck.active = false;
+  $("menu").style.display = "block";
+  $("hud").style.display = "none";
+  $("controls").style.display = "none";
+  $("lifeBar").style.display = "none";
+  $("truckBar").style.display = "none";
+  closeChip();
+}
+
+/* ============================================================
+   真 AR：WebXR immersive-ar + hit-test（原生 WebGL，零外部依賴）
+   只有偵測支援才出現按鈕；進不去就誠實報錯、退回相機模式。
+   ============================================================ */
+const xrState = { session:null, gl:null, prog:null, bufXY:null, bufXZ:null,
+  texCat:[null,null], texCan:null, texRing:null, refSpace:null, hitSource:null,
+  reticle:null, catPos:null, canPos:null, canScale:1, state:"place-cat",
+  t:0, hungryT:0, crunchT:0, lastT:0, legT:0 };
+
+function matMul(a,b){ /* column-major */
+  const o = new Float32Array(16);
+  for(let c=0;c<4;c++) for(let r=0;r<4;r++){
+    let s = 0;
+    for(let k=0;k<4;k++) s += a[k*4+r] * b[c*4+k];
+    o[c*4+r] = s;
+  }
+  return o;
+}
+function modelMat(x,y,z,rotY,sx,sy,sz){
+  const c = Math.cos(rotY), s = Math.sin(rotY);
+  return new Float32Array([
+    c*sx, 0, -s*sx, 0,
+    0, sy, 0, 0,
+    s*sz, 0, c*sz, 0,
+    x, y, z, 1
+  ]);
+}
+function xrInitGL(){
+  const gl = $("xrCanvas").getContext("webgl", { xrCompatible:true, alpha:true });
+  if(!gl) throw new Error("WebGL 不可用");
+  const vs = gl.createShader(gl.VERTEX_SHADER);
+  gl.shaderSource(vs, "attribute vec3 pos;attribute vec2 uv;uniform mat4 mvp;varying vec2 vUv;" +
+    "void main(){vUv=uv;gl_Position=mvp*vec4(pos,1.0);}");
+  gl.compileShader(vs);
+  const fs = gl.createShader(gl.FRAGMENT_SHADER);
+  gl.shaderSource(fs, "precision mediump float;varying vec2 vUv;uniform sampler2D tex;" +
+    "void main(){vec4 c=texture2D(tex,vUv);if(c.a<0.08)discard;gl_FragColor=c;}");
+  gl.compileShader(fs);
+  const prog = gl.createProgram();
+  gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog, gl.LINK_STATUS))
+    throw new Error("shader link 失敗: " + gl.getProgramInfoLog(prog));
+  const mkBuf = verts=>{
+    const b = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+    return b;
+  };
+  /* XY 直立 quad（腳在原點）/ XZ 地板 quad（置中） */
+  const bufXY = mkBuf([-0.5,0,0, 0,0,  0.5,0,0, 1,0,  -0.5,1,0, 0,1,  0.5,1,0, 1,1]);
+  const bufXZ = mkBuf([-0.5,0,-0.5, 0,1,  0.5,0,-0.5, 1,1,  -0.5,0,0.5, 0,0,  0.5,0,0.5, 1,0]);
+  const mkTex = (src, nearest)=>{
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const f = nearest ? gl.NEAREST : gl.LINEAR;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f);
+    return t;
+  };
+  const ring = document.createElement("canvas"); ring.width = ring.height = 128;
+  const rg = ring.getContext("2d");
+  rg.strokeStyle = "#d64541"; rg.lineWidth = 10;
+  rg.beginPath(); rg.arc(64,64,50,0,7); rg.stroke();
+  rg.fillStyle = "#f2c230";
+  rg.beginPath(); rg.arc(64,64,10,0,7); rg.fill();
+  xrState.gl = gl; xrState.prog = prog;
+  xrState.bufXY = bufXY; xrState.bufXZ = bufXZ;
+  xrState.texCat = [mkTex(CAT_SPRITES[0], true), mkTex(CAT_SPRITES[1], true)];
+  xrState.texCan = mkTex(CAN_SPRITE, true);
+  xrState.texRing = mkTex(ring, false);
+  return gl;
+}
+function xrDraw(gl, buf, tex, mvp){
+  const posLoc = gl.getAttribLocation(xrState.prog, "pos");
+  const uvLoc = gl.getAttribLocation(xrState.prog, "uv");
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.enableVertexAttribArray(posLoc);
+  gl.enableVertexAttribArray(uvLoc);
+  gl.vertexAttribPointer(posLoc, 3, gl.FLOAT, false, 20, 0);
+  gl.vertexAttribPointer(uvLoc, 2, gl.FLOAT, false, 20, 12);
+  gl.uniformMatrix4fv(gl.getUniformLocation(xrState.prog, "mvp"), false, mvp);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.uniform1i(gl.getUniformLocation(xrState.prog, "tex"), 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+async function startXR(){
+  ensureAudio();
+  if(!detect.arSupported){ toast("這台裝置不支援 WebXR AR，改開相機模式", 3200); startCamera(); return; }
+  let session = null;
+  try{
+    const gl = xrState.gl || xrInitGL();
+    if(gl.makeXRCompatible) await gl.makeXRCompatible();
+    try{
+      session = await navigator.xr.requestSession("immersive-ar", {
+        requiredFeatures:["hit-test"],
+        optionalFeatures:["dom-overlay","local-floor"],
+        domOverlay:{ root:$("xrOverlay") }
+      });
+    }catch(e1){
+      engLog.push("AR session(含 dom-overlay) 失敗，退回基本版: " + e1.message); engRender();
+      session = await navigator.xr.requestSession("immersive-ar", { requiredFeatures:["hit-test"] });
+    }
+    xrState.session = session;
+    session.updateRenderState({ baseLayer:new XRWebGLLayer(session, gl) });
+    try{ xrState.refSpace = await session.requestReferenceSpace("local-floor"); }
+    catch(e){ xrState.refSpace = await session.requestReferenceSpace("local"); }
+    const viewerSpace = await session.requestReferenceSpace("viewer");
+    xrState.hitSource = await session.requestHitTestSource({ space:viewerSpace });
+    xrState.catPos = null; xrState.canPos = null; xrState.reticle = null;
+    xrState.state = "place-cat"; xrState.t = 0; xrState.hungryT = 0; xrState.lastT = 0;
+    mode = "xr";
+    $("menu").style.display = "none";
+    $("xrOverlay").style.display = "block";
+    $("xrHint").textContent = "對著地板，點一下放焗米";
+    engLog.push("AR session 已啟動（hit-test）"); engRender();
+    session.addEventListener("select", xrSelect);
+    session.addEventListener("end", ()=>{
+      if(xrState.hitSource) xrState.hitSource.cancel();
+      xrState.session = null; xrState.hitSource = null; xrState.reticle = null;
+      $("xrOverlay").style.display = "none";
+      mode = "menu";
+      $("menu").style.display = "block";
+      toast("AR 結束，焗米在選單等你", 2800);
+      engLog.push("AR session 結束"); engRender();
+    });
+    session.requestAnimationFrame(xrFrame);
+  }catch(err){
+    engLog.push("AR 啟動失敗: " + err.name + " " + err.message); engRender();
+    toast("AR 開不起來（" + err.name + "），改開相機模式，一樣能玩", 3800);
+    if(session) try{ await session.end(); }catch(e){}
+    mode = "menu";
+    startCamera();
+  }
+}
+function xrSelect(){
+  if(!xrState.reticle) return;
+  const p = xrState.reticle.transform.position;
+  if(xrState.state === "place-cat" || !xrState.catPos){
+    xrState.catPos = { x:p.x, y:p.y, z:p.z };
+    xrState.state = "idle"; xrState.hungryT = 2;
+    $("xrHint").textContent = "焗米來了！點地板放罐頭";
+    meow("happy");
+  }else if(xrState.state !== "eat"){
+    if(supply.stock <= 0){
+      $("xrHint").textContent = "沒罐頭了，等 YouBike 補給（約每 " + youbike.interval + " 秒一顆）";
+      meow("hungry");
+      return;
+    }
+    setStock(supply.stock - 1);
+    xrState.canPos = { x:p.x, y:p.y, z:p.z };
+    xrState.canScale = 1;
+    xrState.state = "run"; xrState.t = 0;
+    $("xrHint").textContent = "罐頭！！焗米衝過去了（庫存 " + supply.stock + "）";
+    meow("call");
+  }
+}
+function xrFrame(time, frame){
+  const session = xrState.session;
+  if(!session) return;
+  session.requestAnimationFrame(xrFrame);
+  const dt = xrState.lastT ? clamp((time - xrState.lastT)/1000, 0, 0.05) : 0.016;
+  xrState.lastT = time;
+  elapsed += dt;
+  updateSupply(dt); /* YouBike 補給在 AR 裡也照跑 */
+  const pose = frame.getViewerPose(xrState.refSpace);
+  if(!pose) return;
+  const hits = frame.getHitTestResults(xrState.hitSource);
+  xrState.reticle = hits.length ? hits[0].getPose(xrState.refSpace) : null;
+  const cam = pose.transform.position;
+
+  /* 焗米行為（AR 版，與降級版同邏輯） */
+  xrState.t += dt;
+  if(xrState.catPos){
+    const cp = xrState.catPos;
+    if(xrState.state === "run" && xrState.canPos){
+      xrState.legT += dt*10;
+      const dx = xrState.canPos.x-cp.x, dz = xrState.canPos.z-cp.z;
+      const dist = Math.hypot(dx,dz);
+      if(dist < 0.10){
+        xrState.state = "eat"; xrState.t = 0; xrState.crunchT = 0;
+        $("xrHint").textContent = "喵嗚喵嗚（吃罐頭中）";
+      }else{
+        const step = Math.min(dist, 0.55*dt);
+        cp.x += dx/dist*step; cp.z += dz/dist*step;
+        cp.y = lerp(cp.y, xrState.canPos.y, 0.2);
+      }
+    }else if(xrState.state === "eat"){
+      xrState.crunchT -= dt;
+      if(xrState.crunchT <= 0){ crunch(); xrState.crunchT = 0.27; }
+      xrState.canScale = Math.max(0, 1 - xrState.t/1.7);
+      if(xrState.t >= 1.7){
+        xrState.canPos = null; setCans(cansEaten + 1); setStock(supply.stock);
+        addScore(10, "AR 吃罐頭（裁判貓驗證）");
+        xrState.state = "come"; xrState.t = 0;
+        $("xrHint").textContent = "吃飽了，來蹭你了（裁判分 " + score.points + "）";
+        meow("happy");
+      }
+    }else if(xrState.state === "come"){
+      xrState.legT += dt*10;
+      const dx = cp.x-cam.x, dz = cp.z-cam.z;
+      const dist = Math.hypot(dx,dz) || 0.001;
+      const tx = cam.x + dx/dist*0.55, tz = cam.z + dz/dist*0.55;
+      const ddx = tx-cp.x, ddz = tz-cp.z, dd = Math.hypot(ddx,ddz);
+      if(dd < 0.05){
+        xrState.state = "rub"; xrState.t = 0;
+        $("xrHint").textContent = "蹭蹭～（點地板再放罐頭）";
+        purr(3.2);
+      }else{
+        const step = Math.min(dd, 0.6*dt);
+        cp.x += ddx/dd*step; cp.z += ddz/dd*step;
+      }
+    }else if(xrState.state === "rub"){
+      if(xrState.t >= 3.4){ xrState.state = "idle"; xrState.hungryT = -4; }
+    }else if(xrState.state === "idle"){
+      xrState.hungryT += dt;
+      if(xrState.hungryT > 6.5){
+        xrState.hungryT = 0;
+        $("xrHint").textContent = (Math.random()<0.5 ? "飯呢？" : "罐頭呢？") + " 點地板放罐頭";
+        meow("hungry");
+      }
+    }
+  }
+
+  /* 繪製 */
+  const gl = xrState.gl;
+  const layer = session.renderState.baseLayer;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, layer.framebuffer);
+  gl.clearColor(0,0,0,0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.useProgram(xrState.prog);
+  for(const view of pose.views){
+    const vp = layer.getViewport(view);
+    gl.viewport(vp.x, vp.y, vp.width, vp.height);
+    const viewProj = matMul(view.projectionMatrix, view.transform.inverse.matrix);
+    if(xrState.reticle){
+      const m = matMul(xrState.reticle.transform.matrix, modelMat(0,0,0,0,0.24,1,0.24));
+      xrDraw(gl, xrState.bufXZ, xrState.texRing, matMul(viewProj, m));
+    }
+    if(xrState.canPos && xrState.canScale > 0){
+      const s = 0.16 * xrState.canScale;
+      const rotY = Math.atan2(cam.x-xrState.canPos.x, cam.z-xrState.canPos.z);
+      const m = modelMat(xrState.canPos.x, xrState.canPos.y, xrState.canPos.z,
+                         rotY, s, s*CAN_SPRITE.height/CAN_SPRITE.width, 1);
+      xrDraw(gl, xrState.bufXY, xrState.texCan, matMul(viewProj, m));
+    }
+    if(xrState.catPos){
+      const cp = xrState.catPos;
+      const running = xrState.state === "run" || xrState.state === "come";
+      const bob = running ? Math.abs(Math.sin(xrState.legT*Math.PI))*0.03
+                : xrState.state === "eat" ? -Math.abs(Math.sin(elapsed*11))*0.015
+                : Math.sin(elapsed*2.2)*0.006;
+      const sway = xrState.state === "rub" ? Math.sin(elapsed*3.4)*0.05 : 0;
+      const hgt = 0.42, wid = hgt * CAT_W / CAT_H;
+      const rotY = Math.atan2(cam.x-cp.x, cam.z-cp.z);
+      const m = modelMat(cp.x + Math.cos(rotY)*sway, cp.y + bob, cp.z - Math.sin(rotY)*sway,
+                         rotY, wid, hgt, 1);
+      const tex = xrState.texCat[running ? Math.floor(xrState.legT)%2 : 0];
+      xrDraw(gl, xrState.bufXY, tex, matMul(viewProj, m));
+    }
+  }
+}
+
+/* ---------- 首屏預覽：像素焗米待機 ---------- */
+const pv = $("preview"), pctx = pv.getContext("2d");
+function drawPreview(){
+  pctx.clearRect(0,0,pv.width,pv.height);
+  pctx.imageSmoothingEnabled = false;
+  /* 地板字塊 */
+  pctx.save();
+  pctx.translate(pv.width/2, pv.height-16); pctx.rotate(-0.015);
+  pctx.fillStyle = "#d64541"; pctx.fillRect(-96,-7,192,14);
+  pctx.strokeStyle = "#1d1a16"; pctx.lineWidth = 2.5; pctx.strokeRect(-96,-7,192,14);
+  pctx.restore();
+  const unit = 7, w = CAT_W*unit, h = CAT_H*unit;
+  const bob = Math.sin(elapsed*2.4)*3;
+  pctx.save();
+  pctx.fillStyle = "rgba(29,26,22,.25)";
+  pctx.beginPath(); pctx.ellipse(pv.width/2, pv.height-14, w*0.4, 9, 0, 0, 7); pctx.fill();
+  pctx.translate(pv.width/2, pv.height-16+bob);
+  pctx.rotate(Math.sin(elapsed*0.9)*0.05); /* 歪頭 */
+  pctx.scale(unit, unit);
+  pctx.drawImage(CAT_SPRITES[0], -CAT_W/2, -CAT_H);
+  if((elapsed % 3.7) < 0.12){
+    pctx.fillStyle = CAT_PALETTE.O;
+    pctx.fillRect(-CAT_W/2+5, -CAT_H+8, 3, 2);
+    pctx.fillRect(-CAT_W/2+18, -CAT_H+8, 3, 2);
+  }
+  pctx.restore();
+}
+
+/* ---------- 接線與主迴圈 ---------- */
+$("btnAR").addEventListener("click", startXR);
+$("btnCam").addEventListener("click", startCamera);
+$("btnNoCam").addEventListener("click", startRoom);
+$("btnCan").addEventListener("click", ()=>{
+  ensureAudio();
+  placeCan(W*(0.25 + Math.random()*0.5), H*(0.58 + Math.random()*0.3));
+});
+$("btnRub").addEventListener("click", ()=>{ ensureAudio(); callRub(); });
+$("btnSmall").addEventListener("click", ()=>{ cat.userScale = clamp(cat.userScale*0.85, 0.5, 2.4); });
+$("btnBig").addEventListener("click", ()=>{ cat.userScale = clamp(cat.userScale*1.18, 0.5, 2.4); });
+$("btnMenu").addEventListener("click", backToMenu);
+$("btnChip").addEventListener("click", openChip);
+$("btnJudge").addEventListener("click", judgeChips);
+$("btnChipClose").addEventListener("click", closeChip);
+$("btnTruck").addEventListener("click", ()=>{
+  ensureAudio();
+  if(!truck.active) return;
+  const p = truck.pos;
+  resolveTruck(p >= 0.62 && p <= 0.82 ? "perfect" : (p >= 0.5 && p <= 0.92 ? "near" : "miss"));
+});
+$("btnEndXR").addEventListener("click", ()=>{ if(xrState.session) xrState.session.end(); });
+$("soundBtn").addEventListener("click", ()=>{
+  soundOn = !soundOn;
+  $("soundBtn").textContent = soundOn ? "喵聲：開" : "喵聲：關";
+  if(soundOn){ ensureAudio(); meow("happy"); }
+});
+
+let lastT = 0;
+function tick(t){
+  requestAnimationFrame(tick);
+  const dt = lastT ? clamp((t-lastT)/1000, 0, 0.05) : 0.016;
+  lastT = t;
+  if(mode === "xr") return; /* XR 用自己的 frame loop */
+  elapsed += dt;
+  if(mode === "menu") drawPreview();
+  else{ updateLife(dt); updateCat(dt); drawScene(); }
+}
+resize();
+detectXR();
+fetchOpenData();
+buildChipTiles();
+drawJudge();
+setStock(supply.stock);
+requestAnimationFrame(tick);
+
+/* 測試/除錯把手（不影響玩法） */
+window.__ARCAT__ = { get mode(){ return mode; }, cat, can, placeCan, callRub, goDrink,
+                     detect, weather, youbike, supply, score, truck, grandma, drink, life,
+                     analyzeWeather, analyzeYouBike, triggerTruck, triggerGrandma, openChip,
+                     CAT_HEAD_BODY, CAT_LEGS_A, CAT_LEGS_B, CAN_MAP,
+                     get cansEaten(){ return cansEaten; } };
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>
