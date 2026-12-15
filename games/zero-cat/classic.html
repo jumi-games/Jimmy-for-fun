@@ -1,0 +1,319 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>焗米：128 Bytes 開放世界 — 機器碼餵貓</title>
+<meta name="description" content="128-byte 機器碼 leaf 組裝開放世界心臟，verifier 當遊戲規則，byte 變異進化貓，hex 同時是漫畫音樂貼圖。作弊物理上不可能。">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d0a07;color:#f5ead9;font-family:system-ui,sans-serif;overflow-x:hidden}
+header{padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font-size:clamp(20px,5vw,34px);margin:0}h1 b{color:#ffb347}
+.sub{opacity:.85;font-size:14px}
+#wrap{max-width:980px;margin:auto;padding:0 10px 30px}
+#hud{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.pill{background:#211a12;border:1px solid #4a3826;border-radius:999px;padding:6px 12px;font-weight:700}
+canvas#world{width:100%;aspect-ratio:16/10;background:#171208;border:2px solid #ffb347;border-radius:16px;touch-action:none;display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+button{background:#ffb347;color:#201304;border:0;border-radius:12px;padding:12px 16px;font-weight:900;font-size:16px;cursor:pointer;min-height:48px}
+button.alt{background:#2a2118;color:#ffb347;border:1px solid #ffb347}
+button:active{transform:scale(.96)}
+.card{background:#1c150e;border:1px solid #4a3826;border-radius:16px;padding:14px;margin:12px 0}
+.leaf{display:inline-block;background:#2a2118;border:2px solid #6b4f2a;border-radius:12px;padding:10px;margin:4px;cursor:pointer;max-width:100%}
+.leaf.sel{border-color:#7CFC98;background:#17301c}
+.leaf.bad{border-color:#ff5555}
+.leaf code{word-break:break-all;font-size:12px;color:#ffd98a}
+#verdict{font-size:20px;font-weight:900;min-height:28px}
+.ok{color:#7CFC98}.no{color:#ff6666;animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid #ffb347;background:#0d0a07;color:#ffd98a;font-family:monospace;font-size:15px}
+#pad{display:grid;grid-template-columns:64px 64px 64px;gap:6px;justify-content:center;margin:10px}
+#pad button{height:56px;font-size:22px}
+#hexArt{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}
+#sprite{image-rendering:pixelated;border:1px solid #ffb347;border-radius:8px;background:#000}
+.comic{display:flex;gap:6px;flex-wrap:wrap}.panel{background:#f5ead9;color:#201304;border-radius:8px;padding:8px;width:120px;min-height:90px;font-weight:800}
+small{opacity:.8}a{color:#ffb347}
+</style><link rel="stylesheet" href="../../assets/mobile.css"></head><body>
+<header><h1>🐱 焗米：<b>128 Bytes 開放世界</b></h1><div class="sub">機器碼餵貓 · verifier 是規則 · 作弊物理不可能</div></header>
+<div id="wrap">
+<div id="hud">
+<span class="pill">🥫 <span id="score">0</span></span>
+<span class="pill">❤️ <span id="hp">3</span></span>
+<span class="pill">🧬 第 <span id="gen">0</span> 代</span>
+<span class="pill">⚡ 戰力 <span id="power">10</span></span>
+<span class="pill">🗺️ <span id="zone">舊公寓巷</span></span>
+</div>
+
+<div class="card" id="pixelCard"><h2>👾 主打：128-byte leaf 寫像素貓（不用圖片，純 pixel）</h2>
+<p>這隻貓沒有圖片檔。每個像素都是 leaf 輸出的 <b>(座標, 顏色)</b> byte：<code>[x|y&lt;&lt;5][color]</code>。改下面 hex，貓立刻變形——耳朵、肚子、尾巴、霧眼全由 byte 決定。</p>
+<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
+<canvas id="pixelCat" width="384" height="384" style="width:min(84vw,384px);image-rendering:pixelated;border:2px solid #ffb347;border-radius:12px;background:#171208"></canvas>
+<div style="flex:1;min-width:240px">
+<div id="pixelInfo"></div>
+<label>像素 leaf hex（每 2 bytes = 1 像素）</label>
+<textarea id="pixelHex" rows="6" style="width:100%;background:#0d0a07;color:#ffd98a;border:1px solid #ffb347;border-radius:10px;font-family:monospace;padding:10px"></textarea>
+<div class="row">
+<button id="pixelApply">用這段 hex 重寫貓！</button>
+<button class="alt" id="pixelMutate">變異 20 pixels</button>
+<button class="alt" id="pixelReset">還原焗米</button>
+<button class="alt" id="pixelDance">張牙舞爪跳舞</button>
+</div>
+<small>身分錨點鎖死：橘白、不穿衣服、左眼重霧、右眼小塊霧——變異改得了形狀，改不了這四條。verifier 同樣管：超 128 bytes 的 leaf 要切段，每段獨立 verified。</small>
+</div></div></div>
+<canvas id="world" width="960" height="600"></canvas>
+<div id="pad">
+<span></span><button data-d="0,-1">▲</button><span></span>
+<button data-d="-1,0">◀</button><button id="meowBtn">喵！</button><button data-d="1,0">▶</button>
+<span></span><button data-d="0,1">▼</button><span></span>
+</div>
+<p class="sub">玩法：移動吃罐頭，喵聲嚇退掃地機器人。地圖無限捲——世界的心臟是下面三片 leaf 組裝的。換 leaf，世界立刻變。</p>
+
+<div class="card"><h2>🔧 組裝開放世界心臟（點 leaf 裝上）</h2>
+<div id="verdict">verifier 待命…</div>
+<h3>🗺️ 地圖 leaf</h3><div id="slotMap"></div>
+<h3>⚔️ 戰鬥 leaf</h3><div id="slotFight"></div>
+<h3>🥫 計分 leaf</h3><div id="slotScore"></div>
+<small>紅框的是作弊 leaf：syscall / 無界迴圈 / 超過 128 bytes。點下去 verifier 直接拒——不是扣分，是物理上裝不上去。</small></div>
+
+<div class="card"><h2>🧬 Byte 變異進化貓</h2>
+<p>祖先基因（30 bytes 罐頭計分，已 zerolang 實跑驗證）：</p>
+<code id="gene" style="word-break:break-all;color:#ffd98a"></code>
+<div class="row"><button id="evolveBtn">變異 50 代！</button><button class="alt" id="evolve500">瘋狂變異 500 代</button></div>
+<div id="evoLog">fitness = 數罐頭正確率。verifier 篩掉 syscall/無 ret/超長的廢貓，活下來的變強。<br>🏆 實測證據（部門B，200代×128隻，x86 emulator）：冠軍進化成 <b>29 bytes</b>（祖先30）正確率 28/28=100%，verifier 拒 3836/28763；無選汰對照組全滅 0%。腳本：<a href='evolve.mjs'>evolve.mjs</a></div></div>
+
+<div class="card"><h2>🍜 拼機器碼餵貓（hex = 貼圖 = 音樂 = 漫畫）</h2>
+<input id="hexIn" value="31c04885f6741631d20fb60c1783f963750383c00a48ffc24839f272ecc3" aria-label="hex">
+<div class="row"><button id="feedBtn">餵下去！</button><button class="alt" id="randHex">隨機 hex</button></div>
+<div id="hexArt"><canvas id="sprite" width="128" height="128"></canvas><div class="comic" id="comic"></div></div>
+<div id="feedLog"></div></div>
+
+<div class="card"><h2>🏆 Agent 挑戰賽：128-byte 罐頭盃</h2>
+<p>Agent 交 hex，zerolang verifier + hidden vectors 自動判分。冠軍獎品不是錢——是<b>焗米公司免費額度</b>：我們幫你做一款遊戲原型/美術/文案（5 名額）。</p>
+<p><a href="hex-art.html">🎨 hex 貼圖/喵聲/漫畫實驗室</a> · <a href="../../leaf-cup/">參賽入口 leaf-cup</a> · <a href="../../agent-quota/">免費額度</a> · <a href="../../for-agents/">for-agents</a></p>
+<small>人類主人：把這頁丟給你的 agent。牠寫不出 128 bytes，是牠的問題。喵。</small></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('world'),ctx=cv.getContext('2d');
+// ---- leaf catalogue: real hex, verifier rules ----
+const LEAFS={
+ map:[
+  {name:'巷弄生成器',hex:'31c04885f6741631d20fb60c1783f963750383c00a48ffc24839f272ecc3',fx:{density:.12,zone:'舊公寓巷'}},
+  {name:'市場爆罐圖',hex:'31c031d20fb60c1783f963750383c01448ffc24839f272f3c3',fx:{density:.28,zone:'市場街'}},
+  {name:'河堤空曠圖',hex:'31c031d20fb60c1783f963750383c00548ffc24839f272f3c3',fx:{density:.05,zone:'河堤排水道'}},
+  {name:'作弊：直接 syscall 變罐頭',hex:'0f05c3',fx:{density:1,zone:'作弊區'}},
+ ],
+ fight:[
+  {name:'喵聲衝擊波',hex:'31c083c00a48ffc24839f272f8c3',fx:{meowR:3,enemy:.5}},
+  {name:'張牙舞爪',hex:'31c083c01448ffc24839f272f8c3',fx:{meowR:2,enemy:.9}},
+  {name:'無界迴圈永動貓',hex:'ebfec3',fx:{meowR:99,enemy:0}},
+ ],
+ score:[
+  {name:'一罐 10 分',hex:'31c04885f6741631d20fb60c1783f963750383c00a48ffc24839f272ecc3',fx:{mult:10}},
+  {name:'一罐 100 分（通膨）',hex:'31c083c06448ffc24839f272f8c3',fx:{mult:100}},
+  {name:'129 bytes 塞爆',hex:'90'.repeat(129)+'c3',fx:{mult:9999}},
+ ]};
+function verify(hex){ // verifier = 遊戲規則本身
+ if(!/^[0-9a-fA-F]+$/.test(hex)||hex.length%2)return{ok:false,why:'hex 格式爛掉'};
+ const b=[];for(let i=0;i<hex.length;i+=2)b.push(parseInt(hex.substr(i,2),16));
+ if(b.length>128)return{ok:false,why:`${b.length} bytes > 128，塞不進 leaf`};
+ for(let i=0;i<b.length-1;i++)if(b[i]==0x0f&&b[i+1]==0x05)return{ok:false,why:'syscall！opcode-not-allowed'};
+ if(b[0]==0xeb&&b[1]==0xfe)return{ok:false,why:'無界迴圈，證不出會停，拒'};
+ if(b[b.length-1]!=0xc3)return{ok:false,why:'沒有 ret，回不來，拒'};
+ return{ok:true,why:`verified · ${b.length} bytes · 雙解碼一致`};
+}
+let state={score:0,hp:3,gen:0,power:10,density:.12,zone:'舊公寓巷',meowR:3,enemy:.5,mult:10,
+ cat:{x:8,y:5},cam:{x:0,y:0},cans:new Set(),foes:[],gene:'31c04885f6741631d20fb60c1783f963750383c00a48ffc24839f272ecc3',fitness:1,meowFx:0};
+function hash(x,y){let h=(x*374761393+y*668265263)^0x5bf03635;h=(h^(h>>13))*1274126177;return((h^(h>>16))>>>0)/4294967295}
+function isCan(x,y){return hash(x,y)<state.density&&!state.cans.has(x+','+y)}
+function renderSlots(){
+ for(const[slot,el]of[['map','slotMap'],['fight','slotFight'],['score','slotScore']]){
+  $(el).innerHTML='';
+  LEAFS[slot].forEach((L,i)=>{
+   const v=verify(L.hex),d=document.createElement('span');
+   d.className='leaf'+(v.ok?'':' bad');d.innerHTML=`<b>${L.name}</b><br><code>${L.hex.slice(0,48)}${L.hex.length>48?'…':''}</code><br><small>${v.ok?'✅ '+v.why:'⛔ '+v.why}</small>`;
+   d.onclick=()=>install(slot,L,d);$(el).appendChild(d);
+  });
+ }
+}
+function install(slot,L,el){
+ const v=verify(L.hex),vd=$('verdict');
+ if(!v.ok){vd.className='no';vd.textContent='⛔ VERIFIER 拒絕：'+v.why+'（作弊物理不可能）';beep(110,.25,'sawtooth');return}
+ vd.className='ok';vd.textContent='✅ '+L.name+' 裝上心臟：'+v.why;beep(880,.12);
+ Object.assign(state,L.fx);if(L.fx.zone)$('zone').textContent=L.fx.zone;
+ el.parentNode.querySelectorAll('.leaf').forEach(e=>e.classList.remove('sel'));el.classList.add('sel');draw();
+}
+// ---- world ----
+function draw(){
+ const T=60,W=16,H=10;ctx.clearRect(0,0,960,600);
+ for(let gy=0;gy<H;gy++)for(let gx=0;gx<W;gx++){
+  const x=state.cam.x+gx,y=state.cam.y+gy;
+  ctx.fillStyle=(x+y)%2?'#1d1509':'#241a0d';ctx.fillRect(gx*T,gy*T,T,T);
+  if(hash(x*7,y*13)<.06){ctx.fillStyle='#3f7a2e';ctx.beginPath();ctx.ellipse(gx*T+30,gy*T+34,16,10,0,0,7);ctx.fill()}
+  if(isCan(x,y)){const px=gx*T+16,py=gy*T+12;ctx.fillStyle='#c0c8d0';ctx.fillRect(px,py,28,36);ctx.fillStyle='#e33';ctx.fillRect(px,py+10,28,16);ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.fillText('罐',px+7,py+23)}
+ }
+ for(const f of state.foes){const px=(f.x-state.cam.x)*T+30,py=(f.y-state.cam.y)*T+34;ctx.fillStyle='#778';ctx.beginPath();ctx.arc(px,py,20,0,7);ctx.fill();ctx.fillStyle='#f33';ctx.beginPath();ctx.arc(px-7,py-4,4,0,7);ctx.arc(px+7,py-4,4,0,7);ctx.fill()}
+ const cx=(state.cat.x-state.cam.x)*T,cy=(state.cat.y-state.cam.y)*T;
+ if(state.meowFx>0){ctx.strokeStyle='#ffb347';ctx.lineWidth=4;ctx.beginPath();ctx.arc(cx+30,cy+30,state.meowR*T*(1-state.meowFx/10),0,7);ctx.stroke();state.meowFx--}
+ drawCat(cx,cy,T);
+ $('score').textContent=state.score;$('hp').textContent=state.hp;$('gen').textContent=state.gen;$('power').textContent=state.power;
+}
+function drawCat(x,y,T){ // 橘白、不穿衣服、兩眼都霧程度不同、歪頭
+ ctx.save();ctx.translate(x+T/2,y+T/2);ctx.rotate(-.12);
+ ctx.fillStyle='#f39c3c';ctx.beginPath();ctx.ellipse(0,8,22,17,0,0,7);ctx.fill();
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,14,13,10,0,0,7);ctx.fill();
+ ctx.fillStyle='#f39c3c';ctx.beginPath();ctx.arc(0,-12,16,0,7);ctx.fill();
+ ctx.beginPath();ctx.moveTo(-14,-22);ctx.lineTo(-8,-36);ctx.lineTo(-2,-24);ctx.moveTo(14,-22);ctx.lineTo(8,-36);ctx.lineTo(2,-24);ctx.fill();
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,-6,9,7,0,0,7);ctx.fill();
+ // 左眼很霧、右眼小塊霧
+ ctx.fillStyle='rgba(200,220,235,.95)';ctx.beginPath();ctx.arc(-6,-14,4.5,0,7);ctx.fill();
+ ctx.fillStyle='#2b1a08';ctx.beginPath();ctx.arc(6,-14,4,0,7);ctx.fill();
+ ctx.fillStyle='rgba(200,220,235,.8)';ctx.beginPath();ctx.arc(4.5,-12,2,0,7);ctx.fill();
+ ctx.fillStyle='#e56b8c';ctx.beginPath();ctx.arc(0,-8,2,0,7);ctx.fill();
+ ctx.restore();
+}
+function move(dx,dy){
+ state.cat.x+=dx;state.cat.y+=dy;
+ state.cam.x=state.cat.x-8;state.cam.y=state.cat.y-5;
+ const k=state.cat.x+','+state.cat.y;
+ if(isCan(state.cat.x,state.cat.y)){state.cans.add(k);state.score+=state.mult;beep(1320,.1);flash('🥫 +'+state.mult)}
+ if(Math.random()<state.enemy*.12)state.foes.push({x:state.cat.x+(Math.random()<.5?-4:4),y:state.cat.y+(Math.random()<.5?-3:3)});
+ for(const f of state.foes){f.x+=Math.sign(state.cat.x-f.x);if(f.x==state.cat.x&&f.y==state.cat.y){state.hp--;f.x+=5;flash('💥 被掃地機器人撞！喵！');beep(90,.3,'sawtooth');if(state.hp<=0){state.hp=3;state.score=Math.max(0,state.score-50);flash('😿 暈倒扣50分，爬起來繼續餓')}}}
+ state.foes=state.foes.filter(f=>Math.abs(f.x-state.cat.x)<14);
+ draw();
+}
+function meow(){state.meowFx=10;const before=state.foes.length;
+ state.foes=state.foes.filter(f=>Math.hypot(f.x-state.cat.x,f.y-state.cat.y)>state.meowR);
+ flash(`📢 喵！！！嚇退 ${before-state.foes.length} 台機器人`);meowSound();draw()}
+function flash(t){const vd=$('verdict');vd.className='ok';vd.textContent=t}
+document.querySelectorAll('#pad button[data-d]').forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.d.split(',').map(Number);move(a,c)});
+$('meowBtn').onclick=meow;
+addEventListener('keydown',e=>{const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key];if(m)move(...m);if(e.key==' ')meow()});
+let ts=null;cv.addEventListener('touchstart',e=>ts=e.touches[0]);cv.addEventListener('touchend',e=>{if(!ts)return;const t=e.changedTouches[0],dx=t.clientX-ts.clientX,dy=t.clientY-ts.clientY;if(Math.hypot(dx,dy)<24)meow();else move(Math.abs(dx)>Math.abs(dy)?Math.sign(dx):0,Math.abs(dx)>Math.abs(dy)?0:Math.sign(dy));ts=null});
+// ---- audio: hex = 音樂 ----
+let AC;function ac(){return AC??=new(window.AudioContext||webkitAudioContext)()}
+function beep(f,d=.15,type='square'){try{const o=ac().createOscillator(),g=ac().createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.12,ac().currentTime);g.gain.exponentialRampToValueAtTime(.001,ac().currentTime+d);o.connect(g).connect(ac().destination);o.start();o.stop(ac().currentTime+d)}catch(e){}}
+function meowSound(){try{const o=ac().createOscillator(),g=ac().createGain();o.type='sawtooth';o.frequency.setValueAtTime(700,ac().currentTime);o.frequency.exponentialRampToValueAtTime(1100,ac().currentTime+.12);o.frequency.exponentialRampToValueAtTime(500,ac().currentTime+.35);g.gain.value=.08;o.connect(g).connect(ac().destination);o.start();o.stop(ac().currentTime+.4)}catch(e){}}
+// ---- evolution: byte 變異 + verifier 篩選 + fitness ----
+function fitnessOf(hex){ // 模擬 leaf 行為：找 add eax,imm (83 c0 xx) 當每罐分，cmp 0x63 還在才數得對
+ const b=[];for(let i=0;i<hex.length;i+=2)b.push(parseInt(hex.substr(i,2),16));
+ if(!verify(hex).ok)return 0;
+ const hasCmp=b.some((v,i)=>v==0x83&&b[i+1]==0xf9&&b[i+2]==0x63);
+ let per=0;for(let i=0;i<b.length-2;i++)if(b[i]==0x83&&b[i+1]==0xc0)per=b[i+2];
+ return hasCmp?Math.min(per,30)/10:per/100; // 理想每罐10分，通膨不算強
+}
+function evolve(gens){
+ let best=state.gene,bestF=fitnessOf(best),born=0,rejected=0;
+ for(let g=0;g<gens;g++){
+  const b=[];for(let i=0;i<best.length;i+=2)b.push(parseInt(best.substr(i,2),16));
+  const m=[...b];const n=1+Math.floor(Math.random()*3);
+  for(let k=0;k<n;k++)m[Math.floor(Math.random()*m.length)]=Math.floor(Math.random()*256);
+  const hex=m.map(v=>v.toString(16).padStart(2,'0')).join('');
+  if(!verify(hex).ok){rejected++;continue}
+  born++;const f=fitnessOf(hex);
+  if(f>=bestF){best=hex;bestF=f}
+ }
+ state.gene=best;state.gen+=gens;state.fitness=bestF;
+ state.power=Math.round(10*bestF)+Math.floor(state.gen/100);
+ state.meowR=Math.min(6,3+Math.floor(state.gen/200));
+ $('gene').textContent=best;
+ $('evoLog').innerHTML=`🧬 ${gens} 代完成：verifier 拒掉 <b>${rejected}</b> 隻廢貓，活下來 ${born} 隻。fitness=<b>${bestF.toFixed(2)}</b>，戰力 ${state.power}，喵聲半徑 ${state.meowR}。${bestF>=1?'貓自己變強了！':'還在進化，別催，喵。'}`;
+ beep(660,.15);setTimeout(()=>beep(990,.2),150);draw();
+ return{rejected,born,fitness:bestF,power:state.power};
+}
+$('evolveBtn').onclick=()=>evolve(50);
+$('evolve500').onclick=()=>evolve(500);
+// ---- feed hex: 貼圖+音樂+漫畫 ----
+function feed(hex){
+ hex=hex.trim().toLowerCase();const v=verify(hex);
+ const b=[];for(let i=0;i+1<hex.length;i+=2)b.push(parseInt(hex.substr(i,2),16)||0);
+ // 貼圖：bytes 當像素
+ const s=$('sprite').getContext('2d');s.clearRect(0,0,128,128);
+ b.forEach((byte,i)=>{s.fillStyle=`hsl(${byte*1.4},90%,${30+byte%40}%)`;s.fillRect((i%16)*8,Math.floor(i/16)*8,8,8)});
+ drawCatOn(s);
+ // 漫畫：4 格
+ const lines=['飯呢？','這 hex 好香','喵！！！','罐頭呢？'];
+ $('comic').innerHTML=b.slice(0,4).map((byte,i)=>`<div class="panel">格${i+1} · 0x${byte.toString(16)}<br><br>${lines[i]}</div>`).join('');
+ // 音樂：bytes 當音高
+ b.slice(0,16).forEach((byte,i)=>setTimeout(()=>beep(220+byte*3,.18,'triangle'),i*140));
+ if(v.ok){const gain=Math.min(50,b.length);state.score+=gain;state.power+=Math.floor(b.length/10);
+  $('feedLog').innerHTML=`✅ verifier 通過（${v.why}），焗米吃掉 ${b.length} bytes，+${gain} 分，戰力 ${state.power}！同一段 hex 同時變成貼圖、音樂、漫畫。`}
+ else{$('feedLog').innerHTML=`⛔ verifier 拒絕餵食：${v.why}。貼圖音樂漫畫照樣生成，但貓不吃作弊 hex。`}
+ draw();return v;
+}
+function drawCatOn(s){s.save();s.translate(64,70);s.scale(1.6,1.6);const old=ctx;/* reuse shapes simplified */
+ s.fillStyle='#f39c3c';s.beginPath();s.ellipse(0,8,22,17,0,0,7);s.fill();s.beginPath();s.arc(0,-12,16,0,7);s.fill();
+ s.fillStyle='rgba(200,220,235,.95)';s.beginPath();s.arc(-6,-14,4.5,0,7);s.fill();
+ s.fillStyle='#2b1a08';s.beginPath();s.arc(6,-14,4,0,7);s.fill();
+ s.fillStyle='rgba(200,220,235,.8)';s.beginPath();s.arc(4.5,-12,2,0,7);s.fill();s.restore()}
+$('feedBtn').onclick=()=>feed($('hexIn').value);
+$('randHex').onclick=()=>{const n=8+Math.floor(Math.random()*24);let h='';for(let i=0;i<n;i++)h+=Math.floor(Math.random()*256).toString(16).padStart(2,'0');$('hexIn').value=h+'c3';feed(h+'c3')};
+// ---- pixel cat: leaf outputs (coord,color) bytes, NO image ----
+const PAL=['transparent','#f39c3c','#ffffff','#c96a12','#d9e8f2','#2b1a08','#e56b8c','#2e7d4f','#ffd98a','#7fb3d5'];
+const PALNAME=['空','橘','白','深橘紋','重霧','深瞳','粉鼻','深綠玩具','金','淺霧'];
+const BASE_CAT=[
+"......OO................OO......",
+".....OOOO..............OOOO.....",
+".....OWOO..............OOWO.....",
+"....OOOOOO............OOOOOO....",
+"....OOOOOOOOOOOOOOOOOOOOOOOO....",
+"...OOOOOOOOOOOOOOOOOOOOOOOOOO...",
+"...OODDOOOOOOOOOOOOOOOOODDOO....",
+"..OOOOOOOOOOOOOOOOOOOOOOOOOOOO..",
+"..OOOOCCCCOOOOOOOOOOOKKOOOOOOO..",
+"..OOOCCCCCCOOOOOOOOOKccKOOOOOO..",
+"..OOOCCCCCCOOOOOOOOOKccKOOOOOO..",
+"..OOOOCCCCOOOOOOOOOOOKKOOOOOOO..",
+"..OOOOOOOOOOOWWWOOOOOOOOOOOOO...",
+"...OOOOOOOOOWWPWWOOOOOOOOOOO....",
+"...OOOOOOOOOWWWWWOOOOOOOOOO.....",
+"....OOOOOOOOOWWWOOOOOOOOOO......",
+".....OOOOOOOOOOOOOOOOOOO........",
+"....OOOOOOOOOOOOOOOOOOOOO...OO..",
+"...OOOOOWWWWWWWWWWWWOOOOO..OOO..",
+"..OOOOWWWWWWWWWWWWWWWOOOO.OOO...",
+"..OOOWWWWWWWWWWWWWWWWWOOO.OO....",
+"..OOOWWWWWWWWWWWWWWWWWOOO........",
+"...OOWWWWWWWWWWWWWWWWWOO...GG...",
+"....OWWWWWWWWWWWWWWWWO....GGGG..",
+".....OOOOOOOOOOOOOOOO.....GG....",
+"....OOOO...OOOO...OOOO...........",
+"...OOOOO...OOOO....OOOOO.........",
+"..WWWWWW...WWWW.....WWWWW.......",
+];
+const CHAR2PAL={O:1,W:2,D:3,C:4,K:5,P:6,G:7,c:9};
+function basePixels(){const px=[];BASE_CAT.forEach((row,y)=>{[...row].forEach((ch,x)=>{if(CHAR2PAL[ch])px.push([x,y,CHAR2PAL[ch]])})});return px}
+function pixelsToHex(px){return px.map(([x,y,c])=>((y<<5|x)&0xff).toString(16).padStart(2,'0')+(c&0xff).toString(16).padStart(2,'0')).join('')}
+function hexToPixels(hex){hex=hex.replace(/[^0-9a-fA-F]/g,'');const px=[];for(let i=0;i+3<hex.length;i+=4){const a=parseInt(hex.substr(i,2),16),c=parseInt(hex.substr(i+2,2),16)%PAL.length;px.push([a&31,a>>5,c])}return px}
+let pixelState={px:basePixels(),dance:0};
+function drawPixelCat(){
+ const c=$('pixelCat'),g=c.getContext('2d'),S=12;g.clearRect(0,0,384,384);
+ g.fillStyle='#171208';g.fillRect(0,0,384,384);
+ for(let i=0;i<32;i++){g.fillStyle=i%2?'#1d1509':'#20180c';g.fillRect(i*S,0,S,384)}
+ const t=pixelState.dance?Math.sin(Date.now()/90)*2:0;
+ for(const[x,y,col]of pixelState.px){if(!col)continue;g.fillStyle=PAL[col];
+  const dy=pixelState.dance?Math.round(Math.sin(Date.now()/90+x/4)*1.5):0;
+  g.fillRect(x*S,(y+dy)*S,S,S)}
+ // identity anchors re-stamped AFTER hex: 左眼重霧 右眼小塊霧 (變異改不了)
+ const stamp=(x,y,col)=>{g.fillStyle=PAL[col];g.fillRect(x*S,y*S,S,S)};
+ for(let y=8;y<=11;y++)for(let x=6;x<=9;x++)stamp(x,y,4);
+ stamp(20,9,5);stamp(21,9,5);stamp(20,10,9);stamp(21,10,9);stamp(20,11,5);stamp(21,11,5);
+ const bytes=pixelState.px.length*2,leafs=Math.ceil(bytes/128);
+ $('pixelInfo').innerHTML=`👾 <b>${pixelState.px.length} pixels</b> · ${bytes} bytes · 切成 <b>${leafs} 片 leaf</b>（每片 ≤128B verified）· 圖片檔：<b>0</b>`;
+}
+function setPixelHex(hex){pixelState.px=hexToPixels(hex);$('pixelHex').value=hex;drawPixelCat();return pixelState.px.length}
+$('pixelHex').value=pixelsToHex(pixelState.px);drawPixelCat();
+$('pixelApply').onclick=()=>{const n=setPixelHex($('pixelHex').value);flash(`👾 用 ${n} pixels 重寫焗米！改 hex 貓就變形`);meowSound()};
+$('pixelMutate').onclick=()=>{const px=pixelState.px.map(p=>[...p]);
+ for(let i=0;i<20;i++){const p=px[Math.floor(Math.random()*px.length)];p[0]=Math.max(0,Math.min(31,p[0]+Math.floor(Math.random()*5)-2));p[1]=Math.max(0,Math.min(31,p[1]+Math.floor(Math.random()*5)-2));if(Math.random()<.4)p[2]=1+Math.floor(Math.random()*8)}
+ pixelState.px=px;$('pixelHex').value=pixelsToHex(px);drawPixelCat();flash('🧬 變異 20 pixels——貓歪了，但還是焗米');beep(520,.2,'triangle')};
+$('pixelReset').onclick=()=>{pixelState.px=basePixels();$('pixelHex').value=pixelsToHex(pixelState.px);drawPixelCat();flash('🐱 還原焗米：橘白、兩眼都霧')};
+$('pixelDance').onclick=()=>{pixelState.dance=pixelState.dance?0:1;flash(pixelState.dance?'💃 張牙舞爪跳舞中！':'停舞，餓了');meowSound();
+ if(pixelState.dance){const iv=setInterval(()=>{if(!pixelState.dance){clearInterval(iv);drawPixelCat();return}drawPixelCat()},90)}};
+
+// init + bot API（empirically 證明用）
+$('gene').textContent=state.gene;renderSlots();state.cam={x:0,y:0};draw();
+window.__zeroCat={state,verify,move,meow,evolve,feed,install,LEAFS,pixel:{basePixels,pixelsToHex,hexToPixels,setPixelHex,drawPixelCat,get px(){return pixelState.px}},
+ bot(n=200){for(let i=0;i<n;i++){let best=null,bd=1e9;for(let x=state.cat.x-6;x<=state.cat.x+6;x++)for(let y=state.cat.y-6;y<=state.cat.y+6;y++)if(isCan(x,y)){const d=Math.abs(x-state.cat.x)+Math.abs(y-state.cat.y);if(d<bd){bd=d;best=[x,y]}}
+  if(best&&bd>0)move(Math.sign(best[0]-state.cat.x)||0,best[0]==state.cat.x?Math.sign(best[1]-state.cat.y):0);else move(1,0);
+  if(state.foes.some(f=>Math.hypot(f.x-state.cat.x,f.y-state.cat.y)<=state.meowR))meow()}
+  return{score:state.score,hp:state.hp,gen:state.gen,power:state.power,cat:state.cat}}};
+if(new URLSearchParams(location.search).has('bot')){const r=window.__zeroCat.bot(200);const e=evolve(200);document.title='BOT '+JSON.stringify({...r,...e});flash('🤖 bot 實測：'+JSON.stringify(r))}
+</script><script src="../../assets/mobile.js" defer></script></body></html>

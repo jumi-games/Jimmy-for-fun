@@ -274,3 +274,16 @@ no clothes on the cat, no readable text unless the style is poster/typography ba
 - 事故紀錄：《焗米是天氣》表現主義改造曾用 canvas 漸層在真照片上塗兩顆藍灰眼睛＋全畫面暗角，體驗官當場抓包（「眼睛變這樣」「真焗米照片為啥還要亂蓋東西」），已移除並重做封面。
 - 生成 sprite（非真照片）才可整體風格化，但眼睛規格不變：雙眼都霧、程度不同，不可修好、不可一清一霧。
 - 驗收新增一項：放大截圖看焗米眼睛與本體，確認零覆蓋。
+
+## 像素品質標準（2026-12-15，老闆修正版）
+
+> 第一驗收：人類看得懂。目標一眼懂、第一步清楚、說明該寫就寫。像素是補強新作與挑選升級，不是全站重寫；之前很多遊戲挺好，不同版本各有特色，不抹掉。真照片賣點、漫畫文字、已成立美術方向、3D、已好玩的款，不強迫像素化。
+
+像素款門檻（學自 GitHub 原文：phaserjs/examples、TIC-80、PICO-8 開源、kontra、gamedev-js-tiles）：
+1. 邏輯解析度宣告（如 192×160 / 240×136），整數倍縮放 floor 取整留邊，`image-rendering:pixelated` + `imageSmoothingEnabled=false`。非整數縮放=廉價感頭號來源，禁止。
+2. 色票鎖 ≤16 色（含透明），目標物專屬色，禁即時生成無上限色、禁近重複色。陰影用 dither 不用半透明混色。
+3. 主角/目標/敵人 1px 選擇性描邊 + 接地陰影，背景 ≥2 層，tileset 有 autotile 邊緣。
+4. 真幀動畫：idle ≥2 幀、移動 ≥4 幀（walk ~8-10fps、idle ~6fps），rAF 主迴圈，禁止單姿勢正弦扭動冒充動畫。
+5. Juice 至少四項：hitstop 2-4 幀、shake ≤3 邏輯px、粒子 12-18 顆、squash&stretch、flash、落地塵。尊重 prefers-reduced-motion。
+6. 人類可讀性：首屏一句話目標、操作說明、圖例（誰是我/收集/敵人），輪廓+對比+箭頭三重編碼，灰階仍可辨。
+7. 驗收：390×844 + 桌面截圖親驗、放大看像素銳利、bot 實測、console 0 error。舊款升級走挑選佇列（見 PIXEL-QUALITY-AUDIT），不全站重寫。
