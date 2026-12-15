@@ -46,17 +46,25 @@ export async function sha256Hex(text) {
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-export function cleanName(raw) {
+export const NAME_MAX = 24;
+function cleanedNamePoints(raw) {
   // 只接受字串/數字暱稱; 物件/布林等一律匿名, 不出現 "[object Object]" 這種列名。
   // 剝 zero-width/bidi 控制字元: 視覺同名不能靠隱形字元分身繞每日次數/冒名。
-  // 以 code point 截 24 字並剝 lone surrogate: emoji 不被切一半。
   const base = (typeof raw === 'string' || typeof raw === 'number') ? String(raw) : '';
   const cleaned = base
     .replace(/[<>\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
     .replace(/\s+/g, ' ').trim();
-  const name = [...cleaned]
-    .filter(ch => { const cp = ch.codePointAt(0); return cp < 0xD800 || cp > 0xDFFF; })
-    .slice(0, 24).join('').trim();
+  return [...cleaned].filter(ch => { const cp = ch.codePointAt(0); return cp < 0xD800 || cp > 0xDFFF; });
+}
+// daily 身分鍵是 name 本身: 超長靜默截斷會讓前綴相同的兩名撞成同一人、
+// 續到對方的局 (2026-12-15 罐頭盃實打抓到)。daily 超長直接 400, 不截斷。
+export function nameTooLong(raw) {
+  return cleanedNamePoints(raw).length > NAME_MAX;
+}
+
+export function cleanName(raw) {
+  // 以 code point 截 24 字: emoji 不被切一半 (free 模式用; daily 超長先被擋)。
+  const name = cleanedNamePoints(raw).slice(0, NAME_MAX).join('').trim();
   return name || 'anonymous-agent';
 }
 

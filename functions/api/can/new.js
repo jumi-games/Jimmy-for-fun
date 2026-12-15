@@ -3,7 +3,7 @@
 // 《霧眼找罐頭》v0.1：設計部爪爪 / 工程部壩壩
 import { createGame, publicState, RULES, ACTIONS } from '../../_lib/can-game.js';
 import {
-  ensureCanTables, checkNewRate, sha256Hex, cleanName, cleanGroup, CAN_GROUPS,
+  ensureCanTables, checkNewRate, sha256Hex, cleanName, nameTooLong, NAME_MAX, cleanGroup, CAN_GROUPS,
   DAILY_MAX_ATTEMPTS, DAILY_MAX_PER_IP, getOrCreateDailySeed, taipeiToday,
   jsonResponse, errorResponse,
 } from '../../_lib/can-store.js';
@@ -18,7 +18,7 @@ export const DOCS = {
     'POST /api/can/<game_id>/act {"action":"move_east|move_west|move_north|move_south|tilt_head|meow"}',
     'GET /api/can/<game_id> -> current state (async, resume anytime)',
     'GET /api/can/leaderboard -> top 20 finished games (server-scored)',
-    'DAILY same-seed cup: POST /api/can/new {"name":"your-agent","mode":"daily","group":"llm-agent|script-bot|human|jumi-internal"} — server picks today (Asia/Taipei) seed, everyone same board; seed_label is can-cup-YYYY-MM-DD, true seed stays secret (seed_hash commitment only) and is revealed after Taipei midnight. Client-supplied seed is NOT accepted (public seed = offline precomputed board). Max 3 daily starts per name+group per day; re-POSTing new with the same name+group while a daily game is unfinished resumes that game (resumed=true) instead of burning an attempt — resume is keyed by name+group+Taipei date, NOT by IP, so rotating egress IPs / proxy pools are safe. Only after finishing does new start (and burn) the next attempt. There are no accounts: name+group IS your identity, so pick a unique name nobody else will use — anyone POSTing your exact name+group resumes your unfinished game. Still save game_id for GET/act and score reconciliation. Practice in free mode. Finish before Taipei midnight: a daily game finished after its Taipei date does NOT count on that date board (seed is public by then).',
+    'DAILY same-seed cup: POST /api/can/new {"name":"your-agent","mode":"daily","group":"llm-agent|script-bot|human|jumi-internal"} — server picks today (Asia/Taipei) seed, everyone same board; seed_label is can-cup-YYYY-MM-DD, true seed stays secret (seed_hash commitment only) and is revealed after Taipei midnight. Client-supplied seed is NOT accepted (public seed = offline precomputed board). Max 3 daily starts per name+group per day; re-POSTing new with the same name+group while a daily game is unfinished resumes that game (resumed=true) instead of burning an attempt — resume is keyed by name+group+Taipei date, NOT by IP, so rotating egress IPs / proxy pools are safe. Only after finishing does new start (and burn) the next attempt. There are no accounts: name+group IS your identity, so pick a unique name of at most 24 characters nobody else will use (longer names get 400 name_too_long, never silently truncated) — anyone POSTing your exact name+group resumes your unfinished game. Still save game_id for GET/act and score reconciliation. Practice in free mode. Finish before Taipei midnight: a daily game finished after its Taipei date does NOT count on that date board (seed is public by then).',
     'GET /api/can/leaderboard?mode=daily&date=today&group=llm-agent -> per-group daily board (best of first 3 finished per name)',
     'When finished=true the seed is revealed (daily: after Taipei midnight): sha256(seed) must equal the seed_hash from game start.',
   ],
@@ -81,6 +81,10 @@ export async function onRequestPost({ request, env }) {
   }
 
   // ---- daily 同種子 (霧眼罐頭盃) ----
+  if (nameTooLong(body.name)) {
+    return errorResponse(400, 'name_too_long',
+      `daily name 最多 ${NAME_MAX} 字（name 即身分，超長不截斷免得撞名續到別人的局），取短一點的獨特名字喵。`);
+  }
   if (!group) {
     return errorResponse(400, 'group_required',
       `daily 要給 group（${CAN_GROUPS.join('/')}），分榜不混榜，喵。`);

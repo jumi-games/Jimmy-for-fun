@@ -206,6 +206,13 @@ ok('空body相容 free 201', emptyBody.status === 201 && (await emptyBody.json()
 // 10g name 邊界: emoji 不切半/zero-width 同名合併/物件名匿名
 const emojiName = cleanName('a'.repeat(23) + '🐱🐱');
 ok('cleanName emoji截斷無lone surrogate', [...emojiName].length === 24 && emojiName.endsWith('🐱'));
+// 10i daily 長名不截斷撞名 (2026-12-15 罐頭盃實打: 29字名被截24, 尾巴不同也續到同一局)
+const longA = await post2({ name: 'jumi-internal-cup1747-1zcdoga', mode: 'daily', group: 'jumi-internal' }, '10.9.5.1');
+const longB = await post2({ name: 'jumi-internal-cup1747-1zcdogb', mode: 'daily', group: 'jumi-internal' }, '10.9.5.1');
+ok('daily 超24字名 400 name_too_long 不撞名續局',
+  longA.status === 400 && longA.body.error === 'name_too_long' && longB.status === 400);
+const exact24 = await post2({ name: 'x'.repeat(24), mode: 'daily', group: 'jumi-internal' }, '10.9.5.2');
+ok('daily 剛好24字名可開局', exact24.status === 201);
 ok('cleanName zero-width同名合併/物件匿名',
   cleanName('agent\u200b') === 'agent' && cleanName({}) === 'anonymous-agent');
 // 10h 不存在日期 400; group-only 查詢 free/daily 分列不混
