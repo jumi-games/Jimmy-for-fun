@@ -31,3 +31,6 @@
 - [ ] GIF/未知格式：改 fail 或明文排除動畫素材
 - [ ] 長寬比 warn 的說明文字分支修正
 - [ ] 部長拍板後再走收尾/push 流程（本組不 push）
+
+### 2026-12-15 第二家 AI（batch4，9/12→12/12）
+- Cloudflare Workers AI（經自家 /api/ai，source=cloudflare-ai）真跑 chat 合格口號，原文進頁首 diff 標籤與合格印章 small，原文存 second-ai-raw-2026-12-15.md。

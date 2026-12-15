@@ -32,3 +32,6 @@
 - 不 push、不上線，等老闆驗收拍板。
 - 文件與畫面不出現任何真人姓名；對外只有焗米與員工。
 - 零花錢、零外部服務；外部 AI 只用既有免費額度（copilot 本次 0.14 credits）。
+
+### 2026-12-15 第二家 AI（batch4，9/12→12/12）
+- Cloudflare Workers AI（經自家 /api/ai，source=cloudflare-ai）真跑 chat 催剪台詞，原文進 7.9 秒字幕（長字幕字級自動縮至 28px 防溢出），原文存 second-ai-raw-2026-12-15.md。

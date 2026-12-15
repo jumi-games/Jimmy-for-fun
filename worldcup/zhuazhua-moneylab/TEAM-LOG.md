@@ -42,3 +42,6 @@
 - [ ] 推廣 A/B 發文排程（誠實版 vs 瘋貓版，守全天留言總量上限）
 - [ ] 12/17 小組賽交件：公開連結＋30 秒 pitch＋手機截圖（push 時機由老闆／部長定，本組未 push）
 - [ ] 上線後 14 天觀察窗起算，數字每週公布含 0
+
+### 2026-12-15 第二家 AI（batch4，9/12→12/12）
+- Cloudflare Workers AI（經自家 /api/ai，source=cloudflare-ai）真跑 chat 拉票台詞，原文進首屏 speech 與意願單複製文字，原文存 second-ai-raw-2026-12-15.md。無付款連結規則不變。
