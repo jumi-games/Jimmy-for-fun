@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>128 Bytes 開放世界 2：Leaf 生成世界 — 吃 5 罐頭，躲掃地機王</title>
+<meta name="description" content="焗米在 leaf 生成的開放世界吃 5 個罐頭，躲 AI 掃地機王追殺、守罐、堵路。換 leaf 換世界，存檔壓成短 hex。">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#20142b;color:#fff3d6;font-family:system-ui,"Noto Sans TC",sans-serif;text-align:center}
+main{max-width:640px;margin:0 auto;padding:0 0 28px}
+h1{font-size:20px;margin:8px 8px 0}
+.goal{font-size:22px;font-weight:900;margin:2px 8px 6px;color:#ffd23f}
+#hud{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:0 4px 4px;font-size:16px;font-weight:900}
+.pill{background:#4a4e69;border-radius:999px;padding:4px 12px}
+.pill.warn{background:#e63946;color:#fff}
+#msg{min-height:26px;font-size:17px;font-weight:900;color:#8fd14f;margin:0 8px 4px}
+#stage{position:relative;width:min(100vw,640px,calc((100dvh - 360px)*1.2));margin:0 auto}
+canvas#fb{display:block;width:100%;height:auto;aspect-ratio:192/160;background:#3fa34d;
+  image-rendering:crisp-edges;image-rendering:pixelated;touch-action:none;border-radius:6px}
+#overlay{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;background:rgba(32,20,43,.78);border-radius:6px;padding:16px}
+#overlay.show{display:flex}
+#overlay .big{font-size:30px;font-weight:900;color:#ffd23f;line-height:1.3}
+#overlay .sub{font-size:17px;font-weight:700}
+.controls{display:flex;gap:10px;justify-content:center;align-items:stretch;margin:10px auto 4px;padding:0 8px;max-width:560px}
+.dpad{display:grid;grid-template-columns:repeat(3,66px);grid-template-rows:repeat(2,66px);gap:6px}
+button{font-size:20px;font-weight:900;min-height:56px;border:0;border-radius:16px;background:#f28c28;color:#20142b;
+  cursor:pointer;padding:8px 6px;touch-action:none;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.96);background:#ffd23f}
+.dpad button{min-height:66px;font-size:24px;padding:0}
+#btnMeow{background:#ff6b9d;font-size:26px;flex:1;min-height:138px}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px;padding:0 4px}
+.row button{min-height:52px;font-size:17px;background:#4a4e69;color:#fff3d6}
+.row button.alt{background:#2aa7c9;color:#20142b}
+.savebar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 8px}
+.savebar input{flex:1;min-width:180px;max-width:330px;font-size:15px;font-family:ui-monospace,monospace;
+  padding:12px;border-radius:12px;border:2px solid #4a4e69;background:#2c1d3d;color:#ffd23f}
+.savebar button{min-height:48px;font-size:15px;background:#8fd14f}
+.hint{font-size:15px;line-height:1.55;margin:8px 14px;color:#e8dcc0;text-align:left}
+details{max-width:640px;margin:20px 8px 0;text-align:left;background:#2c1d3d;border-radius:12px;padding:10px 16px;line-height:1.65;font-size:15px}
+summary{font-weight:900;font-size:16px;cursor:pointer;color:#cbb8e8}
+code{color:#ffd23f;word-break:break-all}
+details input[type=text]{width:100%;font-family:ui-monospace,monospace;font-size:13px;padding:10px;border-radius:10px;
+  border:2px solid #4a4e69;background:#20142b;color:#ffd23f}
+details button{min-height:46px;font-size:15px;margin:4px 4px 4px 0}
+a{color:#9be7ff}
+</style></head><body><main>
+<h1>128 Bytes 開放世界 2：Leaf 生成世界</h1>
+<p class="goal">🎯 吃掉 5 個罐頭，躲開掃地機王！</p>
+<div id="hud">
+  <span class="pill">🥫 罐頭 <span id="score">0</span>/5</span>
+  <span class="pill">❤️ <span id="hearts">3</span></span>
+  <span class="pill">⏱ <span id="clock">0:00</span></span>
+  <span class="pill" id="vacMode">🤖 掃地機王：追你中！</span>
+</div>
+<div id="msg" aria-live="polite">黃色箭頭指罐頭。靠近掃地機王按「喵！」暈住它！</div>
+<div id="stage">
+  <canvas id="fb" width="192" height="160" aria-label="像素開放世界：橘白貓焗米收集罐頭，躲掃地機王"></canvas>
+  <div id="overlay"><div class="big" id="ovTitle"></div><div class="sub" id="ovSub"></div>
+    <div class="row"><button id="ovAgain">再玩一次</button><button id="ovNew" class="alt">換一個世界</button></div>
+  </div>
+</div>
+<div class="controls">
+  <div class="dpad">
+    <span></span><button id="btnU" aria-label="上">▲</button><span></span>
+    <button id="btnL" aria-label="左">◀</button><button id="btnD" aria-label="下">▼</button><button id="btnR" aria-label="右">▶</button>
+  </div>
+  <button id="btnMeow" aria-label="喵">喵！<br><span style="font-size:14px">暈住掃地機王</span></button>
+</div>
+<div class="row">
+  <button id="btnRestart">↻ 重新開始</button>
+  <button id="btnNewWorld" class="alt">🌍 換一個世界（換 leaf）</button>
+</div>
+<div class="savebar">
+  <input id="saveCode" type="text" placeholder="存檔碼會出現在這裡，也可貼上舊存檔碼" aria-label="存檔碼">
+  <button id="btnSave">複製存檔碼</button>
+  <button id="btnLoad">貼上還原</button>
+</div>
+<p class="hint">怎麼玩：方向鈕（或滑動畫面／鍵盤 WASD、方向鍵）移動焗米，空白鍵或「喵！」暈住掃地機王。
+🧊 冰面會滑、🌊 河水會把你沖走、🍄 蘑菇會把你彈飛、📦 木箱可以推去堵掃地機王的路。
+掃地機王會自己決定：追你、守罐頭、或抄近路堵你——看上方標籤就知道它在幹嘛。
+右上角小地圖：橘點是你、黃點是罐頭、紅點是掃地機王。</p>
+
+<details><summary>給 agent / 工程師（人類不用看）：leaf、hex、AI 權重、存檔格式</summary>
+<p>世界由一支 zerolang <b>leaf</b>（≤128 bytes x86-64 hex）決定：leaf bytes 經 FNV-1a 雜湊成種子，
+程序生成 28×20 地圖（河、冰面、樹、木箱、彈跳蘑菇、5 罐頭，BFS 保證可達）。
+leaf 的 byte[3]／byte[7]／byte[11] 是掃地機王 AI 權重（追殺／守罐／堵路），換 leaf 同時換世界與 AI 個性。
+verifier 規則：≤128 bytes、禁 syscall（<code>0f05</code>）、須以 <code>c3</code>（ret）結尾，違規拒絕生成。</p>
+<p>目前 leaf（<span id="leafLen"></span> bytes）：<br><code id="leafHex"></code></p>
+<p>種子 <code id="seedHex"></code>　地圖雜湊 <code id="mapHash"></code>　AI 權重 <code id="aiWeights"></code></p>
+<p><input type="text" id="leafInput" aria-label="自訂 leaf hex" spellcheck="false"></p>
+<p><button id="btnLeaf">用這支 leaf 生成世界</button>
+<button data-preset="chase">追殺型 leaf</button>
+<button data-preset="guard">守罐型 leaf</button>
+<button data-preset="cut">堵路型 leaf</button>
+<button id="btnCheat">試著作弊 leaf（syscall）</button></p>
+<p id="leafOut" aria-live="polite"></p>
+<p>存檔碼格式（20 bytes → 40 hex 字元）：<code>ZW2-</code> + 版本1B、種子4B、貓格2B、掃地機格2B、
+愛心1B、罐頭 bitmask 1B、木箱 3×2B、秒數2B、XOR checksum 1B。種子還原同一張地圖，不必存整張圖。</p>
+<p>Bot / agent API：<code>?bot=1</code> 自動玩；<code>window.__zeroWorld</code> 暴露
+<code>state / save() / load(code) / newWorld(leafHex) / mapHash() / verify(hex) / core</code>。
+上一代：<a href="../zero-cat/">128 Bytes 開放世界（像素版）</a>。</p>
+</details>
+</main>
+<script>
+'use strict';
+/* =====================================================================
+   CORE（無 DOM，node 可直接載入測試）
+   leaf → 種子 → 程序生成世界 + 掃地機王 leaf 決策 AI + 物理 + 存檔壓縮
+   ===================================================================== */
+const TILE=16, GW=28, GH=20, VIEW_W=192, VIEW_H=160, CAN_TOTAL=5;
+const T={GRASS:0,WALL:1,ICE:2,WATER:3,BOUNCE:4,BRIDGE:5};
+const DEFAULT_LEAF='31c04885f6741631d20fb60c1783f963750383c00a48ffc24839f272ecc3';
+
+function hexToBytes(hex){
+  const s=String(hex||'').trim().toLowerCase().replace(/^0x/,'').replace(/[\s_-]/g,'');
+  if(!s||s.length%2||/[^0-9a-f]/.test(s))return null;
+  const b=[];for(let i=0;i<s.length;i+=2)b.push(parseInt(s.slice(i,i+2),16));
+  return b;
+}
+function bytesToHex(b){return b.map(x=>x.toString(16).padStart(2,'0')).join('');}
+/* zerolang verifier：≤128B、禁 syscall、須 ret 結尾 */
+function verifyLeaf(hex){
+  const b=hexToBytes(hex);
+  if(!b)return{ok:false,reason:'不是合法 hex（偶數長度、只准 0-9a-f）'};
+  if(b.length>128)return{ok:false,reason:'leaf '+b.length+' bytes 超過 128 上限'};
+  for(let i=0;i+1<b.length;i++)if(b[i]===0x0f&&b[i+1]===0x05)
+    return{ok:false,reason:'verifier 拒絕：syscall（0f05）opcode-not-allowed'};
+  if(b[b.length-1]!==0xc3)return{ok:false,reason:'verifier 拒絕：leaf 須以 ret（c3）結尾'};
+  return{ok:true,bytes:b.length};
+}
+function seedFromLeaf(hex){
+  const b=hexToBytes(hex)||[0xc3];let h=0x811c9dc5;
+  for(const x of b){h^=x;h=Math.imul(h,0x01000193)>>>0;}
+  return h>>>0;
+}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;
+  let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;
+  return((t^t>>>14)>>>0)/4294967296;};}
+/* AI 權重直接讀 leaf bytes：換 leaf 換個性 */
+function aiWeightsFromLeaf(hex,seed){
+  const b=hexToBytes(hex);
+  if(b&&b.length>=12)return{chase:b[3]/255,guard:b[7]/255,cut:b[11]/255};
+  const r=mulberry32(seed^0xA17E);return{chase:r(),guard:r(),cut:r()};
+}
+function presetLeaf(kind){
+  const b=hexToBytes(DEFAULT_LEAF);
+  if(kind==='chase'){b[3]=0xf2;b[7]=0x28;b[11]=0x30;}
+  if(kind==='guard'){b[3]=0x30;b[7]=0xf0;b[11]=0x38;}
+  if(kind==='cut'){b[3]=0x40;b[7]=0x30;b[11]=0xf4;}
+  return bytesToHex(b);
+}
+function mutateLeaf(hex,rng){
+  const b=hexToBytes(hex)||hexToBytes(DEFAULT_LEAF);
+  for(let tries=0;tries<40;tries++){
+    const c=b.slice();
+    for(let k=0;k<3;k++){const i=Math.floor(rng()*(c.length-1));c[i]=(c[i]+1+Math.floor(rng()*200))&0xff;}
+    const h=bytesToHex(c);if(verifyLeaf(h).ok)return h;
+  }
+  return DEFAULT_LEAF;
+}
+
+const idx=(x,y)=>y*GW+x;
+const inB=(x,y)=>x>=0&&y>=0&&x<GW&&y<GH;
+/* Dijkstra（560 格）：水貴、冰稍貴、木箱/牆不可穿；extraCost 給 bot 躲掃地機用 */
+function findPath(world,sx,sy,tx,ty,extraCost){
+  const crateSet=new Set(world.crates.map(c=>idx(c.tx,c.ty)));
+  const dist=new Float64Array(GW*GH).fill(Infinity),prev=new Int32Array(GW*GH).fill(-1);
+  const heap=[[0,sx,sy]];dist[idx(sx,sy)]=0;
+  const hpush=item=>{heap.push(item);let i=heap.length-1;
+    while(i>0){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;
+      [heap[p],heap[i]]=[heap[i],heap[p]];i=p;}};
+  const hpop=()=>{const top=heap[0],last=heap.pop();
+    if(heap.length){heap[0]=last;let i=0;
+      for(;;){let m=i;const l=2*i+1,r=l+1;
+        if(l<heap.length&&heap[l][0]<heap[m][0])m=l;
+        if(r<heap.length&&heap[r][0]<heap[m][0])m=r;
+        if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m;}}
+    return top;};
+  const cost=(x,y)=>{const t=world.tiles[idx(x,y)];
+    if(t===T.WALL||crateSet.has(idx(x,y)))return Infinity;
+    let c=t===T.WATER?6:t===T.ICE?2:1;
+    if(extraCost)c+=extraCost(x,y);
+    return c;};
+  while(heap.length){
+    const[d,x,y]=hpop();
+    if(d>dist[idx(x,y)])continue;
+    if(x===tx&&y===ty)break;
+    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dx,ny=y+dy;if(!inB(nx,ny))continue;
+      const c=cost(nx,ny);if(!isFinite(c))continue;
+      const nd=d+c;
+      if(nd<dist[idx(nx,ny)]){dist[idx(nx,ny)]=nd;prev[idx(nx,ny)]=idx(x,y);hpush([nd,nx,ny]);}
+    }
+  }
+  let end=idx(tx,ty);
+  if(!isFinite(dist[end])){ /* 目標被堵死：走到離目標最近的可達格（壓上去堵） */
+    let best=Infinity;
+    for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
+      if(!isFinite(dist[idx(x,y)]))continue;
+      const s=Math.abs(x-tx)+Math.abs(y-ty)+dist[idx(x,y)]*0.01;
+      if(s<best){best=s;end=idx(x,y);}
+    }
+  }
+  const path=[];let cur=end;
+  while(cur!==-1&&cur!==idx(sx,sy)){path.push({x:cur%GW,y:(cur/GW)|0});cur=prev[cur];}
+  path.reverse();return{path,dist:dist[end],reached:end===idx(tx,ty)};
+}
+function bfsDist(world,sx,sy){
+  const d=new Float64Array(GW*GH).fill(Infinity);d[idx(sx,sy)]=0;const q=[[sx,sy]];
+  while(q.length){const[x,y]=q.shift();
+    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dx,ny=y+dy;
+      if(inB(nx,ny)&&world.tiles[idx(nx,ny)]!==T.WALL&&!isFinite(d[idx(nx,ny)])){
+        d[idx(nx,ny)]=d[idx(x,y)]+1;q.push([nx,ny]);}}}
+  return d;
+}
+
+/* 程序生成：河+橋、冰面、樹牆、蘑菇、木箱、5 罐頭（保證可達） */
+function genWorld(seed){
+  const rng=mulberry32(seed);
+  const tiles=new Uint8Array(GW*GH);
+  for(let x=0;x<GW;x++){tiles[idx(x,0)]=T.WALL;tiles[idx(x,GH-1)]=T.WALL;}
+  for(let y=0;y<GH;y++){tiles[idx(0,y)]=T.WALL;tiles[idx(GW-1,y)]=T.WALL;}
+  const spawn={x:2,y:10},vacSpawn={x:GW-3,y:10};
+  const currentDir=rng()<0.5?1:-1;
+  const riverX=9+Math.floor(rng()*10);
+  const bridgeRows=new Set();
+  while(bridgeRows.size<2)bridgeRows.add(2+Math.floor(rng()*(GH-4)));
+  for(let y=1;y<GH-1;y++)for(let x=riverX;x<riverX+2;x++)
+    tiles[idx(x,y)]=bridgeRows.has(y)?T.BRIDGE:T.WATER;
+  const iceX=2+Math.floor(rng()*(GW-9)),iceY=2+Math.floor(rng()*(GH-7));
+  for(let y=iceY;y<iceY+4;y++)for(let x=iceX;x<iceX+5;x++)
+    if(tiles[idx(x,y)]===T.GRASS)tiles[idx(x,y)]=T.ICE;
+  const clearNear=(x,y,r)=>Math.abs(x-spawn.x)+Math.abs(y-spawn.y)<=r||
+    Math.abs(x-vacSpawn.x)+Math.abs(y-vacSpawn.y)<=r;
+  for(let y=1;y<GH-1;y++)for(let x=1;x<GW-1;x++)
+    if(tiles[idx(x,y)]===T.GRASS&&!clearNear(x,y,2)&&rng()<0.11)tiles[idx(x,y)]=T.WALL;
+  const world={tiles,cans:[],crates:[],spawn,vacSpawn,currentDir,riverX};
+  /* 罐頭：離出生點夠遠、彼此分散 */
+  const dist=bfsDist(world,spawn.x,spawn.y);
+  const cand=[];
+  for(let y=1;y<GH-1;y++)for(let x=1;x<GW-1;x++){
+    const t=tiles[idx(x,y)];
+    if((t===T.GRASS||t===T.ICE)&&dist[idx(x,y)]>=9&&
+       Math.abs(x-vacSpawn.x)+Math.abs(y-vacSpawn.y)>=3)cand.push({x,y,d:dist[idx(x,y)]});}
+  cand.sort(()=>rng()-0.5);
+  for(const c of cand){
+    if(world.cans.length>=CAN_TOTAL)break;
+    if(world.cans.every(o=>Math.abs(o.x-c.x)+Math.abs(o.y-c.y)>=6))
+      world.cans.push({x:c.x,y:c.y,got:false});
+  }
+  for(const c of cand){if(world.cans.length>=CAN_TOTAL)break;
+    if(!world.cans.some(o=>o.x===c.x&&o.y===c.y))world.cans.push({x:c.x,y:c.y,got:false});}
+  /* 木箱（可推）與彈跳蘑菇 */
+  const freeFloor=(x,y)=>tiles[idx(x,y)]===T.GRASS&&!clearNear(x,y,2)&&
+    !world.cans.some(c=>c.x===x&&c.y===y)&&!world.crates.some(c=>c.tx===x&&c.ty===y);
+  let guard=0;
+  while(world.crates.length<3&&guard++<400){
+    const x=2+Math.floor(rng()*(GW-4)),y=2+Math.floor(rng()*(GH-4));
+    if(freeFloor(x,y))world.crates.push({tx:x,ty:y,x:(x+.5)*TILE,y:(y+.5)*TILE,vx:0,vy:0});
+  }
+  guard=0;let bounce=0;
+  while(bounce<4&&guard++<400){
+    const x=2+Math.floor(rng()*(GW-4)),y=2+Math.floor(rng()*(GH-4));
+    if(freeFloor(x,y)){tiles[idx(x,y)]=T.BOUNCE;bounce++;}
+  }
+  /* 連通保證：罐頭不可達就鑿一條走廊（清牆，不動河） */
+  for(const can of world.cans){
+    let d=bfsDist(world,spawn.x,spawn.y);
+    if(isFinite(d[idx(can.x,can.y)]))continue;
+    let x=spawn.x,y=spawn.y;
+    while(x!==can.x){x+=Math.sign(can.x-x);
+      if(tiles[idx(x,y)]===T.WALL&&x>0&&x<GW-1)tiles[idx(x,y)]=T.GRASS;}
+    while(y!==can.y){y+=Math.sign(can.y-y);
+      if(tiles[idx(x,y)]===T.WALL&&y>0&&y<GH-1)tiles[idx(x,y)]=T.GRASS;}
+  }
+  return world;
+}
+function mapHashOf(world){
+  let h=0x811c9dc5;const mix=v=>{h^=v&0xff;h=Math.imul(h,0x01000193)>>>0;};
+  for(const t of world.tiles)mix(t);
+  for(const c of world.cans){mix(c.x);mix(c.y);}
+  for(const c of world.crates){mix(c.tx);mix(c.ty);}
+  return h.toString(16).padStart(8,'0');
+}
+
+function createGame(seed,leafHex){
+  const world=genWorld(seed);
+  return{
+    seed:seed>>>0,leaf:leafHex||'',world,
+    ai:aiWeightsFromLeaf(leafHex,seed),
+    cat:{x:(world.spawn.x+.5)*TILE,y:(world.spawn.y+.5)*TILE,vx:0,vy:0,face:1,
+         frame:0,animAcc:0,invuln:0,meowCd:0,hop:0,bounceCd:0,squash:0},
+    vac:{x:(world.vacSpawn.x+.5)*TILE,y:(world.vacSpawn.y+.5)*TILE,face:-1,
+         stun:0,mode:'chase',modeT:0,repath:0,path:[],blocked:false},
+    hearts:3,score:0,time:0,over:null,events:[],msg:'',
+  };
+}
+const tileOf=(px,py)=>({x:Math.floor(px/TILE),y:Math.floor(py/TILE)});
+const tileAtPx=(world,px,py)=>{const t=tileOf(px,py);
+  return inB(t.x,t.y)?world.tiles[idx(t.x,t.y)]:T.WALL;};
+function solidAt(world,px,py){return tileAtPx(world,px,py)===T.WALL;}
+/* 圓形碰撞（半徑 r）對牆格 */
+function hitsWall(world,x,y,r){
+  return solidAt(world,x-r,y-r)||solidAt(world,x+r,y-r)||
+         solidAt(world,x-r,y+r)||solidAt(world,x+r,y+r);
+}
+
+/* 掃地機王 leaf 決策：權重來自 leaf bytes，情境加分，模式至少維持 1.2 秒 */
+function leafDecide(g){
+  const cat=g.cat,vac=g.vac,w=g.ai;
+  const dist=Math.hypot(cat.x-vac.x,cat.y-vac.y)/TILE;
+  const open=g.world.cans.filter(c=>!c.got);
+  const catCanDist=open.length?Math.min(...open.map(c=>
+    Math.abs(c.x-Math.floor(cat.x/TILE))+Math.abs(c.y-Math.floor(cat.y/TILE)))):99;
+  const catSpeed=Math.hypot(cat.vx,cat.vy);
+  const scores={
+    chase:w.chase*2+(dist<7?0.9:0),
+    guard:w.guard*2+(catCanDist<=5?1.1:0)+(open.length<=2?0.5:0),
+    cut:w.cut*2+(catSpeed>40?0.8:0)+(dist>=7?0.5:0),
+  };
+  let best='chase';
+  for(const m of['guard','cut'])if(scores[m]>scores[best])best=m;
+  return{mode:best,scores};
+}
+function vacTargetTile(g){
+  const cat=g.cat,ct=tileOf(cat.x,cat.y);
+  if(g.vac.mode==='guard'){
+    const open=g.world.cans.filter(c=>!c.got);
+    if(open.length){
+      open.sort((a,b)=>(Math.abs(a.x-ct.x)+Math.abs(a.y-ct.y))-
+                       (Math.abs(b.x-ct.x)+Math.abs(b.y-ct.y)));
+      return{x:open[0].x,y:open[0].y};
+    }
+  }
+  if(g.vac.mode==='cut'){
+    const lead=3.2;
+    return{x:Math.max(1,Math.min(GW-2,Math.floor((cat.x+cat.vx*lead)/TILE))),
+           y:Math.max(1,Math.min(GH-2,Math.floor((cat.y+cat.vy*lead)/TILE)))};
+  }
+  return ct;
+}
+
+function step(g,input,dt){
+  g.events.length=0;
+  if(g.over)return g;
+  g.time+=dt;
+  const cat=g.cat,vac=g.vac,world=g.world;
+  cat.invuln=Math.max(0,cat.invuln-dt);
+  cat.meowCd=Math.max(0,cat.meowCd-dt);
+  cat.bounceCd=Math.max(0,cat.bounceCd-dt);
+  cat.hop=Math.max(0,cat.hop-dt);
+  cat.squash*=Math.pow(0.0018,dt);if(Math.abs(cat.squash)<.02)cat.squash=0;
+
+  /* --- 貓物理：冰面低摩擦滑動、河水水流、蘑菇彈跳 --- */
+  let dx=input.dx||0,dy=input.dy||0;
+  const len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len;}
+  const under=tileAtPx(world,cat.x,cat.y);
+  const maxSpeed=under===T.WATER?44:66;
+  const rate=cat.hop>0?0.4:under===T.ICE?(len>0.1?2.2:0.85):under===T.WATER?8:14;
+  const k=1-Math.exp(-rate*dt);
+  cat.vx+=(dx*maxSpeed-cat.vx)*k;
+  cat.vy+=(dy*maxSpeed-cat.vy)*k;
+  if(under===T.WATER)cat.vy+=world.currentDir*180*dt; /* 水流沖 */
+  if(under===T.BOUNCE&&cat.bounceCd<=0&&cat.hop<=0){
+    const bx=len>0.1?dx:cat.face,by=len>0.1?dy:0,bl=Math.hypot(bx,by)||1;
+    cat.vx=bx/bl*152;cat.vy=by/bl*152;cat.hop=0.45;cat.bounceCd=0.8;cat.squash=-1;
+    g.events.push({type:'bounce',x:cat.x,y:cat.y});
+  }
+  if(Math.abs(cat.vx)>4)cat.face=cat.vx>0?1:-1;
+  /* 軸分離移動 + 推木箱 */
+  for(const axis of['x','y']){
+    const old=cat[axis];
+    cat[axis]+=cat['v'+axis]*dt;
+    if(hitsWall(world,cat.x,cat.y,6)){cat[axis]=old;cat['v'+axis]*=under===T.ICE?-0.35:0;}
+    for(const crate of world.crates){
+      if(Math.abs(cat.x-crate.x)<13&&Math.abs(cat.y-crate.y)<13){
+        const push=cat[axis]-old;
+        const co=crate[axis];crate[axis]+=push;
+        const blocked=hitsWall(world,crate.x,crate.y,7)||
+          world.crates.some(o=>o!==crate&&Math.abs(o.x-crate.x)<14&&Math.abs(o.y-crate.y)<14);
+        if(blocked){crate[axis]=co;cat[axis]=old;}
+        else{
+          crate.tx=Math.floor(crate.x/TILE);crate.ty=Math.floor(crate.y/TILE);
+          if(tileAtPx(world,crate.x,crate.y)===T.ICE)
+            crate['v'+axis]=Math.sign(push)*74; /* 木箱在冰上滑出去 */
+          g.events.push({type:'push',x:crate.x,y:crate.y});
+        }
+      }
+    }
+  }
+  /* 木箱滑動物理 */
+  for(const crate of world.crates){
+    if(!crate.vx&&!crate.vy)continue;
+    for(const axis of['x','y']){
+      if(!crate['v'+axis])continue;
+      const old=crate[axis];crate[axis]+=crate['v'+axis]*dt;
+      if(hitsWall(world,crate.x,crate.y,7)||
+         world.crates.some(o=>o!==crate&&Math.abs(o.x-crate.x)<14&&Math.abs(o.y-crate.y)<14)){
+        crate[axis]=old;crate['v'+axis]=0;
+      }
+      crate.tx=Math.floor(crate.x/TILE);crate.ty=Math.floor(crate.y/TILE);
+    }
+    const fr=tileAtPx(world,crate.x,crate.y)===T.ICE?0.7:6;
+    crate.vx*=Math.exp(-fr*dt);crate.vy*=Math.exp(-fr*dt);
+    if(Math.abs(crate.vx)<3)crate.vx=0;
+    if(Math.abs(crate.vy)<3)crate.vy=0;
+  }
+  const moving=Math.hypot(cat.vx,cat.vy)>8;
+  if(moving){cat.animAcc+=dt;
+    while(cat.animAcc*10>=1){cat.frame=(cat.frame+1)%4;cat.animAcc-=0.1;}}
+
+  /* --- 喵 --- */
+  if(input.meow&&cat.meowCd<=0){
+    cat.meowCd=0.9;
+    const d=Math.hypot(cat.x-vac.x,cat.y-vac.y);
+    if(d<54&&vac.stun<=0){vac.stun=2.3;g.events.push({type:'stun',x:vac.x,y:vac.y});}
+    else g.events.push({type:'meow',x:cat.x,y:cat.y});
+  }
+
+  /* --- 掃地機王 AI --- */
+  vac.stun=Math.max(0,vac.stun-dt);
+  vac.modeT-=dt;
+  if(vac.modeT<=0){
+    const d=leafDecide(g);
+    if(d.mode!==vac.mode){vac.mode=d.mode;g.events.push({type:'mode',mode:d.mode});}
+    vac.modeT=1.2;vac.repath=0;
+  }
+  if(vac.stun<=0){
+    vac.repath-=dt;
+    if(vac.repath<=0){
+      vac.repath=0.35;
+      const vt=tileOf(vac.x,vac.y),tt=vacTargetTile(g);
+      const r=findPath(world,vt.x,vt.y,tt.x,tt.y);
+      vac.path=r.path;vac.blocked=!r.reached;
+    }
+    const wp=vac.path[0];
+    if(wp){
+      const tx=(wp.x+.5)*TILE,ty=(wp.y+.5)*TILE;
+      const ddx=tx-vac.x,ddy=ty-vac.y,d=Math.hypot(ddx,ddy);
+      const speed=35+g.score*3.4; /* 吃越多罐頭它越快 */
+      if(d<3)vac.path.shift();
+      else{vac.x+=ddx/d*speed*dt;vac.y+=ddy/d*speed*dt;
+        if(Math.abs(ddx)>2)vac.face=ddx>0?1:-1;}
+    }
+  }
+
+  /* --- 罐頭 / 受擊 / 勝負 --- */
+  for(const can of world.cans){
+    if(can.got)continue;
+    if(Math.hypot(cat.x-(can.x+.5)*TILE,cat.y-(can.y+.5)*TILE)<14){
+      can.got=true;g.score++;cat.squash=0.7;
+      g.events.push({type:'eat',x:(can.x+.5)*TILE,y:(can.y+.5)*TILE,score:g.score});
+      if(g.score>=CAN_TOTAL){g.over='win';g.events.push({type:'win'});}
+    }
+  }
+  if(!g.over&&cat.invuln<=0&&vac.stun<=0&&
+     Math.hypot(cat.x-vac.x,cat.y-vac.y)<15){
+    g.hearts--;cat.invuln=1.6;
+    const a=Math.atan2(cat.y-vac.y,cat.x-vac.x);
+    cat.vx=Math.cos(a)*120;cat.vy=Math.sin(a)*120;cat.hop=Math.max(cat.hop,0.25);
+    g.events.push({type:'hurt',x:cat.x,y:cat.y,hearts:g.hearts});
+    if(g.hearts<=0){g.over='lose';g.events.push({type:'lose'});}
+  }
+  return g;
+}
+
+/* --- bot：BFS 找最近罐頭、避開掃地機、近身喵、冰面速度補償 --- */
+function botInput(g){
+  const cat=g.cat,vac=g.vac;
+  const vd=Math.hypot(cat.x-vac.x,cat.y-vac.y);
+  const meow=vd<50&&vac.stun<=0&&cat.meowCd<=0;
+  const open=g.world.cans.filter(c=>!c.got);
+  if(!open.length)return{dx:0,dy:0,meow};
+  const ct=tileOf(cat.x,cat.y);
+  const avoid=(x,y)=>{
+    const d=Math.abs(x-Math.floor(vac.x/TILE))+Math.abs(y-Math.floor(vac.y/TILE));
+    return vac.stun>0?0:d<=1?60:d===2?18:d===3?5:0;
+  };
+  let best=null;
+  for(const can of open){
+    const r=findPath(g.world,ct.x,ct.y,can.x,can.y,avoid);
+    if(r.reached&&(!best||r.dist<best.dist))best={r,can};
+  }
+  let tx,ty;
+  if(best&&best.r.path.length){
+    const wp=best.r.path[Math.min(1,best.r.path.length-1)];
+    tx=(wp.x+.5)*TILE;ty=(wp.y+.5)*TILE;
+    if(best.r.path.length===1){tx=(best.can.x+.5)*TILE;ty=(best.can.y+.5)*TILE;}
+  }else if(best){tx=(best.can.x+.5)*TILE;ty=(best.can.y+.5)*TILE;}
+  else{tx=cat.x+(cat.x-vac.x);ty=cat.y+(cat.y-vac.y);}
+  if(vd<40&&vac.stun<=0){ /* 太近先逃，方向混入罐頭方向 */
+    tx=cat.x+(cat.x-vac.x)*1.4+(tx-cat.x)*0.35;
+    ty=cat.y+(cat.y-vac.y)*1.4+(ty-cat.y)*0.35;
+  }
+  let dx=tx-cat.x-cat.vx*0.42,dy=ty-cat.y-cat.vy*0.42;
+  const l=Math.hypot(dx,dy)||1;
+  return{dx:dx/l,dy:dy/l,meow};
+}
+
+/* --- 存檔壓縮：20 bytes → ZW2- + 40 hex --- */
+function encodeSave(g){
+  const ct=tileOf(g.cat.x,g.cat.y),vt=tileOf(g.vac.x,g.vac.y);
+  let mask=0;g.world.cans.forEach((c,i)=>{if(c.got)mask|=1<<i;});
+  const crates=g.world.crates.slice(0,3);
+  while(crates.length<3)crates.push({tx:255,ty:255});
+  const sec=Math.min(65535,Math.floor(g.time));
+  const b=[1,
+    g.seed&0xff,(g.seed>>>8)&0xff,(g.seed>>>16)&0xff,(g.seed>>>24)&0xff,
+    ct.x,ct.y,vt.x,vt.y,g.hearts,mask,
+    ...crates.flatMap(c=>[c.tx,c.ty]),
+    sec&0xff,(sec>>>8)&0xff];
+  let chk=0xa5;for(const x of b)chk^=x;b.push(chk);
+  return'ZW2-'+bytesToHex(b).toUpperCase();
+}
+function decodeSave(code){
+  const s=String(code||'').trim().toUpperCase().replace(/^ZW2-/,'');
+  const b=hexToBytes(s);
+  if(!b||b.length!==20)return{ok:false,reason:'存檔碼長度不對（要 ZW2- 加 40 個 hex 字元）'};
+  let chk=0xa5;for(let i=0;i<19;i++)chk^=b[i];
+  if(chk!==b[19])return{ok:false,reason:'存檔碼 checksum 不符，可能抄錯字'};
+  if(b[0]!==1)return{ok:false,reason:'存檔版本不支援'};
+  return{ok:true,
+    seed:(b[1]|b[2]<<8|b[3]<<16|b[4]<<24)>>>0,
+    cat:{x:b[5],y:b[6]},vac:{x:b[7],y:b[8]},hearts:b[9],mask:b[10],
+    crates:[{tx:b[11],ty:b[12]},{tx:b[13],ty:b[14]},{tx:b[15],ty:b[16]}]
+      .filter(c=>c.tx!==255),
+    time:b[17]|b[18]<<8};
+}
+function gameFromSave(code){
+  const d=decodeSave(code);
+  if(!d.ok)return d;
+  const g=createGame(d.seed,'');
+  g.cat.x=(d.cat.x+.5)*TILE;g.cat.y=(d.cat.y+.5)*TILE;
+  g.vac.x=(d.vac.x+.5)*TILE;g.vac.y=(d.vac.y+.5)*TILE;
+  g.hearts=d.hearts;g.time=d.time;
+  g.world.cans.forEach((c,i)=>{c.got=!!(d.mask&(1<<i));});
+  g.score=g.world.cans.filter(c=>c.got).length;
+  g.world.crates=d.crates.map(c=>({tx:c.tx,ty:c.ty,
+    x:(c.tx+.5)*TILE,y:(c.ty+.5)*TILE,vx:0,vy:0}));
+  if(g.score>=CAN_TOTAL)g.over='win';
+  return{ok:true,game:g,data:d};
+}
+
+/* =====================================================================
+   UI（瀏覽器才跑；node 測試只載入上面 core）
+   ===================================================================== */
+if(typeof document!=='undefined'){
+const PAL={K:'#20142b',W:'#fff3d6',O:'#f28c28',D:'#c7511f',Y:'#ffd23f',P:'#ff6b9d',
+  G:'#3fa34d',g:'#8fd14f',E:'#1f6f5b',B:'#2aa7c9',L:'#9be7ff',F:'#b8c9d9',
+  S:'#8a5a3b',T:'#d9a066',R:'#e63946',N:'#4a4e69'};
+/* 像素貓 4 幀：橘白、不穿衣服、兩眼都霧程度不同
+   （左眼大片 F 霧+小瞳孔，右眼多為 K+一小塊 F 霧） */
+const CAT_HEAD=[
+'....O..........O....',
+'...OPO........OPO...',
+'...OPPO......OPPO...',
+'..OOOOOOOOOOOOOOOO..',
+'..OOODDOOOOOODDOO...',
+'..OFFFFOOOOOOKKKFOO.',
+'..OFFKFOOOOOOKKKKO..',
+'..OFFFFWWWWWWKKKKO..',
+'...OOOWWPPWWOOO.....',
+'...OOOWWKKWWOOO.....',
+'....OWWWWWWWWO......'];
+const CAT_FRAMES=[
+[...CAT_HEAD,'..OOOOOOOOOOOOOO....','KK.OOOWWWWWWOOO..DD.','WW.OOOWWWWWWOOO.DD..',
+ '...OOWWWWWWWOO......','...OO......OO.......','..WW........WW......'],
+[...CAT_HEAD,'..OOOOOOOOOOOOOO....','...OOOWWWWWWOOO.KK..','...OOOWWWWWWOOO.WW..',
+ '...OOWWWWWWWOO......','....OO....OO........','...WW......WW.......'],
+[...CAT_HEAD,'..OOOOOOOOOOOOOO....','...OOOWWWWWWOOO.....','...OOOWWWWWWOOO.DD..',
+ '.DDOOWWWWWWWOO..DD..','...OO......OO.......','..WW........WW......'],
+[...CAT_HEAD,'..OOOOOOOOOOOOOO.KK.','...OOOWWWWWWOOO.WW..','...OOOWWWWWWOOO.....',
+ '...OOWWWWWWWOO......','.....OOOOOO.........','....WW....WW........']];
+const VAC_KING=[ /* 掃地機王：金冠+紅眼，剪影與貓/罐頭完全不同 */
+'....Y..Y..Y..Y......',
+'....YYYYYYYYYY......',
+'.....KKKKKKKK.......',
+'...KKNNNNNNNNKK.....',
+'..KNNKKKKKKKKNNK....',
+'.KNNKRRRRKNNNNNNK...',
+'KNNNKRRRRKNNYYNNNK..',
+'KNNNNNNNNNNNNNNNNK..',
+'KNNYYYYYYYYYYYYNNK..',
+'.KNNNNNNNNNNNNNNK...',
+'..KKK.KKKKKK.KKK....',
+'....KK......KK......'];
+const CAN=[
+'..KKKKKK..','.KFFFFFFK.','KFWFFFFKFK','KRRRRRRRRK','KRWRRYYRRK',
+'KRRRYYYYRK','KRRYYKKYRK','KRRRYYYYRK','KRRRRRRRRK','KFFFFFFFFK',
+'.KFFFFFFK.','..KKKKKK..'];
+function bake(rows){
+  const h=rows.length,w=Math.max(...rows.map(r=>r.length));
+  const c=document.createElement('canvas');c.width=w+2;c.height=h+2;
+  const x=c.getContext('2d');
+  const solid=(i,j)=>j>=0&&j<h&&i>=0&&i<rows[j].length&&rows[j][i]!=='.';
+  x.fillStyle=PAL.K;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++)
+    if(!solid(i,j)&&(solid(i+1,j)||solid(i-1,j)||solid(i,j+1)||solid(i,j-1)))
+      x.fillRect(i+1,j+1,1,1);
+  for(let j=0;j<h;j++)for(let i=0;i<rows[j].length;i++){
+    const ch=rows[j][i];if(ch==='.')continue;
+    x.fillStyle=PAL[ch];x.fillRect(i+1,j+1,1,1);}
+  return c;
+}
+const catImgs=CAT_FRAMES.map(bake),vacImg=bake(VAC_KING),canImg=bake(CAN);
+const cv=document.getElementById('fb'),ctx=cv.getContext('2d');
+ctx.imageSmoothingEnabled=false;
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+const botMode=params.get('bot')==='1';
+let g,particles=[],hitstop=0,trauma=0,meowQueued=false;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function say(m){$('msg').textContent=m;}
+const MODE_LABEL={chase:'🤖 掃地機王：追你中！',guard:'🛡 掃地機王：守罐頭中',
+  cut:'✂️ 掃地機王：抄近路堵你！'};
+function syncHud(){
+  $('score').textContent=g.score;
+  $('hearts').textContent=Math.max(0,g.hearts);
+  const s=Math.floor(g.time);
+  $('clock').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  const pill=$('vacMode');
+  if(g.vac.stun>0){pill.textContent='💫 掃地機王被暈住了，快跑！';pill.classList.remove('warn');}
+  else if(g.vac.blocked&&g.vac.mode==='chase'){
+    pill.textContent='📦 掃地機王被堵住了！';pill.classList.remove('warn');}
+  else{pill.textContent=MODE_LABEL[g.vac.mode];
+    pill.classList.toggle('warn',Math.hypot(g.cat.x-g.vac.x,g.cat.y-g.vac.y)<64);}
+}
+function syncLeafPanel(){
+  $('leafHex').textContent=g.leaf||'（存檔種子模式，無 leaf）';
+  $('leafLen').textContent=g.leaf?(hexToBytes(g.leaf)||[]).length:0;
+  $('seedHex').textContent='0x'+g.seed.toString(16).padStart(8,'0');
+  $('mapHash').textContent=mapHashOf(g.world);
+  $('aiWeights').textContent=
+    '追殺 '+g.ai.chase.toFixed(2)+'／守罐 '+g.ai.guard.toFixed(2)+'／堵路 '+g.ai.cut.toFixed(2);
+  if(g.leaf)$('leafInput').value=g.leaf;
+}
+function startGame(game,msg){
+  g=game;particles=[];hitstop=0;trauma=0;
+  $('overlay').classList.remove('show');
+  say(msg||'黃色箭頭指罐頭。靠近掃地機王按「喵！」暈住它！');
+  syncHud();syncLeafPanel();
+}
+function newWorldFromLeaf(leafHex){
+  const v=verifyLeaf(leafHex);
+  if(!v.ok){$('leafOut').textContent='⛔ '+v.reason;return{ok:false,reason:v.reason};}
+  startGame(createGame(seedFromLeaf(leafHex),String(leafHex).toLowerCase()),
+    '🌍 新世界生成！吃 5 個罐頭，躲掃地機王。');
+  $('leafOut').textContent='✅ leaf 通過 verifier（'+v.bytes+' bytes），世界已生成。';
+  return{ok:true};
+}
+/* 音效：WebAudio 合成，不用音檔 */
+let AC=null;
+function beep(f0,f1,dur,type,vol){
+  try{
+    AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(),gn=AC.createGain(),t=AC.currentTime;
+    o.type=type||'square';o.frequency.setValueAtTime(f0,t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+    gn.gain.setValueAtTime(vol||0.06,t);
+    gn.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(gn).connect(AC.destination);o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+function burst(x,y,n,cols,spd){
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=(spd||46)*(0.3+Math.random()*0.7);
+    particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-26,
+      life:.4+Math.random()*.35,col:cols[i%cols.length],sz:Math.random()<.3?2:1});}
+}
+function handleEvents(){
+  for(const e of g.events){
+    if(e.type==='eat'){burst(e.x,e.y,18,[PAL.Y,PAL.W,PAL.P],54);hitstop=Math.max(hitstop,.06);
+      beep(660,990,.14,'square',.07);
+      if(!g.over)say('🥫 吃到罐頭！還剩 '+(CAN_TOTAL-e.score)+' 個。');}
+    else if(e.type==='hurt'){burst(e.x,e.y,14,[PAL.R,PAL.W],50);trauma=1;
+      hitstop=Math.max(hitstop,.08);beep(220,70,.25,'sawtooth',.08);
+      if(navigator.vibrate)navigator.vibrate(90);
+      if(!g.over)say('💥 被掃地機王撞到了！躲開它，或按喵暈住它。');}
+    else if(e.type==='stun'){burst(e.x,e.y-8,14,[PAL.Y,PAL.P],44);beep(880,1400,.2,'triangle',.09);
+      say('喵！！掃地機王被暈住了，快去吃罐頭！');}
+    else if(e.type==='meow'){burst(e.x,e.y-12,8,[PAL.P,PAL.W],30);beep(700,1100,.16,'triangle',.06);}
+    else if(e.type==='bounce'){burst(e.x,e.y,10,[PAL.R,PAL.W],40);beep(300,900,.18,'square',.06);
+      say('🍄 彈飛啦！');}
+    else if(e.type==='push'){if(Math.random()<.3)beep(140,90,.06,'square',.03);}
+    else if(e.type==='win'){burst(g.cat.x,g.cat.y-16,44,[PAL.Y,PAL.P,PAL.g,PAL.L],72);
+      beep(523,1046,.4,'square',.08);
+      $('ovTitle').textContent='🎉 5 個罐頭全吃到了！';
+      $('ovSub').textContent='焗米吃飽了，喵！用時 '+$('clock').textContent+
+        '，剩 '+g.hearts+' 顆心。存檔碼可複製分享這個世界。';
+      $('overlay').classList.add('show');}
+    else if(e.type==='lose'){beep(330,60,.6,'sawtooth',.08);
+      $('ovTitle').textContent='💫 被掃地機王追到沒力氣了…';
+      $('ovSub').textContent='吃了 '+g.score+'/5 個罐頭。推木箱堵它、按喵暈它，再試一次！';
+      $('overlay').classList.add('show');}
+  }
+}
+
+/* --- 繪圖 --- */
+const hash2=(x,y)=>((x*73+y*149)%7+7)%7;
+function drawTile(t,tx,ty,sx,sy,time){
+  const px=(dx,dy,w,h,col)=>{ctx.fillStyle=col;ctx.fillRect(sx+dx,sy+dy,w,h);};
+  if(t===T.WALL&&hash2(tx,ty)===0){ /* 石頭 */
+    px(0,0,16,16,(tx+ty)%2?PAL.G:PAL.g);
+    px(5,3,6,3,PAL.N);px(3,6,10,4,PAL.N);px(2,10,12,4,PAL.N);
+    px(5,5,4,2,PAL.F);px(4,11,3,1,PAL.F);px(2,14,12,1,PAL.K);
+    return;
+  }
+  px(0,0,16,16,(tx+ty)%2?PAL.G:PAL.g);
+  px(2+hash2(tx,ty)*2,3+hash2(ty,tx)*2,2,1,PAL.E);
+  if(t===T.WALL){ /* 樹 */
+    px(7,11,3,5,PAL.S);
+    px(1,2,14,10,PAL.E);px(3,0,10,4,PAL.E);
+    px(2,3,12,7,PAL.G);px(5,1,6,3,PAL.G);
+    px(4,4,4,2,PAL.g);px(10,7,3,2,PAL.g);
+    if(hash2(tx*3,ty)===1)px(11,4,2,2,PAL.R);
+  }else if(t===T.ICE){
+    px(0,0,16,16,PAL.L);px(0,0,16,2,PAL.W);px(0,14,16,2,PAL.B);
+    px(2+hash2(tx,ty),5,6,1,PAL.W);px(6,10,7,1,PAL.W);px(3,12,3,1,PAL.B);
+  }else if(t===T.WATER){
+    px(0,0,16,16,PAL.B);
+    const off=Math.floor(time*3+tx+ty)%3;
+    px(1+off*3,4,5,1,PAL.L);px(9-off*2,11,5,1,PAL.L);
+    /* 水流方向箭頭 */
+    const ay=g.world.currentDir>0?12:2,dir=g.world.currentDir;
+    px(7,ay,2,3,PAL.W);px(5,ay+dir*2,6,1,PAL.W);
+  }else if(t===T.BRIDGE){
+    px(0,0,16,16,PAL.T);px(0,3,16,1,PAL.S);px(0,8,16,1,PAL.S);px(0,13,16,1,PAL.S);
+    px(1,0,2,16,PAL.S);px(13,0,2,16,PAL.S);
+  }else if(t===T.BOUNCE){ /* 彈跳蘑菇 */
+    const sq=Math.round(Math.sin(time*5+tx)*1);
+    px(6,10,4,5,PAL.W);
+    px(2,5+sq,12,6,PAL.R);px(4,3+sq,8,3,PAL.R);
+    px(4,6+sq,2,2,PAL.W);px(10,7+sq,2,2,PAL.W);px(7,4+sq,2,2,PAL.W);
+  }
+}
+function drawSprite(img,cx,feetY,face,squash,scale){
+  const sc=scale||1;
+  const w=Math.round(img.width*sc*(1+(squash||0)*.14));
+  const h=Math.round(img.height*sc*(1-(squash||0)*.2));
+  ctx.save();ctx.translate(Math.round(cx),Math.round(feetY));ctx.scale(face||1,1);
+  ctx.drawImage(img,-Math.round(w/2),-h,w,h);ctx.restore();
+}
+function shadow(cx,cy,w){
+  ctx.save();ctx.globalAlpha=.28;ctx.fillStyle=PAL.K;
+  ctx.fillRect(Math.round(cx-w/2)+2,Math.round(cy),w-4,3);
+  ctx.fillRect(Math.round(cx-w/2),Math.round(cy)+1,w,1);
+  ctx.restore();
+}
+function render(time){
+  const camX=Math.max(0,Math.min(GW*TILE-VIEW_W,g.cat.x-VIEW_W/2));
+  const camY=Math.max(0,Math.min(GH*TILE-VIEW_H,g.cat.y-VIEW_H/2));
+  let ox=0,oy=0;
+  if(!reduced&&trauma>0){ox=Math.round((Math.random()*2-1)*3*trauma);
+    oy=Math.round((Math.random()*2-1)*2*trauma);}
+  ctx.save();ctx.translate(ox,oy);
+  const x0=Math.floor(camX/TILE),y0=Math.floor(camY/TILE);
+  for(let ty=y0;ty<Math.min(GH,y0+11);ty++)
+    for(let tx=x0;tx<Math.min(GW,x0+13);tx++)
+      drawTile(g.world.tiles[idx(tx,ty)],tx,ty,
+        Math.round(tx*TILE-camX),Math.round(ty*TILE-camY),time);
+  /* 木箱 */
+  for(const c of g.world.crates){
+    const sx=Math.round(c.x-camX),sy=Math.round(c.y-camY);
+    shadow(sx,sy+8,14);
+    ctx.fillStyle=PAL.T;ctx.fillRect(sx-7,sy-7,14,14);
+    ctx.fillStyle=PAL.S;ctx.fillRect(sx-7,sy-7,14,2);ctx.fillRect(sx-7,sy+5,14,2);
+    ctx.fillRect(sx-7,sy-7,2,14);ctx.fillRect(sx+5,sy-7,2,14);
+    for(let i=0;i<10;i++){ctx.fillRect(sx-5+i,sy-5+i,2,2);ctx.fillRect(sx+3-i,sy-5+i,2,2);}
+  }
+  /* 罐頭 + 跳動箭頭 */
+  for(const can of g.world.cans){
+    if(can.got)continue;
+    const sx=Math.round((can.x+.5)*TILE-camX),sy=Math.round((can.y+1)*TILE-camY);
+    if(sx<-20||sy<-30||sx>VIEW_W+20||sy>VIEW_H+20)continue;
+    shadow(sx,sy,12);
+    const bob=Math.round(Math.sin(time*4+can.x)*1.5);
+    drawSprite(canImg,sx,sy+bob,1,0,1.15);
+    const ay=sy-24+Math.round(Math.sin(time*5)*2);
+    ctx.fillStyle=PAL.K;ctx.fillRect(sx-4,ay-1,9,5);ctx.fillRect(sx-2,ay+4,5,3);
+    ctx.fillStyle=PAL.Y;ctx.fillRect(sx-3,ay,7,3);ctx.fillRect(sx-1,ay+3,3,3);
+  }
+  /* 掃地機王 + 模式圖示 */
+  const vx=Math.round(g.vac.x-camX),vy=Math.round(g.vac.y-camY);
+  shadow(vx,vy+7,20);
+  drawSprite(vacImg,vx,vy+9,g.vac.face,0,1.35);
+  if(g.vac.stun>0){ctx.fillStyle=PAL.Y;
+    for(let i=0;i<3;i++){const a=time*6+i*2.1;
+      ctx.fillRect(Math.round(vx+Math.cos(a)*10),Math.round(vy-16+Math.sin(a)*3),2,2);}}
+  else{
+    const iy=vy-22+Math.round(Math.sin(time*6)*1);
+    if(g.vac.mode==='chase'){ctx.fillStyle=PAL.R;ctx.fillRect(vx-1,iy,3,7);ctx.fillRect(vx-1,iy+9,3,3);}
+    else if(g.vac.mode==='guard'){ctx.fillStyle=PAL.Y;ctx.fillRect(vx-4,iy,9,8);
+      ctx.fillRect(vx-2,iy+8,5,3);ctx.fillStyle=PAL.K;ctx.fillRect(vx-1,iy+2,3,4);}
+    else{ctx.fillStyle=PAL.P;
+      for(let i=0;i<7;i++){ctx.fillRect(vx-4+i,iy+i,2,2);ctx.fillRect(vx+2-i,iy+i,2,2);}}
+  }
+  /* 貓 */
+  const cx=Math.round(g.cat.x-camX),cy=Math.round(g.cat.y-camY);
+  shadow(cx,cy+9,Math.max(8,18-Math.round(g.cat.hop*14)));
+  if(!(g.cat.invuln>0&&Math.floor(time*12)%2===0))
+    drawSprite(catImgs[g.cat.frame],cx,cy+10-Math.round(g.cat.hop*20),g.cat.face,g.cat.squash,1.3);
+  for(const p of particles){ctx.fillStyle=p.col;
+    ctx.fillRect(Math.round(p.x-camX),Math.round(p.y-camY),p.sz,p.sz);}
+  ctx.restore();
+  /* 最近罐頭的邊緣箭頭（在畫面外時） */
+  const open=g.world.cans.filter(c=>!c.got);
+  if(open.length&&!g.over){
+    open.sort((a,b)=>Math.hypot((a.x+.5)*TILE-g.cat.x,(a.y+.5)*TILE-g.cat.y)-
+                     Math.hypot((b.x+.5)*TILE-g.cat.x,(b.y+.5)*TILE-g.cat.y));
+    const tx=(open[0].x+.5)*TILE-camX,ty=(open[0].y+.5)*TILE-camY;
+    if(tx<8||ty<8||tx>VIEW_W-8||ty>VIEW_H-8){
+      const ax=Math.max(12,Math.min(VIEW_W-12,tx)),ay=Math.max(14,Math.min(VIEW_H-12,ty));
+      const a=Math.atan2(ty-ay,tx-ax);
+      ctx.save();ctx.translate(ax,ay);ctx.rotate(a);
+      ctx.fillStyle=PAL.K;ctx.beginPath();
+      ctx.moveTo(9,0);ctx.lineTo(-3,-7);ctx.lineTo(-3,-3);ctx.lineTo(-8,-3);
+      ctx.lineTo(-8,3);ctx.lineTo(-3,3);ctx.lineTo(-3,7);ctx.closePath();ctx.fill();
+      ctx.fillStyle=PAL.Y;ctx.beginPath();
+      ctx.moveTo(7,0);ctx.lineTo(-2,-5);ctx.lineTo(-2,-2);ctx.lineTo(-6,-2);
+      ctx.lineTo(-6,2);ctx.lineTo(-2,2);ctx.lineTo(-2,5);ctx.closePath();ctx.fill();
+      ctx.restore();
+    }
+  }
+  /* 小地圖 */
+  const mx=VIEW_W-60,my=4;
+  ctx.fillStyle=PAL.K;ctx.fillRect(mx-2,my-2,GW*2+4,GH*2+4);
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
+    const t=g.world.tiles[idx(x,y)];
+    ctx.fillStyle=t===T.WALL?PAL.E:t===T.WATER?PAL.B:t===T.ICE?PAL.L:PAL.G;
+    ctx.fillRect(mx+x*2,my+y*2,2,2);}
+  ctx.fillStyle=PAL.Y;
+  for(const c of g.world.cans)if(!c.got)ctx.fillRect(mx+c.x*2-1,my+c.y*2-1,3,3);
+  ctx.fillStyle=PAL.R;ctx.fillRect(mx+Math.floor(g.vac.x/TILE)*2-1,my+Math.floor(g.vac.y/TILE)*2-1,4,4);
+  if(Math.floor(time*3)%2===0){ctx.fillStyle=PAL.W;
+    ctx.fillRect(mx+Math.floor(g.cat.x/TILE)*2-1,my+Math.floor(g.cat.y/TILE)*2-1,4,4);}
+  ctx.fillStyle=PAL.O;
+  ctx.fillRect(mx+Math.floor(g.cat.x/TILE)*2,my+Math.floor(g.cat.y/TILE)*2,2,2);
+}
+
+/* --- 輸入 --- */
+const keys={};
+const KEYMAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',
+  ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down'};
+addEventListener('keydown',e=>{
+  if(e.target&&e.target.tagName==='INPUT')return;
+  if(KEYMAP[e.code]){keys[KEYMAP[e.code]]=true;e.preventDefault();}
+  if(e.code==='Space'||e.code==='KeyJ'||e.code==='KeyX'){meowQueued=true;e.preventDefault();}
+});
+addEventListener('keyup',e=>{if(KEYMAP[e.code])keys[KEYMAP[e.code]]=false;});
+function hold(id,name){const el=$(id);
+  el.addEventListener('pointerdown',e=>{keys[name]=true;e.preventDefault();});
+  for(const ev of['pointerup','pointerleave','pointercancel'])
+    el.addEventListener(ev,()=>keys[name]=false);}
+hold('btnL','left');hold('btnR','right');hold('btnU','up');hold('btnD','down');
+$('btnMeow').addEventListener('pointerdown',e=>{meowQueued=true;e.preventDefault();});
+/* 滑動畫面移動 */
+let swipe=null;
+cv.addEventListener('pointerdown',e=>{swipe={x:e.clientX,y:e.clientY,dx:0,dy:0};});
+cv.addEventListener('pointermove',e=>{
+  if(!swipe)return;
+  const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y,l=Math.hypot(dx,dy);
+  if(l>14){swipe.dx=dx/l;swipe.dy=dy/l;}
+});
+for(const ev of['pointerup','pointerleave','pointercancel'])
+  cv.addEventListener(ev,()=>swipe=null);
+function humanInput(){
+  let dx=(keys.right?1:0)-(keys.left?1:0),dy=(keys.down?1:0)-(keys.up?1:0);
+  if(!dx&&!dy&&swipe){dx=swipe.dx;dy=swipe.dy;}
+  const meow=meowQueued;meowQueued=false;
+  return{dx,dy,meow};
+}
+
+/* --- 按鈕：重開 / 換世界 / 存檔 / leaf --- */
+$('btnRestart').onclick=()=>startGame(createGame(g.seed,g.leaf),'重新開始！吃 5 個罐頭。');
+$('ovAgain').onclick=()=>startGame(createGame(g.seed,g.leaf),'再來！吃 5 個罐頭，躲掃地機王。');
+function randomNewWorld(){
+  const leaf=mutateLeaf(g.leaf||DEFAULT_LEAF,Math.random);
+  newWorldFromLeaf(leaf);
+}
+$('btnNewWorld').onclick=randomNewWorld;
+$('ovNew').onclick=randomNewWorld;
+$('btnSave').onclick=async()=>{
+  const code=encodeSave(g);$('saveCode').value=code;
+  try{await navigator.clipboard.writeText(code);say('📋 存檔碼已複製：'+code);}
+  catch(e){$('saveCode').select();say('存檔碼在框框裡，長按複製：'+code);}
+};
+$('btnLoad').onclick=()=>{
+  const r=gameFromSave($('saveCode').value);
+  if(!r.ok){say('⛔ '+r.reason);return;}
+  startGame(r.game,'📂 存檔還原！罐頭 '+r.game.score+'/5，繼續吃。');
+};
+$('btnLeaf').onclick=()=>newWorldFromLeaf($('leafInput').value);
+document.querySelectorAll('[data-preset]').forEach(b=>
+  b.onclick=()=>newWorldFromLeaf(presetLeaf(b.dataset.preset)));
+$('btnCheat').onclick=()=>{
+  const cheat=DEFAULT_LEAF.slice(0,8)+'0f05'+DEFAULT_LEAF.slice(12);
+  const r=newWorldFromLeaf(cheat);
+  if(!r.ok)say('⛔ 作弊 leaf 被 verifier 擋下，世界沒變。');
+};
+
+/* --- 主迴圈 --- */
+let last=performance.now(),clockAcc=0;
+function loop(now){
+  requestAnimationFrame(loop);
+  let dt=Math.min((now-last)/1000,.033);last=now;
+  if(hitstop>0){hitstop-=dt;render(now/1000);return;}
+  const input=botMode?botInput(g):humanInput();
+  step(g,input,dt);
+  handleEvents();
+  for(const p of particles){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=150*dt;}
+  particles=particles.filter(p=>p.life>0);
+  trauma=Math.max(0,trauma-dt*3.2);
+  clockAcc+=dt;if(clockAcc>.2){clockAcc=0;syncHud();}
+  render(now/1000);
+}
+/* --- 開局（?leaf= / ?seed= / ?bot=1） --- */
+if(params.get('leaf')&&verifyLeaf(params.get('leaf')).ok)
+  startGame(createGame(seedFromLeaf(params.get('leaf')),params.get('leaf').toLowerCase()));
+else if(params.get('seed'))
+  startGame(createGame(parseInt(params.get('seed'),0)>>>0,''));
+else
+  startGame(createGame(seedFromLeaf(DEFAULT_LEAF),DEFAULT_LEAF));
+if(botMode)say('🤖 bot 自動玩中（?bot=1）：吃 5 罐頭躲掃地機王。');
+requestAnimationFrame(loop);
+
+/* agent / 測試 API */
+window.__zeroWorld={
+  get state(){return{score:g.score,hearts:g.hearts,over:g.over,time:g.time,
+    seed:g.seed,leaf:g.leaf,mapHash:mapHashOf(g.world),
+    cat:{x:g.cat.x,y:g.cat.y},vac:{x:g.vac.x,y:g.vac.y,mode:g.vac.mode,
+    stun:g.vac.stun,blocked:g.vac.blocked},
+    cans:g.world.cans.map(c=>({x:c.x,y:c.y,got:c.got}))};},
+  game:()=>g,bot:botMode,
+  save:()=>encodeSave(g),
+  load:code=>{const r=gameFromSave(code);if(r.ok)startGame(r.game);return r.ok;},
+  newWorld:leaf=>newWorldFromLeaf(leaf),
+  mapHash:()=>mapHashOf(g.world),
+  verify:verifyLeaf,
+  core:{createGame,step,botInput,genWorld,encodeSave,decodeSave,gameFromSave,
+        verifyLeaf,seedFromLeaf,presetLeaf,mutateLeaf,mapHashOf,leafDecide,DEFAULT_LEAF},
+};
+}
+</script><script src="../../assets/mobile.js" defer></script></body></html>

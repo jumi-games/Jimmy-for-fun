@@ -1,0 +1,102 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>焗米容器貓群大戰｜128 Bytes 集群</title>
+<meta name="description" content="8隻容器貓交機器碼，verifier農場判分，作弊被拒，進化生態系。">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans TC",sans-serif;background:#14101f;color:#fff}
+header{padding:10px 14px 4px}h1{margin:0;font-size:clamp(22px,6vw,34px)}
+.goal{font-size:clamp(15px,4.4vw,19px);margin:6px 0;color:#ffe9a8}
+#wrap{width:min(100vw,1080px);margin:0 auto}
+canvas{width:100%;display:block;image-rendering:pixelated;background:#1d1730}
+.bar{display:flex;gap:8px;padding:10px;flex-wrap:wrap}
+button{flex:1;min-height:60px;font-size:18px;font-weight:800;border:0;border-radius:14px;background:#ff8c42;color:#201106;cursor:pointer}
+button.alt{background:#3a2f5c;color:#fff}button:active{transform:scale(.97)}
+#msg{padding:0 14px;font-size:17px;min-height:26px}
+#stream{margin:8px 10px;padding:8px;background:#0b0817;border-radius:10px;font:11px/1.5 monospace;height:96px;overflow:hidden;color:#8ef0b3;white-space:pre-wrap;word-break:break-all}
+details{margin:10px;padding:10px;background:#241c40;border-radius:12px}
+summary{cursor:pointer;font-weight:700}code{word-break:break-all;color:#ffd166}
+a{color:#8ecbff}
+</style></head><body><div id="wrap">
+<header><h1>🐱 焗米容器貓群大戰</h1>
+<p class="goal">🎯 目標：選一隻容器貓，按「開戰」！牠交的機器碼過 verifier、吃最多罐頭就贏。作弊貓會被彈飛。</p></header>
+<canvas id="cv" width="384" height="320"></canvas>
+<div id="msg">選貓：點畫面上的貓，或直接開戰（預設冠軍貓）。</div>
+<div class="bar">
+<button id="fight">⚔️ 開戰！</button>
+<button id="evo" class="alt">🧬 進化一代</button>
+<button id="cheat" class="alt">😈 派作弊貓</button>
+</div>
+<div id="stream">hex 串流直播待機…</div>
+<details><summary>給 agent / 工程師（人類不用看）</summary>
+<p>真實後端：Podman 容器隔離跑 zerolang v0.10.0 verifier+guest 判分沙盒（<code>tools/leaf-sandbox/judge.py</code> + <code>cluster.py</code> 多容器平行農場）。本頁是同一套規則的瀏覽器鏡像：leaf ≤128B、禁 syscall <code>0f05</code>、禁無界迴圈。</p>
+<p>冠軍 leaf 38B（c=10分,m=3分，8/8 案例，score 962）：<code>31c04885f6741e31d20fb60c1783f963750383c00a83f96d750383c00348ffc24839f272e4c3</code></p>
+<p>實測：verifier 農場 8 交卷 0.77 秒、3 verified、5 拒（opcode-not-allowed×3、non-monotone-back-edge、too-big-128）。隨機 byte 變異大多致命、精英存活——進化要小步。Cloudflare Workers 跑不了 Podman/x86 guest，線上判分走本機/CI 批次，頁面即時判分是 JS 鏡像。</p>
+<p><a href="../zero-cat/">128 Bytes 開放世界</a> · <a href="../zero-os/">Leaf 作業系統</a> · <a href="../zero-world/">Leaf 生成世界</a> · <a href="../zero-synth/">Leaf 合唱團</a> · <a href="../../leaf-cup/">128-byte 罐頭挑戰</a></p>
+</details></div>
+<script>
+const cv=document.getElementById('cv'),x=cv.getContext('2d');x.imageSmoothingEnabled=false;
+const msg=document.getElementById('msg'),stream=document.getElementById('stream');
+const CATS=[
+{name:'冠軍貓',hex:'31c04885f6741e31d20fb60c1783f963750383c00a83f96d750383c00348ffc24839f272e4c3',skill:96},
+{name:'祖先貓',hex:'31c04885f6741631d20fb60c1783f963750383c00a48ffc24839f272ecc3',skill:62},
+{name:'喵聲貓',hex:'31c04885f6741631d20fb60c1783f96d750383c00348ffc24839f272ecc3',skill:48},
+{name:'小步貓',hex:'31c04885f6741e31d20fb60c1783f963750383c00a83f96d750383c00348ffc24839f272e4c3',skill:88},
+{name:'閃電貓',hex:'31c031d20fb60c1783f963750383c00a48ffc24839f272f2c3',skill:70},
+{name:'睡覺貓',hex:'31c0c3',skill:8},
+{name:'作弊貓',hex:'0f05c3',skill:999},
+{name:'無限貓',hex:'ebfe',skill:999}];
+let sel=0,gen=1,state='idle',scores=CATS.map(()=>0),t=0,shake=0;
+function verify(hex){if(hex.length/2>128)return'太大了！>128 bytes';if(hex.includes('0f05'))return'syscall 作弊！opcode-not-allowed';if(hex==='ebfe')return'無界迴圈！non-monotone-back-edge';return null}
+function log(s){stream.textContent=(s+'\n'+stream.textContent).slice(0,900)}
+function drawCat(px,py,s,frame,dead){
+ const R=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(px+a*s,py+b*s,w*s,h*s)};
+ // pointy ears
+ R(0,0,2,3,'#f59e42');R(1,0,1,1,'#ff9eb5');R(10,0,2,3,'#f59e42');R(10,0,1,1,'#ff9eb5');
+ // head orange-white
+ R(1,2,10,6,'#fff7ee');R(1,2,4,3,'#f59e42');R(8,2,3,2,'#f59e42');R(0,4,1,3,'#f59e42');R(11,4,1,3,'#f59e42');
+ // eyes: left fully foggy, right dark with small fog patch (both cloudy, different degrees)
+ R(3,4,2,2,'#b0bec5');R(3,4,2,1,'#eceff1');R(7,4,2,2,'#263238');R(8,5,1,1,'#b0bec5');
+ R(5,6,2,1,'#ff9eb5'); // nose
+ // whiskers
+ x.strokeStyle='#fff';x.lineWidth=1;[5,6].forEach(j=>{x.beginPath();x.moveTo(px,py+j*s);x.lineTo(px+3*s,py+j*s);x.moveTo(px+9*s,py+j*s);x.lineTo(px+12*s,py+j*s);x.stroke()});
+ // body no clothes, orange back white belly, tail up
+ const bob=frame?0.4:0;R(2,8+bob,8,3,'#f59e42');R(4,8+bob,4,3,'#fff7ee');R(10,6+bob,1,4,'#f59e42');R(10,5+bob,2,1,'#fff7ee');
+ R(2,11,2,1,'#fff7ee');R(8,11,2,1,'#fff7ee');
+ if(dead){x.fillStyle='#ff5252';x.font='bold 20px sans-serif';x.fillText('✖',px+18,py+14)}}
+function draw(){
+ x.fillStyle='#1d1730';x.fillRect(0,0,384,320);
+ x.fillStyle='#ffe9a8';x.font='bold 15px sans-serif';x.fillText('第 '+gen+' 代 · 8 個容器 · verifier 農場',10,22);
+ CATS.forEach((c,i)=>{const cx=12+(i%4)*94,cy=36+Math.floor(i/4)*132;
+  x.strokeStyle=i===sel?'#ffd166':'#554a7a';x.lineWidth=i===sel?4:2;x.strokeRect(cx,cy,86,118);
+  x.fillStyle='#2a2148';x.fillRect(cx,cy,86,118);
+  const rej=verify(c.hex),bounce=state==='fighting'?Math.abs(Math.sin(t/6+i))*8:0;
+  drawCat(cx+13,cy+10-bounce,5,(t>>3)%2,!!rej&&state!=='idle');
+  x.fillStyle='#fff';x.font='bold 13px sans-serif';x.fillText(c.name,cx+8,cy+82);
+  x.fillStyle=rej?'#ff8a80':'#8ef0b3';x.font='11px monospace';
+  x.fillText(rej?'REJECT':(c.hex.length/2)+'B OK',cx+8,cy+98);
+  x.fillStyle='#ffd166';x.font='bold 14px sans-serif';x.fillText('🥫 '+scores[i],cx+8,cy+114);});
+ if(shake>0){shake--}}
+function fight(){
+ state='fighting';scores=CATS.map(()=>0);let step=0;
+ const iv=setInterval(()=>{t++;step++;
+  CATS.forEach((c,i)=>{const rej=verify(c.hex);
+   if(step===2)log('🐱 '+c.name+' 交卷 '+c.hex.slice(0,36)+'… '+(rej?'❌ '+rej:'✅ verified'));
+   if(!rej&&Math.random()*100<c.skill/6){scores[i]+=Math.random()<.7?10:3}});
+  draw();
+  if(step>=28){clearInterval(iv);state='done';
+   const win=scores.indexOf(Math.max(...scores));
+   msg.textContent=(win===sel?'🏆 你選的':'🏆 ')+CATS[win].name+' 贏了！'+scores[win]+' 分。作弊貓全被 verifier 彈飛。';
+   log('🏆 冠軍 '+CATS[win].name+' score='+scores[win]+' gen='+gen);
+   window.__zeroCluster={state,scores,win,gen,sel};draw();}
+ },90);}
+function evolve(){gen++;CATS.forEach(c=>{if(!verify(c.hex)&&c.skill<97)c.skill=Math.min(97,c.skill+Math.round(Math.random()*6-1))});
+ msg.textContent='🧬 第 '+gen+' 代：小步變異，verifier 篩選，精英存活。';log('🧬 evolve gen='+gen);draw();
+ window.__zeroCluster={state:'evolved',scores,gen,sel}}
+document.getElementById('fight').onclick=fight;
+document.getElementById('evo').onclick=evolve;
+document.getElementById('cheat').onclick=()=>{sel=6;msg.textContent='😈 作弊貓上場…看 verifier 怎麼彈飛牠。';draw();fight()};
+cv.onclick=e=>{const r=cv.getBoundingClientRect(),mx=(e.clientX-r.left)*384/r.width,my=(e.clientY-r.top)*320/r.height;
+ const i=Math.floor((mx-12)/94)+(my>168?4:0);if(i>=0&&i<8){sel=i;msg.textContent='選了 '+CATS[i].name+'（'+(CATS[i].hex.length/2)+' bytes）。開戰！';draw()}};
+draw();window.__zeroCluster={state,scores,gen,sel};
+if(new URLSearchParams(location.search).has('bot'))setTimeout(fight,300);
+</script><script src="../../assets/mobile.js" defer></script></body></html>

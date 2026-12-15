@@ -1,0 +1,26 @@
+# 焗米 Leaf 合唱團 (zero-synth)
+
+Rhythm game: tap the matching meow pad (低/中/高/超高) when a falling note
+crosses the white line. Combo scores; hit >=60% of notes to win, graded S/A/B/C/D.
+
+- Melody lives in a 32-byte leaf genome (Zerolang-style, <=128 bytes):
+  bytes 0-15 notes (low 2 bits = pitch lane, bit2 accent, bits3-4 length,
+  0xFE/0xFF rest), byte 16 tempo (BPM 88-132), 17 vibrato, 18 brightness,
+  19 harmony, 20-31 lineage. WebAudio synthesizes meows (formant bandpass
+  sweep + pitch glide); no audio files.
+- Evolution: after each round 3 mutated offspring (2-4 note bytes + 1 param
+  byte, at least one pitch change, never breeds syscall bytes 0f 05) are
+  offered with fitness scores; player previews and picks the next generation.
+  Later generations are longer (16/20/24 notes) and faster.
+- Packet protocol: JUMI1.g<gen>.<leaf hex>.<FNV-1a-16 checksum hex>.
+  Paste a friend's packet to load and play their melody. Verifier rejects
+  bad format, >128-byte leaf, checksum mismatch, and syscall sequence 0f 05.
+- Pixel choir: orange-white cats, no clothes, both eyes cloudy to different
+  degrees (left fully foggy, right small cloudy patch), conductor Jumi tilts
+  his head. Cats bounce on the beat and open mouths when their lane sings.
+- Bot: ?bot=1 auto-plays two generations precisely and exposes state,
+  protocol functions and self-tests on window.__zeroSynth
+  (state/score/hits/gen/roundsDone/lastGrade/tests/getState()).
+  Self-tests cover packet round-trip, bad-checksum rejection, syscall
+  rejection, mutation changing the melody, oversize rejection.
+- Controls: 4 big pads (pointer), keys D/F/J/K or 1-4, Space to start.

@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>焗米 Leaf 作業系統 — 拼貓腦晶片，看貓自己跑關</title>
+<meta name="description" content="幫焗米拼 3 片貓腦晶片（追罐頭／躲掃地機／喵叫），按開始看牠自己吃完 3 個罐頭，衝貓腦電競聯賽排名。作弊晶片會被 verifier 裁判彈飛。">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#20142b;color:#fff3d6;font-family:system-ui,"Noto Sans TC",sans-serif}
+main{max-width:560px;margin:0 auto;padding:6px 0 90px}
+h1{font-size:21px;margin:4px 10px 0;text-align:center}
+.goal{font-size:19px;font-weight:900;line-height:1.35;margin:4px 12px 2px;color:#ffd23f;text-align:center}
+.op{font-size:14px;margin:0 12px 6px;color:#e8dcc0;text-align:center}
+#hud{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:0 6px 4px;font-size:15px;font-weight:900}
+.pill{background:#4a4e69;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.pill b{color:#ffd23f}
+#msg{min-height:26px;font-size:17px;font-weight:900;color:#8fd14f;margin:0 10px 4px;text-align:center}
+#stage{position:relative;width:100%}
+canvas#fb{display:block;width:100%;height:auto;aspect-ratio:260/180;background:#f7d9a8;
+  image-rendering:crisp-edges;image-rendering:pixelated;touch-action:none}
+#banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.8);background:#c1121f;color:#fff;
+  font-weight:900;font-size:19px;line-height:1.35;text-align:center;padding:12px 16px;border-radius:14px;
+  border:4px solid #fff3d6;opacity:0;pointer-events:none;max-width:92%;z-index:3}
+#banner.show{animation:bannerpop 2.2s ease forwards}
+#banner.pass{background:#2a9d3a}
+@keyframes bannerpop{0%{opacity:0;transform:translate(-50%,-50%) scale(.6) rotate(-4deg)}
+ 12%{opacity:1;transform:translate(-50%,-50%) scale(1.08) rotate(2deg)}
+ 22%{transform:translate(-50%,-50%) scale(1) rotate(0)}
+ 82%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%) scale(1)}}
+#flyChip{position:absolute;left:46%;top:55%;font-size:44px;opacity:0;pointer-events:none;z-index:4}
+#flyChip.fly{animation:flyaway 1.4s ease-in forwards}
+@keyframes flyaway{0%{opacity:1;transform:translate(0,0) rotate(0)}
+ 100%{opacity:0;transform:translate(46vw,-52vh) rotate(720deg) scale(.4)}}
+.shake{animation:shk .45s}
+@keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.market{padding:8px 10px 0}
+.market h2,.league h2{font-size:18px;margin:6px 2px 6px}
+.slot{margin:0 0 10px}
+.slot .lab{font-weight:900;font-size:16px;margin:0 2px 5px}
+.slot .lab span{color:#cbb8e8;font-weight:700;font-size:13px}
+.opts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+button{font-family:inherit;cursor:pointer;border:0;border-radius:14px}
+.opt{min-height:64px;background:#3a2a52;color:#fff3d6;padding:7px 4px;border:3px solid transparent;line-height:1.25}
+.opt .nm{display:block;font-size:16px;font-weight:900}
+.opt .by{display:block;font-size:13px;color:#ffd23f;font-weight:900}
+.opt .ds{display:block;font-size:12px;color:#d9cdea}
+.opt[aria-pressed="true"]{background:#f28c28;color:#20142b;border-color:#fff3d6}
+.opt[aria-pressed="true"] .by{color:#7a2d00}
+.opt[aria-pressed="true"] .ds{color:#4a2c00}
+.opt:active{transform:scale(.96)}
+#cheatBtn{width:100%;min-height:56px;background:#2b2b2b;color:#ff8fa3;font-size:16px;font-weight:900;
+  border:3px dashed #c1121f;padding:8px}
+#cheatBtn:active{transform:scale(.98)}
+#byteWrap{margin:12px 2px 2px;font-weight:900;font-size:15px}
+#byteBar{height:18px;background:#3a2a52;border-radius:999px;overflow:hidden;margin-top:4px}
+#byteFill{height:100%;width:0;background:#8fd14f;border-radius:999px;transition:width .25s}
+#byteFill.over{background:#c1121f}
+#startBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;width:min(94vw,540px);min-height:68px;
+  background:#f28c28;color:#20142b;font-size:23px;font-weight:900;border-radius:18px;z-index:5;
+  box-shadow:0 6px 20px rgba(0,0,0,.5)}
+#startBtn:active{transform:translateX(-50%) scale(.97)}
+#startBtn:disabled{background:#6b5b7d;color:#d9cdea}
+#swapBtn{display:none;width:calc(100% - 20px);margin:12px 10px 0;min-height:56px;background:#4a4e69;
+  color:#fff3d6;font-size:18px;font-weight:900}
+.league{padding:10px 12px 0}
+.league ol{list-style:none;margin:0;padding:0}
+.league li{display:flex;justify-content:space-between;gap:8px;background:#2c1d3d;border-radius:10px;
+  padding:8px 12px;margin:0 0 5px;font-size:16px;font-weight:700}
+.league li.me{background:#f28c28;color:#20142b;font-weight:900}
+.league li .sc{font-weight:900;color:#ffd23f}
+.league li.me .sc{color:#7a2d00}
+details{margin:20px 12px 0;background:#2c1d3d;border-radius:12px;padding:10px 16px;line-height:1.65;font-size:14px}
+summary{font-weight:900;font-size:15px;cursor:pointer;color:#cbb8e8}
+code{color:#ffd23f;word-break:break-all}
+a{color:#9be7ff}
+.foot{text-align:center;font-size:14px;margin:16px 12px 0;color:#cbb8e8}
+</style></head><body><main>
+<h1>🐱 焗米 Leaf 作業系統</h1>
+<p class="goal">🎯 幫焗米拼 3 片貓腦晶片，按開始，看牠自己吃完 3 個罐頭！</p>
+<p class="op">操作：每排選 1 片（總共 ≤128B）→ 按下方大按鈕 → 貓自己跑，你看戲。</p>
+<div id="hud">
+  <span class="pill">🧠 <b id="hudBytes">98</b>/128B</span>
+  <span class="pill">🥫 <b id="hudCans">0</b>/3</span>
+  <span class="pill">❤️ <b id="hudHearts">3</b></span>
+  <span class="pill">🏆 <b id="hudScore">0</b></span>
+  <span class="pill">⏱ <b id="hudTime">35</b>s</span>
+</div>
+<div id="msg" aria-live="polite">選好晶片就按開始，焗米等不及了，喵！</div>
+<div id="stage">
+  <canvas id="fb" width="260" height="180" aria-label="像素遊戲畫面：橘白貓焗米在房間裡，紅罐頭要收集，灰掃地機是敵人"></canvas>
+  <div id="banner" aria-live="assertive"></div>
+  <div id="flyChip" aria-hidden="true">💀</div>
+</div>
+
+<button id="swapBtn">🔧 換晶片組合再戰</button>
+<section class="market" aria-label="貓腦晶片市場">
+  <h2>🛒 貓腦晶片市場（leaf 市場）</h2>
+  <div id="slots"></div>
+  <button id="cheatBtn">💀 作弊晶片：syscall 直接改分（8B）— 試裝看看</button>
+  <div id="byteWrap">leaf 大小 <span id="byteTxt">98 / 128 bytes</span>
+    <div id="byteBar"><div id="byteFill"></div></div>
+  </div>
+</section>
+
+<section class="league" aria-label="貓腦電競聯賽排行榜">
+  <h2>🏆 貓腦電競聯賽 · <span id="seasonTxt">賽季 S1</span></h2>
+  <ol id="leagueList"></ol>
+  <p class="op" id="seasonPts"></p>
+</section>
+
+<details><summary>給 agent / 工程師（人類不用看）：leaf hex 與 verifier 規則</summary>
+  <p>Zerolang leaf：一片 ≤128 bytes 的 x86-64 機器碼，verifier 拒絕 syscall（<code>0f05</code>）與無界迴圈，須以 <code>ret</code>（<code>c3</code>）結尾。本頁的 3 片貓腦晶片會拼成一片 leaf 餵給焗米：</p>
+  <p id="hexBreak"></p>
+  <p>leaf hex（<span id="hexLen">0</span> bytes）：<br><code id="hexOut"></code></p>
+  <p>checksum（xor）：<code id="hexSum"></code>；作弊晶片 hex：<code>4831c0b83c0000000f05</code>（含 <code>0f05</code> syscall，verifier 必拒）。</p>
+  <p>Bot API：<code>?bot=1</code> 自動試裝作弊晶片（被拒）→ 選組合 → 跑完整關；狀態在 <code>window.__zeroOS</code>（state / score / cans / hearts / bytes / rank / cheatRejected / result）。也可呼叫 <code>__zeroOS.start()</code>、<code>__zeroOS.tryCheat()</code>、<code>__zeroOS.select(slot,idx)</code>。</p>
+  <p>像素貓由 pixel 資料（字串地圖）即時畫出，無圖片：橘白、不穿衣服、左眼全霧、右眼小塊霧。</p>
+</details>
+<p class="foot">姊妹作：<a href="../zero-cat/">焗米：128 Bytes 開放世界（像素版）</a> · <a href="../zero-cat/classic.html">classic leaf 版</a></p>
+</main>
+<button id="startBtn">▶ 開始！放貓出去跑</button>
+
+<script>
+"use strict";
+/* ===== 貓腦晶片市場資料 ===== */
+const SLOTS=[
+ {key:"nose",lab:"👃 追罐頭晶片",sub:"鼻子越靈，跑越快",opts:[
+   {name:"慢嗅",bytes:24,desc:"慢慢找",speed:36},
+   {name:"標準嗅",bytes:36,desc:"正常速度",speed:50},
+   {name:"狂嗅",bytes:52,desc:"聞到就衝",speed:66}]},
+ {key:"feet",lab:"🦶 躲掃地機晶片",sub:"腳法越好，越閃得開",opts:[
+   {name:"直走",bytes:20,desc:"不閃，硬碰硬",dodge:0},
+   {name:"側閃",bytes:34,desc:"靠近就閃",dodge:58},
+   {name:"飛撲",bytes:48,desc:"閃+加速",dodge:88}]},
+ {key:"voice",lab:"🔊 喵叫晶片",sub:"叫越大聲，掃地機暈越久",opts:[
+   {name:"小喵",bytes:16,desc:"暈 0.8 秒",range:40,stun:.8,cd:3.5,aud:10},
+   {name:"大喵",bytes:28,desc:"暈 1.6 秒",range:56,stun:1.6,cd:3,aud:20},
+   {name:"超吵",bytes:44,desc:"暈 2.6 秒",range:74,stun:2.6,cd:2.5,aud:35}]}
+];
+const BUDGET=128, TIME_LIMIT=35;
+const sel=[1,1,1];
+const totalBytes=()=>sel.reduce((s,v,i)=>s+SLOTS[i].opts[v].bytes,0);
+const chip=()=>({nose:SLOTS[0].opts[sel[0]],feet:SLOTS[1].opts[sel[1]],voice:SLOTS[2].opts[sel[2]]});
+
+/* ===== seeded RNG（同種子同關卡，bot 可重現） ===== */
+function mulberry(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+/* ===== leaf hex 組裝：長度精確 = 晶片 bytes 總和，無 0f05，c3 結尾 ===== */
+function buildLeafHex(){
+  const out=[];
+  const prefixes=[[0x31,0xc0,0x48,0x85,0xf6],[0x48,0x89,0xd8,0x83,0xc0],[0x48,0x31,0xd2,0xb0,0x21]];
+  sel.forEach((v,i)=>{
+    const n=SLOTS[i].opts[v].bytes, rnd=mulberry(0xCA7+i*131+v*17);
+    for(let k=0;k<n;k++){
+      let b=k<prefixes[i].length?prefixes[i][k]:Math.floor(rnd()*256);
+      if(b===0x0f)b=0x0e; /* 合法 leaf 永不含 syscall opcode */
+      out.push(b);
+    }
+  });
+  out[out.length-1]=0xc3;
+  return out;
+}
+const hexStr=bs=>bs.map(b=>b.toString(16).padStart(2,"0")).join("");
+
+/* ===== 像素資料（無圖片） =====
+   焗米：橘白、不穿衣服；左眼 EE 全霧（奶白），右眼 Ke 深色+小塊霧 */
+const CAT=[
+".OO..........OO.",
+".OPO........OPO.",
+".OOOOOOOOOOOOOO.",
+"OOOODDOOOODDOOOO",
+"OWWOOOOOOOOOOWWO",
+"OWEEOOOOOOOOKeWO",
+"OWWOOOOPPOOOOWWO",
+".OWWWOKKKOWWWWO.",
+"..OOOOOOOOOOOO..",
+".OOOWWWWWWWWOOO.",
+".OODOWWWWWWODOO.",
+".OOOOWWWWWWOOOO.",
+"..OOOWWWWWWOOO..",
+"...OOOOOOOOOO...",
+"..OOO......OOO..",
+".WWWW......WWWW."];
+const CAT_B=CAT.slice(0,14).concat(["....OOO..OOO....","...WWWW..WWWW..."]);
+const VAC=[
+"...GGGGGGGGGG...",
+".GGGGGGGGGGGGGG.",
+"GGDDGGGGGGGGDDGG",
+"GGGGGRRRRGGGGGGG",
+"GGGGGGGGGGGGGGGG",
+"DDDDDDDDDDDDDDDD",
+".KKK........KKK."];
+const CAN=[
+".SSSSSSSS.",
+"SRRRRRRRRS",
+"SRWWRRRRRS",
+"SRRKKKKRRS",
+"SRRKKKKRRS",
+"SRWWRRRRRS",
+"SRRRRRRRRS",
+".SSSSSSSS."];
+const PAL={O:"#f28c28",D:"#c75b12",W:"#fff8ec",P:"#ff8fa3",E:"#eef6f0",e:"#b9d4c8",K:"#33231a",
+           G:"#9aa3ad",R:"#e63946",S:"#d7dde3"};
+function drawSprite(ctx,map,cx,cy,px,flip){
+  const w=map[0].length,h=map.length;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const c=map[y][flip?w-1-x:x]; if(c===".")continue;
+    ctx.fillStyle=PAL[c]||"#f0f";
+    ctx.fillRect(Math.round(cx-w*px/2+x*px),Math.round(cy-h*px/2+y*px),px,px);
+  }
+}
+
+/* ===== DOM ===== */
+const $=id=>document.getElementById(id);
+const cv=$("fb"),ctx=cv.getContext("2d");
+const params=new URLSearchParams(location.search);
+const BOT=params.get("bot")==="1";
+let level=1;
+const baseSeed=parseInt(params.get("seed")||"20261215",10)||20261215;
+
+/* ===== 賽季（本機） ===== */
+let season={match:0,points:0};
+try{const s=JSON.parse(localStorage.getItem("jumi-zero-os-season")||"null");if(s&&isFinite(s.match))season=s;}catch(e){}
+function saveSeason(){if(BOT)return;try{localStorage.setItem("jumi-zero-os-season",JSON.stringify(season));}catch(e){}}
+
+/* ===== 聯賽 bot 對手 ===== */
+const RIVALS=["掃地機本人","罐頭獵手-7","霧眼同好會","Leaf 老司機","喵喵電競隊","Byte 貓","Verifier 裁判"];
+function rivalScores(match){
+  const rnd=mulberry(baseSeed+match*997), base=[1180,1090,1020,950,880,810,740];
+  return RIVALS.map((name,i)=>({name,score:base[i]+Math.round((rnd()*2-1)*60),me:false}));
+}
+let league=rivalScores(season.match+1), myRank=null, myScore=null;
+function renderLeague(){
+  const rows=league.slice();
+  if(myScore!==null)rows.push({name:"🐱 你 + 焗米",score:myScore,me:true});
+  rows.sort((a,b)=>b.score-a.score);
+  myRank=myScore===null?null:rows.findIndex(r=>r.me)+1;
+  $("leagueList").innerHTML=rows.map((r,i)=>
+    `<li class="${r.me?"me":""}"><span>${["🥇","🥈","🥉"][i]||(i+1)+"."} ${r.name}</span><span class="sc">${r.score} 分</span></li>`).join("")
+    +(myScore===null?`<li class="me"><span>🐱 你 + 焗米</span><span class="sc">未出賽</span></li>`:"");
+  $("seasonTxt").textContent=`賽季 S1 · 第 ${G.matchNo} 場`;
+  $("seasonPts").textContent=`你的賽季積分：${season.points} 點（已打 ${season.match} 場）`;
+}
+
+/* ===== 遊戲狀態 ===== */
+const CAN_SPOTS=[[222,58],[52,58],[224,138],[58,140],[138,52],[140,146]];
+const G={state:"select",t:0,timeLeft:TIME_LIMIT,cans:0,hearts:3,score:0,
+  cat:{x:40,y:128,vx:0,vy:0,face:1,invuln:0,meowCd:0,meowT:0},
+  vac:{x:222,y:128,stun:0,wob:0},can:{x:222,y:58},canQueue:[],popups:[],parts:[],
+  cheatRejected:0,result:null,rank:null,dodges:0,meows:0,matchNo:1};
+window.__zeroOS={version:"zero-os-1",bot:BOT,state:"select",score:0,cans:0,hearts:3,
+  bytes:totalBytes(),selection:sel.slice(),rank:null,cheatRejected:0,result:null,
+  seasonMatch:season.match+1,start:()=>startRun(),tryCheat:()=>tryCheat(),
+  select:(slot,idx)=>selectChip(slot,idx)};
+function syncOS(){const o=window.__zeroOS;o.state=G.state;o.score=G.score;o.cans=G.cans;
+  o.hearts=G.hearts;o.bytes=totalBytes();o.selection=sel.slice();o.rank=G.rank;
+  o.cheatRejected=G.cheatRejected;o.result=G.result;o.seasonMatch=G.matchNo;}
+
+function setMsg(t){$("msg").textContent=t;}
+function banner(text,pass){
+  const b=$("banner");b.textContent=text;b.className=pass?"pass":"";
+  void b.offsetWidth;b.classList.add("show");
+}
+/* ===== 音效（使用者手勢後才開，失敗不擋遊戲） ===== */
+let AC=null;
+function beep(f0,f1,dur,type,vol){
+  if(BOT)return;
+  try{
+    AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;
+    o.type=type||"sine";o.frequency.setValueAtTime(f0,t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(40,f1),t+dur);
+    g.gain.setValueAtTime(vol||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+const sfxMeow=()=>{beep(880,520,.28,"sawtooth",.07);setTimeout(()=>beep(990,560,.22,"sawtooth",.06),90);};
+const sfxDing=()=>beep(1320,1760,.18,"sine",.12);
+const sfxBuzz=()=>beep(160,70,.4,"square",.1);
+const sfxHit=()=>beep(300,90,.3,"square",.1);
+
+/* ===== 市場 UI ===== */
+function buildMarket(){
+  $("slots").innerHTML=SLOTS.map((s,i)=>
+    `<div class="slot"><p class="lab">${s.lab} <span>${s.sub}</span></p><div class="opts">`+
+    s.opts.map((o,j)=>`<button class="opt" data-slot="${i}" data-idx="${j}" aria-pressed="${sel[i]===j}">
+      <span class="nm">${o.name}</span><span class="by">${o.bytes}B</span><span class="ds">${o.desc}</span></button>`).join("")+
+    `</div></div>`).join("");
+  document.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>{
+    selectChip(+b.dataset.slot,+b.dataset.idx);beep(660,880,.08,"sine",.06);
+  }));
+}
+function selectChip(slot,idx){
+  if(G.state==="running")return;
+  sel[slot]=idx;refreshMarket();
+  if(G.state==="finished")resetToSelect(false);
+}
+function refreshMarket(){
+  document.querySelectorAll(".opt").forEach(b=>{
+    b.setAttribute("aria-pressed",String(sel[+b.dataset.slot]===+b.dataset.idx));
+  });
+  const t=totalBytes(),over=t>BUDGET;
+  $("hudBytes").textContent=t;
+  $("byteTxt").textContent=`${t} / ${BUDGET} bytes`+(over?` — 超了 ${t-BUDGET}B，verifier 不給過！`:" ✓ 裝得下");
+  const f=$("byteFill");f.style.width=Math.min(100,t/BUDGET*100)+"%";f.className=over?"over":"";
+  const bs=buildLeafHex();
+  $("hexOut").textContent=hexStr(bs);$("hexLen").textContent=bs.length;
+  $("hexSum").textContent=bs.reduce((a,b)=>a^b,0).toString(16).padStart(2,"0");
+  $("hexBreak").innerHTML=SLOTS.map((s,i)=>`${s.lab}「${s.opts[sel[i]].name}」${s.opts[sel[i]].bytes}B`).join(" + ")
+    +` = <b>${t}B</b> / ${BUDGET}B`;
+  const btn=$("startBtn");
+  if(G.state==="select"){btn.disabled=over;btn.textContent=over?"🚫 超過 128B，先換小片一點":"▶ 開始！放貓出去跑";}
+  syncOS();
+}
+
+/* ===== verifier 裁判：作弊晶片彈飛 ===== */
+function tryCheat(){
+  G.cheatRejected++;
+  const fc=$("flyChip");fc.classList.remove("fly");void fc.offsetWidth;fc.classList.add("fly");setTimeout(()=>fc.classList.remove("fly"),1500);
+  $("stage").classList.remove("shake");void $("stage").offsetWidth;$("stage").classList.add("shake");
+  banner("🛡️ Verifier 裁判：偵測到 syscall！作弊晶片彈飛！");
+  setMsg("作弊晶片被 verifier 彈飛了，焗米只能靠真本事喵！");
+  sfxBuzz();syncOS();
+}
+$("cheatBtn").addEventListener("click",tryCheat);
+
+/* ===== 開跑 ===== */
+function setupRun(){
+  const rnd=mulberry(baseSeed+level*77);
+  const spots=CAN_SPOTS.slice();
+  for(let i=spots.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[spots[i],spots[j]]=[spots[j],spots[i]];}
+  G.canQueue=spots.slice(0,3).map(p=>({x:p[0],y:p[1]}));
+  for(let k=0;k<3;k++){const c0=G.canQueue[0];
+    if(Math.hypot(c0.x-222,c0.y-128)>80&&Math.hypot(c0.x-40,c0.y-128)>80)break;
+    G.canQueue.push(G.canQueue.shift());}
+  G.can=G.canQueue[0];
+  G.cat={x:40,y:128,vx:0,vy:0,face:1,invuln:0,meowCd:0,meowT:0};
+  G.vac={x:222,y:128,stun:0,wob:rnd()*6.28};
+  G.t=0;G.timeLeft=TIME_LIMIT;G.cans=0;G.hearts=3;G.score=0;
+  G.popups=[];G.parts=[];G.result=null;G.rank=null;G.dodges=0;G.meows=0;
+  myScore=null;G.matchNo=season.match+1;league=rivalScores(G.matchNo);renderLeague();
+}
+function startRun(){
+  if(G.state==="running")return;
+  if(totalBytes()>BUDGET){
+    banner("🛡️ Verifier：leaf 超過 128 bytes，不准上場！");
+    setMsg("晶片太肥了，換小片一點再來。");sfxBuzz();return;
+  }
+  setupRun();G.state="running";
+  banner(`🛡️ Verifier：leaf ${totalBytes()}B ✓ 無 syscall，通過！`,true);
+  setMsg("焗米自己跑起來了！追罐頭、躲掃地機、喵！");
+  const btn=$("startBtn");btn.disabled=true;btn.textContent="🐱 焗米自己跑中…你看戲就好";
+  $("swapBtn").style.display="none";
+  window.scrollTo({top:0,behavior:BOT?"auto":"smooth"});
+  beep(523,784,.15,"sine",.1);syncOS();
+}
+function resetToSelect(nextLevel){
+  if(nextLevel)level++;
+  G.state="select";setupRun();refreshMarket();
+  $("swapBtn").style.display="none";
+  setMsg(`第 ${level} 關：掃地機更快了。選好晶片，按開始！`);
+  syncOS();
+}
+$("startBtn").addEventListener("click",()=>{
+  if(G.state==="finished"){level++;startRun();}
+  else startRun();
+});
+$("swapBtn").addEventListener("click",()=>resetToSelect(true));
+
+/* ===== 模擬：貓自己跑（玩家拼的晶片決定行為） ===== */
+function popup(x,y,text,color){G.popups.push({x,y,text,color:color||"#fff3d6",t:0});}
+function burst(x,y,color,n){for(let i=0;i<(n||10);i++){const a=Math.random()*6.28,s=18+Math.random()*36;
+  G.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-14,t:0,color});}}
+function step(dt){
+  if(G.state!=="running")return;
+  const c=chip(),cat=G.cat,vac=G.vac;
+  G.t+=dt;G.timeLeft=Math.max(0,TIME_LIMIT-G.t);
+  cat.invuln=Math.max(0,cat.invuln-dt);cat.meowCd=Math.max(0,cat.meowCd-dt);cat.meowT=Math.max(0,cat.meowT-dt);
+  vac.stun=Math.max(0,vac.stun-dt);
+  /* 追罐頭 */
+  let dx=G.can.x-cat.x,dy=G.can.y-cat.y;const dc=Math.hypot(dx,dy)||1;dx/=dc;dy/=dc;
+  let mx=dx,my=dy;
+  /* 躲掃地機：垂直閃避 */
+  const dvx=cat.x-vac.x,dvy=cat.y-vac.y,dv=Math.hypot(dvx,dvy)||1;
+  if(c.feet.dodge>0&&vac.stun<=0&&dv<54){
+    const side=(dx*dvy-dy*dvx)>0?1:-1;
+    const w=(1-dv/54)*c.feet.dodge/50;
+    mx+=(-dy*side+dvx/dv*.7)*w;my+=(dx*side+dvy/dv*.7)*w;
+    if(dv<34&&cat.meowCd>0&&Math.random()<dt*2){G.dodges++;G.score+=10;popup(cat.x,cat.y-24,"閃！+10","#9be7ff");}
+  }
+  const ml=Math.hypot(mx,my)||1;
+  const speed=c.nose.speed+(sel[1]===2?8:0);
+  cat.vx=mx/ml*speed;cat.vy=my/ml*speed;
+  cat.x=Math.min(244,Math.max(16,cat.x+cat.vx*dt));
+  cat.y=Math.min(162,Math.max(36,cat.y+cat.vy*dt));
+  if(Math.abs(cat.vx)>4)cat.face=cat.vx>0?1:-1;
+  /* 喵叫：掃地機靠近就吼暈它 */
+  if(vac.stun<=0&&dv<c.voice.range&&cat.meowCd<=0){
+    vac.stun=c.voice.stun;cat.meowCd=c.voice.cd;cat.meowT=.7;G.meows++;
+    G.score+=c.voice.aud;
+    popup(cat.x,cat.y-42,"喵！！！","#ff6b9d");
+    popup(vac.x,vac.y-22,`暈了 +${c.voice.aud} 觀眾尖叫`,"#ffd23f");
+    burst(cat.x,cat.y-14,"#ff8fa3",8);sfxMeow();
+  }
+  /* 掃地機追貓 */
+  if(vac.stun<=0){
+    vac.wob+=dt*3;
+    const vs=Math.min(44,33+level*1.5);
+    const ax=(cat.x-vac.x)/dv,ay=(cat.y-vac.y)/dv;
+    vac.x=Math.min(244,Math.max(16,vac.x+(ax*vs+Math.cos(vac.wob)*6)*dt));
+    vac.y=Math.min(162,Math.max(36,vac.y+(ay*vs+Math.sin(vac.wob)*6)*dt));
+  }
+  /* 撞到掃地機 */
+  if(vac.stun<=0&&dv<20&&cat.invuln<=0){
+    G.hearts--;G.score=Math.max(0,G.score-50);cat.invuln=1.6;
+    cat.x=Math.min(244,Math.max(16,cat.x+dvx/dv*26));
+    cat.y=Math.min(162,Math.max(36,cat.y+dvy/dv*26));
+    popup(cat.x,cat.y-26,"撞到了！-50 ❤️-1","#ff8fa3");burst(cat.x,cat.y,"#e63946",12);sfxHit();
+    setMsg(G.hearts>0?`被掃地機撞到！剩 ${G.hearts} 顆心，焗米繼續衝！`:"焗米被撞暈了……");
+    if(G.hearts<=0)return finish(false,"被掃地機撞暈");
+  }
+  /* 吃罐頭 */
+  if(dc<17){
+    G.cans++;G.score+=250;burst(G.can.x,G.can.y,"#ffd23f",16);sfxDing();
+    popup(G.can.x,G.can.y-20,`罐頭 ${G.cans}/3 +250`,"#8fd14f");
+    if(G.cans>=3)return finish(true,"吃完 3 個罐頭");
+    G.can=G.canQueue[G.cans];
+    setMsg(`吃到第 ${G.cans} 個罐頭！下一個在${G.can.x>130?"右":"左"}邊，衝啊喵！`);
+  }
+  if(G.timeLeft<=0)return finish(false,"時間到");
+}
+function finish(win,reason){
+  G.state="finished";
+  let bonus=0;
+  if(win){
+    bonus=Math.round(G.timeLeft)*5+G.hearts*50+(BUDGET-totalBytes());
+    G.score+=bonus;
+  }
+  G.result=win?"win":"lose";
+  myScore=G.score;renderLeague();G.rank=myRank;
+  const pts=[100,80,65,50,40,30,20,10][(myRank||8)-1];
+  season.match++;season.points+=pts;saveSeason();renderLeague();
+  banner(win?`🏆 完賽！聯賽第 ${myRank} 名！`:`💤 ${reason}，聯賽第 ${myRank} 名`,win);
+  setMsg(win?`吃完了！${G.score} 分（含獎勵 ${bonus}），聯賽第 ${myRank} 名，賽季 +${pts} 點。喵！`
+            :`${reason}，拿到 ${G.score} 分，聯賽第 ${myRank} 名。換組晶片再戰！`);
+  const btn=$("startBtn");btn.disabled=false;btn.textContent="🔁 同組合再來一場";
+  $("swapBtn").style.display="block";
+  burst(G.cat.x,G.cat.y-10,win?"#ffd23f":"#9aa3ad",24);
+  if(win){beep(659,988,.2,"sine",.12);setTimeout(()=>beep(784,1319,.25,"sine",.12),140);}
+  syncOS();
+}
+
+/* ===== 畫面 ===== */
+function draw(now){
+  const t=now/1000;
+  /* 房間 */
+  ctx.fillStyle="#f2c894";ctx.fillRect(0,0,260,180);
+  ctx.fillStyle="#e8b478";for(let y=34;y<180;y+=18)ctx.fillRect(0,y,260,2);
+  ctx.fillStyle="#b5654d";ctx.fillRect(0,0,260,30);
+  ctx.fillStyle="#9be7ff";ctx.fillRect(14,4,44,22);
+  ctx.fillStyle="#ffd23f";ctx.fillRect(46,7,8,8);
+  ctx.fillStyle="#fff8ec";ctx.fillRect(18,8,14,5);ctx.fillRect(30,16,16,5);
+  ctx.strokeStyle="#7a3b2e";ctx.lineWidth=3;ctx.strokeRect(14,4,44,22);
+  ctx.fillStyle="#7a4a21";ctx.fillRect(232,6,10,26); /* 貓抓板 */
+  ctx.fillStyle="#a9743f";for(let y=8;y<30;y+=5)ctx.fillRect(232,y,10,2);
+  ctx.fillStyle="#e76f51";ctx.beginPath();ctx.ellipse(130,118,74,40,0,0,6.29);ctx.fill(); /* 地毯 */
+  ctx.fillStyle="#f4a261";ctx.beginPath();ctx.ellipse(130,118,58,30,0,0,6.29);ctx.fill();
+  /* 罐頭（閃爍提示） */
+  if(G.state!=="finished"||G.result!=="win"){
+    const bob=Math.sin(t*4)*2;
+    drawSprite(ctx,CAN,G.can.x,G.can.y+bob,2,false);
+    if(Math.sin(t*6)>0){ctx.fillStyle="#ffd23f";
+      [[-14,-12],[14,-10],[0,-18]].forEach(p=>ctx.fillRect(G.can.x+p[0]-2,G.can.y+bob+p[1]-2,4,4));}
+    ctx.strokeStyle="rgba(193,18,31,.65)";ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(G.can.x,G.can.y+bob,15+Math.sin(t*4)*2,0,6.29);ctx.stroke();
+  }
+  /* 掃地機 */
+  const vac=G.vac;
+  if(vac.stun>0){ctx.save();ctx.translate(vac.x,vac.y);ctx.rotate(Math.sin(t*14)*.25);ctx.translate(-vac.x,-vac.y);}
+  drawSprite(ctx,VAC,vac.x,vac.y,2,false);
+  if(vac.stun>0){ctx.restore();ctx.fillStyle="#ffd23f";ctx.font="900 13px system-ui";ctx.textAlign="center";
+    ctx.fillText("💫 暈",vac.x,vac.y-14);}
+  else{ctx.fillStyle="#c1121f";ctx.font="900 11px system-ui";ctx.textAlign="center";
+    ctx.fillText("掃地機",vac.x,vac.y-13);}
+  /* 焗米：尾巴 + 像素貓（跑動換腳） */
+  const cat=G.cat,running=G.state==="running";
+  const wag=Math.sin(t*(running?10:3))*5;
+  ctx.fillStyle="#f28c28";
+  const tx=cat.x-cat.face*22;
+  ctx.fillRect(tx-4,cat.y-2,8,16);ctx.fillRect(tx-4+wag*.4,cat.y-16,8,16);
+  ctx.fillStyle="#fff8ec";ctx.fillRect(tx-4+wag*.6,cat.y-23,8,8);
+  const frame=running&&Math.floor(t*9)%2?CAT_B:CAT;
+  const blink=cat.invuln>0&&Math.floor(t*12)%2===0;
+  if(!blink)drawSprite(ctx,frame,cat.x,cat.y-6,3,cat.face<0);
+  if(cat.meowT>0){
+    const bx=Math.min(228,Math.max(32,cat.x+cat.face*26));
+    ctx.fillStyle="#fff8ec";ctx.beginPath();ctx.ellipse(bx,cat.y-42,24,12,0,0,6.29);ctx.fill();
+    ctx.fillStyle="#c1121f";ctx.font="900 14px system-ui";ctx.textAlign="center";
+    ctx.fillText("喵！！！",bx,cat.y-37);
+  }
+  /* 粒子與浮字 */
+  G.parts=G.parts.filter(p=>p.t<.8);
+  G.parts.forEach(p=>{ctx.fillStyle=p.color;ctx.fillRect(p.x-2,p.y-2,4,4);});
+  ctx.font="900 12px system-ui";ctx.textAlign="center";
+  G.popups=G.popups.filter(p=>p.t<1.4);
+  G.popups.forEach(p=>{ctx.fillStyle="#20142b";ctx.fillText(p.text,p.x+1,p.y-p.t*22+1);
+    ctx.fillStyle=p.color;ctx.fillText(p.text,p.x,p.y-p.t*22);});
+  /* HUD */
+  $("hudCans").textContent=G.cans;$("hudHearts").textContent=Math.max(0,G.hearts);
+  $("hudScore").textContent=G.score;$("hudTime").textContent=Math.ceil(G.timeLeft);
+}
+
+/* ===== 主迴圈（bot 加速但子步進保碰撞正確） ===== */
+let last=performance.now();
+function loop(now){
+  let dt=Math.min(.05,(now-last)/1000);last=now;
+  if(BOT)dt*=6;
+  const steps=Math.max(1,Math.ceil(dt/.008)),h=dt/steps;
+  for(let i=0;i<steps;i++)step(h);
+  G.popups.forEach(p=>p.t+=dt);G.parts.forEach(p=>{p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=60*dt;});
+  draw(now);
+  if(G.state==="running")syncOS();
+  requestAnimationFrame(loop);
+}
+
+/* ===== 初始化 ===== */
+buildMarket();setupRun();refreshMarket();renderLeague();syncOS();
+requestAnimationFrame(loop);
+if(BOT){
+  /* agent 自動跑完整循環：先試作弊（被彈飛）→ 選強力合法組合 → 開跑 */
+  setTimeout(()=>{tryCheat();selectChip(0,2);selectChip(1,1);selectChip(2,1);startRun();},60);
+}
+</script><script src="../../assets/mobile.js" defer></script></body></html>

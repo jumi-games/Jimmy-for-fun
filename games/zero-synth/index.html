@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>焗米 Leaf 合唱團 — 點喵鍵跟焗米合唱</title>
+<meta name="description" content="音符掉到線時點對應的喵鍵，連對得分。旋律由 32-byte leaf 決定，每局變異進化，還能把旋律打包成封包碼分享。">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#1d1230;color:#fff3d6;font-family:system-ui,"Noto Sans TC",sans-serif;text-align:center}
+main{max-width:560px;margin:0 auto;padding:0 0 32px}
+h1{font-size:22px;margin:10px 8px 2px}
+.goal{font-size:19px;font-weight:900;margin:2px 10px 8px;color:#ffd23f;line-height:1.45}
+#hud{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:0 4px 6px;font-size:16px;font-weight:900}
+.pill{background:#453a6e;border-radius:999px;padding:4px 13px}
+.pill b{color:#ffd23f}
+canvas#stage{display:block;width:100%;height:auto;aspect-ratio:390/300;background:#2a1a47;image-rendering:crisp-edges;image-rendering:pixelated;touch-action:none}
+#msg{min-height:30px;font-size:19px;font-weight:900;color:#8fd14f;margin:6px 8px 2px;line-height:1.35}
+#judge{min-height:26px;font-size:17px;font-weight:900;color:#ff9ecb;margin:0 8px}
+.pads{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 8px 2px}
+.pad{font-size:21px;font-weight:900;min-height:84px;border:0;border-radius:18px;color:#241335;cursor:pointer;touch-action:manipulation;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+.pad small{display:block;font-size:13px;font-weight:700;opacity:.75}
+.pad:active,.pad.hit{transform:translateY(4px) scale(.97);filter:brightness(1.35)}
+.pad[data-lane="0"]{background:#7fd8ff}.pad[data-lane="1"]{background:#8fd14f}
+.pad[data-lane="2"]{background:#ffd23f}.pad[data-lane="3"]{background:#ff8fb3}
+.row{display:flex;gap:8px;padding:8px}
+.big{flex:1.4;font-size:22px;font-weight:900;min-height:64px;border:0;border-radius:16px;background:#f28c28;color:#241335;cursor:pointer;touch-action:manipulation}
+.big:active{transform:scale(.97)}
+.sub{flex:1;font-size:17px;font-weight:900;min-height:64px;border:2px solid #8f7fc9;border-radius:16px;background:#322254;color:#fff3d6;cursor:pointer;touch-action:manipulation}
+section.panel{margin:14px 8px 0;background:#2c1d47;border:2px solid #4a3675;border-radius:16px;padding:12px;text-align:left}
+section.panel h2{font-size:19px;margin:0 0 4px;color:#ffd23f}
+section.panel p{margin:4px 0 10px;font-size:15px;line-height:1.55;color:#e8dcc0}
+#evolve{display:none}
+.kids{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kid{background:#3a2860;border-radius:14px;padding:8px 6px;text-align:center}
+.kid canvas{width:100%;height:auto;image-rendering:pixelated;background:#241640;border-radius:10px}
+.kid .name{font-weight:900;font-size:16px;margin:4px 0 2px}
+.kid .fit{font-size:13px;color:#ffd23f;font-weight:900}
+.kid .mut{font-size:12.5px;color:#d9cdf2;line-height:1.45;min-height:54px}
+.kid button{width:100%;min-height:48px;margin-top:6px;border:0;border-radius:12px;font-size:16px;font-weight:900;cursor:pointer;touch-action:manipulation}
+.kid .listen{background:#7fd8ff;color:#241335}
+.kid .pick{background:#f28c28;color:#241335}
+textarea{width:100%;min-height:64px;border-radius:12px;border:2px solid #6b57a8;background:#1a0f33;color:#b8ffb0;
+  font-family:ui-monospace,Menlo,monospace;font-size:14px;padding:10px;word-break:break-all}
+#packetMsg{font-size:15px;font-weight:900;min-height:22px;margin:6px 0 0}
+details{margin:16px 8px 0;text-align:left;background:#241640;border-radius:14px;padding:10px 16px;line-height:1.65;font-size:14.5px}
+summary{font-weight:900;font-size:16px;cursor:pointer;color:#cbb8e8}
+code{color:#ffd23f;word-break:break-all}
+a{color:#9be7ff}
+.hint{font-size:14px;color:#cbb8e8;margin:8px 12px;line-height:1.55}
+</style></head>
+<body><main>
+<h1>🐱 焗米 Leaf 合唱團</h1>
+<p class="goal">🎯 音符掉到白線時，點同色的喵鍵！<br>連對得分，唱對 6 成就過關。</p>
+<div id="hud">
+  <span class="pill">分數 <b id="score">0</b></span>
+  <span class="pill">連擊 <b id="combo">0</b></span>
+  <span class="pill">命中 <b id="hits">0/16</b></span>
+  <span class="pill">第 <b id="gen">1</b> 代</span>
+</div>
+<canvas id="stage" width="390" height="300" aria-label="像素焗米合唱團舞台"></canvas>
+<div id="msg">焗米在清喉嚨……按「開始合唱」！喵！</div>
+<div id="judge"></div>
+<div class="pads" id="pads">
+  <button class="pad" data-lane="0">低喵<small>藍 · D 鍵</small></button>
+  <button class="pad" data-lane="1">中喵<small>綠 · F 鍵</small></button>
+  <button class="pad" data-lane="2">高喵<small>黃 · J 鍵</small></button>
+  <button class="pad" data-lane="3">超高喵<small>粉 · K 鍵</small></button>
+</div>
+<div class="row">
+  <button class="big" id="startBtn">▶ 開始合唱</button>
+  <button class="sub" id="previewBtn">👂 先聽旋律</button>
+</div>
+<p class="hint">這首歌的旋律藏在一片 32-byte 的 leaf 裡。唱完一局，旋律貓會生出 3 隻變異後代——你選最喜歡的那隻，牠的歌就是下一代。</p>
+
+<section class="panel" id="evolve">
+  <h2>🧬 進化時間：選一隻後代</h2>
+  <p>每隻後代的 leaf 都變異了幾個 byte，旋律跟著變。先試聽，喜歡哪隻就選哪隻開唱下一代——適者留下，由你決定誰適。</p>
+  <div class="kids" id="kids"></div>
+</section>
+
+<section class="panel" id="packetPanel">
+  <h2>📦 旋律封包碼：寄給朋友</h2>
+  <p>把這首歌打包成 leaf 封包碼，複製傳給朋友；或貼上別人的碼，按「驗證並播放」。碼壞掉（checksum 對不上）會被 verifier 直接拒絕，喵都不喵。</p>
+  <textarea id="packetBox" aria-label="旋律封包碼" spellcheck="false"></textarea>
+  <div class="row" style="padding:8px 0 0">
+    <button class="sub" id="copyBtn">📋 複製我的碼</button>
+    <button class="big" id="loadBtn" style="flex:1">✅ 驗證並播放</button>
+  </div>
+  <div id="packetMsg"></div>
+</section>
+
+<details>
+  <summary>🔬 工程參數（leaf / verifier / 協議）</summary>
+  <p><b>Leaf</b>：32 bytes（上限 128），hex 如下。前 16 bytes 是旋律：每 byte 低 2 bits = 音高鍵（0 低 / 1 中 / 2 高 / 3 超高），bit2 = 重音，bits3–4 = 喵聲長度，<code>0xFE/0xFF</code> = 休止符。Byte 16 = 速度（BPM 88–132），17 = 顫音，18 = 音色亮度，19 = 和聲量，其餘為血統隨機數。</p>
+  <p>目前 leaf：<code id="leafHex"></code><br>速度 <b id="bpmOut"></b> BPM · 本局 <b id="noteCountOut"></b> 音 · 判定 Perfect ≤90ms / Good ≤200ms</p>
+  <p><b>封包協議</b>：<code>JUMI1.g&lt;世代&gt;.&lt;leaf hex&gt;.&lt;checksum 4 hex&gt;</code>，checksum 為 FNV-1a 16-bit。<b>Verifier 拒絕</b>：格式錯誤、leaf 超過 128 bytes、checksum 對不上、leaf 內含 syscall 指令序列 <code>0f 05</code>。跟 Zerolang leaf 同一條鐵律：不准 syscall、不准無界，壞碼進不了合唱團。</p>
+  <p><b>進化</b>：每局結束產生 3 隻後代，各變異 2–4 個旋律 byte + 1 個參數 byte（保證至少改一個音高、保證不生出 syscall 序列）。適應度 = 音高多樣性 − 連續同音懲罰 + 音域，只作推薦，玩家選擇優先。</p>
+  <p><b>自檢</b>：<span id="testOut">跑中…</span></p>
+  <p><code>?bot=1</code>：機器人自動開唱、精準點鍵、自動選後代唱第二代，狀態暴露在 <code>window.__zeroSynth</code>。同家族：<a href="../zero-cat/">《焗米：128 Bytes 開放世界》</a></p>
+</details>
+</main>
+<script>
+'use strict';
+/* ===== Leaf genome ===== */
+const LANES=[
+ {name:'低喵',freq:523.25,color:'#7fd8ff'},
+ {name:'中喵',freq:659.25,color:'#8fd14f'},
+ {name:'高喵',freq:783.99,color:'#ffd23f'},
+ {name:'超高喵',freq:880.00,color:'#ff8fb3'}];
+const GENOME_LEN=32, NOTE_BYTES=16;
+function defaultGenome(){
+  const lanes=[0,1,2,1,2,3,2,1,0,1,2,3,2,1,0,1];
+  const g=new Uint8Array(GENOME_LEN);
+  lanes.forEach((l,i)=>{g[i]=l|((i%4===0)?4:0)|(((i*7)%3)<<3);});
+  g[16]=14;g[17]=90;g[18]=150;g[19]=80; // tempo/vibrato/brightness/harmony
+  for(let i=20;i<GENOME_LEN;i++)g[i]=(i*37+11)&255;
+  return g;
+}
+const hexOf=g=>[...g].map(b=>b.toString(16).padStart(2,'0')).join('');
+const bpmOf=g=>88+(g[16]%45);
+function melodyOf(g,count){
+  const out=[];
+  for(let i=0;i<count;i++){
+    const b=g[i%NOTE_BYTES];
+    if(b>=0xFE){out.push({rest:true,lane:-1});continue;}
+    out.push({rest:false,lane:b&3,accent:!!(b&4),len:(b>>3)&3});
+  }
+  return out;
+}
+/* ===== Packet protocol + verifier ===== */
+function checksum(gen,bytes){
+  let h=0x811c;
+  const mix=v=>{h^=v;h=Math.imul(h,0x0101)&0xffff;};
+  mix(gen&255);mix((gen>>8)&255);bytes.forEach(mix);
+  return h;
+}
+function encodePacket(gen,g){
+  return 'JUMI1.g'+gen+'.'+hexOf(g)+'.'+checksum(gen,g).toString(16).padStart(4,'0');
+}
+function decodePacket(str){
+  const s=String(str||'').trim();
+  const m=/^JUMI1\.g(\d{1,6})\.([0-9a-fA-F]+)\.([0-9a-fA-F]{4})$/.exec(s);
+  if(!m)return{ok:false,reason:'格式錯誤：不是 JUMI1 封包'};
+  const gen=parseInt(m[1],10), hex=m[2].toLowerCase();
+  if(hex.length%2)return{ok:false,reason:'leaf hex 長度是奇數'};
+  const bytes=new Uint8Array(hex.length/2);
+  for(let i=0;i<bytes.length;i++)bytes[i]=parseInt(hex.substr(i*2,2),16);
+  if(bytes.length>128)return{ok:false,reason:'leaf '+bytes.length+' bytes 超過 128 上限，verifier 拒絕'};
+  if(bytes.length<8)return{ok:false,reason:'leaf 太短，verifier 拒絕'};
+  for(let i=0;i+1<bytes.length;i++)
+    if(bytes[i]===0x0f&&bytes[i+1]===0x05)
+      return{ok:false,reason:'leaf 含 syscall 序列 0f 05，verifier 拒絕！'};
+  const want=parseInt(m[3],16), got=checksum(gen,bytes);
+  if(want!==got)return{ok:false,reason:'checksum 對不上（封包寫 '+m[3].toLowerCase()+'，實算 '+got.toString(16).padStart(4,'0')+'），verifier 拒絕！'};
+  const g=new Uint8Array(GENOME_LEN);
+  for(let i=0;i<GENOME_LEN;i++)g[i]=bytes[i%bytes.length];
+  return{ok:true,gen:Math.max(1,gen),genome:g,bytes:bytes.length};
+}
+/* ===== Evolution ===== */
+function mulberry32(seed){let a=seed>>>0;return()=>{a=(a+0x6d2b79f5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function mutate(g,seed){
+  const rnd=mulberry32(seed), child=new Uint8Array(g), changes=[];
+  const nMut=2+Math.floor(rnd()*3); // 2-4 note bytes
+  const used=new Set();
+  for(let k=0;k<nMut;k++){
+    let idx=Math.floor(rnd()*NOTE_BYTES);
+    if(used.has(idx))idx=(idx+5)%NOTE_BYTES;
+    used.add(idx);
+    const old=child[idx];
+    if(k===0){ // guarantee at least one pitch change, never rest
+      const oldLane=(old>=0xFE)?0:(old&3);
+      let lane=Math.floor(rnd()*4); if(lane===oldLane)lane=(lane+1)%4;
+      child[idx]=lane|(old&0xf8&0x7c);
+      changes.push('第'+(idx+1)+'音 '+LANES[oldLane].name+'→'+LANES[lane].name);
+    }else if(rnd()<0.12){
+      child[idx]=0xFE; changes.push('第'+(idx+1)+'音變休止符（貓打哈欠）');
+    }else{
+      const lane=Math.floor(rnd()*4);
+      child[idx]=lane|(Math.floor(rnd()*4)<<3)|(rnd()<0.3?4:0);
+      changes.push('第'+(idx+1)+'音變'+LANES[lane].name);
+    }
+  }
+  const p=16+Math.floor(rnd()*4); // one parameter byte
+  const delta=Math.floor(rnd()*41)-20;
+  child[p]=Math.max(0,Math.min(255,child[p]+delta));
+  changes.push(['速度','顫音','音色','和聲'][p-16]+(delta>=0?' +':' ')+delta);
+  for(let i=20;i<GENOME_LEN;i++)if(rnd()<0.3)child[i]=Math.floor(rnd()*256);
+  for(let i=0;i+1<GENOME_LEN;i++) // never breed a syscall
+    if(child[i]===0x0f&&child[i+1]===0x05)child[i+1]=0x06;
+  return{genome:child,changes};
+}
+function fitness(g){
+  const mel=melodyOf(g,NOTE_BYTES).filter(n=>!n.rest);
+  const lanes=new Set(mel.map(n=>n.lane)).size;
+  let same=0;for(let i=1;i<mel.length;i++)if(mel[i].lane===mel[i-1].lane)same++;
+  const rests=NOTE_BYTES-mel.length;
+  return Math.max(1,Math.round(lanes*22-same*4-rests*3+(mel.length?10:0)));
+}
+/* ===== Self tests ===== */
+function runTests(){
+  const g=defaultGenome(), pkt=encodePacket(3,g), back=decodePacket(pkt);
+  const roundTrip=back.ok&&back.gen===3&&hexOf(back.genome)===hexOf(g);
+  const bad=pkt.slice(0,-1)+(pkt.endsWith('0')?'1':'0');
+  const badRejected=!decodePacket(bad).ok;
+  const evil=new Uint8Array(g);evil[5]=0x0f;evil[6]=0x05;
+  const syscallRejected=!decodePacket(encodePacket(1,evil)).ok;
+  const child=mutate(g,12345).genome;
+  const a=melodyOf(g,NOTE_BYTES).map(n=>n.lane).join(','),
+        b=melodyOf(child,NOTE_BYTES).map(n=>n.lane).join(',');
+  const mutationChangesMelody=a!==b;
+  const big=encodePacket(1,new Uint8Array(129).fill(7));
+  const oversizeRejected=!decodePacket(big).ok;
+  return{roundTrip,badChecksumRejected:badRejected,syscallRejected,mutationChangesMelody,oversizeRejected,
+    all:roundTrip&&badRejected&&syscallRejected&&mutationChangesMelody&&oversizeRejected};
+}
+/* ===== State ===== */
+const $=id=>document.getElementById(id);
+const BOT=new URLSearchParams(location.search).get('bot')==='1';
+let genome=defaultGenome(), gen=1;
+try{
+  const saved=JSON.parse(localStorage.getItem('zero-synth')||'null');
+  if(saved&&!BOT){const d=decodePacket(saved.packet);if(d.ok){genome=d.genome;gen=d.gen;}}
+}catch(e){}
+let state='idle'; // idle|playing|evolve|preview|bot-done
+let score=0,combo=0,maxCombo=0,hits=0,perfects=0,goods=0,misses=0,wrongs=0;
+let notes=[],roundTotal=16,roundsDone=0,lastGrade='',lastWin=null;
+let offspring=[],singUntil=[0,0,0,0],shakeUntil=0,previewLane=-1,previewUntil=0;
+const noteCount=()=>16+Math.min(gen-1,2)*4;
+/* ===== Audio: WebAudio meow synth ===== */
+let AC=null;
+function audio(){
+  if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}
+  if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});
+  return AC;
+}
+function meow(freq,opts){
+  opts=opts||{};const ac=audio();if(!ac)return;
+  const t=ac.currentTime,dur=opts.dur||0.34,vol=opts.vol||0.5;
+  const vib=3+(genome[17]/255)*6, bright=600+(genome[18]/255)*1600;
+  const osc=ac.createOscillator();osc.type='sawtooth';
+  const f=opts.flat?freq*0.94:freq;
+  osc.frequency.setValueAtTime(f*0.82,t);
+  osc.frequency.exponentialRampToValueAtTime(f*1.14,t+dur*0.35);
+  osc.frequency.exponentialRampToValueAtTime(f*0.9,t+dur);
+  const lfo=ac.createOscillator();lfo.frequency.value=vib*2;
+  const lfoG=ac.createGain();lfoG.gain.value=f*0.012;
+  lfo.connect(lfoG);lfoG.connect(osc.frequency);
+  const bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=2.2;
+  bp.frequency.setValueAtTime(bright*0.7,t);
+  bp.frequency.exponentialRampToValueAtTime(bright*1.5,t+dur*0.35);
+  bp.frequency.exponentialRampToValueAtTime(bright*0.6,t+dur);
+  const sub=ac.createOscillator();sub.type='sine';sub.frequency.value=f;
+  const subG=ac.createGain();subG.gain.value=0.35;
+  const g=ac.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol,t+0.04);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  osc.connect(bp);bp.connect(g);sub.connect(subG);subG.connect(g);g.connect(ac.destination);
+  osc.start(t);lfo.start(t);sub.start(t);
+  osc.stop(t+dur+0.05);lfo.stop(t+dur+0.05);sub.stop(t+dur+0.05);
+  if(opts.harmony&&genome[19]>30)
+    setTimeout(()=>meow(freq*0.667,{dur:dur,vol:vol*(genome[19]/255)*0.5}),30);
+}
+/* ===== Pixel cats ===== */
+// 16x14 sitting cat. O orange, o stripe, W white, P pink. Eyes/mouth drawn on top.
+const CAT=[
+'..OO........OO..',
+'.OPPO......OPPO.',
+'.OOOO......OOOO.',
+'.OOOOOOOOOOOOOO.',
+'OOOooOOOOOOooOOO',
+'OOOOOOOOOOOOOOOO',
+'OOOOOOOOOOOOOOOO',
+'OOOOWWWWWWWWOOOO',
+'OOOWWWWPPWWWWOOO',
+'.OOOWWWWWWWWOOO.',
+'.OOOOOWWWWOOOOO.',
+'ooOOOWWWWWWOOOOO',
+'ooOOOWWWWWWOOOOO',
+'OOOOOOOOOOOOOOOO'];
+function drawCat(ctx,x,y,s,opts){
+  opts=opts||{};
+  const orange=opts.orange||'#f28c28',dark=opts.dark||'#c25e10';
+  for(let r=0;r<CAT.length;r++)for(let c=0;c<16;c++){
+    const ch=CAT[r][c];if(ch==='.')continue;
+    ctx.fillStyle=ch==='O'?orange:ch==='o'?dark:ch==='W'?'#fff6ea':'#ff9ecb';
+    ctx.fillRect(x+c*s,y+r*s,s,s);
+  }
+  // Both eyes cloudy, different degree: left very foggy, right small cloudy patch.
+  const ey=y+5*s;
+  ctx.fillStyle='#e9f5f7';ctx.fillRect(x+3*s,ey,2*s,2*s);          // left: whole eye fog
+  ctx.fillStyle='rgba(90,120,130,.55)';ctx.fillRect(x+3.7*s,ey+0.7*s,0.6*s,0.6*s); // faint pupil behind fog
+  ctx.fillStyle='#3a2a1a';ctx.fillRect(x+11*s,ey,2*s,2*s);          // right: dark pupil...
+  ctx.fillStyle='#e9f5f7';ctx.fillRect(x+11*s,ey,1*s,1*s);          // ...with small cloudy patch
+  ctx.fillStyle='rgba(90,120,130,.8)';ctx.fillRect(x+11.2*s,ey+0.2*s,0.5*s,0.5*s);
+  if(opts.mouth){ // open singing mouth + tongue
+    ctx.fillStyle='#7a2436';ctx.fillRect(x+7*s,y+9*s,2*s,1.8*s);
+    ctx.fillStyle='#ff8fb3';ctx.fillRect(x+7.3*s,y+10*s,1.4*s,0.8*s);
+  }
+  if(opts.blush){ctx.fillStyle='rgba(255,140,170,.75)';
+    ctx.fillRect(x+1.5*s,y+8.5*s,1.6*s,0.9*s);ctx.fillRect(x+12.9*s,y+8.5*s,1.6*s,0.9*s);}
+}
+/* ===== Stage rendering ===== */
+const cv=$('stage'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
+const LANE_X=i=>(i+0.5)*390/4, HIT_Y=268, LANE_TOP=196;
+const FALL_MS=()=>BOT?750:1500;
+function draw(now){
+  // backdrop: night stage + curtains + stars
+  ctx.fillStyle='#2a1a47';ctx.fillRect(0,0,390,300);
+  ctx.fillStyle='#ffe9a8';
+  for(let i=0;i<26;i++){const sx=(i*67)%390,sy=(i*41)%110;ctx.fillRect(sx,sy,2,2);}
+  ctx.fillStyle='#8e2a4e';ctx.fillRect(0,0,26,300);ctx.fillRect(364,0,26,300);
+  ctx.fillStyle='#a83a63';for(let y=0;y<300;y+=24){ctx.fillRect(4,y,6,16);ctx.fillRect(380,y,6,16);}
+  ctx.fillStyle='#4a2f1d';ctx.fillRect(26,168,338,10); // stage floor edge
+  ctx.fillStyle='#6b4429';ctx.fillRect(26,178,338,18);
+  const beat=60000/bpmOf(genome), bounce=Math.abs(Math.sin(now/beat*Math.PI));
+  // 4 lane choir cats
+  for(let i=0;i<4;i++){
+    const singing=now<singUntil[i]||(previewLane===i&&now<previewUntil);
+    const jump=singing?-9:-bounce*3;
+    const shake=now<shakeUntil?Math.sin(now/18)*2:0;
+    drawCat(ctx,LANE_X(i)-24+shake,116+jump,3,{mouth:singing,blush:singing});
+    ctx.fillStyle=LANES[i].color;ctx.fillRect(LANE_X(i)-14,164,28,4); // lane scarf bar on floor
+    if(singing){ctx.fillStyle='#fff3d6';ctx.font='bold 15px system-ui';
+      ctx.fillText('♪',LANE_X(i)+18,112+jump);}
+  }
+  // conductor Jumi, bigger, tilts head to see (cataracts)
+  ctx.save();
+  ctx.translate(195,86-bounce*4);ctx.rotate(Math.sin(now/beat*Math.PI/2)*0.09);
+  drawCat(ctx,-40,-42,5,{mouth:state==='playing'&&bounce>0.72,blush:true});
+  ctx.restore();
+  ctx.fillStyle='#ffd23f';ctx.font='bold 12px system-ui';ctx.textAlign='center';
+  ctx.fillText('指揮 焗米',195,102);
+  // lanes
+  for(let i=0;i<4;i++){
+    ctx.fillStyle='rgba(255,255,255,.07)';ctx.fillRect(LANE_X(i)-34,LANE_TOP,68,104);
+    ctx.fillStyle=LANES[i].color;ctx.globalAlpha=0.5;
+    ctx.fillRect(LANE_X(i)-34,HIT_Y+16,68,3);ctx.globalAlpha=1;
+    // hit ring
+    const hot=now<singUntil[i];
+    ctx.strokeStyle=hot?'#ffffff':LANES[i].color;ctx.lineWidth=hot?4:2;
+    ctx.beginPath();ctx.arc(LANE_X(i),HIT_Y,17,0,Math.PI*2);ctx.stroke();
+  }
+  ctx.fillStyle='#ffffff';ctx.fillRect(26,HIT_Y-1,338,2); // hit line
+  // falling notes: pixel paw discs
+  if(state==='playing'||state==='evolve'){
+    for(const n of notes){
+      if(n.rest||n.judged)continue;
+      const p=1-(n.time-now)/FALL_MS();
+      if(p<0||p>1.25)continue;
+      const y=LANE_TOP+(HIT_Y-LANE_TOP)*p,x=LANE_X(n.lane);
+      ctx.fillStyle=LANES[n.lane].color;
+      ctx.beginPath();ctx.arc(x,y,n.accent?15:12,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#241335';ctx.font='bold '+(n.accent?17:14)+'px system-ui';
+      ctx.fillText('♪',x,y+6);
+    }
+  }
+  ctx.textAlign='left';
+}
+/* ===== Game flow ===== */
+function setMsg(t,color){const m=$('msg');m.textContent=t;m.style.color=color||'#8fd14f';}
+function syncHud(){
+  $('score').textContent=score;$('combo').textContent=combo;
+  $('hits').textContent=hits+'/'+roundTotal;$('gen').textContent=gen;
+  $('leafHex').textContent=hexOf(genome);
+  $('bpmOut').textContent=bpmOf(genome)+Math.min(gen-1,6)*4;
+  $('noteCountOut').textContent=noteCount();
+  if(document.activeElement!==$('packetBox'))$('packetBox').value=encodePacket(gen,genome);
+}
+function save(){try{localStorage.setItem('zero-synth',JSON.stringify({packet:encodePacket(gen,genome)}));}catch(e){}}
+function startRound(){
+  audio();$('evolve').style.display='none';
+  score=0;combo=0;maxCombo=0;hits=0;perfects=0;goods=0;misses=0;wrongs=0;
+  const bpm=bpmOf(genome)+Math.min(gen-1,6)*4;
+  const interval=60000/bpm/(BOT?2.2:1);
+  const t0=performance.now()+FALL_MS()+350;
+  const mel=melodyOf(genome,noteCount());
+  roundTotal=mel.filter(n=>!n.rest).length; // rests don't count against the player
+  notes=mel.map((n,i)=>({
+    ...n,i,time:t0+i*interval,judged:n.rest,sounded:n.rest,result:n.rest?'rest':null}));
+  state='playing';
+  setMsg('🎤 第 '+gen+' 代開唱！音符到白線就點同色喵鍵！');
+  $('judge').textContent='';
+  syncHud();
+}
+function judgeText(t,color){const j=$('judge');j.textContent=t;j.style.color=color;}
+function tap(lane){
+  document.querySelectorAll('.pad')[lane].classList.add('hit');
+  setTimeout(()=>document.querySelectorAll('.pad')[lane].classList.remove('hit'),130);
+  if(state!=='playing'){ // free sing on pads
+    audio();meow(LANES[lane].freq,{harmony:true});
+    singUntil[lane]=performance.now()+320;return;
+  }
+  const now=performance.now();
+  let best=null,bestDt=1e9;
+  for(const n of notes){
+    if(n.rest||n.judged||n.lane!==lane)continue;
+    const dt=Math.abs(now-n.time);
+    if(dt<bestDt){bestDt=dt;best=n;}
+  }
+  if(best&&bestDt<=220){
+    best.judged=true;hits++;combo++;maxCombo=Math.max(maxCombo,combo);
+    if(bestDt<=90){best.result='perfect';perfects++;score+=300+Math.min(combo*10,200);
+      judgeText('🌟 Perfect！連擊 x'+combo,'#ffd23f');}
+    else{best.result='good';goods++;score+=100+Math.min(combo*5,100);
+      judgeText('👍 Good！連擊 x'+combo,'#8fd14f');}
+    singUntil[lane]=now+320;
+  }else{
+    wrongs++;combo=0;shakeUntil=now+260;
+    judgeText('🙀 喵錯了！看準顏色再點','#ff8fb3');
+    meow(LANES[lane].freq,{flat:true,vol:0.25,dur:0.2});
+  }
+  syncHud();
+}
+function finishRound(){
+  roundsDone++;
+  const acc=roundTotal?hits/roundTotal:0;
+  lastWin=acc>=0.6;
+  lastGrade=acc>=0.92?'S':acc>=0.8?'A':acc>=0.6?'B':acc>=0.4?'C':'D';
+  state='evolve';
+  setMsg((lastWin?'🏆 過關！':'💤 合唱團唱散了…')+' 評級 '+lastGrade+' · '+score+' 分 · 命中 '+hits+'/'+roundTotal+
+    '（Perfect '+perfects+' / Good '+goods+'）',lastWin?'#ffd23f':'#ff8fb3');
+  judgeText(lastWin?'觀眾丟罐頭上台！🥫🥫🥫':'沒關係，進化一代再來，喵！','#fff3d6');
+  // breed 3 offspring
+  const baseSeed=(Date.now()^parseInt(hexOf(genome).slice(0,8),16))>>>0;
+  offspring=[0,1,2].map(k=>{
+    const m=mutate(genome,baseSeed+k*7919);
+    return{...m,fit:fitness(m.genome),name:['小霧','歪頭','大嗓門'][k]};
+  });
+  renderKids();
+  $('evolve').style.display='block';
+  if(!BOT)$('evolve').scrollIntoView({behavior:'smooth',block:'nearest'});
+  syncHud();
+  if(BOT){
+    if(roundsDone>=2){state='bot-done';setMsg('🤖 bot 唱完兩代，收工。評級 '+lastGrade+' · '+score+' 分');}
+    else setTimeout(()=>pickOffspring(offspring.indexOf(offspring.reduce((a,b)=>b.fit>a.fit?b:a))),700);
+  }
+}
+function renderKids(){
+  const bestFit=Math.max(...offspring.map(o=>o.fit));
+  $('kids').innerHTML=offspring.map((o,k)=>
+    '<div class="kid"><canvas width="96" height="72" data-kid="'+k+'"></canvas>'+
+    '<div class="name">'+o.name+(o.fit===bestFit?' 👑':'')+'</div>'+
+    '<div class="fit">適應度 '+o.fit+(o.fit===bestFit?' · 推薦':'')+'</div>'+
+    '<div class="mut">'+o.changes.join('、')+'</div>'+
+    '<button class="listen" data-listen="'+k+'">👂 試聽</button>'+
+    '<button class="pick" data-pick="'+k+'">選牠進化 ▶</button></div>').join('');
+  document.querySelectorAll('[data-kid]').forEach(c=>{
+    const k=+c.dataset.kid,g2=c.getContext('2d');g2.imageSmoothingEnabled=false;
+    const shades=[['#f28c28','#c25e10'],['#ffa94d','#d97706'],['#e8791e','#a34d0c']][k];
+    drawCat(g2,16,12,4,{orange:shades[0],dark:shades[1],mouth:true,blush:k===1});
+    melodyOf(offspring[k].genome,NOTE_BYTES).forEach((n,i)=>{
+      if(n.rest)return;g2.fillStyle=LANES[n.lane].color;
+      g2.fillRect(4+i*5.5,66-n.lane*3,4,4);});
+  });
+  document.querySelectorAll('[data-listen]').forEach(b=>b.onclick=()=>preview(offspring[+b.dataset.listen].genome));
+  document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>pickOffspring(+b.dataset.pick));
+}
+function pickOffspring(k){
+  if(!offspring[k])return;
+  genome=offspring[k].genome;gen++;offspring=[];
+  save();syncHud();
+  setMsg('🧬 進化！第 '+gen+' 代旋律誕生，開唱！喵喵喵！','#ffd23f');
+  setTimeout(startRound,650);
+}
+let previewTimer=null;
+function preview(g){
+  audio();clearInterval(previewTimer);
+  const mel=melodyOf(g||genome,NOTE_BYTES);
+  let i=0;const step=60000/bpmOf(g||genome)/2;
+  setMsg('👂 聽好囉，這是這片 leaf 的旋律…');
+  previewTimer=setInterval(()=>{
+    if(i>=mel.length){clearInterval(previewTimer);previewLane=-1;
+      if(state==='idle'||state==='evolve')setMsg(state==='evolve'?'選一隻後代，牠就是下一代！':'聽完了！按「開始合唱」跟著點！');return;}
+    const n=mel[i++];
+    if(!n.rest){meow(LANES[n.lane].freq,{harmony:true,dur:0.3+(n.len||0)*0.08});
+      previewLane=n.lane;previewUntil=performance.now()+step*0.9;
+      singUntil[n.lane]=performance.now()+step*0.9;}
+  },step);
+}
+/* ===== Main loop ===== */
+function loop(){
+  const now=performance.now();
+  if(state==='playing'){
+    for(const n of notes){
+      if(n.rest)continue;
+      if(!n.sounded&&now>=n.time){
+        n.sounded=true;
+        meow(LANES[n.lane].freq,{harmony:true,vol:n.accent?0.55:0.42,
+          dur:0.3+(n.len||0)*0.09,flat:n.judged&&n.result==='miss'});
+        singUntil[n.lane]=now+340;
+      }
+      if(BOT&&!n.judged&&Math.abs(now-n.time)<=28)tap(n.lane);
+      if(!n.judged&&now>n.time+220){
+        n.judged=true;n.result='miss';misses++;combo=0;
+        judgeText('💨 漏了 '+LANES[n.lane].name+'…連擊斷了','#cbb8e8');
+        syncHud();
+      }
+    }
+    if(notes.length&&notes.every(n=>n.judged)&&now>notes[notes.length-1].time+450)finishRound();
+  }
+  draw(now);
+  const api=window.__zeroSynth;
+  api.state=state;api.score=score;api.combo=combo;api.maxCombo=maxCombo;
+  api.hits=hits;api.misses=misses;api.wrongs=wrongs;api.gen=gen;
+  api.roundsDone=roundsDone;api.lastGrade=lastGrade;api.lastWin=lastWin;
+  api.genomeHex=hexOf(genome);api.packet=encodePacket(gen,genome);
+  requestAnimationFrame(loop);
+}
+/* ===== Wiring ===== */
+document.querySelectorAll('.pad').forEach(b=>{
+  b.addEventListener('pointerdown',e=>{e.preventDefault();tap(+b.dataset.lane);});
+});
+addEventListener('keydown',e=>{
+  const map={d:0,f:1,j:2,k:3,'1':0,'2':1,'3':2,'4':3};
+  const lane=map[e.key.toLowerCase()];
+  if(lane!==undefined&&!e.repeat)tap(lane);
+  if(e.key===' '&&state!=='playing'){e.preventDefault();startRound();}
+});
+$('startBtn').onclick=()=>{if(state!=='playing')startRound();};
+$('previewBtn').onclick=()=>preview(genome);
+$('copyBtn').onclick=async()=>{
+  const box=$('packetBox');box.value=encodePacket(gen,genome);
+  try{await navigator.clipboard.writeText(box.value);
+    $('packetMsg').textContent='📋 複製好了！傳給朋友，讓牠的合唱團唱你的歌。';
+    $('packetMsg').style.color='#8fd14f';
+  }catch(e){box.select();$('packetMsg').textContent='已選取封包碼，長按複製吧。';}
+};
+$('loadBtn').onclick=()=>{
+  const d=decodePacket($('packetBox').value);
+  if(!d.ok){
+    shakeUntil=performance.now()+400;
+    $('packetMsg').textContent='⛔ '+d.reason;
+    $('packetMsg').style.color='#ff8fb3';
+    setMsg('🙀 verifier 把壞碼擋在門外！','#ff8fb3');
+    return;
+  }
+  genome=d.genome;gen=d.gen;save();syncHud();
+  $('packetMsg').textContent='✅ 驗證通過！'+d.bytes+'-byte leaf，第 '+gen+' 代旋律載入，播放中…';
+  $('packetMsg').style.color='#8fd14f';
+  setMsg('📦 收到朋友的旋律！按「開始合唱」跟著唱！','#ffd23f');
+  preview(genome);
+};
+/* ===== Boot + bot ===== */
+const tests=runTests();
+$('testOut').textContent=(tests.all?'✅ 全過':'❌ 有失敗')+
+  '：封包 round-trip '+(tests.roundTrip?'✓':'✗')+
+  '、壞 checksum 被拒 '+(tests.badChecksumRejected?'✓':'✗')+
+  '、syscall leaf 被拒 '+(tests.syscallRejected?'✓':'✗')+
+  '、變異改變旋律 '+(tests.mutationChangesMelody?'✓':'✗')+
+  '、超 128 bytes 被拒 '+(tests.oversizeRejected?'✓':'✗');
+window.__zeroSynth={
+  version:'zero-synth/1',state,score:0,combo:0,hits:0,misses:0,gen,
+  roundsDone:0,lastGrade:'',lastWin:null,tests,
+  genomeHex:hexOf(genome),packet:encodePacket(gen,genome),
+  encodePacket,decodePacket,mutate:(g,seed)=>mutate(g||genome,seed||1),
+  melodyOf:g=>melodyOf(g||genome,NOTE_BYTES),fitness,runTests,
+  start:startRound,tap,pickOffspring,
+  getState:()=>({state,score,combo,maxCombo,hits,perfects,goods,misses,wrongs,
+    gen,roundTotal,roundsDone,lastGrade,lastWin,
+    genomeHex:hexOf(genome),packet:encodePacket(gen,genome),
+    offspring:offspring.map(o=>({name:o.name,fit:o.fit,changes:o.changes,hex:hexOf(o.genome)}))})
+};
+syncHud();
+requestAnimationFrame(loop);
+if(BOT)setTimeout(startRound,400);
+</script><script src="../../assets/mobile.js" defer></script></body></html>
