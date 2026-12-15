@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>焗米一鍵喵節拍｜罐頭進圈就點！</title>
+<meta name="description" content="全遊戲只有一個操作：跟著真焗米喵聲，罐頭滑進判定圈的瞬間點一下！Perfect 連段、節奏越來越快，漏 3 個就結束。">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;padding:0;height:100%}
+body{
+  font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  background:#1b1035;color:#fff;overflow:hidden;touch-action:none;
+}
+#stage{position:relative;width:100vw;height:100dvh;max-width:520px;margin:0 auto;overflow:hidden;
+  background:linear-gradient(180deg,#2a1660 0%,#1b1035 55%,#120a28 100%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+#hud{position:absolute;top:0;left:0;right:0;padding:calc(10px + env(safe-area-inset-top)) 14px 0;
+  display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:3}
+#scoreBox{font-weight:900;line-height:1.1;text-shadow:2px 2px 0 #000}
+#score{font-size:34px}
+#best{font-size:13px;color:#ffd76a}
+#lives{font-size:26px;letter-spacing:2px;text-shadow:2px 2px 0 #000}
+#lives .lost{opacity:.25;filter:grayscale(1)}
+#combo{position:absolute;top:calc(64px + env(safe-area-inset-top));left:0;right:0;text-align:center;z-index:3;pointer-events:none;
+  font-weight:900;font-size:30px;color:#ffe600;text-shadow:3px 3px 0 #d1005a,5px 5px 0 #000;min-height:38px}
+.overlay{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;
+  justify-content:flex-end;padding:0 22px calc(52px + env(safe-area-inset-bottom));text-align:center}
+.hidden{display:none!important}
+h1{margin:0;font-size:41px;white-space:nowrap;line-height:1.12;font-weight:900;letter-spacing:1px;
+  text-shadow:3px 3px 0 #d1005a,6px 6px 0 #000}
+.rule{font-size:24px;font-weight:900;color:#ffe600;margin:12px 0 20px;text-shadow:2px 2px 0 #000}
+button{font:inherit;font-weight:900;border:4px solid #111;box-shadow:5px 5px 0 #111;cursor:pointer;color:#111}
+button:active{transform:translate(3px,3px);box-shadow:2px 2px 0 #111}
+#startBtn{background:#ff2e88;color:#fff;font-size:30px;padding:16px 44px;border-radius:14px}
+#startBest{margin:0 0 14px;font-size:15px;font-weight:800;color:#ffd76a;text-shadow:1px 1px 0 #000}
+#overTitle{font-size:34px}
+#overScore{font-size:50px;font-weight:900;color:#ffe600;line-height:1.1;text-shadow:3px 3px 0 #d1005a,5px 5px 0 #000}
+#overDetail{font-size:17px;font-weight:800;line-height:1.6;margin:8px 0 18px;text-shadow:1px 1px 0 #000}
+#shareBtn{background:#00c2ff;font-size:21px;padding:12px 30px;border-radius:12px}
+#againHint{margin-top:16px;font-size:20px;font-weight:900;animation:blink 0.9s steps(2) infinite;text-shadow:2px 2px 0 #000}
+@keyframes blink{50%{opacity:.25}}
+#flash{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;background:#ff2e4d}
+</style>
+<link rel="stylesheet" href="../../assets/mobile.css">
+<link rel="canonical" href="https://jumi-games.pages.dev/games/meow-rhythm-one/">
+<meta property="og:title" content="焗米一鍵喵節拍">
+<meta property="og:description" content="全遊戲只有一個操作：跟著真焗米喵聲，罐頭滑進判定圈的瞬間點一下！">
+<meta property="og:type" content="website">
+<meta property="og:url" href="https://jumi-games.pages.dev/games/meow-rhythm-one/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/og-jumi.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- seo-p2:start -->
+<link rel="alternate" hreflang="zh-Hant" href="https://jumi-games.pages.dev/games/meow-rhythm-one/">
+<link rel="alternate" hreflang="x-default" href="https://jumi-games.pages.dev/games/meow-rhythm-one/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/meow-rhythm-one/#game","name":"焗米一鍵喵節拍","description":"全遊戲只有一個操作：跟著真焗米喵聲，罐頭滑進判定圈的瞬間點一下！Perfect 連段、節奏越來越快，漏 3 個就結束。","url":"https://jumi-games.pages.dev/games/meow-rhythm-one/","image":"https://jumi-games.pages.dev/assets/og-jumi.jpg","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
+<!-- seo-p2:end -->
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="flash"></div>
+  <div id="hud" class="hidden">
+    <div id="scoreBox"><div id="score">0</div><div id="best">最高 0</div></div>
+    <div id="lives"></div>
+  </div>
+  <div id="combo"></div>
+
+  <section class="overlay" id="screenStart">
+    <h1>焗米一鍵喵節拍</h1>
+    <p class="rule">罐頭進圈就點！</p>
+    <div id="startBest"></div>
+    <button id="startBtn">開始喵 ▶</button>
+  </section>
+
+  <section class="overlay hidden" id="screenOver">
+    <h1 id="overTitle">喵嗚——漏了！</h1>
+    <div id="overScore">0</div>
+    <p id="overDetail"></p>
+    <button id="shareBtn">📣 分享戰績</button>
+    <div id="againHint">點一下，馬上再來！</div>
+  </section>
+</div>
+
+<script>
+"use strict";
+/* ===== 核心常數（驗收數字） ===== */
+const PERFECT_MS = 100;          // Perfect 判定窗 ±100ms（>= ±90ms）
+const GOOD_MS    = 200;          // Good 判定窗 ±200ms（>= ±180ms）
+const TRAVEL_MS  = 2667;         // 罐頭從右邊滑到判定圈的時間；首個罐頭開局 2667ms 到圈（<= 3000ms）
+const RESTART_DELAY_MS = 0;      // 結算點一下立即重開，延遲 0ms（<= 500ms）
+const MAX_MISS   = 3;            // 漏 3 個結束
+const BPM_START  = 90, BPM_MAX = 150, BPM_RAMP = 1.2; // 每判一個罐頭 +1.2 BPM，節奏漸快
+const BEST_KEY   = "jumi-meow-rhythm-best";
+
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d");
+let W = 195, H = 422;            // 內部像素解析度（CSS 放大 + pixelated）
+function resize(){
+  const r = $("stage").getBoundingClientRect();
+  W = Math.max(150, Math.round(r.width / 2));
+  H = Math.max(280, Math.round(r.height / 2));
+  cv.width = W; cv.height = H;
+}
+window.addEventListener("resize", resize); resize();
+
+const ringX = () => Math.round(W * 0.20);
+const laneY = () => Math.round(H * 0.58);
+
+/* ===== 真焗米喵聲 ===== */
+const MEOWS = [];
+for (let i = 1; i <= 10; i++){
+  const a = new Audio("../../assets/meow/meow-" + String(i).padStart(2, "0") + ".mp3");
+  a.preload = "auto"; MEOWS.push(a);
+}
+let meowIdx = 0, beatMeow = null;
+function playMeow(vol){
+  const src = MEOWS[meowIdx++ % MEOWS.length];
+  const a = src.cloneNode();
+  a.volume = vol;
+  a.play().catch(()=>{});
+  return a;
+}
+
+/* ===== WebAudio 鼓點 ===== */
+let AC = null;
+function audio(){
+  if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+  if (AC.state === "suspended") AC.resume();
+  return AC;
+}
+function kick(at){ // at = AudioContext 時間
+  try{
+    const ac = audio(), o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(150, at);
+    o.frequency.exponentialRampToValueAtTime(45, at + 0.12);
+    g.gain.setValueAtTime(0.5, at);
+    g.gain.exponentialRampToValueAtTime(0.001, at + 0.16);
+    o.connect(g).connect(ac.destination); o.start(at); o.stop(at + 0.18);
+  }catch(e){}
+}
+function hat(at){
+  try{
+    const ac = audio(), len = ac.sampleRate * 0.04;
+    const buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const s = ac.createBufferSource(); s.buffer = buf;
+    const f = ac.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 7000;
+    const g = ac.createGain(); g.gain.value = 0.12;
+    s.connect(f).connect(g).connect(ac.destination); s.start(at);
+  }catch(e){}
+}
+function judgeTone(perfect){
+  try{
+    const ac = audio(), t = ac.currentTime;
+    [perfect ? 1318 : 880, perfect ? 1760 : 1175].forEach((fq, i) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = "square"; o.frequency.value = fq;
+      g.gain.setValueAtTime(0.08, t + i * 0.06);
+      g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.06 + 0.14);
+      o.connect(g).connect(ac.destination); o.start(t + i * 0.06); o.stop(t + i * 0.06 + 0.16);
+    });
+  }catch(e){}
+}
+function missTone(){
+  try{
+    const ac = audio(), t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(220, t);
+    o.frequency.exponentialRampToValueAtTime(98, t + 0.28);
+    g.gain.setValueAtTime(0.14, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.32);
+  }catch(e){}
+}
+
+/* ===== 遊戲狀態 ===== */
+let mode = "start";              // start | play | over
+let cans = [];                   // {target, judged, result}
+let beatTimes = [], drumIdx = 0, cannedIdx = 0, judgedCount = 0;
+let score = 0, combo = 0, maxCombo = 0, misses = 0;
+let nPerfect = 0, nGood = 0, nMiss = 0;
+let best = 0;
+try{ best = parseInt(localStorage.getItem(BEST_KEY) || "0", 10) || 0; }catch(e){}
+let pops = [];                   // 判定文字 {text,color,t0}
+let parts = [];                  // 粒子
+let ringPulse = 0, shakeT = 0, overAt = 0, pausedAt = 0;
+let idleBeat0 = performance.now(); // 首屏/結算時貓跟著跳的假節拍
+
+const bpm = () => Math.min(BPM_MAX, BPM_START + judgedCount * BPM_RAMP);
+const beatMs = () => 60000 / bpm();
+
+function updateHud(){
+  $("score").textContent = score;
+  $("best").textContent = "最高 " + Math.max(best, score);
+  $("lives").innerHTML = [0,1,2].map(i =>
+    '<span class="' + (i < MAX_MISS - misses ? "" : "lost") + '">🥫</span>').join("");
+  $("combo").textContent = combo >= 2 ? combo + " 連段！" : "";
+}
+function showBest(){
+  $("startBest").textContent = best > 0 ? "🏆 最高分 " + best : "漏 3 個罐頭就結束，撐越久越快！";
+}
+showBest();
+
+function startGame(){
+  audio();
+  mode = "play";
+  cans = []; pops = []; parts = [];
+  score = 0; combo = 0; maxCombo = 0; misses = 0;
+  nPerfect = 0; nGood = 0; nMiss = 0; judgedCount = 0;
+  const now = performance.now();
+  // 同一條拍點軸：4 拍預備鼓點，首個罐頭在第 4 拍（TRAVEL_MS 後）進圈
+  beatTimes = [now, now + TRAVEL_MS / 4, now + TRAVEL_MS / 2,
+               now + TRAVEL_MS * 3 / 4, now + TRAVEL_MS];
+  drumIdx = 0; cannedIdx = 5;   // 第 4 拍罐頭已手動放入，下一顆從第 5 拍排
+  cans.push({ target: now + TRAVEL_MS, judged: false, result: null });
+  $("screenStart").classList.add("hidden");
+  $("screenOver").classList.add("hidden");
+  $("hud").classList.remove("hidden");
+  updateHud();
+}
+
+function gameOver(){
+  mode = "over"; overAt = performance.now();
+  idleBeat0 = overAt;
+  if (score > best){
+    best = score;
+    try{ localStorage.setItem(BEST_KEY, String(best)); }catch(e){}
+  }
+  $("overScore").textContent = score + " 分";
+  $("overDetail").innerHTML =
+    "最高連段 ×" + maxCombo + " · Perfect " + nPerfect + " · Good " + nGood +
+    "<br>🏆 最高分 " + best + (score >= best && score > 0 ? "（新紀錄！）" : "");
+  $("screenOver").classList.remove("hidden");
+  if (window.JumiPlay) JumiPlay.complete();
+}
+
+function pop(text, color){
+  pops.push({ text, color, t0: performance.now() });
+  if (pops.length > 3) pops.shift();
+}
+function burst(x, y, color, n){
+  for (let i = 0; i < n; i++){
+    const a = Math.random() * Math.PI * 2, v = 0.02 + Math.random() * 0.06;
+    parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.03,
+                 t0: performance.now(), color, s: 2 + Math.random() * 2 });
+  }
+}
+
+function judgeHit(can, diff){
+  can.judged = true; judgedCount++;
+  const perfect = Math.abs(diff) <= PERFECT_MS;
+  can.result = perfect ? "perfect" : "good";
+  combo++; maxCombo = Math.max(maxCombo, combo);
+  if (perfect){ nPerfect++; score += 300 + Math.min(combo, 50) * 10; }
+  else { nGood++; score += 100 + Math.min(combo, 50) * 5; }
+  pop(perfect ? "PERFECT!" : "GOOD", perfect ? "#ffe600" : "#4dff88");
+  burst(ringX(), laneY(), perfect ? "#ffe600" : "#4dff88", perfect ? 22 : 12);
+  ringPulse = 1;
+  judgeTone(perfect);
+  playMeow(perfect ? 0.9 : 0.55);          // 真喵當拍點聲
+  if (navigator.vibrate) navigator.vibrate(perfect ? 25 : 12);
+  updateHud();
+}
+function judgeMiss(can){
+  can.judged = true; can.result = "miss"; judgedCount++;
+  nMiss++; misses++; combo = 0;
+  pop("MISS…", "#ff5b7f");
+  shakeT = performance.now();
+  const f = $("flash");
+  f.style.transition = "none"; f.style.opacity = "0.28";
+  requestAnimationFrame(() => { f.style.transition = "opacity .35s"; f.style.opacity = "0"; });
+  missTone();
+  if (navigator.vibrate) navigator.vibrate(90);
+  updateHud();
+  if (misses >= MAX_MISS) gameOver();
+}
+
+/* ===== 唯一操作：點一下 ===== */
+function tap(t){
+  if (mode === "play"){
+    let bestCan = null, bestDiff = Infinity;
+    for (const c of cans){
+      if (c.judged) continue;
+      const d = t - c.target;
+      if (Math.abs(d) < Math.abs(bestDiff)){ bestDiff = d; bestCan = c; }
+    }
+    if (bestCan && Math.abs(bestDiff) <= GOOD_MS) judgeHit(bestCan, bestDiff);
+    else { ringPulse = Math.max(ringPulse, 0.5); playMeow(0.3); } // 空點：喵一聲，不扣
+  } else if (mode === "over"){
+    if (t - overAt < 300) return;            // 防誤觸；之後點一下立即重開（延遲 0ms）
+    setTimeout(startGame, RESTART_DELAY_MS);
+  }
+}
+$("stage").addEventListener("pointerdown", e => {
+  if (e.target.closest("button")) return;    // 按鈕自己處理
+  e.preventDefault();
+  tap(e.timeStamp || performance.now());
+});
+$("startBtn").addEventListener("click", startGame);
+$("shareBtn").addEventListener("click", async () => {
+  const text = "我玩《焗米一鍵喵節拍》拿了 " + score + " 分、最高 " + maxCombo +
+               " 連段！罐頭進圈就點，你跟得上焗米的喵嗎？";
+  try{
+    if (window.JumiShare){ await JumiShare.share({ text, medium: "result", campaign: "meow-rhythm-one" }); return; }
+    const url = location.origin + location.pathname +
+      "?utm_source=share&utm_medium=result&utm_campaign=meow-rhythm-one";
+    if (navigator.share){ await navigator.share({ title: "焗米一鍵喵節拍", text, url }); return; }
+    await navigator.clipboard.writeText(text + " " + url);
+    $("shareBtn").textContent = "✅ 已複製，貼去分享！";
+  }catch(e){ if (!e || e.name !== "AbortError") $("shareBtn").textContent = "複製失敗，長按網址分享"; }
+});
+window.addEventListener("keydown", e => {
+  if (e.code === "Space" || e.code === "Enter"){
+    e.preventDefault();
+    if (mode === "start") startGame(); else tap(performance.now());
+  }
+});
+document.addEventListener("visibilitychange", () => {
+  if (mode !== "play") return;
+  if (document.hidden) pausedAt = performance.now();
+  else if (pausedAt){
+    const d = performance.now() - pausedAt; pausedAt = 0;
+    beatTimes = beatTimes.map(t => t + d);
+    cans.forEach(c => { if (!c.judged) c.target += d; });
+  }
+});
+
+/* ===== 像素焗米（橘白、不穿衣服、兩眼都霧程度不同） ===== */
+const OR = "#f59a23", ORD = "#d97c0e", WH = "#fff6ea", PK = "#ff9db1",
+      FOG = "#d7eef5", FOGD = "#a8cfdd", AMB = "#b45f06", DK = "#241407";
+function px(x, y, w, h, c){ ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+
+function drawCat(cx, cy, u, phase, happy){
+  // phase 0~1 節拍相位；bounce + 左右歪頭 + 張牙舞爪手臂交替
+  const bounce = Math.abs(Math.sin(phase * Math.PI)) * 2.2 * u;
+  const tilt = Math.sin(phase * Math.PI * 2) > 0 ? 1 : -1;   // 歪頭換角度看
+  const armUp = Math.floor(phase * 2) % 2 === 0;
+  const y = cy - bounce;
+  ctx.save();
+  // 尾巴（右側翹起，橘白條紋）
+  for (let i = 0; i < 7; i++)
+    px(cx + (11 + Math.sin(i * 0.9 + phase * 6) * 1.2) * u, y + (8 - i * 1.7) * u, 2.4 * u, 2 * u, i % 2 ? WH : OR);
+  // 身體：橘背白肚
+  px(cx - 8 * u, y + 2 * u, 16 * u, 11 * u, OR);
+  px(cx - 5 * u, y + 4 * u, 10 * u, 9 * u, WH);
+  px(cx - 8 * u, y + 5 * u, 2 * u, 2 * u, ORD); px(cx + 6 * u, y + 5 * u, 2 * u, 2 * u, ORD);
+  // 腳
+  const step = armUp ? 1 : -1;
+  px(cx - 7 * u, y + 13 * u, 5 * u, 2.4 * u, WH);
+  px(cx + 2 * u + step * u, y + 13 * u, 5 * u, 2.4 * u, WH);
+  // 手臂：張牙舞爪，一上一下交替，爪子張開
+  drawArm(cx - 8 * u, y + 3 * u, u, -1, armUp);
+  drawArm(cx + 8 * u, y + 3 * u, u, 1, !armUp);
+  // 頭（歪頭：整顆頭左右偏 1 格）
+  const hx = cx + tilt * u, hy = y - 12 * u;
+  // 耳朵
+  px(hx - 9 * u, hy - 4 * u, 4 * u, 5 * u, OR); px(hx - 8 * u, hy - 3 * u, 2 * u, 3 * u, PK);
+  px(hx + 5 * u, hy - 4 * u, 4 * u, 5 * u, OR); px(hx + 6 * u, hy - 3 * u, 2 * u, 3 * u, PK);
+  px(hx - 10 * u, hy, 20 * u, 13 * u, OR);
+  px(hx - 10 * u, hy, 20 * u, 2 * u, ORD);                    // 額頭虎斑
+  px(hx - 2 * u, hy, 1.6 * u, 3.4 * u, ORD); px(hx + 1 * u, hy, 1.6 * u, 3.4 * u, ORD);
+  px(hx - 7 * u, hy + 7 * u, 14 * u, 6 * u, WH);              // 白口鼻
+  // 眼睛：左眼（看圖左）整顆很霧——霧白藍、幾乎看不到瞳孔
+  px(hx - 7.5 * u, hy + 4 * u, 4 * u, 4.4 * u, FOG);
+  px(hx - 7.5 * u, hy + 4 * u, 4 * u, 1.4 * u, FOGD);
+  px(hx - 6.2 * u, hy + 5.6 * u, 1.4 * u, 1.8 * u, "#8fb6c4"); // 霧後隱約一點瞳
+  // 右眼：大部分清澈琥珀＋黑瞳，只有一小塊霧
+  px(hx + 3.5 * u, hy + 4 * u, 4 * u, 4.4 * u, AMB);
+  px(hx + 4.8 * u, hy + 4.6 * u, 1.6 * u, 3.2 * u, DK);
+  px(hx + 6.1 * u, hy + 6.6 * u, 1.4 * u, 1.8 * u, FOG);     // 小塊霧
+  // 鼻子＋張嘴喵（跟節拍開合）
+  px(hx - 1.2 * u, hy + 7.6 * u, 2.4 * u, 1.6 * u, PK);
+  const open = happy || Math.sin(phase * Math.PI * 2) > 0.2;
+  if (open){ px(hx - 2 * u, hy + 9.6 * u, 4 * u, 3 * u, "#7a1f2b");
+             px(hx - 1.2 * u, hy + 11 * u, 2.4 * u, 1.6 * u, PK); }
+  else px(hx - 1.6 * u, hy + 10 * u, 3.2 * u, 1 * u, DK);
+  // 鬍鬚
+  ctx.fillStyle = "rgba(255,255,255,.75)";
+  [[-13,8],[-13,10],[9.5,8],[9.5,10]].forEach(([wx,wy]) =>
+    ctx.fillRect(Math.round(hx + wx * u), Math.round(hy + wy * u), Math.round(3.4 * u), Math.max(1, Math.round(0.35 * u))));
+  ctx.restore();
+}
+function drawArm(x, y, u, dir, up){
+  const dy = up ? -1 : 1;
+  for (let i = 0; i < 4; i++)
+    px(x + dir * i * 1.8 * u - (dir < 0 ? 2.4 * u : 0), y + dy * i * 1.9 * u, 2.6 * u, 2.6 * u, i === 3 ? WH : OR);
+  // 爪子：三條張開
+  const hx = x + dir * 4 * 1.8 * u - (dir < 0 ? 2.4 * u : 0), hy = y + dy * 4 * 1.9 * u;
+  for (let c = -1; c <= 1; c++)
+    px(hx + (dir > 0 ? 2.2 * u : -1.2 * u), hy + c * 1.6 * u + u * 0.4, 1.4 * u, 0.7 * u, WH);
+}
+
+/* ===== 像素罐頭 ===== */
+function drawCan(x, y, u, t){
+  const wob = Math.sin(t / 90 + x) * u * 0.4;
+  y += wob;
+  px(x - 4.5 * u, y - 5 * u, 9 * u, 10 * u, "#c7d3dd");       // 罐身
+  px(x - 4.5 * u, y - 5 * u, 9 * u, 1.6 * u, "#8fa5b5");      // 罐蓋
+  px(x - 4.5 * u, y + 3.4 * u, 9 * u, 1.6 * u, "#8fa5b5");
+  px(x - 4.5 * u, y - 2.4 * u, 9 * u, 5.6 * u, "#ff2e4d");    // 紅標籤
+  px(x - 3 * u, y - 1.2 * u, 4.4 * u, 2.6 * u, WH);           // 魚身
+  px(x + 1.4 * u, y - 1.8 * u, 1.8 * u, 3.8 * u, WH);         // 魚尾
+  px(x - 2.2 * u, y - 0.4 * u, 0.9 * u, 0.9 * u, DK);         // 魚眼
+  px(x - 3.6 * u, y - 4.6 * u, 1.4 * u, 9.2 * u, "rgba(255,255,255,.55)"); // 高光
+}
+
+/* ===== 主迴圈 ===== */
+function frame(){
+  requestAnimationFrame(frame);
+  const now = performance.now();
+  const u = W / 64;
+
+  if (mode === "play" && !pausedAt){
+    // 拍點軸往前生成（間隔隨 BPM 漸短），鼓點與罐頭共用同一軸、不漂移
+    while (beatTimes[beatTimes.length - 1] < now + TRAVEL_MS + beatMs())
+      beatTimes.push(beatTimes[beatTimes.length - 1] + beatMs());
+    // 鼓點提前 120ms 排進 WebAudio
+    while (drumIdx < beatTimes.length && beatTimes[drumIdx] < now + 120){
+      const at = AC ? AC.currentTime + Math.max(0, (beatTimes[drumIdx] - now) / 1000) : 0;
+      kick(at);
+      if (drumIdx >= 4) hat(at + beatMs() / 2000);
+      drumIdx++;
+    }
+    // 每拍一個罐頭（第 4 拍起），提前 TRAVEL_MS 從右邊滑入
+    while (cannedIdx < beatTimes.length && beatTimes[cannedIdx] < now + TRAVEL_MS){
+      cans.push({ target: beatTimes[cannedIdx], judged: false, result: null });
+      cannedIdx++;
+    }
+    // 拍點喵聲：罐頭進圈那拍小聲喵（節拍器）
+    for (const c of cans){
+      if (!c.meowed && now >= c.target){
+        c.meowed = true;
+        if (!c.judged){ if (beatMeow) beatMeow.pause(); beatMeow = playMeow(0.22); }
+      }
+      if (!c.judged && now > c.target + GOOD_MS) judgeMiss(c);
+      if (mode !== "play") break;
+    }
+    cans = cans.filter(c => now < c.target + 700);
+  }
+
+  /* ---- 畫面 ---- */
+  ctx.clearRect(0, 0, W, H);
+  // 背景星星＋舞台燈
+  ctx.fillStyle = "rgba(255,255,255,.5)";
+  for (let i = 0; i < 40; i++){
+    const sx = (i * 53) % W, sy = (i * 37) % Math.round(H * 0.55);
+    if ((i + Math.floor(now / 400)) % 3) ctx.fillRect(sx, sy, 2, 2);
+  }
+  const shake = now - shakeT < 300 ? (Math.random() - 0.5) * 4 : 0;
+  ctx.save(); ctx.translate(shake, 0);
+
+  // 節拍相位（貓跳舞＋判定圈呼吸）
+  let phase;
+  if (mode === "play"){
+    const nb = beatTimes.find(t => t > now);
+    phase = nb ? 1 - Math.max(0, nb - now) / beatMs() : 0;
+  } else phase = ((now - idleBeat0) % 667) / 667;
+  phase = Math.max(0, Math.min(1, phase));
+
+  drawCat(W / 2, H * 0.26, u * 1.15, phase, combo >= 8);
+
+  // 軌道
+  const ly = laneY(), rx = ringX();
+  px(0, ly + 7 * u, W, 1.2 * u, "#3d2a7a");
+  px(0, ly + 8.2 * u, W, 0.6 * u, "#00c2ff");
+  for (let x = (now / 6) % (8 * u) - 8 * u; x < W; x += 8 * u)
+    px(x, ly + 7 * u, 3.4 * u, 1.2 * u, "#57409e");
+
+  // 判定圈（跟節拍呼吸，命中爆亮）
+  ringPulse = Math.max(0, ringPulse - 0.04);
+  const rr = (8.5 + Math.sin(phase * Math.PI) * 1.1 + ringPulse * 3) * u;
+  ctx.strokeStyle = ringPulse > 0.4 ? "#ffe600" : "#00e5ff";
+  ctx.lineWidth = Math.max(2, u * (1.1 + ringPulse));
+  ctx.beginPath(); ctx.arc(rx, ly, rr, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = Math.max(1, u * 0.45);
+  ctx.beginPath(); ctx.arc(rx, ly, rr * 0.72, 0, Math.PI * 2); ctx.stroke();
+
+  // 罐頭（右 → 左滑向判定圈）
+  if (mode === "play"){
+    for (const c of cans){
+      const p = 1 - (c.target - now) / TRAVEL_MS;      // 0 出現 → 1 進圈
+      const x = rx + (1 - p) * (W - rx + 14 * u);
+      if (x < -14 * u || x > W + 14 * u) continue;
+      if (c.judged && c.result !== "miss") continue;    // 命中就爆掉
+      ctx.globalAlpha = c.result === "miss" ? 0.45 : 1;
+      drawCan(x, ly, u, now);
+      ctx.globalAlpha = 1;
+    }
+  } else {
+    // 首屏示範：一顆罐頭慢慢滑向圈，循環
+    const p = ((now - idleBeat0) % 2600) / 2600;
+    drawCan(rx + (1 - p) * (W - rx + 14 * u), ly, u, now);
+  }
+
+  // 粒子
+  parts = parts.filter(pt => now - pt.t0 < 550);
+  for (const pt of parts){
+    const dt = now - pt.t0;
+    px(pt.x + pt.vx * dt, pt.y + pt.vy * dt + dt * dt * 0.00012, pt.s, pt.s, pt.color);
+  }
+
+  // 判定文字
+  pops = pops.filter(p => now - p.t0 < 650);
+  pops.forEach((p, i) => {
+    const age = (now - p.t0) / 650;
+    const size = Math.round((p.text === "PERFECT!" ? 17 : 14) * (1 + (1 - age) * 0.35));
+    ctx.font = "900 " + size + "px 'PingFang TC','Microsoft JhengHei',sans-serif";
+    ctx.textAlign = "center";
+    ctx.globalAlpha = 1 - age * age;
+    ctx.fillStyle = "#000";
+    ctx.fillText(p.text, rx + 8 * u + 2, ly - 13 * u - age * 10 - i * 4 + 2);
+    ctx.fillStyle = p.color;
+    ctx.fillText(p.text, rx + 8 * u, ly - 13 * u - age * 10 - i * 4);
+    ctx.globalAlpha = 1;
+  });
+
+  ctx.restore();
+}
+requestAnimationFrame(frame);
+
+// 供自動化驗收讀狀態（不影響玩法）
+window.__meowRhythm = {
+  constants: { PERFECT_MS, GOOD_MS, TRAVEL_MS, RESTART_DELAY_MS, MAX_MISS, BPM_START, BPM_MAX },
+  get mode(){ return mode; },
+  get state(){ return { score, combo, maxCombo, misses, nPerfect, nGood, nMiss, bpm: bpm() }; },
+  startGame, tap
+};
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>

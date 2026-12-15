@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>焗米一鍵追垃圾車｜點一下跳，追上垃圾車！</title>
+<meta name="description" content="垃圾車音樂響起，焗米自動往前跑——你只有一件事：點一下跳。跳過水坑、招牌、阿嬤菜籃，撿垃圾袋丟上車得分！">
+<meta property="og:title" content="焗米一鍵追垃圾車">
+<meta property="og:description" content="點一下跳，追上垃圾車！跳過水坑招牌菜籃，撿垃圾袋丟上車。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/one-tap-truck/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/og-jumi.jpg">
+<link rel="icon" href="../../assets/favicon.png">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overscroll-behavior:none}
+  body{background:#1d1430;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow:hidden}
+  #wrap{position:relative;width:100vw;height:100dvh;max-width:480px;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+  #hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:14px 16px;pointer-events:none;color:#fff;text-shadow:2px 2px 0 rgba(0,0,0,.45);z-index:3}
+  #score{font-size:34px;font-weight:900;line-height:1}
+  #score small{display:block;font-size:13px;font-weight:700;opacity:.9;margin-top:4px}
+  #best{font-size:15px;font-weight:800;text-align:right;padding-right:52px}
+  #mute{position:absolute;top:12px;right:12px;width:42px;height:42px;border:3px solid #fff;border-radius:12px;background:rgba(0,0,0,.35);color:#fff;font-size:19px;font-weight:900;z-index:5;cursor:pointer}
+  .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;z-index:4;color:#fff;text-align:center;padding:0 20px}
+  .hidden{display:none!important}
+  #title{justify-content:flex-start;padding-top:9dvh;pointer-events:none}
+  #title h1{font-size:clamp(34px,10vw,46px);font-weight:900;letter-spacing:1px;text-shadow:3px 3px 0 #7a2d12,6px 6px 0 rgba(0,0,0,.35);line-height:1.15}
+  #title p{margin-top:12px;font-size:clamp(18px,5.4vw,22px);font-weight:800;text-shadow:2px 2px 0 rgba(0,0,0,.5)}
+  .bigbtn{margin-top:26px;background:#ffb703;color:#4a2400;border:4px solid #fff;border-radius:999px;padding:16px 44px;font-size:26px;font-weight:900;box-shadow:0 6px 0 #b25f00,0 10px 18px rgba(0,0,0,.4);animation:pulse .7s ease-in-out infinite alternate}
+  @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.07)}}
+  #dead{justify-content:center;background:rgba(20,10,40,.45)}
+  #dead .panel{background:rgba(30,18,54,.88);border:4px solid #ffb703;border-radius:24px;padding:26px 34px;max-width:88vw}
+  #dead h2{font-size:32px;font-weight:900;text-shadow:2px 2px 0 rgba(0,0,0,.5)}
+  #dead .final{font-size:56px;font-weight:900;color:#ffb703;line-height:1.1}
+  #dead .sub{font-size:17px;font-weight:700;opacity:.95}
+  #share{margin-top:18px;background:#2ec4b6;color:#06302b;border:3px solid #fff;border-radius:999px;padding:12px 30px;font-size:19px;font-weight:900;cursor:pointer;box-shadow:0 5px 0 #178a7e}
+  #dead .again{margin-top:16px;font-size:19px;font-weight:900;animation:pulse .7s ease-in-out infinite alternate}
+  #toast{position:absolute;left:50%;bottom:12dvh;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;font-weight:800;padding:10px 20px;border-radius:999px;z-index:6;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+</style>
+<link rel="stylesheet" href="../../assets/mobile.css">
+<!-- seo-p2:start -->
+<link rel="canonical" href="https://jumi-games.pages.dev/games/one-tap-truck/">
+<link rel="alternate" hreflang="zh-Hant" href="https://jumi-games.pages.dev/games/one-tap-truck/">
+<link rel="alternate" hreflang="x-default" href="https://jumi-games.pages.dev/games/one-tap-truck/">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/one-tap-truck/#game","name":"焗米一鍵追垃圾車","description":"垃圾車音樂響起，焗米自動往前跑——你只有一件事：點一下跳。跳過水坑、招牌、阿嬤菜籃，撿垃圾袋丟上車得分！","url":"https://jumi-games.pages.dev/games/one-tap-truck/","image":"https://jumi-games.pages.dev/assets/og-jumi.jpg","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
+<!-- seo-p2:end -->
+</head>
+<body>
+<div id="wrap">
+  <canvas id="cv"></canvas>
+  <div id="hud">
+    <div id="score">0<small>🛍 0 袋</small></div>
+    <div id="best">最高 0</div>
+  </div>
+  <button id="mute" aria-label="音樂開關">♪</button>
+
+  <div id="title" class="overlay">
+    <h1>焗米一鍵<br>追垃圾車</h1>
+    <p>點一下跳，追上垃圾車！</p>
+    <div class="bigbtn">▶ 開始追</div>
+  </div>
+
+  <div id="dead" class="overlay hidden">
+    <div class="panel">
+      <h2 id="deadTitle">撞到了！喵——</h2>
+      <div class="final" id="finalScore">0</div>
+      <div class="sub" id="finalSub"></div>
+      <button id="share">分享戰績</button>
+      <div class="again">點一下，再追！</div>
+    </div>
+  </div>
+  <div id="toast"></div>
+</div>
+
+<script src="../../assets/jumi-core.js"></script>
+<script src="../../assets/mobile.js" defer></script>
+<script>
+(function(){
+'use strict';
+/* ===== 核心常數（邏輯像素，畫布寬固定 390）===== */
+var W = 390;
+var GRAVITY = 2350;        // px/s^2
+var JUMP_V  = 900;         // 起跳速度 px/s → 滯空 2*900/2350 = 0.766s，跳高 172px
+var SPEED0  = 260;         // 起始速度 px/s
+var SPEED_MAX = 520;       // 最高速度 px/s
+var SPEED_UP  = 7;         // 每秒加速 px/s
+var CAT_X = 62, CAT_W = 54, CAT_H = 42;
+var RESTART_LOCK_MS = 200; // 撞到後最快 200ms 重開（早點也排隊，不吞點擊）
+
+var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var wrap = document.getElementById('wrap');
+var H = 640, groundY = 530, DPR = 1;
+
+function resize(){
+  var r = wrap.getBoundingClientRect();
+  H = Math.max(560, Math.min(920, Math.round(W * r.height / r.width)));
+  groundY = H - 104;
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = W * DPR; cv.height = H * DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.imageSmoothingEnabled = false;
+}
+window.addEventListener('resize', resize); resize();
+
+/* ===== 狀態 ===== */
+var state = 'ready'; // ready | play | dead
+var catY = 0, vy = 0, onGround = true;      // catY = 離地高度
+var speed = SPEED0, distPx = 0, bags = 0, score = 0, elapsed = 0;
+var obstacles = [], pickups = [], flyBags = [], popups = [], puffs = [];
+var nextObsIn = 0, nextBagIn = 0, runT = 0, deadAt = 0, restartQueued = false;
+var truckBounce = 0, shake = 0, worldX = 0;
+var best = 0;
+try { best = (window.JumiCore ? JumiCore.store.num('jumi-one-tap-truck-best',0)
+                              : parseInt(localStorage.getItem('jumi-one-tap-truck-best')||'0',10)) || 0; } catch(e){}
+
+var scoreEl = document.getElementById('score'), bestEl = document.getElementById('best');
+function refreshHud(){
+  scoreEl.innerHTML = score + '<small>🛍 ' + bags + ' 袋 · ' + Math.floor(distPx/30) + 'm</small>';
+  bestEl.textContent = '最高 ' + Math.max(best, score);
+}
+refreshHud();
+
+/* ===== 音效：真喵 + 合成垃圾車旋律（給愛麗絲開頭）===== */
+var muted = false, AC = null, musicTimer = null, noteIdx = 0;
+var meowJump  = new Audio('../../assets/meow/meow-03.mp3');
+var meowScore = new Audio('../../assets/meow/meow-01.mp3');
+var meowCrash = new Audio('../../assets/meow/meow-05.mp3');
+[meowJump,meowScore,meowCrash].forEach(function(a){ a.preload='auto'; });
+function playMeow(a, rate, durMs, vol){
+  if (muted) return;
+  try{
+    a.pause(); a.currentTime = 0; a.playbackRate = rate; a.volume = vol;
+    var p = a.play(); if (p && p.catch) p.catch(function(){});
+    if (durMs) setTimeout(function(){ try{a.pause();}catch(e){} }, durMs);
+  }catch(e){}
+}
+function audioCtx(){
+  if (!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if (AC && AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function tone(freq, t0, dur, type, vol, slideTo){
+  if (!AC || muted) return;
+  var o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  g.gain.setValueAtTime(vol, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(AC.destination);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+/* 給愛麗絲：E D# E D# E B D C | C E A B | E G# B C' …（音樂盒音色）*/
+var ELISE = [659.25,622.25,659.25,622.25,659.25,493.88,587.33,523.25,
+             0,261.63,329.63,440,493.88,0,164.81,415.30,493.88,523.25,
+             0,164.81,659.25,622.25,659.25,622.25,659.25,493.88,587.33,523.25,0,0];
+function startMusic(){
+  if (musicTimer || muted) return;
+  if (!audioCtx()) return;
+  noteIdx = 0;
+  var step = function(){
+    if (state !== 'play' || muted){ musicTimer = null; return; }
+    var f = ELISE[noteIdx % ELISE.length]; noteIdx++;
+    if (f){ var t = AC.currentTime;
+      tone(f, t, 0.34, 'triangle', 0.16);
+      tone(f*2, t, 0.18, 'sine', 0.05);
+    }
+    musicTimer = setTimeout(step, 205);
+  };
+  step();
+}
+function stopMusic(){ if (musicTimer){ clearTimeout(musicTimer); musicTimer = null; } }
+function jumpSound(){
+  if (audioCtx()) tone(320, AC.currentTime, 0.16, 'square', 0.05, 720);
+  playMeow(meowJump, 1.5, 260, 0.45);
+}
+
+/* ===== 生成 ===== */
+var OBS_TYPES = [
+  {kind:'puddle', w:66, h:12},
+  {kind:'sign',   w:38, h:66},
+  {kind:'basket', w:46, h:42}
+];
+function spawnObstacle(){
+  var t = OBS_TYPES[Math.floor(Math.random()*OBS_TYPES.length)];
+  obstacles.push({kind:t.kind, w:t.w, h:t.h, x:W + 30});
+  /* 間隔用時間算：至少 0.95s（> 滯空 0.766s），速度再快也跳得完 */
+  nextObsIn = speed * (0.95 + Math.random()*0.55);
+}
+function spawnBag(first){
+  var high = !first && Math.random() < 0.45;
+  pickups.push({x:W + 30, y: high ? 96 : 0, bob: Math.random()*6.28});
+  nextBagIn = speed * (1.1 + Math.random()*1.1);
+}
+
+function reset(){
+  catY = 0; vy = 0; onGround = true;
+  speed = SPEED0; distPx = 0; bags = 0; score = 0; elapsed = 0;
+  obstacles = []; pickups = []; flyBags = []; popups = []; puffs = [];
+  nextObsIn = 560;          // 第一個障礙約 2.1 秒後到，先學跳
+  nextBagIn = 60;           // 第一袋垃圾馬上來，約 1.4 秒得分
+  truckBounce = 0; shake = 0; restartQueued = false;
+  refreshHud();
+}
+function startGame(){
+  reset();
+  state = 'play';
+  document.getElementById('title').classList.add('hidden');
+  document.getElementById('dead').classList.add('hidden');
+  audioCtx(); startMusic();
+  try{ if (window.JumiPlay && JumiPlay.track) JumiPlay.track('start'); }catch(e){}
+}
+function die(kind){
+  state = 'dead'; deadAt = performance.now(); shake = 10;
+  stopMusic();
+  playMeow(meowCrash, 0.85, 900, 0.8);
+  if (audioCtx()) tone(220, AC.currentTime, 0.4, 'sawtooth', 0.08, 60);
+  var isNew = false;
+  try{
+    if (window.JumiCore){
+      var r = JumiCore.settle({game:'one-tap-truck', score:score, bestKey:'jumi-one-tap-truck-best'});
+      best = r.best; isNew = r.isNew;
+    } else {
+      if (score > best){ best = score; isNew = true; localStorage.setItem('jumi-one-tap-truck-best', String(best)); }
+      if (window.JumiPlay && JumiPlay.complete) JumiPlay.complete();
+    }
+  }catch(e){}
+  document.getElementById('deadTitle').textContent =
+    kind==='puddle' ? '踩進水坑了！喵——' :
+    kind==='sign'   ? '撞上招牌了！喵——' : '踢翻阿嬤菜籃了！喵——';
+  document.getElementById('finalScore').textContent = score;
+  document.getElementById('finalSub').textContent =
+    '🛍 ' + bags + ' 袋 · 跑了 ' + Math.floor(distPx/30) + 'm · 最高 ' + best + (isNew ? ' 🎉 新紀錄！' : '');
+  refreshHud();
+  setTimeout(function(){
+    if (state === 'dead') document.getElementById('dead').classList.remove('hidden');
+  }, 420);
+}
+function jump(){
+  if (!onGround) return;
+  vy = JUMP_V; onGround = false;
+  jumpSound();
+  for (var i=0;i<6;i++) puffs.push({x:CAT_X+10+Math.random()*30, y:groundY-2, vx:-40-Math.random()*60, vy:-20-Math.random()*40, life:0.4, r:3+Math.random()*4});
+}
+
+/* ===== 一鍵：點任何地方 ===== */
+function press(){
+  audioCtx();
+  if (state === 'ready'){ startGame(); return; }
+  if (state === 'play'){ jump(); return; }
+  if (state === 'dead'){
+    var wait = RESTART_LOCK_MS - (performance.now() - deadAt);
+    if (wait <= 0) startGame();
+    else if (!restartQueued){
+      restartQueued = true;
+      setTimeout(function(){ if (state==='dead') startGame(); }, wait);
+    }
+  }
+}
+wrap.addEventListener('pointerdown', function(e){ e.preventDefault(); press(); });
+window.addEventListener('keydown', function(e){
+  if (e.code === 'Space' || e.code === 'ArrowUp'){ e.preventDefault(); if (!e.repeat) press(); }
+});
+var muteBtn = document.getElementById('mute');
+muteBtn.addEventListener('pointerdown', function(e){
+  e.stopPropagation(); e.preventDefault();
+  muted = !muted;
+  muteBtn.textContent = muted ? '✕' : '♪';
+  muteBtn.style.opacity = muted ? 0.55 : 1;
+  if (muted) stopMusic(); else if (state==='play'){ audioCtx(); startMusic(); }
+});
+var toast = document.getElementById('toast'), toastTimer = null;
+function showToast(msg){
+  toast.textContent = msg; toast.style.opacity = 1;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toast.style.opacity = 0; }, 1800);
+}
+document.getElementById('share').addEventListener('pointerdown', function(e){
+  e.stopPropagation(); e.preventDefault();
+  var url = 'https://jumi-games.pages.dev/games/one-tap-truck/';
+  try{ if (window.JumiCore && JumiCore.utm) url = JumiCore.utm.url('result','one-tap-truck'); }catch(err){}
+  var text = '🚛 焗米一鍵追垃圾車：我追了 ' + Math.floor(distPx/30) + 'm，丟了 ' + bags +
+             ' 袋垃圾上車，得 ' + score + ' 分（最高 ' + best + '）！點一下跳，你追得到嗎？ ' + url;
+  function done(ok){ showToast(ok ? '戰績複製好了，貼出去炫耀！' : '複製失敗，再點一次'); }
+  try{
+    if (window.JumiCore && JumiCore.share){
+      JumiCore.share({text:text, title:'焗米一鍵追垃圾車', medium:'result', campaign:'one-tap-truck', url:url})
+        .then(function(r){ done(r !== 'failed'); });
+    } else if (navigator.clipboard){
+      navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(false); });
+    } else done(false);
+  }catch(err){ done(false); }
+});
+
+/* ===== 更新 ===== */
+function update(dt){
+  runT += dt;
+  var scroll = state==='play' ? speed : (state==='ready' ? 130 : 0);
+  worldX += scroll * dt;
+  if (shake > 0) shake = Math.max(0, shake - dt*30);
+  if (truckBounce > 0) truckBounce = Math.max(0, truckBounce - dt*3);
+
+  /* 貓物理 */
+  if (!onGround){
+    catY += vy * dt; vy -= GRAVITY * dt;
+    if (catY <= 0){ catY = 0; vy = 0; onGround = true;
+      for (var i=0;i<5;i++) puffs.push({x:CAT_X+14+Math.random()*28, y:groundY-2, vx:-30-Math.random()*50, vy:-14-Math.random()*26, life:0.35, r:3+Math.random()*3});
+    }
+  }
+  if (state !== 'play'){ updateFx(dt, scroll); return; }
+
+  elapsed += dt;
+  speed = Math.min(SPEED_MAX, SPEED0 + elapsed * SPEED_UP);
+  distPx += speed * dt;
+  score = bags * 10 + Math.floor(distPx / 300);
+  refreshHud();
+
+  nextObsIn -= speed * dt;
+  if (nextObsIn <= 0) spawnObstacle();
+  nextBagIn -= speed * dt;
+  if (nextBagIn <= 0) spawnBag(false);
+
+  var i, o;
+  for (i = obstacles.length-1; i >= 0; i--){
+    o = obstacles[i]; o.x -= speed * dt;
+    if (o.x + o.w < -20){ obstacles.splice(i,1); continue; }
+    /* 碰撞：貓身縮小判定，寬容一點 */
+    var catL = CAT_X + 14, catR = CAT_X + CAT_W - 12, catB = catY;
+    if (catR > o.x + 8 && catL < o.x + o.w - 8 && catB < o.h - 8){
+      die(o.kind); return;
+    }
+  }
+  for (i = pickups.length-1; i >= 0; i--){
+    var p = pickups[i]; p.x -= speed * dt; p.bob += dt*6;
+    if (p.x < -30){ pickups.splice(i,1); continue; }
+    var cx = CAT_X + CAT_W/2, cy = catY + CAT_H/2;
+    if (Math.abs(p.x + 15 - cx) < 40 && Math.abs(p.y + 17 - cy) < 44){
+      pickups.splice(i,1);
+      bags++; score = bags * 10 + Math.floor(distPx / 300);
+      flyBags.push({x:p.x, y:groundY - p.y - 34, t:0});
+      popups.push({x:CAT_X + 30, y:groundY - catY - 64, text:'+10', life:0.8});
+      playMeow(meowScore, 1.25, 420, 0.6);
+      if (audioCtx()){ tone(880, AC.currentTime, 0.12, 'triangle', 0.12);
+                       tone(1318, AC.currentTime + 0.09, 0.18, 'triangle', 0.12); }
+      refreshHud();
+    }
+  }
+  updateFx(dt, scroll);
+}
+function updateFx(dt, scroll){
+  var i;
+  for (i = flyBags.length-1; i >= 0; i--){
+    var f = flyBags[i]; f.t += dt * 2.4;
+    if (f.t >= 1){ flyBags.splice(i,1); truckBounce = 1;
+      popups.push({x:W-78, y:groundY-150, text:'上車！', life:0.7});
+    }
+  }
+  for (i = popups.length-1; i >= 0; i--){
+    popups[i].y -= dt*46; popups[i].life -= dt;
+    if (popups[i].life <= 0) popups.splice(i,1);
+  }
+  for (i = puffs.length-1; i >= 0; i--){
+    var p = puffs[i]; p.x += (p.vx - scroll*0.4)*dt; p.y += p.vy*dt; p.life -= dt;
+    if (p.life <= 0) puffs.splice(i,1);
+  }
+  if (state==='play' && Math.random() < dt*7)
+    puffs.push({x:W-16, y:groundY-58, vx:26, vy:-34-Math.random()*22, life:0.8, r:4+Math.random()*5});
+}
+
+/* ===== 繪圖（像素風：方塊拼）===== */
+function R(x,y,w,h,c){ ctx.fillStyle=c; ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h)); }
+
+function drawBackground(){
+  var sky = ctx.createLinearGradient(0,0,0,groundY);
+  sky.addColorStop(0,'#2b1b4d'); sky.addColorStop(0.55,'#8e3b63'); sky.addColorStop(1,'#ff9e5e');
+  ctx.fillStyle = sky; ctx.fillRect(0,0,W,groundY);
+  /* 夕陽 */
+  R(W-128, groundY-252, 56, 56, '#ffd166'); R(W-136, groundY-240, 72, 32, '#ffd166');
+  /* 遠樓（慢視差）*/
+  var off1 = -(worldX*0.25 % 156);
+  for (var x = off1-156; x < W+156; x += 156){
+    R(x, groundY-196, 70, 196, '#3d2766'); R(x+78, groundY-152, 62, 152, '#4a2f73');
+    for (var wy=0; wy<5; wy++) for (var wx=0; wx<3; wx++)
+      if ((wx*7+wy*13+Math.floor(x)) % 3) R(x+10+wx*20, groundY-178+wy*34, 10, 13, '#ffe9a3');
+  }
+  /* 店面招牌（中視差）*/
+  var signs = [['飯','#e63946'],['茶','#2ec4b6'],['藥','#4361ee'],['麵','#fb8500'],['冰','#4cc9f0']];
+  var off2 = -(worldX*0.55 % 118);
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  for (var i=0, sx=off2-118; sx < W+118; i++, sx += 118){
+    var s = signs[((i % signs.length)+signs.length)%signs.length];
+    R(sx, groundY-108, 104, 108, '#5b3a6e');
+    R(sx+6, groundY-100, 92, 30, s[1]);
+    ctx.fillStyle='#fff'; ctx.font='900 21px sans-serif';
+    ctx.fillText(s[0], sx+52, groundY-84);
+    R(sx+10, groundY-58, 84, 44, '#2a1a44');
+    R(sx+16, groundY-52, 32, 32, '#ffd9a0'); R(sx+56, groundY-52, 32, 32, '#c9e7ff');
+  }
+  /* 路 */
+  R(0, groundY, W, H-groundY, '#33294d');
+  R(0, groundY, W, 6, '#8d99ae');
+  var off3 = -(worldX % 64);
+  for (var dx=off3-64; dx<W+64; dx+=64) R(dx, groundY+44, 38, 7, '#ffe9a3');
+  R(0, H-14, W, 14, '#241b3a');
+}
+
+function drawTruck(){
+  var bob = Math.sin(runT*14) * 2 - truckBounce*7;
+  var x = W - 122, y = groundY - 118 + bob;
+  /* 車斗 */
+  R(x, y+18, 74, 62, '#ffb703'); R(x, y+18, 74, 10, '#fb8500');
+  R(x+4, y+44, 66, 6, '#e07b00'); R(x+4, y+60, 66, 6, '#e07b00');
+  ctx.fillStyle='#5c3200'; ctx.font='900 15px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('垃圾車', x+37, y+52);
+  /* 車斗裡的垃圾袋堆（越丟越多）*/
+  var pile = Math.min(6, bags);
+  for (var i=0;i<pile;i++) drawBagShape(x+8+(i%3)*22, y+2-Math.floor(i/3)*16, 20, 20);
+  if (pile===0) drawBagShape(x+26, y+2, 20, 20);
+  /* 車頭 */
+  R(x+74, y+34, 44, 46, '#ffcf3f');
+  R(x+80, y+40, 30, 22, '#bfe9ff');           /* 擋風玻璃 */
+  R(x+104, y+66, 14, 8, '#fff3b0');            /* 車燈 */
+  R(x+74, y+72, 48, 8, '#8d99ae');
+  /* 輪子 */
+  drawWheel(x+24, groundY-16); drawWheel(x+92, groundY-16);
+  /* 音樂音符 */
+  ctx.fillStyle='#fff'; ctx.font='900 20px sans-serif';
+  for (var n=0;n<3;n++){
+    var ph = (runT*0.9 + n*0.37) % 1;
+    ctx.globalAlpha = 1-ph;
+    ctx.fillText('♪', x+16+n*30+Math.sin(runT*3+n)*5, y-14-ph*46);
+  }
+  ctx.globalAlpha = 1;
+}
+function drawWheel(cx, cy){
+  R(cx-15, cy-15, 30, 30, '#1c1c28'); R(cx-9, cy-9, 18, 18, '#45455c'); R(cx-3, cy-3, 6, 6, '#cfd8dc');
+  var a = worldX/15;
+  R(cx+Math.cos(a)*9-2, cy+Math.sin(a)*9-2, 5, 5, '#cfd8dc');
+  R(cx-Math.cos(a)*9-2, cy-Math.sin(a)*9-2, 5, 5, '#cfd8dc');
+}
+function drawBagShape(x, y, w, h){
+  R(x+3, y+6, w-6, h-6, '#22222e'); R(x+6, y+2, w-12, 7, '#2e2e3e');
+  R(x+w/2-3, y-3, 6, 6, '#3a3a4e');                    /* 綁口 */
+  R(x+6, y+10, 5, h-16, '#4a4a63');                    /* 反光 */
+}
+function drawObstacle(o){
+  var y = groundY;
+  if (o.kind === 'puddle'){
+    R(o.x, y-9, o.w, 9, '#4cc9f0'); R(o.x+8, y-13, o.w-16, 6, '#7fdcff');
+    R(o.x+14, y-11, 16, 3, '#eafcff'); R(o.x+o.w-26, y-6, 12, 3, '#eafcff');
+  } else if (o.kind === 'sign'){
+    R(o.x+15, y-40, 7, 40, '#6c5849');
+    ctx.save();
+    ctx.translate(o.x+o.w/2, y-52); ctx.rotate(-0.07);
+    R(-19,-17,38,34,'#e63946'); R(-15,-13,30,26,'#fff');
+    ctx.fillStyle='#e63946'; ctx.font='900 19px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('麵', 0, 1);
+    ctx.restore();
+  } else { /* 阿嬤菜籃 */
+    R(o.x+2, y-30, o.w-4, 30, '#c98a3d');
+    R(o.x+2, y-22, o.w-4, 4, '#a86f2a'); R(o.x+2, y-12, o.w-4, 4, '#a86f2a');
+    R(o.x+8, y-30, 4, 30, '#a86f2a'); R(o.x+o.w-12, y-30, 4, 30, '#a86f2a');
+    R(o.x+4, y-40, 16, 13, '#57cc5e'); R(o.x+20, y-44, 17, 16, '#7be382'); /* 青菜 */
+    R(o.x+33, y-38, 10, 11, '#ff8fa3');                                   /* 蘿蔔 */
+    R(o.x+o.w/2-13, y-52, 26, 5, '#8a5a24');                              /* 提把 */
+  }
+}
+
+/* 焗米：橘白、不穿衣服、兩眼都霧程度不同、歪頭 */
+function drawCat(){
+  var bottom = groundY - catY;
+  var frame = onGround ? Math.floor(runT*13)%2 : 0;
+  /* 影子 */
+  ctx.globalAlpha = Math.max(0.12, 0.4 - catY/500);
+  R(CAT_X+6, groundY+4, CAT_W-8, 7, '#140d26');
+  ctx.globalAlpha = 1;
+
+  ctx.save();
+  ctx.translate(CAT_X + CAT_W/2, bottom - CAT_H/2);
+  if (state==='dead') ctx.rotate(-0.5);
+  else if (!onGround) ctx.rotate(Math.max(-0.22, Math.min(0.28, -vy/2600)));
+  ctx.translate(-CAT_W/2, -CAT_H/2);
+
+  var OR='#f59b3c', OR2='#e07f22', WH='#fff7ec', PK='#ff9eb5';
+  /* 尾巴（翹高，白尾尖）*/
+  var tw = Math.sin(runT*10)*3;
+  R(-4, 8+tw, 8, 8, OR); R(-7, 0+tw, 8, 10, OR); R(-7, -7+tw, 8, 8, WH);
+  /* 腿（跑步兩幀 / 跳躍張開）*/
+  if (!onGround){
+    R(8, 34, 8, 10, OR); R(6, 42, 11, 5, WH);
+    R(36, 32, 8, 10, OR); R(38, 40, 11, 5, WH);
+  } else if (state==='dead'){
+    R(8, 34, 8, 8, OR); R(36, 34, 8, 8, OR);
+  } else if (frame===0){
+    R(4, 33, 8, 11, OR); R(1, 42, 12, 5, WH);
+    R(38, 33, 8, 11, OR); R(42, 42, 12, 5, WH);
+  } else {
+    R(14, 33, 8, 11, OR); R(14, 42, 12, 5, WH);
+    R(28, 33, 8, 11, OR); R(26, 42, 12, 5, WH);
+  }
+  /* 身體：橘背白肚 */
+  R(4, 14, 38, 22, OR); R(8, 10, 30, 8, OR);
+  R(10, 27, 30, 9, WH);
+  R(12, 12, 5, 10, OR2); R(22, 11, 5, 10, OR2);      /* 背上條紋 */
+  /* 頭：歪頭看路 */
+  ctx.save();
+  ctx.translate(40, 14); ctx.rotate(-0.16);
+  R(-13, -14, 27, 25, OR);                            /* 臉 */
+  R(-13, -21, 8, 9, OR); R(6, -21, 8, 9, OR);         /* 耳朵 */
+  R(-11, -19, 4, 5, PK); R(8, -19, 4, 5, PK);
+  R(-4, -14, 5, 7, OR2);                              /* 額頭條紋 */
+  R(-8, 3, 22, 9, WH);                                /* 白口鼻 */
+  R(9, 2, 5, 4, PK);                                  /* 鼻子 */
+  if (!onGround || state==='dead'){ R(6, 8, 8, 6, '#8c3b4a'); R(7, 11, 6, 3, PK); } /* 張嘴喵 */
+  else R(8, 8, 6, 2, '#8c3b4a');
+  /* 眼睛：左眼很霧（整顆奶霧）、右眼小塊霧（琥珀底+霧斑）*/
+  R(-9, -6, 8, 8, '#d7e8ec'); R(-7, -4, 3, 4, '#9fb8bf');
+  R(4, -6, 8, 8, '#b46a14'); R(5, -5, 4, 4, '#d7e8ec'); R(8, -3, 3, 3, '#5c3200');
+  /* 鬍鬚 */
+  R(13, 3, 9, 2, '#ffffff'); R(13, 7, 8, 2, '#ffffff');
+  ctx.restore();
+  ctx.restore();
+}
+
+function draw(){
+  ctx.save();
+  if (shake > 0) ctx.translate((Math.random()-0.5)*shake, (Math.random()-0.5)*shake);
+  drawBackground();
+  var i;
+  for (i=0;i<pickups.length;i++){
+    var p = pickups[i];
+    var yy = groundY - p.y - 34 + Math.sin(p.bob)*3;
+    ctx.globalAlpha = 0.35; R(p.x+2, groundY+3, 26, 5, '#140d26'); ctx.globalAlpha = 1;
+    drawBagShape(p.x, yy, 30, 34);
+    ctx.fillStyle='#ffd166'; ctx.font='900 13px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('✦', p.x+15, yy-8);
+  }
+  for (i=0;i<obstacles.length;i++) drawObstacle(obstacles[i]);
+  drawTruck();
+  for (i=0;i<flyBags.length;i++){
+    var f = flyBags[i], t = f.t;
+    var tx = W-92, ty = groundY-128;
+    var fx = f.x + (tx-f.x)*t, fy = f.y + (ty-f.y)*t - Math.sin(t*Math.PI)*90;
+    drawBagShape(fx, fy, 26, 28);
+  }
+  for (i=0;i<puffs.length;i++){
+    var pf = puffs[i];
+    ctx.globalAlpha = Math.max(0, pf.life*1.4);
+    R(pf.x, pf.y, pf.r*2, pf.r*2, '#e8ddff');
+  }
+  ctx.globalAlpha = 1;
+  drawCat();
+  ctx.textAlign='center';
+  for (i=0;i<popups.length;i++){
+    var pp = popups[i];
+    ctx.globalAlpha = Math.min(1, pp.life*2);
+    ctx.fillStyle='#ffd166'; ctx.font='900 21px sans-serif';
+    ctx.strokeStyle='rgba(0,0,0,.55)'; ctx.lineWidth=4;
+    ctx.strokeText(pp.text, pp.x, pp.y); ctx.fillText(pp.text, pp.x, pp.y);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+/* ===== 主迴圈（載入即動：ready 狀態貓已在跑、音符在飄）===== */
+var last = performance.now();
+function loop(now){
+  var dt = Math.min(0.05, (now - last)/1000); last = now;
+  update(dt); draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
