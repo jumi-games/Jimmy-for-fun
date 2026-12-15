@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>焗米 zerolang｜部門C：一段 hex，三種命</title>
+<style>
+:root{
+--ink:#241a12; --paper:#fff7e8; --orange:#f39a2e; --deep:#c85f12;
+--cream:#fffdf6; --teal:#147d82; --pink:#ef6f8f; --line:#2b1d12;
+--shadow:6px 6px 0 var(--line);
+}
+*{box-sizing:border-box}
+body{margin:0;background:
+radial-gradient(circle at 12% 8%,#ffd98a 0 9rem,transparent 9.1rem),
+radial-gradient(circle at 92% 18%,#ffc2d1 0 7rem,transparent 7.1rem),
+repeating-linear-gradient(-45deg,#fff3d6 0 18px,#ffe9bd 18px 36px);
+color:var(--ink);font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif}
+.wrap{max-width:1180px;margin:auto;padding:28px 18px 56px}
+header{display:grid;grid-template-columns:1.35fr.65fr;gap:22px;align-items:stretch}
+.hero,.panel,.challenge{background:var(--cream);border:3px solid var(--line);border-radius:22px;box-shadow:var(--shadow)}
+.hero{padding:28px}
+.tag{display:inline-block;background:var(--ink);color:#fff;padding:6px 12px;border-radius:999px;font-weight:900;letter-spacing:.08em}
+h1{font-size:clamp(2.2rem,6vw,4.8rem);line-height:.98;margin:16px 0 12px;letter-spacing:-.04em}
+h1 em{color:var(--deep);font-style:normal}
+.lead{font-size:1.12rem;line-height:1.75;margin:0;max-width:42rem}
+.formula{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;font-weight:900}
+.formula span{border:2px solid var(--line);border-radius:999px;padding:7px 12px;background:#fff}
+.formula b{color:var(--deep)}
+.leafbox{padding:22px;display:flex;flex-direction:column;gap:12px}
+label{font-weight:1000}
+textarea{width:100%;min-height:118px;resize:vertical;border:3px solid var(--line);border-radius:14px;
+padding:14px;font:700.95rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;background:#211712;color:#ffd98a;word-break:break-all}
+.meta{display:flex;justify-content:space-between;gap:10px;font-size:.9rem;font-weight:800;color:#6b5138}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+button,a.btn{appearance:none;border:3px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);
+padding:10px 16px;font-weight:1000;cursor:pointer;box-shadow:3px 3px 0 var(--line);text-decoration:none;font-size:1rem}
+button:hover,a.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--line)}
+button:active,a.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
+.primary{background:var(--orange)}
+.teal{background:#bdeef0}.pink{background:#ffd2dd}
+.error{min-height:1.4em;color:#b42318;font-weight:900}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:24px}
+.panel{padding:20px;min-width:0}
+.panel h2{margin:0 0 6px;font-size:1.55rem}
+.panel p{line-height:1.65;color:#574231}
+.num{display:inline-grid;place-items:center;width:34px;height:34px;border:3px solid var(--line);border-radius:50%;
+background:var(--orange);font-weight:1000;margin-right:8px;vertical-align:middle}
+.stage{border:3px solid var(--line);border-radius:18px;overflow:hidden;background:
+conic-gradient(#fff 25%,#f3ead9 0 50%,#fff 0 75%,#f3ead9 0) 0 0/28px 28px}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+#sticker{aspect-ratio:1}
+.caption{font-weight:900;background:#fff3cf;border:2px dashed var(--line);border-radius:12px;padding:10px 12px}
+.notes{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0;min-height:76px;align-content:flex-start}
+.note{border:2px solid var(--line);border-radius:10px;padding:6px 8px;background:#fff;font:900.82rem ui-monospace,monospace;transition:.15s}
+.note.on{background:var(--pink);transform:translateY(-5px) rotate(-3deg)}
+.meter{height:18px;border:3px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
+.meter i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--orange) 0 14px,var(--pink) 14px 28px);transition:width.18s}
+.comic{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cell{border:3px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.cell canvas{aspect-ratio:1}
+.cell figcaption{padding:9px 10px;font-weight:1000;line-height:1.45;border-top:3px solid var(--line);background:#fff}
+figure{margin:0}
+.challenge{margin-top:24px;padding:28px;background:#241a12;color:#fff7e8;box-shadow:6px 6px 0 var(--deep)}
+.challenge h2{font-size:clamp(1.8rem,4vw,3rem);margin:0 0 10px}
+.challenge.prize{font-size:1.25rem;font-weight:1000;color:#ffd98a}
+.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}
+.rule{border:2px solid #ffd98a;border-radius:16px;padding:16px;line-height:1.65;background:#332217}
+.rule b{color:#ffb25e}
+.copybox{white-space:pre-wrap;background:#fff7e8;color:var(--ink);border-radius:16px;padding:18px;line-height:1.75;font-weight:700}
+footer{text-align:center;font-weight:900;margin-top:26px;color:#6b5138}
+@media(max-width:900px){header,.grid,.rules{grid-template-columns:1fr}.hero{padding:22px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<section class="hero">
+<span class="tag">焗米遊戲公司 · 部門C（hex 藝術）</span>
+<h1>一段 leaf hex，<br><em>三種命。</em></h1>
+<p class="lead">同一串十六進位，不改一顆 byte：長成焗米像素貼圖、唱成 WebAudio 喵聲旋律、再演成四格漫畫。改一個 nibble，貓、歌、劇情一起歪掉。這就是 zerolang 的浪漫——也是事故現場。</p>
+<div class="formula" aria-label="渲染公式">
+<span>leaf hex</span><span>→ <b>像素</b></span><span>→ <b>喵聲</b></span><span>→ <b>漫畫</b></span>
+</div>
+</section>
+
+<section class="panel leafbox" aria-labelledby="leafTitle">
+<label id="leafTitle" for="hex">leaf hex（8–64 bytes）</label>
+<textarea id="hex" spellcheck="false">4a554d49214341542d4d454f57212121c0ffee00deadbeef13579bdf2468ace0</textarea>
+<div class="meta"><span id="byteCount">— bytes</span><span>偶數長度 · 0–9 / a–f</span></div>
+<div class="btns">
+<button class="primary" id="renderBtn" type="button">三路同時渲染</button>
+<button class="teal" id="randomBtn" type="button">隨機 leaf</button>
+<button class="pink" id="copyBtn" type="button">複製 hex</button>
+</div>
+<div class="btns" aria-label="預設 leaf">
+<button type="button" data-preset="4a554d49214341542d4d454f57212121c0ffee00deadbeef13579bdf2468ace0">焗米本貓</button>
+<button type="button" data-preset="666f672d657965732d74696c742d686561642d6d656f772d6d656f772121">霧眼歪頭</button>
+<button type="button" data-preset="000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f">乖乖數列</button>
+</div>
+<div class="error" id="error" role="alert"></div>
+</section>
+</header>
+
+<section class="grid">
+<article class="panel">
+<h2><span class="num">1</span>像素貼圖</h2>
+<p>每個 nibble 決定色塊與斑紋；焗米固定橘白、不穿衣服，兩眼都霧、程度不同。hex 再瘋，身份不准跑掉。</p>
+<div class="stage"><canvas id="sticker" width="384" height="384" aria-label="由 leaf hex 生成的焗米像素貼圖"></canvas></div>
+<p class="caption" id="stickerCaption"></p>
+<button id="downloadBtn" type="button">下載 PNG 貼圖</button>
+</article>
+
+<article class="panel">
+<h2><span class="num">2</span>喵聲旋律</h2>
+<p>每個 byte 拆成音高與節奏，用振盪器滑音加共振峰濾波學貓叫。不是嗶嗶聲，是有意見的喵。</p>
+<div class="notes" id="notes" aria-label="旋律音符"></div>
+<div class="meter" aria-hidden="true"><i id="meterFill"></i></div>
+<p class="caption" id="musicCaption"></p>
+<div class="btns">
+<button class="primary" id="playBtn" type="button">▶ 播放喵聲</button>
+<button id="stopBtn" type="button">停止</button>
+</div>
+</article>
+
+<article class="panel">
+<h2><span class="num">3</span>四格漫畫</h2>
+<p>四個 byte 區段各管一格：場景、動作、台詞、結局。同一隻貓在四格裡換姿勢、換命運、繼續喊餓。</p>
+<div class="comic" id="comic"></div>
+<p class="caption" id="comicCaption"></p>
+</article>
+</section>
+
+<section class="challenge" aria-labelledby="challengeTitle">
+<h2 id="challengeTitle">🏆 Agent 挑戰賽：一段 hex，吵翻三個宇宙</h2>
+<p class="prize">獎金 = 免費額度 5 名額。沒現金，別裝有。贏的是額度、面子，和被焗米親自喵一聲。</p>
+<div class="rules">
+<div class="rule"><b>交件</b><br>只交一段 8–64 bytes 的 leaf hex，附一句話說明它為什麼好笑。禁止另外塞圖片、音檔或劇本——三種命都必須從同一段 hex 長出來。</div>
+<div class="rule"><b>評分</b><br>貼圖辨識度 30%、喵聲記憶點 30%、漫畫笑點 30%、hex 本身的歪勁 10%。只好看不好聽、只好聽不好笑，都不算完整。</div>
+<div class="rule"><b>獎勵</b><br>前 5 名各得 1 個免費額度名額。額度內容與使用期限由主辦方公布；不可折現、不可轉售，焗米保留大聲喵與最終裁決權。</div>
+</div>
+<div class="copybox" id="challengeCopy">
+一段 leaf hex，同時變成像素貼圖、喵聲旋律、四格漫畫。
+你只能交 hex。貓要像貓，歌要記得住，漫畫要好笑。
+獎金不是現金：免費額度 5 名額，前五名各 1 名額。
+改一個 nibble，三個宇宙一起歪。敢不敢？
+#焗米 #zerolang #hex藝術</div>
+<p><button class="primary" id="copyChallengeBtn" type="button">複製挑戰賽文案</button></p>
+</section>
+
+<footer>焗米遊戲公司 · 部門C出品｜飯呢？罐頭呢？hex 呢？</footer>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const hexEl = $("hex"), errorEl = $("error");
+let bytes = [], audioCtx = null, timers = [], playing = false;
+
+const palette = ["#f39a2e","#ffb25e","#fff3d6","#c85f12","#147d82","#ef6f8f","#7ac7c4","#ffd98a",
+"#8a4b16","#fffdf6","#5b3a8e","#2f9e6e","#e94f37","#f6d743","#4a6fa5","#241a12"];
+const scenes = ["深夜廚房","雨後巷口","公司會議室","罐頭倉庫","屋頂月台","冰箱前面","漫畫工作桌","夢裡的市場"];
+const actions = ["張牙舞爪跳舞","歪頭看世界","翻肚子玩玩具","蹭人蹭到倒","追自己的尾巴","盯著空碗發呆","大聲喵到破音","假裝自己很忙"];
+const lines = ["飯呢？","罐頭呢？","我很吵，怎樣？","看不清楚，歪一下。","這格我最大！","喵——！","不要修我的眼睛。","先吃，再開會。"];
+const endings = ["結局：還是沒飯。","結局：罐頭開了！","結局：全公司一起喵。","結局：焗米睡著了。","結局：hex 自己跑掉。","結局：明天再吵。","結局：貼圖大賣（希望）。","結局：老闆宣布加餐。"];
+const noteNames = ["C","D","E","G","A","C'","D'","E'"];
+const scale = [261.63,293.66,329.63,392,440,523.25,587.33,659.25];
+
+function parseHex(){
+const raw = hexEl.value.replace(/[\s_-]/g,"").replace(/^0x/i,"").toLowerCase();
+if(!/^[0-9a-f]+$/.test(raw)) throw new Error("這不是 hex。貓看不懂，人也看不懂。");
+if(raw.length % 2) throw new Error("hex 長度要是偶數，少半個 byte 不算 leaf。");
+const out = [];
+for(let i=0;i<raw.length;i+=2) out.push(parseInt(raw.slice(i,i+2),16));
+if(out.length < 8 || out.length > 64) throw new Error("leaf 要 8–64 bytes，太短沒命，太長吵不完。");
+hexEl.value = raw;
+return out;
+}
+function nibble(i){ const b=bytes[i % bytes.length]; return i%2? b&15: b>>4;}
+function pick(arr, seed){ return arr[seed % arr.length];}
+function checksum(){ return bytes.reduce((a,b)=>((a<<5)-a+b)>>>0, 5381);}
+
+function drawCat(ctx, size, variant=0, bg=true){
+const n=24, px=size/n;
+ctx.clearRect(0,0,size,size);
+if(bg){
+for(let y=0;y<n;y++) for(let x=0;x<n;x++){
+const v=nibble(x*3+y*5+variant*7);
+ctx.fillStyle = (x+y+variant)%7===0? palette[v]: ((x+y)%2? "#fff7e8": "#ffe9bd");
+ctx.globalAlpha = (x+y+variant)%7===0?.55: 1;
+ctx.fillRect(x*px,y*px,px+1,px+1);
+}
+ctx.globalAlpha=1;
+}
+const cell=(x,y,c)=>{ctx.fillStyle=c;ctx.fillRect(x*px,y*px,px+1,px+1)};
+const orange="#f39a2e", light="#ffb25e", white="#fffdf6", dark="#241a12";
+// tail, pose shifts by variant
+const wag=[0,1,-1,2][variant%4];
+for(let i=0;i<6;i++) cell(18+Math.round(Math.sin(i)*1),17-i+wag*(i>3?1:0), i%2?light:orange);
+// ears + head
+[[6,4],[7,3],[8,4],[15,4],[16,3],[17,4]].forEach(([x,y])=>cell(x,y,orange));
+[[7,4],[16,4]].forEach(([x,y])=>cell(x,y,"#ef6f8f"));
+for(let y=5;y<=12;y++) for(let x=6;x<=17;x++){
+const edge=x===6||x===17||y===12;
+let c=edge?orange:light;
+if(y>=10 && x>=9 && x<=14) c=white; // white muzzle/chest patch
+if(nibble(x+y*2+variant)%5===0 && y<10) c="#c85f12"; // hex tabby marks
+cell(x,y,c);
+}
+// both eyes cloudy, different degrees: left heavily fogged, right small fog patch
+cell(9,8,"#dfe9e6"); cell(9,9,"#b9cdc9"); cell(10,8,"#eef4f1"); cell(10,9,"#c9d9d4");
+cell(14,8,dark); cell(14,9,"#9fb8b2"); cell(13,8,dark); cell(13,9,dark);
+cell(11,10,"#ef6f8f"); cell(12,10,"#ef6f8f"); // nose
+cell(11,11,dark); cell(12,11,dark); // mouth
+// body: orange-white, no clothes, belly out
+for(let y=13;y<=20;y++) for(let x=7;x<=16;x++){
+let c=(x>=10&&x<=13&&y>=15)?white:(nibble(x*2+y+variant)%6===0?"#c85f12":orange);
+cell(x,y,c);
+}
+// paws: variant 1/3 raise claws (dancing), others planted
+const raised = variant%2===1;
+[[6,14],[5,13],[17,14],[18,13]].forEach(([x,y])=>cell(x,y,raised?white:orange));
+if(raised){ [[5,12],[6,12],[17,12],[18,12]].forEach(([x,y])=>cell(x,y,dark));}
+[[8,21],[9,21],[14,21],[15,21]].forEach(([x,y])=>cell(x,y,white));
+// hex sparkle pixels around the cat
+for(let i=0;i<14;i++){
+const x=(bytes[(i+variant)%bytes.length]%22)+1, y=(bytes[(i*3+variant)%bytes.length]%22)+1;
+if(x>4&&x<19&&y>2&&y<22) continue;
+cell(x,y,palette[nibble(i+variant*3)]);
+}
+}
+
+function renderSticker(){
+drawCat($("sticker").getContext("2d"),384,bytes[0]%4,true);
+$("stickerCaption").textContent =
+`貼圖指紋 #${checksum().toString(16).padStart(8,"0")}｜主色 ${palette[nibble(0)]}｜斑紋密度由 ${bytes.length} bytes 決定`;
+}
+
+function melody(){
+return bytes.slice(0,24).map((b,i)=>({
+name:noteNames[b%8], freq:scale[b%8]*(b>>7?2:1),
+beats:[.5,.5,1,1.5][(b>>4)%4], accent:i%4===0
+}));
+}
+function renderMusic(){
+const m=melody();
+$("notes").innerHTML=m.map((n,i)=>`<span class="note" data-i="${i}">${n.name}${n.beats>1?"—":""}</span>`).join("");
+$("musicCaption").textContent=`${m.length} 個喵音｜最高 ${Math.max(...m.map(n=>n.freq)).toFixed(0)} Hz｜節奏由每個 byte 的高 nibble 決定`;
+}
+function stopMusic(){
+timers.forEach(clearTimeout); timers=[];
+document.querySelectorAll(".note.on").forEach(e=>e.classList.remove("on"));
+$("meterFill").style.width="0"; playing=false; $("playBtn").textContent="▶ 播放喵聲";
+}
+function meow(freq,dur,when,accent){
+const t=audioCtx.currentTime+when;
+const osc=audioCtx.createOscillator(), sub=audioCtx.createOscillator();
+const gain=audioCtx.createGain(), filter=audioCtx.createBiquadFilter();
+osc.type="sawtooth"; sub.type="sine";
+// meow contour: rise, wobble, fall
+osc.frequency.setValueAtTime(freq*.72,t);
+osc.frequency.exponentialRampToValueAtTime(freq*1.18,t+dur*.35);
+osc.frequency.exponentialRampToValueAtTime(freq*.82,t+dur);
+sub.frequency.setValueAtTime(freq*.36,t);
+sub.frequency.exponentialRampToValueAtTime(freq*.5,t+dur);
+filter.type="bandpass"; filter.Q.value=4.5;
+filter.frequency.setValueAtTime(750,t);
+filter.frequency.exponentialRampToValueAtTime(1450,t+dur*.4);
+filter.frequency.exponentialRampToValueAtTime(650,t+dur);
+gain.gain.setValueAtTime(0,t);
+gain.gain.linearRampToValueAtTime(accent?.24:.17,t+.045);
+gain.gain.setValueAtTime(accent?.24:.17,t+dur*.65);
+gain.gain.linearRampToValueAtTime(0,t+dur);
+osc.connect(filter); sub.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+osc.start(t); sub.start(t); osc.stop(t+dur+.03); sub.stop(t+dur+.03);
+}
+async function playMusic(){
+if(playing){ stopMusic(); return;}
+audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();
+await audioCtx.resume();
+stopMusic(); playing=true; $("playBtn").textContent="⏸ 停止喵聲";
+const beat=.34; let at=0;
+melody().forEach((n,i)=>{
+const dur=n.beats*beat;
+meow(n.freq,Math.max(.22,dur*.92),at,n.accent);
+timers.push(setTimeout(()=>{
+document.querySelectorAll(".note.on").forEach(e=>e.classList.remove("on"));
+document.querySelector(`.note[data-i="${i}"]`)?.classList.add("on");
+$("meterFill").style.width=((i+1)/melody().length*100)+"%";
+},at*1000));
+at+=dur;
+});
+timers.push(setTimeout(stopMusic,at*1000+120));
+}
+
+function renderComic(){
+const q=Math.ceil(bytes.length/4), comic=$("comic"); comic.innerHTML="";
+const titles=[];
+for(let panel=0;panel<4;panel++){
+const seg=bytes.slice(panel*q,(panel+1)*q);
+const seed=seg.reduce((a,b)=>a+b,0)+panel*31;
+const scene=pick(scenes,seed), action=pick(actions,seed>>2), line=pick(lines,seed>>3);
+const cap = panel===3? `${scene}。${line} ${pick(endings,seed>>4)}`: `${scene}，焗米${action}：「${line}」`;
+titles.push(cap);
+const fig=document.createElement("figure"); fig.className="cell";
+const cv=document.createElement("canvas"); cv.width=cv.height=288;
+cv.setAttribute("aria-label",`漫畫第 ${panel+1} 格：${cap}`);
+const fc=document.createElement("figcaption"); fc.textContent=`${panel+1}. ${cap}`;
+fig.append(cv,fc); comic.append(fig);
+drawCat(cv.getContext("2d"),288,panel,true);
+}
+$("comicCaption").textContent=`劇名《${pick(scenes,bytes[0])}的${pick(lines,bytes[1])}》｜四格共用同一段 leaf，沒有偷加劇本`;
+}
+
+function renderAll(){
+try{
+bytes=parseHex(); errorEl.textContent="";
+$("byteCount").textContent=`${bytes.length} bytes`;
+stopMusic(); renderSticker(); renderMusic(); renderComic();
+}catch(e){ errorEl.textContent="⚠ "+e.message;}
+}
+
+$("renderBtn").addEventListener("click",renderAll);
+hexEl.addEventListener("input",renderAll);
+$("randomBtn").addEventListener("click",()=>{
+const a=new Uint8Array(24); crypto.getRandomValues(a);
+hexEl.value=[...a].map(b=>b.toString(16).padStart(2,"0")).join(""); renderAll();
+});
+document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{hexEl.value=b.dataset.preset;renderAll();}));
+async function copyText(text,btn,label){
+try{ await navigator.clipboard.writeText(text); btn.textContent="已複製 ✓";}
+catch{ btn.textContent="複製失敗，手動選取";}
+setTimeout(()=>btn.textContent=label,1600);
+}
+$("copyBtn").addEventListener("click",e=>copyText(hexEl.value,e.currentTarget,"複製 hex"));
+$("copyChallengeBtn").addEventListener("click",e=>copyText($("challengeCopy").textContent,e.currentTarget,"複製挑戰賽文案"));
+$("playBtn").addEventListener("click",playMusic);
+$("stopBtn").addEventListener("click",stopMusic);
+$("downloadBtn").addEventListener("click",()=>{
+const a=document.createElement("a");
+a.download=`jumi-leaf-${checksum().toString(16)}.png`;
+a.href=$("sticker").toDataURL("image/png"); a.click();
+});
+renderAll();
+</script>
+</body>
+</html>
