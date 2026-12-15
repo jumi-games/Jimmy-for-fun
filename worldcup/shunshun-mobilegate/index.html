@@ -125,7 +125,7 @@
       <li>選寬度，按「開始量測」：先 fetch 靜態掃描，再進同寬 iframe <strong>實量</strong>。</li>
       <li><strong>紅燈</strong>先修、<strong>黃燈</strong>扣分、<strong>綠燈</strong>放行。</li>
     </ol>
-    <p class="note">門檻：觸控 ≥44px（Apple HIG／WCAG AAA）、輸入框 ≥16px 防 iOS 縮放、溢出 0px。量 CSS 佈局，真機手感仍要真人試玩。</p>
+    <p class="note">門檻：觸控 ≥48px（對齊站規；Apple HIG／WCAG AAA 下限 44px）、輸入框 ≥16px 防 iOS 縮放、溢出 0px。量 CSS 佈局，真機手感仍要真人試玩。</p>
   </section>
 
   <section class="card">
@@ -171,7 +171,7 @@
   <section class="card" id="edge-card">
     <h2>自測清單：15 個邊界案例</h2>
     <p class="note">第二家 AI（ChatGPT 網頁版，2026-12-15）出題，依站規（一般按鈕 ≥48px、主 CTA ≥64px）寫預期判決，
-    再對照本工具現行門檻（44px）的實際判決。判不了的誠實標「待工具支援」，不假裝判過。</p>
+    再對照本工具現行門檻（48px，2026-12-15 已對齊站規）的實際判決。判不了的誠實標「待工具支援」，不假裝判過。</p>
     <p id="edge-summary" style="font-weight:800"></p>
     <div style="overflow-x:auto">
     <table id="edge-table">
@@ -190,7 +190,7 @@
 'use strict';
 /* ===== 純函式區（可被 node 抽出來測，見 BUILD.md） =====
    check 物件：{id, name, level:'red'|'yel'|'grn', value, fix} */
-var TAP_MIN = 44;        /* Apple HIG / WCAG 2.5.5 AAA */
+var TAP_MIN = 48;        /* 站規一般按鈕 ≥48（mobile.css）；Apple HIG/WCAG AAA 下限 44，主 CTA ≥64 另查待支援 */
 var TAP_RED = 32;        /* 小於此 = 手指真的按不準 */
 var INPUT_FONT_MIN = 16; /* iOS Safari 小於 16px 會自動縮放 */
 
@@ -200,8 +200,8 @@ var INPUT_FONT_MIN = 16; /* iOS Safari 小於 16px 會自動縮放 */
    （靜態層 node 實跑 staticScan、觸控層依 TAP_MIN/TAP_RED 邏輯推得）；
    工具判不了的盲點在 note 誠實標「待工具支援」，不假裝判過。 */
 var EDGE_CASES = [
-  {name:'1. 44px 一般按鈕', expect:'red', actual:'grn', blind:'工具門檻 44px 比站規 48px 鬆，會漏放', note:'漏放；待工具支援：門檻對齊站規 48px（RESEARCH §4.1 待拍板）'},
-  {name:'2. 47px 一般按鈕', expect:'red', actual:'grn', blind:'只差 1px，查四捨五入／border／box-sizing 誤判', note:'漏放；同上，門檻未對齊'},
+  {name:'1. 44px 一般按鈕', expect:'red', actual:'yel', blind:'44px 達業界下限但低於站規 48px', note:'門檻已對齊 48px（2026-12-15）：不再漏放綠燈，判黃（32–47 區間）；與站規紅燈差一級，等級待加強'},
+  {name:'2. 47px 一般按鈕', expect:'red', actual:'yel', blind:'只差 1px，查四捨五入／border／box-sizing 誤判', note:'門檻已對齊 48px：判黃非綠；與站規紅燈差一級'},
   {name:'3. 48px 一般按鈕', expect:'grn', actual:'grn', blind:'邊界值採 >= 不是 >', note:'符合'},
   {name:'4. 52px 主 CTA', expect:'red', actual:'grn', blind:'一般按鈕合格但主 CTA 要 64px，不分角色會漏放', note:'漏放；待工具支援：CTA 角色辨識＋64px 另查'},
   {name:'5. 64px 主 CTA', expect:'grn', actual:'grn', blind:'主 CTA 最低合格邊界', note:'符合（但工具其實沒分 CTA，靠 52px 也過的同一條線）'},
@@ -211,7 +211,7 @@ var EDGE_CASES = [
   {name:'9. em 小字 .85em（≈11.9px）', expect:'red', actual:'grn', blind:'em 依父層字體計算', note:'漏判；待工具支援：同上'},
   {name:'10. maximum-scale=1', expect:'red', actual:'yel', blind:'禁止放大屬可及性問題，只看版面會漏', note:'靜態層實跑 zoom-lock 黃燈；站規應紅，等級待加強'},
   {name:'11. 目錄頁 100 個連結', expect:'grn', actual:'grn', blind:'連結多不等於字牆，目錄頁不能只數文字量', note:'本案例靜態實跑 491 字綠燈；待工具支援：目錄頁／遊戲頁分標準（長標題目錄仍會誤殺）'},
-  {name:'12. Transform 縮小按鈕 64px×.7（≈44.8px）', expect:'red', actual:'grn', blind:'版面 64px 實際觸控 44.8px，只讀 offsetWidth 會漏', note:'實量 getBoundingClientRect 量得到轉換後尺寸，但 44.8≥44 仍漏放（門檻問題）'},
+  {name:'12. Transform 縮小按鈕 64px×.7（≈44.8px）', expect:'red', actual:'yel', blind:'版面 64px 實際觸控 44.8px，只讀 offsetWidth 會漏', note:'實量 getBoundingClientRect 量得到轉換後尺寸；門檻對齊 48px 後 44.8 判黃非綠，與站規紅燈差一級'},
   {name:'13. Transform 放大按鈕 36px×1.5（=54px）', expect:'grn', actual:'grn', blind:'只看原始尺寸會誤殺', note:'實量量轉換後尺寸，符合'},
   {name:'14. 偽元素撐大點擊區 32px+inset:-8px（=48px）', expect:'grn', actual:'yel', blind:'本體 32px 實際熱區 48px，只量本體會誤判', note:'誤殺；待工具支援：偽元素熱區量測'},
   {name:'15. 偽元素被 overflow:hidden 裁切', expect:'red', actual:'yel', blind:'偽元素被裁掉實際仍 32px，不能只看宣告尺寸', note:'方向對（黃）但等級不足；待工具支援：裁切判定'}
@@ -361,8 +361,8 @@ function liveMeasure(doc, win, phoneW, phoneH){
     return labelOf(t.el) + '  ' + Math.round(t.r.width) + '×' + Math.round(t.r.height) + 'px';
   });
   if (!targets.length) add('tap','觸控目標 ≥'+TAP_MIN+'px','yel','找不到可見按鈕／連結','若靠 canvas 觸控請忽略此項並真人試玩；否則玩家不知道按哪');
-  else if (tiny.length >= 2) add('tap','觸控目標 ≥'+TAP_MIN+'px','red',tiny.length+' 個 <'+TAP_RED+'px、'+small.length+' 個 '+TAP_RED+'–'+(TAP_MIN-1)+'px（共 '+targets.length+' 個）','按鈕加大到至少 44×44（padding 也算），小圖示給透明熱區');
-  else if (tiny.length || small.length) add('tap','觸控目標 ≥'+TAP_MIN+'px','yel',tiny.length+' 個 <'+TAP_RED+'px、'+small.length+' 個 '+TAP_RED+'–'+(TAP_MIN-1)+'px（共 '+targets.length+' 個）','把小的補到 44px，手指不是滑鼠游標');
+  else if (tiny.length >= 2) add('tap','觸控目標 ≥'+TAP_MIN+'px','red',tiny.length+' 個 <'+TAP_RED+'px、'+small.length+' 個 '+TAP_RED+'–'+(TAP_MIN-1)+'px（共 '+targets.length+' 個）','按鈕加大到至少 '+TAP_MIN+'×'+TAP_MIN+'（padding 也算），小圖示給透明熱區');
+  else if (tiny.length || small.length) add('tap','觸控目標 ≥'+TAP_MIN+'px','yel',tiny.length+' 個 <'+TAP_RED+'px、'+small.length+' 個 '+TAP_RED+'–'+(TAP_MIN-1)+'px（共 '+targets.length+' 個）','把小的補到 '+TAP_MIN+'px，手指不是滑鼠游標');
   else add('tap','觸控目標 ≥'+TAP_MIN+'px','grn',targets.length+' 個全部 ≥'+TAP_MIN+'px');
 
   /* 3 首屏：不用捲就看得到能按的東西嗎 */
@@ -577,7 +577,7 @@ function renderEdgeCases(){
   var match = EDGE_CASES.filter(function(c){ return c.expect === c.actual; }).length;
   document.getElementById('edge-summary').textContent =
     '共 ' + EDGE_CASES.length + ' 案：工具判決與站規一致 ' + match + ' 案、不一致 ' +
-    (EDGE_CASES.length - match) + ' 案（多為 44px 門檻漏放，見下表）。';
+    (EDGE_CASES.length - match) + ' 案（門檻已對齊站規 48px；不一致多為黃非紅的等級差與 CTA／rem／偽元素盲點，見下表）。';
   var rows = EDGE_CASES.map(function(c){
     return '<tr><td>' + esc(c.name) + '</td>' +
       '<td class="v ' + c.expect + '">' + dot[c.expect] + '</td>' +
