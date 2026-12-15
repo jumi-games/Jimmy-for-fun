@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>焗米 Leaf 合唱團 — 點喵鍵跟焗米合唱</title>
-<meta name="description" content="音符掉到線時點對應的喵鍵，連對得分。旋律由 32-byte leaf 決定，每局變異進化，還能把旋律打包成封包碼分享。">
+<title>焗米喵喵合唱團 — 點喵鍵跟焗米合唱</title>
+<meta name="description" content="音符掉到線時點對應的喵鍵，連對得分。唱完選一隻後代貓，牠的歌就是下一代，還能把旋律變成分享碼寄給朋友。">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#1d1230;color:#fff3d6;font-family:system-ui,"Noto Sans TC",sans-serif;text-align:center}
@@ -48,7 +48,7 @@ a{color:#9be7ff}
 .hint{font-size:14px;color:#cbb8e8;margin:8px 12px;line-height:1.55}
 </style></head>
 <body><main>
-<h1>🐱 焗米 Leaf 合唱團</h1>
+<h1>🐱 焗米喵喵合唱團</h1>
 <p class="goal">🎯 音符掉到白線時，點同色的喵鍵！<br>連對得分，唱對 6 成就過關。</p>
 <div id="hud">
   <span class="pill">分數 <b id="score">0</b></span>
@@ -69,27 +69,27 @@ a{color:#9be7ff}
   <button class="big" id="startBtn">▶ 開始合唱</button>
   <button class="sub" id="previewBtn">👂 先聽旋律</button>
 </div>
-<p class="hint">這首歌的旋律藏在一片 32-byte 的 leaf 裡。唱完一局，旋律貓會生出 3 隻變異後代——你選最喜歡的那隻，牠的歌就是下一代。</p>
+<p class="hint">唱完一局，旋律貓會生出 3 隻後代，每隻唱的歌都不太一樣——你選最喜歡的那隻，牠的歌就是下一代。</p>
 
 <section class="panel" id="evolve">
   <h2>🧬 進化時間：選一隻後代</h2>
-  <p>每隻後代的 leaf 都變異了幾個 byte，旋律跟著變。先試聽，喜歡哪隻就選哪隻開唱下一代——適者留下，由你決定誰適。</p>
+  <p>每隻後代的歌都變了一點點。先試聽，喜歡哪隻就選哪隻開唱下一代——誰留下，由你決定。</p>
   <div class="kids" id="kids"></div>
 </section>
 
 <section class="panel" id="packetPanel">
-  <h2>📦 旋律封包碼：寄給朋友</h2>
-  <p>把這首歌打包成 leaf 封包碼，複製傳給朋友；或貼上別人的碼，按「驗證並播放」。碼壞掉（checksum 對不上）會被 verifier 直接拒絕，喵都不喵。</p>
-  <textarea id="packetBox" aria-label="旋律封包碼" spellcheck="false"></textarea>
+  <h2>📦 旋律分享碼：寄給朋友</h2>
+  <p>把這首歌變成一串分享碼，複製傳給朋友；或貼上別人的碼，按「載入並播放」。碼打錯或壞掉，裁判貓會擋下來，喵都不喵。</p>
+  <textarea id="packetBox" aria-label="旋律分享碼" spellcheck="false"></textarea>
   <div class="row" style="padding:8px 0 0">
     <button class="sub" id="copyBtn">📋 複製我的碼</button>
-    <button class="big" id="loadBtn" style="flex:1">✅ 驗證並播放</button>
+    <button class="big" id="loadBtn" style="flex:1">✅ 載入並播放</button>
   </div>
   <div id="packetMsg"></div>
 </section>
 
 <details>
-  <summary>🔬 工程參數（leaf / verifier / 協議）</summary>
+  <summary>給 agent / 工程師（人類不用看）</summary>
   <p><b>Leaf</b>：32 bytes（上限 128），hex 如下。前 16 bytes 是旋律：每 byte 低 2 bits = 音高鍵（0 低 / 1 中 / 2 高 / 3 超高），bit2 = 重音，bits3–4 = 喵聲長度，<code>0xFE/0xFF</code> = 休止符。Byte 16 = 速度（BPM 88–132），17 = 顫音，18 = 音色亮度，19 = 和聲量，其餘為血統隨機數。</p>
   <p>目前 leaf：<code id="leafHex"></code><br>速度 <b id="bpmOut"></b> BPM · 本局 <b id="noteCountOut"></b> 音 · 判定 Perfect ≤90ms / Good ≤200ms</p>
   <p><b>封包協議</b>：<code>JUMI1.g&lt;世代&gt;.&lt;leaf hex&gt;.&lt;checksum 4 hex&gt;</code>，checksum 為 FNV-1a 16-bit。<b>Verifier 拒絕</b>：格式錯誤、leaf 超過 128 bytes、checksum 對不上、leaf 內含 syscall 指令序列 <code>0f 05</code>。跟 Zerolang leaf 同一條鐵律：不准 syscall、不准無界，壞碼進不了合唱團。</p>
@@ -139,18 +139,18 @@ function encodePacket(gen,g){
 function decodePacket(str){
   const s=String(str||'').trim();
   const m=/^JUMI1\.g(\d{1,6})\.([0-9a-fA-F]+)\.([0-9a-fA-F]{4})$/.exec(s);
-  if(!m)return{ok:false,reason:'格式錯誤：不是 JUMI1 封包'};
+  if(!m)return{ok:false,reason:'這不像旋律分享碼，檢查一下有沒有複製完整'};
   const gen=parseInt(m[1],10), hex=m[2].toLowerCase();
-  if(hex.length%2)return{ok:false,reason:'leaf hex 長度是奇數'};
+  if(hex.length%2)return{ok:false,reason:'這串碼長度不對，少抄了一個字？'};
   const bytes=new Uint8Array(hex.length/2);
   for(let i=0;i<bytes.length;i++)bytes[i]=parseInt(hex.substr(i*2,2),16);
-  if(bytes.length>128)return{ok:false,reason:'leaf '+bytes.length+' bytes 超過 128 上限，verifier 拒絕'};
-  if(bytes.length<8)return{ok:false,reason:'leaf 太短，verifier 拒絕'};
+  if(bytes.length>128)return{ok:false,reason:'這串碼太長了，裁判貓不收'};
+  if(bytes.length<8)return{ok:false,reason:'這串碼太短了，裁判貓不收'};
   for(let i=0;i+1<bytes.length;i++)
     if(bytes[i]===0x0f&&bytes[i+1]===0x05)
-      return{ok:false,reason:'leaf 含 syscall 序列 0f 05，verifier 拒絕！'};
+      return{ok:false,reason:'這串碼藏了作弊指令，裁判貓抓到了！'};
   const want=parseInt(m[3],16), got=checksum(gen,bytes);
-  if(want!==got)return{ok:false,reason:'checksum 對不上（封包寫 '+m[3].toLowerCase()+'，實算 '+got.toString(16).padStart(4,'0')+'），verifier 拒絕！'};
+  if(want!==got)return{ok:false,reason:'這串碼有打錯字，對不上，裁判貓擋下來了！'};
   const g=new Uint8Array(GENOME_LEN);
   for(let i=0;i<GENOME_LEN;i++)g[i]=bytes[i%bytes.length];
   return{ok:true,gen:Math.max(1,gen),genome:g,bytes:bytes.length};
@@ -467,7 +467,7 @@ function preview(g){
   audio();clearInterval(previewTimer);
   const mel=melodyOf(g||genome,NOTE_BYTES);
   let i=0;const step=60000/bpmOf(g||genome)/2;
-  setMsg('👂 聽好囉，這是這片 leaf 的旋律…');
+  setMsg('👂 聽好囉，這是這首歌…');
   previewTimer=setInterval(()=>{
     if(i>=mel.length){clearInterval(previewTimer);previewLane=-1;
       if(state==='idle'||state==='evolve')setMsg(state==='evolve'?'選一隻後代，牠就是下一代！':'聽完了！按「開始合唱」跟著點！');return;}
@@ -523,7 +523,7 @@ $('copyBtn').onclick=async()=>{
   try{await navigator.clipboard.writeText(box.value);
     $('packetMsg').textContent='📋 複製好了！傳給朋友，讓牠的合唱團唱你的歌。';
     $('packetMsg').style.color='#8fd14f';
-  }catch(e){box.select();$('packetMsg').textContent='已選取封包碼，長按複製吧。';}
+  }catch(e){box.select();$('packetMsg').textContent='已選取分享碼，長按複製吧。';}
 };
 $('loadBtn').onclick=()=>{
   const d=decodePacket($('packetBox').value);
@@ -531,11 +531,11 @@ $('loadBtn').onclick=()=>{
     shakeUntil=performance.now()+400;
     $('packetMsg').textContent='⛔ '+d.reason;
     $('packetMsg').style.color='#ff8fb3';
-    setMsg('🙀 verifier 把壞碼擋在門外！','#ff8fb3');
+    setMsg('🙀 裁判貓把壞碼擋在門外！','#ff8fb3');
     return;
   }
   genome=d.genome;gen=d.gen;save();syncHud();
-  $('packetMsg').textContent='✅ 驗證通過！'+d.bytes+'-byte leaf，第 '+gen+' 代旋律載入，播放中…';
+  $('packetMsg').textContent='✅ 裁判貓點頭通過！第 '+gen+' 代旋律載入，播放中…';
   $('packetMsg').style.color='#8fd14f';
   setMsg('📦 收到朋友的旋律！按「開始合唱」跟著唱！','#ffd23f');
   preview(genome);

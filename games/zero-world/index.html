@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>128 Bytes 開放世界 2：Leaf 生成世界 — 吃 5 罐頭，躲掃地機王</title>
-<meta name="description" content="焗米在 leaf 生成的開放世界吃 5 個罐頭，躲 AI 掃地機王追殺、守罐、堵路。換 leaf 換世界，存檔壓成短 hex。">
+<title>焗米開放世界 2 — 吃 5 罐頭，躲掃地機王</title>
+<meta name="description" content="焗米在開放世界吃 5 個罐頭，躲掃地機王追殺、守罐、堵路。按一下換一個全新世界，還能複製存檔碼下次接著玩。">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#20142b;color:#fff3d6;font-family:system-ui,"Noto Sans TC",sans-serif;text-align:center}
@@ -44,7 +44,7 @@ details input[type=text]{width:100%;font-family:ui-monospace,monospace;font-size
 details button{min-height:46px;font-size:15px;margin:4px 4px 4px 0}
 a{color:#9be7ff}
 </style></head><body><main>
-<h1>128 Bytes 開放世界 2：Leaf 生成世界</h1>
+<h1>🐱 焗米開放世界 2</h1>
 <p class="goal">🎯 吃掉 5 個罐頭，躲開掃地機王！</p>
 <div id="hud">
   <span class="pill">🥫 罐頭 <span id="score">0</span>/5</span>
@@ -68,7 +68,7 @@ a{color:#9be7ff}
 </div>
 <div class="row">
   <button id="btnRestart">↻ 重新開始</button>
-  <button id="btnNewWorld" class="alt">🌍 換一個世界（換 leaf）</button>
+  <button id="btnNewWorld" class="alt">🌍 換一個新世界</button>
 </div>
 <div class="savebar">
   <input id="saveCode" type="text" placeholder="存檔碼會出現在這裡，也可貼上舊存檔碼" aria-label="存檔碼">
@@ -80,7 +80,7 @@ a{color:#9be7ff}
 掃地機王會自己決定：追你、守罐頭、或抄近路堵你——看上方標籤就知道它在幹嘛。
 右上角小地圖：橘點是你、黃點是罐頭、紅點是掃地機王。</p>
 
-<details><summary>給 agent / 工程師（人類不用看）：leaf、hex、AI 權重、存檔格式</summary>
+<details><summary>給 agent / 工程師（人類不用看）</summary>
 <p>世界由一支 zerolang <b>leaf</b>（≤128 bytes x86-64 hex）決定：leaf bytes 經 FNV-1a 雜湊成種子，
 程序生成 28×20 地圖（河、冰面、樹、木箱、彈跳蘑菇、5 罐頭，BFS 保證可達）。
 leaf 的 byte[3]／byte[7]／byte[11] 是掃地機王 AI 權重（追殺／守罐／堵路），換 leaf 同時換世界與 AI 個性。
@@ -516,9 +516,9 @@ function encodeSave(g){
 function decodeSave(code){
   const s=String(code||'').trim().toUpperCase().replace(/^ZW2-/,'');
   const b=hexToBytes(s);
-  if(!b||b.length!==20)return{ok:false,reason:'存檔碼長度不對（要 ZW2- 加 40 個 hex 字元）'};
+  if(!b||b.length!==20)return{ok:false,reason:'存檔碼長度不對，少抄了幾個字？'};
   let chk=0xa5;for(let i=0;i<19;i++)chk^=b[i];
-  if(chk!==b[19])return{ok:false,reason:'存檔碼 checksum 不符，可能抄錯字'};
+  if(chk!==b[19])return{ok:false,reason:'存檔碼對不上，可能抄錯字'};
   if(b[0]!==1)return{ok:false,reason:'存檔版本不支援'};
   return{ok:true,
     seed:(b[1]|b[2]<<8|b[3]<<16|b[4]<<24)>>>0,
