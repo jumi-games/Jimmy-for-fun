@@ -75,3 +75,16 @@ Wired 4款:jumi-interview(bg6-office舞台+jumi6-pointboss結算)/jumi-weather(j
 customer-dog/pig/pig2(新,便利商店圓圓)/rabbit/penguin、dog-fighter、enemy2-blackdog、seagull、seagull-king、
 enemy3-monkey、enemy3-crow、vacuum、enemy5-fridge/ricecooker/microwave/kettle/printer。
 刪除重複爛版 enemy4-blackdog。生成前必讀 STYLE-BIBLE，交件附並排 contact sheet。
+
+## Batch7 2026-12-15 浮世繪冬日批 (32)
+美術方向：浮世繪（靛藍/朱紅/米紙/粗墨線/washi紙紋），同一世界全類別。
+jumi7 6姿勢(wave-ride騎浪/snowball抱雪球/kotatsu鑽被爐/shrine-bell搖鈴/mochi-pound搗麻糬/kite追風箏,真焗米參考,沒衣服) /
+enemy7 3(snowman/kettle-ghost/icicle) / food7 3(oden/mikan/amazake) / furn7-kotatsu /
+prop7 3(daruma/lantern/sled) / ui7 2(wave-badge/snowflake-paw) / bg7 2(wave-shore浪岸/snow-shrine雪神社,webp800) /
+tex-seigaiha/asanoha/ichimatsu/sakura(512無縫,2x2拼貼親驗接縫不可見,Three.js Jumi3DModel.texture) /
+jumi-motion-peek 8幀+animated webp/gif(原始影片23.5-27.5s櫃頂探頭沉降,rembg去背,真貓霧眼原樣未塗改)。
+霧眼誠實註記：jumi7 wave/kotatsu/kite 兩眼灰霧達標；snowball/shrine-bell/mochi-pound 深色眼小霧塊不明顯
+(非清澈非淺藍)，老闆裁決接受不重生整表。PNG轉webp 5.07MB→785KB。預覽 contact-sheet-v7.webp。
+Wired 6款：cocoa(bg7-snow-shrine+jumi7-kotatsu開場)/fishing(jumi7-wave-ride)/nap(輸局jumi-motion-peek)/
+arena-sumo(tex-ichimatsu土俵)/run3d(tex-seigaiha兩側地面)/dance3d(tex-sakura舞台地板,換下pawprint)。
+分工：員工A姿勢6/員工B配角敵人食物家具道具UI 12/員工C貼圖4+接入稽核/老闆bg2+motion+整合驗收。
