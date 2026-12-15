@@ -297,7 +297,19 @@ function parseAIResponse(data,need){
     var text=String(data.text==null?'':data.text);
     var a=text.indexOf('{'),b=text.lastIndexOf('}');
     if(a<0||b<=a)return null;
-    try{obj=JSON.parse(text.slice(a,b+1))}catch(e){return null}
+    try{obj=JSON.parse(text.slice(a,b+1))}catch(e){
+      obj={};
+      var body=text.slice(a+1,b);
+      ['cite','verdict','law'].forEach(function(k){
+        var m=body.match(new RegExp(k+'\\s*[:：]\\s*"?([^",}]+)"?'));
+        if(m)obj[k]=m[1].trim();
+      });
+      ['legal','trick','fun','score'].forEach(function(k){
+        var m=body.match(new RegExp(k+'\\s*[:：]\\s*(-?\\d+)'));
+        if(m)obj[k]=Number(m[1]);
+      });
+      if(!obj.law&&!obj.verdict)return null;
+    }
   }
   if(!obj||typeof obj!=='object')return null;
   var verdict=typeof obj.verdict==='string'?obj.verdict.trim():'';
