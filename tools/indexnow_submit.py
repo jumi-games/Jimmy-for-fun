@@ -66,7 +66,9 @@ def main():
     req = urllib.request.Request(
         "https://api.indexnow.org/indexnow",
         data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json; charset=utf-8"})
+        headers={"Content-Type": "application/json; charset=utf-8",
+                 "User-Agent": "jumi-games-indexnow/1.0 "
+                               "(+https://jumi-games.pages.dev/embed/)"})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
             print(f"indexnow: HTTP {r.status} {r.read().decode()[:200]}")
