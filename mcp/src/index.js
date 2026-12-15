@@ -7,7 +7,7 @@
 //   own limits too. This protects the free-tier quota; over-limit = HTTP 429.
 
 const SITE = 'https://jumi-games.pages.dev';
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const MAX_BODY_BYTES = 16384;
 const MAX_BATCH = 20;
@@ -253,8 +253,11 @@ async function handleRpc(msg) {
       if (!TOOLS.some((t) => t.name === name)) return rpcError(id, -32602, `Unknown tool: ${name}`);
       try {
         const out = await callTool(name, params?.arguments ?? {});
+        let structured;
+        try { structured = JSON.parse(out.text); } catch { structured = undefined; }
         return rpcResult(id, {
           content: [{ type: 'text', text: out.text }],
+          ...(structured !== undefined && !out.isError ? { structuredContent: structured } : {}),
           isError: Boolean(out.isError),
         });
       } catch (e) {
