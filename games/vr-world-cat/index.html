@@ -55,6 +55,13 @@
   #madBar{height:100%;width:0%;background:linear-gradient(90deg,#00e5c7,#ffe600,#ff2e7e);transition:width .3s}
   .mono{font-family:ui-monospace,Menlo,monospace;font-size:.78rem;color:#b8ffd9;word-break:break-all}
   #loadError{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:#2b0a4a;text-align:center;padding:24px;font-size:1.15rem;font-weight:800;line-height:1.7}
+  /* 2D 降級版（3D 載入失敗時） */
+  #flat2d{position:fixed;inset:0;z-index:1;display:none}
+  #flatCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #flatBanner{position:absolute;top:98px;left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;background:rgba(43,10,74,.78);border:3px solid #ffe600;border-radius:16px;padding:7px 16px;font-weight:900;line-height:1.4;max-width:96vw;white-space:nowrap}
+  #flatBanner small{display:block;font-size:.82rem;color:#9be7ff}
+  body.flat #panels,body.flat #joy{display:none!important}
+  @media (max-width:640px){#flatBanner{top:72px;font-size:.95rem}}
   #win{position:fixed;inset:0;z-index:15;display:none;align-items:center;justify-content:center;background:rgba(43,10,74,.45);padding:16px}
   #win .card{background:#fff3d6;color:#4a1459;border:5px solid #ff2e7e;border-radius:26px;padding:28px;max-width:460px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5)}
   #win h2{font-size:2rem;color:#ff2e7e}
@@ -72,6 +79,10 @@
 </head>
 <body>
 <canvas id="gl"></canvas>
+<div id="flat2d">
+  <canvas id="flatCanvas"></canvas>
+  <div id="flatBanner">3D載入失敗，2D版先玩<small>點罐頭走過去撿滿 12 個，掃地機靠近就按喵！</small></div>
+</div>
 <div id="vignette"></div>
 <div class="hud">
   <div class="box"><div class="lab">罐頭</div><div class="val"><span id="canCount">0</span>/12</div></div>
@@ -234,18 +245,303 @@ function loadData(){
   return Promise.all([weatherP,quakeP]);
 }
 
-/* ============ three.js 載入 ============ */
+/* ============ 模式分派：喵鈕/重開鈕在任何 3D 初始化之前就綁好 ============
+   3D 成功才切 mode="3d"；CDN/WebGL 任一失敗切 mode="2d" 玩降級版，
+   按鈕永遠有反應，不再跟著 3D 一起死。 */
+var mode="loading",meowHandler3D=null,againHandler3D=null;
+function toast(txt){
+  var el=$("toast");el.textContent=txt;
+  el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop");
+}
+$("meowBtn").addEventListener("pointerdown",function(e){
+  e.preventDefault();audio();
+  if(mode==="3d"&&meowHandler3D)meowHandler3D();else flatMeow();
+});
+$("againBtn").addEventListener("click",function(){
+  audio();
+  if(mode==="3d"&&againHandler3D)againHandler3D();else flatReset();
+});
+window.addEventListener("keydown",function(e){
+  if(e.code==="Space"){
+    e.preventDefault();audio();
+    if(mode==="3d"&&meowHandler3D)meowHandler3D();else flatMeow();
+  }
+});
+
+/* ============ 2D 降級版：點罐頭撿、按喵退掃地機，目標同 3D 版 ============ */
+var FLAT_GOAL=12;
+var flat={collected:0,score:0,scares:0,meows:0,won:false,meowCd:0,hurtCd:0,
+  startAt:Date.now(),cat:{x:0.5,y:0.56},target:{x:0.5,y:0.56},jump:0,shock:0,
+  cans:[],roomba:{state:"gone",x:0,y:0,timer:4},particles:[],lastT:0,blinkT:0};
+var flatPatches=[];
+(function(){
+  var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+  var cols=["#ffe600","#ff2e7e","#00e5c7","#ff7a00","#8a2be2","#2ec5ff"];
+  for(var i=0;i<70;i++)flatPatches.push({x:rnd(),y:0.42+rnd()*0.58,r:14+rnd()*46,c:cols[i%cols.length]});
+})();
+function flatW(){return window.innerWidth}
+function flatH(){return window.innerHeight}
+function flatPx(p){return{x:p.x*flatW(),y:p.y*flatH()}}
+function flatDist(a,b){var pa=flatPx(a),pb=flatPx(b);return Math.hypot(pa.x-pb.x,pa.y-pb.y)}
+function flatHud(){
+  $("canCount").textContent=flat.collected;
+  $("scoreVal").textContent=flat.score;
+  $("scoreLine").textContent="撿罐 "+flat.collected+"・喵退 "+flat.scares;
+}
+function flatSpawnCan(){
+  for(var tries=0;tries<30;tries++){
+    var c={x:0.1+Math.random()*0.8,y:0.26+Math.random()*0.4,
+           c:["#ff2e7e","#00a8ff","#ff7a00","#12c95e","#8a2be2"][Math.floor(Math.random()*5)],
+           phase:Math.random()*6.28};
+    if(flatDist(c,flat.cat)<150)continue;
+    var ok=true;
+    flat.cans.forEach(function(o){if(flatDist(c,o)<95)ok=false});
+    if(ok){flat.cans.push(c);return}
+  }
+  flat.cans.push({x:0.15+Math.random()*0.7,y:0.35+Math.random()*0.3,c:"#ff2e7e",phase:0});
+}
+function flatBurst(p,color,n){
+  var pp=flatPx(p);
+  for(var i=0;i<(n||16);i++)flat.particles.push({x:pp.x,y:pp.y,
+    vx:(Math.random()-0.5)*260,vy:-60-Math.random()*220,life:0.8,color:color});
+}
+function flatReset(){
+  flat.collected=0;flat.score=0;flat.scares=0;flat.meows=0;flat.won=false;
+  flat.meowCd=0;flat.hurtCd=0;flat.startAt=Date.now();
+  flat.cat={x:0.5,y:0.56};flat.target={x:0.5,y:0.56};
+  flat.cans=[];for(var i=0;i<3;i++)flatSpawnCan();
+  flat.roomba={state:"gone",x:0,y:0,timer:4};
+  flat.particles=[];
+  $("win").style.display="none";
+  $("verdict").textContent="再逛一圈，撿滿 12 個罐頭！";
+  flatHud();toast("再逛一圈喵！");
+}
+function flatMeow(){
+  if(flat.won){toast("吃飽了喵！");return}
+  if(flat.meowCd>0)return;              /* 冷卻 0.7 秒，連點刷不了分 */
+  flat.meowCd=0.7;flat.meows++;flat.jump=1;flat.shock=1;
+  meow("happy");
+  var r=flat.roomba;
+  if(r.state==="chase"&&flatDist(r,flat.cat)<195){
+    r.state="flee";r.timer=2.2;flat.scares++;flat.score+=50;
+    $("verdict").textContent="喵退掃地機（+50）";
+    toast("喵——！嚇退掃地機");
+    flatBurst(flat.cat,"#ffe600",18);flatHud();
+  }else{
+    toast(["喵！","飯呢？","罐頭呢？","喵喵喵！"][Math.floor(Math.random()*4)]);
+  }
+}
+function flatCollect(c){
+  flat.collected++;flat.score+=100;flat.jump=1;blip(740);meow("happy");
+  flatBurst(c,"#ffe600",20);
+  $("verdict").textContent="罐頭到手 "+flat.collected+"/"+FLAT_GOAL+"（+100）";
+  flatHud();
+  if(flat.collected>=FLAT_GOAL&&!flat.won){
+    flat.won=true;
+    var secs=Math.round((Date.now()-flat.startAt)/1000);
+    var grade=flat.score>=1500?"S":flat.score>=1300?"A":flat.score>=1100?"B":"C";
+    toast("吃飽了喵！！裁判貓給 "+grade);
+    $("winText").innerHTML="12 個罐頭全到手，用時 "+secs+" 秒。<br>裁判貓判分 <b>"+flat.score+
+      "</b>，評級 <b>"+grade+"</b>（喵退掃地機 "+flat.scares+" 次）。<br>這是 2D 版，3D 版回來再逛大的。";
+    $("win").style.display="flex";
+    flatBurst(flat.cat,"#ff2e7e",36);flatBurst(flat.cat,"#00e5c7",36);
+  }else{
+    toast("罐頭 +1（"+flat.collected+"/"+FLAT_GOAL+"）");
+    flatSpawnCan();
+  }
+}
+function flatHit(){
+  flat.hurtCd=1.6;flat.score-=30;flat.jump=1;meow("scared");
+  $("vignette").classList.add("hit");
+  setTimeout(function(){$("vignette").classList.remove("hit")},260);
+  if(flat.collected>0){
+    flat.collected--;flatSpawnCan();
+    toast("被撞掉一個罐頭！喵退牠！");
+  }else toast("掃地機來了！按喵嚇退牠！");
+  $("verdict").textContent="被掃地機撞到（-30）";
+  flat.roomba.state="flee";flat.roomba.timer=2.2;
+  flatHud();
+}
+function flatResize(){
+  var cv=$("flatCanvas"),dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=flatW()*dpr;cv.height=flatH()*dpr;
+  cv.getContext("2d").setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener("resize",function(){if(mode==="2d")flatResize()});
+$("flatCanvas").addEventListener("pointerdown",function(e){
+  audio();
+  if(flat.won)return;
+  var tap={x:e.clientX/flatW(),y:Math.max(0.2,Math.min(0.8,e.clientY/flatH()))};
+  flat.cans.forEach(function(c){if(flatDist(c,tap)<70)tap={x:c.x,y:c.y}});
+  flat.target=tap;
+  flatBurst(tap,"#ffffff",6);
+});
+function flatUpdate(dt){
+  flat.meowCd=Math.max(0,flat.meowCd-dt);
+  flat.hurtCd=Math.max(0,flat.hurtCd-dt);
+  flat.jump=Math.max(0,flat.jump-dt*1.8);
+  flat.shock=Math.max(0,flat.shock-dt*2.2);
+  /* 焗米走向目標 */
+  var d=flatDist(flat.cat,flat.target);
+  if(d>6){
+    var step=Math.min(d,340*dt),pa=flatPx(flat.cat),pb=flatPx(flat.target);
+    flat.cat.x+=(pb.x-pa.x)/d*step/flatW();
+    flat.cat.y+=(pb.y-pa.y)/d*step/flatH();
+  }
+  /* 撿罐頭 */
+  for(var i=flat.cans.length-1;i>=0;i--){
+    if(flatDist(flat.cans[i],flat.cat)<56){
+      var c=flat.cans.splice(i,1)[0];
+      if(!flat.won)flatCollect(c);
+    }
+  }
+  /* 掃地機 */
+  var r=flat.roomba;
+  if(r.state==="gone"&&!flat.won){
+    r.timer-=dt;
+    if(r.timer<=0){
+      var side=Math.random()<0.5?0.04:0.96;
+      r.x=side;r.y=0.3+Math.random()*0.42;r.state="chase";
+      toast("掃地機來了！靠近就按喵");
+    }
+  }else if(r.state==="chase"){
+    var rd=flatDist(r,flat.cat),spd=Math.min(98,64+flat.collected*3);
+    if(rd>4){
+      var rp=flatPx(r),cp=flatPx(flat.cat);
+      r.x+=(cp.x-rp.x)/rd*spd*dt/flatW();
+      r.y+=(cp.y-rp.y)/rd*spd*dt/flatH();
+    }
+    if(rd<58&&flat.hurtCd<=0&&!flat.won)flatHit();
+  }else if(r.state==="flee"){
+    r.timer-=dt;
+    var fd=flatDist(r,flat.cat)||1,fp=flatPx(r),fcp=flatPx(flat.cat);
+    r.x-=(fcp.x-fp.x)/fd*250*dt/flatW();
+    r.y-=(fcp.y-fp.y)/fd*250*dt/flatH();
+    r.x=Math.max(-0.08,Math.min(1.08,r.x));r.y=Math.max(0.16,Math.min(0.86,r.y));
+    if(r.timer<=0){r.state="gone";r.timer=2.6}
+  }
+  for(var pi=flat.particles.length-1;pi>=0;pi--){
+    var p=flat.particles[pi];p.life-=dt;p.vy+=620*dt;
+    p.x+=p.vx*dt;p.y+=p.vy*dt;
+    if(p.life<=0)flat.particles.splice(pi,1);
+  }
+}
+function flatDraw(t){
+  var x=$("flatCanvas").getContext("2d"),W=flatW(),H=flatH();
+  x.fillStyle="#2ec5ff";x.fillRect(0,0,W,H*0.42);
+  x.fillStyle="#ffe600";x.beginPath();x.arc(W*0.82,H*0.14,42,0,7);x.fill();
+  x.strokeStyle="#ff2e7e";x.lineWidth=7;x.beginPath();x.arc(W*0.82,H*0.14,54,0,7);x.stroke();
+  /* 粉紅山 */
+  x.fillStyle="#ff2e7e";x.beginPath();
+  x.moveTo(-20,H*0.42);x.lineTo(W*0.22,H*0.16);x.lineTo(W*0.45,H*0.42);x.closePath();x.fill();
+  x.fillStyle="#7b2d8b";x.beginPath();
+  x.moveTo(W*0.55,H*0.42);x.lineTo(W*0.8,H*0.2);x.lineTo(W+20,H*0.42);x.closePath();x.fill();
+  x.fillStyle="#0fbf5a";x.fillRect(0,H*0.42,W,H*0.58);
+  flatPatches.forEach(function(p){
+    x.fillStyle=p.c;x.globalAlpha=0.55;
+    x.beginPath();x.ellipse(p.x*W,p.y*H,p.r,p.r*0.42,0,0,7);x.fill();
+  });
+  x.globalAlpha=1;
+  /* 紫樹幹色塊樹 */
+  [[0.08,0.4,"#ff2e7e"],[0.92,0.38,"#00e5c7"],[0.16,0.62,"#ff7a00"],[0.88,0.66,"#ffe600"]].forEach(function(tr){
+    x.fillStyle="#5b2a86";x.fillRect(tr[0]*W-5,tr[1]*H,10,44);
+    x.fillStyle=tr[2];x.beginPath();x.arc(tr[0]*W,tr[1]*H-16,30,0,7);x.fill();
+  });
+  /* 罐頭 */
+  flat.cans.forEach(function(c){
+    var p=flatPx(c),bob=Math.sin(t*3+c.phase)*5;
+    x.strokeStyle="#ffe600";x.lineWidth=4;
+    x.beginPath();x.ellipse(p.x,p.y+26,26+Math.sin(t*4+c.phase)*4,9,0,0,7);x.stroke();
+    x.fillStyle="#c0c8d4";x.fillRect(p.x-17,p.y-20+bob,34,42);
+    x.fillStyle=c.c;x.fillRect(p.x-17,p.y-8+bob,34,20);
+    x.fillStyle="#ffe600";x.beginPath();x.ellipse(p.x,p.y-20+bob,17,6,0,0,7);x.fill();
+    x.fillStyle="#fff";x.font="900 13px sans-serif";x.textAlign="center";
+    x.fillText("罐",p.x,p.y+7+bob);
+  });
+  /* 掃地機 */
+  var r=flat.roomba;
+  if(r.state!=="gone"){
+    var rp=flatPx(r);
+    x.fillStyle="rgba(0,0,0,.25)";x.beginPath();x.ellipse(rp.x,rp.y+20,36,10,0,0,7);x.fill();
+    x.fillStyle="#2b2b3a";x.beginPath();x.ellipse(rp.x,rp.y,38,24,0,0,7);x.fill();
+    x.fillStyle="#ff3b30";x.beginPath();x.ellipse(rp.x,rp.y-8,24,14,0,0,7);x.fill();
+    x.fillStyle=r.state==="flee"?"#ffe600":"#ff2244";
+    x.beginPath();x.arc(rp.x,rp.y-10,7,0,7);x.fill();
+    x.strokeStyle="#ffe600";x.lineWidth=4;
+    for(var bi=0;bi<3;bi++){
+      var ba=t*14+bi*2.1;
+      x.beginPath();x.moveTo(rp.x,rp.y+16);
+      x.lineTo(rp.x+Math.cos(ba)*30,rp.y+16+Math.sin(ba)*7);x.stroke();
+    }
+  }
+  /* 焗米（像素貓，兩眼都霧、程度不同，歪頭） */
+  var cp=flatPx(flat.cat),jumpY=flat.jump>0?Math.sin(flat.jump*Math.PI)*46:0;
+  var moving=flatDist(flat.cat,flat.target)>6;
+  var bobY=moving?Math.abs(Math.sin(t*11))*7:Math.sin(t*2.2)*3;
+  x.fillStyle="rgba(0,0,0,.28)";
+  x.beginPath();x.ellipse(cp.x,cp.y+62,52,13,0,0,7);x.fill();
+  if(flat.shock>0){
+    x.strokeStyle="rgba(255,230,0,"+(flat.shock*0.9)+")";x.lineWidth=6;
+    x.beginPath();x.arc(cp.x,cp.y-10,(1-flat.shock)*195+30,0,7);x.stroke();
+  }
+  x.save();
+  x.translate(cp.x,cp.y-jumpY-bobY);
+  x.rotate(Math.sin(t*0.9)*0.07);            /* 歪頭換角度看 */
+  var blink=(t%3.4)<0.16;
+  drawPixelCat(x,-80,-80,10,blink);
+  x.restore();
+  flat.particles.forEach(function(p){
+    x.fillStyle=p.color;x.globalAlpha=Math.max(0,p.life);
+    x.fillRect(p.x-5,p.y-5,10,10);
+  });
+  x.globalAlpha=1;
+}
+function flatLoop(ts){
+  if(mode!=="2d")return;
+  var dt=flat.lastT?Math.min((ts-flat.lastT)/1000,0.05):0.016;
+  flat.lastT=ts;
+  flatUpdate(dt);flatDraw(ts/1000);
+  requestAnimationFrame(flatLoop);
+}
+function startFallback(){
+  if(mode==="2d")return;
+  mode="2d";
+  document.body.classList.add("flat");
+  $("flat2d").style.display="block";
+  $("loadError").style.display="none";
+  var vb=$("vrBtn");vb.textContent="2D版遊玩中";vb.disabled=true;
+  flatReset();
+  $("mission").textContent="2D版：點罐頭撿滿 12 個，掃地機靠近就按喵！";
+  $("verdict").textContent="3D開不起來，2D版照樣撿罐頭喵！";
+  flatResize();
+  toast("3D載入失敗，2D版先玩！");
+  requestAnimationFrame(flatLoop);
+}
+window.__vrCatFlat={flat:flat,
+  canPx:function(){return flat.cans.map(function(c){return flatPx(c)})},
+  catPx:function(){return flatPx(flat.cat)},
+  mode:function(){return mode}};
+
+/* ============ three.js 載入（失敗或逾時 → 2D 降級） ============ */
 var sources=[
   "https://unpkg.com/three@0.149.0/build/three.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"
 ];
 var idx=0;
 function tryNext(){
-  if(idx>=sources.length){$("loadError").style.display="flex";return}
-  var s=document.createElement("script");
+  if(mode==="2d")return;
+  if(idx>=sources.length){startFallback();return}
+  var s=document.createElement("script"),settled=false;
+  function fail(){if(settled)return;settled=true;tryNext()}
   s.src=sources[idx++];
-  s.onload=function(){if(typeof THREE!=="undefined")init();else tryNext()};
-  s.onerror=tryNext;
+  s.onload=function(){
+    if(settled)return;settled=true;
+    if(mode==="2d")return;
+    if(typeof THREE==="undefined"){tryNext();return}
+    try{init()}catch(e){startFallback()}   /* WebGL 開不起來也降級，不拋錯給玩家 */
+  };
+  s.onerror=fail;
+  setTimeout(fail,12000);
   document.head.appendChild(s);
 }
 tryNext();
@@ -708,10 +1004,6 @@ function drawHud(){
 /* ============ 狀態與任務 ============ */
 var state={cans:0,scares:0,won:false,meowCd:0,hurtCd:0,idleMeow:7,
            slowUntil:0,speedUntil:0,seatTime:0,seatCd:0,lifeTimer:6,truckNear:false,startAt:Date.now()};
-function toast(txt){
-  var el=$("toast");el.textContent=txt;
-  el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop");
-}
 function updateHud(){$("canCount").textContent=state.cans;drawHud()}
 function missionText(){
   if(DATA.raining)return "今日任務（真天氣）：台北"+DATA.desc+"，雨中撿罐頭，博愛座避雨禮讓加分！";
@@ -798,14 +1090,15 @@ function doMeow(){
     toast(["喵！","飯呢？","罐頭呢？","喵喵喵！"][Math.floor(Math.random()*4)]);
   }
 }
-$("meowBtn").addEventListener("pointerdown",function(e){e.preventDefault();audio();doMeow()});
-$("againBtn").addEventListener("click",function(){
+/* 按鈕 listener 已在 3D 初始化前綁好，這裡只登記 3D 版動作 */
+meowHandler3D=function(){doMeow()};
+againHandler3D=function(){
   state.cans=0;state.scares=0;state.won=false;state.startAt=Date.now();
   referee.score=0;referee.pass=0;referee.reject=0;
   easels.forEach(function(e){e.seen=false});
   scatterCans();updateHud();$("win").style.display="none";
   rig.position.set(0,0,12);toast("再逛一圈喵！");
-});
+};
 
 /* ============ 輸入 ============ */
 var yaw=0,pitch=-0.05,keys={},dragging=null,joyVec={x:0,y:0};
@@ -825,10 +1118,7 @@ cvs.addEventListener("pointermove",function(e){
 function endDrag(e){if(dragging&&e.pointerId===dragging.id)dragging=null}
 cvs.addEventListener("pointerup",endDrag);
 cvs.addEventListener("pointercancel",endDrag);
-window.addEventListener("keydown",function(e){
-  keys[e.code]=true;
-  if(e.code==="Space"){e.preventDefault();audio();doMeow()}
-});
+window.addEventListener("keydown",function(e){keys[e.code]=true});
 window.addEventListener("keyup",function(e){keys[e.code]=false});
 var joy=$("joy"),knob=$("joyKnob"),joyId=null;
 joy.addEventListener("pointerdown",function(e){joyId=e.pointerId;joy.setPointerCapture(e.pointerId);joyMove(e);audio()});
@@ -1166,6 +1456,7 @@ function animate(){
 }
 renderer.setAnimationLoop(animate);
 drawHud();
+mode="3d";   /* 全部初始化成功才切 3D；中途拋錯由外層 catch 進 2D 降級 */
 window.__vrCat={state:state,rig:rig,jumi:jumi,chip:chip,referee:referee,
   DATA:DATA,weights:weights,applyData:applyData,doMeow:doMeow,judge:judge,
   spawnProp:spawnProp,teleport:function(x,z){rig.position.set(x,0,z)}};
