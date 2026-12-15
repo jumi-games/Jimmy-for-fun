@@ -33,6 +33,10 @@ Checks:
  11. TF-IDF reskin dup check on homepage cards (tools/tfidf_dup_check.py):
      pairs over --dup-threshold (default 0.5) WARN by default, ERROR
      under --strict-dup / JUMI_DUP_STRICT=1. See module docstring above.
+ 12. Mobile shared layer: every .html page must load assets/mobile.css
+     (touch targets, focus ring, reduced-motion). New pages kept
+     shipping without it (2026-12-15 audit: 13/140 missing) - fail CI
+     instead of re-auditing by hand.
 """
 import argparse, base64, glob, json, os, re, shutil, subprocess, sys, tempfile
 import urllib.parse, xml.etree.ElementTree as ET
@@ -345,6 +349,20 @@ def check_funnel_instrumentation(root):
     stats["funnel_missing_mobile"] = missing
 
 
+def check_mobile_css(root, html_files):
+    """Check 12: every page loads the shared mobile.css layer."""
+    missing = []
+    for f in html_files:
+        text = f.read_text(encoding="utf-8", errors="ignore")
+        if "assets/mobile.css" not in text:
+            missing.append(f.relative_to(root).as_posix())
+    for rel in missing:
+        err("mobile-css", f"{rel} does not load assets/mobile.css - "
+                          f"touch targets/focus/reduced-motion missing")
+    stats["mobile_css_pages"] = len(html_files)
+    stats["mobile_css_missing"] = len(missing)
+
+
 def check_tfidf_dup(root, strict=False, threshold=0.5):
     """Check 11: homepage-card TF-IDF similarity (reskin gate).
 
@@ -508,6 +526,9 @@ def main():
 
     # 11. TF-IDF reskin dup check (WARN default, ERROR when strict)
     check_tfidf_dup(root, strict=strict_dup, threshold=args.dup_threshold)
+
+    # 12. every page loads assets/mobile.css
+    check_mobile_css(root, html_files)
 
     # 8. size budgets
     total = 0
