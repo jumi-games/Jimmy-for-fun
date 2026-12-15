@@ -197,15 +197,25 @@ def resolve_ref(root, page, url):
         if parsed.netloc == "jumi-games.github.io":
             path = re.sub(r"^/Jimmy-for-fun(?=/|$)", "", path)
         rel = urllib.parse.unquote(path).lstrip("/")
-        return root / rel if rel else root
+        return _api_or_file(root, rel) if rel else root
     if parsed.scheme:
         return None
     path = urllib.parse.unquote(parsed.path)
     if not path:
         return None
     if path.startswith("/"):
-        return root / path.lstrip("/")
+        return _api_or_file(root, path.lstrip("/"))
     return (page.parent / path)
+
+
+def _api_or_file(root, rel):
+    # /api/<name> 是 Pages Function（functions/api/<name>.js），不是靜態檔；
+    # 儀表板連 /api/stats 給人驗證不該被當壞連結（2026-12-15）。
+    if rel.startswith("api/") and "/" not in rel[4:]:
+        fn = root / "functions" / (rel + ".js")
+        if fn.is_file():
+            return fn
+    return root / rel
 
 
 def ref_exists(p):

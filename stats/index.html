@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>焗米即時分析 | Jumi Stats — 有多少人真的在玩</title>
+<meta name="description" content="焗米遊戲公司公開儀表板：來源 UTM、漏斗完成率、回訪、熱門遊戲、即時事件。樣本還小，數字連同 n 一起看，不灌水。">
+<link rel="canonical" href="https://jumi-games.pages.dev/stats/">
+<meta property="og:title" content="焗米即時分析">
+<meta property="og:description" content="有多少人真的在玩這隻貓的遊戲？公開數字，樣本小就老實說。">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/og-jumi.jpg">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="stylesheet" href="../assets/mobile.css">
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;background:#fff6e3;color:#4a2c10;margin:0;line-height:1.55}
+.wrap{max-width:980px;margin:auto;padding:18px 16px 70px}
+h1{font-size:clamp(1.7rem,5.5vw,2.6rem);margin:.2em 0}
+h2{margin:.1em 0 .5em;font-size:1.15rem}
+a{color:#b35c00}
+.card{background:#fffdf7;border:3px solid #4a2c10;border-radius:18px;padding:16px;margin:14px 0;box-shadow:5px 5px 0 #ff9f1c}
+.warn{background:#fff0d6;border-color:#b35c00;box-shadow:5px 5px 0 #b35c00;font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.kpi{background:#fffdf7;border:3px solid #4a2c10;border-radius:16px;padding:12px;box-shadow:4px 4px 0 #ff9f1c}
+.kpi b{display:block;font-size:1.7rem;line-height:1.15}
+.kpi span{font-size:.85rem;color:#7a5a33}
+.kpi small{display:block;font-size:.78rem;color:#7a5a33}
+.bar-row{display:grid;grid-template-columns:110px 1fr 92px;gap:8px;align-items:center;margin:6px 0;font-size:.92rem}
+.bar-track{background:#f3e2c2;border-radius:999px;height:20px;overflow:hidden;border:2px solid #4a2c10}
+.bar-fill{background:#ff9f1c;height:100%;min-width:2px;transition:width .5s}
+.bar-num{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid #ecd9b8;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:#7a5a33}
+.hours{display:flex;align-items:flex-end;gap:2px;height:90px;margin-top:8px}
+.hours div{flex:1;background:#ff9f1c;border:1px solid #4a2c10;border-radius:3px 3px 0 0;min-height:2px}
+.hours div:hover{background:#e07b00}
+.feed{list-style:none;margin:0;padding:0;font-size:.93rem}
+.feed li{padding:6px 2px;border-bottom:1px dashed #ecd9b8;display:flex;gap:8px;flex-wrap:wrap}
+.feed time{color:#7a5a33;font-variant-numeric:tabular-nums}
+.tag{background:#ffe3ae;border:2px solid #4a2c10;border-radius:999px;padding:0 8px;font-size:.8rem;font-weight:700}
+.days button{background:#fffdf7;border:3px solid #4a2c10;border-radius:999px;padding:6px 16px;font-weight:900;cursor:pointer;margin-right:6px}
+.days button[aria-pressed="true"]{background:#ff9f1c}
+.muted{color:#7a5a33;font-size:.88rem}
+.pulse{display:inline-block;width:10px;height:10px;border-radius:50%;background:#2e9e4f;margin-right:6px;animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}.bar-fill{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p><a href="../">← 回首頁</a> · <a href="../developers/">開放 API</a></p>
+<h1>焗米即時分析</h1>
+<p>有多少人真的在玩這隻吵貓的遊戲，公開給你看。每 30 秒自己更新。
+<span class="pulse" aria-hidden="true"></span><span id="updated">載入中，喵…</span></p>
+<p class="days" role="group" aria-label="時間範圍">
+<button data-days="1" aria-pressed="false">近 1 天</button><button data-days="7" aria-pressed="true">近 7 天</button><button data-days="30" aria-pressed="false">近 30 天</button>
+</p>
+<div class="card warn" id="sample-warn" hidden></div>
+<section class="kpis" id="kpis" aria-label="關鍵數字"></section>
+
+<section class="card"><h2>漏斗：看到 → 點 → 玩 → 完成</h2><div id="funnel"></div>
+<p class="muted" id="funnel-note"></p></section>
+
+<section class="card"><h2>熱門遊戲（以「真的開始玩」排）</h2><div class="scroll"><table id="games">
+<thead><tr><th>遊戲</th><th>開始</th><th>完成</th><th>完成率</th><th>停留30秒</th><th>分享</th><th>不重複 IP</th></tr></thead><tbody></tbody></table></div>
+<p class="muted">完成率 = complete ÷ game_started。不是每款遊戲都有接完成回報，0 不一定是沒人玩完，也可能是那款還沒接。開始 &lt; 10 的完成率只當參考。</p></section>
+
+<section class="card"><h2>來源 UTM</h2><div class="scroll"><table id="sources">
+<thead><tr><th>utm_source</th><th>utm_campaign</th><th>事件</th><th>不重複 IP</th><th>開始</th><th>完成</th></tr></thead><tbody></tbody></table></div>
+<p class="muted">「(未標記)」= 直接進站或連結沒帶 utm 參數，不是壞掉。分享連結會帶 utm_source=share。</p></section>
+
+<section class="card"><h2>回訪</h2><div id="returning"></div>
+<p class="muted">分母只有「帶匿名 id 出現過的人」（接了共用量測的頁面才量得到），不是全部訪客，所以這是回訪的下限參考，不是全站回訪率。匿名 id 是隨機字串，後端只存雜湊。</p></section>
+
+<section class="card"><h2>近 24 小時事件量（逐時）</h2><div class="hours" id="hours"></div>
+<p class="muted" id="hours-note"></p></section>
+
+<section class="card"><h2>逐日（台北日）</h2><div class="scroll"><table id="daily">
+<thead><tr><th>日期</th><th>事件</th><th>不重複 IP</th><th>開始</th><th>完成</th></tr></thead><tbody></tbody></table></div></section>
+
+<section class="card"><h2>即時事件（最近 30 筆）</h2><ul class="feed" id="feed"></ul>
+<p class="muted">只顯示遊戲、事件、來源、時間。沒有 IP、沒有個人資料，後端連雜湊都不吐。</p></section>
+
+<section class="card"><h2>怎麼量的（誠實版）</h2>
+<ul>
+<li>同一個 IP、同一款遊戲、同一種事件，1 小時內只記一次——量的是「不重複的人」，不是原始點擊數。</li>
+<li>曝光（card_viewed）是首頁卡片滑進畫面，一個人滑首頁就能產生幾十筆，所以事件總量會比人數大很多，看人數請看不重複 IP。</li>
+<li>樣本還很小：百分比旁邊一定附 (分子/分母)，分母小於 100 時一個人就能讓百分比跳好幾格，別拿去做大決策。</li>
+<li>資料來自 <a href="/api/stats?days=7">/api/stats</a> 與 <a href="/api/play?days=7">/api/play</a>，自己抓去驗。</li>
+</ul></section>
+</div>
+<script>
+(function(){
+'use strict';
+var days=7, timer=null;
+var EV_LABEL={card_viewed:'看到卡片',card_clicked:'點了卡片',game_started:'開始玩',stay30:'停留≥30秒',complete:'完成一局',share_clicked:'分享',visitor_returned:'跨日回訪'};
+var FUNNEL=['card_viewed','card_clicked','game_started','stay30','complete','share_clicked'];
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function pct(a,b){return b>0?Math.round(a/b*1000)/10+'% ('+a+'/'+b+')':'— (0/0)'}
+function rel(ts){
+  var s=Math.max(0,Math.floor(Date.now()/1000)-ts);
+  if(s<60)return s+' 秒前'; if(s<3600)return Math.floor(s/60)+' 分鐘前';
+  if(s<86400)return Math.floor(s/3600)+' 小時前'; return Math.floor(s/86400)+' 天前';
+}
+function fmtDay(bucket){
+  var d=new Date((bucket+28800)*1000);
+  return (d.getUTCMonth()+1)+'/'+d.getUTCDate();
+}
+function render(d,degraded){
+  var ev={}; (d.byEvent||[]).forEach(function(r){ev[r.event]=r.events});
+  var started=ev.game_started||0, complete=ev.complete||0;
+  var ret=d.returning||{known_anons:0,returned_anons:0,returned_events:0};
+  $('updated').textContent='更新於 '+new Date().toLocaleTimeString('zh-TW')+'（近 '+d.days+' 天'+(degraded?'，降級模式：即時事件暫缺':'')+'）';
+  var warn=$('sample-warn');
+  if((d.ips||0)<100||started<100){
+    warn.hidden=false;
+    warn.textContent='⚠️ 樣本還很小：近 '+d.days+' 天只有 '+(d.ips||0)+' 個不重複 IP、'+started+' 次開始玩。百分比會被一兩個人拉著跳，看趨勢可以，下結論不行。焗米還在努力找玩家，喵。';
+  }else warn.hidden=true;
+  var kpis=[
+    [d.events||0,'事件總量','曝光佔大宗，別當人數'],
+    [d.ips||0,'不重複 IP','最接近「幾個人」'],
+    [started,'開始玩','game_started'],
+    [pct(complete,started),'完成率','complete ÷ 開始'],
+    [pct(ret.returned_anons,ret.known_anons),'回訪（已知 anon）','跨日再訪 ÷ 已知 anon'],
+    [(d.events_1h==null?'—':d.events_1h),'近 1 小時事件',(d.ips_1h==null?'':'來自 '+d.ips_1h+' 個 IP')]
+  ];
+  $('kpis').innerHTML=kpis.map(function(k){
+    return '<div class="kpi"><b>'+esc(k[0])+'</b><span>'+esc(k[1])+'</span><small>'+esc(k[2])+'</small></div>';
+  }).join('');
+  var max=Math.max.apply(null,FUNNEL.map(function(e){return ev[e]||0}).concat([1]));
+  $('funnel').innerHTML=FUNNEL.map(function(e){
+    var n=ev[e]||0;
+    return '<div class="bar-row"><span>'+EV_LABEL[e]+'</span><div class="bar-track"><div class="bar-fill" style="width:'+Math.round(n/max*100)+'%"></div></div><span class="bar-num">'+n+'</span></div>';
+  }).join('');
+  $('funnel-note').textContent='看到卡片→點卡 '+(ev.card_viewed?pct(ev.card_clicked||0,ev.card_viewed):'—')
+    +'；開始→完成 '+pct(complete,started)
+    +'；開始→停留30秒 '+pct(ev.stay30||0,started)+'。曝光一滑幾十筆，轉換率天生難看，這是量法不是藉口。';
+  document.querySelector('#games tbody').innerHTML=(d.byGame||[]).slice(0,15).map(function(g){
+    return '<tr><td>'+esc(g.game)+'</td><td>'+g.game_started+'</td><td>'+g.complete+'</td><td>'
+      +(g.game_started?pct(g.complete,g.game_started)+(g.game_started<10?' *':''):'—')
+      +'</td><td>'+g.stay30+'</td><td>'+g.share_clicked+'</td><td>'+g.ips+'</td></tr>';
+  }).join('')||'<tr><td colspan="7">這段時間還沒有資料</td></tr>';
+  document.querySelector('#sources tbody').innerHTML=(d.bySource||[]).map(function(s){
+    return '<tr><td>'+esc(s.utm_source||'(未標記)')+'</td><td>'+esc(s.utm_campaign||'—')+'</td><td>'+s.events+'</td><td>'+s.ips+'</td><td>'+(s.game_started||0)+'</td><td>'+(s.complete||0)+'</td></tr>';
+  }).join('')||'<tr><td colspan="6">這段時間還沒有資料</td></tr>';
+  $('returning').innerHTML='<p style="font-size:1.3rem;margin:.2em 0"><b>'+pct(ret.returned_anons,ret.known_anons)+'</b></p>'
+    +'<p class="muted">近 '+d.days+' 天：'+ret.known_anons+' 個已知匿名訪客裡，'+ret.returned_anons+' 個跨日回來過（回訪事件 '+ret.returned_events+' 筆）。</p>';
+  var hours=d.hourly||[];
+  var hmax=Math.max.apply(null,hours.map(function(h){return h.events}).concat([1]));
+  $('hours').innerHTML=hours.map(function(h){
+    var t=new Date(h.bucket*1000).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit'});
+    return '<div style="height:'+Math.max(3,Math.round(h.events/hmax*100))+'%" title="'+esc(t)+'：'+h.events+' 事件 / '+h.ips+' IP"></div>';
+  }).join('')||'<p class="muted">近 24 小時沒有事件</p>';
+  $('hours-note').textContent=hours.length?('最高一小時 '+hmax+' 筆事件。滑鼠停在柱子上看時間。'):'';
+  document.querySelector('#daily tbody').innerHTML=(d.daily||[]).slice().reverse().map(function(r){
+    return '<tr><td>'+fmtDay(r.bucket)+'</td><td>'+r.events+'</td><td>'+r.ips+'</td><td>'+r.game_started+'</td><td>'+r.complete+'</td></tr>';
+  }).join('')||'<tr><td colspan="5">這段時間還沒有資料</td></tr>';
+  $('feed').innerHTML=(d.recent||[]).map(function(r){
+    return '<li><time>'+rel(r.created_at)+'</time><span class="tag">'+esc(EV_LABEL[r.event]||r.event)+'</span><b>'+esc(r.game)+'</b>'
+      +(r.utm_source?'<span class="muted">via '+esc(r.utm_source)+(r.utm_campaign?' / '+esc(r.utm_campaign):'')+'</span>':'')+'</li>';
+  }).join('')||'<li>還沒有事件。去玩一款，馬上就會出現在這裡。</li>';
+}
+function load(){
+  fetch('/api/stats?days='+days).then(function(r){
+    if(!r.ok)throw new Error('stats '+r.status); return r.json();
+  }).then(function(d){render(d,false)}).catch(function(){
+    // 舊部署還沒有 /api/stats 時退回 /api/play 聚合（缺即時事件與時序，畫面會標降級）
+    fetch('/api/play?days='+days).then(function(r){return r.json()}).then(function(d){
+      d.hourly=[];d.daily=[];d.recent=[];d.events_1h=null;d.ips_1h=null;
+      var ret={known_anons:0,returned_anons:0,returned_events:0};
+      (d.byEvent||[]).forEach(function(r){
+        ret.known_anons=Math.max(ret.known_anons,r.anons||0);
+        if(r.event==='visitor_returned'){ret.returned_anons=r.anons||0;ret.returned_events=r.events}
+      });
+      d.returning=ret;
+      d.bySource=(d.bySource||[]).map(function(s){s.utm_campaign='';return s});
+      render(d,true);
+    }).catch(function(){$('updated').textContent='抓不到資料，喵。等一下再重新整理。'});
+  });
+}
+document.querySelectorAll('.days button').forEach(function(b){
+  b.addEventListener('click',function(){
+    days=+b.dataset.days;
+    document.querySelectorAll('.days button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
+    load();
+  });
+});
+load();
+timer=setInterval(function(){if(!document.hidden)load()},30000);
+})();
+</script>
+</body>
+</html>
