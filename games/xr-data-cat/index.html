@@ -98,6 +98,24 @@ details a{color:#ffd166}
  #panel{left:auto;width:460px;border-radius:20px 0 0 0;max-height:78dvh}
  #speech{max-width:380px}
 }
+
+/* tw: 文字牆第十四批首屏 */
+.tw-start{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:transparent}
+.tw-start img{width:min(36vw,160px);filter:drop-shadow(0 10px 18px #0009);animation:twbob 1s ease-in-out infinite}
+.tw-start h1{color:#fff6e8;margin:0;font-size:clamp(30px,8vw,44px);line-height:1.15}
+.tw-goal{margin:0;font-size:clamp(18px,5vw,23px);font-weight:900;background:#fff6e8;color:#33241a;border-radius:16px;padding:12px 18px;max-width:560px}
+.tw-big{flex:none;width:min(92vw,520px);min-height:72px;font-size:26px;font-weight:900;border:4px solid #33241a;border-radius:20px;background:#f2a541;color:#33241a;cursor:pointer;box-shadow:0 6px 0 #33241a;font-family:inherit}
+.tw-big:active{transform:translateY(4px);box-shadow:0 2px 0 #33241a}
+.tw-help-btn{flex:none;position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:70;width:48px;height:48px;border-radius:50%;border:3px solid #33241a;background:#fff6e8;color:#33241a;font-size:24px;font-weight:900;cursor:pointer;font-family:inherit}
+.tw-modal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:#000a;padding:18px}
+.tw-modal.on{display:flex}
+.tw-card{background:#fff6e8;color:#33241a;max-width:min(92vw,520px);max-height:86dvh;overflow:auto;border-radius:20px;padding:20px 22px;text-align:left;line-height:1.75;font-size:16px}
+.tw-card h2{margin:0 0 8px;color:#33241a}
+.tw-close{flex:none;width:100%;min-height:56px;font-size:20px;font-weight:900;border:3px solid #33241a;border-radius:16px;background:#f2a541;color:#33241a;cursor:pointer;font-family:inherit;margin-top:12px}
+@keyframes twbob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){.tw-start img{animation:none}}
+body.tw-pre #top,body.tw-pre #speech,body.tw-pre #hint,body.tw-pre #panel{visibility:hidden}
+.tw-start{display:none}
 </style><script src="../../assets/meow.js"></script>
 <!-- seo-p2:start -->
 <link rel="alternate" hreflang="zh-Hant" href="https://jumi-games.pages.dev/games/xr-data-cat/">
@@ -105,7 +123,7 @@ details a{color:#ffd166}
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/xr-data-cat/#game","name":"焗米資料塔 XR","description":"拖曳環視台灣 3D 資料塔：用真天氣、真地震、台北真 YouBike 先猜第一名，再拉滑桿即時重排城市柱子。支援 WebXR 的裝置還能進 VR 看。","url":"https://jumi-games.pages.dev/games/xr-data-cat/","image":"https://jumi-games.pages.dev/assets/covers/xr-data-cat.webp","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
 <!-- seo-p2:end -->
-</head><body>
+</head><body class="tw-pre">
 <canvas id="gl" aria-label="台灣 3D 資料塔：拖曳旋轉環視，點城市柱子看數值"></canvas>
 
 <div id="top">
@@ -117,7 +135,7 @@ details a{color:#ffd166}
 <div id="hint">👆 拖曳環視<br>🔍 雙指/滾輪縮放<br>🏙️ 點柱子看數值</div>
 
 <section id="panel" aria-label="遊戲面板">
-  <p id="phaseLine">🤔 先猜：今晚哪座城市最好睡？<br><span class="sub">點柱子或城市名看真數值，選好再揭曉。猜中第一名 100 分！</span></p>
+  <p id="phaseLine">🤔 先猜哪座最好睡？<br><span class="sub">點城市看數值，猜中 100 分！</span></p>
   <div id="lifeRow">
     <div id="eventBanner" aria-live="polite">👕 生活事件載入中…</div>
     <button id="halfBtn" aria-pressed="false" title="權重往中間壓一半，排名更溫和">🧋 半糖模式</button>
@@ -129,10 +147,10 @@ details a{color:#ffd166}
     <label>🚲 買罐頭 <input id="wBike" type="range" min="0" max="10" step="1" value="4" aria-label="買罐頭權重"><output id="wBikeV">4</output></label>
     <label>🌡️ 溫度 <input id="wWarm" type="range" min="0" max="10" step="1" value="5" aria-label="溫度權重"><output id="wWarmV">5</output></label>
   </div>
-  <div id="detail" aria-live="polite">點一座城市柱子，我把它的真數值念給你聽。喵。</div>
+  <div id="detail" aria-live="polite">點城市看真數值，喵。</div>
   <div id="referee">
     <canvas id="refCat" width="48" height="48" aria-label="晶片裁判貓（像素貓）"></canvas>
-    <div style="flex:1;min-width:0"><b>💾 晶片裁判貓</b> <span id="refStatus">預測還沒鎖進晶片。選好城市按揭曉，我先驗 leaf 再放行，喵。</span>
+    <div style="flex:1;min-width:0"><b>💾 晶片裁判貓</b> <span id="refStatus">選好城市按揭曉，喵。</span>
     <div class="mono" id="refLeaf"></div></div>
     <button id="tamperBtn" disabled>偷改預測試試 😼</button>
   </div>
@@ -155,9 +173,8 @@ details a{color:#ffd166}
 <div id="start">
   <img src="../../assets/jumi-sit-trim.webp" alt="焗米：橘白貓，兩隻眼睛都霧霧的、程度不同，不穿衣服">
   <h1>焗米資料塔 XR</h1>
-  <p class="goal">🎯 猜今晚全台哪座城市最好睡，站上 3D 資料塔揭曉！</p>
-  <button id="startBtn" class="bigbtn">進塔猜第一名 🗼</button>
-  <p class="mini">真天氣・真地震・台北真 YouBike｜拖曳環視，點柱子看數值</p>
+  <p class="goal">🎯 猜今晚哪座城市最好睡！</p>
+  <button id="startBtn" class="bigbtn">▶ 進塔猜！</button>
 </div>
 
 <script src="../../assets/three.min.js"></script>
@@ -247,10 +264,12 @@ async function loadData(){
 
 /* ── 3D 場景 ── */
 const canvas=$('gl');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+let renderer=null;
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.outputEncoding=THREE.sRGBEncoding;
-renderer.xr.enabled=true;
+renderer.xr.enabled=true;}catch(e){renderer=null}
+const GL_OK=!!renderer;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x12233f);
 scene.fog=new THREE.Fog(0x12233f,55,120);
@@ -595,14 +614,16 @@ $('mainBtn').onclick=()=>phase==='guess'?reveal():nextRound();
     const top=ranked()[0];if(top.name!==jumiCity)jumiCity=top.name}
   refreshUI()}));
 $('startBtn').onclick=()=>{
-  $('start').classList.add('hidden');meow(820,1300,.55);
+  $('start').classList.add('hidden');document.body.classList.remove('tw-pre');meow(820,1300,.55);
   const ev=EVENTS[eventIdx];
-  say(ev.icon+' '+ev.name+'！'+ev.desc+'。拖曳環視，先猜第一名！',5600);
+  if(!GL_OK)say('3D 開不了，點城市名照樣猜！',5600);
+  else say(ev.icon+' '+ev.name+'！'+ev.desc+'。拖曳環視，先猜第一名！',5600);
   if(navigator.vibrate)navigator.vibrate(30)};
 
 /* ── WebXR：支援才顯示可用按鈕 ── */
 (async function xrDetect(){
   const note=$('xrNote'),btn=$('vrBtn');
+  if(!GL_OK){note.textContent='這台裝置開不了 3D，點城市名照樣猜。';return}
   if(!('xr' in navigator)){note.textContent='WebXR：這台裝置/瀏覽器不支援 VR，用拖曳環視一樣玩。';return}
   let ok=false;
   try{ok=await navigator.xr.isSessionSupported('immersive-vr')}catch(e){}
@@ -641,14 +662,14 @@ $('startBtn').onclick=()=>{
 /* ── 主迴圈 ── */
 function resize(){
   const w=innerWidth,h=innerHeight;
-  renderer.setSize(w,h,false);camera.aspect=w/h;
+  if(renderer)renderer.setSize(w,h,false);camera.aspect=w/h;
   if(w>=900)camera.setViewOffset(w,h,w*.15,0,w,h);
   else camera.setViewOffset(w,h,0,h*.17,w,h);
   camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 if(innerWidth/innerHeight<.75)radius=48;
 const clock=new THREE.Clock();
-renderer.setAnimationLoop(()=>{
+if(renderer)renderer.setAnimationLoop(()=>{
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
   if(autoSpin&&!renderer.xr.isPresenting)theta+=dt*.12;
   if(!renderer.xr.isPresenting){
@@ -689,4 +710,16 @@ renderer.setAnimationLoop(()=>{
 applyTargets();refreshUI();loadData();
 </script>
 <script src="../../assets/mobile.js" defer></script>
+<button class="tw-help-btn" aria-label="怎麼玩">?</button><div class="tw-modal" role="dialog" aria-label="怎麼玩"><div class="tw-card"><h2>怎麼玩</h2><p>先猜今晚全台哪座城市最好睡，猜中第一名 100 分，再揭曉看柱子長高。</p><p>真天氣・真地震・台北真 YouBike。拖曳環視、雙指/滾輪縮放，點柱子或城市名看真數值。</p><p>四個滑桿（曬乾／地穩／買罐頭／溫度）是你的睡覺偏好，揭曉後拉滑桿即時重排；每局的生活事件會改權重，要算進預測裡。🧋 半糖模式把權重往中間壓一半。</p><p>預測揭曉前會鎖進晶片，偷改會被裁判貓抓。裝置開不了 3D 時，點城市名照樣猜。</p><button class="tw-close">知道了，喵！</button></div></div>
+<script>/* tw 首屏 */
+(function(){var m=document.querySelector('.tw-modal');
+document.querySelector('.tw-help-btn').onclick=function(){m.classList.add('on')};
+m.querySelector('.tw-close').onclick=function(){m.classList.remove('on')};
+m.addEventListener('click',function(e){if(e.target===m)m.classList.remove('on')});
+var b=document.getElementById('twStartBtn');
+function go(){document.body.classList.remove('tw-pre');var s=document.querySelector('.tw-start');if(s)s.style.display='none'}
+if(b)b.onclick=function(){go();if(window.JumiMeow)JumiMeow.play('happy')};
+if(new URLSearchParams(location.search).has('bot'))go();
+})();
+</script>
 </body></html>

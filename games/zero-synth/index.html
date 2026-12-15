@@ -8,6 +8,10 @@
 body{margin:0;background:#1d1230;color:#fff3d6;font-family:system-ui,"Noto Sans TC",sans-serif;text-align:center}
 main{max-width:560px;margin:0 auto;padding:0 0 32px}
 h1{font-size:22px;margin:10px 8px 2px}
+.jumi-cat-icon{width:38px;height:33px;vertical-align:-7px;image-rendering:pixelated}
+.jumi-cat-big{width:112px;height:98px;image-rendering:pixelated;vertical-align:middle}
+.pre-note{font-size:36px;color:#ffd23f;vertical-align:middle;margin-left:4px}
+.jumi-cat-help{width:38px;height:33px;vertical-align:-7px;image-rendering:pixelated}
 .goal{font-size:19px;font-weight:900;margin:2px 10px 8px;color:#ffd23f;line-height:1.45}
 #hud{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:0 4px 6px;font-size:16px;font-weight:900}
 .pill{background:#453a6e;border-radius:999px;padding:4px 13px}
@@ -61,9 +65,9 @@ a{color:#9be7ff}
 <!-- seo-p2:end -->
 </head>
 <body class="tw-pre"><main>
-<h1><span class="tw-bob">🐱</span> 焗米喵喵合唱團</h1>
+<h1><canvas class="jumi-cat-icon tw-bob" data-jumi-cat width="64" height="56" aria-hidden="true"></canvas> 焗米喵喵合唱團</h1>
 <p class="goal">🎯音符到白線，點同色鍵！</p>
-<div class="tw-pre-art" aria-hidden="true">🐱🎵</div>
+<div class="tw-pre-art" aria-hidden="true"><canvas class="jumi-cat-big" data-jumi-cat width="192" height="168"></canvas><span class="pre-note">♪</span></div>
 <div id="hud">
   <span class="pill" aria-label="分數">⭐<b id="score">0</b></span>
   <span class="pill" aria-label="連擊">🔥<b id="combo">0</b></span>
@@ -293,6 +297,16 @@ function drawCat(ctx,x,y,s,opts){
   if(opts.blush){ctx.fillStyle='rgba(255,140,170,.75)';
     ctx.fillRect(x+1.5*s,y+8.5*s,1.6*s,0.9*s);ctx.fillRect(x+12.9*s,y+8.5*s,1.6*s,0.9*s);}
 }
+/* 標題/開場/說明的小焗米：同一隻像素貓（橘白、兩眼都霧程度不同、不穿衣），不用 emoji 貓 */
+function paintJumiIcons(){
+  document.querySelectorAll('canvas[data-jumi-cat]').forEach(c=>{
+    const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+    g.clearRect(0,0,c.width,c.height);
+    drawCat(g,0,0,c.width/16,{mouth:true,blush:true});
+  });
+}
+paintJumiIcons();
+document.addEventListener('DOMContentLoaded',paintJumiIcons); // 說明 modal 在 script 之後才解析
 /* ===== Stage rendering ===== */
 const cv=$('stage'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
 const LANE_X=i=>(i+0.5)*390/4, HIT_Y=268, LANE_TOP=196;
@@ -557,4 +571,4 @@ window.__zeroSynth={
 syncHud();
 requestAnimationFrame(loop);
 if(BOT)setTimeout(startRound,400);
-</script><script src="../../assets/mobile.js" defer></script><style>.tw-help-btn{position:fixed;bottom:78px;right:12px;z-index:9998;width:44px;height:44px;border-radius:50%;border:3px solid #33241a;background:#ffd166;color:#33241a;font-size:22px;font-weight:1000;cursor:pointer;box-shadow:0 3px 0 #33241a}.tw-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(20,10,30,.55);padding:16px}.tw-modal.on{display:flex}.tw-card{background:#fff8ec;color:#33241a;border:4px solid #33241a;border-radius:20px;padding:18px 20px;max-width:420px;max-height:82vh;overflow:auto;font-weight:700;line-height:1.65}.tw-card h2{margin:0 0 8px}.tw-card ol{margin:0;padding-left:22px}.tw-card li{margin:6px 0}.tw-close{margin-top:12px;width:100%;padding:13px;border-radius:999px;border:3px solid #33241a;background:#e63946;color:#fff;font-size:17px;font-weight:1000;cursor:pointer}@keyframes twBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}.tw-bob{display:inline-block;animation:twBob 1.1s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.tw-bob{animation:none}}.tw-pre-art{display:none;text-align:center;font-size:60px;margin:26px 0}body.tw-pre .tw-pre-art{display:block;animation:twBob 1.1s ease-in-out infinite}body.tw-pre #hud,body.tw-pre #stage,body.tw-pre #msg,body.tw-pre #judge,body.tw-pre .pads,body.tw-pre #packetPanel,body.tw-pre details{visibility:hidden !important}</style><button class="tw-help-btn" aria-label="怎麼玩">?</button><div class="tw-modal" role="dialog" aria-label="怎麼玩"><div class="tw-card"><h2>🐱 怎麼玩</h2><ol><li>🎯 音符掉到白線時，點同色的喵鍵（🔵低 D／🟢中 F／🟡高 J／🩷超高 K）！連對得分，唱對 6 成就過關。</li><li>👂先聽旋律可以先預習；沒開唱時點喵鍵也能自由亂唱。</li><li>唱完一局，旋律貓會生出 3 隻後代，每隻唱的歌都不太一樣——你選最喜歡的那隻，牠的歌就是下一代。</li><li>📦旋律分享碼在下方：複製傳給朋友，或貼上別人的碼按「載入並播放」；碼打錯或壞掉，裁判貓會擋下來。</li><li>上方：⭐分數 🔥連擊 🎯命中 🧬世代。</li></ol><button class="tw-close">懂了，開始！</button></div></div><script>(function(){var m=document.querySelector(".tw-modal");document.querySelector(".tw-help-btn").addEventListener("click",function(){m.classList.add("on")});m.querySelector(".tw-close").addEventListener("click",function(){m.classList.remove("on")});m.addEventListener("click",function(e){if(e.target===m)m.classList.remove("on")});["startBtn","previewBtn"].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener("click",function(){document.body.classList.remove("tw-pre");try{if(window.JumiSFX)JumiSFX.play("pop")}catch(_e){}});});})();</script></body></html>
+</script><script src="../../assets/mobile.js" defer></script><style>.tw-help-btn{position:fixed;bottom:78px;right:12px;z-index:9998;width:44px;height:44px;border-radius:50%;border:3px solid #33241a;background:#ffd166;color:#33241a;font-size:22px;font-weight:1000;cursor:pointer;box-shadow:0 3px 0 #33241a}.tw-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(20,10,30,.55);padding:16px}.tw-modal.on{display:flex}.tw-card{background:#fff8ec;color:#33241a;border:4px solid #33241a;border-radius:20px;padding:18px 20px;max-width:420px;max-height:82vh;overflow:auto;font-weight:700;line-height:1.65}.tw-card h2{margin:0 0 8px}.tw-card ol{margin:0;padding-left:22px}.tw-card li{margin:6px 0}.tw-close{margin-top:12px;width:100%;padding:13px;border-radius:999px;border:3px solid #33241a;background:#e63946;color:#fff;font-size:17px;font-weight:1000;cursor:pointer}@keyframes twBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}.tw-bob{display:inline-block;animation:twBob 1.1s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.tw-bob{animation:none}}.tw-pre-art{display:none;text-align:center;font-size:60px;margin:26px 0}body.tw-pre .tw-pre-art{display:block;animation:twBob 1.1s ease-in-out infinite}body.tw-pre #hud,body.tw-pre #stage,body.tw-pre #msg,body.tw-pre #judge,body.tw-pre .pads,body.tw-pre #packetPanel,body.tw-pre details{visibility:hidden !important}</style><button class="tw-help-btn" aria-label="怎麼玩">?</button><div class="tw-modal" role="dialog" aria-label="怎麼玩"><div class="tw-card"><h2><canvas class="jumi-cat-help" data-jumi-cat width="64" height="56" aria-hidden="true"></canvas> 怎麼玩</h2><ol><li>🎯 音符掉到白線時，點同色的喵鍵（🔵低 D／🟢中 F／🟡高 J／🩷超高 K）！連對得分，唱對 6 成就過關。</li><li>👂先聽旋律可以先預習；沒開唱時點喵鍵也能自由亂唱。</li><li>唱完一局，旋律貓會生出 3 隻後代，每隻唱的歌都不太一樣——你選最喜歡的那隻，牠的歌就是下一代。</li><li>📦旋律分享碼在下方：複製傳給朋友，或貼上別人的碼按「載入並播放」；碼打錯或壞掉，裁判貓會擋下來。</li><li>上方：⭐分數 🔥連擊 🎯命中 🧬世代。</li></ol><button class="tw-close">懂了，開始！</button></div></div><script>(function(){var m=document.querySelector(".tw-modal");document.querySelector(".tw-help-btn").addEventListener("click",function(){m.classList.add("on")});m.querySelector(".tw-close").addEventListener("click",function(){m.classList.remove("on")});m.addEventListener("click",function(e){if(e.target===m)m.classList.remove("on")});["startBtn","previewBtn"].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener("click",function(){document.body.classList.remove("tw-pre");try{if(window.JumiSFX)JumiSFX.play("pop")}catch(_e){}});});})();</script></body></html>

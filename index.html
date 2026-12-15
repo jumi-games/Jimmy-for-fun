@@ -234,6 +234,22 @@ h1 .en{display:none}
   .grid{grid-template-columns:1fr 1fr;gap:12px}.card img,.card .thumb{height:92px}
   .section-head{margin:22px 0 12px}
 }
+/* home v4 P1 fix (2026-12-16): anchor targets land below sticky topbar+toolbar;
+   mobile toolbar slimmed from 206px (search row + chip rows + sort row) to 2 rows */
+#featured,#all{scroll-margin-top:156px}
+html,body{overflow-x:clip} /* hero bob rotation bbox spills 1-2px; clip keeps sticky working */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(max-width:640px){
+  #featured,#all{scroll-margin-top:188px}
+  .bubble{right:6px}
+  .toolbar{padding:8px 0}
+  .toolbar-in{gap:6px}
+  .home-search{flex:1 1 150px;order:0}
+  .home-search input{padding:9px 14px}
+  .sortwrap{order:1}.count{order:1;font-size:.9rem}
+  .sortsel{padding:8px 6px;font-size:.92rem;max-width:104px}
+  .chip{order:2;padding:8px 11px;font-size:.92rem}
+}
 </style>
 <link rel="stylesheet" href="assets/motion.css">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icon-192.png"><link rel="stylesheet" href="assets/mobile.css"></head>
@@ -254,7 +270,7 @@ h1 .en{display:none}
 </div></header>
 
 <div class="toolbar"><div class="wrap toolbar-in" role="group" aria-label="搜尋與分類篩選">
-  <label class="home-search"><input id="q" type="search" placeholder="🔍 找遊戲…試試「釣鉤」" aria-label="搜尋作品"></label>
+  <label class="home-search"><input id="q" type="search" placeholder="🔍 找遊戲…釣鉤" aria-label="搜尋作品"></label>
   <button class="chip" data-filter="all" aria-pressed="true">全部</button>
   <button class="chip" data-filter="new" aria-pressed="false">最新</button>
   <button class="chip" data-filter="game" aria-pressed="false">遊戲</button>
@@ -867,8 +883,33 @@ function apply(){
   });
   count.textContent=shown+' / '+cards.length;empty.style.display=shown?'none':'block';
 }
-chips.forEach(ch=>ch.addEventListener('click',()=>{chips.forEach(x=>x.setAttribute('aria-pressed',x===ch?'true':'false'));filter=ch.dataset.filter;apply();document.getElementById('all').scrollIntoView({behavior:'smooth'});}));
-q.addEventListener('input',()=>{apply();if(q.value.trim().length===1)document.getElementById('all').scrollIntoView({behavior:'smooth'});});
+/* P1-2 (2026-12-16): toolbar sits above featured, catalogue below it — after
+   search/filter/sort, bring results into view. Search input lives in the sticky
+   toolbar, so scrolling keeps it visible and focused; still debounce so we
+   never yank the page mid-keystroke (IME commits jump 0->2 chars, paste too,
+   which the old length===1 check missed entirely). */
+const allSec=document.getElementById('all');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+function scrollToResults(){
+  allSec.scrollIntoView({behavior:reduceMotion.matches?'auto':'smooth',block:'start'});
+}
+function resultsInView(){
+  const head=allSec.querySelector('.section-head').getBoundingClientRect();
+  const stickyBottom=document.querySelector('.toolbar').getBoundingClientRect().bottom;
+  return head.top>=Math.min(stickyBottom,innerHeight*.5)&&head.top<innerHeight;
+}
+chips.forEach(ch=>ch.addEventListener('click',()=>{chips.forEach(x=>x.setAttribute('aria-pressed',x===ch?'true':'false'));filter=ch.dataset.filter;apply();scrollToResults();}));
+let searchScrollTimer=null;
+q.addEventListener('input',()=>{
+  apply();
+  clearTimeout(searchScrollTimer);
+  if(!q.value.trim())return;
+  searchScrollTimer=setTimeout(()=>{if(q.value.trim()&&!resultsInView())scrollToResults();},700);
+});
+q.addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;
+  clearTimeout(searchScrollTimer);apply();scrollToResults();q.blur();
+});
 /* 今日主菜：日期種子，每天同一款；換一款隨機 */
 const playable=cards.filter(c=>c.dataset.cat==='game');
 function hash(s){let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))>>>0;return h;}
@@ -899,7 +940,7 @@ cards.forEach(c=>{if(+c.dataset.idx<cards.length-15){const n=c.querySelector('.n
 /* 排序：預設推薦；熱門需漏斗樣本夠（曝光≥500且點擊≥100）才啟用，否則誠實退回推薦 */
 order('rec');apply();
 sortSel.addEventListener('change',async()=>{
-  const mode=sortSel.value;
+  const mode=sortSel.value;scrollToResults();
   if(mode!=='hot'){order(mode);sortNote.textContent={rec:'推薦排序：旗艦＋新作先上。',new:'最新排序：剛出爐的在最前面。',rand:'隨機洗牌：焗米歪頭亂挑，喵。'}[mode];apply();return;}
   sortNote.textContent='熱門排序：正在問大家都玩哪款…';
   try{
