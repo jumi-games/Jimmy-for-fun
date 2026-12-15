@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>AI 玩家吵架直播間｜焗米主持</title>
+<style>
+  /* 美術方向：台灣深夜直播間 × 電子花車 LED 霓虹——深紫底、螢光粉/青/黃、三格連麥畫面 */
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;overscroll-behavior:none;color:#fff7e6;
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+    background:
+      radial-gradient(circle at 8% 0%,rgba(255,45,149,.35),transparent 42%),
+      radial-gradient(circle at 95% 12%,rgba(0,229,255,.28),transparent 40%),
+      radial-gradient(circle at 50% 110%,rgba(255,196,0,.25),transparent 46%),
+      linear-gradient(180deg,#1b0533,#2a0a4a 55%,#17042c)}
+  #wrap{max-width:430px;margin:0 auto;padding:8px 10px calc(16px + env(safe-area-inset-bottom))}
+  /* 頂欄 */
+  #topbar{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800}
+  #liveTag{background:#ff2d55;color:#fff;border-radius:8px;padding:3px 10px;letter-spacing:2px;
+    box-shadow:0 0 14px rgba(255,45,85,.8);animation:blink 1.2s steps(2) infinite}
+  @keyframes blink{50%{opacity:.55}}
+  #viewers{background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 12px}
+  #soundBtn{margin-left:auto;background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.35);
+    border-radius:999px;width:38px;height:32px;font-size:16px;cursor:pointer}
+  h1{font-size:27px;margin:6px 0 0;text-align:center;letter-spacing:1px;font-weight:900;line-height:1.2;
+    text-shadow:0 0 6px #ff2d95,0 0 18px rgba(255,45,149,.75),2px 2px 0 #00b8d4}
+  #goal{text-align:center;font-size:16px;font-weight:800;margin:5px 0 8px;color:#ffe27a;line-height:1.35}
+  /* 煽動值 */
+  #heatRow{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:900;margin-bottom:8px}
+  #heatWrap{flex:1;background:rgba(0,0,0,.5);border:2px solid #ff8a00;border-radius:999px;height:20px;overflow:hidden}
+  #heatBar{height:100%;width:10%;border-radius:999px;transition:width .6s cubic-bezier(.2,1.4,.4,1);
+    background:repeating-linear-gradient(45deg,#ff2d55 0 12px,#ff8a00 12px 24px,#ffc400 24px 36px)}
+  /* 舞台 */
+  #stage{position:relative;border:3px solid #ff2d95;border-radius:20px;overflow:hidden;
+    background:linear-gradient(180deg,#30065e,#1d0340 70%,#120226);
+    box-shadow:0 0 0 2px #00e5ff,0 12px 34px rgba(0,0,0,.6),inset 0 0 40px rgba(255,45,149,.25);
+    padding:10px 8px 8px}
+  #danmakuLayer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:6}
+  .dm{position:absolute;left:100%;white-space:nowrap;font-weight:900;font-size:15px;color:#fff;
+    text-shadow:1px 1px 0 #000,-1px -1px 0 rgba(0,0,0,.6),0 0 8px rgba(0,229,255,.8);
+    animation:dmfly linear forwards;will-change:transform}
+  @keyframes dmfly{to{transform:translateX(-140vw)}}
+  #tiles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;position:relative;z-index:2}
+  .tile{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(0,0,0,.35));
+    border:3px solid rgba(255,255,255,.35);border-radius:16px;padding:6px 4px 7px;color:#fff7e6;
+    font-family:inherit;cursor:pointer;text-align:center;transition:transform .18s,border-color .18s,box-shadow .18s}
+  .tile:active{transform:scale(.96)}
+  .tile.speaking{border-color:#ffc400;box-shadow:0 0 18px rgba(255,196,0,.9);transform:scale(1.045);z-index:3}
+  .tile.shake{animation:shake .45s}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px) rotate(-1.5deg)}
+    45%{transform:translateX(4px) rotate(1.5deg)}70%{transform:translateX(-3px)}}
+  .tile svg{width:100%;height:auto;display:block}
+  .tile .nm{font-size:15px;font-weight:900;letter-spacing:1px;margin-top:2px}
+  .tile .volWrap{background:rgba(0,0,0,.55);border-radius:999px;height:11px;overflow:hidden;margin:4px 2px 3px;
+    border:1px solid rgba(255,255,255,.4)}
+  .tile .vol{height:100%;width:30%;border-radius:999px;transition:width .6s}
+  .tile .stat{font-size:12px;font-weight:800;color:#ffe9b0;min-height:16px}
+  .tile .tapHint{position:absolute;top:4px;right:5px;font-size:15px;filter:drop-shadow(0 0 4px #ff8a00)}
+  .tile:disabled{cursor:default;opacity:.92}
+  .floatUp{position:absolute;z-index:7;font-weight:900;font-size:17px;color:#ffc400;pointer-events:none;
+    text-shadow:1px 1px 0 #000,0 0 10px rgba(255,138,0,.9);animation:floatUp 1.15s ease-out forwards}
+  @keyframes floatUp{to{transform:translateY(-52px);opacity:0}}
+  /* 對話泡泡 */
+  #bubble{position:relative;z-index:2;background:#fffdf4;color:#2a0a4a;border-radius:16px;
+    padding:10px 13px;margin-top:9px;min-height:74px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+  #bubble:before{content:"";position:absolute;top:-10px;left:var(--tail,50%);margin-left:-9px;
+    border:10px solid transparent;border-bottom-color:#fffdf4;border-top:0;transition:left .3s}
+  #bubbleWho{font-size:13px;font-weight:900;color:#d6006d;letter-spacing:1px}
+  #bubbleText{font-size:19px;font-weight:900;line-height:1.4;margin-top:1px;word-break:break-word}
+  #srcTag{display:inline-block;margin-top:5px;font-size:12px;font-weight:900;border-radius:999px;padding:2px 10px}
+  #srcTag.live{background:#e6fff2;color:#007a45;border:1.5px solid #00c853}
+  #srcTag.spare{background:#fff3d6;color:#8a5a00;border:1.5px solid #ffb300}
+  #srcTag:empty{display:none}
+  .dots:after{content:"";animation:dots 1s steps(4) infinite}
+  @keyframes dots{0%{content:""}25%{content:"．"}50%{content:"．．"}75%{content:"．．．"}}
+  /* 主持人列 */
+  #hostRow{display:flex;align-items:center;gap:9px;margin-top:9px;position:relative;z-index:2}
+  #hostSvg{width:74px;flex:0 0 74px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+  #hostSvg.bounce{animation:bounce .5s}
+  @keyframes bounce{30%{transform:translateY(-9px) rotate(-3deg)}60%{transform:translateY(2px) rotate(2deg)}}
+  #hostLine{flex:1;background:rgba(0,0,0,.5);border:2px dashed #ffc400;border-radius:14px;
+    padding:8px 11px;font-size:15.5px;font-weight:800;line-height:1.4;color:#ffeeb8}
+  #canPrize{flex:0 0 46px;text-align:center;font-size:11px;font-weight:900;color:#ffe27a}
+  #canPrize svg{width:42px;height:auto;display:block;margin:0 auto;animation:canGlow 1.6s ease-in-out infinite}
+  @keyframes canGlow{50%{transform:translateY(-4px) rotate(-4deg);filter:drop-shadow(0 0 10px #ffc400)}}
+  /* 操作區 */
+  #panel{margin-top:11px}
+  #roundTag{text-align:center;font-size:15px;font-weight:900;color:#8ef4ff;letter-spacing:2px;margin-bottom:7px}
+  .bigBtn{display:block;width:100%;min-height:62px;border-radius:18px;border:3px solid #fff;
+    font-family:inherit;font-size:19px;font-weight:900;cursor:pointer;color:#2a0a4a;line-height:1.3;
+    padding:10px 14px;box-shadow:0 6px 0 rgba(0,0,0,.45);transition:transform .1s,box-shadow .1s}
+  .bigBtn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.45)}
+  .bigBtn:disabled{opacity:.45;cursor:default;transform:none}
+  #topicBtn{background:linear-gradient(180deg,#ffe27a,#ffb300)}
+  #topicBtn small{display:block;font-size:15px;color:#6d4200}
+  #provokeHint{text-align:center;font-size:16px;font-weight:900;margin:10px 0 2px;color:#ffb3d9}
+  #provokeHint small{display:block;font-size:13.5px;color:#d9c8ff;font-weight:700;margin-top:2px}
+  /* 投票 */
+  #votePanel{display:none}
+  .voteBtn{margin-bottom:9px;color:#fff;text-shadow:1px 1px 0 rgba(0,0,0,.5)}
+  .voteBtn small{display:block;font-size:14px;opacity:.92}
+  #tally{display:none;margin-top:4px}
+  .tallyRow{display:flex;align-items:center;gap:8px;font-weight:900;font-size:15px;margin:7px 0}
+  .tallyRow .tn{flex:0 0 86px;text-align:right}
+  .tallyRow .tw{flex:1;background:rgba(0,0,0,.5);border:1.5px solid rgba(255,255,255,.4);
+    border-radius:999px;height:22px;overflow:hidden}
+  .tallyRow .tb{height:100%;width:0;border-radius:999px;transition:width 1.4s cubic-bezier(.2,.9,.3,1)}
+  .tallyRow .tp{flex:0 0 52px;color:#ffe27a}
+  /* 結局 */
+  #ending{display:none;position:fixed;inset:0;z-index:20;background:rgba(10,0,26,.86);
+    align-items:center;justify-content:center;padding:16px}
+  #endingCard{background:linear-gradient(180deg,#3a0a6e,#1d0340);border:3px solid #ffc400;border-radius:24px;
+    max-width:400px;width:100%;padding:20px 18px;text-align:center;position:relative;overflow:hidden;
+    box-shadow:0 0 34px rgba(255,196,0,.55)}
+  #endingCard h2{margin:2px 0 4px;font-size:26px;font-weight:900;color:#ffe27a;
+    text-shadow:0 0 14px rgba(255,138,0,.9);line-height:1.3}
+  #endWinnerSvg{width:132px;margin:4px auto 0}
+  #endWinnerSvg svg{width:100%;height:auto;display:block}
+  #endLine{background:#fffdf4;color:#2a0a4a;border-radius:14px;padding:10px 12px;font-size:17px;
+    font-weight:900;line-height:1.45;margin:10px 0 4px}
+  #endTag{font-size:12px;font-weight:900;border-radius:999px;padding:2px 10px;display:inline-block}
+  #endTag.live{background:#e6fff2;color:#007a45;border:1.5px solid #00c853}
+  #endTag.spare{background:#fff3d6;color:#8a5a00;border:1.5px solid #ffb300}
+  #endStats{font-size:16px;font-weight:800;line-height:1.65;color:#efe4ff;margin:10px 0 14px}
+  #endStats b{color:#ffe27a;font-size:19px}
+  #againBtn{background:linear-gradient(180deg,#ff5ea8,#ff2d95);color:#fff;
+    text-shadow:1px 1px 0 rgba(0,0,0,.45)}
+  .confetti{position:absolute;top:-12px;width:9px;height:14px;z-index:1;pointer-events:none;
+    animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(560px) rotate(720deg);opacity:.15}}
+  #foot{text-align:center;font-size:12.5px;color:#b9a3e8;font-weight:700;margin-top:12px;line-height:1.5}
+</style>
+<meta property="og:title" content="AI 玩家吵架直播間｜焗米">
+<meta property="og:description" content="掃地機王、阿嬤、花車司機搶罐頭即時吵架，你主持投票判勝負！">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/ai-fight-stream.webp">
+<link rel="stylesheet" href="../../assets/mobile.css">
+</head>
+<body>
+<div id="wrap">
+  <div id="topbar">
+    <span id="liveTag">● 直播中</span>
+    <span id="viewers">👀 128 人在看</span>
+    <button id="soundBtn" aria-label="聲音開關">🔊</button>
+  </div>
+  <h1>AI 玩家吵架直播間</h1>
+  <p id="goal">你當主持人，煽到三個人為一罐罐頭吵翻天，<br>最後罐頭歸誰，你投票說了算！</p>
+
+  <div id="heatRow"><span>🔥 煽動值</span>
+    <div id="heatWrap"><div id="heatBar"></div></div><span id="heatNum">10</span>
+  </div>
+
+  <div id="stage">
+    <div id="danmakuLayer"></div>
+    <div id="tiles"></div>
+    <div id="bubble">
+      <div id="bubbleWho">主持人 焗米</div>
+      <div id="bubbleText">喵喵喵！罐頭只有一罐，人有三個，今晚誰都別想睡！</div>
+      <span id="srcTag"></span>
+    </div>
+    <div id="hostRow">
+      <div id="hostSvg" aria-label="主持人焗米，橘白貓，兩隻眼睛都霧、程度不同"></div>
+      <div id="hostLine">我是主持人焗米。丟話題、煽風點火隨你，吵得越兇看的人越多！</div>
+      <div id="canPrize">
+        <svg viewBox="0 0 60 60"><ellipse cx="30" cy="12" rx="19" ry="6" fill="#cfd8dc" stroke="#78909c" stroke-width="2.5"/>
+        <path d="M11 12 v32 a19 6 0 0 0 38 0 V12" fill="#ff7043" stroke="#d84315" stroke-width="2.5"/>
+        <path d="M11 24 h38 v12 h-38 z" fill="#ffe082"/><text x="30" y="34" text-anchor="middle" font-size="11" font-weight="900" fill="#bf360c">罐頭</text>
+        <circle cx="46" cy="8" r="3" fill="#fff59d"/></svg>
+        就這一罐
+      </div>
+    </div>
+  </div>
+
+  <div id="panel">
+    <div id="roundTag">第 1 / 4 回合</div>
+    <div id="choosePanel">
+      <button class="bigBtn" id="topicBtn"></button>
+      <p id="provokeHint">🔥 或者直接煽風點火：點上面任一個人！
+        <small>被你煽的人馬上開嗆、聲量大漲；丟話題則全場一起炸。</small></p>
+    </div>
+    <div id="votePanel">
+      <div id="voteBtns"></div>
+      <div id="tally"></div>
+    </div>
+  </div>
+
+  <p id="foot">台詞有時即時生成、有時用備用台詞，泡泡下面都有標。<br>焗米主持，不穿衣服，眼睛霧霧的但吵架看得很清楚。</p>
+</div>
+
+<div id="ending">
+  <div id="endingCard">
+    <h2 id="endTitle"></h2>
+    <div id="endWinnerSvg"></div>
+    <div id="endLine"></div>
+    <span id="endTag"></span>
+    <div id="endStats"></div>
+    <button class="bigBtn" id="againBtn">🎙️ 再開一播，繼續吵！</button>
+  </div>
+</div>
+
+<script src="../../assets/jumi-ai.js"></script>
+<script>
+(function(){
+'use strict';
+/* ---------- 選手資料 ---------- */
+var FIGHTERS=[
+ {id:'roomba',name:'掃地機王',color:'#00e5ff',
+  persona:'一台自認是王的掃地機器人，講話像帝王，動不動說朕、御膳房、退下，覺得罐頭是它的御膳',
+  lines:['朕每天掃完整間房，罐頭不給朕，天理何在！',
+         '退下！你們踩過的地板，都是朕的江山！',
+         '朕的集塵盒都比你們的良心乾淨！',
+         '誰敢碰朕的罐頭，朕就半夜在你床邊轉圈！',
+         '朕不是家電，朕是這個家的國王！',
+         '你們吵歸吵，腳抬起來，朕要掃過去！']},
+ {id:'grandma',name:'阿嬤',color:'#ff5ea8',
+  persona:'一位台灣阿嬤，講話中氣十足愛碎念，動不動說我吃過的鹽比你吃過的飯多、囡仔不懂事，覺得罐頭要拿去拜拜再分',
+  lines:['我吃過的鹽，比你們吃過的飯還多啦！',
+         '囡仔不懂事，罐頭先拿去拜拜，再來分！',
+         '阿嬤我養過三隻貓，罐頭歸誰我最懂！',
+         '掃地機你不要吵，你連腳都沒有！',
+         '司機你開車就好，罐頭不是你的方向盤！',
+         '誰再吵，阿嬤就把罐頭煮成湯大家喝！']},
+ {id:'driver',name:'電子花車司機',color:'#ffc400',
+  persona:'一位台灣電子花車司機，講話江湖氣很重，愛說衝啦、拚場、燈給我打最亮，覺得罐頭要放在花車上繞境三圈',
+  lines:['衝啦！罐頭放我花車上，繞境三圈最有面子！',
+         '燈給我打最亮，今晚罐頭就是主角！',
+         '阿嬤你坐好，我載你去買十罐啦！',
+         '掃地機王你那個輪子，連夜市都進不去！',
+         '拚場啦！誰聲量大，罐頭就跟誰走！',
+         '我喇叭一按，全村都知道罐頭歸我！']}
+];
+var TOPICS=[
+ '誰半夜偷吃過罐頭，老實招來！',
+ '罐頭打開第一口，到底該誰吃？',
+ '誰對這個家的貢獻最大？',
+ '如果罐頭會說話，它想跟誰走？',
+ '誰上次把罐頭藏在沙發底下？',
+ '罐頭過期前一天，誰最有資格吃？',
+ '誰的叫聲最吵，誰就最餓？',
+ '罐頭要先拜拜、先繞境，還是先上供桌？'
+];
+var DANMAKU_POOL=[
+ '打起來打起來','阿嬤氣勢贏了','掃地機王萬歲','司機燈打亮一點',
+ '罐頭表示害怕','主持人快煽風','這直播我追定了','阿嬤講話好有道理',
+ '掃地機半夜真的會自己動','花車喇叭準備好了','誰贏我都訂閱',
+ '焗米主持好吵我喜歡','罐頭歸焗米啦','笑死我了','聲量衝上去',
+ '阿嬤的鹽罐子呢','王的江山是地板','司機衝啦','投票給最兇的','今晚不睡了'
+];
+var HOST_LINES=[
+ '喵！這句有殺傷力，觀眾都醒了！',
+ '吵起來了吵起來了，我的尾巴都豎起來了！',
+ '飯呢？啊不是，繼續吵，我在聽！',
+ '這聲量，罐頭都在抖了喵！',
+ '好兇好兇，主持人表示非常滿意！'
+];
+/* 備用台詞的辨識：小幫手降級時回的固定句 */
+var SPARE_MARKS={'喵！飯呢？':1,'飯呢！！':1,'就這？喵。':1,'今日大吉：有罐頭。':1,'罐頭俠':1};
+
+/* ---------- 角色圖（同一世界：霓虹直播貼紙風） ---------- */
+function svgRoomba(){
+ return '<svg viewBox="0 0 100 92"><path d="M32 16 L40 4 L50 14 L60 4 L68 16 L64 24 H36 Z" fill="#ffc400" stroke="#ff8a00" stroke-width="2.5"/>'
+ +'<circle cx="50" cy="13" r="3.5" fill="#ff2d55"/><ellipse cx="50" cy="58" rx="42" ry="30" fill="#263238" stroke="#00e5ff" stroke-width="3.5"/>'
+ +'<ellipse cx="50" cy="52" rx="34" ry="22" fill="#37474f"/><circle cx="50" cy="46" r="9" fill="#102027" stroke="#00e5ff" stroke-width="2.5"/>'
+ +'<circle cx="50" cy="46" r="3.5" fill="#00e5ff"/>'
+ +'<path d="M26 62 l14 5 M74 62 l-14 5" stroke="#ff2d55" stroke-width="4" stroke-linecap="round"/>'
+ +'<circle cx="33" cy="72" r="3" fill="#ff5252"/><circle cx="67" cy="72" r="3" fill="#ff5252"/>'
+ +'<path d="M40 78 q10 6 20 0" stroke="#eceff1" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>';
+}
+function svgGrandma(){
+ return '<svg viewBox="0 0 100 92"><circle cx="50" cy="14" r="11" fill="#cfd8dc" stroke="#90a4ae" stroke-width="2.5"/>'
+ +'<path d="M22 92 q4-26 28-26 t28 26 Z" fill="#7b1fa2" stroke="#ff5ea8" stroke-width="3"/>'
+ +'<circle cx="36" cy="80" r="4" fill="#ff80ab"/><circle cx="58" cy="86" r="4" fill="#ffd54f"/><circle cx="66" cy="76" r="3.5" fill="#80deea"/>'
+ +'<circle cx="50" cy="42" r="25" fill="#ffcc9e" stroke="#e08a4c" stroke-width="2.5"/>'
+ +'<path d="M25 40 a25 25 0 0 1 50 0 l0-6 a25 18 0 0 0-50 0 Z" fill="#eceff1"/>'
+ +'<circle cx="40" cy="44" r="8.5" fill="rgba(255,255,255,.25)" stroke="#4a148c" stroke-width="3"/>'
+ +'<circle cx="60" cy="44" r="8.5" fill="rgba(255,255,255,.25)" stroke="#4a148c" stroke-width="3"/>'
+ +'<path d="M48.5 44 h3 M31 42 l-6-3 M69 42 l6-3" stroke="#4a148c" stroke-width="3"/>'
+ +'<circle cx="40" cy="45" r="2.6" fill="#263238"/><circle cx="60" cy="45" r="2.6" fill="#263238"/>'
+ +'<path d="M32 34 l14 4 M68 34 l-14 4" stroke="#616161" stroke-width="3.5" stroke-linecap="round"/>'
+ +'<ellipse cx="50" cy="59" rx="6" ry="7" fill="#8e2f2f"/><path d="M44 56 h12" stroke="#fff" stroke-width="3"/>'
+ +'<circle cx="31" cy="54" r="4.5" fill="#ffab91" opacity=".8"/><circle cx="69" cy="54" r="4.5" fill="#ffab91" opacity=".8"/></svg>';
+}
+function svgDriver(){
+ return '<svg viewBox="0 0 100 92"><path d="M20 92 q4-24 30-24 t30 24 Z" fill="#f9a825" stroke="#ffc400" stroke-width="3"/>'
+ +'<path d="M38 70 l12 22 M62 70 L50 92" stroke="#ff2d55" stroke-width="5"/>'
+ +'<circle cx="50" cy="42" r="24" fill="#f2b183" stroke="#c97b3f" stroke-width="2.5"/>'
+ +'<path d="M24 34 a26 20 0 0 1 52 0 Z" fill="#d81b60" stroke="#880e4f" stroke-width="2.5"/>'
+ +'<path d="M18 36 h64 q4 7-6 7 H24 q-10 0-6-7Z" fill="#880e4f"/>'
+ +'<rect x="42" y="16" width="16" height="9" rx="3" fill="#ffc400"/><text x="50" y="23.5" text-anchor="middle" font-size="8" font-weight="900" fill="#880e4f">衝</text>'
+ +'<rect x="27" y="40" width="19" height="11" rx="5" fill="#102027"/><rect x="54" y="40" width="19" height="11" rx="5" fill="#102027"/>'
+ +'<path d="M46 44 h8" stroke="#102027" stroke-width="3.5"/><path d="M30 43 l9 5 M57 43 l9 5" stroke="#80deea" stroke-width="2.5"/>'
+ +'<path d="M38 62 q12 9 24 0 l-3 8 q-9 5-18 0 Z" fill="#fff" stroke="#c97b3f" stroke-width="2"/>'
+ +'<path d="M34 58 q16 6 32 0" stroke="#5d4037" stroke-width="4" fill="none" stroke-linecap="round"/></svg>';
+}
+function svgJumi(){
+ /* 焗米：橘白、不穿衣服、兩眼都霧程度不同（左眼整片霧、右眼小塊霧）、歪頭主持 */
+ return '<svg viewBox="0 0 100 96"><g transform="rotate(-5 50 50)">'
+ +'<path d="M26 34 L20 8 L44 20 Z" fill="#f59a3c" stroke="#d97a1f" stroke-width="2.5"/>'
+ +'<path d="M74 34 L80 8 L56 20 Z" fill="#f59a3c" stroke="#d97a1f" stroke-width="2.5"/>'
+ +'<path d="M28 30 L25 16 L38 23 Z" fill="#ffb3c8"/><path d="M72 30 L75 16 L62 23 Z" fill="#ffb3c8"/>'
+ +'<ellipse cx="50" cy="76" rx="24" ry="17" fill="#fff7ec" stroke="#e8c9a8" stroke-width="2.5"/>'
+ +'<path d="M34 66 q6 10 2 22 M66 66 q-6 10-2 22" stroke="#f59a3c" stroke-width="6" fill="none" stroke-linecap="round"/>'
+ +'<circle cx="50" cy="44" r="27" fill="#fff7ec" stroke="#e8c9a8" stroke-width="2.5"/>'
+ +'<path d="M26 34 a27 27 0 0 1 20-17 l2 14 q-12 2-16 12 Z" fill="#f59a3c"/>'
+ +'<path d="M74 34 a27 27 0 0 0-14-15 l-1 13 q9 3 12 11 Z" fill="#f59a3c"/>'
+ +'<path d="M44 19 v9 M53 18 v9" stroke="#d97a1f" stroke-width="3.5" stroke-linecap="round"/>'
+ /* 左眼：整片很霧 */
+ +'<ellipse cx="39" cy="45" rx="6.5" ry="7.5" fill="#e6f0f2" stroke="#a8c2ca" stroke-width="2"/>'
+ +'<ellipse cx="38" cy="43" rx="4.6" ry="5.4" fill="#f7fcfd"/>'
+ +'<circle cx="40" cy="47" r="1.8" fill="#8fa9b2" opacity=".5"/>'
+ /* 右眼：小塊霧 */
+ +'<ellipse cx="61" cy="45" rx="6.5" ry="7.5" fill="#fff" stroke="#c9a37e" stroke-width="2"/>'
+ +'<circle cx="61.5" cy="47" r="3.2" fill="#3a2a1a"/>'
+ +'<ellipse cx="58.5" cy="41.8" rx="4.2" ry="3.4" fill="#eef7f9" opacity=".96"/>'
+ +'<path d="M47 54 h6 l-3 4 Z" fill="#ff7d9c"/>'
+ +'<ellipse cx="50" cy="63" rx="5.5" ry="6.5" fill="#8e2f2f"/><path d="M45 60 h10" stroke="#fff" stroke-width="2.5"/>'
+ +'<path d="M14 52 h16 M16 60 l14-3 M86 52 H70 M84 60 l-14-3" stroke="#d9c3a5" stroke-width="2.5" stroke-linecap="round"/>'
+ +'</g>'
+ /* 麥克風 */
+ +'<g transform="rotate(18 84 78)"><rect x="80" y="72" width="7" height="20" rx="3.5" fill="#37474f"/>'
+ +'<circle cx="83.5" cy="65" r="9" fill="#ff2d95" stroke="#ffc400" stroke-width="3"/>'
+ +'<path d="M76 61 h15 M76 69 h15" stroke="#ffc400" stroke-width="2"/></g></svg>';
+}
+var SVGS=[svgRoomba,svgGrandma,svgDriver];
+
+/* ---------- 狀態 ---------- */
+var state=null;
+function freshState(){
+ return {round:1,phase:'choose',heat:10,viewers:128,aiCalls:0,lastLine:'罐頭只有一罐！',
+  topicIdx:Math.floor(Math.random()*TOPICS.length),
+  vol:[30,30,30],anger:[10,10,10],playerVote:-1,sound:true,dmTimer:null};
+}
+var $=function(id){return document.getElementById(id);};
+var tilesEl=$('tiles'),bubbleWho=$('bubbleWho'),bubbleText=$('bubbleText'),srcTag=$('srcTag');
+
+/* ---------- 聲音（小合成音，點了才響） ---------- */
+var audioCtx=null;
+function beep(freq,dur,type,vol,slideTo){
+ if(!state||!state.sound)return;
+ try{
+  if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  var o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime;
+  o.type=type||'square';o.frequency.setValueAtTime(freq,t);
+  if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+  g.gain.setValueAtTime(vol||0.06,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+dur);
+ }catch(e){}
+}
+function sndPop(){beep(620,.09,'square',.05,980);}
+function sndShout(){beep(880,.16,'sawtooth',.045,1320);setTimeout(function(){beep(1174,.14,'sawtooth',.04,1568);},90);}
+function sndHorn(){[392,523,659].forEach(function(f,i){setTimeout(function(){beep(f,.32,'sawtooth',.05);},i*110);});}
+function sndMeow(){beep(740,.28,'sine',.09,1180);setTimeout(function(){beep(1180,.22,'sine',.07,620);},170);}
+
+/* ---------- 畫面更新 ---------- */
+function buildTiles(){
+ tilesEl.innerHTML='';
+ FIGHTERS.forEach(function(f,i){
+  var b=document.createElement('button');
+  b.className='tile';b.id='tile'+i;b.setAttribute('aria-label','煽風點火：'+f.name);
+  b.innerHTML='<span class="tapHint">🔥</span>'+SVGS[i]()
+   +'<div class="nm" style="color:'+f.color+'">'+f.name+'</div>'
+   +'<div class="volWrap"><div class="vol" id="vol'+i+'" style="background:'+f.color+'"></div></div>'
+   +'<div class="stat" id="stat'+i+'"></div>';
+  b.addEventListener('click',function(){provoke(i);});
+  tilesEl.appendChild(b);
+ });
+}
+function render(){
+ $('heatBar').style.width=Math.min(100,state.heat)+'%';
+ $('heatNum').textContent=state.heat;
+ $('viewers').textContent='👀 '+state.viewers.toLocaleString()+' 人在看';
+ FIGHTERS.forEach(function(f,i){
+  $('vol'+i).style.width=Math.max(4,Math.min(100,state.vol[i]))+'%';
+  var flames=state.anger[i]>=70?'🔥🔥🔥':state.anger[i]>=45?'🔥🔥':state.anger[i]>=25?'🔥':'·';
+  $('stat'+i).textContent='聲量 '+state.vol[i]+' '+flames;
+ });
+ if(state.phase==='choose'||state.phase==='speaking'){
+  $('roundTag').textContent='第 '+state.round+' / 4 回合';
+ }
+ var topic=TOPICS[state.topicIdx%TOPICS.length];
+ $('topicBtn').innerHTML='🎤 丟話題<small>「'+topic+'」</small>';
+}
+function setTilesEnabled(on){
+ FIGHTERS.forEach(function(f,i){$('tile'+i).disabled=!on;});
+ $('topicBtn').disabled=!on;
+}
+function floatText(tileIdx,text){
+ var tile=$('tile'+tileIdx),el=document.createElement('div');
+ el.className='floatUp';el.textContent=text;
+ el.style.left=(tile.offsetLeft+tile.offsetWidth/2-26)+'px';
+ el.style.top=(tile.offsetTop+6)+'px';
+ $('stage').appendChild(el);
+ setTimeout(function(){el.remove();},1200);
+}
+function hostSay(text){
+ $('hostLine').textContent=text;
+ var h=$('hostSvg');h.classList.remove('bounce');void h.offsetWidth;h.classList.add('bounce');
+}
+function sayBubble(who,text,tagKind){
+ bubbleWho.textContent=who;
+ srcTag.className=tagKind||'';srcTag.id='srcTag';
+ srcTag.textContent=tagKind==='live'?'✨ 即時生成':tagKind==='spare'?'📦 備用台詞':'';
+ /* 打字機效果 */
+ bubbleText.classList.remove('dots');
+ var full=text,n=0;
+ bubbleText.textContent='';
+ var iv=setInterval(function(){
+  n++;bubbleText.textContent=full.slice(0,n);
+  if(n>=full.length)clearInterval(iv);
+ },26);
+}
+function thinkingBubble(who){
+ bubbleWho.textContent=who;
+ bubbleText.textContent='連麥中，正在想怎麼嗆';
+ bubbleText.classList.add('dots');
+ srcTag.className='';srcTag.textContent='';
+}
+
+/* ---------- 彈幕 ---------- */
+function spawnDanmaku(text){
+ var layer=$('danmakuLayer'),el=document.createElement('div');
+ el.className='dm';el.textContent=text;
+ el.style.top=(2+Math.random()*30)+'%';
+ el.style.fontSize=(14+Math.random()*5)+'px';
+ el.style.color=['#ffffff','#8ef4ff','#ffb3d9','#ffe27a'][Math.floor(Math.random()*4)];
+ el.style.animationDuration=(4.6+Math.random()*2.2)+'s';
+ layer.appendChild(el);
+ setTimeout(function(){el.remove();},7200);
+}
+function burstDanmaku(list,count){
+ var pool=list.slice();
+ for(var s=pool.length-1;s>0;s--){var t=Math.floor(Math.random()*(s+1));var tmp=pool[s];pool[s]=pool[t];pool[t]=tmp;}
+ for(var k=0;k<count;k++){
+  (function(idx){
+   setTimeout(function(){spawnDanmaku(pool[idx%pool.length]);},idx*340+Math.random()*160);
+  })(k);
+ }
+}
+function startAmbientDanmaku(){
+ stopAmbientDanmaku();
+ state.dmTimer=setInterval(function(){
+  if(Math.random()<0.75)spawnDanmaku(DANMAKU_POOL[Math.floor(Math.random()*DANMAKU_POOL.length)]);
+ },2400);
+}
+function stopAmbientDanmaku(){if(state&&state.dmTimer){clearInterval(state.dmTimer);state.dmTimer=null;}}
+
+/* ---------- 即時台詞（每局最多 6 次，超時或降級就用備用） ---------- */
+function cleanLine(t){
+ if(!t)return '';
+ t=String(t).replace(/["「」『』*#`]/g,'').replace(/\s+/g,' ').trim();
+ var cut=t.search(/[。！？!?]/);
+ if(cut>8&&cut<t.length-1)t=t.slice(0,cut+1);
+ if(t.length>64)t=t.slice(0,64)+'…';
+ return t;
+}
+function askLine(task,input,spareLine){
+ /* 回傳 {text, live}；次數上限與逾時都在這裡守 */
+ if(state.aiCalls>=6||!window.JumiAI){
+  return Promise.resolve({text:spareLine,live:false});
+ }
+ state.aiCalls++;
+ var timedOut=false;
+ var timeout=new Promise(function(res){
+  setTimeout(function(){timedOut=true;res(null);},6500);
+ });
+ return Promise.race([window.JumiAI.ask(task,input),timeout]).then(function(t){
+  if(timedOut||!t||SPARE_MARKS[String(t).trim()]){
+   return {text:spareLine,live:false};
+  }
+  var cleaned=cleanLine(t);
+  if(cleaned.length<4)return {text:spareLine,live:false};
+  return {text:cleaned,live:true};
+ }).catch(function(){return {text:spareLine,live:false};});
+}
+function pickSpare(i){
+ var lines=FIGHTERS[i].lines;
+ return lines[Math.floor(Math.random()*lines.length)];
+}
+
+/* ---------- 回合流程 ---------- */
+function bumpViewers(extra){
+ state.viewers+=Math.floor(state.heat*(1.2+Math.random()*1.6))+(extra||0);
+}
+function speakTurn(speakerIdx,task,actionDesc,topic){
+ state.phase='speaking';
+ setTilesEnabled(false);
+ var f=FIGHTERS[speakerIdx];
+ FIGHTERS.forEach(function(_,i){$('tile'+i).classList.toggle('speaking',i===speakerIdx);});
+ $('bubble').style.setProperty('--tail',(18+speakerIdx*32)+'%');
+ thinkingBubble(f.name+' 連麥中');
+ sndShout();
+ var input='你在台灣直播間連麥吵架，你是'+f.name+'（'+f.persona+'）。'
+  +'三個人在吵一罐罐頭歸誰，主持人是橘貓焗米。主持人剛剛'+actionDesc+'。'
+  +(topic?'現在的話題是：「'+topic+'」。':'')
+  +'上一句有人說：「'+state.lastLine+'」。'
+  +'請用台灣口語嗆一句話回擊，25字以內，要好笑有氣勢，不要加引號，不要解釋，只講那句話。';
+ return askLine(task,input,pickSpare(speakerIdx)).then(function(r){
+  state.lastLine=r.text;
+  sayBubble(f.name+' 開嗆',r.text,r.live?'live':'spare');
+  hostSay(HOST_LINES[Math.floor(Math.random()*HOST_LINES.length)]);
+  burstDanmaku(DANMAKU_POOL,4);
+  render();
+  /* 第 2 回合後，抓一批即時彈幕（本局第 3 次呼叫左右） */
+  var after=Promise.resolve();
+  if(state.round===2){
+   after=askDanmaku();
+  }
+  return after.then(function(){
+   return new Promise(function(res){setTimeout(res,1900);});
+  });
+ }).then(function(){
+  FIGHTERS.forEach(function(_,i){$('tile'+i).classList.remove('speaking');});
+  if(state.round>=4){startVote();}
+  else{
+   state.round++;state.phase='choose';
+   state.topicIdx=(state.topicIdx+1+Math.floor(Math.random()*3))%TOPICS.length;
+   setTilesEnabled(true);render();
+   hostSay('第 '+state.round+' 回合！丟話題，還是直接煽一個人？喵！');
+  }
+ });
+}
+function askDanmaku(){
+ var input='台灣直播間三個人為一罐罐頭吵架，主持人是橘貓焗米，剛剛有人嗆：「'+state.lastLine+'」。'
+  +'請給5則觀眾彈幕，每則10字以內、好笑，用「|」分隔，不要編號，不要解釋。';
+ if(state.aiCalls>=6||!window.JumiAI)return Promise.resolve();
+ state.aiCalls++;
+ var timedOut=false;
+ var timeout=new Promise(function(res){setTimeout(function(){timedOut=true;res(null);},6500);});
+ return Promise.race([window.JumiAI.ask('danmaku',input),timeout]).then(function(t){
+  if(timedOut||!t||SPARE_MARKS[String(t).trim()]){
+   burstDanmaku(DANMAKU_POOL,6);
+   return;
+  }
+  var parts=String(t).split(/[|｜\n]/).map(function(s){return cleanLine(s);})
+   .filter(function(s){return s.length>=2&&s.length<=22;});
+  if(parts.length<2){burstDanmaku(DANMAKU_POOL,6);return;}
+  parts.forEach(function(p,idx){setTimeout(function(){spawnDanmaku(p);},idx*420);});
+  burstDanmaku(DANMAKU_POOL,2);
+ }).catch(function(){burstDanmaku(DANMAKU_POOL,6);});
+}
+function provoke(i){
+ if(state.phase!=='choose')return;
+ sndPop();
+ var gain=9+Math.floor(Math.random()*7);
+ state.vol[i]=Math.min(100,state.vol[i]+gain);
+ state.anger[i]=Math.min(100,state.anger[i]+22);
+ FIGHTERS.forEach(function(_,j){if(j!==i)state.anger[j]=Math.min(100,state.anger[j]+7);});
+ state.heat=Math.min(100,state.heat+12+Math.floor(state.anger[i]/14));
+ bumpViewers(30);
+ var tile=$('tile'+i);tile.classList.remove('shake');void tile.offsetWidth;tile.classList.add('shake');
+ floatText(i,'聲量 +'+gain+' 🔥');
+ render();
+ speakTurn(i,'roast','煽風點火，點名要'+FIGHTERS[i].name+'表態，觀眾都在看',null);
+}
+function throwTopic(){
+ if(state.phase!=='choose')return;
+ sndPop();
+ var topic=TOPICS[state.topicIdx%TOPICS.length];
+ state.heat=Math.min(100,state.heat+17);
+ FIGHTERS.forEach(function(_,j){
+  state.anger[j]=Math.min(100,state.anger[j]+10+Math.floor(Math.random()*8));
+  state.vol[j]=Math.min(100,state.vol[j]+Math.floor(Math.random()*7));
+ });
+ bumpViewers(60);
+ /* 怒氣最高的人最可能搶話 */
+ var weights=state.anger.map(function(a){return a+12;});
+ var sum=weights.reduce(function(a,b){return a+b;},0),r=Math.random()*sum,speaker=0;
+ for(var k=0;k<3;k++){r-=weights[k];if(r<=0){speaker=k;break;}}
+ floatText(speaker,'搶話！🎤');
+ render();
+ speakTurn(speaker,'chat','丟出新話題，全場炸鍋',topic);
+}
+
+/* ---------- 投票與結局 ---------- */
+function startVote(){
+ state.phase='vote';
+ $('choosePanel').style.display='none';
+ $('votePanel').style.display='block';
+ $('roundTag').textContent='🗳️ 最終投票：罐頭歸誰？';
+ hostSay('吵完了！你投誰，觀眾就跟著起鬨。點下去，罐頭命運決定了喵！');
+ sayBubble('主持人 焗米','四回合吵完！聲量最高的人最占便宜，但你這一票最重。投吧！','');
+ burstDanmaku(['投票了投票了','罐頭歸誰','主持人快開票','我投最兇的','開票開票'],6);
+ var vb=$('voteBtns');vb.innerHTML='';
+ FIGHTERS.forEach(function(f,i){
+  var b=document.createElement('button');
+  b.className='bigBtn voteBtn';
+  b.style.background='linear-gradient(180deg,'+f.color+','+f.color+'bb)';
+  b.innerHTML='🗳️ 投給'+f.name+'<small>聲量 '+state.vol[i]+'｜怒氣 '+state.anger[i]+'</small>';
+  b.addEventListener('click',function(){castVote(i);});
+  vb.appendChild(b);
+ });
+ render();
+}
+function castVote(i){
+ if(state.phase!=='vote')return;
+ state.phase='tally';state.playerVote=i;
+ sndHorn();
+ $('voteBtns').style.display='none';
+ $('roundTag').textContent='📊 開票中…觀眾跟著起鬨！';
+ hostSay('你投了'+FIGHTERS[i].name+'！觀眾票正在灌進來，喵喵喵！');
+ /* 本地判勝負：聲量 + 怒氣加成 + 玩家票大加成 + 一點運氣 */
+ var scores=FIGHTERS.map(function(f,j){
+  return state.vol[j]+state.anger[j]*0.35+(j===i?30:0)+Math.random()*11;
+ });
+ var total=scores.reduce(function(a,b){return a+b;},0);
+ var pct=scores.map(function(s){return Math.round(s/total*100);});
+ var winner=scores.indexOf(Math.max.apply(null,scores));
+ var tally=$('tally');tally.style.display='block';tally.innerHTML='';
+ FIGHTERS.forEach(function(f,j){
+  var row=document.createElement('div');row.className='tallyRow';
+  row.innerHTML='<span class="tn">'+f.name+(j===i?' 👈你':'')+'</span>'
+   +'<span class="tw"><span class="tb" id="tb'+j+'" style="background:'+f.color+';display:block"></span></span>'
+   +'<span class="tp" id="tp'+j+'">0%</span>';
+  tally.appendChild(row);
+ });
+ burstDanmaku(DANMAKU_POOL,7);
+ /* 同時請贏家講一句勝利宣言（本局最後一次呼叫） */
+ var losers=FIGHTERS.filter(function(_,j){return j!==winner;}).map(function(f){return f.name;}).join('和');
+ var endInput='台灣直播間吵罐頭大賽結束，你是'+FIGHTERS[winner].name+'（'+FIGHTERS[winner].persona+'），'
+  +'你贏了'+losers+'，罐頭歸你。請用台灣口語講一句勝利宣言，25字以內，要囂張好笑，不要加引號，不要解釋。';
+ var spareEnd=pickSpare(winner);
+ var endPromise=askLine('roast',endInput,spareEnd);
+ requestAnimationFrame(function(){
+  setTimeout(function(){
+   FIGHTERS.forEach(function(f,j){
+    $('tb'+j).style.width=pct[j]+'%';
+    var n=0,iv=setInterval(function(){
+     n+=2;if(n>=pct[j]){n=pct[j];clearInterval(iv);}
+     $('tp'+j).textContent=n+'%';
+    },36);
+   });
+  },80);
+ });
+ setTimeout(function(){
+  endPromise.then(function(r){showEnding(winner,pct,r);});
+ },2100);
+}
+function showEnding(winner,pct,endLine){
+ state.phase='done';
+ stopAmbientDanmaku();
+ sndMeow();setTimeout(sndHorn,350);
+ var f=FIGHTERS[winner];
+ var playerWon=state.playerVote===winner;
+ $('endTitle').textContent='🏆 罐頭歸'+f.name+'！';
+ $('endWinnerSvg').innerHTML=SVGS[winner]();
+ $('endLine').textContent='「'+endLine.text+'」';
+ var tag=$('endTag');tag.className=endLine.live?'live':'spare';
+ tag.textContent=endLine.live?'✨ 即時生成':'📦 備用台詞';
+ var rating=state.heat>=82?'S 爆紅直播':state.heat>=62?'A 熱鬧滾滾':state.heat>=42?'B 有吵有鬧':'C 太和平了';
+ bumpViewers(120);
+ $('endStats').innerHTML=
+  (playerWon?'你押對人了，主持人眼光毒辣！🎯':'你押的人輸了，觀眾把罐頭搶走了！😹')+'<br>'
+  +'得票率 <b>'+pct[winner]+'%</b>｜煽動值 <b>'+state.heat+'</b><br>'
+  +'最高觀看 <b>'+state.viewers.toLocaleString()+'</b> 人<br>'
+  +'直播評級 <b>'+rating+'</b>';
+ $('ending').style.display='flex';
+ /* 彩帶 */
+ var card=$('endingCard');
+ for(var k=0;k<34;k++){
+  var c=document.createElement('div');c.className='confetti';
+  c.style.left=(Math.random()*96)+'%';
+  c.style.background=['#ff2d95','#00e5ff','#ffc400','#7CFC00','#ff8a00'][k%5];
+  c.style.animationDuration=(1.6+Math.random()*1.8)+'s';
+  c.style.animationDelay=(Math.random()*0.7)+'s';
+  card.appendChild(c);
+  (function(el){setTimeout(function(){el.remove();},4200);})(c);
+ }
+ render();
+}
+
+/* ---------- 開局 / 重開 ---------- */
+function reset(){
+ var keepSound=state?state.sound:true;
+ stopAmbientDanmaku();
+ state=freshState();state.sound=keepSound;
+ $('soundBtn').textContent=state.sound?'🔊':'🔇';
+ $('hostSvg').innerHTML=svgJumi();
+ buildTiles();
+ $('choosePanel').style.display='block';
+ $('votePanel').style.display='none';
+ $('voteBtns').style.display='block';
+ $('tally').style.display='none';
+ $('ending').style.display='none';
+ setTilesEnabled(true);
+ sayBubble('主持人 焗米','喵喵喵！罐頭只有一罐，人有三個，今晚誰都別想睡！','');
+ hostSay('我是主持人焗米。丟話題、煽風點火隨你，吵得越兇看的人越多！');
+ render();
+ startAmbientDanmaku();
+ setTimeout(function(){burstDanmaku(['開播了！','罐頭大戰','阿嬤來了','掃地機王駕到','司機衝啦'],5);},500);
+}
+$('topicBtn').addEventListener('click',throwTopic);
+$('againBtn').addEventListener('click',function(){sndPop();reset();});
+$('soundBtn').addEventListener('click',function(){
+ state.sound=!state.sound;
+ $('soundBtn').textContent=state.sound?'🔊':'🔇';
+ if(state.sound)sndMeow();
+});
+reset();
+})();
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>收據湊一百｜焗米</title>
+<meta name="description" content="幫焗米買宵夜：總額越接近 100 元越厲害，超過就爆！結帳還是再賭一件？">
+<meta property="og:title" content="收據湊一百｜焗米">
+<meta property="og:description" content="幫焗米買宵夜，湊到剛好 100 元。超過就爆，你敢再拿一件嗎？">
+<meta property="og:image" content="../../assets/og-jumi.jpg">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Noto Sans TC",system-ui,sans-serif;background:#20312a;color:#17301f}
+main{max-width:480px;margin:0 auto;min-height:100dvh;padding:14px 12px 28px;display:flex;flex-direction:column;align-items:center;gap:12px}
+h1{margin:0;font-size:34px;color:#fff7e8}.goal{margin:0;font-size:19px;font-weight:800;color:#ffd98a;text-align:center}
+.top{display:flex;align-items:center;gap:12px}.top img{width:72px;height:72px;object-fit:contain}
+.receipt{width:min(340px,94vw);background:#fffdf4;color:#222;padding:18px 18px 14px;font-family:ui-monospace,"Noto Sans TC",monospace;box-shadow:0 16px 34px #0009;
+ clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),97% 100%,94% calc(100% - 8px),91% 100%,88% calc(100% - 8px),85% 100%,82% calc(100% - 8px),79% 100%,76% calc(100% - 8px),73% 100%,70% calc(100% - 8px),67% 100%,64% calc(100% - 8px),61% 100%,58% calc(100% - 8px),55% 100%,52% calc(100% - 8px),49% 100%,46% calc(100% - 8px),43% 100%,40% calc(100% - 8px),37% 100%,34% calc(100% - 8px),31% 100%,28% calc(100% - 8px),25% 100%,22% calc(100% - 8px),19% 100%,16% calc(100% - 8px),13% 100%,10% calc(100% - 8px),7% 100%,4% calc(100% - 8px),0 100%)}
+.rhead{text-align:center;font-weight:900;font-size:19px}.rsub{text-align:center;font-size:13px;color:#555}
+.dash{border-top:2px dashed #999;margin:10px 0}.row{display:flex;justify-content:space-between;font-size:16px;padding:2px 0}
+.total{display:flex;justify-content:space-between;font-size:24px;font-weight:1000}
+.barcode{height:42px;margin:10px 6px 4px;background:repeating-linear-gradient(90deg,#222 0 3px,transparent 3px 6px,#222 6px 7px,transparent 7px 12px,#222 12px 16px,transparent 16px 19px)}
+.say{color:#fff7e8;font-size:19px;font-weight:800;text-align:center;min-height:30px;margin:0}.say b{color:#ffd98a}
+.item{background:#fff7e8;border-radius:18px;padding:14px 18px;text-align:center;width:min(340px,94vw);box-shadow:0 8px 20px #0007}
+.item .name{font-size:28px;font-weight:1000}.item .price{font-size:22px;font-weight:900;color:#d95d00}
+.item .tag{font-size:14px;font-weight:800;color:#b03a2e;min-height:20px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(340px,94vw)}
+button{font:inherit;font-weight:900;border:0;border-radius:16px;min-height:62px;padding:13px;cursor:pointer;font-size:20px}
+button:active{transform:scale(.98)}
+.take{background:#ff8a1e;color:#2a1500;box-shadow:0 6px 0 #a65300}.skip{background:#e8e2d2;color:#4a3a20}
+.checkout{width:min(340px,94vw);background:#37c978;color:#062b16;font-size:22px;box-shadow:0 6px 0 #1d7a45}
+.share{width:min(340px,94vw);background:#37c978;color:#062b16}.again{width:min(340px,94vw);background:#fff3d6;color:#5a3800}
+.hidden{display:none!important}.meter{width:min(340px,94vw);height:16px;background:#ffffff33;border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,#37c978,#ffd23e,#ff5a3c);width:0;transition:width .35s}
+@keyframes pop{0%{transform:scale(.92)}60%{transform:scale(1.04)}100%{transform:scale(1)}}.pop{animation:pop .3s ease}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <img src="../../assets/jumi-sit-trim.webp" alt="橘白貓焗米，兩隻眼睛都霧霧的，程度不同">
+    <div><h1>收據湊一百</h1><p class="goal">幫焗米買宵夜，湊到剛好 100 元！</p></div>
+  </div>
+
+  <section id="start" style="text-align:center">
+    <p class="say">一件一件來，拿或不拿你決定。<br>越接近 <b>100</b> 越厲害，<b>超過就爆</b>。<br>隨時可以結帳——還是再賭一件？喵。</p>
+    <p></p><button class="checkout" id="startBtn">開始買宵夜</button>
+  </section>
+
+  <section id="game" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:12px">
+    <div class="meter"><i id="meterFill"></i></div>
+    <p class="say" id="say"></p>
+    <div class="item" id="itemCard"><div class="name" id="itemName"></div><div class="price" id="itemPrice"></div><div class="tag" id="itemTag"></div></div>
+    <div class="btns">
+      <button class="take" id="takeBtn">放進籃子</button>
+      <button class="skip" id="skipBtn">不要</button>
+    </div>
+    <button class="checkout" id="checkoutBtn">結帳！</button>
+    <div class="receipt" id="receipt"></div>
+  </section>
+
+  <section id="end" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:12px">
+    <p class="say" id="grade"></p>
+    <div class="receipt" id="finalReceipt"></div>
+    <button class="share" id="shareBtn">分享這張收據，嗆朋友湊</button>
+    <button class="again" id="againBtn">再買一次</button>
+  </section>
+</main>
+<script src="../../assets/jumi-ai.js"></script>
+<script>
+'use strict';
+var POOL=[
+ ['茶葉蛋',13],['御飯糰',35],['無糖豆漿',25],['布丁',18],['泡麵',35],['香蕉',22],
+ ['優酪乳',28],['三明治',42],['洋芋片',30],['冰淇淋',45],['肉包',27],['關東煮',33],
+ ['咖啡',45],['果凍',16],['餅乾',20],['雞胸肉',59],['沙拉',55],['牛奶',38],
+ ['地瓜',25],['玉米',29],['蛋塔',39],['涼麵',49],['水餃',65],['焗米的罐頭',39]];
+var $=function(id){return document.getElementById(id)};
+var deck=[],idx=0,total=0,basket=[],aiUsed=0,over=false;
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var x=a[i];a[i]=a[j];a[j]=x}return a}
+function beep(f){try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;var c=beep.c||(beep.c=new C()),o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.05,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.12);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+.13)}catch(e){}}
+function receiptHTML(final,fortune){
+  var rows=basket.map(function(b){return '<div class="row"><span>'+b[0]+'</span><span>'+b[1]+'</span></div>'}).join('')||'<div class="row"><span>（籃子是空的）</span><span>0</span></div>';
+  var d=new Date(),ds=d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate();
+  return '<div class="rhead">焗米便利商店</div><div class="rsub">宵夜專門・貓老闆親自盯場<br>'+ds+'</div><div class="dash"></div>'
+    +rows+'<div class="dash"></div><div class="total"><span>總計</span><span>'+total+' 元</span></div>'
+    +'<div class="rsub">'+(total===100?'剛好一百！店員都驚呆了':total>100?'超過一百，爆了！':'還差 '+(100-total)+' 元到一百')+'</div>'
+    +(final?'<div class="barcode"></div><div class="rsub">'+(fortune||'謝謝光臨，飯呢？')+'</div>':'');
+}
+function start(){
+  deck=shuffle(POOL).slice(0,10);idx=0;total=0;basket=[];over=false;
+  $('start').classList.add('hidden');$('end').classList.add('hidden');$('game').classList.remove('hidden');show();
+}
+function show(){
+  var it=deck[idx];
+  $('itemName').textContent=it[0];$('itemPrice').textContent=it[1]+' 元';
+  $('itemTag').textContent=it[0]==='焗米的罐頭'?'焗米盯著它，眼睛都亮了（霧霧的亮）':'';
+  $('say').innerHTML='第 '+(idx+1)+' / 10 件・目前 <b>'+total+' 元</b>'+(total>0?'，還差 '+(100-total):'');
+  $('meterFill').style.width=Math.min(100,total)+'%';
+  $('receipt').innerHTML=receiptHTML(false);
+  var card=$('itemCard');card.classList.remove('pop');void card.offsetWidth;card.classList.add('pop');
+}
+function next(){
+  idx++;
+  if(total>100){over=true;return finish()}
+  if(idx>=10)return finish();
+  show();
+}
+$('takeBtn').onclick=function(){var it=deck[idx];basket.push(it);total+=it[1];beep(total>100?160:880);next()};
+$('skipBtn').onclick=function(){beep(440);next()};
+$('checkoutBtn').onclick=function(){if(basket.length===0){$('say').innerHTML='籃子是空的！焗米要餓死了，<b>至少拿一件</b>！';beep(220);return}finish()};
+function finish(){
+  $('game').classList.add('hidden');$('end').classList.remove('hidden');
+  var diff=Math.abs(100-total);
+  $('grade').innerHTML=over?'爆了！<b>'+total+' 元</b>，焗米笑到翻肚子。'
+    :total===100?'剛好 <b>100 元</b>！完美宵夜，喵！！'
+    :diff<=5?'只差 <b>'+diff+' 元</b>！差一點點！'
+    :diff<=15?'<b>'+total+' 元</b>，還行，焗米勉強接受。'
+    :'<b>'+total+' 元</b>，這宵夜也太省了吧？飯呢？';
+  $('finalReceipt').innerHTML=receiptHTML(true);
+  if(window.JumiAI&&aiUsed<1){aiUsed++;
+    JumiAI.ask('fortune','玩家幫焗米買宵夜總共花了'+total+'元（目標100），給一句收據底部的小籤詩').then(function(t){
+      if(t)$('finalReceipt').innerHTML=receiptHTML(true,t)})}
+}
+$('shareBtn').onclick=function(){
+  var items=basket.map(function(b){return b[0]+b[1]}).join('、');
+  var text='我幫焗米買宵夜湊到 '+total+' 元（目標100）！買了：'+items+'。你湊得到剛好一百嗎？ https://jumi-games.pages.dev/games/receipt-100/';
+  if(navigator.share){navigator.share({title:'收據湊一百',text:text}).catch(function(){})}
+  else if(navigator.clipboard){navigator.clipboard.writeText(text);$('shareBtn').textContent='複製好了，貼給朋友嗆他！'}
+};
+$('startBtn').onclick=start;$('againBtn').onclick=start;
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>

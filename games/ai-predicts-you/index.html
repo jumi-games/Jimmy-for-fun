@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI 預測你搗亂 | 焗米小遊戲</title>
+<meta name="description" content="掃地機王會學你的習慣，猜你下一步往哪竄。別被猜到，幫焗米偷到罐頭喵！">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#2b1a3e,#4a2350 55%,#6b2d3a);color:#fff7e6;min-height:100dvh}
+.top{max-width:560px;margin:auto;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top a{color:#ffd166;text-decoration:none;font-weight:800;white-space:nowrap}
+.hud{display:flex;gap:5px;font-weight:800;font-size:13px;flex-wrap:wrap;justify-content:flex-end}
+.hud span{background:rgba(255,255,255,.16);padding:5px 9px;border-radius:99px;white-space:nowrap}
+.wrap{max-width:560px;margin:auto;padding:0 10px 12px}
+.goal{text-align:center;font-weight:900;font-size:1.02rem;margin:2px 0 8px}
+.goal b{color:#ffd166}
+.stage{position:relative;border:4px solid #ffd166;border-radius:20px;overflow:hidden;height:min(46dvh,430px);min-height:300px;
+ background:linear-gradient(180deg,#ffe9c9 0 34%,#f7c98b 34% 36%,#b5651d 36% 100%)}
+.stage:before{content:"";position:absolute;inset:36% 0 0;background:repeating-linear-gradient(90deg,rgba(0,0,0,.14) 0 2px,transparent 2px 64px),repeating-linear-gradient(0deg,rgba(0,0,0,.10) 0 2px,transparent 2px 44px)}
+.shelf{position:absolute;top:1.5%;left:50%;transform:translateX(-50%);text-align:center;z-index:2}
+.shelf img{width:54px;height:54px;object-fit:contain;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35));animation:bob 1.6s ease-in-out infinite}
+.shelf div{background:#7a3b12;color:#ffe9c9;font-weight:900;font-size:12px;border-radius:99px;padding:2px 10px;margin-top:-8px}
+@keyframes bob{50%{transform:translateY(-6px) rotate(-3deg)}}
+#king{position:absolute;top:34%;left:58%;width:138px;max-width:38vw;transform:translateX(-50%);z-index:3;transition:left .35s,transform .35s;filter:drop-shadow(0 10px 8px rgba(0,0,0,.4))}
+#king.blockL{left:26%}#king.blockR{left:74%}
+#king.dizzy{animation:dizzy .5s ease-in-out 3}
+#king.gloat{animation:gloat .45s ease-in-out 2}
+@keyframes dizzy{25%{transform:translateX(-50%) rotate(-9deg)}75%{transform:translateX(-50%) rotate(9deg)}}
+@keyframes gloat{50%{transform:translateX(-50%) translateY(-12px) scale(1.06)}}
+#jumi{position:absolute;bottom:3%;left:50%;width:104px;max-width:30vw;transform:translateX(-50%);z-index:4;transition:left .35s,bottom .45s,transform .3s;filter:drop-shadow(0 10px 8px rgba(0,0,0,.4))}
+#jumi.goL{left:24%;transform:translateX(-50%) rotate(-8deg)}
+#jumi.goR{left:76%;transform:translateX(-50%) rotate(8deg)}
+#jumi.bump{animation:bump .5s}
+@keyframes bump{30%{transform:translateX(-50%) translateY(14px) rotate(-6deg)}60%{transform:translateX(-50%) rotate(6deg)}}
+.bubble{position:absolute;z-index:5;max-width:50%;background:#fff;color:#33241a;border-radius:14px;padding:7px 10px;font-weight:800;font-size:13.5px;line-height:1.45;box-shadow:0 4px 10px rgba(0,0,0,.25)}
+.bubble small{display:block;font-size:11px;color:#a15c1b;font-weight:700;margin-top:2px}
+#kingBubble{top:30%;left:8px;max-width:44%;border-bottom-left-radius:2px}
+#jumiBubble{bottom:8px;right:8px;border-bottom-right-radius:2px;background:#fff3d6}
+#guessTag{position:absolute;bottom:8px;left:8px;z-index:5;background:#33241a;color:#ffd166;font-weight:900;font-size:12.5px;border-radius:99px;padding:6px 10px;text-align:center;line-height:1.35}
+#guessTag.hit{background:#c1121f;color:#fff}#guessTag.miss{background:#2a9d8f;color:#fff}
+.track{position:absolute;right:10px;top:22%;z-index:2;display:flex;flex-direction:column-reverse;gap:5px}
+.track i{width:15px;height:15px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(122,59,18,.55);font-style:normal;font-size:11px;text-align:center;line-height:14px}
+.track i.on{background:#ffd166}
+#msg{text-align:center;font-weight:900;font-size:1.02rem;min-height:1.55em;margin:8px 2px 2px}
+#msg .bad{color:#ff8fa3}#msg .good{color:#7bf1c8}
+.learn{background:rgba(0,0,0,.28);border-radius:14px;padding:7px 10px;margin:6px 0}
+.learn h3{font-size:12.5px;color:#ffd166;margin-bottom:5px}
+.bars{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.bar{font-size:11px;font-weight:800;text-align:center}
+.bar .rail{height:8px;background:rgba(255,255,255,.2);border-radius:99px;overflow:hidden;margin:3px 0}
+.bar .fill{height:100%;width:0;background:linear-gradient(90deg,#ff9f1c,#e63946);transition:width .4s}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.act{background:#fff7e6;color:#33241a;border:3px solid transparent;border-radius:16px;padding:10px 4px 8px;cursor:pointer;font:inherit;font-weight:900;font-size:1.05rem;box-shadow:0 5px 0 #b3541e;touch-action:manipulation}
+.act:active{transform:translateY(3px);box-shadow:0 2px 0 #b3541e}
+.act small{display:block;font-size:11.5px;color:#a15c1b;font-weight:800;margin-top:2px}
+.act:disabled{opacity:.55}
+.act.wide{grid-column:span 1}
+.act.picked{border-color:#e63946;background:#ffe3a3}
+.act.wasGuess{outline:3px dashed #c1121f;outline-offset:2px}
+.screen{position:fixed;inset:0;background:rgba(24,10,34,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:22px;z-index:9;overflow:auto}
+.screen .duo{display:flex;align-items:flex-end;gap:6px}
+.screen .duo img:first-child{width:104px}.screen .duo img:last-child{width:128px}
+.screen h1{font-size:1.9rem}
+.screen p{line-height:1.75;max-width:470px}
+.screen .rules{background:rgba(255,255,255,.1);border-radius:16px;padding:10px 16px;text-align:left;line-height:1.9;font-weight:700}
+.big{background:#ff9f1c;color:#fff;border:0;border-radius:99px;padding:15px 40px;font-size:1.2rem;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #b3541e;font-family:inherit}
+.ghost{background:transparent;color:#ffd166;border:2px solid #ffd166;border-radius:99px;padding:9px 20px;font-weight:900;cursor:pointer;font-family:inherit}
+.hidden{display:none!important}
+#endComic{background:#fff7e6;color:#33241a;border-radius:16px;padding:14px 16px;max-width:470px;font-weight:900;line-height:1.7}
+#endComic small{display:block;color:#a15c1b;font-size:11.5px;margin-top:4px}
+.vote{display:flex;gap:10px}
+.vote button{background:#fff;color:#33241a;border:3px solid transparent;border-radius:99px;padding:11px 24px;font:inherit;font-weight:900;cursor:pointer}
+.vote button.chosen{border-color:#ff9f1c;background:#ffe3a3}
+.vote button:disabled{opacity:.75}
+#voteTxt{font-size:13px;color:#ffd9a0;font-weight:700}
+@media(max-width:480px){
+ .stage{height:min(43dvh,380px);min-height:285px}
+ #king{width:112px}#jumi{width:86px}.shelf img{width:52px;height:52px}
+ .bubble{font-size:12.5px;max-width:60%}
+ .act{font-size:1rem;padding:9px 2px 7px}
+ .goal{font-size:.96rem}
+}
+</style>
+<link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#f59e0b"><link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<meta property="og:title" content="AI 預測你搗亂｜焗米">
+<meta property="og:description" content="掃地機王學你的習慣越猜越準，變招偷到罐頭！">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/ai-predicts-you.webp">
+</head><body>
+<div class="top"><a href="../../">← 焗米小遊戲</a>
+ <div class="hud"><span id="hudRound">第 1 回合</span><span id="hudHeart">膽 ❤️❤️❤️❤️</span><span id="hudHit">它猜中 0/0</span></div>
+</div>
+<div class="wrap">
+ <div class="goal">別被掃地機王<b>猜到下一步</b>，偷到罐頭！</div>
+ <div class="stage" id="stage">
+  <div class="shelf"><img src="../../assets/sprites/can-gold.webp" alt="金罐頭"><div>罐頭在這裡</div></div>
+  <img id="king" src="../../assets/sprites/enemy4-vacuumking.png" alt="掃地機王，戴著王冠堵路">
+  <img id="jumi" src="../../assets/sprites/jumi-stand.webp" alt="焗米，橘白貓沒穿衣服，兩隻眼睛都霧霧的、程度不同">
+  <div class="bubble" id="kingBubble">哼，罐頭是我的。<small>掃地機王</small></div>
+  <div class="bubble" id="jumiBubble">飯呢？罐頭呢？喵！<small>焗米</small></div>
+  <div id="guessTag">它已經猜好了…<br>還在摸你</div>
+  <div style="position:absolute;bottom:2%;left:50%;transform:translateX(-50%);width:62%;height:13%;background:radial-gradient(ellipse,rgba(193,18,31,.55),rgba(193,18,31,.12) 70%,transparent);border-radius:50%;z-index:1"></div>
+  <div class="track" id="track" aria-label="離罐頭還差幾格"></div>
+ </div>
+ <div id="msg">選一招！它早就猜好你會出哪招了。</div>
+ <div class="learn"><h3>👀 它在學你（本局你出招的次數）</h3><div class="bars" id="bars"></div></div>
+ <div class="actions" id="actions"></div>
+</div>
+
+<div class="screen" id="startScr">
+ <div class="duo"><img src="../../assets/sprites/jumi-stand.webp" alt="焗米"><img src="../../assets/sprites/enemy4-vacuumking.png" alt="掃地機王"></div>
+ <h1>🤖 AI 預測你搗亂</h1>
+ <p><b>別被掃地機王猜到下一步，幫焗米偷到罐頭！</b></p>
+ <div class="rules">
+  🙀 它先猜好你下一招，藏起來只告訴你它多有把握<br>
+  ✅ 沒被猜中 → 焗米前進，摸到罐頭就贏<br>
+  ❌ 被猜中 → 被堵住，掉 1 顆膽（共 4 顆）<br>
+  🔁 一直重複同一招或同一套連招，它學得超快！
+ </div>
+ <p id="rememberTxt"></p>
+ <button class="big" id="startBtn">開始偷罐頭喵！</button>
+ <button class="ghost hidden" id="forgetBtn">讓它忘記我的習慣</button>
+</div>
+
+<div class="screen hidden" id="endScr">
+ <div class="duo"><img id="endJumi" src="../../assets/sprites/jumi-dance.webp" alt="焗米"><img src="../../assets/sprites/enemy4-vacuumking.png" alt="掃地機王"></div>
+ <h1 id="endTitle">偷到了！</h1>
+ <p id="endTxt"></p>
+ <div id="endComic">漫畫結局想像中…<small>掃地機王正在想結局…</small></div>
+ <div class="vote">
+  <button id="voteFunny" type="button">😹 好笑</button>
+  <button id="voteNot" type="button">😐 不好笑</button>
+ </div>
+ <div id="voteTxt"></div>
+ <button class="big" id="againBtn">再偷一次</button>
+ <a href="../../" style="color:#ffd166;font-weight:800">回首頁玩別的</a>
+</div>
+
+<script src="../../assets/jumi-ai.js"></script>
+<script src="../../assets/sfx.js"></script>
+<script>
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var ACTIONS=[
+ {id:'left', icon:'⬅️', name:'左竄', fx:'前進 1 格', img:'jumi-stand.webp', cls:'goL'},
+ {id:'meow', icon:'📣', name:'大喵', fx:'前進 2 格 · 被抓退 2 格', img:'jumi4-meow.webp', cls:''},
+ {id:'right',icon:'➡️', name:'右竄', fx:'前進 1 格', img:'jumi-stand.webp', cls:'goR'},
+ {id:'rub',  icon:'🧡', name:'蹭蹭', fx:'前進 1 格 · 讓它暈一回合', img:'jumi-belly.webp', cls:''},
+ {id:'sleep',icon:'💤', name:'裝睡', fx:'回 1 顆膽 · 洗掉連招記憶', img:'jumi-sleep.webp', cls:''}
+];
+var BY_ID={}; ACTIONS.forEach(function(a){BY_ID[a.id]=a});
+var GOAL=8, MAX_ROUND=16, MAX_HEART=4, AI_MAX=6;
+var PROFILE_KEY='jumi-ai-predicts-profile', VOTE_KEY='jumi-ai-predicts-votes';
+/* 它沒連上時，幫手會回這幾句固定的；看到就換成本地罐頭台詞並老實標示 */
+var FIXED_LINE={roast:'就這？喵。',chat:'喵！飯呢？',fortune:'今日大吉：有罐頭。'};
+
+function blankProfile(){return {freq:{},trans:{},tri:{},games:0}}
+function loadProfile(){
+ try{var p=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null');
+  if(p&&p.freq&&p.trans&&p.tri)return p;}catch(e){}
+ return blankProfile();
+}
+function saveProfile(){try{localStorage.setItem(PROFILE_KEY,JSON.stringify(profile))}catch(e){}}
+function decayProfile(){ /* 上次的習慣記得，但會慢慢淡掉，才不會越玩越絕望 */
+ function dec(obj){Object.keys(obj).forEach(function(k){
+   if(typeof obj[k]==='number'){obj[k]*=0.6;if(obj[k]<0.15)delete obj[k];}
+   else dec(obj[k]);});}
+ dec(profile.freq);dec(profile.trans);dec(profile.tri);
+}
+var profile=loadProfile();
+var remembered=Object.keys(profile.freq).length>0;
+
+var S=null, gameSeq=0;
+function newState(){return {
+ round:1,progress:0,hearts:MAX_HEART,hits:0,tries:0,history:[],
+ sessionCount:{},pred:null,predConf:0,predDizzy:false,dizzyNext:false,
+ lock:true,over:false,missStreak:0,aiUsed:0,voted:false,
+ flags:{},gameId:++gameSeq
+}}
+
+/* ---- 它怎麼猜：看你最愛哪招、上一招之後常接哪招、兩招連招之後常接哪招 ---- */
+function predict(){
+ var hist=S.history,last=hist[hist.length-1],prev2=hist[hist.length-2];
+ var streak=0; for(var i=hist.length-1;i>=0&&hist[i]===last;i--)streak++;
+ var scores={},total=0;
+ ACTIONS.forEach(function(a){
+  var s=0.6+(profile.freq[a.id]||0)*0.55;
+  if(last&&profile.trans[last])s+=(profile.trans[last][a.id]||0)*1.7;
+  if(prev2&&last){var t=profile.tri[prev2+'>'+last];if(t)s+=(t[a.id]||0)*2.8;}
+  if(a.id===last&&streak>=2)s+=streak*0.9; /* 連出同一招，它越猜越準 */
+  scores[a.id]=s;total+=s;
+ });
+ if(S.dizzyNext){ /* 被蹭暈了：這回合亂猜 */
+  S.pred=ACTIONS[Math.floor(Math.random()*ACTIONS.length)].id;
+  S.predConf=0.2;S.predDizzy=true;S.dizzyNext=false;return;
+ }
+ var best=-1,ties=[];
+ ACTIONS.forEach(function(a){
+  if(scores[a.id]>best+0.001){best=scores[a.id];ties=[a.id];}
+  else if(Math.abs(scores[a.id]-best)<=0.001)ties.push(a.id);
+ });
+ S.pred=ties[Math.floor(Math.random()*ties.length)];
+ S.predConf=best/total;S.predDizzy=false;
+}
+function learn(actionId){
+ var hist=S.history,last=hist[hist.length-1],prev2=hist[hist.length-2];
+ profile.freq[actionId]=(profile.freq[actionId]||0)+1;
+ if(last){profile.trans[last]=profile.trans[last]||{};
+  profile.trans[last][actionId]=(profile.trans[last][actionId]||0)+1;}
+ if(prev2&&last){var k=prev2+'>'+last;profile.tri[k]=profile.tri[k]||{};
+  profile.tri[k][actionId]=(profile.tri[k][actionId]||0)+1;}
+ saveProfile();
+}
+
+/* ---- 畫面 ---- */
+function buildTrack(){
+ var t=$('track');t.innerHTML='';
+ for(var i=0;i<GOAL;i++){var d=document.createElement('i');d.textContent='';t.appendChild(d);}
+}
+function buildBars(){
+ var b=$('bars');b.innerHTML='';
+ ACTIONS.forEach(function(a){
+  var d=document.createElement('div');d.className='bar';d.id='bar-'+a.id;
+  d.innerHTML=a.icon+a.name+' <span>0</span><div class="rail"><div class="fill"></div></div>';
+  b.appendChild(d);
+ });
+}
+function buildActions(){
+ var box=$('actions');box.innerHTML='';
+ ACTIONS.forEach(function(a){
+  var btn=document.createElement('button');btn.className='act';btn.id='act-'+a.id;btn.type='button';
+  btn.innerHTML=a.icon+' '+a.name+'<small>'+a.fx+'</small>';
+  btn.onclick=function(){choose(a.id)};
+  box.appendChild(btn);
+ });
+ var tile=document.createElement('div');tile.className='act';tile.id='statTile';
+ tile.style.background='rgba(0,0,0,.35)';tile.style.color='#ffd166';tile.style.boxShadow='none';tile.style.cursor='default';
+ tile.innerHTML='🎯 它猜中率<small style="color:#ffd9a0">還沒出招</small>';
+ box.appendChild(tile);
+}
+function confWord(){
+ if(S.predDizzy)return '😵 它被蹭暈了，亂猜中';
+ if(S.predConf>=0.45)return '😼 它很有把握…小心！';
+ if(S.predConf>=0.32)return '👀 它有點把握';
+ return '🤔 它還在摸你';
+}
+function render(){
+ $('hudRound').textContent='第 '+S.round+'/'+MAX_ROUND+' 回合';
+ $('hudHeart').textContent='膽 '+'❤️'.repeat(Math.max(0,S.hearts))+'🖤'.repeat(MAX_HEART-Math.max(0,S.hearts));
+ var rate=S.tries?Math.round(S.hits/S.tries*100):0;
+ $('hudHit').textContent='它猜中 '+S.hits+'/'+S.tries+(S.tries?'（'+rate+'%）':'');
+ var cells=$('track').children;
+ for(var i=0;i<cells.length;i++)cells[i].className=i<S.progress?'on':'';
+ $('jumi').style.bottom=(3+S.progress*4.4)+'%';
+ var maxC=1;ACTIONS.forEach(function(a){maxC=Math.max(maxC,S.sessionCount[a.id]||0)});
+ ACTIONS.forEach(function(a){
+  var c=S.sessionCount[a.id]||0,bar=$('bar-'+a.id);
+  bar.querySelector('span').textContent=c;
+  bar.querySelector('.fill').style.width=(c/maxC*100)+'%';
+ });
+ ACTIONS.forEach(function(a){$('act-'+a.id).disabled=S.lock||S.over});
+ var tile=$('statTile');
+ if(tile)tile.innerHTML='🎯 它猜中率 '+(S.tries?rate+'%':'—')+'<small style="color:#ffd9a0">'+(S.tries>=4&&rate>=50?'它摸透你了，換招！':'換著出招騙它')+'</small>';
+}
+function showGuessTag(){
+ var tag=$('guessTag');tag.className='';
+ tag.innerHTML='它已經猜好了…<br>'+confWord();
+}
+function setBubble(who,text,tag){
+ var b=$(who==='king'?'kingBubble':'jumiBubble');
+ b.innerHTML='';b.appendChild(document.createTextNode(text));
+ var s=document.createElement('small');
+ s.textContent=(who==='king'?'掃地機王':'焗米')+(tag?' · '+tag:'');
+ b.appendChild(s);
+}
+function sfx(name){try{if(window.JumiSFX)JumiSFX.play(name)}catch(e){}}
+
+/* ---- 它即時想台詞：每局最多 6 次，沒連上就老實說是罐頭台詞 ---- */
+var bubbleSeq={king:0,jumi:0,end:0};
+function aiLine(task,input,who,fallback){
+ if(S.aiUsed>=AI_MAX){deliver(who,fallback,'🥫 罐頭台詞');return;}
+ S.aiUsed++;
+ var myGame=S.gameId,mySeq=++bubbleSeq[who];
+ if(who!=='end')setBubble(who,'（正在想怎麼嗆你…）','');
+ else $('endComic').innerHTML='漫畫結局想像中…<small>掃地機王正在想結局…</small>';
+ var ask=(window.JumiAI&&JumiAI.ask)?JumiAI.ask(task,input):Promise.resolve(FIXED_LINE[task]);
+ ask.then(function(t){
+  if(!S||S.gameId!==myGame||bubbleSeq[who]!==mySeq)return;
+  t=(t||'').trim();
+  if(!t||t===FIXED_LINE[task])deliver(who,fallback,'🥫 罐頭台詞（它沒連上）');
+  else deliver(who,t,'✨ 它即時想的');
+ });
+}
+function deliver(who,text,tag){
+ if(who==='end'){
+  var box=$('endComic');box.innerHTML='';
+  box.appendChild(document.createTextNode('🎬 漫畫結局：'+text));
+  var s=document.createElement('small');s.textContent=tag;box.appendChild(s);
+ }else setBubble(who,text,tag);
+}
+function favoriteName(){
+ var best=null,bn=0;
+ ACTIONS.forEach(function(a){var c=S.sessionCount[a.id]||0;if(c>bn){bn=c;best=a}});
+ return best?best.name:'左竄';
+}
+function maybeMilestone(hit){
+ if(S.aiUsed>=AI_MAX-1)return; /* 留 1 次給結局 */
+ if(hit&&!S.flags.firstHit){S.flags.firstHit=1;
+  aiLine('roast','掃地機王猜中焗米的招堵住牠偷罐頭，嗆牠老用'+favoriteName(),'king',
+   '哈！你那招「'+favoriteName()+'」我早就看穿了，罐頭別想了！');}
+ else if(!hit&&S.missStreak===3&&!S.flags.miss3){S.flags.miss3=1;
+  aiLine('chat','焗米連三招沒被掃地機王猜中，肚子餓著回嘴','jumi',
+   '喵哈哈！猜不到吧？罐頭是我的，飯呢飯呢！');}
+ else if(!hit&&S.progress>=4&&!S.flags.half){S.flags.half=1;
+  aiLine('chat','焗米快摸到罐頭了，掃地機王在後面追，焗米回嘴','jumi',
+   '快到了快到了！霧霧的眼睛都看見罐頭香了喵！');}
+ else if(hit&&S.hearts===1&&!S.flags.lastHeart){S.flags.lastHeart=1;
+  aiLine('roast','焗米只剩一顆膽還想偷罐頭，掃地機王嗆牠','king',
+   '只剩一顆膽了還敢來？下一招我也猜得到！');}
+}
+
+/* ---- 一回合 ---- */
+function choose(id){
+ if(!S||S.lock||S.over)return;
+ S.lock=true;render();
+ var a=BY_ID[id],hit=(id===S.pred);
+ S.tries++;if(hit)S.hits++;
+ S.sessionCount[id]=(S.sessionCount[id]||0)+1;
+ ACTIONS.forEach(function(x){
+  $('act-'+x.id).classList.toggle('picked',x.id===id);
+  $('act-'+x.id).classList.toggle('wasGuess',x.id===S.pred);
+ });
+ var jumi=$('jumi'),king=$('king');
+ jumi.src='../../assets/sprites/'+a.img;
+ jumi.className=a.cls+(hit?' bump':'');
+ king.className=(S.pred==='left'?'blockL':S.pred==='right'?'blockR':'')+(hit?' gloat':'');
+ var tag=$('guessTag');tag.className=hit?'hit':'miss';
+ tag.innerHTML=(hit?'🎯 被猜中了！':'💨 沒猜中！')+'<br>它猜你「'+BY_ID[S.pred].name+'」'+(S.predDizzy?'（暈著亂猜）':'');
+ var msg='';
+ if(hit){
+  S.missStreak=0;S.hearts--;
+  if(id==='meow')S.progress=Math.max(0,S.progress-2);
+  msg='<span class="bad">被堵住了！</span>它早就猜到你會「'+a.name+'」，掉 1 顆膽'+(id==='meow'?'，還被嚇退 2 格':'')+'。換個招數，別讓它學走！';
+  sfx('bonk');setTimeout(function(){sfx('meow-angry')},180);
+ }else{
+  S.missStreak++;
+  if(id==='sleep'){
+   S.hearts=Math.min(MAX_HEART,S.hearts+1);
+   profile.trans={};profile.tri={}; /* 裝睡讓它放鬆，連招記憶洗掉（最愛哪招還記得） */
+   msg='<span class="good">裝睡成功！</span>它以為你放棄了，連招記憶被洗掉，你回 1 顆膽。';
+   sfx('purr');
+  }else if(id==='rub'){
+   S.progress+=1;S.dizzyNext=true;king.classList.add('dizzy');
+   msg='<span class="good">蹭到了！</span>掃地機王被蹭得暈頭轉向，前進 1 格，下一回合它只能亂猜。';
+   sfx('meow-happy');
+  }else if(id==='meow'){
+   S.progress+=2;
+   msg='<span class="good">大喵成功！</span>它沒猜到你敢這麼吵，前進 2 格！';
+   sfx('meow-hungry');
+  }else{
+   S.progress+=1;
+   msg='<span class="good">竄過去了！</span>它猜錯邊，前進 1 格。';
+   sfx('pop');
+  }
+ }
+ $('msg').innerHTML=msg;
+ learn(id);S.history.push(id);
+ render();
+ maybeMilestone(hit);
+ var won=S.progress>=GOAL,lost=S.hearts<=0,timeout=!won&&!lost&&S.round>=MAX_ROUND;
+ setTimeout(function(){
+  if(won||lost||timeout)return endGame(won,lost);
+  S.round++;predict();showGuessTag();
+  jumi.src='../../assets/sprites/jumi-stand.webp';jumi.className='';
+  king.className='';
+  ACTIONS.forEach(function(x){$('act-'+x.id).classList.remove('picked','wasGuess')});
+  $('msg').textContent='第 '+S.round+' 回合：它又猜好了。'+(S.predDizzy?'趁它暈，出招！':'別出它想的那招！');
+  S.lock=false;render();
+ },1150);
+}
+
+function endGame(won,lost){
+ S.over=true;S.lock=true;render();
+ profile.games++;saveProfile();
+ var rate=S.tries?Math.round(S.hits/S.tries*100):0;
+ $('endTitle').textContent=won?'🎉 偷到罐頭了！':lost?'🙀 被趕出廚房…':'😿 肚子餓扁了…';
+ $('endJumi').src='../../assets/sprites/'+(won?'jumi-dance.webp':'jumi-sleep.webp');
+ $('endTxt').innerHTML=(won?'焗米抱著罐頭張牙舞爪跳舞，掃地機王在後面氣到冒煙。':
+   lost?'膽都掉光了，焗米被掃地機王推回窩裡。換個出招習慣再來！':
+   MAX_ROUND+' 回合過去，罐頭還在架子上。少裝睡、多竄幾步喵！')
+  +'<br>它猜中你 <b>'+S.hits+'/'+S.tries+'（'+rate+'%）</b>，你最愛出「'+favoriteName()+'」。'
+  +'<br>它把你的習慣記下來了——下一局一開始就更難騙它。';
+ $('endScr').classList.remove('hidden');
+ sfx(won?'fanfare':'meow-hungry');
+ var situation=won?'焗米偷到罐頭':lost?'焗米被掃地機王趕走':'焗米餓著沒偷到罐頭';
+ aiLine('fortune',situation+'，掃地機王猜中'+S.hits+'/'+S.tries+'，焗米最愛'+favoriteName()+'，一句漫畫結局','end',
+  won?'焗米抱著罐頭睡著，掃地機王在旁邊默默充電，輸得心服口服。':
+      '焗米在窩裡喊飯呢，掃地機王守著罐頭，說明天再戰。');
+ refreshVote();
+}
+
+function loadVotes(){
+ try{var v=JSON.parse(localStorage.getItem(VOTE_KEY)||'null');
+  if(v&&typeof v.funny==='number')return v;}catch(e){}
+ return {funny:0,not:0};
+}
+function refreshVote(){
+ var v=loadVotes();
+ $('voteTxt').textContent='你投過：😹 好笑 ×'+v.funny+'　😐 不好笑 ×'+v.not;
+ $('voteFunny').disabled=S.voted;$('voteNot').disabled=S.voted;
+}
+function vote(funny){
+ if(!S||S.voted)return;S.voted=true;
+ var v=loadVotes();if(funny)v.funny++;else v.not++;
+ try{localStorage.setItem(VOTE_KEY,JSON.stringify(v))}catch(e){}
+ $(funny?'voteFunny':'voteNot').classList.add('chosen');
+ refreshVote();sfx('pop');
+}
+$('voteFunny').onclick=function(){vote(true)};
+$('voteNot').onclick=function(){vote(false)};
+
+function startGame(){
+ if(profile.games>0||remembered)decayProfile();
+ S=newState();
+ $('startScr').classList.add('hidden');$('endScr').classList.add('hidden');
+ $('voteFunny').classList.remove('chosen');$('voteNot').classList.remove('chosen');
+ var jumi=$('jumi');jumi.src='../../assets/sprites/jumi-stand.webp';jumi.className='';
+ $('king').className='';
+ ACTIONS.forEach(function(x){$('act-'+x.id).classList.remove('picked','wasGuess')});
+ predict();showGuessTag();
+ $('msg').textContent='選一招！它早就猜好你會出哪招了。';
+ S.lock=false;render();sfx('meow-hungry');
+ var fav=null,fn=0;
+ ACTIONS.forEach(function(a){var c=profile.freq[a.id]||0;if(c>fn){fn=c;fav=a}});
+ if(remembered&&fav&&fn>=1.5){
+  aiLine('roast','掃地機王記得焗米上次老用'+fav.name+'偷罐頭，嗆牠','king',
+   '又是你！上次你老用「'+fav.name+'」，這次我可記得清清楚楚。');
+ }else{
+  aiLine('roast','掃地機王第一次堵想偷罐頭的焗米，嗆牠','king',
+   '哼，新來的貓？你的招數，我看幾回合就學完了。');
+ }
+ setBubble('jumi','飯呢？罐頭呢？喵！','');
+}
+$('startBtn').onclick=startGame;
+$('againBtn').onclick=startGame;
+if(remembered){
+ $('rememberTxt').innerHTML='⚠️ 它還記得你上次的出招習慣，這局一開始就更會猜！';
+ $('forgetBtn').classList.remove('hidden');
+}
+$('forgetBtn').onclick=function(){
+ profile=blankProfile();remembered=false;saveProfile();
+ $('rememberTxt').textContent='它把你的習慣忘光了。這局從零開始學你喵。';
+ $('forgetBtn').classList.add('hidden');sfx('pop');
+};
+
+buildTrack();buildBars();buildActions();
+S=newState();predict();showGuessTag();render();
+window.__predict={start:startGame,choose:choose,
+ state:function(){return {round:S.round,progress:S.progress,hearts:S.hearts,
+  hits:S.hits,tries:S.tries,pred:S.pred,conf:S.predConf,aiUsed:S.aiUsed,over:S.over}}};
+if(/[?&]go=1/.test(location.search))startGame();
+</script>
+<script src="../../assets/mobile.js"></script>
+</body></html>
