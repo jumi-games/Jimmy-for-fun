@@ -171,6 +171,53 @@
   .soundrow{text-align:center;margin-top:10px}
   .soundrow button{min-height:44px;padding:0 18px;font-family:inherit;font-size:15px;font-weight:900;
     border:3px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);cursor:pointer}
+  /* ---------- 滿版分析區 ---------- */
+  body{overflow-x:clip}
+  .analysis{width:100vw;margin-left:calc(50% - 50vw);background:linear-gradient(180deg,#e3f4f2,#fff6e8);
+    border-top:3px solid var(--ink);border-bottom:3px solid var(--ink);padding:16px 14px 18px}
+  .analysis-inner{max-width:560px;margin:0 auto}
+  .analysis h2{margin:0;font-size:clamp(24px,7vw,32px);line-height:1.2}
+  .analysis .lead{margin:6px 0 12px;font-weight:800;font-size:16px;line-height:1.55}
+  .sliders{display:grid;gap:10px;margin:4px 0 12px}
+  .slider-card{background:var(--card);border:3px solid var(--ink);border-radius:16px;padding:10px 14px 12px;box-shadow:var(--shadow)}
+  .slider-card label{display:flex;justify-content:space-between;gap:10px;font-weight:900;font-size:17px}
+  .slider-card label output{color:var(--teal);white-space:nowrap}
+  .slider-card input[type=range]{width:100%;height:44px;accent-color:var(--orange);margin:2px 0 0}
+  .slider-card .ends{display:flex;justify-content:space-between;font-size:12px;font-weight:800;opacity:.6;margin-top:-6px}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+  .stat{background:var(--card);border:3px solid var(--ink);border-radius:16px;padding:10px 12px;box-shadow:var(--shadow);text-align:left;font-family:inherit;color:var(--ink);width:100%}
+  button.stat{cursor:pointer}
+  .stat .k{font-size:13px;font-weight:900;opacity:.65}
+  .stat .v{font-size:30px;font-weight:900;line-height:1.15;color:var(--teal)}
+  .stat .name2{font-size:17px;font-weight:900;line-height:1.3;word-break:break-word}
+  .stat .d{font-size:13.5px;font-weight:800;opacity:.75;margin-top:2px;line-height:1.45}
+  .stat.pick-borrow{border-color:var(--green);background:#e7f8ee}
+  .stat.pick-return{border-color:var(--teal);background:#e3f4f6}
+  .conclusion{background:var(--ink);color:#fff;border-radius:18px;padding:14px 16px;font-size:17px;
+    font-weight:800;line-height:1.65;box-shadow:var(--shadow)}
+  .conclusion b{color:var(--yellow)}
+  .mapbox{margin-top:14px;background:#eaf7ee;border:3px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
+  .mapbox .maphead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;
+    padding:10px 14px 4px;font-weight:900;font-size:17px}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;font-weight:900}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid var(--ink);vertical-align:-1px;margin-right:3px}
+  #scatter{display:block;width:100%;height:auto;touch-action:manipulation}
+  #scatter circle{cursor:pointer;stroke:var(--ink);stroke-width:.55}
+  #scatter circle.sel{stroke:#fff;stroke-width:1.6;paint-order:stroke}
+  .selected{margin-top:10px;background:#fff;border:3px dashed var(--teal);border-radius:16px;padding:12px 14px;
+    font-weight:800;font-size:16px;line-height:1.6}
+  .selected .big-name{font-size:20px;font-weight:900}
+  .selected a{color:var(--teal);font-weight:900}
+  .sortrow.four{grid-template-columns:1fr 1fr}
+  .sortrow.four button{font-size:16px;padding:4px 6px}
+  .insight{margin:10px 0 0;background:#e3f4f6;border:3px solid var(--teal);border-radius:16px;
+    padding:10px 14px;font-weight:800;font-size:15.5px;line-height:1.6;text-align:left}
+  .clear-custom{display:none;width:100%;min-height:48px;margin-top:8px;font-family:inherit;font-size:16px;
+    font-weight:900;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);cursor:pointer}
+  .clear-custom.on{display:block}
+  .reset-row{text-align:right;margin:-4px 0 4px}
+  .reset-row button{min-height:44px;padding:0 16px;font-family:inherit;font-size:15px;font-weight:900;
+    border:3px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);cursor:pointer}
   @media (prefers-reduced-motion:reduce){
     .city-track,.road::after,.wheel,.tail,.leg,.head,.rider,.sun{animation:none!important}
   }
@@ -270,7 +317,9 @@
     <div class="timerbar"><i id="timerFill"></i></div>
     <div class="cans" id="cans" aria-label="罐頭進度"></div>
     <p class="ask" id="ask">哪一站現在車最多？</p>
-    <p class="hint">小提示：空位越多，通常車越少。45 秒內連續猜，連對加分更多！</p>
+    <p class="hint" id="gameHint">小提示：空位越多，通常車越少。45 秒內連續猜，連對加分更多！</p>
+    <div class="insight" id="insight" hidden></div>
+    <button class="clear-custom" id="clearCustom" type="button">回到全台北出題</button>
     <div class="choices" id="choices"></div>
     <p class="verdict" id="verdict" aria-live="polite"></p>
     <div id="endSlot"></div>
@@ -279,14 +328,48 @@
 
   <!-- ============ 查車站 ============ -->
   <section id="panelLookup" role="tabpanel" hidden>
-    <input class="search" id="search" type="search" placeholder="搜尋站名，例如：公館、捷運、公園" aria-label="搜尋站名">
-    <div class="chips" id="chips" aria-label="選行政區"></div>
-    <div class="sortrow">
-      <button id="sortRent" type="button" aria-pressed="true">車多的排前面</button>
-      <button id="sortReturn" type="button" aria-pressed="false">空位多的排前面</button>
-    </div>
-    <div id="stationList"></div>
-    <button class="big-btn green" id="refreshBtn" type="button">更新成最新車況</button>
+    <div class="analysis"><div class="analysis-inner">
+      <h2>哪裡好借、哪裡好還？</h2>
+      <p class="lead">自己篩篩看：選一個區、拉一拉想要幾台車，下面的平均、推薦和地圖會馬上跟著變。看完還能拿這批站出題考焗米。</p>
+      <input class="search" id="search" type="search" placeholder="搜尋站名，例如：公館、捷運、公園" aria-label="搜尋站名">
+      <div class="chips" id="chips" aria-label="選行政區"></div>
+      <div class="sliders">
+        <div class="slider-card">
+          <label for="minRent">至少要能借到 <output id="minRentOut">0 台車</output></label>
+          <input id="minRent" type="range" min="0" max="40" step="1" value="0">
+          <div class="ends"><span>不限</span><span>40 台以上</span></div>
+        </div>
+        <div class="slider-card">
+          <label for="minRet">至少要能還進 <output id="minRetOut">0 個空位</output></label>
+          <input id="minRet" type="range" min="0" max="40" step="1" value="0">
+          <div class="ends"><span>不限</span><span>40 個以上</span></div>
+        </div>
+      </div>
+      <div class="reset-row"><button id="resetFilter" type="button">全部重來</button></div>
+      <div class="stats" id="stats" aria-live="polite"></div>
+      <div class="conclusion" id="conclusion" aria-live="polite">正在看車況…</div>
+      <button class="big-btn" id="challengeBtn" type="button">用這批站出題：猜哪站車最多</button>
+      <div class="mapbox">
+        <div class="maphead"><span>車站散在台北哪裡？點一個點看看</span>
+          <span class="legend">
+            <span><i style="background:#1f9d63"></i>車很多</span>
+            <span><i style="background:#f08a24"></i>車很少</span>
+            <span><i style="background:#e0483e"></i>沒車</span>
+          </span>
+        </div>
+        <svg id="scatter" viewBox="0 0 100 78" role="img" aria-label="車站位置圖，點任一站看可借可還"></svg>
+      </div>
+      <div class="selected" id="selectedStation">點地圖上任一個點，焗米告訴你那站能不能借、能不能還。點越大，車越多。</div>
+      <p class="lead" style="margin:16px 0 0">換個排法比一比：</p>
+      <div class="sortrow four">
+        <button id="sortRent" type="button" aria-pressed="true">車多的排前面</button>
+        <button id="sortReturn" type="button" aria-pressed="false">空位多的排前面</button>
+        <button id="sortFull" type="button" aria-pressed="false">最滿的排前面</button>
+        <button id="sortEmpty" type="button" aria-pressed="false">最空的排前面</button>
+      </div>
+      <div id="stationList"></div>
+      <button class="big-btn green" id="refreshBtn" type="button">更新成最新車況</button>
+    </div></div>
   </section>
 
   <div class="soundrow"><button id="soundBtn" type="button" aria-pressed="true">聲音：開</button></div>
@@ -310,7 +393,13 @@ var DEMO = [
   ["捷運士林站","士林區",12,20],["士林夜市","士林區",3,34],["捷運北投站","北投區",25,15],
   ["大湖公園","內湖區",16,16],["南港展覽館","南港區",38,22],["捷運木柵站","文山區",11,8],
   ["大稻埕碼頭","大同區",20,5],["捷運中山站","中山區",7,28],["行天宮","中山區",29,11]
-].map(function(d){ return {name:d[0], area:d[1], rent:d[2], ret:d[3], lat:null, lng:null}; });
+].map(function(d,i){
+  var pos=[[25.014,121.534],[25.013,121.541],[25.026,121.543],[25.047,121.517],[25.035,121.520],
+           [25.042,121.507],[25.041,121.565],[25.033,121.565],[25.051,121.577],[25.093,121.526],
+           [25.088,121.524],[25.132,121.499],[25.083,121.601],[25.055,121.618],[24.988,121.573],
+           [25.057,121.508],[25.053,121.520],[25.063,121.534]][i];
+  return {name:d[0], area:d[1], rent:d[2], ret:d[3], lat:pos[0], lng:pos[1]};
+});
 
 var stations = [], isDemo = false, updateTime = "";
 var $ = function(id){ return document.getElementById(id); };
@@ -440,8 +529,9 @@ function renderHud(){
   $("hudStreak").textContent=game.streak;
   $("timerFill").style.width=(Math.max(0,game.timeLeft)/GAME_SECONDS*100)+"%";
 }
+var customPool=null, customLabel="";
 function pickRound(){
-  var pool=stations.slice(), best=null;
+  var pool=(customPool&&customPool.length>=3)?customPool.slice():stations.slice(), best=null;
   for(var attempt=0;attempt<40;attempt++){
     var cand=shuffle(pool.slice()).slice(0,3);
     var sorted=cand.slice().sort(function(a,b){return b.rent-a.rent;});
@@ -453,7 +543,9 @@ function pickRound(){
 function prepareRound(){
   if(!stations.length) return;
   game.round=pickRound(); game.locked=false;
-  $("ask").textContent="哪一站現在車最多？";
+  $("ask").textContent=customPool
+    ? "在你剛篩的這批站裡，哪一站現在車最多？"
+    : "哪一站現在車最多？";
   $("choices").innerHTML=game.round.map(function(s,i){
     return '<button type="button" class="choice" data-i="'+i+'">'
       +'<span class="pin">'+(i+1)+'</span>'
@@ -539,8 +631,9 @@ function endGame(){
 }
 $("startBtn").addEventListener("click",startGame);
 
-/* ---------- 查車站 ---------- */
-var lookup={area:"全部", sort:"rent", q:""};
+/* ---------- 查車站＋分析 ---------- */
+var lookup={area:"全部", sort:"rent", q:"", minRent:0, minRet:0};
+var selectedName="";
 function buildChips(){
   var present={};
   stations.forEach(function(s){ present[s.area]=true; });
@@ -563,17 +656,155 @@ function stationNote(s){
   if(s.ret<=3) return "空位很少，還車要快";
   return "有車也有空位，放心騎";
 }
-function renderList(){
+function ratio(s){ var t=s.rent+s.ret; return t?s.rent/t:0; }
+function filteredStations(){
   var q=lookup.q.trim();
-  var list=stations.filter(function(s){
+  return stations.filter(function(s){
     if(lookup.area!=="全部" && s.area!==lookup.area) return false;
     if(q && (s.name+s.area).indexOf(q)<0) return false;
+    if(s.rent<lookup.minRent || s.ret<lookup.minRet) return false;
     return true;
-  }).sort(function(a,b){
-    return lookup.sort==="rent" ? (b.rent-a.rent)||(b.ret-a.ret) : (b.ret-a.ret)||(b.rent-a.rent);
   });
+}
+function sortStations(list){
+  return list.slice().sort(function(a,b){
+    if(lookup.sort==="return") return (b.ret-a.ret)||(b.rent-a.rent);
+    if(lookup.sort==="full") return (ratio(b)-ratio(a))||(b.rent-a.rent);
+    if(lookup.sort==="empty") return (ratio(a)-ratio(b))||(b.ret-a.ret);
+    return (b.rent-a.rent)||(b.ret-a.ret);
+  });
+}
+function bestBy(list,fn){
+  var best=null,bv=-Infinity;
+  list.forEach(function(s){ var v=fn(s); if(v>bv){bv=v;best=s;} });
+  return best;
+}
+function fmt1(n){ return (Math.round(n*10)/10).toString().replace(/\.0$/,""); }
+function scopeLabel(){
+  var bits=[];
+  if(lookup.area!=="全部") bits.push(lookup.area);
+  if(lookup.q.trim()) bits.push("「"+lookup.q.trim()+"」");
+  if(lookup.minRent>0) bits.push("至少借 "+lookup.minRent+" 台");
+  if(lookup.minRet>0) bits.push("至少還 "+lookup.minRet+" 個");
+  return bits.length?bits.join("、"):"全台北";
+}
+function selectStation(name,scroll){
+  selectedName=name;
+  var s=null;
+  stations.forEach(function(x){ if(x.name===name) s=x; });
+  if(!s) return;
+  var map=(s.lat&&s.lng)
+    ? ' <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='
+      +encodeURIComponent(s.lat+","+s.lng)+'">開地圖走過去</a>' : "";
+  $("selectedStation").innerHTML='<span class="big-name">'+esc(s.name)+'</span>（'+esc(s.area)+'）<br>'
+    +'現在可借 <b>'+s.rent+' 台</b>、可還 <b>'+s.ret+' 個空位</b>。'+stationNote(s)+'。'
+    +(isDemo?"這是示範數字喔。":"")+map;
+  renderScatter(filteredStations());
+  if(scroll) $("selectedStation").scrollIntoView({behavior:"smooth",block:"nearest"});
+  say(s.rent>0?"這站有車，喵！":"這站沒車，喵嗚");
+}
+function renderScatter(list){
+  var pts=list.filter(function(s){ return isFinite(s.lat)&&isFinite(s.lng); });
+  var svg=$("scatter");
+  if(!pts.length){
+    svg.innerHTML='<text x="50" y="40" text-anchor="middle" font-size="5" font-weight="bold" fill="#2b2118">這批站沒有位置可以畫，換個篩法看看</text>';
+    return;
+  }
+  var lats=pts.map(function(s){return s.lat;}), lngs=pts.map(function(s){return s.lng;});
+  var minLat=Math.min.apply(null,lats), maxLat=Math.max.apply(null,lats);
+  var minLng=Math.min.apply(null,lngs), maxLng=Math.max.apply(null,lngs);
+  var padLat=Math.max((maxLat-minLat)*.08,.004), padLng=Math.max((maxLng-minLng)*.08,.004);
+  minLat-=padLat; maxLat+=padLat; minLng-=padLng; maxLng+=padLng;
+  var html='<rect x="0" y="0" width="100" height="78" fill="#eaf7ee"/>'
+    +'<path d="M0 58 Q28 48 52 60 T100 52 V78 H0 Z" fill="#bfe8f2" opacity=".75"/>'
+    +'<text x="97" y="9" text-anchor="end" font-size="5" font-weight="bold" fill="#12808a">北 ↑</text>';
+  /* 車少的先畫，車多的壓在上面比較好點 */
+  pts.slice().sort(function(a,b){return a.rent-b.rent;}).forEach(function(s){
+    var x=4+(s.lng-minLng)/(maxLng-minLng)*92;
+    var y=74-(s.lat-minLat)/(maxLat-minLat)*68;
+    var r=1.15+Math.min(2.4,Math.sqrt(s.rent)*.42);
+    var fill=s.rent===0?"#e0483e":(s.rent<=3?"#f08a24":"#1f9d63");
+    html+='<circle data-name="'+esc(s.name)+'" cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="'+r.toFixed(2)
+      +'" fill="'+fill+'" opacity=".88" class="'+(s.name===selectedName?"sel":"")+'">'
+      +'<title>'+esc(s.name)+'：可借 '+s.rent+'、可還 '+s.ret+'</title></circle>';
+  });
+  svg.innerHTML=html;
+  Array.prototype.forEach.call(svg.querySelectorAll("circle"),function(c){
+    c.addEventListener("click",function(){ selectStation(c.getAttribute("data-name"),false); });
+  });
+}
+function renderAnalysis(list){
+  var scope=scopeLabel();
+  var btn=$("challengeBtn");
   if(!list.length){
-    $("stationList").innerHTML='<div class="empty">找不到這一站，換個名字或行政區看看，喵。</div>';
+    $("stats").innerHTML="";
+    $("conclusion").innerHTML="喵嗚，<b>"+esc(scope)+"</b>現在一站都沒有符合。把滑桿往左拉一點，或換個區看看。";
+    btn.disabled=true; btn.textContent="先篩出至少 3 站，才能出題";
+    renderScatter(list);
+    return;
+  }
+  var avgRent=list.reduce(function(a,s){return a+s.rent;},0)/list.length;
+  var avgRet=list.reduce(function(a,s){return a+s.ret;},0)/list.length;
+  var noBike=list.filter(function(s){return s.rent===0;}).length;
+  var noSpace=list.filter(function(s){return s.ret===0;}).length;
+  var roomy=list.filter(function(s){return s.rent+s.ret>=8;});
+  var fullest=bestBy(roomy.length?roomy:list,function(s){return ratio(s)*1000+s.rent;});
+  var emptiest=bestBy(roomy.length?roomy:list,function(s){return (1-ratio(s))*1000+s.ret;});
+  var borrow=bestBy(list,function(s){return s.rent*100+s.ret;});
+  var giveBack=bestBy(list,function(s){return s.ret*100+s.rent;});
+  function card(cls,k,station,detail){
+    return '<button type="button" class="stat '+cls+'" data-pick="'+esc(station.name)+'">'
+      +'<div class="k">'+k+'</div><div class="name2">'+esc(station.name)+'</div>'
+      +'<div class="d">'+detail+'</div></button>';
+  }
+  $("stats").innerHTML=
+      '<div class="stat"><div class="k">符合的車站</div><div class="v">'+list.length+' 站</div>'
+      +'<div class="d">'+esc(scope)+(isDemo?"（示範數字）":"")+'</div></div>'
+    + '<div class="stat"><div class="k">平均每站</div><div class="v">'+fmt1(avgRent)+' 台</div>'
+      +'<div class="d">可借 '+fmt1(avgRent)+' 台 · 可還 '+fmt1(avgRet)+' 個空位</div></div>'
+    + card("","最滿的一站",fullest,"可借 "+fullest.rent+" 台、可還 "+fullest.ret+" 個，車快把位子塞滿了")
+    + card("","最空的一站",emptiest,"可借 "+emptiest.rent+" 台、可還 "+emptiest.ret+" 個，空位一大排")
+    + card("pick-borrow","想借車，去這站",borrow,"可借 "+borrow.rent+" 台，是這批裡最多的")
+    + card("pick-return","想還車，去這站",giveBack,"可還 "+giveBack.ret+" 個空位，是這批裡最多的");
+  Array.prototype.forEach.call($("stats").querySelectorAll("[data-pick]"),function(el){
+    el.addEventListener("click",function(){ selectStation(el.getAttribute("data-pick"),true); });
+  });
+  var mood = noBike>list.length/3 ? "好多站被借光了，要借車得挑站"
+           : avgRent>=avgRet ? "車比空位多，借車容易、還車要先想好去哪"
+           : avgRent<3 ? "車偏少，看到有車的站就先借"
+           : "借還都還算順，照推薦走就好";
+  $("conclusion").innerHTML="焗米看完了：<b>"+esc(scope)+"</b>共 "+list.length+" 站，平均每站可借 <b>"
+    +fmt1(avgRent)+" 台</b>、可還 <b>"+fmt1(avgRet)+" 個</b>；沒車的有 "+noBike+" 站、沒空位的有 "+noSpace
+    +" 站。結論："+mood+"。借車先想 <b>"+esc(borrow.name)+"</b>，還車先想 <b>"+esc(giveBack.name)+"</b>。";
+  /* 結論回頭改遊戲提示 */
+  var ins=$("insight");
+  ins.hidden=false;
+  ins.textContent="焗米剛看完"+scope+"：平均每站 "+fmt1(avgRent)+" 台車，"
+    +(noBike>0?"有 "+noBike+" 站已經沒車，猜的時候避開那種感覺。":"每站都還有車，")
+    +"最滿的是"+fullest.name+"那一帶的氣勢——等一下出題就從這批站挑，別說我沒提醒，喵。";
+  btn.disabled=list.length<3;
+  btn.textContent=list.length<3
+    ? "這批只有 "+list.length+" 站，再放寬一點才能出題"
+    : "用這批 "+list.length+" 站出題：猜哪站車最多";
+  btn.onclick=function(){
+    if(list.length<3) return;
+    customPool=list.slice(); customLabel=scope;
+    $("clearCustom").classList.add("on");
+    $("gameHint").textContent="這局只用你篩的「"+scope+"」出題。平均每站 "+fmt1(avgRent)
+      +" 台，空位越多通常車越少，連對加分更多！";
+    showTab(true);
+    if(!game.playing) prepareRound();
+    $("verdict").textContent="題目換好了：只猜「"+scope+"」這批站。按開始，焗米要吃罐頭！";
+    say("用這批出題，喵！"); meow();
+    window.scrollTo({top:0,behavior:"smooth"});
+  };
+  renderScatter(list);
+}
+function renderList(){
+  var list=sortStations(filteredStations());
+  renderAnalysis(filteredStations());
+  if(!list.length){
+    $("stationList").innerHTML='<div class="empty">找不到這一站，換個名字、行政區，或把滑桿往左拉看看，喵。</div>';
     return;
   }
   var shown=list.slice(0,40);
@@ -594,17 +825,41 @@ function renderList(){
       +'</article>';
   }).join("")
   + (list.length>shown.length
-      ? '<div class="empty">還有 '+(list.length-shown.length)+' 站，搜尋站名或選行政區縮小範圍。</div>' : "");
+      ? '<div class="empty">還有 '+(list.length-shown.length)+' 站，搜尋站名、選行政區或拉滑桿縮小範圍。</div>' : "");
 }
 $("search").addEventListener("input",function(){ lookup.q=this.value; renderList(); });
-$("sortRent").addEventListener("click",function(){
-  lookup.sort="rent"; this.setAttribute("aria-pressed","true");
-  $("sortReturn").setAttribute("aria-pressed","false"); renderList();
+$("minRent").addEventListener("input",function(){
+  lookup.minRent=parseInt(this.value,10)||0;
+  $("minRentOut").textContent=lookup.minRent+" 台車"; renderList();
 });
-$("sortReturn").addEventListener("click",function(){
-  lookup.sort="return"; this.setAttribute("aria-pressed","true");
-  $("sortRent").setAttribute("aria-pressed","false"); renderList();
+$("minRet").addEventListener("input",function(){
+  lookup.minRet=parseInt(this.value,10)||0;
+  $("minRetOut").textContent=lookup.minRet+" 個空位"; renderList();
 });
+$("resetFilter").addEventListener("click",function(){
+  lookup.area="全部"; lookup.q=""; lookup.minRent=0; lookup.minRet=0;
+  $("search").value=""; $("minRent").value="0"; $("minRet").value="0";
+  $("minRentOut").textContent="0 台車"; $("minRetOut").textContent="0 個空位";
+  buildChips(); renderList(); say("全部重來，喵！");
+});
+$("clearCustom").addEventListener("click",function(){
+  customPool=null; customLabel="";
+  this.classList.remove("on");
+  $("gameHint").textContent="小提示：空位越多，通常車越少。45 秒內連續猜，連對加分更多！";
+  if(!game.playing) prepareRound();
+  $("verdict").textContent="好，回到全台北出題。";
+});
+function setSort(mode){
+  lookup.sort=mode;
+  [["sortRent","rent"],["sortReturn","return"],["sortFull","full"],["sortEmpty","empty"]].forEach(function(pair){
+    $(pair[0]).setAttribute("aria-pressed",String(mode===pair[1]));
+  });
+  renderList();
+}
+$("sortRent").addEventListener("click",function(){ setSort("rent"); });
+$("sortReturn").addEventListener("click",function(){ setSort("return"); });
+$("sortFull").addEventListener("click",function(){ setSort("full"); });
+$("sortEmpty").addEventListener("click",function(){ setSort("empty"); });
 
 /* ---------- 開場 ---------- */
 renderHud(); renderCans();

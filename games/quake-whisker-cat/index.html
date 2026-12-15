@@ -8,7 +8,7 @@
 <style>
   /* 美術方向：地震觀測站的紀錄紙——米白紙面、墨藍格線、橘貓、紅色規模標記 */
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0;color:#22304a;
+  html,body{margin:0;padding:0;color:#22304a;overflow-x:hidden;
     font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
     background:
       repeating-linear-gradient(0deg,transparent 0 27px,rgba(34,64,110,.07) 27px 28px),
@@ -26,6 +26,7 @@
     padding:14px;margin-bottom:12px;box-shadow:3px 3px 0 rgba(34,48,74,.85)}
   .card h2{font-size:20px;margin:0 0 8px;letter-spacing:1px}
   .card h2 .tag{font-size:12px;background:#c0392b;color:#fff;border-radius:999px;padding:2px 9px;vertical-align:3px;letter-spacing:1px}
+  .card h2 .tag.demo{background:#6b5a3e}
   #hero{display:flex;gap:10px;align-items:center}
   #catBox{flex:0 0 138px;text-align:center}
   #catBox svg{width:138px;height:auto;display:block}
@@ -47,15 +48,71 @@
   .bigbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #22304a}
   .bigbtn[hidden]{display:none}
   #retryBtn{margin-top:10px}
-  /* 城市 */
+  /* 城市與位置 */
   #cities{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
   .city{min-height:52px;padding:8px 16px;border:2px solid #22304a;border-radius:999px;background:#fff;
     font-size:17px;font-weight:800;color:#22304a;cursor:pointer;font-family:inherit}
   .city[aria-pressed="true"]{background:#22304a;color:#ffd166}
+  #coordRow{display:flex;gap:8px;align-items:stretch;margin-bottom:6px}
+  .coordField{flex:1;min-width:0}
+  .coordField label{display:block;font-size:13px;font-weight:900;color:#3c4c68;margin-bottom:3px}
+  .coordField input{width:100%;min-height:52px;border:2px solid #22304a;border-radius:12px;
+    padding:8px 10px;font-size:17px;font-weight:800;font-family:inherit;color:#22304a;background:#fff}
+  #coordBtn{flex:0 0 104px;min-height:52px;align-self:flex-end;border:2.5px solid #22304a;border-radius:12px;
+    background:#ffd166;font-size:16px;font-weight:900;color:#1d2c47;cursor:pointer;font-family:inherit;
+    box-shadow:0 3px 0 #22304a;padding:8px 4px}
+  #coordBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #22304a}
+  #coordMsg{font-size:13px;font-weight:700;color:#a93226;line-height:1.5;min-height:0;margin:2px 0 8px}
+  #coordMsg:empty{display:none}
   #distanceOut{font-size:16px;font-weight:700;line-height:1.65;background:#fdf3d7;
     border:1.5px dashed #b08a2e;border-radius:12px;padding:10px 12px}
   #distanceOut b{color:#a93226;font-size:19px}
   .note{font-size:13px;color:#5a6a86;font-weight:600;line-height:1.55;margin-top:8px}
+  /* 篩選 */
+  .filterLabel{font-size:15px;font-weight:900;margin:14px 0 6px;color:#1d2c47}
+  .filterLabel .val{color:#a93226}
+  #rangeRow{display:flex;gap:8px}
+  .rangeBtn{flex:1;min-height:52px;border:2px solid #22304a;border-radius:12px;background:#fff;
+    font-size:16px;font-weight:900;color:#22304a;cursor:pointer;font-family:inherit;padding:8px 2px}
+  .rangeBtn[aria-pressed="true"]{background:#22304a;color:#ffd166}
+  input[type="range"]{width:100%;height:44px;margin:0;accent-color:#c0392b;cursor:pointer}
+  .sliderEnds{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:#5a6a86;margin-top:-6px}
+  #resetBtn{margin-top:12px;background:#fff}
+  /* 結論 */
+  #statGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .stat{background:#eef3fb;border:1.5px solid #9db4d6;border-radius:12px;padding:9px 10px;min-width:0}
+  .stat .t{font-size:12px;font-weight:900;letter-spacing:1px;color:#5a6a86}
+  .stat .n{font-size:23px;font-weight:900;line-height:1.25;color:#1d2c47;overflow-wrap:anywhere}
+  .stat .s{font-size:13px;font-weight:700;line-height:1.45;color:#3c4c68;overflow-wrap:anywhere}
+  #verdict{border-radius:12px;padding:11px 12px;font-size:16px;font-weight:800;line-height:1.65;
+    border:2px solid #2e7d6b;background:#e9f5f0}
+  #verdict.mid{border-color:#d98a1f;background:#fdf3d7}
+  #verdict.high{border-color:#c0392b;background:#fdecea}
+  #verdict .vTitle{font-size:19px;font-weight:900}
+  /* 地圖 */
+  #mapBox{background:#e8f0f7;border:1.5px solid #9db4d6;border-radius:12px;overflow:hidden}
+  #mapSvg{display:block;width:100%;height:auto}
+  #mapSvg .hit{cursor:pointer}
+  #mapSvg .hit:focus{outline:none}
+  #mapSvg .hit:focus .dot{stroke:#1d2c47;stroke-width:3.5}
+  #detail{margin-top:10px;background:#eef3fb;border:1.5px solid #9db4d6;border-radius:12px;
+    padding:11px 12px;font-size:15px;font-weight:700;line-height:1.65}
+  /* 圖表 */
+  .chartTitle{font-size:16px;font-weight:900;margin:14px 0 7px;color:#1d2c47}
+  .chartTitle:first-of-type{margin-top:2px}
+  .barRow{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .barLabel{flex:0 0 86px;font-size:13px;font-weight:800;line-height:1.3;color:#3c4c68}
+  .barTrack{flex:1;min-width:0;height:22px;background:#f0e8d2;border-radius:6px;overflow:hidden}
+  .barFill{height:100%;border-radius:6px;min-width:0;transition:width .35s ease}
+  .barCount{flex:0 0 44px;font-size:14px;font-weight:900;color:#1d2c47}
+  #timeChart{display:flex;align-items:flex-end;gap:3px;height:104px;border-bottom:2px solid rgba(34,48,74,.5);
+    padding-top:16px}
+  .tCol{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+  .tCount{font-size:11px;font-weight:900;color:#a93226;line-height:1.2}
+  .tBar{width:100%;max-width:26px;background:#d98a1f;border-radius:4px 4px 0 0;min-height:2px}
+  .tBar.zero{background:#d8cfb4}
+  #timeLabels{display:flex;gap:3px;margin-top:4px}
+  .tLabel{flex:1;min-width:0;text-align:center;font-size:10px;font-weight:700;color:#5a6a86;overflow:hidden}
   /* 列表 */
   #list{display:flex;flex-direction:column;gap:8px}
   .quake{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:64px;
@@ -70,8 +127,6 @@
   .qPlace{font-size:16px;font-weight:800;line-height:1.35}
   .qMeta{font-size:13px;font-weight:700;color:#5a6a86;line-height:1.45}
   .qDist{flex:0 0 auto;font-size:13px;font-weight:900;color:#a93226;text-align:right;line-height:1.35}
-  #detail{margin-top:10px;background:#eef3fb;border:1.5px solid #9db4d6;border-radius:12px;
-    padding:11px 12px;font-size:15px;font-weight:700;line-height:1.65}
   /* 遊戲 */
   #scoreBar{display:flex;gap:8px;margin-bottom:10px}
   .score{flex:1;text-align:center;background:#1d2c47;color:#fff8e6;border-radius:12px;padding:7px 2px}
@@ -109,6 +164,7 @@
   @keyframes bodyShake{from{transform:translateX(-1.5px)}to{transform:translateX(1.5px)}}
   @media (prefers-reduced-motion:reduce){
     .shake-s .whiskers,.shake-m .whiskers,.shake-l .whiskers,.shake-l #catSvg{animation:none}
+    .barFill{transition:none}
   }
 </style>
 <link rel="stylesheet" href="../../assets/mobile.css"></head>
@@ -177,26 +233,91 @@
       </div>
     </div>
     <canvas id="wave" width="760" height="104" aria-hidden="true"></canvas>
-    <p id="status" aria-live="polite">抓近 30 天規模 3+ 地震…</p>
+    <p id="status" aria-live="polite">抓近 90 天規模 3+ 地震…</p>
     <button id="retryBtn" class="bigbtn" hidden>重新抓資料</button>
   </section>
 
-  <section class="card" aria-label="離我多遠">
-    <h2>離我多遠？<span class="tag">選你的城市</span></h2>
+  <section class="card" aria-label="選位置和篩選">
+    <h2>你在哪？想看哪些？<span class="tag">自己挑</span></h2>
     <div id="cities" role="group" aria-label="選擇城市"></div>
+    <div id="coordRow">
+      <div class="coordField">
+        <label for="latIn">緯度（例 25.03）</label>
+        <input id="latIn" type="number" inputmode="decimal" step="any" placeholder="25.03">
+      </div>
+      <div class="coordField">
+        <label for="lonIn">經度（例 121.56）</label>
+        <input id="lonIn" type="number" inputmode="decimal" step="any" placeholder="121.56">
+      </div>
+      <button id="coordBtn">用這個位置</button>
+    </div>
+    <p id="coordMsg" aria-live="polite"></p>
     <div id="distanceOut" aria-live="polite">選城市，算距離。</div>
-    <p class="note">直線距離≠搖晃程度（深度/地質也影響）。</p>
+    <p class="note">你輸入的位置只在這一頁算距離，不會送出去。直線距離≠搖晃程度（深度、地質也影響）。</p>
+
+    <p class="filterLabel">看多久以內的？</p>
+    <div id="rangeRow" role="group" aria-label="時間範圍">
+      <button class="rangeBtn" data-days="7" aria-pressed="false">近 7 天</button>
+      <button class="rangeBtn" data-days="30" aria-pressed="true">近 30 天</button>
+      <button class="rangeBtn" data-days="90" aria-pressed="false">近 90 天</button>
+    </div>
+
+    <p class="filterLabel"><label for="magSlider">只看規模 <span class="val" id="magVal">3.0</span> 以上</label></p>
+    <input id="magSlider" type="range" min="3" max="6" step="0.1" value="3"
+      aria-label="最小規模">
+    <div class="sliderEnds"><span>規模 3</span><span>規模 6</span></div>
+
+    <p class="filterLabel"><label for="radiusSlider">離你選的位置 <span class="val" id="radiusVal">不限距離</span></label></p>
+    <input id="radiusSlider" type="range" min="30" max="600" step="10" value="600"
+      aria-label="離你選的位置最遠幾公里">
+    <div class="sliderEnds"><span>30 公里內</span><span>不限</span></div>
+
+    <button id="resetBtn" class="bigbtn">篩選回到全部</button>
   </section>
 
-  <section class="card" aria-label="最近地震列表">
-    <h2>最近的地震 <span class="tag">近 30 天</span></h2>
-    <div id="list"><p class="note">載入中…</p></div>
+  <section class="card" aria-label="鬍鬚結論">
+    <h2>鬍鬚結論 <span class="tag" id="verdictTag">馬上算</span></h2>
+    <div id="statGrid">
+      <div class="stat"><div class="t">符合的地震</div><div class="n" id="statCount">—</div>
+        <div class="s" id="statCountSub">等資料來</div></div>
+      <div class="stat"><div class="t">離你最近的一次</div><div class="n" id="statNear">—</div>
+        <div class="s" id="statNearSub">等資料來</div></div>
+      <div class="stat"><div class="t">最大規模</div><div class="n" id="statMax">—</div>
+        <div class="s" id="statMaxSub">等資料來</div></div>
+      <div class="stat"><div class="t">平均深度</div><div class="n" id="statDepth">—</div>
+        <div class="s" id="statDepthSub">等資料來</div></div>
+    </div>
+    <div id="verdict" aria-live="polite">資料來了，焗米就給結論。</div>
+    <p class="note">結論是看已經發生的紀錄，提醒你檢查準備，不是預測下一次地震。</p>
+  </section>
+
+  <section class="card" aria-label="地震地圖">
+    <h2>地圖上看 <span class="tag" id="mapTag">點圓點</span></h2>
+    <div id="mapBox"></div>
+    <p class="note">圓點越大、越紅，規模越大。◆ 是你選的位置。點圓點（或下面的列表）看那一次的詳情。</p>
     <div id="detail" aria-live="polite" hidden></div>
   </section>
 
+  <section class="card" aria-label="圖表">
+    <h2>一眼看懂 <span class="tag" id="chartTag">跟著篩選變</span></h2>
+    <p class="chartTitle">規模分佈</p>
+    <div id="magChart"></div>
+    <p class="chartTitle">深度分佈</p>
+    <div id="depthChart"></div>
+    <p class="chartTitle">這段時間，什麼時候比較多？</p>
+    <div id="timeChart"></div>
+    <div id="timeLabels"></div>
+    <p class="note" id="timeNote"></p>
+  </section>
+
+  <section class="card" aria-label="符合篩選的地震列表">
+    <h2>符合的地震 <span class="tag" id="listTag">最新在前</span></h2>
+    <div id="list"><p class="note">載入中…</p></div>
+  </section>
+
   <section class="card" aria-label="猜規模遊戲">
-    <h2>鬍鬚猜規模 <span class="tag">小遊戲</span></h2>
-    <p class="note" style="margin:0 0 10px">猜錯沒關係，記住趴下・掩護・穩住！</p>
+    <h2>鬍鬚猜規模 <span class="tag" id="quizTag">用篩選結果出題</span></h2>
+    <p class="note" style="margin:0 0 10px">題目就是上面篩出來的地震。猜錯沒關係，記住趴下・掩護・穩住！</p>
     <div id="scoreBar">
       <div class="score"><div class="n" id="scoreN">0</div><div class="t">得分</div></div>
       <div class="score"><div class="n" id="streakN">0</div><div class="t">連對</div></div>
@@ -242,24 +363,35 @@ var CITY_ZH = {
 var DIR_ZH = {N:"北方",NNE:"北北東方",NE:"東北方",ENE:"東北東方",E:"東方",ESE:"東南東方",
   SE:"東南方",SSE:"南南東方",S:"南方",SSW:"南南西方",SW:"西南方",WSW:"西南西方",
   W:"西方",WNW:"西北西方",NW:"西北方",NNW:"北北西方"};
-/* 練習卡：抓不到真資料（或真資料太少）時用，畫面會明說不是真的地震 */
-var PRACTICE = [
-  {placeZh:"練習地點：東部外海",mag:3.4,depth:18,time:null,lat:null,lon:null,practice:true},
-  {placeZh:"練習地點：宜蘭外海",mag:4.2,depth:42,time:null,lat:null,lon:null,practice:true},
-  {placeZh:"練習地點：花蓮近海",mag:5.1,depth:25,time:null,lat:null,lon:null,practice:true},
-  {placeZh:"練習地點：台東外海",mag:3.8,depth:60,time:null,lat:null,lon:null,practice:true},
-  {placeZh:"練習地點：南投山區",mag:4.7,depth:12,time:null,lat:null,lon:null,practice:true},
-  {placeZh:"練習地點：恆春外海",mag:5.6,depth:35,time:null,lat:null,lon:null,practice:true}
-];
+/* 示範資料：抓不到真資料（或範圍內沒紀錄）時用，畫面每一處都會明說是示範、不是真的地震 */
+function demoData(){
+  var now = Date.now(), day = 86400000;
+  var rows = [
+    ["示範：東部外海",3.4,18,23.9,121.9,1],
+    ["示範：宜蘭外海",4.2,42,24.6,121.95,3],
+    ["示範：花蓮近海",5.1,25,23.95,121.75,6],
+    ["示範：台東外海",3.8,60,22.8,121.35,9],
+    ["示範：南投山區",4.7,12,23.9,120.95,14],
+    ["示範：恆春外海",5.6,35,21.95,120.9,21],
+    ["示範：嘉義附近",3.6,9,23.45,120.45,40],
+    ["示範：基隆外海",4.4,88,25.35,121.85,65]
+  ];
+  return rows.map(function(r){
+    return {placeZh:r[0],mag:r[1],depth:r[2],lat:r[3],lon:r[4],
+      time:now - r[5]*day,practice:true};
+  }).sort(function(a,b){ return b.time - a.time; });
+}
 
-var quakes = [];          /* 真資料，時間由新到舊 */
-var gamePool = [];        /* 遊戲用的資料（真資料或練習卡） */
+var quakes = [];          /* 全部紀錄（真資料或示範），時間由新到舊 */
+var filtered = [];        /* 篩選後：地圖、圖表、列表、結論、題目都用這一份 */
 var usingPractice = false;
-var selectedCity = CITIES[0];
-var selectedIdx = 0;
+var hasReal = false;
+var selectedPlace = {name:CITIES[0].name,lat:CITIES[0].lat,lon:CITIES[0].lon,custom:false};
+var selectedQuake = null;
+var rangeDays = 30, minMag = 3, radiusKm = 600;   /* radiusKm 600 = 不限 */
 var score = 0, streak = 0, rounds = 0;
 var mode = "pair";
-var question = null;      /* {items:[...], answered:false} */
+var question = null;
 var lastPairKey = "";
 
 function $(id){ return document.getElementById(id); }
@@ -290,13 +422,16 @@ function fmtFullTime(ts){
   return new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Taipei",year:"numeric",month:"numeric",
     day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(ts));
 }
+function fmtDay(ts){
+  return new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Taipei",month:"numeric",day:"numeric"})
+    .format(new Date(ts));
+}
 function agoWords(ts){
   var diff = Date.now() - ts;
   if(diff < 5*60*1000) return "剛剛";
   if(diff < 60*60*1000) return Math.floor(diff/60000) + " 分鐘前";
   if(diff < 24*60*60*1000) return Math.floor(diff/3600000) + " 小時前";
-  var d = Math.floor(diff/86400000);
-  return d + " 天前";
+  return Math.floor(diff/86400000) + " 天前";
 }
 function magWords(m){
   if(m < 4) return "規模較小，震央附近的人可能有輕微感覺。";
@@ -311,6 +446,7 @@ function depthWords(d){
   return "深度約 " + Math.round(d) + " 公里，算比較深，地面搖晃通常較分散";
 }
 function magClass(m){ return m >= 5 ? "mag-high" : (m >= 4 ? "mag-mid" : "mag-low"); }
+function magColor(m){ return m >= 5 ? "#c0392b" : (m >= 4 ? "#d98a1f" : "#2e7d6b"); }
 
 /* ---------- 距離與方位 ---------- */
 function distKm(lat1,lon1,lat2,lon2){
@@ -329,6 +465,7 @@ function bearingWords(lat1,lon1,lat2,lon2){
   var names = ["北方","東北方","東方","東南方","南方","西南方","西方","西北方"];
   return names[Math.round(deg/45) % 8];
 }
+function distTo(q){ return distKm(selectedPlace.lat,selectedPlace.lon,q.lat,q.lon); }
 
 /* ---------- 鬍鬚與震波 ---------- */
 function shakeWhiskers(mag){
@@ -366,13 +503,57 @@ function drawWave(mag){
   waveAnim = requestAnimationFrame(frame);
 }
 
-/* ---------- 畫面 ---------- */
+/* ---------- 篩選核心 ---------- */
+function filterWords(){
+  return "近 " + rangeDays + " 天、規模 " + minMag.toFixed(1) + " 以上" +
+    (radiusKm >= 600 ? "" : "、離" + selectedPlace.name + " " + radiusKm + " 公里內");
+}
+function applyFilters(updateQuiz){
+  var since = Date.now() - rangeDays*86400000;
+  filtered = quakes.filter(function(q){
+    return q.time >= since && q.mag >= minMag &&
+      (radiusKm >= 600 || distTo(q) <= radiusKm);
+  });
+  if(!selectedQuake || filtered.indexOf(selectedQuake) < 0){
+    selectedQuake = filtered[0] || null;
+  }
+  $("magVal").textContent = minMag.toFixed(1);
+  $("radiusVal").textContent = radiusKm >= 600 ? "不限距離" : (radiusKm + " 公里內");
+  var demoTag = usingPractice ? "示範資料" : null;
+  $("verdictTag").textContent = demoTag || "馬上算";
+  $("mapTag").textContent = demoTag || "點圓點";
+  $("chartTag").textContent = demoTag || "跟著篩選變";
+  $("quizTag").textContent = demoTag || "用篩選結果出題";
+  ["verdictTag","mapTag","chartTag","quizTag"].forEach(function(id){
+    $(id).classList.toggle("demo", usingPractice);
+  });
+  $("listTag").textContent = usingPractice ? "示範資料" :
+    ("共 " + filtered.length + " 筆");
+  renderDistance(); renderStats(); renderMap(); renderCharts(); renderList();
+  if(updateQuiz) newQuestion();
+}
+function nearestOf(list){
+  var best = null, bestD = Infinity;
+  list.forEach(function(q){
+    var d = distTo(q);
+    if(d < bestD){ bestD = d; best = q; }
+  });
+  return best ? {q:best,d:bestD} : null;
+}
+function biggestOf(list){
+  var best = null;
+  list.forEach(function(q){ if(!best || q.mag > best.mag) best = q; });
+  return best;
+}
+
+/* ---------- 畫面：最近一次（真資料才顯示） ---------- */
 function renderLatest(){
-  if(!quakes.length){
+  if(!hasReal || !quakes.length){
     $("latestMag").textContent = "—";
-    $("latestPlace").textContent = "目前沒有可顯示的紀錄";
+    $("latestPlace").textContent = "目前沒有真實紀錄可顯示";
     $("latestWhen").textContent = "";
-    $("latestFeel").textContent = "";
+    $("latestFeel").textContent = usingPractice ?
+      "下面先用示範資料教你怎麼看，抓到真資料會自動換掉。" : "";
     return;
   }
   var q = quakes[0];
@@ -386,103 +567,323 @@ function renderCities(){
   CITIES.forEach(function(c){
     var b = document.createElement("button");
     b.className = "city"; b.textContent = c.name;
-    b.setAttribute("aria-pressed", c === selectedCity ? "true" : "false");
+    b.setAttribute("aria-pressed",
+      (!selectedPlace.custom && selectedPlace.name === c.name) ? "true" : "false");
     b.addEventListener("click", function(){
-      selectedCity = c; renderCities(); renderDistance(); renderList();
+      selectedPlace = {name:c.name,lat:c.lat,lon:c.lon,custom:false};
+      $("coordMsg").textContent = "";
+      renderCities(); applyFilters(true);
     });
     box.appendChild(b);
   });
 }
 function renderDistance(){
   var out = $("distanceOut");
-  if(!quakes.length){
-    out.innerHTML = "現在沒有真實紀錄可以算距離。抓到資料後，這裡會告訴你最近一次地震離 <b>" +
-      esc(selectedCity.name) + "</b> 多遠。";
+  var demo = usingPractice ? "（示範）" : "";
+  if(!filtered.length){
+    out.innerHTML = demo + "目前的篩選（" + esc(filterWords()) + "）沒有地震，" +
+      "所以算不出離 <b>" + esc(selectedPlace.name) + "</b> 多遠。把篩選放寬一點看看。";
     return;
   }
-  var latest = quakes[0];
-  var dLatest = distKm(selectedCity.lat,selectedCity.lon,latest.lat,latest.lon);
-  var dir = bearingWords(selectedCity.lat,selectedCity.lon,latest.lat,latest.lon);
-  var nearest = quakes[0], dNear = dLatest;
-  quakes.forEach(function(q){
-    var d = distKm(selectedCity.lat,selectedCity.lon,q.lat,q.lon);
-    if(d < dNear){ dNear = d; nearest = q; }
-  });
-  var html = "最近一次地震在" + esc(selectedCity.name) + "的" + dir + "，直線距離約 <b>" +
-    Math.round(dLatest) + " 公里</b>（" + esc(latest.placeZh) + "，規模 " + latest.mag.toFixed(1) + "）。";
-  if(nearest !== latest){
-    html += "<br>近 30 天清單裡，離" + esc(selectedCity.name) + "最近的一次約 <b>" +
-      Math.round(dNear) + " 公里</b>（" + esc(nearest.placeZh) + "，" + fmtTime(nearest.time) +
-      "，規模 " + nearest.mag.toFixed(1) + "）。";
+  var latest = filtered[0];
+  var dLatest = distTo(latest);
+  var dir = bearingWords(selectedPlace.lat,selectedPlace.lon,latest.lat,latest.lon);
+  var near = nearestOf(filtered);
+  var html = demo + "篩選後最近一次在" + esc(selectedPlace.name) + "的" + dir +
+    "，直線距離約 <b>" + Math.round(dLatest) + " 公里</b>（" + esc(latest.placeZh) +
+    "，規模 " + latest.mag.toFixed(1) + "，" + agoWords(latest.time) + "）。";
+  if(near && near.q !== latest){
+    html += "<br>這批裡離" + esc(selectedPlace.name) + "最近的一次約 <b>" +
+      Math.round(near.d) + " 公里</b>（" + esc(near.q.placeZh) + "，" +
+      fmtTime(near.q.time) + "，規模 " + near.q.mag.toFixed(1) + "）。";
   }
   out.innerHTML = html;
 }
-function renderList(){
-  var box = $("list"); box.innerHTML = "";
-  if(!quakes.length){
-    box.innerHTML = "<p class=\"note\">目前沒有可顯示的真實紀錄。</p>";
-    $("detail").hidden = true;
+
+/* ---------- 結論 ---------- */
+function renderStats(){
+  var v = $("verdict");
+  if(!filtered.length){
+    $("statCount").textContent = "0 筆";
+    $("statCountSub").textContent = filterWords();
+    $("statNear").textContent = "—"; $("statNearSub").textContent = "沒有符合的";
+    $("statMax").textContent = "—"; $("statMaxSub").textContent = "沒有符合的";
+    $("statDepth").textContent = "—"; $("statDepthSub").textContent = "沒有符合的";
+    v.className = "";
+    v.innerHTML = "<span class=\"vTitle\">鬍鬚平平。</span>" +
+      (usingPractice ? "（示範結論）" : "") +
+      "這個範圍裡沒有紀錄。這不代表以後不會地震，防災包、水和手電筒還是放好。" +
+      "想看更多，把上面的篩選放寬。";
     return;
   }
-  quakes.forEach(function(q,i){
+  var near = nearestOf(filtered);
+  var big = biggestOf(filtered);
+  var depths = filtered.filter(function(q){ return isFinite(q.depth); });
+  var avgDepth = depths.length ?
+    depths.reduce(function(s,q){ return s + q.depth; },0) / depths.length : NaN;
+  var latest = filtered[0];
+  var dayAgo = Date.now() - 86400000;
+  var recentBig = filtered.some(function(q){ return q.time >= dayAgo && q.mag >= 5; });
+
+  $("statCount").textContent = filtered.length + " 筆";
+  $("statCountSub").textContent = filterWords() +
+    "；最近一次" + agoWords(latest.time);
+  $("statNear").textContent = "約 " + Math.round(near.d) + " 公里";
+  $("statNearSub").textContent = near.q.placeZh + "，規模 " + near.q.mag.toFixed(1) +
+    "，" + fmtTime(near.q.time);
+  $("statMax").textContent = "規模 " + big.mag.toFixed(1);
+  $("statMaxSub").textContent = big.placeZh + "，" + fmtTime(big.time);
+  $("statDepth").textContent = isFinite(avgDepth) ? ("約 " + Math.round(avgDepth) + " 公里") : "—";
+  $("statDepthSub").textContent = !isFinite(avgDepth) ? "深度資料不足" :
+    (avgDepth <= 30 ? "偏淺，搖晃感受通常比較直接" :
+     avgDepth <= 70 ? "中等深度" : "偏深，地面搖晃通常較分散");
+
+  var level = 0, reasons = [];
+  if(big.mag >= 5.5){ level = 2; reasons.push("這批裡有規模 " + big.mag.toFixed(1) + " 的地震"); }
+  if(near.d <= 60 && near.q.mag >= 5){ level = 2;
+    reasons.push("離" + selectedPlace.name + "約 " + Math.round(near.d) +
+      " 公里就有規模 " + near.q.mag.toFixed(1)); }
+  if(recentBig){ level = 2; reasons.push("過去一天內有規模 5 以上"); }
+  if(level < 2){
+    if(big.mag >= 4.8){ level = 1;
+      reasons.push("這批最大有規模 " + big.mag.toFixed(1)); }
+    if(near.d <= 80 && near.q.mag >= 4.3){ level = Math.max(level,1);
+      reasons.push("離" + selectedPlace.name + "約 " + Math.round(near.d) +
+        " 公里有規模 " + near.q.mag.toFixed(1)); }
+    if(latest.time >= dayAgo && latest.mag >= 4.3){ level = Math.max(level,1);
+      reasons.push("最近一次就在一天內，規模 " + latest.mag.toFixed(1)); }
+  }
+  var demo = usingPractice ? "（示範結論，不是真的地震）" : "";
+  if(level === 2){
+    v.className = "high";
+    v.innerHTML = "<span class=\"vTitle\">鬍鬚警戒！" + demo + "</span>" +
+      esc(reasons.join("；")) + "。先確認家人都安全，檢查防災包、水、手電筒和手機充電，" +
+      "家具和玻璃附近先清一清。搖晃時：趴下、掩護、穩住。";
+  }else if(level === 1){
+    v.className = "mid";
+    v.innerHTML = "<span class=\"vTitle\">鬍鬚留意。" + demo + "</span>" +
+      esc(reasons.join("；")) + "。不用緊張，但值得花兩分鐘檢查防災包和逃生動線，" +
+      "並記住趴下、掩護、穩住。";
+  }else{
+    v.className = "";
+    v.innerHTML = "<span class=\"vTitle\">鬍鬚大致平靜。" + demo + "</span>" +
+      "這批最大規模 " + big.mag.toFixed(1) + "，離" + esc(selectedPlace.name) +
+      "最近約 " + Math.round(near.d) + " 公里。平靜不代表不會地震，" +
+      "防災準備照常放好就好。";
+  }
+}
+
+/* ---------- 地圖散點 ---------- */
+var MAP = {lonMin:118.8,lonMax:122.7,latMin:21.3,latMax:25.7,w:360,h:400};
+function mapX(lon){ return (lon-MAP.lonMin)/(MAP.lonMax-MAP.lonMin)*MAP.w; }
+function mapY(lat){ return (MAP.latMax-lat)/(MAP.latMax-MAP.latMin)*MAP.h; }
+var TAIWAN = [[121.0,24.95],[121.45,25.28],[121.95,25.12],[121.88,24.68],[121.66,24.02],
+  [121.42,23.35],[121.18,22.68],[120.9,21.95],[120.72,22.12],[120.35,22.55],[120.12,23.05],
+  [120.15,23.72],[120.35,24.08],[120.58,24.32],[120.88,24.68]];
+function renderMap(){
+  var s = "<svg id=\"mapSvg\" viewBox=\"0 0 " + MAP.w + " " + MAP.h +
+    "\" role=\"group\" aria-label=\"台灣附近地震地圖，圓點可以點\">";
+  var lon, lat;
+  for(lon = 119; lon <= 122; lon++){
+    s += "<line x1=\"" + mapX(lon) + "\" y1=\"0\" x2=\"" + mapX(lon) + "\" y2=\"" + MAP.h +
+      "\" stroke=\"rgba(34,64,110,.14)\"/><text x=\"" + (mapX(lon)+3) +
+      "\" y=\"14\" font-size=\"10\" fill=\"#5a6a86\" font-weight=\"700\">東經" + lon + "</text>";
+  }
+  for(lat = 22; lat <= 25; lat++){
+    s += "<line x1=\"0\" y1=\"" + mapY(lat) + "\" x2=\"" + MAP.w + "\" y2=\"" + mapY(lat) +
+      "\" stroke=\"rgba(34,64,110,.14)\"/><text x=\"4\" y=\"" + (mapY(lat)-4) +
+      "\" font-size=\"10\" fill=\"#5a6a86\" font-weight=\"700\">北緯" + lat + "</text>";
+  }
+  s += "<polygon points=\"" + TAIWAN.map(function(p){
+      return mapX(p[0]).toFixed(1) + "," + mapY(p[1]).toFixed(1); }).join(" ") +
+    "\" fill=\"#f3e5bd\" stroke=\"#b08a2e\" stroke-width=\"2\" stroke-linejoin=\"round\"/>";
+  s += "<text x=\"" + mapX(120.75) + "\" y=\"" + mapY(23.75) +
+    "\" font-size=\"15\" font-weight=\"900\" fill=\"#8a6d2e\" text-anchor=\"middle\">台灣</text>";
+  /* 先畫小的、大的壓在上面，選中的最後畫 */
+  var order = filtered.slice().sort(function(a,b){ return a.mag - b.mag; });
+  order.forEach(function(q){
+    var i = filtered.indexOf(q);
+    var cx = Math.max(8,Math.min(MAP.w-8,mapX(q.lon)));
+    var cy = Math.max(8,Math.min(MAP.h-8,mapY(q.lat)));
+    var r = Math.min(15, 5 + Math.max(0,q.mag-3)*3.2);
+    var sel = q === selectedQuake;
+    s += "<g class=\"hit\" data-i=\"" + i + "\" tabindex=\"0\" role=\"button\" aria-label=\"" +
+      esc(q.placeZh + "，規模 " + q.mag.toFixed(1) + "，" + fmtTime(q.time)) + "\">" +
+      "<circle cx=\"" + cx + "\" cy=\"" + cy + "\" r=\"17\" fill=\"transparent\"/>" +
+      "<circle class=\"dot\" cx=\"" + cx + "\" cy=\"" + cy + "\" r=\"" + r.toFixed(1) +
+      "\" fill=\"" + magColor(q.mag) + "\" fill-opacity=\"" + (sel ? "0.95" : "0.72") +
+      "\" stroke=\"" + (sel ? "#1d2c47" : "#fff") + "\" stroke-width=\"" +
+      (sel ? "3.5" : "1.6") + "\"/></g>";
+  });
+  var px = selectedPlace.lon, py = selectedPlace.lat;
+  if(px >= MAP.lonMin && px <= MAP.lonMax && py >= MAP.latMin && py <= MAP.latMax){
+    var mx = mapX(px), my = mapY(py);
+    s += "<path d=\"M" + mx + " " + (my-11) + " L" + (mx+8) + " " + my + " L" + mx + " " +
+      (my+11) + " L" + (mx-8) + " " + my + " Z\" fill=\"#1d2c47\" stroke=\"#ffd166\" stroke-width=\"2\"/>" +
+      "<text x=\"" + Math.max(34,Math.min(MAP.w-34,mx)) + "\" y=\"" + (my-16) +
+      "\" font-size=\"12\" font-weight=\"900\" fill=\"#1d2c47\" text-anchor=\"middle\">" +
+      esc(selectedPlace.name) + "</text>";
+  }
+  if(!filtered.length){
+    s += "<text x=\"" + (MAP.w/2) + "\" y=\"" + (MAP.h/2) +
+      "\" font-size=\"16\" font-weight=\"900\" fill=\"#5a6a86\" text-anchor=\"middle\">" +
+      "這個篩選沒有地震</text>";
+  }
+  s += "</svg>";
+  $("mapBox").innerHTML = s;
+  var hits = $("mapBox").querySelectorAll(".hit");
+  hits.forEach(function(g){
+    function pick(){
+      var q = filtered[Number(g.getAttribute("data-i"))];
+      if(!q) return;
+      selectedQuake = q;
+      renderMap(); renderList(); shakeWhiskers(q.mag);
+    }
+    g.addEventListener("click", pick);
+    g.addEventListener("keydown", function(e){
+      if(e.key === "Enter" || e.key === " "){ e.preventDefault(); pick(); }
+    });
+  });
+  renderDetail();
+}
+function renderDetail(){
+  var el = $("detail");
+  if(!selectedQuake){ el.hidden = true; return; }
+  var q = selectedQuake;
+  var d = Math.round(distTo(q));
+  var dir = bearingWords(selectedPlace.lat,selectedPlace.lon,q.lat,q.lon);
+  el.hidden = false;
+  el.innerHTML = (q.practice ? "<b>示範資料，不是真的地震。</b><br>" : "") +
+    "<b>" + fmtTime(q.time) + "（台北時間）</b>，" + esc(q.placeZh) +
+    "發生規模 <b>" + q.mag.toFixed(1) + "</b> 地震。" + esc(depthWords(q.depth)) + "。" +
+    "<br>離" + esc(selectedPlace.name) + "約 " + d + " 公里，在" +
+    esc(selectedPlace.name) + "的" + dir + "。" +
+    "<br>" + esc(magWords(q.mag));
+}
+
+/* ---------- 圖表 ---------- */
+function barRows(elId, rows){
+  var max = Math.max.apply(null, rows.map(function(r){ return r.n; }).concat([1]));
+  $(elId).innerHTML = rows.map(function(r){
+    return "<div class=\"barRow\"><div class=\"barLabel\">" + esc(r.label) + "</div>" +
+      "<div class=\"barTrack\"><div class=\"barFill\" style=\"width:" +
+      Math.round(r.n/max*100) + "%;background:" + r.color + "\"></div></div>" +
+      "<div class=\"barCount\">" + r.n + " 筆</div></div>";
+  }).join("");
+}
+function renderCharts(){
+  var magBins = [
+    {label:"規模 3–3.9",n:0,color:"#2e7d6b"},
+    {label:"規模 4–4.9",n:0,color:"#d98a1f"},
+    {label:"規模 5–5.9",n:0,color:"#c0392b"},
+    {label:"規模 6 以上",n:0,color:"#7b1d12"}
+  ];
+  var depthBins = [
+    {label:"淺（30 公里內）",n:0,color:"#c0392b"},
+    {label:"中（31–70）",n:0,color:"#d98a1f"},
+    {label:"深（71 以上）",n:0,color:"#2e6b7d"}
+  ];
+  filtered.forEach(function(q){
+    magBins[q.mag < 4 ? 0 : q.mag < 5 ? 1 : q.mag < 6 ? 2 : 3].n++;
+    if(isFinite(q.depth)){
+      depthBins[q.depth <= 30 ? 0 : q.depth <= 70 ? 1 : 2].n++;
+    }
+  });
+  barRows("magChart", magBins);
+  barRows("depthChart", depthBins);
+
+  var bucketDays = rangeDays <= 7 ? 1 : (rangeDays <= 30 ? 3 : 9);
+  var buckets = Math.ceil(rangeDays / bucketDays);
+  var counts = [], labels = [], now = Date.now();
+  for(var i = 0; i < buckets; i++){
+    counts.push(0);
+    labels.push(fmtDay(now - (rangeDays - i*bucketDays)*86400000));
+  }
+  filtered.forEach(function(q){
+    var ageDays = (now - q.time) / 86400000;
+    var idx = buckets - 1 - Math.floor(ageDays / bucketDays);
+    if(idx < 0) idx = 0;
+    if(idx >= buckets) idx = buckets - 1;
+    counts[idx]++;
+  });
+  var maxC = Math.max.apply(null, counts.concat([1]));
+  $("timeChart").innerHTML = counts.map(function(n,i){
+    var h = n === 0 ? 2 : Math.max(6, Math.round(n/maxC*72));
+    return "<div class=\"tCol\" title=\"" + esc(labels[i]) + " 起：" + n + " 筆\">" +
+      "<div class=\"tCount\">" + (n || "") + "</div>" +
+      "<div class=\"tBar" + (n === 0 ? " zero" : "") + "\" style=\"height:" + h + "px\"></div></div>";
+  }).join("");
+  $("timeLabels").innerHTML = labels.map(function(t){
+    return "<div class=\"tLabel\">" + esc(t) + "</div>";
+  }).join("");
+  $("timeNote").textContent = (usingPractice ? "示範資料。" : "") +
+    "左邊比較早、右邊比較近；每一格是 " + bucketDays + " 天，數字是那段時間的筆數。";
+}
+
+/* ---------- 列表 ---------- */
+function renderList(){
+  var box = $("list"); box.innerHTML = "";
+  if(!filtered.length){
+    box.innerHTML = "<p class=\"note\">這個篩選沒有地震。放寬時間、規模或距離看看。</p>";
+    return;
+  }
+  filtered.slice(0,20).forEach(function(q){
     var b = document.createElement("button");
     b.className = "quake";
-    b.setAttribute("aria-pressed", i === selectedIdx ? "true" : "false");
-    var d = Math.round(distKm(selectedCity.lat,selectedCity.lon,q.lat,q.lon));
+    b.setAttribute("aria-pressed", q === selectedQuake ? "true" : "false");
+    var d = Math.round(distTo(q));
     b.innerHTML =
       "<span class=\"magBadge " + magClass(q.mag) + "\"><span class=\"s\">規模</span><br>" +
       "<span class=\"m\">" + q.mag.toFixed(1) + "</span></span>" +
       "<span class=\"qMain\"><span class=\"qPlace\">" + esc(q.placeZh) + "</span><br>" +
       "<span class=\"qMeta\">" + fmtTime(q.time) + "・" + agoWords(q.time) +
       "・深度約 " + Math.round(q.depth) + " 公里</span></span>" +
-      "<span class=\"qDist\">離" + esc(selectedCity.name) + "<br>約 " + d + " 公里</span>";
+      "<span class=\"qDist\">離" + esc(selectedPlace.name) + "<br>約 " + d + " 公里</span>";
     b.addEventListener("click", function(){
-      selectedIdx = i; renderList(); renderDetail(); shakeWhiskers(q.mag);
+      selectedQuake = q; renderMap(); renderList(); shakeWhiskers(q.mag);
     });
     box.appendChild(b);
   });
-  renderDetail();
-}
-function renderDetail(){
-  var el = $("detail");
-  if(!quakes.length){ el.hidden = true; return; }
-  var q = quakes[selectedIdx] || quakes[0];
-  var d = Math.round(distKm(selectedCity.lat,selectedCity.lon,q.lat,q.lon));
-  var dir = bearingWords(selectedCity.lat,selectedCity.lon,q.lat,q.lon);
-  el.hidden = false;
-  el.innerHTML = "<b>" + fmtTime(q.time) + "（台北時間）</b>，" + esc(q.placeZh) +
-    "發生規模 <b>" + q.mag.toFixed(1) + "</b> 地震。" + esc(depthWords(q.depth)) + "。" +
-    "<br>離" + esc(selectedCity.name) + "約 " + d + " 公里，在" + esc(selectedCity.name) + "的" + dir + "。" +
-    "<br>" + esc(magWords(q.mag));
+  if(filtered.length > 20){
+    var p = document.createElement("p");
+    p.className = "note";
+    p.textContent = "先顯示最新 20 筆，共 " + filtered.length +
+      " 筆；地圖、圖表和結論算的是全部。";
+    box.appendChild(p);
+  }
 }
 
-/* ---------- 遊戲 ---------- */
+/* ---------- 遊戲（題目來自篩選結果） ---------- */
 function updateScore(){
   $("scoreN").textContent = score;
   $("streakN").textContent = streak;
   $("roundN").textContent = rounds;
 }
 function pickOne(exclude){
-  var pool = gamePool.filter(function(q){ return q !== exclude; });
+  var pool = filtered.filter(function(q){ return q !== exclude; });
   return pool[Math.floor(Math.random()*pool.length)];
 }
 function cardMeta(q){
-  if(q.practice) return "練習卡，不是真的地震・深度約 " + Math.round(q.depth) + " 公里";
+  if(q.practice) return "示範資料，不是真的地震・深度約 " + Math.round(q.depth) + " 公里";
   return fmtTime(q.time) + "・" + agoWords(q.time) + "・深度約 " + Math.round(q.depth) + " 公里";
 }
 function newQuestion(){
   $("feedback").textContent = "";
   $("nextBtn").hidden = true;
   var box = $("choices"); box.innerHTML = "";
-  if(gamePool.length < 1){
+  if(!quakes.length){
     $("quizQ").textContent = "資料還沒到，稍等一下。";
     question = null; return;
   }
-  if(mode === "pair" && gamePool.length >= 2){
+  if(!filtered.length){
+    $("quizQ").textContent = "篩選後沒有地震可以出題。把上面的篩選放寬，或按「篩選回到全部」。";
+    question = null; return;
+  }
+  if(mode === "pair" && filtered.length >= 2){
     var a, b, key, tries = 0;
     do{
       a = pickOne(null); b = pickOne(a);
-      key = [a.placeZh+a.mag, b.placeZh+b.mag].sort().join("|");
+      key = [a.placeZh+a.mag+a.time, b.placeZh+b.mag+b.time].sort().join("|");
       tries++;
     }while(key === lastPairKey && tries < 12);
     lastPairKey = key;
@@ -493,9 +894,11 @@ function newQuestion(){
       box.appendChild(choiceBtn(q, function(){ answerPair(i); }));
     });
   }else{
-    var q = pickOne(question && question.items ? question.items[0] : null) || gamePool[0];
+    var q = pickOne(question && question.items ? question.items[0] : null) || filtered[0];
     question = {items:[q], answered:false};
-    $("quizQ").textContent = "這一次地震，規模大概多大？";
+    $("quizQ").textContent = filtered.length === 1 ?
+      "篩選後只剩 1 筆，就猜它的規模大概多大？" :
+      "這一次地震，規模大概多大？";
     var head = document.createElement("div");
     head.className = "choice"; head.style.cursor = "default";
     head.innerHTML = "<div class=\"cPlace\">" + esc(q.placeZh) + "</div>" +
@@ -523,9 +926,7 @@ function choiceBtn(q, onClick){
 function revealCards(){
   var btns = $("choices").querySelectorAll("button.choice");
   question.items.forEach(function(q,i){
-    if(btns[i]){
-      btns[i].querySelector(".cMag").textContent = "規模 " + q.mag.toFixed(1);
-    }
+    if(btns[i]) btns[i].querySelector(".cMag").textContent = "規模 " + q.mag.toFixed(1);
   });
   btns.forEach(function(b){ b.disabled = true; });
 }
@@ -595,22 +996,64 @@ $("modeRange").addEventListener("click", function(){
   newQuestion();
 });
 
+/* ---------- 篩選操作 ---------- */
+document.querySelectorAll(".rangeBtn").forEach(function(b){
+  b.addEventListener("click", function(){
+    rangeDays = Number(b.getAttribute("data-days"));
+    document.querySelectorAll(".rangeBtn").forEach(function(x){
+      x.setAttribute("aria-pressed", x === b ? "true" : "false");
+    });
+    applyFilters(true);
+  });
+});
+$("magSlider").addEventListener("input", function(){
+  minMag = Number(this.value); applyFilters(false);
+});
+$("magSlider").addEventListener("change", function(){ applyFilters(true); });
+$("radiusSlider").addEventListener("input", function(){
+  radiusKm = Number(this.value); applyFilters(false);
+});
+$("radiusSlider").addEventListener("change", function(){ applyFilters(true); });
+$("resetBtn").addEventListener("click", function(){
+  rangeDays = 30; minMag = 3; radiusKm = 600;
+  $("magSlider").value = "3";
+  $("radiusSlider").value = "600";
+  document.querySelectorAll(".rangeBtn").forEach(function(x){
+    x.setAttribute("aria-pressed",
+      x.getAttribute("data-days") === "30" ? "true" : "false");
+  });
+  applyFilters(true);
+});
+$("coordBtn").addEventListener("click", function(){
+  var lat = parseFloat($("latIn").value);
+  var lon = parseFloat($("lonIn").value);
+  if(!isFinite(lat) || !isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180){
+    $("coordMsg").textContent =
+      "緯度和經度都要填數字。台灣附近大概是緯度 22–25、經度 120–122，例如 25.03 和 121.56。";
+    return;
+  }
+  selectedPlace = {name:"你輸入的位置",lat:lat,lon:lon,custom:true};
+  $("coordMsg").textContent = (lat < 21.3 || lat > 25.7 || lon < 118.8 || lon > 122.7) ?
+    "這個位置在地圖範圍外，地圖上不會有◆，但距離和篩選照樣算。" : "";
+  renderCities();
+  applyFilters(true);
+});
+
 /* ---------- 抓真資料 ---------- */
 function setPractice(reasonHtml){
   usingPractice = true;
-  gamePool = PRACTICE.slice();
+  hasReal = false;
+  quakes = demoData();
   $("status").innerHTML = reasonHtml +
-    "<br>下面的猜規模遊戲先用<b>練習卡</b>（不是真的地震），抓到真資料後會自動換成真紀錄。";
+    "<br>下面整頁先用<b>示範資料</b>（不是真的地震）教你怎麼看，" +
+    "抓到真資料後會自動全部換成真紀錄。";
   $("retryBtn").hidden = false;
 }
 function loadData(){
-  $("status").textContent = "抓近 30 天規模 3+ 地震…";
+  $("status").textContent = "抓近 90 天規模 3+ 地震…";
   $("retryBtn").hidden = true;
-  var start = new Date(Date.now() - 30*24*60*60*1000).toISOString().slice(0,10);
-  var url = "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson" +
-    "&starttime=" + start +
-    "&minlatitude=21.5&maxlatitude=25.5&minlongitude=119&maxlongitude=122.5" +
-    "&minmagnitude=3&limit=20&orderby=time";
+  var start = new Date(Date.now() - 90*24*60*60*1000).toISOString().slice(0,10);
+  var url = "/api/open-data?kind=quake90";
   var ctrl = ("AbortController" in window) ? new AbortController() : null;
   var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 12000) : null;
   fetch(url, ctrl ? {signal:ctrl.signal} : undefined)
@@ -621,7 +1064,7 @@ function loadData(){
     .then(function(data){
       if(timer) clearTimeout(timer);
       var feats = (data && data.features) || [];
-      quakes = feats.map(function(f){
+      var real = feats.map(function(f){
         var p = f.properties || {}, c = (f.geometry && f.geometry.coordinates) || [];
         return {
           time:p.time, mag:p.mag, placeZh:placeZh(p.place),
@@ -630,40 +1073,33 @@ function loadData(){
       }).filter(function(q){
         return isFinite(q.mag) && isFinite(q.lat) && isFinite(q.lon) && isFinite(q.time);
       }).sort(function(a,b){ return b.time - a.time; });
-      selectedIdx = 0;
       var gen = data && data.metadata && data.metadata.generated;
       $("sourceTime").textContent =
         (gen ? "｜資料時間：" + fmtFullTime(gen) + "（台北時間）" : "") +
         "｜這一頁抓取時間：" + fmtFullTime(Date.now()) + "（台北時間）";
-      if(quakes.length >= 2){
+      if(real.length){
         usingPractice = false;
-        gamePool = quakes.slice();
-        $("status").innerHTML = "近 30 天台灣附近共 <b>" + quakes.length +
-          "</b> 筆規模 3 以上紀錄。點列表任一筆，焗米鬍鬚會依規模抖給你看。";
-        $("retryBtn").hidden = true;
-      }else if(quakes.length === 1){
-        usingPractice = false;
-        gamePool = quakes.slice();
-        mode = "range";
-        $("modeRange").setAttribute("aria-pressed","true");
-        $("modePair").setAttribute("aria-pressed","false");
-        $("status").innerHTML = "近 30 天台灣附近只有 <b>1</b> 筆規模 3 以上紀錄，" +
-          "遊戲先玩「猜規模多大」。";
+        hasReal = true;
+        quakes = real;
+        $("status").innerHTML = "近 90 天台灣附近共 <b>" + real.length +
+          "</b> 筆規模 3 以上紀錄。目前先看近 30 天，時間、規模、距離都可以自己改，" +
+          "地圖、圖表、結論和題目會跟著變。";
         $("retryBtn").hidden = true;
       }else{
-        setPractice("近 30 天這個範圍內，USGS 沒有規模 3 以上的紀錄。這是好消息，" +
+        setPractice("近 90 天這個範圍內，USGS 沒有規模 3 以上的紀錄。這是好消息，" +
           "但防災動作還是要記得。");
       }
-      renderLatest(); renderDistance(); renderList(); newQuestion();
-      if(quakes.length) shakeWhiskers(quakes[0].mag); else drawWave(3.2);
+      selectedQuake = null;
+      renderLatest(); applyFilters(true);
+      if(hasReal && quakes.length) shakeWhiskers(quakes[0].mag); else drawWave(3.2);
     })
     .catch(function(){
       if(timer) clearTimeout(timer);
-      quakes = [];
       $("sourceTime").textContent = "｜這一頁嘗試抓取時間：" + fmtFullTime(Date.now()) + "（台北時間）";
       setPractice("<span class=\"warn\">現在抓不到 USGS 的即時資料</span>，" +
-        "可能是網路不穩。列表和距離先不顯示，免得給你假數字。");
-      renderLatest(); renderDistance(); renderList(); newQuestion();
+        "可能是網路不穩。上面「最近一次」不顯示假數字。");
+      selectedQuake = null;
+      renderLatest(); applyFilters(true);
       drawWave(3.2);
     });
 }
