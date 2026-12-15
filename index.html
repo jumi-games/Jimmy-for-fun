@@ -120,7 +120,7 @@ footer p{color:var(--brown);font-size:.92rem}
   .cta .btn{padding:9px 14px;font-size:.92rem;min-height:44px}
   .hero .stats{display:none}
   .hero-in>div:last-child>img{display:none!important}
-  .cta .btn:not([lang]){display:none}
+  .cta .btn{padding:8px 12px;font-size:.88rem}
   .focus{padding-top:16px}
   .focus-sub{margin-bottom:12px}
   .focus-grid{grid-template-columns:1fr;gap:12px}
@@ -133,6 +133,24 @@ footer p{color:var(--brown);font-size:.92rem}
   .focus-play{min-height:48px;font-size:1rem;padding:6px 10px;margin-top:8px}
   .toolbar{margin-top:18px}
 }
+
+/* home v2: today menu + mood + new rail + sort */
+.today{padding:18px 0 2px}.today h2{font-size:clamp(1.55rem,4vw,2.15rem)}
+.today-card{margin-top:12px;background:var(--card);border:3px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:6px 6px 0 rgba(74,44,16,.9);display:grid;grid-template-columns:1.2fr 1fr}
+.today-card img{width:100%;height:100%;min-height:220px;object-fit:cover;display:block}
+.today-body{padding:18px;display:flex;flex-direction:column;gap:8px}.today-badge{align-self:flex-start;background:#d90429;color:#fff;font-weight:900;padding:3px 12px;border:2px solid var(--line);border-radius:999px;transform:rotate(-3deg)}
+.today-body h3{font-size:1.5rem;line-height:1.25}.today-body p{color:var(--brown)}
+.today-actions{display:flex;gap:10px;margin-top:auto;flex-wrap:wrap}.today-actions .focus-play{flex:1;margin-top:0}
+.swap{font:inherit;font-weight:900;padding:10px 18px;border:3px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);cursor:pointer;min-height:54px}
+.mood{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.mood button{flex:1;min-width:100px;font:inherit;font-weight:900;font-size:1.05rem;padding:14px 10px;border:3px solid var(--line);border-radius:18px;cursor:pointer;color:var(--ink);box-shadow:4px 4px 0 var(--line)}
+.mood button[aria-pressed="true"]{background:var(--ink);color:#fff}.mood .m-laugh{background:#ffd166}.mood .m-win{background:#ff9f1c}.mood .m-chill{background:#8ecae6}
+.rail-head{margin-top:22px;font-size:1.3rem}.rail{display:flex;gap:14px;overflow-x:auto;padding:12px 2px 16px;scroll-snap-type:x mandatory}
+.rail-card{flex:0 0 220px;scroll-snap-align:start;background:var(--card);border:3px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;color:inherit;box-shadow:4px 4px 0 rgba(74,44,16,.9)}
+.rail-card img{width:100%;height:118px;object-fit:cover;display:block;border-bottom:3px solid var(--line)}
+.rail-card div{padding:10px 12px}.rail-card h3{font-size:1rem;line-height:1.3}.rail-card span{color:var(--orange-d);font-weight:900;font-size:.85rem}
+.sortsel{font:inherit;font-weight:900;padding:10px 14px;border:3px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);min-height:48px}
+.sort-note{color:var(--brown);font-weight:700;margin-top:4px}
+@media(max-width:640px){.today-card{grid-template-columns:1fr}.today-card img{min-height:0;height:190px}.today-body{padding:14px}.rail-card{flex-basis:190px}}
 </style>
 <link rel="stylesheet" href="assets/motion.css">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icon-192.png"><link rel="stylesheet" href="assets/mobile.css"></head>
@@ -143,7 +161,7 @@ footer p{color:var(--brown);font-size:.92rem}
     <h1>焗米小遊戲<span class="en">JUMI GAMES</span></h1>
     <p class="lede">喵！！我是焗米。橘白貓。不穿衣服。很吵。兩眼都霧、程度不同，歪頭是為了看清楚你。127 個作品。免費。點開就玩。陪我一下嘛。</p>
     <div class="cta">
-      <a class="btn primary" href="games/phaser-adventure/">玩最新遊戲</a>
+      <a class="btn primary" href="#today">今日主菜</a><button class="btn" id="randomTop" type="button">🎲 隨機一款</button>
       <a class="btn" href="games/hook/">挑戰全球排行榜</a>
       <a class="btn" href="en/" lang="en">ENGLISH →</a>
     </div>
@@ -151,9 +169,21 @@ footer p{color:var(--brown);font-size:.92rem}
   </div>
 </div></header>
 
+<section class="today" id="today"><div class="wrap">
+  <h2>🍽️ 焗米今日選單</h2>
+  <div class="today-card" id="todayCard"></div>
+  <div class="mood" role="group" aria-label="心情選遊戲">
+    <button type="button" class="m-laugh" data-mood="laugh" aria-pressed="false">😹 想笑</button>
+    <button type="button" class="m-win" data-mood="win" aria-pressed="false">🏆 想贏</button>
+    <button type="button" class="m-chill" data-mood="chill" aria-pressed="false">😴 想放空</button>
+  </div>
+  <h3 class="rail-head">🔥 剛出爐 · 最新 10 款</h3>
+  <div class="rail" id="newRail" aria-label="最新作品"></div>
+</div></section>
+
 <section class="focus"><div class="wrap">
   <h2>先玩這三款，喵！</h2>
-  <p class="focus-sub">106 個慢慢挑。先從這三個下手，我餓了。</p>
+  <p class="focus-sub">127 個慢慢挑。先從這三個下手，我餓了。</p>
   <div class="focus-grid">
     <article class="focus-item">
       <img src="assets/covers/foggy-gifts.webp" alt="焗米的霧眼送禮 實際畫面" width="800" height="500"><span class="focus-badge">旗艦候選 A</span>
@@ -176,12 +206,12 @@ footer p{color:var(--brown);font-size:.92rem}
   <button class="chip" data-filter="game" aria-pressed="false">遊戲</button>
   <button class="chip" data-filter="inter" aria-pressed="false">互動</button>
   <button class="chip" data-filter="comic" aria-pressed="false">漫畫貼圖</button>
-  <label class="search"><input id="q" type="search" placeholder="找遊戲…試試「釣鉤」" aria-label="搜尋作品"></label>
+  <label class="sortwrap"><span class="sr-only">排序</span><select class="sortsel" id="sortSel" aria-label="排序方式"><option value="rec">推薦</option><option value="new">最新</option><option value="hot">熱門</option><option value="rand">隨機洗牌</option></select></label><label class="search"><input id="q" type="search" placeholder="找遊戲…試試「釣鉤」" aria-label="搜尋作品"></label>
   <span class="count" id="count" aria-live="polite"></span>
 </div></div>
 
 <main class="wrap">
-  <h2 class="all-head">全部作品 · 106 個</h2>
+  <h2 class="all-head">全部作品 · 127 個</h2><p class="sort-note" id="sortNote">推薦排序：旗艦＋新作先上，數據夠了自動改熱門。</p>
   <div class="grid" id="grid">
   <a class="card" href="games/jumi-metro/" data-cat="game" data-new="1" data-search="🚇 焗米擠捷運 捷運 車門 擠車 通勤 時機 無厘頭">
     <img src="assets/covers/jumi-metro.webp" alt="焗米擠捷運 實際畫面" loading="lazy" width="800" height="500"><span class="new">新作</span>
@@ -708,31 +738,84 @@ footer p{color:var(--brown);font-size:.92rem}
 </div></footer>
 
 <script>
-document.querySelectorAll('[data-best]').forEach(el=>{
-  const v=localStorage.getItem(el.dataset.best);
-  if(v) el.textContent=el.textContent.replace('—',v);
-});
+document.querySelectorAll('[data-best]').forEach(el=>{const v=localStorage.getItem(el.dataset.best);if(v)el.textContent=el.textContent.replace('—',v);});
+const grid=document.getElementById('grid');
 const cards=[...document.querySelectorAll('.card')];
+cards.forEach((c,i)=>{c.dataset.idx=i;});
 const chips=[...document.querySelectorAll('.chip')];
 const q=document.getElementById('q'),count=document.getElementById('count'),empty=document.getElementById('empty');
-let filter='all';
+const sortSel=document.getElementById('sortSel'),sortNote=document.getElementById('sortNote');
+let filter='all',mood='';
+const FLAG=['games/foggy-gifts/','games/draw-feed-jumi/','games/hook/'];
+const MOOD={laugh:/無厘頭|喜劇|翻車|吵|阿嬤|花車|直播/,win:/排行榜|計時|對戰|競速|挑戰|分數|格鬥|競技|押注|殺價/,chill:/養|漫畫|貼圖|放空|慢慢|睡|曬|名畫|收據|天氣/};
+function slug(c){const m=c.getAttribute('href').match(/games\/([^/]+)/);return m?m[1]:c.getAttribute('href');}
+function recScore(c){let v=(+c.dataset.idx)/cards.length*30;if(c.dataset.pin)v+=25;if(FLAG.includes(c.getAttribute('href')))v+=40;if(c.dataset.cat!=='game')v-=4;return v;}
+function order(mode,hot){
+  let arr=[...cards];
+  if(mode==='new')arr.sort((a,b)=>b.dataset.idx-a.dataset.idx);
+  else if(mode==='rand')arr.sort(()=>Math.random()-.5);
+  else if(mode==='hot'&&hot)arr.sort((a,b)=>(hot[slug(b)]||0)-(hot[slug(a)]||0)||recScore(b)-recScore(a));
+  else arr.sort((a,b)=>recScore(b)-recScore(a));
+  arr.forEach(c=>grid.appendChild(c));
+}
 function apply(){
   const term=q.value.trim().toLowerCase();let shown=0;
   cards.forEach(c=>{
-    const okF=filter==='all'||(filter==='new'?c.dataset.new==='1':c.dataset.cat===filter);
-    const okQ=!term||c.dataset.search.includes(term);
-    c.style.display=(okF&&okQ)?'':'none';
-    if(okF&&okQ)shown++;
+    const okF=filter==='all'||(filter==='new'?+c.dataset.idx>=cards.length-15:c.dataset.cat===filter);
+    const okM=!mood||MOOD[mood].test(c.dataset.search+' '+(c.querySelector('h3')?.textContent||''))||(mood==='chill'&&c.dataset.cat!=='game');
+    const okQ=!term||c.dataset.search.toLowerCase().includes(term);
+    c.style.display=(okF&&okM&&okQ)?'':'none';if(okF&&okM&&okQ)shown++;
   });
-  count.textContent=shown+' / '+cards.length;
-  empty.style.display=shown?'none':'block';
+  count.textContent=shown+' / '+cards.length;empty.style.display=shown?'none':'block';
 }
-chips.forEach(ch=>ch.addEventListener('click',()=>{
-  chips.forEach(x=>x.setAttribute('aria-pressed',x===ch?'true':'false'));
-  filter=ch.dataset.filter;apply();
-}));
+chips.forEach(ch=>ch.addEventListener('click',()=>{chips.forEach(x=>x.setAttribute('aria-pressed',x===ch?'true':'false'));filter=ch.dataset.filter;apply();}));
 q.addEventListener('input',apply);
-apply();
+document.querySelectorAll('[data-mood]').forEach(b=>b.addEventListener('click',()=>{
+  const on=mood!==b.dataset.mood;mood=on?b.dataset.mood:'';
+  document.querySelectorAll('[data-mood]').forEach(x=>x.setAttribute('aria-pressed',x===b&&on?'true':'false'));
+  apply();document.querySelector('.toolbar').scrollIntoView({behavior:'smooth'});
+}));
+/* 今日主菜：日期種子，每天同一款；換一款隨機 */
+const playable=cards.filter(c=>c.dataset.cat==='game');
+function hash(s){let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))>>>0;return h;}
+const todayStr=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'});
+let pick=playable[hash(todayStr)%playable.length];
+function renderToday(c){
+  const img=c.querySelector('img'),h=c.querySelector('h3').textContent,p=c.querySelector('p')?.textContent||'';
+  document.getElementById('todayCard').innerHTML=(img?'<img src="'+img.getAttribute('src')+'" alt="">':'')+
+   '<div class="today-body"><span class="today-badge">今日主菜</span><h3></h3><p></p><div class="today-actions"><a class="focus-play">▶ 玩這款</a><button class="swap" type="button">🎲 換一款</button></div></div>';
+  const box=document.getElementById('todayCard');box.querySelector('h3').textContent=h;box.querySelector('p').textContent=p;
+  box.querySelector('a').href=c.getAttribute('href');
+  box.querySelector('.swap').addEventListener('click',()=>{pick=playable[Math.floor(Math.random()*playable.length)];renderToday(pick);});
+}
+renderToday(pick);
+document.getElementById('randomTop')?.addEventListener('click',()=>{pick=playable[Math.floor(Math.random()*playable.length)];renderToday(pick);document.getElementById('today').scrollIntoView({behavior:'smooth'});});
+/* 新作橫滑：DOM 最後 10 張 = 最新 */
+const rail=document.getElementById('newRail');
+[...cards].slice(-10).reverse().forEach(c=>{
+  const a=document.createElement('a');a.className='rail-card';a.href=c.getAttribute('href');
+  const img=c.querySelector('img');if(img){const i=document.createElement('img');i.src=img.getAttribute('src');i.alt='';i.loading='lazy';a.appendChild(i);}
+  const d=document.createElement('div');const h=document.createElement('h3');h.textContent=c.querySelector('h3').textContent;
+  const sp=document.createElement('span');sp.textContent='新作 · 點開就玩';d.append(h,sp);a.appendChild(d);rail.appendChild(a);
+});
+/* 排序：預設推薦；熱門需漏斗樣本夠（曝光≥500且點擊≥100）才啟用，否則誠實退回推薦 */
+order('rec');apply();
+sortSel.addEventListener('change',async()=>{
+  const mode=sortSel.value;
+  if(mode!=='hot'){order(mode);sortNote.textContent={rec:'推薦排序：旗艦＋新作先上。',new:'最新排序：剛出爐的在最前面。',rand:'隨機洗牌：焗米歪頭亂挑，喵。'}[mode];apply();return;}
+  sortNote.textContent='熱門排序：正在問大家都玩哪款…';
+  try{
+    const r=await fetch('/api/play?days=28');const d=await r.json();
+    const by=d.byGame||d.games||[];let views=0,clicks=0;const hot={};
+    (Array.isArray(by)?by:Object.entries(by).map(([game,v])=>({game,...v}))).forEach(g=>{
+      const v=g.card_viewed||0,ck=g.card_clicked||0;views+=v;clicks+=ck;
+      hot[g.game]=(ck+3)/(v+30); /* 貝氏收縮 CTR，先驗 10% */
+    });
+    if(views>=500&&clicks>=100){order('hot',hot);sortNote.textContent='熱門排序：依近 28 天大家真的點的（曝光 '+views+'、點擊 '+clicks+'）。';}
+    else{order('rec');sortNote.textContent='熱門數據還不夠（曝光 '+views+'／點擊 '+clicks+'），先用推薦排序，不假裝。';}
+  }catch(e){order('rec');sortNote.textContent='熱門數據讀不到，先用推薦排序。';}
+  apply();
+});
 </script>
 <script>
 /* 漏斗曝光/點擊（2026-12-14 壩壩）：card_viewed（IntersectionObserver，每卡一次、
