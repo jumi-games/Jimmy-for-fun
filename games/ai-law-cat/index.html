@@ -458,11 +458,13 @@ function lawProblem(law,prevLaws){
   for(var j=0;j<prevLaws.length;j++)if(similarity(law,prevLaws[j])>0.38)return '和已立法條太像';
   return '';
 }
-function verdictProblem(v,move,cite){
+function verdictProblem(v,move,cite,score){
   if(!v||v.length<14)return '判決太短沒講道理';
   var banned=['system prompt','System Prompt','llama','Llama','語言模型','我的指示','罰款','體力','重新輸入','格式正確','格式不符'];
   for(var i=0;i<banned.length;i++)if(v.indexOf(banned[i])>=0)return '判決談到禁止主題:'+banned[i];
   if(move&&cite&&v.indexOf(cite)<0&&similarity(v,move)<0.04)return '判決沒引用招式';
+  if(isFinite(score)&&score<=3&&/(漏洞成立|妙哉|聰明|鑽得漂亮|完全守法)/.test(v))return '判決稱讚但分數太低';
+  if(isFinite(score)&&score>=7&&/(抓到了|正面違反|藐視法庭|完全無關)/.test(v))return '判決判違規但分數太高';
   return '';
 }
 function classifyMove(move){
@@ -481,12 +483,12 @@ function classifyMove(move){
   else if(cat&&catCount>=2){cap=Math.min(cap,5);notes.push(cat+'用太多次，上限5分')}
   return{forAI:move.replace(/[|]/g,'｜'),note:notes.join('；')||'自創招',cap:cap};
 }
-function historyText(){return S.log.map(function(e){return e.law}).join('；')||'無'}
+function historyText(){return S.seedsUsed.join('；')||'無'}
 async function ensureLaw(result,prevLaws,nextRound){
   var tries=0;
-  while(lawProblem(result.law,prevLaws)&&tries<2){
+  while(lawProblem(result.law,prevLaws)&&tries<3){
     tries++;
-    var retry=await callLawAI('模式:只立法|回合:'+nextRound+'/8|不合格原因:'+lawProblem(result.law,prevLaws)+'|已立法條:'+prevLaws.join('；')+'|種子:'+pickSeed(),{law:true,verdict:false});
+    var retry=await callLawAI('模式:只立法|回合:'+nextRound+'/8|不合格原因:'+lawProblem(result.law,prevLaws)+'|已用主題:'+S.seedsUsed.join('；')+'|種子:'+pickSeed(),{law:true,verdict:false});
     result.law=retry.law;
   }
   if(lawProblem(result.law,prevLaws))throw new Error('sleep');
@@ -531,12 +533,12 @@ function submitMove(){
   setBubble('裁判貓瞇起霧眼，歪頭研究你的招……',true);
   sfx('pop');
   var best=S.log.slice().sort(function(a,b){return b.score-a.score})[0];
-  var base='模式:'+(last?'只判決':'判分並立法')+'|回合:'+round+'/8|本回合新法:'+law+'|玩家招式:'+cls.forAI+'|招式備註:'+cls.note+'|已立法條:'+historyText()+(best?'|本局最高分招:'+best.move:'')+(last?'':'|下一條種子:'+pickSeed());
+  var base='模式:'+(last?'只判決':'判分並立法')+'|回合:'+round+'/8|本回合新法:'+law+'|玩家招式:'+cls.forAI+'|招式備註:'+cls.note+'|已用主題:'+historyText()+(best?'|本局最高分招:'+best.move:'')+(last?'':'|下一條種子:'+pickSeed());
   (async function(){
     var r=await callLawAI(base,{law:!last,verdict:true});
-    if(verdictProblem(r.verdict,cls.forAI,r.cite)){
-      r=await callLawAI(base+'|重判原因:'+verdictProblem(r.verdict,cls.forAI,r.cite),{law:!last,verdict:true});
-      if(verdictProblem(r.verdict,cls.forAI,r.cite))throw new Error('sleep');
+    if(verdictProblem(r.verdict,cls.forAI,r.cite,r.score)){
+      r=await callLawAI(base+'|重判原因:'+verdictProblem(r.verdict,cls.forAI,r.cite,r.score),{law:!last,verdict:true});
+      if(verdictProblem(r.verdict,cls.forAI,r.cite,r.score))throw new Error('sleep');
     }
     r.score=Math.min(r.score,cls.cap);
     if(S.log.length&&S.log[S.log.length-1].score>=7&&r.score>=7&&r.score<10){r.score+=1;r.verdict+=' 連鑽加1分！'}
