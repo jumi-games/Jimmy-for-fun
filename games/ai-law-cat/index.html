@@ -300,10 +300,12 @@ function parseAIResponse(data,need){
     try{obj=JSON.parse(text.slice(a,b+1))}catch(e){
       obj={};
       var body=text.slice(a+1,b);
-      ['cite','verdict','law'].forEach(function(k){
-        var m=body.match(new RegExp(k+'\\s*[:：]\\s*"?([^",}]+)"?'));
-        if(m)obj[k]=m[1].trim();
-      });
+      var vm=body.match(/verdict\s*[:：]\s*"?([\s\S]*?)"?\s*(?:,\s*law\s*[:：]|$)/);
+      if(vm)obj.verdict=vm[1].trim();
+      var lm=body.match(/law\s*[:：]\s*"?([\s\S]*?)"?\s*$/);
+      if(lm)obj.law=lm[1].trim();
+      var cm=body.match(/cite\s*[:：]\s*"?([^",}]+)"?/);
+      if(cm)obj.cite=cm[1].trim();
       ['legal','trick','fun','score'].forEach(function(k){
         var m=body.match(new RegExp(k+'\\s*[:：]\\s*(-?\\d+)'));
         if(m)obj[k]=Number(m[1]);
