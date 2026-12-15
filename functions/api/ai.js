@@ -1,6 +1,8 @@
 // POST /api/ai {task, input} → {ok, task, text, source}
 // GET  /api/ai → 狀態（只回有沒有設定，絕不回 key）
-// 降級鏈：Gemini Flash-Lite → OpenRouter（有 key 才）→ Cloudflare Workers AI（有 binding 才）→ 罐頭台詞
+// 降級鏈：Gemini Flash-Lite → Cloudflare Workers AI（有 binding 才）→ OpenRouter（有 key 才）→ 罐頭台詞
+// 順序理由（2026-12-14 壩壩）：Workers AI 免費 10,000 Neurons/天比 OpenRouter :free 50 次/天寬裕，
+// 先燒寬裕的、把稀缺的 OpenRouter 留給前兩家都掛的時候；三家全掛才罐頭，永不報錯給玩家。
 // 設計與設定步驟見 repo 根目錄 API-AI.md。key 只放 CF Secret，永遠不進前端/repo。
 
 import { AI_TASKS, AI_LIMITS, validateAiRequest, buildPrompt, sanitizeOutput, pickCanned } from '../_lib/ai.js';
@@ -11,8 +13,8 @@ const TIMEOUT_MS = 6000;
 function providers(env) {
   const list = [];
   if (env.GEMINI_API_KEY) list.push('gemini');
-  if (env.OPENROUTER_API_KEY) list.push('openrouter');
   if (env.AI) list.push('cloudflare-ai');
+  if (env.OPENROUTER_API_KEY) list.push('openrouter');
   return list;
 }
 
@@ -77,17 +79,17 @@ async function callOpenRouter(env, system, user) {
   return data?.choices?.[0]?.message?.content || null;
 }
 
-async function callCloudflareAi(env, system, user) {
+async function callCloudflareAi(env, system, user, spec) {
   // 注意：@cf/meta/llama-3.1-8b-instruct 已於 2026-05-30 停用（410/5028），
   // -fast 版仍在線。主模型掛了自動換備援，不要再寫死單一模型。
   const models = env.CF_AI_MODEL
     ? [env.CF_AI_MODEL]
-    : ['@cf/meta/llama-3.1-8b-instruct-fast', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'];
+    : (spec && spec.cfModels) || ['@cf/meta/llama-3.1-8b-instruct-fast', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'];
   let lastErr;
   for (const model of models) {
     try {
       const out = await env.AI.run(model, {
-        max_tokens: 160,
+        max_tokens: spec && spec.cfModels ? 220 : 160,
         messages: [
           { role: 'system', content: system },
           { role: 'user', content: user },
@@ -161,7 +163,7 @@ export async function onRequestPost({ request, env }) {
   const callers = { gemini: callGemini, openrouter: callOpenRouter, 'cloudflare-ai': callCloudflareAi };
   for (const name of chain) {
     try {
-      const text = sanitizeOutput(await callers[name](env, system, user), v.spec.maxOutput);
+      const text = sanitizeOutput(await callers[name](env, system, user, v.spec), v.spec.maxOutput);
       if (text) return jsonResponse({ ok: true, task: v.task, text, source: name });
     } catch (e) {
       // 下一家；全部失敗就罐頭，永遠不報錯給玩家。log 留證據方便查（不含 key）。

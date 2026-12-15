@@ -43,6 +43,7 @@ export const AI_TASKS = {
   },
   law: {
     maxInput: 1100, maxOutput: 360,
+    cfModels: ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-3.1-8b-instruct-fast'], // 8B 判法亂判實測，立法貓走70B
     instruction: '貓國荒謬法庭裁判。只回JSON：{"cite":"關鍵詞","legal":0到4,"trick":0到4,"fun":0到2,"verdict":"28到55字","law":"18到36字"}',
     canned: ['{"verdict":"AI睡著了","score":0,"law":"今天放假"}'],
   },
