@@ -29,3 +29,5 @@
 - 本組未改 `index.html`、未 push。grep 確認檔案無真名。
 - 待辦：第二路外部 AI 補紅隊題；執行組修規則後用**新題**重驗（舊 12 條封存）；
   視覺截圖驗收由執行組補。
+
+- 2026-12-15 08:55 第二家 AI（Gemini 網頁版）完成：新 held-out 紅隊題 24 條，原文 second-ai-raw-2026-12-15.md，已拆 heldout-open/sealed 各 12 條，裁決見 RESEARCH.md §6（待部長）。
