@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>焗米：昨天的我來幫忙</title>
+<meta name="description" content="跟過去的自己合作撿罐頭，撞到昨天的自己會頭暈。">
+<meta property="og:title" content="焗米：昨天的我來幫忙">
+<meta property="og:description" content="跟過去的自己合作撿罐頭，撞到昨天的自己會頭暈。">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/geek-time-cat.webp">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans TC",sans-serif;background:#17142b;color:#fff;text-align:center}
+main{max-width:430px;margin:0 auto;padding:10px 10px 20px}
+h1{font-size:26px;margin:6px 0 2px}.goal{font-size:18px;font-weight:700;color:#ffd166;margin:4px 0}
+.hud{display:flex;gap:6px;justify-content:center;margin:8px 0}.hud span{background:#2a2450;border-radius:999px;padding:6px 12px;font-size:16px;font-weight:700}
+canvas{width:100%;height:auto;background:linear-gradient(#241d4d,#17142b);border-radius:16px;border:2px solid #4a3f8f}
+.btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+button{font-size:22px;font-weight:900;padding:18px 4px;border:0;border-radius:16px;background:#ff9f43;color:#2b1600;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.96)}button:disabled{opacity:.4}
+.sub{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.sub button{font-size:16px;padding:12px;background:#3b3470;color:#fff}
+#msg{min-height:28px;font-size:18px;font-weight:800;color:#7bf1a8;margin-top:8px}
+.hint{font-size:14px;color:#cfc9ff;line-height:1.5;margin:6px 4px}
+</style></head><body><main id="app">
+<h1>🐱 焗米：昨天的我來幫忙</h1>
+<p class="goal">跟過去的自己合作，撿滿 16 個罐頭！</p>
+<div class="hud"><span id="round">第 1 / 3 輪</span><span id="step">步 0 / 12</span><span id="score">🥫 0 / 16</span></div>
+<canvas id="cv" width="390" height="430"></canvas>
+<div id="msg">選一個方向，走第一步！</div>
+<div class="btns">
+<button id="bl">◀ 左</button><button id="bs">● 待著</button><button id="br">右 ▶</button>
+</div>
+<div class="sub"><button id="again">↻ 重玩這關</button><button id="fresh">🎲 換一關</button></div>
+<p class="hint">淡色的焗米是過去的你，會<b>照原路再走一次</b>幫忙撿罐頭。<br>
+同一時間常有兩個罐頭，一隻貓撿不完——要靠昨天的自己！<br>
+小心：撞到過去的自己會頭暈😵，那一步撿不到；踩水窪也會滑倒。</p>
+</main>
+<script>
+"use strict";
+/* ===== 核心規則（bot 直接載入這段實測，玩家畫面不出現工程詞） ===== */
+const Core=(()=>{
+ const LANES=5,TICKS=12,ROUNDS=3,TARGET=16,START=2;
+ function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+ function makeLevel(seed){
+   const r=rng(seed),cans=[],puddles=[];
+   for(let t=0;t<TICKS;t++){
+     const a=Math.floor(r()*LANES);let b=Math.floor(r()*LANES);
+     if(Math.abs(a-b)<2)b=(a+2+Math.floor(r()*3))%LANES;
+     cans.push({t,lane:a,id:t*2},{t,lane:b,id:t*2+1});
+     let p=Math.floor(r()*LANES); if(p===a||p===b)p=(p+1)%LANES;
+     puddles.push({t,lane:p});
+   }
+   return{seed,cans,puddles};
+ }
+ // paths: 已完成各輪的移動序列（每輪12個 -1/0/+1）；cur: 本輪已走的移動
+ // 回傳目前所有貓位置、已撿罐頭集合、撞自己次數、滑倒次數
+ function simulate(level,paths,cur){
+   const got=new Set();let bonk=0,slip=0;
+   const lanesAt=(moves,t)=>{let l=START;for(let i=0;i<=t;i++)l=Math.max(0,Math.min(LANES-1,l+moves[i]));return l};
+   const upto=cur.length;
+   for(let t=0;t<upto;t++){
+     const ghostLanes=paths.map(p=>lanesAt(p,t));
+     const me=lanesAt(cur,t);
+     const puddle=level.puddles.some(p=>p.t===t&&p.lane===me);
+     const hit=ghostLanes.includes(me);
+     if(hit)bonk++; if(puddle)slip++;
+     for(const c of level.cans){
+       if(c.t!==t)continue;
+       if(ghostLanes.includes(c.lane))got.add(c.id);          // 過去的自己照原路撿
+       else if(c.lane===me&&!hit&&!puddle)got.add(c.id);      // 現在的自己（沒頭暈沒滑倒才撿得到）
+     }
+   }
+   const pos={me:upto?lanesAt(cur,upto-1):START,ghosts:paths.map(p=>upto?lanesAt(p,upto-1):START)};
+   return{got,bonk,slip,pos};
+ }
+ // 一整局：3輪移動序列 → 結果。useGhosts=false 即「沒有過去的自己幫忙」對照組
+ function playGame(level,rounds,useGhosts=true){
+   if(!useGhosts){
+     let best=0;for(const r of rounds)best=Math.max(best,simulate(level,[],r).got.size);
+     return{score:best,win:best>=TARGET,bonk:0,slip:0};
+   }
+   let bonk=0,slip=0,got=new Set();
+   rounds.forEach((cur,i)=>{const s=simulate(level,rounds.slice(0,i),cur);got=s.got;bonk+=s.bonk;slip+=s.slip});
+   return{score:got.size,win:got.size>=TARGET,bonk,slip};
+ }
+ return{LANES,TICKS,ROUNDS,TARGET,START,makeLevel,simulate,playGame};
+})();
+if(typeof module!=="undefined")module.exports=Core;
+
+/* ===== 畫面 ===== */
+if(typeof document!=="undefined"&&document.getElementById("app")){
+ const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+ let seed=(Date.now()%100000),level,paths=[],cur=[],over=false;
+ const $=id=>document.getElementById(id);
+ function reset(newSeed){if(newSeed)seed=Math.floor(Math.random()*100000);level=Core.makeLevel(seed);paths=[];cur=[];over=false;$("msg").textContent="選一個方向，走第一步！";draw()}
+ function drawCat(x,y,s,ghost){
+   ctx.save();ctx.translate(x,y);ctx.scale(s,s);if(ghost)ctx.globalAlpha=.6;
+   ctx.fillStyle=ghost?"#ffc38f":"#f39c3c"; // 橘（過去的自己較淡）
+   ctx.beginPath();ctx.ellipse(0,14,20,16,0,0,7);ctx.fill();          // 身體（不穿衣服）
+   ctx.beginPath();ctx.arc(0,-8,17,0,7);ctx.fill();                    // 頭
+   ctx.beginPath();ctx.moveTo(-15,-18);ctx.lineTo(-11,-32);ctx.lineTo(-3,-21);ctx.fill(); // 耳
+   ctx.beginPath();ctx.moveTo(15,-18);ctx.lineTo(11,-32);ctx.lineTo(3,-21);ctx.fill();
+   ctx.fillStyle="#fff6ec";ctx.beginPath();ctx.ellipse(0,18,11,11,0,0,7);ctx.fill(); // 白肚
+   ctx.beginPath();ctx.ellipse(0,1,9,6,0,0,7);ctx.fill();            // 白口鼻
+   ctx.strokeStyle=ghost?"#ffc38f":"#f39c3c";ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(18,20);ctx.quadraticCurveTo(34,8,28,-8);ctx.stroke(); // 尾
+   // 兩眼都霧、程度不同：左眼整片很霧，右眼小塊霧
+   ctx.fillStyle="#dfe9ea";ctx.beginPath();ctx.arc(-6,-11,5.4,0,7);ctx.fill();
+   ctx.fillStyle="rgba(255,255,255,.85)";ctx.beginPath();ctx.arc(-7,-12,3,0,7);ctx.fill();
+   ctx.fillStyle="#5b3a1e";ctx.beginPath();ctx.arc(6,-11,5,0,7);ctx.fill();
+   ctx.fillStyle="rgba(223,233,234,.9)";ctx.beginPath();ctx.arc(7.5,-12.5,2.1,0,7);ctx.fill();
+   ctx.fillStyle="#e56b8c";ctx.beginPath();ctx.arc(0,-4,2.4,0,7);ctx.fill(); // 鼻
+   ctx.restore();
+ }
+ function draw(){
+   const W=390,H=430,laneW=W/Core.LANES,t=cur.length;
+   const sim=Core.simulate(level,paths,cur);
+   ctx.clearRect(0,0,W,H);
+   for(let l=0;l<Core.LANES;l++){ctx.fillStyle=l%2?"rgba(255,255,255,.05)":"rgba(255,255,255,.10)";ctx.fillRect(l*laneW,0,laneW,H)}
+   ctx.font="13px system-ui";ctx.fillStyle="#a99fe0";ctx.textAlign="left";
+   // 未來幾步的罐頭/水窪（往上是未來）
+   for(let dt=0;dt<6;dt++){
+     const tt=t+dt;if(tt>=Core.TICKS)break;
+     const y=H-70-dt*62;
+     ctx.fillText(dt===0?"現在":"+"+dt,3,y+4);
+     for(const c of level.cans.filter(c=>c.t===tt&&!sim.got.has(c.id))){
+       ctx.font="30px system-ui";ctx.textAlign="center";ctx.fillText("🥫",c.lane*laneW+laneW/2,y+10);
+     }
+     for(const p of level.puddles.filter(p=>p.t===tt)){
+       ctx.font="24px system-ui";ctx.textAlign="center";ctx.fillText("💧",p.lane*laneW+laneW/2,y+8);
+     }
+     ctx.font="13px system-ui";ctx.textAlign="left";
+   }
+   const baseY=H-46;
+   sim.pos.ghosts.forEach((l,i)=>drawCat(l*laneW+laneW/2+(i-0.5)*10,baseY,.95,true));
+   drawCat(sim.pos.me*laneW+laneW/2,baseY,1.15,false);
+   $("round").textContent="第 "+Math.min(paths.length+1,3)+" / 3 輪";
+   $("step").textContent="步 "+t+" / 12";
+   $("score").textContent="🥫 "+sim.got.size+" / "+Core.TARGET;
+   for(const id of["bl","bs","br"])$(id).disabled=over;
+ }
+ function move(d){
+   if(over)return;
+   const before=Core.simulate(level,paths,cur);
+   cur.push(d);
+   const after=Core.simulate(level,paths,cur);
+   const gained=after.got.size-before.got.size;
+   if(after.bonk>before.bonk)$("msg").textContent="😵 撞到過去的自己！頭暈，撿不到！";
+   else if(after.slip>before.slip)$("msg").textContent="💧 滑倒了！喵——";
+   else if(gained>0)$("msg").textContent="🥫 撿到 "+gained+" 個！飯呢？在這！";
+   else $("msg").textContent="喵。繼續走！";
+   if(cur.length===Core.TICKS){
+     paths.push(cur);cur=[];
+     if(paths.length===Core.ROUNDS){
+       over=true;const r=Core.playGame(level,paths);
+       $("msg").textContent=r.win?("🎉 吃飽了！"+r.score+" 個罐頭，昨天的我真可靠喵！"):("😿 只有 "+r.score+" 個…重玩這關，換條路跟自己合作！");
+     }else $("msg").textContent="⏪ 時間倒回！第 "+(paths.length+1)+" 輪：過去的你會照原路幫忙，別撞到自己！";
+   }
+   draw();
+ }
+ $("bl").onclick=()=>move(-1);$("bs").onclick=()=>move(0);$("br").onclick=()=>move(1);
+ $("again").onclick=()=>reset(false);$("fresh").onclick=()=>reset(true);
+ addEventListener("keydown",e=>{if(e.key==="ArrowLeft")move(-1);if(e.key==="ArrowRight")move(1);if(e.key==="ArrowDown"||e.key===" ")move(0)});
+ reset(false);
+}
+</script><script src="../../assets/mobile.js" defer></script>
+</body></html>

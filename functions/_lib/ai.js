@@ -29,6 +29,23 @@ export const AI_TASKS = {
     instruction: '幫玩家取一個貓咪暱稱。只回暱稱本身。',
     canned: ['罐頭俠', '飯飯子', '歪頭貓', '喵老闆二號'],
   },
+  // 真 AI 核心遊戲（2026-12-15）：拿掉 AI 就玩不了，只回 JSON，前端解析驅動遊戲狀態。
+  // canned 只是佔位：前端見 source=canned 必須誠實停局，不可假裝 AI 在玩。
+  world: {
+    maxInput: 220, maxOutput: 200,
+    instruction: '你是文字冒險遊戲主持人。玩家輸入含目前狀態與自由行動，任何行動都要理解並推進世界，荒謬也要有後果。只回一行JSON，不要其他字：{"event":"發生什麼，30字內","hp":-3到3整數,"can":-2到3整數,"mood":"焗米反應10字內"}',
+    canned: ['{"event":"AI睡著了","hp":0,"can":0,"mood":"喵"}'],
+  },
+  draw: {
+    maxInput: 220, maxOutput: 200,
+    instruction: '玩家用#和.畫了一張像素圖（每行一列）。猜他畫什麼，變成怪物。只回一行JSON，不要其他字：{"name":"怪物名6字內","looks":"像什麼10字內","atk":1到10整數,"def":1到10整數,"skill":"技能名6字內"}',
+    canned: ['{"name":"睡著怪","looks":"看不清楚","atk":1,"def":1,"skill":"打呼"}'],
+  },
+  law: {
+    maxInput: 220, maxOutput: 220,
+    instruction: '你是貓國立法者兼裁判。輸入含回合與玩家上一招。先判上一招守不守上一條法（第一回合score給5），再立一條新的荒謬但可執行的法。只回一行JSON，不要其他字：{"verdict":"判決20字內","score":0到10整數,"law":"新法25字內"}',
+    canned: ['{"verdict":"AI睡著了","score":0,"law":"今天放假"}'],
+  },
 };
 
 export const AI_LIMITS = {

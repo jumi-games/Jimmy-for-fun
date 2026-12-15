@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI 立法貓｜焗米今天守不守法</title>
+<meta name="description" content="裁判貓每回合即時立一條荒謬新法，你自由打字守法或鑽漏洞，牠判分再立下一條，8 回合拚最高分。沒有預設法條，裁判貓睡著就放假。">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  background:#101c33;color:#fff;min-height:100dvh;overflow-x:hidden;
+  background-image:radial-gradient(#ffd94d33 1.4px,transparent 1.5px),radial-gradient(#7fb2ff2e 1.4px,transparent 1.5px);
+  background-size:26px 26px,26px 26px;background-position:0 0,13px 13px;
+}
+.wrap{max-width:520px;margin:0 auto;padding:10px 10px 22px}
+.hidden{display:none!important}
+button{font:inherit;font-weight:900;cursor:pointer;border:3px solid #111;box-shadow:4px 4px 0 #111;color:#111;background:#fff}
+button:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #111}
+button:disabled{opacity:.45;cursor:wait;transform:none}
+
+/* ---------- 首屏 / 結算 / 放假 ---------- */
+.panel{background:#fff7e0;color:#191007;border:4px solid #111;box-shadow:7px 7px 0 #111;padding:18px 16px 20px;text-align:center}
+h1{margin:2px 0 4px;font-size:46px;line-height:1.08;font-weight:900;letter-spacing:1px;text-shadow:3px 3px 0 #ffb300}
+.goal{font-size:19px;font-weight:900;margin:6px 0 2px;line-height:1.45}
+.sub{font-size:15px;font-weight:700;color:#5b4320;margin:4px 0 10px;line-height:1.55}
+.bigbtn{display:block;width:100%;background:#ff2e63;color:#fff;font-size:26px;padding:15px 8px;margin-top:14px}
+.bigbtn.alt{background:#00b8d9}
+.how{text-align:left;font-size:15px;line-height:1.7;font-weight:700;margin:14px 4px 0}
+.tiny{font-size:12px;color:#7a6238;font-weight:700;margin-top:10px;line-height:1.5}
+.titleBig{font-size:52px;font-weight:900;line-height:1.1;color:#ff2e63;text-shadow:3px 3px 0 #111;margin:4px 0}
+.endScore{font-size:38px;font-weight:900;margin:6px 0}
+.stats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.stats span{background:#ffe082;border:3px solid #111;box-shadow:3px 3px 0 #111;padding:4px 10px;font-weight:900;font-size:14px}
+.sleepZ{font-size:30px;font-weight:900;color:#5b7fb8;animation:zzz 1.6s ease-in-out infinite alternate}
+@keyframes zzz{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-7px) rotate(3deg)}}
+
+/* ---------- HUD ---------- */
+.hud{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.hud .chip{background:#fff;color:#111;border:3px solid #111;box-shadow:3px 3px 0 #111;padding:4px 9px;font-weight:900;font-size:14px;white-space:nowrap}
+.hud .chip.gold{background:#ffe082}
+#soundBtn{margin-left:auto;padding:4px 10px;font-size:16px;background:#ffe082}
+
+/* ---------- 法庭場景 ---------- */
+.scene{position:relative;border:4px solid #111;box-shadow:7px 7px 0 #111;overflow:hidden;min-height:338px;
+  background:linear-gradient(#1d2f52 0 62%,#3a2415 62% 100%)}
+.column{position:absolute;top:0;bottom:52px;left:8px;width:26px;z-index:1;
+  background:repeating-linear-gradient(90deg,#e8dcc0 0 6px,#c9b98f 6px 12px)}
+.column.r{left:auto;right:8px}
+.sign{position:absolute;top:10px;left:50%;transform:translateX(-50%) rotate(-1.5deg);z-index:4;background:#ffd94d;color:#5d2b00;border:3px solid #111;box-shadow:3px 3px 0 #111;font-weight:900;font-size:17px;padding:3px 16px;white-space:nowrap}
+#judgeBox{position:absolute;left:50%;bottom:54px;width:160px;transform:translateX(-50%);z-index:2;text-align:center}
+#judgeBox svg{width:100%;height:auto;filter:drop-shadow(3px 3px 0 rgba(0,0,0,.55))}
+#judgeBox.thinking svg{animation:tiltThink .55s ease-in-out infinite alternate}
+@keyframes tiltThink{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
+#gavel{position:absolute;right:calc(50% - 134px);bottom:112px;width:64px;z-index:5;transform-origin:78% 82%}
+#gavel.knock{animation:knock .5s ease-in-out 3}
+@keyframes knock{0%,100%{transform:rotate(0)}45%{transform:rotate(-38deg)}70%{transform:rotate(4deg)}}
+.bench{position:absolute;left:0;right:0;bottom:0;height:64px;z-index:3;border-top:5px solid #111;
+  background:repeating-linear-gradient(90deg,#8d4b1f 0 52px,#77400f 52px 104px);
+  display:flex;align-items:center;justify-content:center;gap:10px}
+.bench .plate{background:#111;border:3px solid #ffd94d;color:#ffd94d;font-weight:900;font-size:16px;padding:3px 18px;letter-spacing:3px}
+.bubble{position:absolute;z-index:6;background:#fff;color:#191007;border:3px solid #111;border-radius:16px;box-shadow:4px 4px 0 #111;padding:9px 12px;font-weight:900;line-height:1.45}
+#verdictBubble{top:50px;left:10px;right:10px;font-size:16.5px;min-height:56px;max-height:104px;overflow-y:auto}
+#verdictBubble::after{content:"";position:absolute;left:50%;bottom:-15px;border:8px solid transparent;border-top:12px solid #111}
+#verdictBubble.thinking{color:#8a6d3b}
+#scorePop{position:absolute;right:14px;bottom:76px;z-index:7;font-size:34px;font-weight:900;color:#7CFC00;
+  text-shadow:2px 2px 0 #111,-1px -1px 0 #111;opacity:0;pointer-events:none}
+#scorePop.show{animation:scoreUp 1.6s ease-out forwards}
+@keyframes scoreUp{0%{opacity:0;transform:translateY(14px) scale(.7)}18%{opacity:1;transform:translateY(0) scale(1.15)}35%{transform:scale(1)}100%{opacity:0;transform:translateY(-30px)}}
+
+/* ---------- 法條大字卡 ---------- */
+#lawCard{position:relative;margin-top:14px;background:#fffdf4;color:#191007;border:4px solid #111;box-shadow:7px 7px 0 #111;padding:14px 16px 16px;overflow:hidden}
+#lawCard::before{content:"";position:absolute;top:0;bottom:0;left:0;width:12px;background:repeating-linear-gradient(180deg,#c62828 0 14px,#8e1414 14px 28px)}
+#lawNo{font-size:13px;font-weight:900;letter-spacing:3px;color:#b71c1c;margin-left:8px}
+#lawText{font-size:27px;font-weight:900;line-height:1.4;margin:6px 0 2px 8px;min-height:76px}
+#lawText.waiting{color:#8a6d3b;font-size:21px}
+#stamp{position:absolute;right:12px;bottom:10px;transform:rotate(-12deg);border:4px solid #c62828;color:#c62828;
+  font-weight:900;font-size:19px;padding:2px 10px;border-radius:6px;opacity:.92;background:#ffffff88}
+#stamp.pop{animation:stampIn .45s cubic-bezier(.2,2.2,.4,1)}
+@keyframes stampIn{from{transform:rotate(-30deg) scale(2.4);opacity:0}to{transform:rotate(-12deg) scale(1);opacity:.92}}
+.progressDots{display:flex;gap:6px;justify-content:center;margin-top:12px}
+.progressDots i{width:16px;height:16px;border-radius:50%;border:3px solid #111;background:#fff;display:block}
+.progressDots i.done{background:#69d84f}
+.progressDots i.now{background:#ffd94d;animation:dotPulse .7s ease-in-out infinite alternate}
+@keyframes dotPulse{from{transform:scale(1)}to{transform:scale(1.3)}}
+
+/* ---------- 輸入 ---------- */
+#inputBox{margin-top:14px;background:#fff7e0;color:#191007;border:4px solid #111;box-shadow:7px 7px 0 #111;padding:14px 14px 16px}
+#inputBox label{font-weight:900;font-size:17px;display:block;margin-bottom:8px}
+#moveInput{width:100%;min-height:96px;resize:vertical;font:inherit;font-weight:700;line-height:1.55;
+  border:3px solid #111;box-shadow:3px 3px 0 #111;padding:10px;background:#fff;color:#191007}
+#moveInput:focus{outline:3px solid #ffb300}
+#moveInput.shake{animation:shakeX .4s linear}
+@keyframes shakeX{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}55%{transform:translateX(6px)}80%{transform:translateX(-3px)}}
+.inputMeta{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12.5px;font-weight:800;color:#7a6238}
+.examples{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.examples button{padding:10px 6px;font-size:15.5px;line-height:1.25}
+.examples small{display:block;font-size:12px;font-weight:800;margin-top:2px;opacity:.8}
+#exRub{background:#ff8fbf}#exWord{background:#ffd94d}#exNeighbor{background:#90caf9}#exFog{background:#b39ddb}
+#submitBtn{display:block;width:100%;margin-top:14px;background:#ff2e63;color:#fff;font-size:25px;padding:15px 8px;min-height:72px!important}
+#hint{min-height:20px;text-align:center;font-weight:900;color:#c62828;margin-top:8px;font-size:14.5px}
+
+/* ---------- 判決日誌 ---------- */
+#logWrap{margin-top:16px;background:#16263f;border:4px solid #111;box-shadow:7px 7px 0 #111;padding:12px 14px 14px}
+#logWrap h2{margin:0 0 10px;font-size:19px;letter-spacing:2px;color:#ffd94d}
+.logEntry{background:#fff7e0;color:#191007;border:3px solid #111;box-shadow:3px 3px 0 #111;padding:10px 12px;margin-bottom:10px;line-height:1.55}
+.logEntry .lgHead{display:flex;justify-content:space-between;gap:8px;font-weight:900}
+.logEntry .lgScore{background:#69d84f;border:2px solid #111;padding:0 8px;white-space:nowrap}
+.logEntry .lgLaw{font-weight:900;margin-top:4px}
+.logEntry .lgMove{margin-top:4px}
+.logEntry .lgVerdict{margin-top:4px;color:#5d2b00;font-weight:800}
+.logEntry b.tag{color:#b71c1c}
+footer{text-align:center;font-size:12px;font-weight:700;color:#a9bde0;margin-top:14px;line-height:1.6}
+@media (max-height:760px){
+  .scene{min-height:316px}
+  #judgeBox{width:146px}
+  #lawText{font-size:24px;min-height:66px}
+}
+</style>
+<link rel="stylesheet" href="../../assets/mobile.css">
+<meta property="og:title" content="AI 立法貓｜焗米">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/ai-law-cat.webp">
+<meta property="og:description" content="裁判貓即時立荒謬新法，你打字鑽漏洞，8回合拚最高分。沒有預設法條，牠睡著就放假。">
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 首屏 -->
+  <section class="panel" id="screenStart">
+    <h1>AI 立法貓</h1>
+    <p class="goal">裁判貓每回合立一條荒謬新法，<br>你打字守法或鑽漏洞，8 回合拚最高分！</p>
+    <div id="startCat" aria-hidden="true"></div>
+    <button class="bigbtn" id="startBtn">開庭！立第一條法 ▶</button>
+    <p class="how">
+      ⚖️ 法條是裁判貓當場想的，每局都不一樣<br>
+      ✍️ 自由打字：你打算怎麼守法、或怎麼鑽漏洞<br>
+      🐱 牠會判分，還會記住你上一招，下一條更針對你<br>
+      ⭐ 每回合最高 10 分，8 回合拚守法星星
+    </p>
+    <p class="tiny">沒有預設法條，也沒有備用判決。<br>裁判貓睡著了，今天就真的放假。</p>
+  </section>
+
+  <!-- 遊戲 -->
+  <section id="screenGame" class="hidden">
+    <div class="hud">
+      <span class="chip" id="roundChip">第 1 / 8 回合</span>
+      <span class="chip gold" id="scoreChip">總分 0</span>
+      <span class="chip" id="starChip">⭐ 0</span>
+      <button id="soundBtn" aria-label="開關聲音">🔊</button>
+    </div>
+
+    <div class="scene" id="scene">
+      <div class="column" aria-hidden="true"></div>
+      <div class="column r" aria-hidden="true"></div>
+      <div class="sign">⚖️ 今日新法庭 ⚖️</div>
+      <div class="bubble" id="verdictBubble" aria-live="polite">肅靜！裁判貓要立新法了，喵！</div>
+      <div id="judgeBox" aria-hidden="true"></div>
+      <div id="gavel" aria-hidden="true"></div>
+      <div id="scorePop" aria-hidden="true"></div>
+      <div class="bench"><span class="plate">裁判貓 焗米</span></div>
+    </div>
+
+    <div id="lawCard">
+      <div id="lawNo">第一條新法</div>
+      <div id="lawText" aria-live="polite">裁判貓正在想新法……</div>
+      <div id="stamp">生效</div>
+    </div>
+    <div class="progressDots" id="progressDots" aria-hidden="true"></div>
+
+    <div id="inputBox">
+      <label for="moveInput">你打算怎麼做？打字告訴裁判貓：</label>
+      <textarea id="moveInput" maxlength="200" rows="3" placeholder="例如：我先把東西藏在肚子底下，法條沒說肚子底下不行……"></textarea>
+      <div class="inputMeta"><span>寫得越具體、越好笑，裁判貓越買單</span><span id="charCount">0 / 200</span></div>
+      <div class="examples">
+        <button id="exRub" data-fill="我先蹭蹭裁判貓，再慢慢把事情做完，裝作什麼都沒發生，喵。">蹭人求情<small>先蹭再說</small></button>
+        <button id="exWord" data-fill="法條沒有寫到我這個情況，我換一個方法做，字面上完全守法。">找字面漏洞<small>法條沒寫到</small></button>
+        <button id="exNeighbor" data-fill="我請鄰居幫忙做，我自己站在旁邊喵喵叫，動手的不是我。">請鄰居代勞<small>不是我做的</small></button>
+        <button id="exFog" data-fill="我眼睛霧霧的看不清楚，歪頭假裝沒看懂法條，先吃飽再守法。">霧眼裝傻<small>看不清楚啦</small></button>
+      </div>
+      <button id="submitBtn">送交裁判貓判決 ▶</button>
+      <div id="hint" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- 結算 -->
+  <section class="panel hidden" id="screenEnd">
+    <p class="goal">今日法庭結算</p>
+    <div class="titleBig" id="endTitle">守法貓</div>
+    <div class="endScore" id="endScore">0 / 80 分</div>
+    <p class="sub" id="endLine"></p>
+    <div class="stats" id="endStats"></div>
+    <button class="bigbtn alt" id="shareBtn">分享戰績</button>
+    <button class="bigbtn" id="againBtn">再開一庭 ▶</button>
+  </section>
+
+  <!-- 裁判貓睡著：誠實停局，沒有備用法條 -->
+  <section class="panel hidden" id="screenSleep">
+    <div class="sleepZ">💤 💤 💤</div>
+    <h1 style="font-size:38px">裁判貓睡著了</h1>
+    <p class="goal">AI 立法者睡著了，今天放假。</p>
+    <div id="sleepCat" aria-hidden="true"></div>
+    <p class="sub">法條和判決都是牠當場想的，<br>牠睡著就沒有新法，也沒有備用判決可以偷用。</p>
+    <p class="sub" id="sleepProgress"></p>
+    <button class="bigbtn" id="retryBtn">叫醒牠，再開庭 ▶</button>
+  </section>
+
+  <!-- 判決日誌 -->
+  <section id="logWrap" class="hidden">
+    <h2>📜 判決日誌</h2>
+    <div id="logList"></div>
+  </section>
+
+  <footer>焗米遊戲公司・今日新法庭<br>法條與判決即時生成，裁判貓睡著就放假</footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var MAX_ROUND=8;
+var CN=['一','二','三','四','五','六','七','八'];
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+
+/* ---------- 焗米像素貓：橘白、不穿衣服、兩眼都霧（左眼全霧、右眼小塊霧）、歪頭。
+   裁判造型靠法槌與法官席，貓本身不穿法袍。 ---------- */
+var CAT_SVG=
+'<svg viewBox="0 0 120 120" shape-rendering="crispEdges" role="img" aria-label="裁判貓焗米">'
++'<rect x="86" y="78" width="10" height="34" fill="#f28c28"/><rect x="92" y="70" width="10" height="12" fill="#f28c28"/><rect x="92" y="70" width="10" height="6" fill="#fff"/>'
++'<rect x="34" y="66" width="52" height="44" fill="#f28c28"/><rect x="46" y="78" width="30" height="32" fill="#fff"/>'
++'<rect x="30" y="104" width="20" height="8" fill="#fff"/><rect x="70" y="104" width="20" height="8" fill="#fff"/>'
++'<rect x="78" y="58" width="12" height="26" fill="#f28c28" transform="rotate(-24 84 71)"/><rect x="88" y="50" width="13" height="13" fill="#fff"/>'
++'<g transform="rotate(-8 60 44)">'
++'<rect x="28" y="8" width="14" height="20" fill="#f28c28"/><rect x="78" y="8" width="14" height="20" fill="#f28c28"/>'
++'<rect x="32" y="13" width="7" height="11" fill="#ffb3c1"/><rect x="82" y="13" width="7" height="11" fill="#ffb3c1"/>'
++'<rect x="24" y="24" width="72" height="46" fill="#f28c28"/>'
++'<rect x="24" y="52" width="72" height="18" fill="#fff"/>'
++'<rect x="40" y="24" width="8" height="12" fill="#d96f12"/><rect x="56" y="24" width="8" height="14" fill="#d96f12"/><rect x="72" y="24" width="8" height="12" fill="#d96f12"/>'
+/* 左眼：整顆霧霧的 */
++'<rect x="36" y="40" width="13" height="13" fill="#dceef5"/><rect x="38" y="42" width="9" height="9" fill="#b9d6e2"/><rect x="41" y="44" width="3" height="3" fill="#8fb4c4"/>'
+/* 右眼：琥珀色帶一小塊霧 */
++'<rect x="71" y="40" width="13" height="13" fill="#8a4b08"/><rect x="73" y="42" width="9" height="9" fill="#d98a1f"/><rect x="76" y="44" width="3" height="6" fill="#2b1602"/><rect x="71" y="40" width="6" height="6" fill="#dceef5"/>'
++'<rect x="56" y="56" width="8" height="5" fill="#ff7d9c"/>'
++'<rect x="50" y="63" width="20" height="4" fill="#7a3d16"/>'
++'<rect x="6" y="50" width="18" height="3" fill="#fff"/><rect x="8" y="58" width="16" height="3" fill="#fff"/>'
++'<rect x="96" y="50" width="18" height="3" fill="#fff"/><rect x="96" y="58" width="16" height="3" fill="#fff"/>'
++'</g></svg>';
+var GAVEL_SVG=
+'<svg viewBox="0 0 80 80" role="img" aria-label="法槌">'
++'<rect x="34" y="34" width="9" height="42" rx="4" fill="#8d4b1f" transform="rotate(38 38 55)"/>'
++'<g transform="rotate(38 30 26)"><rect x="8" y="14" width="44" height="24" rx="6" fill="#a85a1e" stroke="#5d2b00" stroke-width="3"/>'
++'<rect x="14" y="14" width="7" height="24" fill="#ffd94d"/><rect x="39" y="14" width="7" height="24" fill="#ffd94d"/></g></svg>';
+$('judgeBox').innerHTML=CAT_SVG;
+$('gavel').innerHTML=GAVEL_SVG;
+$('startCat').innerHTML='<div style="width:140px;margin:2px auto 0">'+CAT_SVG+'</div>';
+$('sleepCat').innerHTML='<div style="width:132px;margin:2px auto 0;opacity:.9">'+CAT_SVG+'</div>';
+
+/* ---------- 音效（自己合成，不用檔案） ---------- */
+var AC=null,soundOn=true;
+try{soundOn=localStorage.getItem('law-cat-sound')!=='off'}catch(e){}
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f0,f1,dur,type,vol,delay){
+  if(!soundOn)return;var c=ac();if(!c)return;
+  var t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();
+  o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+  g.gain.setValueAtTime(vol||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur+.02);
+}
+function sfx(name){
+  if(name==='knock'){tone(180,70,.14,'sine',.25);tone(180,70,.14,'sine',.25,.22);tone(180,70,.18,'sine',.28,.44)}
+  else if(name==='good'){[659,784,1047].forEach(function(f,i){tone(f,f,.16,'triangle',.13,i*.11)})}
+  else if(name==='bad'){tone(392,330,.22,'triangle',.12);tone(330,262,.3,'triangle',.12,.18)}
+  else if(name==='pop'){tone(420,760,.09,'sine',.12)}
+  else if(name==='meow'){tone(620,980,.16,'sawtooth',.05);tone(980,520,.22,'sawtooth',.05,.14)}
+  else if(name==='fanfare'){[523,659,784,1047,1319].forEach(function(f,i){tone(f,f,.2,'triangle',.13,i*.13)})}
+}
+function refreshSoundBtn(){$('soundBtn').textContent=soundOn?'🔊':'🔇'}
+$('soundBtn').addEventListener('click',function(){
+  soundOn=!soundOn;refreshSoundBtn();
+  try{localStorage.setItem('law-cat-sound',soundOn?'on':'off')}catch(e){}
+  if(soundOn)sfx('pop');
+});
+refreshSoundBtn();
+
+/* ---------- 立法者回應解析：抽 {...} 容錯、score 夾 0..10。
+   備用台詞（canned）、沒來源、解析失敗、缺必要欄位，一律回 null → 誠實停局，
+   絕不預設立法或判分。need 決定這一回合必須有哪些欄位：
+   開局只要 law；中間回合 verdict+score+law；最後判決 verdict+score。 ---------- */
+function parseAIResponse(data,need){
+  if(!data||typeof data!=='object')return null;
+  if(data.ok===false)return null;
+  if(!data.source||data.source==='canned')return null;
+  var obj=null;
+  if(data.text&&typeof data.text==='object'){
+    obj=data.text;
+  }else{
+    var text=String(data.text==null?'':data.text);
+    var a=text.indexOf('{'),b=text.lastIndexOf('}');
+    if(a<0||b<=a)return null;
+    try{obj=JSON.parse(text.slice(a,b+1))}catch(e){return null}
+  }
+  if(!obj||typeof obj!=='object')return null;
+  var verdict=typeof obj.verdict==='string'?obj.verdict.trim():'';
+  var law=typeof obj.law==='string'?obj.law.trim():'';
+  var score=Number(obj.score);
+  if(need.verdict&&!verdict)return null;
+  if(need.law&&!law)return null;
+  if(need.verdict&&!isFinite(score))return null;
+  return{
+    verdict:verdict.slice(0,220),
+    score:isFinite(score)?clamp(Math.round(score),0,10):0,
+    law:law.slice(0,180)
+  };
+}
+
+/* 每一步只打一次：開局立法 1 次，之後每回合送招判分＋立下一條 1 次。 */
+function callLawAI(input,need){
+  var ctrl=('AbortController' in window)?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ctrl.abort()},25000):null;
+  return fetch('/api/ai',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({task:'law',input:input}),
+    signal:ctrl?ctrl.signal:undefined
+  }).then(function(res){
+    if(timer)clearTimeout(timer);
+    if(!res.ok)throw new Error('sleep');
+    return res.json();
+  }).then(function(data){
+    var parsed=parseAIResponse(data,need);
+    if(!parsed)throw new Error('sleep');
+    return parsed;
+  }).catch(function(err){
+    if(timer)clearTimeout(timer);
+    throw err;
+  });
+}
+
+function titleFor(total){
+  if(total>=68)return{t:'鑽漏洞王',line:'裁判貓氣到歪頭：你根本是來拆法庭的，喵！'};
+  if(total>=54)return{t:'守法貓',line:'守法又聰明，裁判貓給你蓋好寶寶章，喵。'};
+  if(total>=40)return{t:'擦邊球貓',line:'一半守法一半心虛，裁判貓瞇起霧眼盯著你。'};
+  if(total>=24)return{t:'經常被抓貓',line:'法槌敲到手痠，你還是學不乖，喵。'};
+  return{t:'法庭常客貓',line:'一天被抓八次，裁判貓都記住你的臉了。'};
+}
+function starsFor(score){return clamp(Math.round(score/2),0,5)}
+
+/* ---------- 遊戲狀態 ---------- */
+var S=null;
+function newState(){
+  return{round:1,total:0,stars:0,law:'',log:[],waiting:false,over:false,best:0,shareText:''};
+}
+function show(id){
+  ['screenStart','screenGame','screenEnd','screenSleep'].forEach(function(s){
+    $(s).classList.toggle('hidden',s!==id);
+  });
+}
+function renderHUD(){
+  $('roundChip').textContent='第 '+Math.min(S.round,MAX_ROUND)+' / '+MAX_ROUND+' 回合';
+  $('scoreChip').textContent='總分 '+S.total;
+  $('starChip').textContent='⭐ '+S.stars;
+  var dots=$('progressDots');dots.innerHTML='';
+  for(var i=1;i<=MAX_ROUND;i++){
+    var d=document.createElement('i');
+    d.className=i<S.round||S.over?'done':(i===S.round?'now':'');
+    dots.appendChild(d);
+  }
+}
+function setBubble(text,thinking){
+  var b=$('verdictBubble');
+  b.textContent=text;
+  b.classList.toggle('thinking',!!thinking);
+  $('judgeBox').classList.toggle('thinking',!!thinking);
+}
+function setLawCard(law){
+  $('lawNo').textContent='第'+CN[S.round-1]+'條新法';
+  var el=$('lawText');el.classList.remove('waiting');el.textContent=law;
+  var st=$('stamp');st.classList.remove('pop');void st.offsetWidth;st.classList.add('pop');
+}
+function setControls(on){
+  $('moveInput').disabled=!on;
+  $('submitBtn').disabled=!on;
+  document.querySelectorAll('.examples button').forEach(function(b){b.disabled=!on});
+}
+function knockGavel(){
+  var g=$('gavel');g.classList.remove('knock');void g.offsetWidth;g.classList.add('knock');
+  sfx('knock');
+}
+function popScore(score){
+  var el=$('scorePop');
+  el.textContent='+'+score+' 分 '+'⭐'.repeat(starsFor(score));
+  el.style.color=score>=7?'#7CFC00':(score>=4?'#ffd94d':'#ff8a80');
+  el.classList.remove('show');void el.offsetWidth;el.classList.add('show');
+}
+function renderLog(){
+  var wrap=$('logWrap'),list=$('logList');
+  wrap.classList.toggle('hidden',S.log.length===0);
+  list.innerHTML='';
+  S.log.forEach(function(e){
+    var div=document.createElement('div');div.className='logEntry';
+    var head=document.createElement('div');head.className='lgHead';
+    var hL=document.createElement('span');hL.textContent='第 '+e.round+' 回合';
+    var hR=document.createElement('span');hR.className='lgScore';
+    hR.textContent=e.score+' 分 '+'⭐'.repeat(starsFor(e.score));
+    head.appendChild(hL);head.appendChild(hR);div.appendChild(head);
+    [['lgLaw','新法：',e.law],['lgMove','你的招：',e.move],['lgVerdict','判決：',e.verdict]].forEach(function(row){
+      var p=document.createElement('div');p.className=row[0];
+      var tag=document.createElement('b');tag.className='tag';tag.textContent=row[1];
+      p.appendChild(tag);p.appendChild(document.createTextNode(row[2]));
+      div.appendChild(p);
+    });
+    list.appendChild(div);
+  });
+}
+
+/* 裁判貓睡著：誠實停局。已判完的回合保留在日誌，沒判的不編。 */
+function showSleep(){
+  if(!S)return;
+  S.waiting=false;
+  show('screenSleep');
+  var done=S.log.length;
+  $('sleepProgress').textContent=done>0
+    ?'這一庭已判完 '+done+' 回合、總分 '+S.total+' 分，剩下的等牠睡醒再說。'
+    :'這一庭還沒開成，等牠睡醒再來。';
+  renderLog();
+  window.scrollTo(0,0);
+}
+
+function startGame(){
+  S=newState();
+  show('screenGame');
+  $('logWrap').classList.add('hidden');$('logList').innerHTML='';
+  $('moveInput').value='';$('charCount').textContent='0 / 200';$('hint').textContent='';
+  $('lawNo').textContent='第一條新法';
+  var el=$('lawText');el.classList.add('waiting');el.textContent='裁判貓正在想第一條新法……';
+  setBubble('肅靜！裁判貓翻法典中，喵……',true);
+  renderHUD();setControls(false);S.waiting=true;
+  sfx('meow');
+  window.scrollTo(0,0);
+  callLawAI('回合1無上一招',{law:true,verdict:false}).then(function(r){
+    if(!S||S.over)return;
+    S.law=r.law;S.waiting=false;
+    setLawCard(r.law);
+    setBubble('肅靜！第一條新法來了。你打算怎麼守法、或怎麼鑽漏洞？喵！',false);
+    knockGavel();renderHUD();setControls(true);
+  }).catch(function(){showSleep()});
+}
+
+function submitMove(){
+  if(!S||S.waiting||S.over)return;
+  var move=$('moveInput').value.trim();
+  if(!move){
+    $('hint').textContent='先打字告訴裁判貓你打算怎麼做，空白會被判藐視法庭！';
+    var ta=$('moveInput');ta.classList.remove('shake');void ta.offsetWidth;ta.classList.add('shake');
+    ta.focus();sfx('bad');return;
+  }
+  $('hint').textContent='';
+  S.waiting=true;setControls(false);
+  var round=S.round,law=S.law,last=round>=MAX_ROUND;
+  setBubble('裁判貓瞇起霧眼，歪頭研究你的招……',true);
+  sfx('pop');
+  var input=last
+    ?'回合9 上一條法:'+law+' 玩家上一招:'+move+'（最後一回合，請給最後判決）'
+    :'回合'+(round+1)+' 上一條法:'+law+' 玩家上一招:'+move;
+  callLawAI(input,{law:!last,verdict:true}).then(function(r){
+    if(!S)return;
+    S.total+=r.score;S.stars+=starsFor(r.score);
+    if(r.score>S.best)S.best=r.score;
+    S.log.push({round:round,law:law,move:move,verdict:r.verdict,score:r.score});
+    renderLog();popScore(r.score);knockGavel();
+    if(r.score>=7)setTimeout(function(){sfx('good')},500);
+    else if(r.score<=3)setTimeout(function(){sfx('bad')},500);
+    setBubble('判決：'+r.verdict+'（'+r.score+' 分）',false);
+    if(last){
+      S.over=true;S.waiting=false;renderHUD();
+      setTimeout(finish,1700);
+      return;
+    }
+    S.round=round+1;S.law=r.law;
+    $('moveInput').value='';$('charCount').textContent='0 / 200';
+    setLawCard(r.law);
+    renderHUD();
+    S.waiting=false;setControls(true);
+  }).catch(function(){showSleep()});
+}
+
+function finish(){
+  show('screenEnd');
+  var t=titleFor(S.total);
+  $('endTitle').textContent=t.t;
+  $('endScore').textContent=S.total+' / '+(MAX_ROUND*10)+' 分';
+  $('endLine').textContent=t.line;
+  var stats=['⭐ 守法星星 '+S.stars+' / '+(MAX_ROUND*5),'最高單回合 '+S.best+' 分','判完 '+S.log.length+' 回合'];
+  $('endStats').innerHTML=stats.map(function(s){return '<span>'+s+'</span>'}).join('');
+  $('shareBtn').textContent='分享戰績';
+  S.shareText='我在《AI 立法貓》被荒謬新法整了 8 回合，拿到 '+S.total+' 分、⭐'+S.stars+'，稱號「'+t.t+'」！換你來鑽漏洞：';
+  renderLog();sfx('fanfare');
+  window.scrollTo(0,0);
+}
+
+/* ---------- 操作 ---------- */
+$('startBtn').addEventListener('click',startGame);
+$('againBtn').addEventListener('click',startGame);
+$('retryBtn').addEventListener('click',startGame);
+$('submitBtn').addEventListener('click',submitMove);
+$('moveInput').addEventListener('input',function(){
+  $('charCount').textContent=$('moveInput').value.length+' / 200';
+  if($('moveInput').value.trim())$('hint').textContent='';
+});
+document.querySelectorAll('.examples button').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    if(!S||S.waiting)return;
+    $('moveInput').value=btn.getAttribute('data-fill');
+    $('charCount').textContent=$('moveInput').value.length+' / 200';
+    $('hint').textContent='範例填好了，可以改成你自己的招再送出。';
+    sfx('pop');$('moveInput').focus();
+  });
+});
+$('shareBtn').addEventListener('click',function(){
+  var url=location.href,text=(S&&S.shareText)||'AI 立法貓';
+  if(navigator.share){navigator.share({title:'AI 立法貓',text:text,url:url}).catch(function(){})}
+  else if(navigator.clipboard){
+    navigator.clipboard.writeText(text+' '+url).then(function(){
+      $('shareBtn').textContent='已複製，去貼給朋友！';
+    }).catch(function(){$('shareBtn').textContent='複製失敗，手動分享吧'});
+  }
+});
+
+/* 驗證用：讓測試能直接驗解析與稱號，不影響玩法 */
+window.__lawCatTest={parseAIResponse:parseAIResponse,titleFor:titleFor,starsFor:starsFor};
+})();
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>焗米 vs 會學乖的鼠｜牠們真的會進化</title>
+<meta name="description" content="老鼠活下來生下一代，真的演化記住你愛點哪裡。">
+<meta property="og:title" content="焗米 vs 會學乖的鼠">
+<meta property="og:description" content="老鼠活下來生下一代，真的演化記住你愛點哪裡。">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/geek-evolve-cat.webp">
+<link rel="stylesheet" href="../../assets/mobile.css">
+
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#10282b;color:#fff7e8;overflow-x:hidden}
+.wrap{max-width:430px;margin:0 auto;padding:10px 10px 28px}
+h1{font-size:27px;margin:4px 0 2px;text-align:center;letter-spacing:.02em}
+h1 b{color:#ffb25e}.goal{text-align:center;font-size:16px;font-weight:800;margin:2px 0 8px;color:#ffe1ae}
+.hud{display:flex;gap:6px;justify-content:space-between;margin:6px 0}
+.hud div{flex:1;background:rgba(255,247,232,.1);border:1.5px solid rgba(255,178,94,.55);border-radius:12px;text-align:center;padding:5px 2px;font-size:12px}
+.hud b{display:block;font-size:18px;color:#ffb25e}
+#stage{position:relative;border-radius:18px;overflow:hidden;border:3px solid #ffb25e;box-shadow:0 10px 30px rgba(0,0,0,.45);background:#173a3a}
+canvas{display:block;width:100%;height:auto;touch-action:none}
+#overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(10,30,32,.72);text-align:center;padding:18px}
+#overlay.hide{display:none}
+#overlay .big{font-size:23px;font-weight:900;line-height:1.35}
+#overlay .small{font-size:14px;line-height:1.6;color:#ffe9c9;max-width:320px}
+button{font:inherit;font-weight:900;border:0;border-radius:999px;padding:13px 30px;font-size:18px;background:#ff9a3c;color:#3a1e05;box-shadow:0 5px 0 #b85e12;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #b85e12}
+.traits{background:rgba(255,247,232,.08);border:1.5px solid rgba(255,178,94,.4);border-radius:14px;padding:9px 12px;margin-top:9px}
+.traits h2{font-size:14px;margin:0 0 7px;color:#ffb25e}
+.row{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0}
+.row span{width:74px;flex:none}.bar{flex:1;height:10px;background:rgba(255,255,255,.14);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd166,#ff7b54);border-radius:99px;transition:width .6s}
+.row em{font-style:normal;width:76px;text-align:right;color:#ffe1ae;font-size:12px}
+#chart{width:100%;height:64px;background:rgba(0,0,0,.22);border-radius:10px;margin-top:7px}
+.note{font-size:13px;line-height:1.7;color:#d8e8e2;margin:10px 2px}
+.note b{color:#ffb25e}
+details{font-size:12.5px;line-height:1.7;color:#bcd4cc;margin:8px 2px}
+details a{color:#ffd166;word-break:break-all}
+.speech{text-align:center;font-weight:900;color:#ffd166;min-height:22px;margin-top:6px}
+</style></head><body><div class="wrap">
+<h1>焗米 vs <b>會學乖的鼠</b></h1>
+<p class="goal">點鼠撲過去，別讓牠們偷走罐頭！</p>
+<div class="hud">
+<div>第幾代<b id="hGen">1</b></div><div>罐頭<b id="hCan">10 🥫</b></div>
+<div>抓到<b id="hCatch">0</b></div><div>被偷<b id="hSteal">0</b></div><div>場上鼠<b id="hLeft">12</b></div>
+</div>
+<div id="stage">
+<canvas id="cv" width="390" height="520" aria-label="遊戲畫面：點老鼠撲過去"></canvas>
+<div id="overlay">
+<div class="big" id="ovTitle">飯呢？罐頭呢？喵！</div>
+<div class="small" id="ovText">一整代 12 隻鼠衝下來偷罐頭。<br>活下來、偷到的鼠會生下一代，<br>下一代像爸媽，又有一點不一樣。<br>牠們還會記住你愛點哪裡。</div>
+<button id="ovBtn">開撲！</button>
+</div></div>
+<div class="speech" id="speech">焗米歪著頭，霧霧的眼睛在找鼠…</div>
+<div class="traits"><h2 id="traitTitle">這一代鼠的本事（跟第一代比）</h2><div id="traitRows"></div>
+<canvas id="chart" width="370" height="64"></canvas>
+<div style="font-size:12px;color:#bcd4cc">上面那條線：每一代鼠群有多厲害。線往上爬，就是牠們真的學乖了。</div></div>
+<p class="note"><b>怎麼玩：</b>點／點按畫面，焗米就撲向那裡。撲空沒關係，鼠會嚇一跳閃開——但閃得掉的鼠，下一代會更多。守住罐頭，撐過越多代越厲害。罐頭被偷光就輸了。</p>
+<details><summary>鼠到底怎麼學乖的？（給好奇的人）</summary>
+每隻鼠有自己的個性：跑多快、扭多大、膽子多小、會不會假動作、記不記得你愛點的位置。一代打完，表現好的鼠當爸媽，小孩混合爸媽的個性再加一點小變化。這不是每一代重新亂抽——上一代的本事真的傳下去了。跑太快也有代價：腳步聲大，焗米更容易撲中；扭太兇會拖慢前進。所以鼠群會自己找出「剛剛好」的活法，你換一種打法，牠們下一代又會變。<br>
+靈感來源（英文原文）：<br>
+・<a href="http://sander.landofsand.com/publications/TEAM-The_Team-oriented_Evolutionary_Adaptability_Mechanism.pdf">TEAM: evolutionary adaptability in Quake III</a><br>
+・<a href="https://arxiv.org/abs/2509.23796v1">Adaptive puzzle game powered by genetic algorithm + player modeling</a><br>
+・<a href="https://www.cse.unr.edu/~adamsc/Publications/Adams_Parekh_GECCO_2017.pdf">Procedural level design using cellular automata genetic algorithm</a>
+</details>
+</div>
+<script>
+"use strict";
+/*CORE-START*/
+// ---- 純核心：遊戲與 bot 實測共用同一份邏輯 ----
+const W=390,H=520,BOWL={x:195,y:468};
+const GENES=["speed","zig","freq","caution","feint","dash","memory","lane"];
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+function randomGenome(rng){const g={};for(const k of GENES)g[k]=k==="lane"?rng()*2-1:rng();return g}
+function mutate(g,rng,rate){const o={...g};for(const k of GENES){if(rng()<rate){o[k]+=(rng()+rng()-1)*0.16;o[k]=k==="lane"?clamp(o[k],-1,1):clamp(o[k],0,1)}}return o}
+function tournament(pop,rng){let best=null;for(let i=0;i<3;i++){const c=pop[Math.floor(rng()*pop.length)];if(!best||c.fit>best.fit)best=c}return best.g}
+function breed(pop,rng){ // pop:[{g,fit}] -> 下一代基因陣列（菁英2 + 錦標賽挑爸媽 + 混合 + 小變化）
+  const sorted=[...pop].sort((a,b)=>b.fit-a.fit),next=[{...sorted[0].g},{...sorted[1].g}];
+  while(next.length<pop.length){const a=tournament(pop,rng),b=tournament(pop,rng),child={};
+    for(const k of GENES)child[k]=rng()<0.5?a[k]:b[k];
+    next.push(mutate(child,rng,0.10));}
+  return next;}
+function mouseFromGenome(g,rng,i){return{g,x:clamp(195+g.lane*135+(rng()-.5)*44,24,W-24),y:-24,vx:0,vy:0,phase:rng()*6.28,spawnT:i*0.55,
+  state:"wait",t:0,evade:0,stole:false,caught:false,burst:0,feintCd:0,initDist:0,fit:0,flash:0}}
+function catchRadius(m){return (42+m.g.speed*8)*(m.burst>0?1-m.g.dash*0.35:1)} // 衝刺時身影糊掉，更難撲中 // 跑越快腳步聲越大，越容易被撲中
+function stepMouse(m,dt,ctx){ // ctx:{t,scare:{x,y,age}|null,hot:{x,y,w}}
+  if(m.state==="wait"){if(ctx.t>=m.spawnT){m.state="run";m.initDist=Math.hypot(BOWL.x-m.x,BOWL.y-m.y)}else return}
+  if(m.state!=="run")return;m.t+=dt;m.feintCd-=dt;m.flash=Math.max(0,m.flash-dt*3);
+  const g=m.g,tx=BOWL.x+g.lane*95*(m.y<380?1:0.2),ty=BOWL.y;
+  let dx=tx-m.x,dy=ty-m.y;const d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;
+  const forward=1-0.22*g.zig*(0.4+0.6*g.freq); // 扭太兇拖慢前進
+  let sp=(70+g.speed*85)*forward*(1+Math.max(0,m.t-7)*0.13); // 餓太久就拚了，不准躲著拖時間
+  if(m.burst>0){m.burst-=dt;sp*=1+g.dash*1.35*(0.45+g.speed)}
+  let vx=dx*sp,vy=dy*sp;
+  const wob=Math.sin(ctx.t*(2+g.freq*7)+m.phase)*g.zig*108; // 左右扭
+  vx+=-dy*wob;vy+=dx*wob*0.35;
+  if(ctx.scare&&ctx.scare.age<0.55){const sx=m.x-ctx.scare.x,sy=m.y-ctx.scare.y,sd=Math.hypot(sx,sy)||1;
+    const fleeR=46+g.caution*130;
+    if(sd<fleeR){const f=(1-sd/fleeR)*(45+g.caution*105);vx+=sx/sd*f;vy+=sy/sd*f;
+      if(m.feintCd<=0&&g.feint>0.2){m.phase+=Math.PI*g.feint;m.burst=0.6;m.feintCd=1.1;m.evade++}}}
+  if(ctx.hot&&ctx.hot.w>0.15){const hx=m.x-ctx.hot.x,hy=m.y-ctx.hot.y,hd=Math.hypot(hx,hy)||1;
+    if(hd<190){const f=g.memory*(1-hd/190)*145;vx+=hx/hd*f;vy+=hy/hd*f}} // 記得你愛點哪，繞開它（要繞路，付出代價）
+  m.vx=vx;m.vy=vy;m.x=clamp(m.x+vx*dt,12,W-12);m.y+=vy*dt;
+  if(Math.hypot(BOWL.x-m.x,BOWL.y-m.y)<34){m.state="stole";m.stole=true}
+  else if(m.t>14){m.state="escaped"}}
+function fitnessOf(m){const d=Math.hypot(BOWL.x-m.x,BOWL.y-m.y);
+  const progress=m.initDist?clamp(1-d/m.initDist,0,1):0;
+  return Math.round((progress*45+(m.stole?125:0)+Math.min(m.t,10)*0.5+m.evade*8
+    -(m.state==="escaped"?30:0)-(m.g.speed*m.g.speed*2+m.g.zig*m.g.zig*3+m.g.memory*0.5))*10)/10} // 偷到才是王道；躲著不偷、逃走都沒好處
+function simulate(opts){ // bot 代打：同一套 stepMouse/breed/fitnessOf
+  const{strategy="tracker",generations=12,seed=1,evolve=true}=opts||{};
+  const rng=mulberry32(seed);let genomes=Array.from({length:12},()=>randomGenome(rng));
+  const hot={x:195,y:260,w:0},rows=[];let totalGames=0;
+  for(let gen=1;gen<=generations;gen++){
+    const order=[...genomes].sort(()=>rng()-0.5);const mice=order.map((g,i)=>mouseFromGenome(g,rng,i));
+    let scare=null,pounceT=0.6;
+    for(let t=0;t<26;t+=0.1){
+      if(scare)scare.age+=0.1;
+      for(const m of mice)stepMouse(m,0.1,{t,scare,hot});
+      if(t>=pounceT){pounceT=t+1.1;
+        const alive=mice.filter(m=>m.state==="run");
+        if(alive.length){alive.sort((a,b)=>Math.hypot(BOWL.x-a.x,BOWL.y-a.y)-Math.hypot(BOWL.x-b.x,BOWL.y-b.y));
+          let target=strategy==="random"?alive[Math.floor(rng()*alive.length)]:alive[0];
+          const sigma=strategy==="tracker"?31:strategy==="random"?52:34;
+          let ax=target.x+target.vx*(strategy==="tracker"?0.02:0.12)+(rng()+rng()-1)*sigma;
+          let ay=target.y+target.vy*(strategy==="tracker"?0.02:0.12)+(rng()+rng()-1)*sigma;
+          if(strategy==="center")ax=ax*0.45+195*0.55;      // 只守中間的玩家
+          if(strategy==="lefty")ax-=58;                     // 總是偏左撲的玩家
+          ax=clamp(ax,0,W);ay=clamp(ay,0,H);
+          hot.x=hot.w?hot.x*0.85+ax*0.15:ax;hot.y=hot.w?hot.y*0.85+ay*0.15:ay;hot.w=Math.min(1,hot.w+0.12);
+          scare={x:ax,y:ay,age:0};
+          for(const m of mice)if(m.state==="run"&&Math.hypot(m.x-ax,m.y-ay)<catchRadius(m)){m.state="caught";m.caught=true}}}
+      if(mice.every(m=>m.state!=="run"&&m.state!=="wait"))break;}
+    totalGames++;
+    const pop=mice.map(m=>({g:m.g,fit:fitnessOf(m)}));
+    const mean=pop.reduce((s,p)=>s+p.fit,0)/pop.length,best=Math.max(...pop.map(p=>p.fit));
+    const mg={};for(const k of GENES)mg[k]=Math.round(genomes.reduce((s,g)=>s+g[k],0)/genomes.length*100)/100;
+    rows.push({gen,meanFit:Math.round(mean*10)/10,bestFit:best,
+      stolen:mice.filter(m=>m.stole).length,caught:mice.filter(m=>m.caught).length,
+      escaped:mice.filter(m=>m.state==="escaped").length,meanAbsLane:Math.round(genomes.reduce((s,g)=>s+Math.abs(g.lane),0)/genomes.length*100)/100,meanGenes:mg});
+    genomes=evolve?breed(pop,rng):Array.from({length:12},()=>randomGenome(rng));}
+  return{strategy,evolve,seed,generations,totalGames,rows}}
+/*CORE-END*/
+if(typeof module!=="undefined")module.exports={simulate,breed,randomGenome,fitnessOf,GENES};
+
+// ---- 畫面與互動 ----
+const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+const $=id=>document.getElementById(id);
+const rng=Math.random;
+let gen=1,cans=10,caught=0,stolen=0,genomes=Array.from({length:12},()=>randomGenome(rng));
+let firstMean=null,history=[],mice=[],playing=false,waveT=0,lastTs=0,scare=null,hot={x:195,y:260,w:0};
+let pounces=[],particles=[],jumi={x:118,y:452,tilt:0,pounceT:0,px:118,py:452},cool=0;
+const TRAITS=[["speed","跑速"],["zig","扭動"],["caution","膽小閃避"],["feint","假動作"],["memory","記性·避開你"]];
+function meanGenes(gs){const o={};for(const k of GENES)o[k]=gs.reduce((s,g)=>s+g[k],0)/gs.length;return o}
+function renderTraits(){const m=meanGenes(genomes);if(!firstMean)firstMean=m;
+  $("traitRows").innerHTML=TRAITS.map(([k,label])=>{const d=m[k]-firstMean[k];
+    const word=gen===1?"第一代":d>0.12?"↑ 變強了":d>0.04?"↑ 一點點":d<-0.12?"↓ 變弱了":d<-0.04?"↓ 一點點":"差不多";
+    return `<div class="row"><span>${label}</span><div class="bar"><i style="width:${Math.round(m[k]*100)}%"></i></div><em>${word}</em></div>`}).join("");
+  $("traitTitle").textContent=`第 ${gen} 代鼠的本事（跟第一代比）`;}
+function drawChart(){const c=$("chart"),g=c.getContext("2d");g.clearRect(0,0,370,64);
+  g.strokeStyle="rgba(255,255,255,.25)";g.beginPath();g.moveTo(8,54);g.lineTo(362,54);g.stroke();
+  if(history.length<2){g.fillStyle="#bcd4cc";g.font="12px sans-serif";g.fillText("打完一代，這裡會出現鼠群變厲害的線",70,34);return}
+  const mx=Math.max(...history)*1.15||1;g.strokeStyle="#ffd166";g.lineWidth=3;g.beginPath();
+  history.forEach((v,i)=>{const x=14+i*(342/Math.max(1,history.length-1)),y=54-(v/mx)*46;i?g.lineTo(x,y):g.moveTo(x,y)});
+  g.stroke();g.fillStyle="#ffb25e";history.forEach((v,i)=>{const x=14+i*(342/Math.max(1,history.length-1)),y=54-(v/mx)*46;g.beginPath();g.arc(x,y,3.5,0,7);g.fill()});}
+function hud(){$("hGen").textContent=gen;$("hCan").textContent=cans+" 🥫";$("hCatch").textContent=caught;
+  $("hSteal").textContent=stolen;$("hLeft").textContent=mice.length?mice.filter(m=>m.state==="run"||m.state==="wait").length:12}
+function say(s){$("speech").textContent=s}
+let AC=null;function beep(f,d,type){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+  const o=AC.createOscillator(),gn=AC.createGain();o.type=type||"sine";o.frequency.value=f;
+  gn.gain.setValueAtTime(.14,AC.currentTime);gn.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);
+  o.connect(gn).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function startWave(){mice=[...genomes].sort(()=>rng()-0.5).map((g,i)=>mouseFromGenome(g,rng,i));waveT=0;scare=null;playing=true;
+  $("overlay").classList.add("hide");renderTraits();hud();
+  say(gen===1?"喵！鼠來了，點牠們！":`第 ${gen} 代來了，牠們學乖了…喵？`)}
+function endWave(){playing=false;const pop=mice.map(m=>({g:m.g,fit:fitnessOf(m)}));
+  const mean=pop.reduce((s,p)=>s+p.fit,0)/pop.length;history.push(Math.round(mean*10)/10);drawChart();
+  const best=mice.reduce((a,m)=>fitnessOf(m)>fitnessOf(a)?m:a,mice[0]);
+  const words=[];if(best.g.speed>.7)words.push("跑超快");if(best.g.zig>.65)words.push("扭到抓不到");
+  if(best.g.feint>.65)words.push("假動作一流");if(best.g.memory>.65)words.push("記得你愛點哪");
+  if(best.g.caution>.7)words.push("膽小但閃得快");if(!words.length)words.push("普普通通，運氣好");
+  genomes=breed(pop,rng);gen++;if(cans>0)cans=Math.min(10,cans+3);renderTraits();hud();
+  if(cans<=0){$("ovTitle").textContent="罐頭被偷光了！喵嗚——";
+    $("ovText").innerHTML=`你撐到第 ${gen-1} 代，抓到 ${caught} 隻鼠。<br>鼠群一代比一代聰明，這就是牠們的本事。<br>換一種打法，牠們又會學出別的招。`;
+    $("ovBtn").textContent="再來一局";gen=1;cans=10;caught=0;stolen=0;history=[];firstMean=null;
+    genomes=Array.from({length:12},()=>randomGenome(rng));hot={x:195,y:260,w:0};drawChart();renderTraits();hud()}
+  else{$("ovTitle").textContent=`第 ${gen-1} 代結束！`;
+    $("ovText").innerHTML=`這代最厲害的鼠：<b>${words.join("、")}</b>。<br>牠的小孩帶著牠的本事來了，<br>還有一點點不一樣。焗米補了罐頭，現在 ${cans} 個。`;
+    $("ovBtn").textContent=`迎戰第 ${gen} 代`}
+  $("overlay").classList.remove("hide")}
+$("ovBtn").addEventListener("click",()=>{beep(660,.15,"triangle");startWave()});
+cv.addEventListener("pointerdown",e=>{if(!playing||cool>0)return;const r=cv.getBoundingClientRect();
+  const x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;cool=0.5;
+  scare={x,y,age:0};pounces.push({x,y,t:0});jumi.px=x;jumi.py=y;jumi.pounceT=0.32;
+  hot.x=hot.w?hot.x*0.85+x*0.15:x;hot.y=hot.w?hot.y*0.85+y*0.15:y;hot.w=Math.min(1,hot.w+0.12);
+  let hit=0;for(const m of mice)if(m.state==="run"&&Math.hypot(m.x-x,m.y-y)<catchRadius(m)){
+    m.state="caught";m.caught=true;hit++;caught++;
+    for(let i=0;i<10;i++)particles.push({x:m.x,y:m.y,vx:(rng()-.5)*160,vy:(rng()-.5)*160,t:.5,c:"#ffd166"})}
+  if(hit){beep(880,.12,"square");say(["抓到了！喵！","飯是我的！","爪爪出擊！"][Math.floor(rng()*3)])}
+  else{beep(220,.15,"sawtooth");say(["撲空了…牠閃掉了","喵？跑哪去了","霧霧的眼睛看不清楚啦…"][Math.floor(rng()*3)])}
+  hud()});
+function drawCat(x,y,tilt,scale){ctx.save();ctx.translate(x,y);ctx.rotate(tilt);ctx.scale(scale,scale);
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.ellipse(0,16,30,20,0,0,7);ctx.fill(); // 白肚子（沒穿衣服）
+  ctx.fillStyle="#f59a3c";ctx.beginPath();ctx.ellipse(-14,6,20,16,-.5,0,7);ctx.fill(); // 橘背
+  ctx.beginPath();ctx.moveTo(-30,20);ctx.quadraticCurveTo(-52,6,-46,-14);ctx.lineWidth=9;ctx.strokeStyle="#f59a3c";ctx.stroke(); // 尾巴
+  ctx.fillStyle="#f7a94b";ctx.beginPath();ctx.arc(8,-14,23,0,7);ctx.fill(); // 頭
+  ctx.beginPath();ctx.moveTo(-10,-30);ctx.lineTo(-14,-48);ctx.lineTo(2,-36);ctx.fill();
+  ctx.beginPath();ctx.moveTo(20,-34);ctx.lineTo(30,-48);ctx.lineTo(32,-28);ctx.fill(); // 耳朵
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.ellipse(14,-6,13,10,0,0,7);ctx.fill(); // 白口鼻
+  // 兩隻眼睛都霧、程度不同：一隻很霧（整顆奶白），另一隻小塊霧
+  ctx.fillStyle="#e8f2f0";ctx.beginPath();ctx.arc(0,-18,6.5,0,7);ctx.fill();
+  ctx.fillStyle="rgba(190,220,225,.95)";ctx.beginPath();ctx.arc(0,-18,4.6,0,7);ctx.fill();
+  ctx.fillStyle="#4a2c14";ctx.beginPath();ctx.arc(19,-18,5.4,0,7);ctx.fill();
+  ctx.fillStyle="rgba(215,235,238,.9)";ctx.beginPath();ctx.arc(17.4,-20,2.7,0,7);ctx.fill();
+  ctx.fillStyle="#e26d7a";ctx.beginPath();ctx.moveTo(11,-9);ctx.lineTo(17,-9);ctx.lineTo(14,-5);ctx.fill(); // 鼻子
+  ctx.strokeStyle="#8a4b16";ctx.lineWidth=2;ctx.beginPath();ctx.arc(14,-3,5,.2,2.6);ctx.stroke();
+  ctx.strokeStyle="rgba(90,50,20,.55)";ctx.lineWidth=1.4;
+  for(const s of[-1,1])for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(14+s*8,-8+i*3);ctx.lineTo(14+s*26,-12+i*5);ctx.stroke()}
+  ctx.restore()}
+function drawMouse(m){ctx.save();ctx.translate(m.x,m.y);ctx.rotate(Math.atan2(m.vy,m.vx)+Math.PI/2);
+  const s=0.85+m.g.speed*0.25;ctx.scale(s,s);
+  ctx.strokeStyle="#c9a0a8";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-14);
+  ctx.quadraticCurveTo(Math.sin(m.phase)*10,-26,Math.sin(m.phase+2)*14,-34);ctx.stroke();
+  ctx.fillStyle=m.flash>0?"#ffd166":"#8d99a6";ctx.beginPath();ctx.ellipse(0,0,11,16,0,0,7);ctx.fill();
+  ctx.fillStyle="#aeb9c4";ctx.beginPath();ctx.ellipse(0,4,7,10,0,0,7);ctx.fill();
+  ctx.fillStyle="#8d99a6";ctx.beginPath();ctx.arc(-8,-11,6,0,7);ctx.arc(8,-11,6,0,7);ctx.fill();
+  ctx.fillStyle="#e8b7c2";ctx.beginPath();ctx.arc(-8,-11,3.2,0,7);ctx.arc(8,-11,3.2,0,7);ctx.fill();
+  ctx.fillStyle="#222";ctx.beginPath();ctx.arc(-4,8,2,0,7);ctx.arc(4,8,2,0,7);ctx.fill();
+  ctx.fillStyle="#e26d7a";ctx.beginPath();ctx.arc(0,15,2.6,0,7);ctx.fill();
+  if(m.g.memory>0.68){ctx.fillStyle="#ffd166";ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.fillText("!",0,-20)}
+  ctx.restore()}
+function draw(){const gr=ctx.createLinearGradient(0,0,0,H);gr.addColorStop(0,"#1d4a4a");gr.addColorStop(.7,"#27665a");gr.addColorStop(1,"#8a5a33");
+  ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="rgba(255,209,102,.16)";for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(40+i*78,34,17,0,7);ctx.fill()} // 夜市燈籠光
+  ctx.fillStyle="#ff8a5c";for(let i=0;i<5;i++){ctx.beginPath();ctx.ellipse(40+i*78,34,11,14,0,0,7);ctx.fill()}
+  ctx.strokeStyle="rgba(255,255,255,.13)";ctx.setLineDash([6,9]);ctx.lineWidth=2;
+  for(const x of[65,195,325]){ctx.beginPath();ctx.moveTo(x,58);ctx.lineTo(BOWL.x,BOWL.y-16);ctx.stroke()}ctx.setLineDash([]);
+  if(hot.w>0.25&&playing){ctx.fillStyle="rgba(255,123,84,.13)";ctx.beginPath();ctx.arc(hot.x,hot.y,58,0,7);ctx.fill();
+    ctx.fillStyle="rgba(255,225,174,.75)";ctx.font="11px sans-serif";ctx.textAlign="center";ctx.fillText("你常撲這裡，鼠記住了",hot.x,hot.y-64)}
+  // 罐頭堆
+  for(let i=0;i<Math.max(0,cans);i++){const x=BOWL.x-99+i*22,y=BOWL.y+18;
+    ctx.fillStyle="#d9dee3";ctx.fillRect(x-9,y-13,18,24);ctx.fillStyle="#ff7b54";ctx.fillRect(x-9,y-4,18,9);
+    ctx.fillStyle="#8a4b16";ctx.font="bold 9px sans-serif";ctx.textAlign="center";ctx.fillText("魚",x,y+3)}
+  ctx.fillStyle="#5b3a1e";ctx.beginPath();ctx.ellipse(BOWL.x,BOWL.y+34,66,12,0,0,7);ctx.fill();
+  for(const m of mice)if(m.state==="run")drawMouse(m);
+  for(const p of pounces){ctx.strokeStyle=`rgba(255,209,102,${1-p.t*2.4})`;ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(p.x,p.y,14+p.t*120,0,7);ctx.stroke();
+    ctx.fillStyle="#fff";ctx.beginPath();ctx.ellipse(p.x,p.y,15,12,0,0,7);ctx.fill();
+    ctx.fillStyle="#f59a3c";for(let i=-1;i<2;i++){ctx.beginPath();ctx.arc(p.x+i*11,p.y-11,6,0,7);ctx.fill()}}
+  for(const p of particles){ctx.fillStyle=p.c;ctx.globalAlpha=Math.max(0,p.t*2);ctx.fillRect(p.x-3,p.y-3,6,6);ctx.globalAlpha=1}
+  const jt=jumi.pounceT>0?1:0;
+  drawCat(jt?jumi.px*0.45+jumi.x*0.55:jumi.x,jt?jumi.py*0.45+jumi.y*0.55:jumi.y,Math.sin(waveT*1.7)*0.13,1.12);
+}
+function loop(ts){const dt=Math.min(0.05,(ts-lastTs)/1000||0.016);lastTs=ts;
+  if(playing){waveT+=dt;cool-=dt;if(scare)scare.age+=dt;jumi.pounceT-=dt;
+    for(const m of mice){const before=m.state;stepMouse(m,dt,{t:waveT,scare,hot});
+      if(before==="run"&&m.state==="stole"){stolen++;cans--;beep(160,.3,"sawtooth");say("罐頭被偷了！喵嗚！");hud()}}
+    pounces=pounces.filter(p=>(p.t+=dt)<0.42);
+    particles=particles.filter(p=>{p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;return p.t>0});
+    if(mice.length&&mice.every(m=>m.state!=="run"&&m.state!=="wait"))endWave();
+    hud()}
+  draw();requestAnimationFrame(loop)}
+renderTraits();drawChart();hud();draw();requestAnimationFrame(loop);
+window.__EVO__={simulate,getState:()=>({gen,cans,caught,stolen,history,playing,mice:mice.filter(m=>m.state==='run').map(m=>({x:Math.round(m.x),y:Math.round(m.y)}))})};
+</script><script src="../../assets/mobile.js" defer></script>
+</body></html>

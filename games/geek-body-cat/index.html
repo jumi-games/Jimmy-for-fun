@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>焗米壓扁了！霧裡找罐頭 | 焗米小遊戲</title>
+<meta name="description" content="按住壓扁鑽低縫，放開彈跳過牆，起霧聽罐頭聲找路。">
+<meta property="og:title" content="焗米壓扁了！霧裡找罐頭">
+<meta property="og:description" content="按住壓扁鑽低縫，放開彈跳過牆，起霧聽罐頭聲找路。">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/geek-body-cat.webp">
+<link rel="stylesheet" href="../../assets/mobile.css">
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#f7e3c3,#eecfa8);min-height:100vh;color:#4a2c14;overflow-x:hidden}
+.wrap{max-width:430px;margin:auto;padding:10px 10px 14px}
+.top{display:flex;justify-content:space-between;align-items:center;font-weight:900}
+.top a{color:#b3541e;text-decoration:none}
+h1{font-size:26px;margin:6px 0 2px}
+.goal{font-size:16px;font-weight:800;margin-bottom:8px}
+.hud{display:flex;gap:6px;margin-bottom:8px}
+.pill{background:#fff8ec;border:2px solid #d99a55;border-radius:999px;padding:4px 8px;font-weight:900;font-size:14px;white-space:nowrap}
+#stage{position:relative;border:3px solid #8a5a2b;border-radius:18px;overflow:hidden;background:#cfe4e8;box-shadow:0 6px 0 #8a5a2b}
+canvas{display:block;width:100%;height:auto;touch-action:none}
+#msg{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;background:rgba(255,248,236,.88);text-align:center;padding:20px}
+#msg h2{font-size:30px}#msg p{font-weight:800;font-size:16px;line-height:1.55}
+.bigbtn{background:#e8730c;color:#fff;border:0;border-bottom:5px solid #9a4a05;border-radius:16px;font-size:21px;font-weight:900;padding:14px 30px;cursor:pointer;font-family:inherit}
+.bigbtn:active{transform:translateY(3px);border-bottom-width:2px}
+#press{width:100%;margin-top:12px;padding:20px 0;font-size:24px;border-radius:20px}
+.legend{display:flex;gap:6px;margin-top:10px;font-size:13px;font-weight:800}
+.legend div{flex:1;background:#fff8ec;border:2px solid #e0b57e;border-radius:12px;padding:7px 8px;text-align:center;line-height:1.45}
+.note{margin-top:9px;font-size:13px;font-weight:700;opacity:.85;text-align:center}
+</style></head><body><div class="wrap">
+<div class="top"><a href="../../">← 焗米小遊戲</a><span>🥫 霧裡找罐頭</span></div>
+<h1>焗米壓扁了！</h1>
+<p class="goal">按住壓扁鑽低縫，放開彈跳過牆，吃到終點的罐頭！</p>
+<div class="hud"><span class="pill" id="hearts">❤️❤️❤️</span><span class="pill" id="cans">🥫 0</span><span class="pill" id="prog">路程 0%</span><span class="pill" id="fog">👀 看得清</span></div>
+<div id="stage"><canvas id="cv" width="390" height="430"></canvas>
+<div id="msg"><h2>飯呢？🥫</h2><p>焗米眼睛霧霧的，霧一來就看不清路。<br>按住不放＝整隻壓扁，鑽過低低的縫。<br>放開＝彈起來，跳過牆。<br>霧裡聽罐頭的「叮——叮——」，越近越急！</p><button class="bigbtn" id="start">開始找飯！</button></div>
+</div>
+<button class="bigbtn" id="press">按住壓扁・放開彈跳</button>
+<div class="legend"><div>⬇️ 低縫<br>按住壓到最扁</div><div>🧱 高牆<br>先壓、再放開彈</div><div>🌫️ 起霧<br>聽叮聲、看圈圈</div></div>
+<p class="note">也可以按住空白鍵。焗米很吵、很餓、眼睛霧霧的——但鼻子跟耳朵很靈。</p>
+</div>
+
+<script id="core">
+// ===== 純遊戲核心（無畫面）:bot 實測直接抽這段來跑,跟玩家玩的是同一套 =====
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+var GROUND=0; // y=0 是地面,往上為負方向用 h(離地高度)表示
+function makeSim(seed){
+  var rnd=mulberry32(seed);
+  var types=['low','jump','low','jump','low','jump','low','jump','low','jump'];
+  for(var i=types.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1));var t=types[i];types[i]=types[j];types[j]=t}
+  var gates=[],cans=[];
+  for(var k=0;k<10;k++){
+    var gx=340+k*230;
+    gates.push({x:gx,type:types[k],hit:false,passed:false});
+    // 每道關前一罐:低罐要壓扁吃,高罐要彈起來吃
+    var air=rnd()<0.5;
+    cans.push({x:gx-115,h:air?95:16,air:air,got:false});
+  }
+  return {seed:seed,x:40,h:0,vy:0,squash:0,wobble:0,wobV:0,held:false,wasHeld:false,
+    hearts:3,cans:0,steps:0,over:false,won:false,stun:0,invuln:0,
+    gates:gates,canList:cans,finishX:340+10*230-60,events:[]};
+}
+function catHeight(s){return 68*(1-0.58*s.squash)}       // 壓扁時變矮
+function catWidth(s){return 62*(1+0.55*s.squash)}        // 壓扁時變寬(身體攤開)
+function stepSim(s,held,dt){
+  if(s.over)return;
+  s.steps++; s.held=held;
+  var grounded=s.h<=0.01&&s.vy<=0;
+  if(held&&grounded&&s.stun<=0){
+    s.squash=Math.min(1,s.squash+dt*2.4);               // 按住:越壓越扁
+  }else if(!held&&s.wasHeld&&grounded&&s.stun<=0){
+    if(s.squash>0.18){s.vy=210+340*s.squash;s.h=0.1;    // 放開:彈起來,壓越扁彈越高
+      s.wobV=-14*s.squash;s.events.push('jump');}
+    s.squash=0;
+  }else if(!held){
+    s.squash=Math.max(0,s.squash-dt*6);
+  }
+  s.wasHeld=held;
+  // 果凍晃動:放開後身體來回彈
+  var acc=-90*s.wobble-7*s.wobV; s.wobV+=acc*dt; s.wobble+=s.wobV*dt;
+  if(s.h>0||s.vy>0){s.h+=s.vy*dt;s.vy-=920*dt;if(s.h<=0){s.h=0;if(s.vy<-160){s.wobV=10;s.events.push('land')}s.vy=0}}
+  var speed=s.stun>0?18:(82-34*s.squash);               // 壓扁走得慢:壓太久會拖時間
+  s.x+=speed*dt;
+  if(s.stun>0)s.stun-=dt; if(s.invuln>0)s.invuln-=dt;
+  // 關卡判定:身體中心進到關卡範圍那一刻
+  for(var i=0;i<s.gates.length;i++){var g=s.gates[i];
+    if(!g.passed&&s.x>=g.x){g.passed=true;
+      var ok=g.type==='low'?(catHeight(s)<40&&s.h<14):(s.h>58);
+      if(!ok&&s.invuln<=0){g.hit=true;s.hearts--;s.stun=0.85;s.invuln=1.2;s.squash=0;s.events.push('hit:'+g.type);
+        if(s.hearts<=0){s.over=true;s.won=false;s.events.push('lose')}}
+      else s.events.push('pass:'+g.type);
+    }}
+  for(var c=0;c<s.canList.length;c++){var cn=s.canList[c];
+    if(!cn.got&&Math.abs(s.x-cn.x)<34){
+      var cy=s.h+catHeight(s)/2;
+      if(Math.abs(cy-cn.h)<42){cn.got=true;s.cans++;s.events.push('can')}}
+  }
+  if(s.x>=s.finishX&&!s.over){s.over=true;s.won=s.hearts>0;s.events.push(s.won?'win':'lose')}
+  if(s.steps>60*90){s.over=true;s.won=false;s.events.push('timeout')}
+}
+// 霧的節奏:每 14 秒起霧 4.5 秒(看不清,靠罐頭聲)
+function fogAt(t){var m=t%14;return m>9.5?Math.min(1,(m-9.5)/0.8)*Math.min(1,(14-m)/0.8):0}
+if(typeof module!=='undefined')module.exports={makeSim:makeSim,stepSim:stepSim,catHeight:catHeight,catWidth:catWidth,fogAt:fogAt,mulberry32:mulberry32};
+</script>
+
+<script>
+// ===== 畫面與操作 =====
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const W=390,H=430,GY=352; // 地面 y
+let sim=null,running=false,held=false,t0=0,last=0,shake=0,particles=[],bubble='',bubbleT=0,pingT=0,actx=null;
+const $=id=>document.getElementById(id);
+function beep(f,d,type='sine',g=0.12){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();
+  const o=actx.createOscillator(),gn=actx.createGain();o.type=type;o.frequency.value=f;
+  gn.gain.setValueAtTime(g,actx.currentTime);gn.gain.exponentialRampToValueAtTime(0.001,actx.currentTime+d);
+  o.connect(gn).connect(actx.destination);o.start();o.stop(actx.currentTime+d)}catch(e){}}
+function meow(p=1){beep(620*p,0.16,'sawtooth',0.05);setTimeout(()=>beep(880*p,0.2,'sawtooth',0.05),90)}
+function say(t){bubble=t;bubbleT=1.6}
+function newGame(){sim=makeSim((Math.random()*1e9)|0);running=true;t0=performance.now();last=t0;particles=[];$('msg').style.display='none';say('飯呢？');meow()}
+$('start').onclick=newGame;
+const press=$('press');
+function setHeld(v){held=v;press.textContent=v?'壓扁中……放開彈！':'按住壓扁・放開彈跳'}
+press.addEventListener('pointerdown',e=>{e.preventDefault();press.setPointerCapture(e.pointerId);setHeld(true)});
+['pointerup','pointercancel'].forEach(ev=>press.addEventListener(ev,()=>setHeld(false)));
+cv.addEventListener('pointerdown',e=>{e.preventDefault();setHeld(true)});
+addEventListener('pointerup',()=>setHeld(false));
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();setHeld(true)}});
+addEventListener('keyup',e=>{if(e.code==='Space')setHeld(false)});
+
+// 軟身體:一圈 14 個點,彈簧+內壓,跟著壓扁/彈跳變形晃動
+const N=14;let pts=[];
+function bodyPoints(s,cx,cy){
+  const w=catWidth(s)/2,h=catHeight(s)/2,wob=1+0.10*Math.sin(s.wobble);
+  const out=[];
+  for(let i=0;i<N;i++){const a=i/N*Math.PI*2;
+    // 頭歪一邊看路:上半身往前傾一點
+    const lean=Math.sin(a)<0?6*(1-s.squash):0;
+    out.push([cx+Math.cos(a)*w*wob+lean,cy+Math.sin(a)*h/wob])}
+  return out;
+}
+function drawCat(s,cx,cy){
+  const p=bodyPoints(s,cx,cy);
+  // 尾巴:張牙舞爪甩
+  ctx.strokeStyle='#e07b1f';ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();
+  const wag=Math.sin(performance.now()/130)*10;
+  ctx.moveTo(p[7][0],p[7][1]);ctx.quadraticCurveTo(p[7][0]-26,p[7][1]-16+wag,p[7][0]-34,p[7][1]-40+wag);ctx.stroke();
+  // 身體:橘白,平滑閉合曲線
+  ctx.beginPath();
+  for(let i=0;i<N;i++){const a=p[i],b=p[(i+1)%N],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+    if(i===0)ctx.moveTo(mx,my);else{const pr=p[i];ctx.quadraticCurveTo(pr[0],pr[1],mx,my)}}
+  ctx.closePath();ctx.fillStyle='#f6a83c';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#8a4d12';ctx.stroke();
+  ctx.save();ctx.clip();
+  ctx.fillStyle='#fff6ea';ctx.beginPath();ctx.ellipse(cx+4,cy+catHeight(s)*0.30,catWidth(s)*0.34,catHeight(s)*0.30,0,0,7);ctx.fill(); // 白肚子
+  ctx.fillStyle='#e07b1f';ctx.beginPath();ctx.ellipse(cx-catWidth(s)*0.30,cy-catHeight(s)*0.22,13,9,0.5,0,7);ctx.fill(); // 橘斑
+  ctx.restore();
+  // 耳朵(跟著頭頂兩點,壓扁時趴下)
+  const earH=16*(1-0.65*s.squash);
+  [[-0.42,-1],[0.30,1]].forEach(([fx])=>{const ex=cx+catWidth(s)*fx*0.62,ey=cy-catHeight(s)/2+4;
+    ctx.beginPath();ctx.moveTo(ex-9,ey+4);ctx.lineTo(ex+2,ey-earH);ctx.lineTo(ex+11,ey+4);ctx.closePath();
+    ctx.fillStyle='#f6a83c';ctx.fill();ctx.strokeStyle='#8a4d12';ctx.lineWidth=2.5;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(ex-4,ey+2);ctx.lineTo(ex+2,ey-earH*0.55);ctx.lineTo(ex+7,ey+2);ctx.closePath();ctx.fillStyle='#ffb3c2';ctx.fill()});
+  // 臉:歪頭,兩眼都霧、程度不同(一隻很霧、一隻小塊霧),不穿衣服
+  const fx=cx+catWidth(s)*0.20,fy=cy-catHeight(s)*0.16,tilt=0.16;
+  ctx.save();ctx.translate(fx,fy);ctx.rotate(tilt);
+  // 左眼:整顆霧白
+  ctx.beginPath();ctx.ellipse(-11,0,6.5,7.5,0,0,7);ctx.fillStyle='#e8f0f2';ctx.fill();ctx.strokeStyle='#8a4d12';ctx.lineWidth=2;ctx.stroke();
+  ctx.beginPath();ctx.ellipse(-11,1,3,4.5,0,0,7);ctx.fillStyle='rgba(150,175,185,.75)';ctx.fill();
+  // 右眼:深色瞳孔+小塊霧
+  ctx.beginPath();ctx.ellipse(11,0,6.5,7.5,0,0,7);ctx.fillStyle='#3a2a1a';ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.ellipse(13,-2.5,3.4,3,0.4,0,7);ctx.fillStyle='rgba(232,240,242,.92)';ctx.fill();
+  // 鼻子嘴巴鬍鬚
+  ctx.fillStyle='#e56b8c';ctx.beginPath();ctx.moveTo(-3,7);ctx.lineTo(3,7);ctx.lineTo(0,11);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#8a4d12';ctx.lineWidth=2;ctx.beginPath();ctx.arc(-3.5,11,3.5,0.2,2.4);ctx.arc(3.5,11,3.5,0.7,2.9);ctx.stroke();
+  ctx.lineWidth=1.4;ctx.strokeStyle='rgba(90,60,30,.7)';
+  [-1,1].forEach(d=>{for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(d*8,6+i*3);ctx.lineTo(d*26,3+i*5);ctx.stroke()}});
+  ctx.restore();
+  // 爪子:走路擺動
+  ctx.fillStyle='#fff6ea';ctx.strokeStyle='#8a4d12';ctx.lineWidth=2;
+  const step=Math.sin(performance.now()/110)* (s.h>0?2:6);
+  [[-16,step],[16,-step]].forEach(([dx,dy])=>{ctx.beginPath();ctx.ellipse(cx+dx,GY-s.h-4+Math.max(0,dy)*0.4,10,6,0,0,7);ctx.fill();ctx.stroke()});
+  if(bubbleT>0){ctx.font='900 19px sans-serif';const tw=ctx.measureText(bubble).width+22;
+    ctx.fillStyle='#fff';ctx.strokeStyle='#8a4d12';ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.roundRect(cx-tw/2,cy-catHeight(s)/2-52,tw,32,14);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#4a2c14';ctx.textAlign='center';ctx.fillText(bubble,cx,cy-catHeight(s)/2-29)}
+}
+function drawCan(x,y,got,t){
+  if(got)return;
+  const bob=Math.sin(t/300+x)*3;
+  ctx.save();ctx.translate(x,y+bob);
+  ctx.fillStyle='#c0ccd4';ctx.strokeStyle='#5b6b75';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.roundRect(-13,-15,26,30,5);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#e8730c';ctx.fillRect(-13,-4,26,12);
+  ctx.font='13px sans-serif';ctx.textAlign='center';ctx.fillText('🐟',0,6);
+  ctx.beginPath();ctx.ellipse(0,-15,13,4,0,0,7);ctx.fillStyle='#dde6ec';ctx.fill();ctx.stroke();
+  ctx.restore();
+}
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min(0.05,(now-last)/1000||0.016);last=now;
+  const t=running?(now-t0)/1000:0;
+  if(running&&sim&&!sim.over){
+    let acc=dt;while(acc>0){const h=Math.min(acc,1/60);stepSim(sim,held,h);acc-=h}
+    for(const ev of sim.events.splice(0)){
+      if(ev==='jump'){beep(300,0.15,'sine',0.08);say('喵——！')}
+      if(ev==='land')beep(140,0.1,'sine',0.07);
+      if(ev==='can'){beep(1320,0.18,'sine',0.14);setTimeout(()=>beep(1760,0.22,'sine',0.12),80);say('罐頭！');burst(sim.x,sim.h+40,'#ffb020')}
+      if(ev.startsWith('hit')){shake=8;meow(0.7);say(ev==='hit:low'?'卡住了喵！':'撞牆了喵！');burst(sim.x,sim.h+30,'#e5484d')}
+      if(ev.startsWith('pass'))say(['鑽過去了！','跳過去了！','喵哈哈！'][(Math.random()*3)|0]);
+      if(ev==='win'||ev==='lose')endGame();
+    }
+    // 罐頭聲:離下一罐越近,叮得越急(霧裡靠這個)
+    const next=sim.canList.find(c=>!c.got&&c.x>sim.x-40);
+    pingT-=dt;
+    if(next&&pingT<=0){const d=Math.max(0,next.x-sim.x);beep(1560,0.09,'sine',Math.max(0.015,0.11-d/2600));pingT=0.25+d/900}
+    if(bubbleT>0)bubbleT-=dt;
+    $('hearts').textContent='❤️'.repeat(Math.max(0,sim.hearts))+'🖤'.repeat(3-Math.max(0,sim.hearts));
+    $('cans').textContent='🥫 '+sim.cans;
+    $('prog').textContent='路程 '+Math.min(100,Math.round(sim.x/sim.finishX*100))+'%';
+    $('fog').textContent=fogAt(t)>0.25?'🌫️ 起霧聽叮聲':'👀 看得清';
+  }
+  draw(t,dt);
+}
+function burst(x,h,color){for(let i=0;i<14;i++)particles.push({x,h,vx:(Math.random()-0.5)*160,vy:Math.random()*180,life:0.6,color})}
+function endGame(){
+  running=false;
+  const m=$('msg');m.style.display='flex';
+  if(sim.won){meow(1.2);m.innerHTML=`<h2>吃飽了！🎉</h2><p>焗米鑽縫彈跳一路衝到終點，<br>撿了 ${sim.cans} 罐，還剩 ${sim.hearts} 顆心。<br>霧再大，耳朵跟鼻子都找得到飯！</p><button class="bigbtn" onclick="newGame()">再找一次飯</button>`}
+  else{m.innerHTML=`<h2>餓扁了……</h2><p>焗米撞了太多次，肚子咕咕叫。<br>低縫要壓到最扁，高牆要先壓再放開彈。<br>這次撿了 ${sim.cans} 罐。</p><button class="bigbtn" onclick="newGame()">再試一次</button>`}
+}
+function draw(t,dt){
+  ctx.clearRect(0,0,W,H);
+  const s=sim||makeSim(7); if(!sim){s.x=120;s.squash=0.35}
+  const cam=Math.max(0,Math.min(s.finishX-W+80,s.x-110));
+  ctx.save();if(shake>0){ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake);shake*=0.85;if(shake<0.4)shake=0}
+  // 背景:巷子牆+窗
+  const grd=ctx.createLinearGradient(0,0,0,H);grd.addColorStop(0,'#bfe0ea');grd.addColorStop(0.75,'#f2dfc0');grd.addColorStop(1,'#e8c491');
+  ctx.fillStyle=grd;ctx.fillRect(-10,-10,W+20,H+20);
+  for(let i=0;i<6;i++){const wx=((i*173-cam*0.4)%(W+120)+W+120)%(W+120)-60,wy=42+(i%3)*52;
+    ctx.fillStyle='#fff8ec';ctx.strokeStyle='#c99a63';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(wx,wy,64,44,8);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#a8d4e6';ctx.fillRect(wx+5,wy+5,54,34);
+    ctx.strokeStyle='#fff8ec';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(wx+32,wy+5);ctx.lineTo(wx+32,wy+39);ctx.moveTo(wx+5,wy+22);ctx.lineTo(wx+59,wy+22);ctx.stroke()}
+  // 地面
+  ctx.fillStyle='#b9834f';ctx.fillRect(-10,GY,W+20,H-GY+10);
+  ctx.fillStyle='#96683a';for(let x=-(cam%46);x<W;x+=46)ctx.fillRect(x,GY+16,30,5);
+  // 終點:大罐頭山
+  const fx=s.finishX-cam;
+  if(fx>-80&&fx<W+80){ctx.font='52px sans-serif';ctx.textAlign='center';ctx.fillText('🥫',fx,GY-46);ctx.fillText('🥫',fx-34,GY-6);ctx.fillText('🥫',fx+34,GY-6);
+    ctx.font='900 17px sans-serif';ctx.fillStyle='#7a3c05';ctx.fillText('終點・開飯！',fx,GY-108)}
+  // 關卡
+  for(const g of s.gates){const gx=g.x-cam;if(gx<-90||gx>W+90)continue;
+    if(g.type==='low'){ // 低縫:櫃子壓下來,只留一條縫
+      ctx.fillStyle=g.hit?'#9c6b4a':'#7a5230';ctx.strokeStyle='#4a2c14';ctx.lineWidth=3;
+      ctx.beginPath();ctx.roundRect(gx-16,40,58,GY-40-38,8);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#96683a';ctx.fillRect(gx-8,66,42,GY-66-52);
+      ctx.font='24px sans-serif';ctx.textAlign='center';ctx.fillText('📦',gx+13,110);ctx.fillText('🧺',gx+13,180);
+      ctx.fillStyle='#7a3c05';ctx.font='900 15px sans-serif';ctx.fillText('低縫・壓扁鑽',gx-34,GY-52);
+      ctx.strokeStyle='#e8730c';ctx.setLineDash([6,5]);ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(gx-30,GY-38);ctx.lineTo(gx+56,GY-38);ctx.stroke();ctx.setLineDash([]);
+    }else{ // 高牆
+      ctx.fillStyle=g.hit?'#a08b7a':'#8d99a6';ctx.strokeStyle='#43505c';ctx.lineWidth=3;
+      ctx.beginPath();ctx.roundRect(gx-13,GY-86,40,86,6);ctx.fill();ctx.stroke();
+      ctx.strokeStyle='rgba(67,80,92,.6)';ctx.lineWidth=2;
+      for(let y=GY-64;y<GY;y+=22){ctx.beginPath();ctx.moveTo(gx-13,y);ctx.lineTo(gx+27,y);ctx.stroke()}
+      ctx.fillStyle='#43505c';ctx.font='900 15px sans-serif';ctx.textAlign='center';ctx.fillText('高牆・彈跳',gx+7,GY-96);
+    }}
+  // 罐頭+聲波圈(霧裡也看得到圈)
+  for(const c of s.canList){const cx=c.x-cam;if(cx<-60||cx>W+60||c.got)continue;
+    const cy=GY-c.h;
+    const ring=((t*1.4+c.x*0.01)%1);
+    ctx.strokeStyle=`rgba(232,115,12,${0.55*(1-ring)})`;ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(cx,cy,16+ring*44,0,7);ctx.stroke();
+    drawCan(cx,cy,false,t*1000);
+  }
+  // 粒子
+  particles=particles.filter(p=>p.life>0);
+  for(const p of particles){p.life-=dt;p.x+=p.vx*dt;p.h+=p.vy*dt;p.vy-=500*dt;
+    ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x-cam,GY-p.h,4,0,7);ctx.fill()}
+  // 焗米
+  const cx=s.x-cam,cy=GY-s.h-catHeight(s)/2;
+  ctx.fillStyle='rgba(74,44,20,.25)';ctx.beginPath();ctx.ellipse(cx,GY+7,catWidth(s)*0.42,7,0,0,7);ctx.fill();
+  if(!(s.invuln>0&&Math.floor(t*10)%2===0))drawCat(s,cx,cy);
+  ctx.restore();
+  // 霧:以焗米為中心,越遠越霧(霧眼視角);罐頭圈在霧上再描一次
+  const fog=running?fogAt(t):0;
+  if(fog>0.02){
+    const fg=ctx.createRadialGradient(cx,cy,60,cx,cy,215);
+    fg.addColorStop(0,'rgba(238,244,246,0)');
+    fg.addColorStop(0.55,`rgba(238,244,246,${0.55*fog})`);
+    fg.addColorStop(1,`rgba(232,240,244,${0.96*fog})`);
+    ctx.fillStyle=fg;ctx.fillRect(0,0,W,H);
+    for(const c of s.canList){const ccx=c.x-cam;if(ccx<-60||ccx>W+60||c.got)continue;
+      const ring=((t*1.4+c.x*0.01)%1);
+      ctx.strokeStyle=`rgba(232,115,12,${0.8*(1-ring)*fog})`;ctx.lineWidth=3.5;
+      ctx.beginPath();ctx.arc(ccx,GY-c.h,16+ring*52,0,7);ctx.stroke()}
+    ctx.font='900 17px sans-serif';ctx.fillStyle='#54656e';ctx.textAlign='center';
+    ctx.fillText('🌫️ 霧好大……聽罐頭叮叮聲',W/2,30);
+  }
+  // 壓扁程度條
+  if(running&&sim){ctx.fillStyle='rgba(255,248,236,.9)';ctx.strokeStyle='#d99a55';ctx.lineWidth=2;
+    ctx.beginPath();ctx.roundRect(12,H-30,150,18,9);ctx.fill();ctx.stroke();
+    ctx.fillStyle=s.squash>0.8?'#e5484d':'#e8730c';
+    ctx.beginPath();ctx.roundRect(14,H-28,146*s.squash,14,7);ctx.fill();
+    ctx.font='900 12px sans-serif';ctx.fillStyle='#4a2c14';ctx.textAlign='left';ctx.fillText('壓扁程度',18,H-34)}
+}
+requestAnimationFrame(frame);
+</script><script src="../../assets/mobile.js" defer></script>
+</body></html>

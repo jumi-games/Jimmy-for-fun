@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI 畫怪物大戰｜焗米</title>
+<meta name="description" content="在格子裡畫任何東西，AI真的看懂它、給它名字和技能，再帶它去打掃地機王！">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  background:#101c3a;color:#fff;min-height:100dvh;overflow-x:hidden;
+  background-image:radial-gradient(#ffd94d44 1.4px,transparent 1.5px),radial-gradient(#4dd0e144 1.4px,transparent 1.5px);
+  background-size:26px 26px,26px 26px;background-position:0 0,13px 13px;
+}
+.wrap{max-width:520px;margin:0 auto;padding:10px 10px 22px}
+.hidden{display:none!important}
+button{font:inherit;font-weight:900;cursor:pointer;border:3px solid #111;box-shadow:4px 4px 0 #111;color:#111;background:#fff}
+button:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #111}
+button:disabled{opacity:.45;cursor:wait;transform:none}
+
+.panel{background:#fff7e0;color:#191007;border:4px solid #111;box-shadow:7px 7px 0 #111;padding:16px 14px 18px;text-align:center}
+h1{margin:2px 0 4px;font-size:42px;line-height:1.08;font-weight:900;letter-spacing:1px;text-shadow:3px 3px 0 #ffb300}
+.goal{font-size:18.5px;font-weight:900;margin:6px 0 2px;line-height:1.45}
+.sub{font-size:15px;font-weight:700;color:#5b4320;margin:4px 0 10px;line-height:1.55}
+.bigbtn{display:block;width:100%;background:#ff2e63;color:#fff;font-size:26px;padding:15px 8px;margin-top:14px}
+.bigbtn.alt{background:#00b8d9}
+.tiny{font-size:12.5px;color:#7a6238;font-weight:700;margin-top:10px;line-height:1.5}
+
+.hud{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.hud .chip{background:#fff;color:#111;border:3px solid #111;box-shadow:3px 3px 0 #111;padding:4px 10px;font-weight:900;font-size:14.5px;white-space:nowrap}
+.hud .chip.hot{background:#ffd94d}
+
+/* ---------- 畫布 ---------- */
+.catRow{display:flex;align-items:center;gap:10px;text-align:left;margin:8px 2px 10px}
+.catRow .cat{width:76px;flex:0 0 76px}
+.catRow .cat svg{width:100%;height:auto;display:block}
+.speech{flex:1;background:#d9f6ff;color:#0b2a3a;border:3px solid #111;border-radius:14px;box-shadow:3px 3px 0 #111;padding:9px 11px;font-weight:900;font-size:15.5px;line-height:1.5;position:relative}
+.speech::before{content:"";position:absolute;left:-13px;top:26px;border:7px solid transparent;border-right:10px solid #111}
+#grid{
+  display:grid;grid-template-columns:repeat(12,1fr);gap:2px;
+  width:min(100%,440px);margin:0 auto;aspect-ratio:1/1;
+  background:#26355e;border:4px solid #111;box-shadow:6px 6px 0 #111;padding:5px;
+  touch-action:none;user-select:none;-webkit-user-select:none;
+}
+#grid .cell{background:#3d5288;border-radius:2px}
+#grid .cell.on{background:#ffd94d;box-shadow:inset 0 0 0 2px #b8860b}
+.tools{display:flex;gap:8px;margin-top:12px}
+.tools button{flex:1;padding:11px 2px;font-size:17px;background:#fff7e0}
+.tools button.sel{background:#00b8d9;color:#fff}
+.examples{display:flex;gap:8px;margin-top:8px;align-items:stretch}
+.examples .lab{display:flex;align-items:center;font-weight:900;font-size:13.5px;color:#5b4320;white-space:nowrap}
+.examples button{flex:1;padding:8px 2px;font-size:15px;background:#ffe082}
+#drawHint{min-height:22px;font-weight:900;font-size:15px;color:#c2185b;margin-top:9px}
+
+/* ---------- 等AI / AI睡著 ---------- */
+.waitCat{width:150px;margin:6px auto 0}
+.waitCat svg{width:100%;height:auto;display:block;animation:tilt 1.1s ease-in-out infinite alternate;transform-origin:50% 80%}
+@keyframes tilt{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.dots::after{content:"";animation:dots 1.2s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"・"}50%{content:"・・"}75%{content:"・・・"}}
+.zzz{font-size:34px;font-weight:900;color:#5b4320;letter-spacing:4px;animation:floatZ 1.6s ease-in-out infinite}
+@keyframes floatZ{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+
+/* ---------- 對戰 ---------- */
+.arena{position:relative;border:4px solid #111;box-shadow:7px 7px 0 #111;overflow:hidden;
+  background:linear-gradient(#1b2a52 0 58%,#31457a 58% 78%,#4a3b78 78% 100%);min-height:362px}
+.arena .floor{position:absolute;left:0;right:0;bottom:0;height:64px;
+  background:repeating-linear-gradient(90deg,#5d4037 0 44px,#4e342e 44px 88px);border-top:4px solid #111}
+.fighter{position:absolute;bottom:80px;width:44%;text-align:center;z-index:2}
+#monSide{left:2%}
+#eneSide{right:2%}
+.fighter .body{height:150px;display:flex;align-items:flex-end;justify-content:center}
+.fighter .body svg{max-height:150px;max-width:100%;height:auto;filter:drop-shadow(4px 5px 0 rgba(0,0,0,.45))}
+#monBody svg{animation:bobM .9s ease-in-out infinite alternate}
+@keyframes bobM{from{transform:translateY(0)}to{transform:translateY(-7px)}}
+#eneBody svg{animation:bobE 1.3s ease-in-out infinite alternate}
+@keyframes bobE{from{transform:translateY(0) rotate(-1deg)}to{transform:translateY(-4px) rotate(1deg)}}
+.fighter.lungeR .body{animation:lungeR .55s ease-in-out}
+.fighter.lungeL .body{animation:lungeL .55s ease-in-out}
+@keyframes lungeR{0%,100%{transform:translateX(0)}40%{transform:translateX(46px) rotate(4deg)}}
+@keyframes lungeL{0%,100%{transform:translateX(0)}40%{transform:translateX(-46px) rotate(-4deg)}}
+.fighter.hurt .body{animation:hurt .5s linear}
+@keyframes hurt{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}45%{transform:translateX(8px)}70%{transform:translateX(-6px)}}
+.fighter.dead .body{animation:dead .8s ease-in forwards}
+@keyframes dead{to{transform:rotate(84deg) translateY(16px);opacity:.45}}
+.fname{font-weight:900;font-size:16.5px;text-shadow:2px 2px 0 #111;margin-top:2px;line-height:1.25}
+.fstats{font-size:12.5px;font-weight:800;color:#ffe9a8;text-shadow:1px 1px 0 #111}
+.hpwrap{background:#fff;border:3px solid #111;box-shadow:3px 3px 0 #111;height:22px;position:relative;overflow:hidden;margin-top:4px}
+.hpfill{height:100%;width:100%;background:repeating-linear-gradient(45deg,#69d84f 0 12px,#8ee87a 12px 24px);transition:width .55s}
+.hpfill.low{background:repeating-linear-gradient(45deg,#ff2e63 0 12px,#ff6b93 12px 24px)}
+.hpwrap b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#111;font-size:12.5px;text-shadow:0 0 4px #fff,0 0 4px #fff}
+.vs{position:absolute;left:50%;top:96px;transform:translateX(-50%) rotate(-6deg);z-index:3;
+  background:#ff2e63;color:#fff;border:3px solid #111;box-shadow:3px 3px 0 #111;
+  font-weight:900;font-size:22px;padding:2px 12px}
+#cheerCat{position:absolute;left:8px;bottom:4px;width:62px;z-index:4}
+#cheerCat svg{width:100%;height:auto;display:block}
+#cheerLine{position:absolute;left:66px;bottom:14px;z-index:4;background:#d9f6ff;color:#0b2a3a;
+  border:3px solid #111;border-radius:12px;box-shadow:3px 3px 0 #111;padding:4px 9px;
+  font-weight:900;font-size:13.5px;max-width:62%}
+.floater{position:absolute;z-index:6;font-size:27px;font-weight:900;color:#ffd94d;
+  text-shadow:2px 2px 0 #111,-1px -1px 0 #111;animation:floatUp 1.1s ease-out forwards;pointer-events:none}
+.floater.heal{color:#7CFC00}
+@keyframes floatUp{to{transform:translateY(-56px) rotate(-4deg);opacity:0}}
+
+#monCard{margin-top:12px;background:#fff7e0;color:#191007;border:4px solid #111;box-shadow:5px 5px 0 #111;padding:11px 13px;text-align:left}
+#monCard .looks{font-size:15.5px;font-weight:800;line-height:1.55}
+#monCard .skill{font-size:15px;font-weight:900;color:#c2185b;margin-top:3px}
+#monCard .src{font-size:12px;font-weight:800;color:#7a6238;margin-top:5px}
+#log{margin-top:10px;background:#0d1730;border:3px solid #111;box-shadow:4px 4px 0 #111;
+  padding:9px 12px;font-weight:800;font-size:15px;line-height:1.65;min-height:76px}
+#log .dim{color:#9db4e8}
+.actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:12px}
+.actions button{padding:13px 3px 11px;font-size:18.5px;line-height:1.2}
+.actions small{display:block;font-size:12px;font-weight:800;margin-top:3px;opacity:.85}
+#actAtk{background:#ff8fbf}#actSkill{background:#ffd94d}#actDef{background:#90caf9}
+#resultBox{margin-top:12px;background:#fff7e0;color:#191007;border:4px solid #111;box-shadow:5px 5px 0 #111;padding:14px;text-align:center}
+#resultTitle{font-size:32px;font-weight:900;line-height:1.2}
+#resultLine{font-size:15.5px;font-weight:800;color:#5b4320;margin-top:4px;line-height:1.55}
+footer{text-align:center;font-size:12px;font-weight:700;color:#a9bde8;margin-top:14px;line-height:1.6}
+</style>
+<link rel="stylesheet" href="../../assets/mobile.css">
+<meta property="og:title" content="AI 畫怪物大戰｜焗米">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/ai-draw-monster.webp">
+<meta property="og:description" content="畫任何東西，AI看懂它、給它名字和技能，再去打掃地機王！">
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 畫怪物（首屏直接畫） -->
+  <section class="panel" id="screenDraw">
+    <h1>AI 畫怪物大戰</h1>
+    <p class="goal">畫任何東西，AI看懂它、給它名字和技能，再去打掃地機王！</p>
+    <div class="catRow">
+      <div class="cat" id="drawCat" aria-hidden="true"></div>
+      <div class="speech" id="drawSpeech">喵！在格子裡畫一隻怪物給我，畫什麼都可以。AI看懂了，它才會活過來打架！</div>
+    </div>
+    <div id="grid" role="img" aria-label="十二乘十二畫圖格子，點或拖著塗格子"></div>
+    <div class="tools">
+      <button id="toolPen" class="sel">✏️ 畫筆</button>
+      <button id="toolEraser">🧽 橡皮擦</button>
+      <button id="toolClear">🗑️ 清空</button>
+    </div>
+    <div class="examples">
+      <span class="lab">沒靈感？<br>先描一個</span>
+      <button data-ex="fish">🐟 魚</button>
+      <button data-ex="rocket">🚀 火箭</button>
+      <button data-ex="ghost">👻 幽靈</button>
+    </div>
+    <div id="drawHint" aria-live="polite"></div>
+    <button class="bigbtn" id="submitBtn">送給AI看！▶</button>
+    <p class="tiny">怪物長什麼樣、叫什麼、強不強，全部由AI看你的畫決定。AI睡著的話，這局就打不了。</p>
+  </section>
+
+  <!-- 等AI看圖 -->
+  <section class="panel hidden" id="screenWait">
+    <div class="waitCat" id="waitCat" aria-hidden="true"></div>
+    <p class="goal">AI正在瞇眼看你的畫<span class="dots"></span></p>
+    <p class="sub">它在想：這到底是什麼？名字呢？技能呢？<br>等一下下，不要關掉。</p>
+  </section>
+
+  <!-- AI睡著，停局 -->
+  <section class="panel hidden" id="screenSleep">
+    <div class="zzz">Z z z</div>
+    <div class="waitCat" id="sleepCat" aria-hidden="true"></div>
+    <p class="goal">AI睡著了，看不出你畫什麼</p>
+    <p class="sub" id="sleepSub">沒有怪物，就沒辦法打架，這局先停在這裡。<br>回去改一改你的畫，再送一次看看。</p>
+    <button class="bigbtn alt" id="backDrawBtn">回去改畫 ↩</button>
+  </section>
+
+  <!-- 對戰 -->
+  <section id="screenBattle" class="hidden">
+    <div class="hud">
+      <span class="chip hot" id="levelChip">第 1 關</span>
+      <span class="chip" id="roundChip">第 1 / 3 回合</span>
+      <span class="chip" id="winChip">勝場 0</span>
+    </div>
+    <div class="arena" id="arena">
+      <div class="floor"></div>
+      <div class="vs">VS</div>
+      <div class="fighter" id="monSide">
+        <div class="body" id="monBody"></div>
+        <div class="fname" id="monName">怪物</div>
+        <div class="fstats" id="monStats"></div>
+        <div class="hpwrap"><div class="hpfill" id="monHpFill"></div><b id="monHpTxt"></b></div>
+      </div>
+      <div class="fighter" id="eneSide">
+        <div class="body" id="eneBody"></div>
+        <div class="fname" id="eneName">掃地機王</div>
+        <div class="fstats" id="eneStats"></div>
+        <div class="hpwrap"><div class="hpfill" id="eneHpFill"></div><b id="eneHpTxt"></b></div>
+      </div>
+      <div id="cheerCat" aria-hidden="true"></div>
+      <div id="cheerLine">喵！打它！</div>
+    </div>
+
+    <div id="monCard">
+      <div class="looks" id="monLooks"></div>
+      <div class="skill" id="monSkill"></div>
+      <div class="src">↑ 名字、長相、攻防、技能，全部是AI看你的畫想出來的</div>
+    </div>
+
+    <div id="log" aria-live="polite"></div>
+
+    <div class="actions" id="actionBtns">
+      <button id="actAtk">猛攻<small>打得痛，也容易被打</small></button>
+      <button id="actSkill">用技能<small id="skillBtnSub">整場只能用一次</small></button>
+      <button id="actDef">防守反擊<small>少受傷，還能還手</small></button>
+    </div>
+
+    <div id="resultBox" class="hidden">
+      <div id="resultTitle">贏了！</div>
+      <div id="resultLine"></div>
+      <button class="bigbtn" id="nextBtn">再畫一隻 ▶</button>
+      <button class="bigbtn alt" id="shareBtn">分享戰績</button>
+    </div>
+  </section>
+
+  <footer>焗米遊戲公司・畫怪物分公司<br>你畫什麼，AI就生什麼，沒有預設怪物</footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+
+/* ---------- 純邏輯（可測）：編碼格子、解析AI回覆 ---------- */
+var N=12;
+function encodeGrid(grid){
+  var rows=[];
+  for(var y=0;y<N;y++){
+    var row='';
+    for(var x=0;x<N;x++)row+=grid[y*N+x]?'#':'.';
+    rows.push(row);
+  }
+  return rows.join('/');
+}
+function countFilled(grid){var c=0;for(var i=0;i<grid.length;i++)if(grid[i])c++;return c}
+/* 回傳怪物物件或 null（解析失敗）。不猜、不補預設怪物。 */
+function parseMonster(text){
+  if(typeof text!=='string')return null;
+  var a=text.indexOf('{'),b=text.lastIndexOf('}');
+  if(a<0||b<=a)return null;
+  var obj;
+  try{obj=JSON.parse(text.slice(a,b+1))}catch(e){return null}
+  if(!obj||typeof obj!=='object')return null;
+  var name=typeof obj.name==='string'?obj.name.trim():'';
+  var skill=typeof obj.skill==='string'?obj.skill.trim():'';
+  var looks=typeof obj.looks==='string'?obj.looks.trim():'';
+  var atk=Number(obj.atk),def=Number(obj.def);
+  if(!name||!skill)return null;
+  if(!isFinite(atk)||!isFinite(def))return null;
+  return{
+    name:name.slice(0,24),
+    looks:looks.slice(0,90),
+    skill:skill.slice(0,30),
+    atk:clamp(Math.round(atk),1,10),
+    def:clamp(Math.round(def),1,10)
+  };
+}
+/* 送出並檢查來源：canned / 連不上 / 解析失敗一律回 null（停局），絕不自己編怪物 */
+function askAI(grid,fetchFn){
+  var doFetch=fetchFn||(typeof fetch!=='undefined'?fetch:null);
+  if(!doFetch)return Promise.resolve(null);
+  var ctrl=null,timer=null,opts={
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({task:'draw',input:encodeGrid(grid)})
+  };
+  if(typeof AbortController!=='undefined'){
+    ctrl=new AbortController();opts.signal=ctrl.signal;
+    timer=setTimeout(function(){ctrl.abort()},25000);
+  }
+  return doFetch('/api/ai',opts).then(function(res){
+    if(timer)clearTimeout(timer);
+    if(!res||!res.ok)return null;
+    return res.json();
+  }).then(function(data){
+    if(!data||data.ok!==true)return null;
+    if(data.source==='canned')return null;      /* 備用台詞不是看圖結果，停局 */
+    if(typeof data.source!=='string'||!data.source)return null;
+    return parseMonster(data.text);
+  }).catch(function(){if(timer)clearTimeout(timer);return null});
+}
+/* 傷害：攻防真的決定勝負 */
+function damage(atk,def,mult,rnd){
+  var base=atk*2.2-def*1.1;
+  var jitter=(rnd||Math.random)()*4-2;
+  return Math.max(2,Math.round(base*mult+jitter));
+}
+
+if(typeof module!=='undefined'&&module.exports){
+  module.exports={encodeGrid:encodeGrid,countFilled:countFilled,parseMonster:parseMonster,askAI:askAI,damage:damage};
+}
+if(typeof document==='undefined'||!document.getElementById('grid'))return;
+
+var $=function(id){return document.getElementById(id)};
+
+/* ---------- 焗米像素貓：橘白、不穿衣服、兩眼都霧（左眼全霧、右眼小塊霧）、歪頭 ---------- */
+var CAT_SVG=
+'<svg viewBox="0 0 120 120" shape-rendering="crispEdges" role="img" aria-label="焗米">'
++'<rect x="86" y="78" width="10" height="34" fill="#f28c28"/><rect x="92" y="70" width="10" height="12" fill="#f28c28"/><rect x="92" y="70" width="10" height="6" fill="#fff"/>'
++'<rect x="34" y="66" width="52" height="44" fill="#f28c28"/><rect x="46" y="78" width="30" height="32" fill="#fff"/>'
++'<rect x="30" y="104" width="20" height="8" fill="#fff"/><rect x="70" y="104" width="20" height="8" fill="#fff"/>'
++'<g transform="rotate(-8 60 44)">'
++'<rect x="28" y="8" width="14" height="20" fill="#f28c28"/><rect x="78" y="8" width="14" height="20" fill="#f28c28"/>'
++'<rect x="32" y="13" width="7" height="11" fill="#ffb3c1"/><rect x="82" y="13" width="7" height="11" fill="#ffb3c1"/>'
++'<rect x="24" y="24" width="72" height="46" fill="#f28c28"/>'
++'<rect x="24" y="52" width="72" height="18" fill="#fff"/>'
++'<rect x="40" y="24" width="8" height="12" fill="#d96f12"/><rect x="56" y="24" width="8" height="14" fill="#d96f12"/><rect x="72" y="24" width="8" height="12" fill="#d96f12"/>'
++'<rect x="36" y="40" width="13" height="13" fill="#dceef5"/><rect x="38" y="42" width="9" height="9" fill="#b9d6e2"/><rect x="41" y="44" width="3" height="3" fill="#8fb4c4"/>'
++'<rect x="71" y="40" width="13" height="13" fill="#8a4b08"/><rect x="73" y="42" width="9" height="9" fill="#d98a1f"/><rect x="76" y="44" width="3" height="6" fill="#2b1602"/><rect x="71" y="40" width="6" height="6" fill="#dceef5"/>'
++'<rect x="56" y="56" width="8" height="5" fill="#ff7d9c"/>'
++'<rect x="50" y="63" width="20" height="4" fill="#7a3d16"/>'
++'<rect x="6" y="50" width="18" height="3" fill="#fff"/><rect x="8" y="58" width="16" height="3" fill="#fff"/>'
++'<rect x="96" y="50" width="18" height="3" fill="#fff"/><rect x="96" y="58" width="16" height="3" fill="#fff"/>'
++'</g></svg>';
+$('drawCat').innerHTML=CAT_SVG;
+$('waitCat').innerHTML=CAT_SVG;
+$('sleepCat').innerHTML=CAT_SVG;
+$('cheerCat').innerHTML=CAT_SVG;
+
+/* ---------- 音效（自己合成） ---------- */
+var AC=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f0,f1,dur,type,vol,delay){
+  var c=ac();if(!c)return;
+  var t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();
+  o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+  g.gain.setValueAtTime(vol||.11,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur+.02);
+}
+function sfx(name){
+  if(name==='paint')tone(700,900,.05,'square',.03);
+  else if(name==='meow'){tone(620,980,.16,'sawtooth',.05);tone(980,520,.22,'sawtooth',.05,.14)}
+  else if(name==='hit')tone(220,70,.18,'sawtooth',.13);
+  else if(name==='skill'){tone(520,1560,.28,'triangle',.13);tone(1040,2080,.24,'sine',.08,.08)}
+  else if(name==='hurt')tone(300,120,.2,'square',.09);
+  else if(name==='win'){[523,659,784,1047].forEach(function(f,i){tone(f,f,.18,'triangle',.13,i*.13)})}
+  else if(name==='lose'){[392,330,262].forEach(function(f,i){tone(f,f*.94,.22,'triangle',.11,i*.16)})}
+  else if(name==='pop')tone(420,760,.09,'sine',.11);
+}
+
+/* ---------- 畫布 ---------- */
+var grid=new Array(N*N).fill(0);
+var tool='pen',painting=false,paintVal=1,lastCell=-1;
+var gridEl=$('grid'),cells=[];
+for(var i=0;i<N*N;i++){
+  var d=document.createElement('div');d.className='cell';gridEl.appendChild(d);cells.push(d);
+}
+function renderGrid(){
+  for(var i=0;i<N*N;i++)cells[i].classList.toggle('on',!!grid[i]);
+}
+function cellFromEvent(e){
+  var r=gridEl.getBoundingClientRect();
+  var x=Math.floor((e.clientX-r.left)/r.width*N);
+  var y=Math.floor((e.clientY-r.top)/r.height*N);
+  if(x<0||x>=N||y<0||y>=N)return -1;
+  return y*N+x;
+}
+function paintAt(idx){
+  if(idx<0||idx===lastCell)return;
+  /* 拖太快時補上中間格子，線才不會斷 */
+  if(lastCell>=0){
+    var x0=lastCell%N,y0=Math.floor(lastCell/N),x1=idx%N,y1=Math.floor(idx/N);
+    var steps=Math.max(Math.abs(x1-x0),Math.abs(y1-y0));
+    for(var s=1;s<steps;s++){
+      var mx=Math.round(x0+(x1-x0)*s/steps),my=Math.round(y0+(y1-y0)*s/steps);
+      grid[my*N+mx]=paintVal;
+    }
+  }
+  grid[idx]=paintVal;lastCell=idx;renderGrid();
+}
+gridEl.addEventListener('pointerdown',function(e){
+  e.preventDefault();ac();
+  var idx=cellFromEvent(e);if(idx<0)return;
+  painting=true;lastCell=-1;
+  paintVal=(tool==='eraser')?0:1;
+  try{gridEl.setPointerCapture(e.pointerId)}catch(err){}
+  paintAt(idx);sfx('paint');
+  $('drawHint').textContent='';
+});
+gridEl.addEventListener('pointermove',function(e){
+  if(!painting)return;e.preventDefault();paintAt(cellFromEvent(e));
+});
+function stopPaint(){painting=false;lastCell=-1}
+gridEl.addEventListener('pointerup',stopPaint);
+gridEl.addEventListener('pointercancel',stopPaint);
+
+function setTool(t){
+  tool=t;
+  $('toolPen').classList.toggle('sel',t==='pen');
+  $('toolEraser').classList.toggle('sel',t==='eraser');
+  sfx('pop');
+}
+$('toolPen').addEventListener('click',function(){setTool('pen')});
+$('toolEraser').addEventListener('click',function(){setTool('eraser')});
+$('toolClear').addEventListener('click',function(){
+  grid.fill(0);renderGrid();sfx('pop');
+  $('drawHint').textContent='清乾淨了，重新畫一隻！';
+});
+
+/* 範例只是幫起手，還是要送AI看才算數 */
+var EXAMPLES={
+  fish:[
+    '............',
+    '....##......',
+    '...####.....',
+    '..######..#.',
+    '.##########.',
+    '############',
+    '.##########.',
+    '..######..#.',
+    '...####.....',
+    '....##......',
+    '............',
+    '............'],
+  rocket:[
+    '.....##.....',
+    '....####....',
+    '....####....',
+    '...######...',
+    '...######...',
+    '...######...',
+    '..########..',
+    '..########..',
+    '.##.####.##.',
+    '.##..##..##.',
+    '.....##.....',
+    '....#..#....'],
+  ghost:[
+    '....####....',
+    '..########..',
+    '.##########.',
+    '.##..##..##.',
+    '.##########.',
+    '.##########.',
+    '.##########.',
+    '.##########.',
+    '.##########.',
+    '.##.##.##.#.',
+    '............',
+    '............']
+};
+document.querySelectorAll('.examples button').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var rows=EXAMPLES[btn.getAttribute('data-ex')];
+    grid.fill(0);
+    for(var y=0;y<N;y++){
+      var row=(rows[y]||'').padEnd(N,'.').slice(0,N);
+      for(var x=0;x<N;x++)if(row[x]==='#')grid[y*N+x]=1;
+    }
+    renderGrid();setTool('pen');
+    $('drawHint').textContent='描好了！可以自己改一改，改完再送AI看。';
+    $('drawSpeech').textContent='喵，這只是起手式。你改成什麼樣，AI就看成什麼樣！';
+  });
+});
+
+/* ---------- 敵人（越打越強） ---------- */
+var ENEMIES=[
+  {name:'掃地機王',kind:'vacuum',atk:5,def:3,hp:38,color:'#90a4ae',line:'嗡嗡嗡——地板是我的，罐頭也是我的！'},
+  {name:'洗衣機魔王',kind:'washer',atk:6,def:4,hp:48,color:'#4dd0e1',line:'轟隆轟隆！把你捲進去洗一洗！'},
+  {name:'冰箱巨獸',kind:'fridge',atk:7,def:5,hp:58,color:'#b39ddb',line:'喀啦——裡面的罐頭，誰都不准碰！'},
+  {name:'冷氣機大魔王',kind:'ac',atk:8,def:6,hp:68,color:'#ff8a65',line:'呼——呼——把你吹到牆上！'}
+];
+function enemyFor(level){
+  if(level<=ENEMIES.length){
+    var e=ENEMIES[level-1];
+    return{name:e.name,kind:e.kind,atk:e.atk,def:e.def,hp:e.hp,color:e.color,line:e.line};
+  }
+  var extra=level-ENEMIES.length;
+  return{name:'掃地機王・覺醒'+extra+'型',kind:'vacuum',
+    atk:8+extra,def:6+extra,hp:68+extra*12,color:'#ffd94d',
+    line:'嗡嗡嗡嗡嗡——我升級了，地板和罐頭全是我的！'};
+}
+function enemySVG(e){
+  var c=e.color,eyes='<circle cx="46" cy="58" r="6" fill="#ff1744"/><circle cx="74" cy="58" r="6" fill="#ff1744"/>'
+    +'<path d="M36 46 L56 52 M84 46 L64 52" stroke="#111" stroke-width="5" stroke-linecap="round"/>'
+    +'<path d="M48 76 L56 84 L64 76 L72 84" stroke="#111" stroke-width="4" fill="none" stroke-linejoin="round"/>';
+  var crown='<path d="M40 22 L46 6 L56 18 L66 4 L74 18 L82 8 L84 24 Z" fill="#ffd94d" stroke="#111" stroke-width="3" stroke-linejoin="round"/>';
+  if(e.kind==='vacuum')return '<svg viewBox="0 0 120 110" role="img" aria-label="'+e.name+'">'+crown
+    +'<ellipse cx="60" cy="66" rx="52" ry="36" fill="'+c+'" stroke="#111" stroke-width="4"/>'
+    +'<ellipse cx="60" cy="52" rx="34" ry="18" fill="#eceff1" stroke="#111" stroke-width="3"/>'
+    +'<circle cx="60" cy="50" r="8" fill="#ff2e63" stroke="#111" stroke-width="3"/>'
+    +eyes.replace(/cy="58"/g,'cy="72"').replace(/M36 46 L56 52 M84 46 L64 52/,'M36 60 L56 66 M84 60 L64 66').replace(/M48 76 L56 84 L64 76 L72 84/,'M48 88 L56 95 L64 88 L72 95')
+    +'<rect x="18" y="96" width="16" height="9" fill="#37474f"/><rect x="86" y="96" width="16" height="9" fill="#37474f"/></svg>';
+  if(e.kind==='washer')return '<svg viewBox="0 0 120 120" role="img" aria-label="'+e.name+'">'+crown
+    +'<rect x="18" y="24" width="84" height="90" rx="8" fill="'+c+'" stroke="#111" stroke-width="4"/>'
+    +'<rect x="26" y="32" width="30" height="10" fill="#eceff1" stroke="#111" stroke-width="2"/>'
+    +'<circle cx="88" cy="37" r="6" fill="#ff2e63" stroke="#111" stroke-width="2"/>'
+    +'<circle cx="60" cy="78" r="27" fill="#263238" stroke="#111" stroke-width="4"/>'
+    +'<path d="M40 86 Q52 72 64 84 Q76 94 82 80 L82 96 Q60 106 40 96 Z" fill="#4dd0e1"/>'
+    +eyes+'</svg>';
+  if(e.kind==='fridge')return '<svg viewBox="0 0 120 130" role="img" aria-label="'+e.name+'">'+crown
+    +'<rect x="28" y="22" width="64" height="104" rx="7" fill="'+c+'" stroke="#111" stroke-width="4"/>'
+    +'<rect x="28" y="58" width="64" height="5" fill="#111"/>'
+    +'<rect x="82" y="34" width="6" height="18" fill="#37474f"/><rect x="82" y="68" width="6" height="26" fill="#37474f"/>'
+    +'<rect x="38" y="96" width="20" height="14" fill="#ffd94d" stroke="#111" stroke-width="2"/>'
+    +eyes+'</svg>';
+  return '<svg viewBox="0 0 130 100" role="img" aria-label="'+e.name+'">'+crown
+    +'<rect x="8" y="26" width="114" height="52" rx="10" fill="'+c+'" stroke="#111" stroke-width="4"/>'
+    +'<rect x="16" y="64" width="98" height="8" fill="#37474f"/>'
+    +'<path d="M30 84 q6 8 0 14 M60 84 q6 8 0 14 M90 84 q6 8 0 14" stroke="#b3e5fc" stroke-width="5" fill="none" stroke-linecap="round"/>'
+    +eyes.replace(/cx="46"/g,'cx="50"').replace(/cx="74"/g,'cx="80"')+'</svg>';
+}
+
+/* ---------- 怪物身體：就是玩家畫的像素 ---------- */
+var PALETTE=['#ff5da2','#4dd0e1','#ffd94d','#69d84f','#b39ddb','#ff8a65','#64b5f6','#f06292'];
+function monsterSVG(mon,g){
+  var hash=0;
+  for(var i=0;i<mon.name.length;i++)hash=(hash*31+mon.name.charCodeAt(i))>>>0;
+  var main=PALETTE[hash%PALETTE.length],dark=PALETTE[(hash>>3)%PALETTE.length];
+  if(dark===main)dark='#37474f';
+  var rects='';
+  for(var y=0;y<N;y++)for(var x=0;x<N;x++){
+    if(!g[y*N+x])continue;
+    var fill=((x+y)%2===0)?main:dark;
+    rects+='<rect x="'+(x*10)+'" y="'+(y*10)+'" width="10" height="10" fill="'+fill+'"/>';
+  }
+  return '<svg viewBox="0 0 120 120" shape-rendering="crispEdges" role="img" aria-label="你畫的怪物">'
+    +'<ellipse cx="60" cy="114" rx="42" ry="6" fill="rgba(0,0,0,.35)"/>'+rects+'</svg>';
+}
+
+/* ---------- 遊戲狀態 ---------- */
+var S={level:1,wins:0,monster:null,enemy:null,mHP:0,mMax:0,eHP:0,eMax:0,
+       round:1,skillUsed:false,busy:false,over:false,shareText:''};
+var CHEERS=['喵！打它！','飯呢？先打贏再說！','就這樣！咬它！','歪頭看……打得好！','罐頭在等我們！','喵喵喵！衝啊！'];
+
+function show(id){
+  ['screenDraw','screenWait','screenSleep','screenBattle'].forEach(function(s){
+    $(s).classList.toggle('hidden',s!==id);
+  });
+  window.scrollTo(0,0);
+}
+function log(html,dim){
+  var el=$('log');
+  var line=document.createElement('div');
+  if(dim)line.className='dim';
+  line.innerHTML=html;
+  el.appendChild(line);
+  while(el.children.length>3)el.removeChild(el.firstChild);
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g,function(c){
+    return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function floater(side,text,heal){
+  var f=document.createElement('div');
+  f.className='floater'+(heal?' heal':'');
+  f.textContent=text;
+  f.style.left=side==='mon'?'16%':'66%';
+  f.style.top='70px';
+  $('arena').appendChild(f);
+  setTimeout(function(){f.remove()},1150);
+}
+function renderBattle(){
+  $('levelChip').textContent='第 '+S.level+' 關';
+  $('roundChip').textContent='第 '+Math.min(S.round,3)+' / 3 回合';
+  $('winChip').textContent='勝場 '+S.wins;
+  $('monHpFill').style.width=clamp(S.mHP/S.mMax*100,0,100)+'%';
+  $('monHpFill').classList.toggle('low',S.mHP/S.mMax<.3);
+  $('monHpTxt').textContent='體力 '+Math.max(0,S.mHP)+' / '+S.mMax;
+  $('eneHpFill').style.width=clamp(S.eHP/S.eMax*100,0,100)+'%';
+  $('eneHpFill').classList.toggle('low',S.eHP/S.eMax<.3);
+  $('eneHpTxt').textContent='體力 '+Math.max(0,S.eHP)+' / '+S.eMax;
+  $('actSkill').disabled=S.busy||S.skillUsed||S.over;
+  $('actAtk').disabled=S.busy||S.over;
+  $('actDef').disabled=S.busy||S.over;
+  $('skillBtnSub').textContent=S.skillUsed?'技能用完了':'整場只能用一次';
+}
+
+function startBattle(mon){
+  S.monster=mon;
+  S.enemy=enemyFor(S.level);
+  S.mMax=34+mon.def*4;S.mHP=S.mMax;
+  S.eMax=S.enemy.hp;S.eHP=S.eMax;
+  S.round=1;S.skillUsed=false;S.busy=false;S.over=false;
+  $('monBody').innerHTML=monsterSVG(mon,grid);
+  $('eneBody').innerHTML=enemySVG(S.enemy);
+  $('monSide').className='fighter';$('eneSide').className='fighter';
+  $('monName').textContent=mon.name;
+  $('monStats').textContent='攻擊 '+mon.atk+' ・ 防禦 '+mon.def;
+  $('eneName').textContent=S.enemy.name;
+  $('eneStats').textContent='攻擊 '+S.enemy.atk+' ・ 防禦 '+S.enemy.def;
+  $('monLooks').textContent='AI看你的畫說：「'+(mon.looks||('這就是'+mon.name+'！'))+'」';
+  $('monSkill').textContent='技能：「'+mon.skill+'」';
+  $('log').innerHTML='';
+  $('resultBox').classList.add('hidden');
+  $('actionBtns').classList.remove('hidden');
+  $('cheerLine').textContent='喵！'+mon.name+'，打它！';
+  show('screenBattle');
+  log('⚔️ <b>'+esc(mon.name)+'</b> 登場！對手是 <b>'+esc(S.enemy.name)+'</b>，3回合決勝負！');
+  log(esc(S.enemy.name)+'：「'+esc(S.enemy.line)+'」',true);
+  renderBattle();
+  sfx('meow');
+}
+
+function finishBattle(win,reason){
+  S.over=true;S.busy=false;
+  if(win){S.wins++;$('eneSide').classList.add('dead');sfx('win')}
+  else{$('monSide').classList.add('dead');sfx('lose')}
+  renderBattle();
+  var next=enemyFor(S.level+1);
+  $('resultTitle').textContent=win?'🎉 贏了！':'💥 輸了……';
+  $('resultLine').textContent=reason+(win
+    ?' 下一關是更強的「'+next.name+'」，再畫一隻更厲害的怪物來！'
+    :' 沒關係，再畫一隻不一樣的怪物，重新挑戰「'+S.enemy.name+'」！');
+  $('nextBtn').textContent=win?('再畫一隻，挑戰'+next.name+' ▶'):'再畫一隻，重新挑戰 ▶';
+  if(win)S.level++;
+  $('actionBtns').classList.add('hidden');
+  $('resultBox').classList.remove('hidden');
+  $('cheerLine').textContent=win?'喵！贏了！飯呢？罐頭呢？':'喵嗚……下一隻一定贏！';
+  S.shareText='我畫的怪物「'+S.monster.name+'」（攻擊'+S.monster.atk+'／防禦'+S.monster.def
+    +'，技能「'+S.monster.skill+'」）'+(win?'打贏了':'惜敗給')+S.enemy.name
+    +'！名字和技能是AI看我的畫想出來的，換你畫一隻：';
+}
+
+function choose(action){
+  if(S.busy||S.over)return;
+  S.busy=true;renderBattle();
+  var mon=S.monster,ene=S.enemy;
+  var monSide=$('monSide'),eneSide=$('eneSide');
+  monSide.classList.remove('lungeR','hurt');eneSide.classList.remove('lungeL','hurt');
+  void monSide.offsetWidth;
+  $('cheerLine').textContent=CHEERS[Math.floor(Math.random()*CHEERS.length)];
+
+  var dealt,heal=0,incomingMult=1;
+  if(action==='skill'){
+    S.skillUsed=true;
+    dealt=damage(mon.atk,ene.def,1.8);
+    heal=Math.round(dealt*.3);
+    monSide.classList.add('lungeR');sfx('skill');
+    log('✨ <b>'+esc(mon.name)+'</b> 使出技能「'+esc(mon.skill)+'」！造成 '+dealt+' 點傷害，還回復 '+heal+' 點體力！');
+  }else if(action==='atk'){
+    dealt=damage(mon.atk,ene.def,1.35);
+    incomingMult=1.3;
+    monSide.classList.add('lungeR');sfx('hit');
+    log('💥 <b>'+esc(mon.name)+'</b> 猛攻！造成 '+dealt+' 點傷害！');
+  }else{
+    dealt=Math.max(2,Math.round(mon.def*1.2+Math.random()*3-1));
+    incomingMult=.4;
+    sfx('pop');
+    log('🛡️ <b>'+esc(mon.name)+'</b> 防守反擊！擋下攻擊，還還手 '+dealt+' 點傷害！');
+  }
+  S.eHP-=dealt;
+  if(heal){S.mHP=Math.min(S.mMax,S.mHP+heal);floater('mon','+'+heal,true)}
+  setTimeout(function(){
+    eneSide.classList.add('hurt');floater('ene','-'+dealt,false);renderBattle();
+  },260);
+
+  setTimeout(function(){
+    if(S.eHP<=0){
+      finishBattle(true,mon.name+'把'+ene.name+'打到沒電了！');
+      return;
+    }
+    /* 敵人反擊 */
+    eneSide.classList.remove('hurt');void eneSide.offsetWidth;
+    eneSide.classList.add('lungeL');sfx('hurt');
+    var taken=Math.max(1,Math.round(damage(ene.atk,mon.def,1)*incomingMult));
+    S.mHP-=taken;
+    log('🤖 <b>'+esc(ene.name)+'</b> 反擊！'+esc(mon.name)+' 受到 '+taken+' 點傷害。',true);
+    setTimeout(function(){
+      monSide.classList.add('hurt');floater('mon','-'+taken,false);renderBattle();
+    },260);
+    setTimeout(function(){
+      if(S.mHP<=0){
+        finishBattle(false,mon.name+'被'+ene.name+'打趴了……');
+        return;
+      }
+      S.round++;
+      if(S.round>3){
+        var mPct=S.mHP/S.mMax,ePct=S.eHP/S.eMax;
+        if(mPct>ePct)finishBattle(true,'3回合打完，'+mon.name+'剩下的體力比較多，判定獲勝！');
+        else if(ePct>mPct)finishBattle(false,'3回合打完，'+ene.name+'剩下的體力比較多，判定落敗。');
+        else finishBattle(false,'3回合打完竟然平手！平手算挑戰者輸，再畫一隻吧。');
+        return;
+      }
+      S.busy=false;renderBattle();
+    },620);
+  },720);
+}
+$('actAtk').addEventListener('click',function(){choose('atk')});
+$('actSkill').addEventListener('click',function(){choose('skill')});
+$('actDef').addEventListener('click',function(){choose('def')});
+
+/* ---------- 送出：每隻怪物只問AI一次 ---------- */
+var submitting=false;
+$('submitBtn').addEventListener('click',function(){
+  if(submitting)return;
+  var filled=countFilled(grid);
+  if(filled<6){
+    $('drawHint').textContent='畫太少了！至少塗滿 6 格，AI才看得出來。';
+    $('drawSpeech').textContent='喵？這是什麼？一小坨？再多畫一點啦！';
+    sfx('pop');return;
+  }
+  if(filled>132){
+    $('drawHint').textContent='整張塗滿了，AI只會看到一塊黑。擦掉一些，留個形狀！';
+    $('drawSpeech').textContent='喵！全黑的我也看不懂，留一點空白啦！';
+    sfx('pop');return;
+  }
+  submitting=true;
+  $('submitBtn').disabled=true;
+  show('screenWait');sfx('meow');
+  askAI(grid).then(function(mon){
+    submitting=false;
+    $('submitBtn').disabled=false;
+    if(!mon){
+      /* AI睡著／看不懂：誠實停局，不編怪物 */
+      show('screenSleep');sfx('lose');
+      return;
+    }
+    startBattle(mon);
+  });
+});
+$('backDrawBtn').addEventListener('click',function(){
+  show('screenDraw');
+  $('drawSpeech').textContent='喵，AI剛剛睡著了。改一改畫，再送一次，我幫你盯著它！';
+  sfx('pop');
+});
+$('nextBtn').addEventListener('click',function(){
+  grid.fill(0);renderGrid();setTool('pen');
+  $('drawHint').textContent='';
+  $('drawSpeech').textContent='喵！下一隻！這次畫個更兇的，AI會給它更強的技能……大概啦！';
+  show('screenDraw');sfx('pop');
+});
+$('shareBtn').addEventListener('click',function(){
+  var url=location.href,text=S.shareText||'AI 畫怪物大戰';
+  if(navigator.share){navigator.share({title:'AI 畫怪物大戰',text:text,url:url}).catch(function(){})}
+  else if(navigator.clipboard){
+    navigator.clipboard.writeText(text+' '+url).then(function(){
+      $('shareBtn').textContent='已複製，去貼給朋友！';
+    });
+  }
+});
+
+renderGrid();
+})();
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>

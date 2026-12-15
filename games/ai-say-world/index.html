@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>焗米：你說，世界就變｜自由打字冒險</title>
+<meta name="description" content="你自由打字決定焗米做什麼，世界即時接招改變。10 回合湊滿 5 個罐頭，別讓焗米餓昏！">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  background:#1d1033;color:#fff;min-height:100dvh;overflow-x:hidden;
+  background-image:radial-gradient(#ffd94d44 1.4px,transparent 1.5px),radial-gradient(#ff8a3d33 1.4px,transparent 1.5px);
+  background-size:26px 26px,26px 26px;background-position:0 0,13px 13px;
+}
+.wrap{max-width:520px;margin:0 auto;padding:10px 10px 22px}
+.hidden{display:none!important}
+button{font:inherit;font-weight:900;cursor:pointer;border:3px solid #111;box-shadow:4px 4px 0 #111;color:#111;background:#fff}
+button:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #111}
+button:disabled{opacity:.45;cursor:wait;transform:none}
+
+/* ---------- 首屏 / 結局 ---------- */
+.panel{background:#fff7e0;color:#191007;border:4px solid #111;box-shadow:7px 7px 0 #111;padding:18px 16px 20px;text-align:center}
+h1{margin:2px 0 4px;font-size:42px;line-height:1.12;font-weight:900;letter-spacing:1px;text-shadow:3px 3px 0 #ffb300}
+.goal{font-size:20px;font-weight:900;margin:6px 0 2px}
+.sub{font-size:15px;font-weight:700;color:#5b4320;margin:4px 0 10px;line-height:1.6}
+.bigbtn{display:block;width:100%;background:#ff2e63;color:#fff;font-size:26px;padding:15px 8px;margin-top:14px;min-height:62px}
+.bigbtn.alt{background:#00b8d9}
+.how{text-align:left;font-size:15px;line-height:1.75;font-weight:700;margin:14px 4px 0}
+.tiny{font-size:12.5px;color:#7a6238;font-weight:700;margin-top:12px;line-height:1.6}
+.grade{font-size:64px;font-weight:900;line-height:1.1;color:#ff2e63;text-shadow:4px 4px 0 #111;margin:4px 0}
+.stats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.stats span{background:#ffe082;border:3px solid #111;box-shadow:3px 3px 0 #111;padding:4px 10px;font-weight:900;font-size:14px}
+#startCat{width:140px;margin:4px auto 0}
+#startCat svg,#catBox svg{width:100%;height:auto}
+
+/* ---------- HUD ---------- */
+.hud{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.chip{background:#fff;color:#111;border:3px solid #111;box-shadow:3px 3px 0 #111;padding:5px 10px;font-weight:900;font-size:14px;white-space:nowrap}
+#canChip{margin-left:auto;font-size:16px;letter-spacing:2px}
+.bars{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.barWrap{background:#fff;border:3px solid #111;box-shadow:3px 3px 0 #111;height:30px;position:relative;overflow:hidden}
+.barFill{height:100%;width:100%;transition:width .55s}
+#hpFill{background:repeating-linear-gradient(45deg,#ff5da2 0 12px,#ff8fbf 12px 24px)}
+#hungerFill{background:repeating-linear-gradient(45deg,#ffb300 0 12px,#ffd94d 12px 24px)}
+.barWrap b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#111;font-size:13.5px;text-shadow:0 0 4px #fff,0 0 4px #fff}
+.barWrap.danger{animation:dangerPulse .5s ease-in-out infinite alternate}
+@keyframes dangerPulse{from{box-shadow:3px 3px 0 #111}to{box-shadow:3px 3px 0 #ff2e63}}
+
+/* ---------- 場景 ---------- */
+.scene{position:relative;border:4px solid #111;box-shadow:7px 7px 0 #111;overflow:hidden;min-height:300px;
+  background:linear-gradient(#2b1454 0 52%,#4a1e63 52% 74%,#6d2b4f 74% 100%)}
+.moon{position:absolute;top:16px;right:20px;width:46px;height:46px;border-radius:50%;background:#fff3b0;box-shadow:0 0 26px #ffe082aa}
+.star{position:absolute;color:#ffe9a8;font-size:13px;animation:twinkle 1.6s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.35}to{opacity:1}}
+.roof{position:absolute;left:0;right:0;bottom:0;height:64px;background:repeating-linear-gradient(90deg,#3a2358 0 44px,#2e1a47 44px 88px);border-top:4px solid #111}
+.roof::before{content:"";position:absolute;left:0;right:0;top:-16px;height:16px;
+  background:linear-gradient(135deg,transparent 49%,#241239 50%),linear-gradient(-135deg,transparent 49%,#241239 50%);
+  background-size:44px 16px;background-repeat:repeat-x}
+#catBox{position:absolute;left:14px;bottom:44px;width:118px;z-index:4}
+#catBox svg{filter:drop-shadow(3px 3px 0 rgba(0,0,0,.6))}
+#catBox.happy svg{animation:hop .38s ease-in-out 3}
+#catBox.hurt svg{animation:shakeCat .3s linear 3}
+#catBox.thinking svg{animation:tiltThink .7s ease-in-out infinite alternate}
+@keyframes hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-18px) rotate(-3deg)}}
+@keyframes shakeCat{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px) rotate(-3deg)}75%{transform:translateX(6px) rotate(3deg)}}
+@keyframes tiltThink{from{transform:rotate(-5deg)}to{transform:rotate(6deg)}}
+#moodBubble{position:absolute;left:8px;bottom:172px;z-index:5;background:#d9f6ff;color:#0b2a3a;border:3px solid #111;border-radius:14px;box-shadow:3px 3px 0 #111;padding:6px 10px;font-weight:900;font-size:15px;max-width:170px}
+#eventBubble{position:absolute;top:14px;left:14px;right:84px;z-index:5;background:#fff;color:#191007;border:3px solid #111;border-radius:16px;box-shadow:4px 4px 0 #111;padding:12px 14px;font-weight:900;font-size:18px;line-height:1.5;min-height:76px}
+#eventBubble::after{content:"";position:absolute;left:34px;bottom:-14px;border:8px solid transparent;border-top:12px solid #111}
+#eventBubble.waiting{color:#8a6d3b}
+.deltaRow{position:absolute;right:12px;bottom:76px;z-index:6;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.delta{font-size:21px;font-weight:900;color:#7CFC00;text-shadow:2px 2px 0 #111;animation:floatUp 1.5s ease-out forwards;pointer-events:none}
+.delta.bad{color:#ff8fbf}
+@keyframes floatUp{to{transform:translateY(-46px) rotate(-3deg);opacity:0}}
+
+/* ---------- 自由輸入 ---------- */
+#actionBox{margin-top:12px;background:#fff7e0;color:#191007;border:4px solid #111;box-shadow:6px 6px 0 #111;padding:12px}
+#actionBox label{display:block;font-weight:900;font-size:16px;margin-bottom:8px}
+#actionInput{width:100%;font:inherit;font-size:18px;font-weight:700;padding:13px 12px;border:3px solid #111;background:#fff;color:#191007;outline:none}
+#actionInput:focus{box-shadow:3px 3px 0 #ff8a3d}
+#actionInput.shake{animation:shakeCat .3s linear 2}
+.inputMeta{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:#7a6238;margin-top:5px}
+#goBtn{display:block;width:100%;margin-top:10px;background:#ff2e63;color:#fff;font-size:24px;padding:14px 8px;min-height:60px}
+.examples{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.examples p{margin:0;font-size:13px;font-weight:900;color:#cdbcf5}
+.examples button{text-align:left;padding:11px 12px;font-size:15.5px;background:#fff7e0;min-height:48px;line-height:1.35}
+
+/* ---------- 日誌 ---------- */
+#logBox{margin-top:14px;background:#241239;border:3px solid #111;box-shadow:5px 5px 0 #111;padding:10px 12px}
+#logBox h2{margin:0 0 8px;font-size:15px;letter-spacing:2px;color:#ffd94d}
+#logList{list-style:none;margin:0;padding:0;max-height:230px;overflow-y:auto}
+#logList li{padding:8px 0;border-top:2px dashed #5b4390;font-size:14.5px;line-height:1.55;font-weight:700}
+#logList li:first-child{border-top:none}
+#logList .who{color:#ffd94d;font-weight:900}
+#logList .chg{color:#7CFC00;font-weight:900}
+#logList .chg.bad{color:#ff8fbf}
+#logEmpty{color:#cdbcf5;font-size:14px;font-weight:700}
+footer{text-align:center;font-size:12px;font-weight:700;color:#cdbcf5;margin-top:14px;line-height:1.6}
+@media (max-width:400px){
+  h1{font-size:37px}
+  #eventBubble{font-size:16.5px;right:74px}
+  #catBox{width:104px}
+  #moodBubble{bottom:158px}
+}
+</style>
+<link rel="stylesheet" href="../../assets/mobile.css">
+<meta property="og:title" content="焗米：你說，世界就變">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/ai-say-world.webp">
+<meta property="og:description" content="自由打字決定焗米做什麼，世界即時接招。10 回合湊滿 5 個罐頭！">
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 首屏 -->
+  <section class="panel" id="screenStart">
+    <h1>你說，<br>世界就變</h1>
+    <p class="goal">10 回合內，幫焗米湊滿 5 個罐頭！</p>
+    <p class="sub">焗米肚子餓了。怎麼做，你打字決定——<br>爬屋頂、蹭阿嬤、跟月亮借錢，什麼都行。<br>世界會即時接招，荒謬也要付代價。</p>
+    <div id="startCat" aria-hidden="true"></div>
+    <button class="bigbtn" id="startBtn">開始冒險 ▶</button>
+    <p class="how">
+      ✍️ 每回合自由打一句行動，越具體越好<br>
+      🥫 湊滿 5 個罐頭就贏，生命歸零就餓昏<br>
+      🍽️ 飢餓一直漲，拿到罐頭能偷吃一口<br>
+      🌙 主持人即時接招；他睡著，這局就停
+    </p>
+    <p class="tiny">這局沒有劇本、沒有預設答案。你打什麼，世界就變什麼。</p>
+  </section>
+
+  <!-- 遊戲 -->
+  <section id="screenGame" class="hidden">
+    <div class="hud">
+      <span class="chip" id="roundChip">第 1 / 10 回合</span>
+      <span class="chip" id="canChip" aria-label="罐頭進度">🥫○○○○○</span>
+    </div>
+    <div class="bars">
+      <div class="barWrap" id="hpWrap"><div class="barFill" id="hpFill"></div><b id="hpTxt">❤️ 生命 10</b></div>
+      <div class="barWrap" id="hungerWrap"><div class="barFill" id="hungerFill"></div><b id="hungerTxt">🍽️ 飢餓 20</b></div>
+    </div>
+
+    <div class="scene" id="scene">
+      <div class="moon" aria-hidden="true"></div>
+      <span class="star" style="top:22px;left:18px">✦</span>
+      <span class="star" style="top:64px;left:52px;animation-delay:.5s">✦</span>
+      <span class="star" style="top:36px;right:96px;animation-delay:.9s">✦</span>
+      <span class="star" style="top:96px;right:34px;animation-delay:.3s">✦</span>
+      <div id="eventBubble" aria-live="polite">夜深了，焗米肚子咕咕叫。飯呢？罐頭呢？</div>
+      <div id="moodBubble">飯呢？？？</div>
+      <div id="catBox" aria-hidden="true"></div>
+      <div class="deltaRow" id="deltaRow" aria-hidden="true"></div>
+      <div class="roof" aria-hidden="true"></div>
+    </div>
+
+    <div id="actionBox">
+      <label for="actionInput">焗米接下來做什麼？你說了算：</label>
+      <input id="actionInput" type="text" maxlength="60" autocomplete="off"
+             placeholder="例如：爬上屋頂，對月亮大聲喊飯呢">
+      <div class="inputMeta"><span>打什麼都行，世界會接招</span><span id="charCount">0 / 60</span></div>
+      <button id="goBtn">就這樣做！</button>
+    </div>
+
+    <div class="examples" id="examples">
+      <p>沒靈感？點一句幫你打字（可以再改）：</p>
+    </div>
+
+    <div id="logBox">
+      <h2>冒險日誌</h2>
+      <div id="logEmpty">還沒發生任何事。第一步，你決定。</div>
+      <ul id="logList"></ul>
+    </div>
+  </section>
+
+  <!-- 結局（含主持人睡著停局） -->
+  <section class="panel hidden" id="screenEnd">
+    <div class="grade" id="endGrade">🥫</div>
+    <p class="goal" id="endTitle">吃飽了！</p>
+    <p class="sub" id="endLine"></p>
+    <div class="stats" id="endStats"></div>
+    <button class="bigbtn alt hidden" id="shareBtn">複製分享文案</button>
+    <button class="bigbtn" id="againBtn">再來一局 ▶</button>
+  </section>
+
+  <footer>焗米遊戲公司・即興冒險部<br>你打什麼，世界就變什麼</footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+
+/* ---------- 焗米像素貓：橘白、不穿衣服、兩眼都霧（左眼整顆霧、右眼小塊霧）、歪頭 ---------- */
+var CAT_SVG=
+'<svg viewBox="0 0 120 120" shape-rendering="crispEdges" role="img" aria-label="焗米">'
++'<rect x="86" y="78" width="10" height="34" fill="#f28c28"/><rect x="92" y="70" width="10" height="12" fill="#f28c28"/><rect x="92" y="70" width="10" height="6" fill="#fff"/>'
++'<rect x="34" y="66" width="52" height="44" fill="#f28c28"/><rect x="46" y="78" width="30" height="32" fill="#fff"/>'
++'<rect x="30" y="104" width="20" height="8" fill="#fff"/><rect x="70" y="104" width="20" height="8" fill="#fff"/>'
++'<g transform="rotate(-8 60 44)">'
++'<rect x="28" y="8" width="14" height="20" fill="#f28c28"/><rect x="78" y="8" width="14" height="20" fill="#f28c28"/>'
++'<rect x="32" y="13" width="7" height="11" fill="#ffb3c1"/><rect x="82" y="13" width="7" height="11" fill="#ffb3c1"/>'
++'<rect x="24" y="24" width="72" height="46" fill="#f28c28"/>'
++'<rect x="24" y="52" width="72" height="18" fill="#fff"/>'
++'<rect x="40" y="24" width="8" height="12" fill="#d96f12"/><rect x="56" y="24" width="8" height="14" fill="#d96f12"/><rect x="72" y="24" width="8" height="12" fill="#d96f12"/>'
+/* 左眼：整顆霧霧的 */
++'<rect x="36" y="40" width="13" height="13" fill="#dceef5"/><rect x="38" y="42" width="9" height="9" fill="#b9d6e2"/><rect x="41" y="44" width="3" height="3" fill="#8fb4c4"/>'
+/* 右眼：琥珀色帶一小塊霧 */
++'<rect x="71" y="40" width="13" height="13" fill="#8a4b08"/><rect x="73" y="42" width="9" height="9" fill="#d98a1f"/><rect x="76" y="44" width="3" height="6" fill="#2b1602"/><rect x="71" y="40" width="6" height="6" fill="#dceef5"/>'
++'<rect x="56" y="56" width="8" height="5" fill="#ff7d9c"/>'
++'<rect x="50" y="63" width="20" height="4" fill="#7a3d16"/>'
++'<rect x="6" y="50" width="18" height="3" fill="#fff"/><rect x="8" y="58" width="16" height="3" fill="#fff"/>'
++'<rect x="96" y="50" width="18" height="3" fill="#fff"/><rect x="96" y="58" width="16" height="3" fill="#fff"/>'
++'</g></svg>';
+$('catBox').innerHTML=CAT_SVG;
+$('startCat').innerHTML=CAT_SVG;
+
+/* ---------- 音效（自己合成，不用檔案） ---------- */
+var AC=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f0,f1,dur,type,vol,delay){
+  var c=ac();if(!c)return;
+  var t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();
+  o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+  g.gain.setValueAtTime(vol||.1,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur+.02);
+}
+function sfx(name){
+  if(name==='meow'){tone(620,980,.16,'sawtooth',.04);tone(980,520,.22,'sawtooth',.04,.14)}
+  else if(name==='coin'){tone(1320,1320,.09,'square',.05);tone(1760,1760,.16,'square',.05,.09)}
+  else if(name==='pop'){tone(420,760,.09,'sine',.1)}
+  else if(name==='thud'){tone(150,60,.25,'sine',.18)}
+  else if(name==='fanfare'){[523,659,784,1047].forEach(function(f,i){tone(f,f,.18,'triangle',.12,i*.13)})}
+  else if(name==='sleep'){tone(520,260,.5,'sine',.08);tone(390,195,.6,'sine',.08,.45)}
+}
+
+/* ---------- 遊戲狀態 ---------- */
+var MAX_ROUND=10,GOAL_CAN=5,MAX_HP=10;
+var EXAMPLES=[
+  '爬上屋頂，對月亮大聲喊「飯呢！」',
+  '去夜市蹭阿嬤的腳，裝可憐討罐頭',
+  '鑽進便利商店，坐在櫃檯上盯著店員',
+  '跟巷口的狗談判，交換藏罐頭的地點',
+  '跳進回收車，翻找沒開過的罐頭',
+  '在公車站牌下表演張牙舞爪跳舞，收打賞',
+  '敲鄰居的門，歪頭看他直到他心軟',
+  '追著自己的尾巴轉圈，賭路人丟食物',
+  '爬進外送員的箱子，跟著去別人家吃飯'
+];
+var S=null;
+function newState(){
+  return{round:1,hp:MAX_HP,can:0,hunger:20,lastEvent:'夜深了，焗米肚子餓',
+         waiting:false,over:false,aiCalls:0,shareText:''};
+}
+
+/* ---------- 畫面 ---------- */
+function render(){
+  $('roundChip').textContent='第 '+Math.min(S.round,MAX_ROUND)+' / '+MAX_ROUND+' 回合';
+  var slots='🥫';
+  for(var i=0;i<GOAL_CAN;i++)slots+=(i<S.can?'●':'○');
+  $('canChip').textContent=slots+' '+S.can+'/'+GOAL_CAN;
+  $('hpFill').style.width=(S.hp/MAX_HP*100)+'%';
+  $('hpTxt').textContent='❤️ 生命 '+S.hp+' / '+MAX_HP;
+  $('hungerFill').style.width=clamp(S.hunger,0,100)+'%';
+  $('hungerTxt').textContent='🍽️ 飢餓 '+Math.round(S.hunger)+(S.hunger>=80?'（快餓昏！）':'');
+  $('hpWrap').classList.toggle('danger',S.hp<=3);
+  $('hungerWrap').classList.toggle('danger',S.hunger>=80);
+}
+function setControls(on){
+  $('goBtn').disabled=!on;
+  $('actionInput').disabled=!on;
+  var btns=$('examples').querySelectorAll('button');
+  for(var i=0;i<btns.length;i++)btns[i].disabled=!on;
+}
+function renderExamples(){
+  var box=$('examples');
+  var old=box.querySelectorAll('button');
+  for(var i=0;i<old.length;i++)old[i].remove();
+  var start=((S.round-1)*3)%EXAMPLES.length;
+  for(var j=0;j<3;j++){
+    (function(text){
+      var b=document.createElement('button');
+      b.type='button';b.textContent='✍️ '+text;
+      b.addEventListener('click',function(){
+        var input=$('actionInput');
+        input.value=text;updateCount();input.focus();sfx('pop');
+      });
+      box.appendChild(b);
+    })(EXAMPLES[(start+j)%EXAMPLES.length]);
+  }
+}
+function updateCount(){$('charCount').textContent=$('actionInput').value.length+' / 60'}
+function floatDelta(text,bad){
+  var d=document.createElement('div');
+  d.className='delta'+(bad?' bad':'');d.textContent=text;
+  $('deltaRow').appendChild(d);
+  setTimeout(function(){d.remove()},1550);
+}
+function catAnim(cls){
+  var c=$('catBox');c.className='';void c.offsetWidth;
+  if(cls)c.classList.add(cls);
+}
+function addLog(round,action,event,changes){
+  $('logEmpty').classList.add('hidden');
+  var li=document.createElement('li');
+  var who=document.createElement('span');who.className='who';
+  who.textContent='第 '+round+' 回合｜你：';
+  li.appendChild(who);
+  li.appendChild(document.createTextNode(action));
+  li.appendChild(document.createElement('br'));
+  li.appendChild(document.createTextNode('🌍 '+event+' '));
+  changes.forEach(function(ch){
+    var s=document.createElement('span');
+    s.className='chg'+(ch.bad?' bad':'');s.textContent=ch.text+' ';
+    li.appendChild(s);
+  });
+  var list=$('logList');
+  list.appendChild(li);
+  list.scrollTop=list.scrollHeight;
+}
+
+/* ---------- 主持人回覆解析（容錯：抽第一個 {...} 再解析，數值夾範圍） ---------- */
+function extractFirstObject(text){
+  var start=text.indexOf('{');
+  if(start<0)return null;
+  var depth=0,inStr=false,esc=false;
+  for(var i=start;i<text.length;i++){
+    var ch=text[i];
+    if(inStr){
+      if(esc)esc=false;
+      else if(ch==='\\')esc=true;
+      else if(ch==='"')inStr=false;
+    }else if(ch==='"')inStr=true;
+    else if(ch==='{'){depth++}
+    else if(ch==='}'){
+      depth--;
+      if(depth===0)return text.slice(start,i+1);
+    }
+  }
+  return null;
+}
+function parseWorld(text){
+  if(typeof text!=='string')return null;
+  var raw=extractFirstObject(text);
+  if(!raw)return null;
+  var obj;
+  try{obj=JSON.parse(raw)}catch(e){return null}
+  if(!obj||typeof obj!=='object')return null;
+  var event=typeof obj.event==='string'?obj.event.trim():'';
+  if(!event)return null;
+  var hp=Number(obj.hp),can=Number(obj.can);
+  if(!isFinite(hp))hp=0;
+  if(!isFinite(can))can=0;
+  return{
+    event:event.slice(0,80),
+    hp:clamp(Math.round(hp),-3,3),
+    can:clamp(Math.round(can),-2,3),
+    mood:(typeof obj.mood==='string'&&obj.mood.trim()?obj.mood.trim():'喵！').slice(0,20)
+  };
+}
+
+/* ---------- 一回合：自由行動 → 主持人即時接招 ----------
+   誠實原則：連不上、主持人睡著（備用回覆）、回覆看不懂，一律停局明說，
+   絕不用預設事件假裝世界有在動。 */
+function submit(){
+  if(!S||S.waiting||S.over)return;
+  var input=$('actionInput');
+  var action=input.value.trim().slice(0,60);
+  if(!action){
+    input.classList.remove('shake');void input.offsetWidth;input.classList.add('shake');
+    input.focus();return;
+  }
+  if(S.aiCalls>=MAX_ROUND)return;
+  S.waiting=true;S.aiCalls++;
+  setControls(false);
+  sfx('meow');catAnim('thinking');
+  var bubble=$('eventBubble');
+  bubble.classList.add('waiting');
+  bubble.textContent='世界正在想怎麼接招……';
+  $('moodBubble').textContent='喵？';
+
+  var stateText='狀態:第'+S.round+'/'+MAX_ROUND+'回合,生命'+S.hp+'/'+MAX_HP
+    +',罐頭'+S.can+'/'+GOAL_CAN+',飢餓'+Math.round(S.hunger)
+    +'.上回:'+S.lastEvent.slice(0,40)
+    +'.玩家行動:'+action;
+
+  var ctrl=('AbortController' in window)?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ctrl.abort()},20000):null;
+
+  fetch('/api/ai',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({task:'world',input:stateText}),
+    signal:ctrl?ctrl.signal:undefined
+  }).then(function(res){
+    if(timer)clearTimeout(timer);
+    if(!res.ok)throw new Error('bad response');
+    return res.json();
+  }).then(function(data){
+    if(!data||data.ok!==true||!data.source||data.source==='canned'){
+      stopAsleep();return;
+    }
+    var result=parseWorld(data.text);
+    if(!result){stopAsleep();return}
+    applyResult(action,result);
+  }).catch(function(){
+    if(timer)clearTimeout(timer);
+    stopAsleep();
+  });
+}
+
+function applyResult(action,r){
+  var roundUsed=S.round;
+  var changes=[];
+  var oldCan=S.can;
+  S.can=clamp(S.can+r.can,0,99);
+  var canDelta=S.can-oldCan;
+  S.hp=clamp(S.hp+r.hp,0,MAX_HP);
+  /* 身體的帳（本地規則，不是主持人編的）：每回合更餓；拿到罐頭偷吃一口；回血也墊一點肚子 */
+  S.hunger+=9;
+  if(canDelta>0)S.hunger-=12*canDelta;
+  if(r.hp>0)S.hunger-=5;
+  S.hunger=clamp(S.hunger,0,100);
+  var starved=false;
+  if(S.hunger>=100&&S.can<GOAL_CAN){
+    starved=true;S.hunger=65;S.hp=clamp(S.hp-3,0,MAX_HP);
+  }
+  S.lastEvent=r.event;
+
+  if(canDelta!==0)changes.push({text:(canDelta>0?'+':'')+canDelta+'🥫',bad:canDelta<0});
+  if(r.hp!==0)changes.push({text:(r.hp>0?'+':'')+r.hp+'❤️',bad:r.hp<0});
+  if(starved)changes.push({text:'餓過頭 -3❤️',bad:true});
+  if(!changes.length)changes.push({text:'（沒賺沒賠）',bad:false});
+
+  var bubble=$('eventBubble');
+  bubble.classList.remove('waiting');
+  bubble.textContent=r.event+(starved?'（肚子餓過頭，焗米啃了紙箱，生命 -3）':'');
+  $('moodBubble').textContent=r.mood;
+  if(canDelta>0){floatDelta('+'+canDelta+' 🥫',false);sfx('coin');catAnim('happy')}
+  else if(r.hp<0||starved){floatDelta((r.hp<0?r.hp:-3)+' ❤️',true);sfx('thud');catAnim('hurt')}
+  else if(r.hp>0){floatDelta('+'+r.hp+' ❤️',false);sfx('pop');catAnim('happy')}
+  else{catAnim('');sfx('pop')}
+  addLog(roundUsed,action,r.event,changes);
+
+  S.round++;
+  $('actionInput').value='';updateCount();
+  render();
+  S.waiting=false;
+
+  if(S.can>=GOAL_CAN){finish(true,'湊滿 5 個罐頭，焗米吃飽了，吵著要睡覺。');return}
+  if(S.hp<=0){finish(false,'生命歸零，焗米餓昏在屋頂上。今晚沒飯了。');return}
+  if(S.round>MAX_ROUND){finish(false,'10 回合用完了，只湊到 '+S.can+' 個罐頭。飯呢？還是沒飯。');return}
+  renderExamples();
+  setControls(true);
+  $('actionInput').focus();
+}
+
+/* ---------- 結局 / 停局 ---------- */
+function showEnd(grade,title,line,stats,shareText){
+  S.over=true;S.waiting=false;
+  $('screenGame').classList.add('hidden');
+  $('screenStart').classList.add('hidden');
+  $('screenEnd').classList.remove('hidden');
+  $('endGrade').textContent=grade;
+  $('endTitle').textContent=title;
+  $('endLine').textContent=line;
+  $('endStats').innerHTML='';
+  stats.forEach(function(s){
+    var span=document.createElement('span');span.textContent=s;
+    $('endStats').appendChild(span);
+  });
+  S.shareText=shareText||'';
+  $('shareBtn').classList.toggle('hidden',!shareText);
+  $('shareBtn').textContent='複製分享文案';
+  window.scrollTo(0,0);
+}
+function finish(win,line){
+  var roundsUsed=Math.min(S.round-1,MAX_ROUND);
+  if(win)sfx('fanfare');else sfx('thud');
+  showEnd(
+    win?'🥫🎉':'😿',
+    win?'吃飽了！你說了算':'沒吃飽……',
+    line,
+    ['罐頭 '+S.can+' / '+GOAL_CAN,'用了 '+roundsUsed+' 回合','生命剩 '+S.hp,'飢餓 '+Math.round(S.hunger)],
+    '我在《焗米：你說，世界就變》自由打字指揮焗米，'
+      +(win?'用 '+roundsUsed+' 回合湊滿 5 個罐頭吃飽了！':'只湊到 '+S.can+' 個罐頭，焗米還在喊飯呢。')
+      +'你打什麼，世界就變什麼，換你來：'
+  );
+}
+function stopAsleep(){
+  /* 主持人沒醒：誠實停局，不假裝、不續玩 */
+  sfx('sleep');
+  showEnd(
+    '💤',
+    'AI睡著了，這局開不了',
+    '主持人沒有醒來接招。這局沒有劇本可以偷演，所以直接停在這裡——等他醒了再來。',
+    ['停在第 '+Math.min(S.round,MAX_ROUND)+' 回合','罐頭 '+S.can+' / '+GOAL_CAN],
+    ''
+  );
+}
+
+/* ---------- 操作 ---------- */
+function startGame(){
+  S=newState();
+  $('screenStart').classList.add('hidden');
+  $('screenEnd').classList.add('hidden');
+  $('screenGame').classList.remove('hidden');
+  $('logList').innerHTML='';
+  $('logEmpty').classList.remove('hidden');
+  $('deltaRow').innerHTML='';
+  var bubble=$('eventBubble');
+  bubble.classList.remove('waiting');
+  bubble.textContent='夜深了，焗米肚子咕咕叫。飯呢？罐頭呢？';
+  $('moodBubble').textContent='飯呢？？？';
+  $('actionInput').value='';updateCount();
+  catAnim('');
+  render();renderExamples();setControls(true);
+  sfx('pop');
+  window.scrollTo(0,0);
+  $('actionInput').focus();
+}
+$('startBtn').addEventListener('click',startGame);
+$('againBtn').addEventListener('click',startGame);
+$('goBtn').addEventListener('click',submit);
+$('actionInput').addEventListener('input',updateCount);
+$('actionInput').addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit()}
+});
+$('shareBtn').addEventListener('click',function(){
+  var text=(S&&S.shareText?S.shareText:'')+' '+location.href;
+  var btn=$('shareBtn');
+  function done(){btn.textContent='已複製，去貼給朋友！'}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(function(){fallbackCopy()});
+  }else fallbackCopy();
+  function fallbackCopy(){
+    var ta=document.createElement('textarea');
+    ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');done()}catch(e){btn.textContent='複製失敗，長按網址分享'}
+    ta.remove();
+  }
+});
+})();
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>
