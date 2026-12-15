@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>焗米颱風假花車｜電子花車送花大作戰</title>
+<meta name="description" content="殯儀館電子花車司機放颱風假，焗米代班！用台北 YouBike 即時車況分析哪條路塞、看真風速賭颱風假，開相機 AR 把花車開進你房間，颱風來前送完 5 場花。">
+<meta property="og:title" content="焗米颱風假花車">
+<meta property="og:description" content="司機放颱風假，貓來開電子花車。真 YouBike 車況選路線、真天氣賭放假、AR 躲招牌。">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/ar-flower-funeral.webp">
+<link rel="icon" href="../../assets/favicon.png">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+:root{--ink:#241a2e;--paper:#fff4e0;--card:#fffdf7;--pink:#ff4f9a;--yellow:#ffd23f;--teal:#0e8a8a;--red:#e0483e;--green:#1f9d63;--purple:#5b2a86;--shadow:0 4px 0 rgba(36,26,46,.25)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;color:var(--ink);
+ background:linear-gradient(180deg,#3a2b5c 0,#6b4a8f 240px,var(--paper) 241px);min-height:100dvh}
+.wrap{max-width:600px;margin:0 auto;padding:10px 12px calc(30px + env(safe-area-inset-bottom))}
+header{text-align:center;color:#fff;padding:4px 0 0}
+h1{margin:0;font-size:clamp(30px,9vw,44px);letter-spacing:.03em;line-height:1.15;text-shadow:3px 3px 0 var(--pink),6px 6px 0 rgba(0,0,0,.35)}
+.goal{display:inline-block;margin:8px auto 0;background:var(--yellow);color:var(--ink);font-weight:900;
+ font-size:clamp(15px,4.4vw,19px);padding:8px 16px;border-radius:999px;border:3px solid var(--ink);box-shadow:var(--shadow)}
+.goal b{color:var(--red)}
+.stagebox{position:relative;margin-top:12px;border:4px solid var(--ink);border-radius:20px;overflow:hidden;
+ box-shadow:var(--shadow);background:#2c2145;aspect-ratio:16/10}
+.stagebox video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+.stagebox.ar video{display:block}
+.stagebox canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.bubble{position:absolute;top:10px;left:10px;z-index:5;background:#fff;border:3px solid var(--ink);border-radius:16px;
+ padding:6px 12px;font-weight:900;font-size:17px;box-shadow:var(--shadow);max-width:72%}
+.stagebtns{position:absolute;top:10px;right:10px;z-index:5;display:flex;flex-direction:column;gap:8px}
+.stagebtns button{font-family:inherit;font-weight:900;font-size:15px;border:3px solid var(--ink);border-radius:999px;
+ padding:9px 14px;background:var(--pink);color:#fff;cursor:pointer;box-shadow:var(--shadow);min-height:44px}
+.stagebtns button.alt{background:#fff;color:var(--ink)}
+.stagebtns button:active{transform:translateY(3px)}
+.arnote{font-size:13px;font-weight:700;opacity:.85;text-align:center;margin:7px 4px 0}
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px;text-align:center}
+.hud .cell{background:var(--card);border:3px solid var(--ink);border-radius:14px;padding:6px 2px;box-shadow:var(--shadow)}
+.hud .lab{font-size:12px;font-weight:800;opacity:.65}
+.hud .num{font-size:24px;font-weight:900;line-height:1.15}
+.hud .num.hot{color:var(--red)}
+.weather{margin-top:10px;background:var(--card);border:3px solid var(--ink);border-radius:16px;padding:10px 14px;box-shadow:var(--shadow)}
+.weather .row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:900;font-size:16px;flex-wrap:wrap}
+.badge{background:var(--teal);color:#fff;border-radius:999px;padding:2px 10px;font-size:13px;border:2px solid var(--ink)}
+.badge.demo{background:var(--red)}
+.meter{height:26px;border:3px solid var(--ink);border-radius:999px;background:#e9e2f2;overflow:hidden;margin-top:8px;position:relative}
+.meter i{display:block;height:100%;background:repeating-linear-gradient(45deg,var(--pink) 0 12px,var(--yellow) 12px 24px);transition:width .6s}
+.meter span{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:900}
+.ask{text-align:center;font-size:clamp(20px,5.6vw,25px);font-weight:900;margin:16px 0 4px}
+.hint{text-align:center;font-size:14.5px;font-weight:700;opacity:.8;margin:0 6px 12px;line-height:1.55}
+.choices{display:grid;gap:10px}
+.choice{text-align:left;font-family:inherit;cursor:pointer;background:var(--card);color:var(--ink);width:100%;
+ border:3px solid var(--ink);border-radius:18px;padding:13px 15px;box-shadow:var(--shadow);min-height:78px}
+.choice:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(36,26,46,.3)}
+.choice .name{font-size:19px;font-weight:900;line-height:1.3}
+.choice .sub{font-size:14.5px;font-weight:700;opacity:.78;margin-top:3px;line-height:1.5}
+.choice .nums{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.pill{font-weight:900;font-size:14px;border:2px solid var(--ink);border-radius:999px;padding:3px 11px;background:#e6f4f4}
+.pill.full{background:#ffe0ec}.pill.empty{background:#ffe9c9}.pill.dist{background:#e9e2f2}
+.choice.gamble{background:linear-gradient(135deg,#3a2b5c,#5b2a86);color:#fff}
+.choice.gamble .sub{opacity:.9}
+.big-btn{display:block;width:100%;min-height:66px;margin-top:12px;font-family:inherit;cursor:pointer;
+ font-size:22px;font-weight:900;border:3px solid var(--ink);border-radius:18px;background:var(--pink);color:#fff;box-shadow:var(--shadow)}
+.big-btn:active{transform:translateY(3px)}
+.big-btn.teal{background:var(--teal)}
+.verdict{text-align:center;font-size:19px;font-weight:900;line-height:1.6;margin:12px 4px 0;min-height:30px}
+.steer{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.steer button{min-height:72px;font-size:30px;font-weight:900;font-family:inherit;border:3px solid var(--ink);
+ border-radius:18px;background:var(--yellow);cursor:pointer;box-shadow:var(--shadow)}
+.steer button:active{transform:translateY(3px)}
+details{margin-top:18px;background:var(--card);border:3px solid var(--ink);border-radius:16px;padding:10px 16px;font-weight:700;line-height:1.7}
+summary{font-weight:900;cursor:pointer;font-size:17px}
+.endcard{text-align:center;background:var(--card);border:4px solid var(--ink);border-radius:20px;padding:18px 14px;box-shadow:var(--shadow);margin-top:14px}
+.endcard .title{font-size:28px;font-weight:900}
+.endcard .score{font-size:52px;font-weight:900;color:var(--pink);line-height:1.1}
+[hidden]{display:none!important}
+footer{text-align:center;margin-top:20px;font-weight:800}
+footer a{color:var(--purple)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>🌸 焗米颱風假花車</h1>
+  <div class="goal">司機放颱風假，貓代班！颱風來前把電子花車開到 <b>5 場告別式</b>送花</div>
+</header>
+
+<div class="stagebox" id="stagebox">
+  <video id="cam" playsinline muted></video>
+  <canvas id="cv" width="960" height="600"></canvas>
+  <div class="bubble" id="bubble">喵嗚——！飯呢？先送花啦！</div>
+  <div class="stagebtns">
+    <button id="arBtn">📷 開相機 AR</button>
+    <button id="soundBtn" class="alt">🔇 花車音樂</button>
+  </div>
+</div>
+<p class="arnote" id="arnote">AR 說明：開相機，花車就開進你的房間（相機疊圖版）。iPhone 沒有 WebXR，所以不是真 3D 定位，但躲招牌、撿花瓣照樣能玩。沒相機也沒關係，街道版一樣完整。</p>
+
+<div class="hud">
+  <div class="cell"><div class="lab">告別式場次</div><div class="num" id="hLeg">0/5</div></div>
+  <div class="cell"><div class="lab">颱風抵達倒數</div><div class="num" id="hTime">170 分</div></div>
+  <div class="cell"><div class="lab">花籃完整度</div><div class="num" id="hFlower">100%</div></div>
+  <div class="cell"><div class="lab">聲望</div><div class="num" id="hScore">0</div></div>
+</div>
+
+<div class="weather">
+  <div class="row"><span>🌀 台北現在：風速 <b id="wWind">…</b> km/h・降雨機率 <b id="wRain">…</b>%</span>
+  <span class="badge" id="dataBadge">抓真資料中…</span></div>
+  <div class="meter"><i id="holidayBar" style="width:5%"></i><span id="holidayTxt">颱風假宣布機率 …%</span></div>
+</div>
+
+<main id="panel"></main>
+<div class="verdict" id="verdict"></div>
+
+<details>
+  <summary>怎麼玩？（30 秒看懂）</summary>
+  <p>1️⃣ <b>選路線</b>：每一場有 3 個真的 YouBike 站當路口。看「可借車／可還空位」判斷塞不塞：<b>半滿最順</b>；全滿＝人潮塞爆，全空＝大家騎車逃難也塞。距離越遠越花時間，近的站可能塞、遠的站可能順，自己算。</p>
+  <p>2️⃣ <b>選開法</b>：燈光全開衝最快又漲聲望，但風越大花籃越容易被吹散；鑽巷子最快、花最危險；穩穩開最安全。</p>
+  <p>3️⃣ <b>開車躲東西</b>：颱風把招牌、雨傘吹滿天，按 ◀ ▶（或點畫面左右）換車道躲開，順便撿花瓣漲聲望。真風速越大，東西飛越快。</p>
+  <p>4️⃣ <b>賭颱風假</b>：不想送了？路邊等宣布。機率看真風速＋真降雨機率算，賭中直接放假回家吃罐頭大結局，賭輸白等 15 分鐘。</p>
+  <p>資料來源：台北 YouBike 即時車況、Open-Meteo 台北天氣。抓不到時會明說「示範資料」，不會假裝是真的。</p>
+</details>
+<footer><a href="../../">← 回焗米遊戲公司</a></footer>
+</div>
+
+<script>
+"use strict";
+/*PURE-START*/
+// ---- 純邏輯（可被 bot 測試）----
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+// 塞車程度 0(順)~1(塞爆)：車站半滿最順，全滿或全空都塞
+function congestion(rent,ret){
+  const total=rent+ret; if(total<=0) return 1;
+  return clamp(Math.abs(rent/total-0.5)*2,0,1);
+}
+function haversineKm(a,b){
+  const R=6371,dLa=(b.lat-a.lat)*Math.PI/180,dLo=(b.lon-a.lon)*Math.PI/180;
+  const s=Math.sin(dLa/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLo/2)**2;
+  return 2*R*Math.asin(Math.sqrt(s));
+}
+// 一段路要幾分鐘：距離 × 塞車 × 開法
+function legMinutes(distKm,cong,mode){
+  const base=5+distKm*8.5*(1+cong*1.7);
+  const f=mode==="show"?0.72:mode==="alley"?0.55:1;
+  return Math.max(4,Math.round(base*f));
+}
+// 花籃被吹散的機率：風速與開法決定
+function flowerRisk(windKmh,mode){
+  const base=clamp((windKmh-12)/90,0,0.55);
+  const f=mode==="show"?1.5:mode==="alley"?1.9:0.55;
+  return clamp(base*f,0,0.85);
+}
+// 颱風假宣布機率：真風速＋真降雨機率
+function holidayProb(windKmh,rainProb){
+  return clamp((windKmh-16)/60+(rainProb/100)*0.35,0.03,0.92);
+}
+function scoreLeg(o){ // o:{cong,mode,petals,hits,flowerLost}
+  let s=100+Math.round((1-o.cong)*60)+o.petals*8-o.hits*18-o.flowerLost;
+  if(o.mode==="show")s+=45; if(o.mode==="alley")s+=20;
+  return Math.max(10,s);
+}
+function endingTier(delivered,score,holiday){
+  if(holiday)return{title:"🌀 賭中颱風假！",line:"宣布放假啦——焗米把花車停好，衝回家吃罐頭。喵嗚嗚！"};
+  if(delivered>=5&&score>=700)return{title:"🌸 花車天王貓",line:"5 場全送到，燈光秀閃到颱風都繞道。一路好走，焗米也吃飽了。"};
+  if(delivered>=5)return{title:"🚐 準時送花貓",line:"5 場全到，花還剩不少。家屬點頭，焗米歪頭。"};
+  if(delivered>=3)return{title:"🌧️ 風雨送花貓",line:"颱風先到了，剩下的場次改天。焗米全身濕，還是很吵。"};
+  return{title:"🙀 花車擱淺貓",line:"花車卡在路邊，焗米蹭著方向盤睡著了。飯呢……"};
+}
+/*PURE-END*/
+
+// ---- 焗米像素貓（用像素資料畫，不用圖片假裝）----
+// O橘 W白 D深色 E很霧的眼 e小塊霧的眼 P鼻子
+const CAT=[
+"..OO......OO..",
+".OOOO....OOOO.",
+".OWOOOOOOOOWO.",
+".OOOOOOOOOOOO.",
+"OWOOEEOOeeOOWO",
+"OWOOEEOOeeOOWO",
+".OOOOOPP OOOO.".replace(" ","O"),
+".OWOOOOOOOOWO.",
+"..OWWWWWWWW O.".replace(" ","W"),
+".OWWWWWWWWWWO.",
+"OWOWWWWWWWOWO.",
+".OO.OO..OO.OO.",
+];
+const PAL={O:"#f08a24",W:"#fff7ea",D:"#241a2e",E:"#cfe3ea",e:"#9fc6d8",P:"#ff8fab"};
+function drawCat(ctx,x,y,px,tilt){
+  ctx.save();ctx.translate(x,y);ctx.rotate(tilt||0);
+  CAT.forEach((row,r)=>{[...row].forEach((c,col)=>{if(PAL[c]){ctx.fillStyle=PAL[c];
+    ctx.fillRect((col-7)*px,(r-6)*px,px+0.5,px+0.5);}});});
+  ctx.restore();
+}
+
+// ---- 狀態 ----
+const $=id=>document.getElementById(id);
+const S={leg:0,timeLeft:170,flower:100,score:0,delivered:0,petals:0,hits:0,
+  pos:{lat:25.0478,lon:121.5170},stations:[],weather:{wind:14,rain:40},live:false,
+  phase:"loading",route:null,mode:null,lane:1,laneX:1,items:[],driveT:0,ar:false,sound:false,over:false};
+const DEMO_STATIONS=Array.from({length:16},(_,i)=>({sna:"示範站"+(i+1),sarea:"示範區",
+  available_rent_bikes:[2,18,9,26,5,14,30,7,11,22,3,16,12,28,8,20][i],
+  available_return_bikes:[24,8,15,2,20,12,1,19,13,5,25,10,14,3,17,7][i],
+  latitude:25.038+((i*37)%10)*0.0035,longitude:121.505+((i*53)%10)*0.004}));
+const VENUES=["阿嬤的告別式","里長伯的告別式","老校長的告別式","菜市場阿姨的告別式","老司機的告別式"];
+
+async function fetchJSON(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||6000);
+  try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw 0;return await r.json();}finally{clearTimeout(t);}}
+async function loadData(){
+  let bikeOK=false,wxOK=false;
+  try{const d=await fetchJSON("/api/youbike");
+    const list=(Array.isArray(d)?d:[]).filter(s=>s&&s.sna&&(s.available_rent_bikes+s.available_return_bikes)>=8&&s.latitude);
+    if(list.length>30){S.stations=list;bikeOK=true;}}catch(e){}
+  if(!bikeOK)S.stations=DEMO_STATIONS;
+  try{let d=null;
+    try{d=await fetchJSON("/api/open-data?kind=forecast&lat=25.03&lon=121.56");}catch(e){}
+    if(!d||!d.current)d=await fetchJSON("https://api.open-meteo.com/v1/forecast?latitude=25.03&longitude=121.56&current=wind_speed_10m,precipitation&hourly=precipitation_probability&timezone=Asia%2FTaipei&forecast_days=1");
+    const wind=d.current.wind_speed_10m;
+    let rain=40;const nowH=new Date().getHours();
+    if(d.hourly&&d.hourly.precipitation_probability)rain=d.hourly.precipitation_probability[nowH]??40;
+    S.weather={wind:Math.round(wind),rain:Math.round(rain)};wxOK=true;
+  }catch(e){}
+  S.live=bikeOK&&wxOK;
+  const b=$("dataBadge");
+  b.textContent=S.live?"● 真資料（即時）":(bikeOK||wxOK)?"● 部分真資料":"● 示範資料（抓不到真資料）";
+  b.className="badge"+(S.live?"":" demo");
+  $("wWind").textContent=S.weather.wind;$("wRain").textContent=S.weather.rain;
+  const p=Math.round(holidayProb(S.weather.wind,S.weather.rain)*100);
+  $("holidayBar").style.width=p+"%";
+  $("holidayTxt").textContent="颱風假宣布機率 "+p+"%（風速＋降雨機率算的）";
+  nextLeg();
+}
+function hud(){$("hLeg").textContent=Math.min(S.leg+ (S.phase==="done"?0:1),5)+"/5";
+  $("hTime").textContent=Math.max(0,S.timeLeft)+" 分";
+  $("hTime").className="num"+(S.timeLeft<=30?" hot":"");
+  $("hFlower").textContent=S.flower+"%";$("hScore").textContent=S.score;}
+function say(t){$("bubble").textContent=t;}
+function cleanName(s){return String(s).replace(/^YouBike2\.0_/,"").replace(/^YouBike_/,"");}
+
+function pickRoutes(){
+  const pool=S.stations.map(s=>({s,dist:haversineKm(S.pos,{lat:+s.latitude,lon:+s.longitude}),
+      cong:congestion(+s.available_rent_bikes,+s.available_return_bikes)}))
+    .filter(o=>o.dist>0.15&&o.dist<6);
+  pool.sort(()=>Math.random()-0.5);
+  const picked=[];
+  // 故意湊出不同塞車程度，讓玩家真的要分析取捨
+  const buckets=[pool.filter(o=>o.cong<0.35),pool.filter(o=>o.cong>=0.35&&o.cong<0.7),pool.filter(o=>o.cong>=0.7)];
+  buckets.forEach(bk=>{if(bk.length&&picked.length<3)picked.push(bk[Math.floor(Math.random()*bk.length)]);});
+  for(const o of pool){if(picked.length>=3)break;if(!picked.includes(o))picked.push(o);}
+  return picked.sort(()=>Math.random()-0.5);
+}
+
+function nextLeg(){
+  if(S.leg>=5||S.timeLeft<=0)return finish(false);
+  S.phase="route";S.route=null;S.mode=null;hud();
+  const routes=pickRoutes();const p=Math.round(holidayProb(S.weather.wind,S.weather.rain)*100);
+  say(["喵！下一場！","飯呢？送完這場就吃！","歪頭看路……選哪條？","嗚嗚，風好大！"][S.leg%4]);
+  $("panel").innerHTML=`
+   <div class="ask">第 ${S.leg+1} 場：${VENUES[S.leg]}，走哪條路？</div>
+   <p class="hint">路口車況是${S.live?"真的":"示範的"}：<b>半滿最順</b>，全滿＝人潮塞爆、全空＝騎車逃難也塞。距離遠的可能比較順，自己算！</p>
+   <div class="choices">${routes.map((o,i)=>`
+     <button class="choice" data-route="${i}">
+       <div class="name">🚦 ${cleanName(o.s.sna)} <span style="opacity:.6;font-size:15px">${o.s.sarea||""}</span></div>
+       <div class="nums">
+         <span class="pill ${o.s.available_rent_bikes>o.s.available_return_bikes*2?"full":""}">🚲 可借 ${o.s.available_rent_bikes} 台</span>
+         <span class="pill ${o.s.available_return_bikes>o.s.available_rent_bikes*2?"empty":""}">🅿️ 可還 ${o.s.available_return_bikes} 位</span>
+         <span class="pill dist">📍 距離 ${o.dist.toFixed(1)} 公里</span>
+       </div></button>`).join("")}
+     <button class="choice gamble" id="gambleBtn">
+       <div class="name">🌀 不送了，路邊賭颱風假！（宣布機率 ${p}%）</div>
+       <div class="sub">等 15 分鐘看新聞。賭中直接放假回家吃罐頭大結局；賭輸白等，還是要送。</div>
+     </button>
+   </div>`;
+  $("verdict").textContent="";
+  document.querySelectorAll("[data-route]").forEach(btn=>btn.onclick=()=>chooseRoute(routes[+btn.dataset.route]));
+  $("gambleBtn").onclick=gamble;
+}
+function gamble(){
+  S.timeLeft-=15;const p=holidayProb(S.weather.wind,S.weather.rain);
+  if(Math.random()<p){S.score+=300;hud();return finish(true);}
+  hud();say("喵？！沒放假！");
+  $("verdict").textContent="📺 新聞：照常上班上課！白等 15 分鐘，焗米氣到喵喵叫。快選路線！";
+  if(S.timeLeft<=0)finish(false);
+}
+function chooseRoute(o){
+  S.route=o;S.phase="mode";beep(660,.08);
+  const wind=S.weather.wind;
+  const modes=[
+    {id:"show",name:"💡 燈光全開＋音樂催落去！",sub:`快 28%、聲望 +45。風速 ${wind} km/h，花籃被吹散機率 ${Math.round(flowerRisk(wind,"show")*100)}%。`},
+    {id:"steady",name:"🐢 低調穩穩開",sub:`最慢，但花籃被吹散機率只有 ${Math.round(flowerRisk(wind,"steady")*100)}%。家屬看的是心意。`},
+    {id:"alley",name:"🏮 鑽巷子抄近路",sub:`快 45%、聲望 +20，但花籃被吹散機率 ${Math.round(flowerRisk(wind,"alley")*100)}%，巷口招牌還特別多。`}];
+  $("panel").innerHTML=`
+   <div class="ask">走「${cleanName(o.s.sna)}」這條，怎麼開？</div>
+   <p class="hint">這條路預估塞車程度 ${Math.round(o.cong*100)}%（${o.cong<0.35?"很順！":o.cong<0.7?"有點塞":"塞爆了"}），穩穩開約 ${legMinutes(o.dist,o.cong,"steady")} 分鐘。</p>
+   <div class="choices">${modes.map(m=>`
+     <button class="choice" data-mode="${m.id}"><div class="name">${m.name}</div><div class="sub">${m.sub}</div></button>`).join("")}
+   </div>`;
+  document.querySelectorAll("[data-mode]").forEach(btn=>btn.onclick=()=>startDrive(btn.dataset.mode));
+}
+function startDrive(mode){
+  S.mode=mode;S.phase="drive";S.items=[];S.driveT=0;S.petals=0;S.hits=0;S.lane=1;
+  say("喵嗚嗚——出發！");
+  $("panel").innerHTML=`
+   <div class="ask">🌪️ 開車！躲開吹來的東西，撿花瓣！</div>
+   <p class="hint">按 ◀ ▶ 或點畫面左右換車道。真風速 ${S.weather.wind} km/h，風越大東西飛越快。</p>
+   <div class="steer"><button id="leftBtn" aria-label="左">◀</button><button id="rightBtn" aria-label="右">▶</button></div>`;
+  $("leftBtn").onclick=()=>move(-1);$("rightBtn").onclick=()=>move(1);
+  if(S.sound)startMusic();
+}
+function move(d){if(S.phase!=="drive")return;S.lane=clamp(S.lane+d,0,2);beep(d<0?440:560,.06);}
+document.addEventListener("keydown",e=>{if(e.key==="ArrowLeft")move(-1);if(e.key==="ArrowRight")move(1);});
+$("cv").addEventListener("pointerdown",e=>{if(S.phase!=="drive")return;
+  const r=e.target.getBoundingClientRect();move(e.clientX-r.left<r.width/2?-1:1);});
+
+function endLeg(){
+  stopMusic();
+  const o=S.route,mins=legMinutes(o.dist,o.cong,S.mode);
+  S.timeLeft-=mins;S.pos={lat:+o.s.latitude,lon:+o.s.longitude};
+  let flowerLost=0;
+  if(Math.random()<flowerRisk(S.weather.wind,S.mode)){flowerLost=10+Math.floor(Math.random()*16);S.flower=Math.max(0,S.flower-flowerLost);}
+  const gain=scoreLeg({cong:o.cong,mode:S.mode,petals:S.petals,hits:S.hits,flowerLost});
+  S.score+=gain;S.delivered++;S.leg++;hud();
+  say(flowerLost?"喵！花飛了！":"喵！送到了！");
+  if(S.leg>=5||S.timeLeft<=0)return finish(false);
+  S.phase="rest";
+  $("panel").innerHTML=`
+   <div class="ask">✅ 第 ${S.leg} 場送到了！聲望 +${gain}</div>
+   <p class="hint">這段花了 ${mins} 分鐘（塞車 ${Math.round(o.cong*100)}%），撿到 ${S.petals} 片花瓣、撞到 ${S.hits} 次${flowerLost?`，花籃被吹散 ${flowerLost}%`:"，花籃完好"}。颱風倒數剩 ${S.timeLeft} 分鐘。</p>
+   <button class="big-btn" id="nextBtn">🌸 衝下一場！</button>`;
+  $("nextBtn").onclick=nextLeg;
+}
+function finish(holiday){
+  S.phase="done";S.over=true;stopMusic();hud();
+  const t=endingTier(S.delivered,S.score,holiday);
+  say(holiday?"放假啦！罐頭呢？":"喵嗚——收工！");
+  const share=`我在《焗米颱風假花車》送完 ${S.delivered}/5 場、聲望 ${S.score}，結局「${t.title}」！真 YouBike 車況選路線、真天氣賭颱風假，你也來開花車：https://jumi-games.pages.dev/games/ar-flower-funeral/`;
+  $("panel").innerHTML=`<div class="endcard">
+    <div class="title">${t.title}</div><div class="score">${S.score}</div>
+    <p style="font-weight:800;line-height:1.7">${t.line}<br>送達 ${S.delivered}/5 場・花籃剩 ${S.flower}%・颱風倒數剩 ${Math.max(0,S.timeLeft)} 分</p>
+    <button class="big-btn teal" id="shareBtn">📣 分享戰績</button>
+    <button class="big-btn" id="againBtn">🌸 再開一趟花車</button></div>`;
+  $("shareBtn").onclick=async()=>{try{if(navigator.share)await navigator.share({text:share});
+    else{await navigator.clipboard.writeText(share);$("verdict").textContent="已複製戰績，貼給朋友看！";}}catch(e){}};
+  $("againBtn").onclick=()=>location.reload();
+}
+
+// ---- 畫面：像素花車 + 颱風街道 / AR 相機背景 ----
+const cv=$("cv"),ctx=cv.getContext("2d");
+let T=0,lastTs=0,spawnAcc=0;
+const LANES=[0.24,0.5,0.76];
+function drawScene(dt){
+  const W=cv.width,H=cv.height;T+=dt;
+  ctx.clearRect(0,0,W,H);
+  if(!S.ar){ // 街道版背景
+    const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#4a3670");g.addColorStop(.55,"#7a5a9e");g.addColorStop(.56,"#3d3d4d");g.addColorStop(1,"#2b2b38");
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    ctx.fillStyle="#241a2e"; // 殯儀館＋房子剪影
+    [[0,120,150,220],[170,90,120,250],[660,100,140,240],[820,130,140,210]].forEach(b=>ctx.fillRect(...b));
+    ctx.fillStyle="#ffd23f";ctx.font="900 34px sans-serif";ctx.fillText("殯儀館",36,180);
+    ctx.fillStyle="rgba(255,210,63,.85)";
+    for(let i=0;i<26;i++)ctx.fillRect((i*97)%W,120+((i*61)%170),12,16);
+    // 路面車道線
+    ctx.strokeStyle="rgba(255,255,255,.75)";ctx.lineWidth=6;ctx.setLineDash([36,30]);
+    ctx.lineDashOffset=S.phase==="drive"?-T*420:-T*40;
+    [0.37,0.63].forEach(f=>{ctx.beginPath();ctx.moveTo(W*f,H*0.56);ctx.lineTo(W*f,H);ctx.stroke();});
+    ctx.setLineDash([]);
+  }else{ // AR：只畫半透明路面，讓房間透出來
+    ctx.fillStyle="rgba(30,25,50,.28)";ctx.fillRect(0,H*0.56,W,H*0.44);
+    ctx.strokeStyle="rgba(255,210,63,.9)";ctx.lineWidth=6;ctx.setLineDash([36,30]);
+    ctx.lineDashOffset=S.phase==="drive"?-T*420:-T*40;
+    [0.37,0.63].forEach(f=>{ctx.beginPath();ctx.moveTo(W*f,H*0.56);ctx.lineTo(W*f,H);ctx.stroke();});
+    ctx.setLineDash([]);
+  }
+  // 雨（降雨機率越高越密）＋風線
+  ctx.strokeStyle="rgba(190,225,255,.65)";ctx.lineWidth=3;ctx.beginPath();
+  const drops=Math.round(S.weather.rain*1.1);
+  for(let i=0;i<drops;i++){const x=((i*173+T*(260+S.weather.wind*9))% (W+80))-40;
+    const y=((i*131+T*640)%(H+40))-20;ctx.moveTo(x,y);ctx.lineTo(x-14,y+30);}
+  ctx.stroke();
+
+  // 掉落物（開車階段）
+  if(S.phase==="drive"){
+    S.driveT+=dt;spawnAcc+=dt;
+    const interval=clamp(1.15-S.weather.wind/70,0.45,1.15);
+    if(spawnAcc>interval&&S.driveT<6.4){spawnAcc=0;
+      S.items.push({lane:Math.floor(Math.random()*3),y:-0.05,kind:Math.random()<0.34?"petal":Math.random()<0.5?"sign":"umbrella",hit:false});}
+    const speed=0.16+S.weather.wind/300;
+    S.items.forEach(it=>it.y+=speed*dt*(0.7+it.y));
+    S.items=S.items.filter(it=>it.y<1.12);
+    for(const it of S.items){
+      const x=LANES[it.lane]*W,y=it.y*H,sc=0.5+it.y*1.1;
+      ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);ctx.rotate(Math.sin(T*6+it.lane)*0.35);
+      if(it.kind==="petal"){ctx.fillStyle="#ffb7d5";for(let k=0;k<5;k++){ctx.beginPath();
+        ctx.ellipse(Math.cos(k*1.26)*14,Math.sin(k*1.26)*14,13,8,k*1.26,0,7);ctx.fill();}
+        ctx.fillStyle="#ffd23f";ctx.beginPath();ctx.arc(0,0,8,0,7);ctx.fill();}
+      else if(it.kind==="sign"){ctx.fillStyle="#e0483e";ctx.fillRect(-34,-20,68,40);
+        ctx.strokeStyle="#241a2e";ctx.lineWidth=4;ctx.strokeRect(-34,-20,68,40);
+        ctx.fillStyle="#fff";ctx.font="900 24px sans-serif";ctx.textAlign="center";ctx.fillText("招牌",0,9);}
+      else{ctx.fillStyle="#0e8a8a";ctx.beginPath();ctx.arc(0,8,38,Math.PI,0);ctx.fill();
+        ctx.strokeStyle="#241a2e";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,8);ctx.lineTo(0,36);ctx.stroke();}
+      ctx.restore();
+      if(!it.hit&&it.y>0.80&&it.y<0.97&&it.lane===S.lane){it.hit=true;it.y=2;
+        if(it.kind==="petal"){S.petals++;beep(980,.09);say("花瓣！喵！");}
+        else{S.hits++;S.flower=Math.max(0,S.flower-4);beep(150,.18);say("喵嗚！撞到了！");hud();}}
+    }
+    if(S.driveT>=7.2){S.phase="rest";endLeg();}
+  }
+  // 花車（像素風方塊拼的電子花車＋焗米坐車頂）
+  S.laneX+=(S.lane-S.laneX)*Math.min(1,dt*9);
+  const tx=LANES[0]*W+(LANES[2]-LANES[0])*W*(S.laneX/2),ty=H*0.80+Math.sin(T*9)*3;
+  const show=S.mode==="show"||S.phase!=="drive";
+  ctx.save();ctx.translate(tx,ty);ctx.scale(1.32,1.32);
+  ctx.fillStyle="rgba(0,0,0,.35)";ctx.beginPath();ctx.ellipse(0,52,150,20,0,0,7);ctx.fill();
+  // 車身
+  ctx.fillStyle="#fff7ea";ctx.fillRect(-140,-58,280,86);
+  ctx.strokeStyle="#241a2e";ctx.lineWidth=6;ctx.strokeRect(-140,-58,280,86);
+  ctx.fillStyle="#ff4f9a";ctx.fillRect(-140,-58,280,20);
+  // LED 跑馬燈
+  ctx.fillStyle="#1c1430";ctx.fillRect(-128,-30,256,38);
+  ctx.save();ctx.beginPath();ctx.rect(-128,-30,256,38);ctx.clip();
+  ctx.fillStyle=show?(Math.floor(T*4)%2?"#ffd23f":"#ff8fab"):"#8a7fa8";
+  ctx.font="900 27px sans-serif";ctx.textAlign="left";
+  const msg="🌸 一路好走・焗米送花・喵嗚 🌸 ";
+  const off=-((T*130)%340);ctx.fillText(msg,off,-2);ctx.fillText(msg,off+340,-2);ctx.restore();
+  // 花圈一排
+  for(let i=0;i<9;i++){const fx=-120+i*30,fy=18+Math.sin(T*5+i)*2;
+    ctx.fillStyle=["#ffb7d5","#fff","#ffd23f"][i%3];
+    for(let k=0;k<5;k++){ctx.beginPath();ctx.arc(fx+Math.cos(k*1.26)*8,fy+Math.sin(k*1.26)*8,7,0,7);ctx.fill();}
+    ctx.fillStyle="#e0483e";ctx.beginPath();ctx.arc(fx,fy,4.5,0,7);ctx.fill();}
+  // 喇叭
+  [-118,118].forEach(sx=>{ctx.fillStyle="#5b2a86";ctx.beginPath();
+    ctx.moveTo(sx,-96);ctx.lineTo(sx+(sx<0?-34:34),-118);ctx.lineTo(sx+(sx<0?-34:34),-74);ctx.closePath();ctx.fill();
+    if(show&&S.sound){ctx.strokeStyle="rgba(255,210,63,.9)";ctx.lineWidth=4;
+      ctx.beginPath();ctx.arc(sx+(sx<0?-40:40),-96,12+((T*60)%22),0,7);ctx.stroke();}});
+  // 燈泡串
+  for(let i=0;i<12;i++){ctx.fillStyle=show&&Math.floor(T*6+i)%2?"#ffd23f":"#ff8fab";
+    ctx.beginPath();ctx.arc(-132+i*24,-66,6,0,7);ctx.fill();}
+  // 輪子
+  [-88,88].forEach(wx=>{ctx.fillStyle="#241a2e";ctx.beginPath();ctx.arc(wx,36,27,0,7);ctx.fill();
+    ctx.strokeStyle="#fff";ctx.lineWidth=5;for(let k=0;k<3;k++){const a=T*(S.phase==="drive"?11:2)+k*2.09;
+      ctx.beginPath();ctx.moveTo(wx,36);ctx.lineTo(wx+Math.cos(a)*21,36+Math.sin(a)*21);ctx.stroke();}});
+  // 焗米坐車頂歪頭揮爪
+  drawCat(ctx,0,-118,9,Math.sin(T*2.2)*0.16);
+  ctx.restore();
+  // 進度條（開車）
+  if(S.phase==="drive"){ctx.fillStyle="rgba(255,255,255,.85)";ctx.fillRect(24,20,W-48,16);
+    ctx.fillStyle="#ff4f9a";ctx.fillRect(24,20,(W-48)*clamp(S.driveT/7.2,0,1),16);
+    ctx.strokeStyle="#241a2e";ctx.lineWidth=3;ctx.strokeRect(24,20,W-48,16);}
+}
+function loop(ts){const dt=Math.min(0.05,(ts-lastTs)/1000||0.016);lastTs=ts;drawScene(dt);requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+
+// ---- 聲音：花車電子音樂＋喵 ----
+let AC=null,musicTimer=null,noteI=0;
+function beep(f,d){if(!S.sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+  const o=AC.createOscillator(),g=AC.createGain();o.type="square";o.frequency.value=f;
+  g.gain.setValueAtTime(.06,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);
+  o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}}
+const TUNE=[523,659,784,659,880,784,659,587,523,659,784,1047,880,784,659,523];
+function startMusic(){stopMusic();noteI=0;musicTimer=setInterval(()=>{beep(TUNE[noteI++%TUNE.length],.16);},190);}
+function stopMusic(){if(musicTimer)clearInterval(musicTimer);musicTimer=null;}
+$("soundBtn").onclick=()=>{S.sound=!S.sound;
+  $("soundBtn").textContent=S.sound?"🔊 花車音樂開":"🔇 花車音樂";
+  if(S.sound){beep(880,.12);if(S.phase==="drive")startMusic();}else stopMusic();};
+
+// ---- AR 相機 ----
+let stream=null;
+$("arBtn").onclick=async()=>{
+  if(S.ar){stream&&stream.getTracks().forEach(t=>t.stop());stream=null;S.ar=false;
+    $("stagebox").classList.remove("ar");$("arBtn").textContent="📷 開相機 AR";
+    say("回街道啦，喵！");return;}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false});
+    $("cam").srcObject=stream;await $("cam").play();
+    S.ar=true;$("stagebox").classList.add("ar");$("arBtn").textContent="📷 關 AR 回街道";
+    say("花車開進你家啦！喵嗚！");
+    $("arnote").textContent="AR 開了！這是相機疊圖版（iPhone 沒有 WebXR，不是真 3D 定位）——花車就在你的房間裡，照樣躲招牌撿花瓣。";
+  }catch(e){
+    $("arnote").textContent="相機開不了（沒權限或沒相機）——沒關係，街道版一樣完整，照樣送花躲招牌。";
+    say("沒相機也沒關係，喵！");
+  }
+};
+
+$("panel").innerHTML='<div class="ask">🌀 抓台北真車況＋真天氣中…</div><p class="hint">焗米在暖車，喵嗚嗚。</p>';
+hud();loadData();
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>
