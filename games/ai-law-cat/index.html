@@ -496,7 +496,7 @@ async function makeLaw(prevLaws,nextRound,blockWord){
   var lastErr='';
   for(var tries=0;tries<4;tries++){
     var seed=pickSeed();
-    var r=await callLawAI('模式:立法|回合:'+nextRound+'/8|'+seed+'|已用主題:'+S.seedsUsed.join('；')+(blockWord?'|好笑封堵這個招式關鍵詞:'+blockWord:'')+(lastErr?'|不合格原因:'+lastErr:''),{law:true,verdict:false});
+    var r=await callLawAI('模式:立法|回合:'+nextRound+'/8|'+seed+'|已用主題:'+S.seedsUsed.join('；')+(blockWord?'|好笑封堵這個招式關鍵詞:'+blockWord:'')+(lastErr?'|上一版不合格，換一句完全不同的':''),{law:true,verdict:false});
     var place=(seed.match(/地點:([^|]+)/)||[])[1],obj=(seed.match(/物件:([^|]+)/)||[])[1];
     lastErr=lawProblem(r.law,prevLaws)||((r.law.indexOf(place)<0&&r.law.indexOf(obj)<0)?'沒用給定地點物件':'');
     if(!lastErr)return r.law;
@@ -544,10 +544,10 @@ function submitMove(){
   var base='模式:判決|回合:'+round+'/8|本回合新法:'+law+'|玩家招式:'+cls.forAI+'|招式備註:'+cls.note;
   (async function(){
     var r=await callLawAI(base,{law:false,verdict:true});
-    if(verdictProblem(r.verdict,cls.forAI,r.cite,r.score)){
-      r=await callLawAI(base+'|重判原因:'+verdictProblem(r.verdict,cls.forAI,r.cite,r.score),{law:false,verdict:true});
-      if(verdictProblem(r.verdict,cls.forAI,r.cite,r.score))throw new Error('sleep');
+    for(var vt=0;verdictProblem(r.verdict,cls.forAI,r.cite,r.score)&&vt<2;vt++){
+      r=await callLawAI(base+'|上一版判決不合格，用貓口吻短句重判，不要提原因',{law:false,verdict:true});
     }
+    if(verdictProblem(r.verdict,cls.forAI,r.cite,r.score))throw new Error('sleep');
     r.score=Math.min(r.score,cls.cap);
     if(S.log.length&&S.log[S.log.length-1].score>=7&&r.score>=7&&r.score<10){r.score+=1;r.verdict+=' 連鑽加1分！'}
     if(!last)r.law=await makeLaw(S.log.map(function(e){return e.law}).concat([law]),round+1,r.score>=8?r.cite:'');
