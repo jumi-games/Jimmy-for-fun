@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>焗米搶座搶飯｜花車午餐博愛座</title>
+<meta name="description" content="幫焗米搶到博愛座、吃飽學校午餐，阿嬤來了要讓座蹭人，花車燈一閃就大聲喵！">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+    background: linear-gradient(180deg, #2b1055 0%, #7597de 55%, #ffd9a0 100%);
+    color: #fff; min-height: 100dvh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: env(safe-area-inset-top) 10px calc(10px + env(safe-area-inset-bottom));
+    overflow-x: hidden; user-select: none; touch-action: manipulation;
+  }
+  header { width: 100%; max-width: 760px; text-align: center; padding-top: 8px; }
+  h1 { margin: 0; font-size: clamp(22px, 6vw, 34px); letter-spacing: .04em; text-shadow: 0 3px 0 rgba(0,0,0,.25); }
+  .goal {
+    margin: 6px auto 8px; font-size: clamp(15px, 4.4vw, 20px); font-weight: 800; line-height: 1.35;
+    background: rgba(0,0,0,.32); border: 2px solid rgba(255,255,255,.55); border-radius: 999px;
+    padding: 7px 14px; max-width: 680px;
+  }
+  .goal b { color: #ffe066; }
+  .bars { width: 100%; max-width: 760px; display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; }
+  .bar-box { background: rgba(0,0,0,.34); border-radius: 14px; padding: 6px 10px 8px; font-size: 13px; font-weight: 800; }
+  .bar-box .row { display: flex; justify-content: space-between; gap: 6px; white-space: nowrap; }
+  .track { height: 12px; background: rgba(255,255,255,.25); border-radius: 999px; margin-top: 4px; overflow: hidden; }
+  .fill { height: 100%; width: 0%; border-radius: 999px; transition: width .25s ease; }
+  #fullFill { background: linear-gradient(90deg, #ffb347, #ff5e62); }
+  #kindFill { background: linear-gradient(90deg, #ff8fab, #ff2e88); }
+  #timeFill { background: linear-gradient(90deg, #4cc9f0, #4361ee); }
+  #stations { width: 100%; max-width: 760px; text-align: center; font-size: 15px; font-weight: 800; margin-top: 6px; letter-spacing: .18em; text-shadow: 0 2px 0 rgba(0,0,0,.3); }
+  #stage { width: 100%; max-width: 760px; margin-top: 4px; position: relative; }
+  canvas { width: 100%; height: auto; display: block; border-radius: 22px; box-shadow: 0 14px 34px rgba(0,0,0,.45); background: #ffe8c9; }
+  #msg {
+    width: 100%; max-width: 760px; min-height: 52px; margin-top: 8px;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    font-size: clamp(16px, 4.8vw, 21px); font-weight: 900; line-height: 1.3;
+    background: #fff; color: #3a1c71; border-radius: 16px; padding: 8px 12px;
+    box-shadow: 0 6px 0 rgba(0,0,0,.25);
+  }
+  #msg.warn { background: #ffe066; color: #7a2e00; animation: shake .35s ease infinite alternate; }
+  #msg.flower { background: #ff2e88; color: #fff; }
+  @keyframes shake { from { transform: rotate(-.6deg); } to { transform: rotate(.6deg); } }
+  .buttons {
+    width: 100%; max-width: 760px; margin-top: 10px;
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;
+  }
+  button {
+    font-family: inherit; border: 0; cursor: pointer; color: #fff; font-weight: 900;
+    border-radius: 20px; min-height: 86px; padding: 10px 4px;
+    font-size: clamp(19px, 5.6vw, 27px); line-height: 1.15;
+    box-shadow: 0 7px 0 rgba(0,0,0,.35); transition: transform .06s ease, filter .15s ease;
+  }
+  button small { display: block; font-size: clamp(12px, 3.4vw, 15px); font-weight: 800; opacity: .95; margin-top: 3px; }
+  button:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  #btnSeat { background: linear-gradient(180deg, #ff5e8a, #d90452); }
+  #btnEat  { background: linear-gradient(180deg, #ffb347, #f76707); }
+  #btnMeow { background: linear-gradient(180deg, #9775fa, #5f3dc4); }
+  button.dim { filter: grayscale(.65) brightness(.75); }
+  button.pulse { animation: pulse .55s ease infinite alternate; }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.055); } }
+  button.glow { animation: glow .28s ease infinite alternate; }
+  @keyframes glow { from { filter: brightness(1); } to { filter: brightness(1.55) saturate(1.6); } }
+  .how {
+    width: 100%; max-width: 760px; margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
+    font-size: clamp(12px, 3.6vw, 15px); font-weight: 800; text-align: center;
+  }
+  .how div { background: rgba(0,0,0,.3); border-radius: 14px; padding: 8px 6px; line-height: 1.4; }
+  #overlay {
+    position: fixed; inset: 0; background: rgba(20,5,45,.72); display: none;
+    align-items: center; justify-content: center; padding: 18px; z-index: 10;
+  }
+  #overlay.show { display: flex; }
+  .card {
+    background: #fff8ec; color: #3a1c71; border-radius: 26px; max-width: 480px; width: 100%;
+    text-align: center; padding: 26px 22px; box-shadow: 0 20px 50px rgba(0,0,0,.5);
+  }
+  .card .big { font-size: 54px; line-height: 1; }
+  .card h2 { margin: 8px 0 4px; font-size: 27px; }
+  .card p { margin: 6px 0; font-size: 16px; font-weight: 700; line-height: 1.55; }
+  .card .score { font-size: 40px; font-weight: 900; color: #d90452; margin: 8px 0 0; }
+  .card button { width: 100%; margin-top: 12px; min-height: 62px; font-size: 21px; }
+  #btnShare { background: linear-gradient(180deg, #38d9a9, #0ca678); }
+  #btnAgain { background: linear-gradient(180deg, #ff5e8a, #d90452); }
+  #btnSound {
+    position: fixed; top: calc(8px + env(safe-area-inset-top)); right: 10px; z-index: 5;
+    min-height: 44px; width: 52px; font-size: 20px; border-radius: 14px; padding: 4px;
+    background: rgba(0,0,0,.4); box-shadow: none;
+  }
+  @media (max-height: 700px) {
+    .how { display: none; }
+    button { min-height: 74px; }
+    #msg { min-height: 44px; }
+  }
+</style>
+</head>
+<body>
+<button id="btnSound" aria-label="聲音開關">🔊</button>
+
+<header>
+  <h1>🌸 焗米搶座搶飯 🍗</h1>
+  <div class="goal">幫焗米<b>搶座吃飽午餐</b>，阿嬤來了要<b>讓座蹭人</b>，花車燈一閃就<b>大聲喵</b>！</div>
+</header>
+
+<div class="bars">
+  <div class="bar-box"><div class="row"><span>🍱 飽足</span><span id="fullNum">0/100</span></div><div class="track"><div class="fill" id="fullFill"></div></div></div>
+  <div class="bar-box"><div class="row"><span>💗 好感</span><span id="kindNum">0</span></div><div class="track"><div class="fill" id="kindFill"></div></div></div>
+  <div class="bar-box"><div class="row"><span>🚇 到站</span><span id="timeNum">--</span></div><div class="track"><div class="fill" id="timeFill"></div></div></div>
+</div>
+<div id="stations">🚉 ● ○ ○ ○ ○</div>
+
+<div id="stage"><canvas id="game" width="960" height="640"></canvas></div>
+
+<div id="msg" aria-live="polite">👉 先按「搶座！」坐下吃午餐</div>
+
+<div class="buttons">
+  <button id="btnSeat">💺 搶座！<small>博愛座是我的</small></button>
+  <button id="btnEat">🍗 吃一口<small>先坐下再吃</small></button>
+  <button id="btnMeow">😸 喵喵喵<small>等花車燈閃</small></button>
+</div>
+
+<div class="how">
+  <div>💺 坐著吃<br>飽得最快</div>
+  <div>👵 有人需要座位<br>讓座蹭人有加菜</div>
+  <div>🌸 花車燈閃時喵<br>全車幫你拍手</div>
+</div>
+
+<div id="overlay">
+  <div class="card">
+    <div class="big" id="endEmoji">🏆</div>
+    <h2 id="endTitle">吃飽啦</h2>
+    <p id="endText"></p>
+    <div class="score" id="endScore">0 分</div>
+    <p id="endStats"></p>
+    <button id="btnShare">📣 分享給朋友笑</button>
+    <button id="btnAgain">🔁 再搶一次</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+var cv = document.getElementById("game");
+var ctx = cv.getContext("2d");
+var W = 960, H = 640;
+
+var FOODS = [
+  { name: "雞腿", emoji: "🍗", val: 12 },
+  { name: "滷蛋", emoji: "🥚", val: 9 },
+  { name: "白飯", emoji: "🍚", val: 8 },
+  { name: "牛奶", emoji: "🥛", val: 10 },
+  { name: "青菜", emoji: "🥦", val: 6 },
+  { name: "蘋果", emoji: "🍎", val: 7 },
+  { name: "苦瓜", emoji: "🥒", val: 3 },
+  { name: "玉米", emoji: "🌽", val: 8 }
+];
+var PEOPLE = [
+  { name: "阿嬤", emoji: "👵", kind: "cane",  line: "阿嬤拄著拐杖來了！" },
+  { name: "孕婦媽媽", emoji: "🤰", kind: "belly", line: "孕婦媽媽摸著肚子來了！" },
+  { name: "腳受傷的哥哥", emoji: "🩼", kind: "crutch", line: "拄拐杖的哥哥跳著來了！" },
+  { name: "抱寶寶的爸爸", emoji: "👨‍🍼", kind: "baby", line: "抱寶寶的爸爸晃著來了！" }
+];
+var EAT_LINES = ["飯呢？在這！好吃喵！", "罐頭呢？先吃雞腿喵！", "喵嗚——這一口我的！", "蹭蹭餐盤，再來一口！"];
+
+var S = null;
+var soundOn = true;
+var audio = null;
+
+function reset() {
+  S = {
+    phase: "seek",            // seek=有空位 sit=坐著 wait=座位有人
+    started: false, over: false,
+    full: 0, kind: 0, shame: 0, score: 0,
+    station: 1, time: 50,
+    foodIdx: 0, bonusFood: false,
+    passenger: null, nextPass: 6, personIdx: 0,
+    flower: { next: 2.6, active: 0, used: false },
+    say: "飯呢？座位呢？喵——！", sayT: 3.5,
+    msg: "👉 先按「搶座！」坐下吃午餐", msgKind: "",
+    dizzy: 0, rub: 0, meowT: 0, spotT: 0, seatWait: 0,
+    grabs: 0, yields: 0, meows: 0, bites: 0,
+    particles: [], t: 0
+  };
+  document.getElementById("overlay").className = "";
+  syncUI();
+}
+function food() {
+  if (S.bonusFood) return { name: "加菜雞腿", emoji: "🍗", val: 14 };
+  return FOODS[S.foodIdx % FOODS.length];
+}
+function setMsg(text, kind) { S.msg = text; S.msgKind = kind || ""; }
+function say(text, sec) { S.say = text; S.sayT = sec || 2.2; }
+function burst(x, y, chars, n) {
+  for (var i = 0; i < (n || 10); i++) {
+    S.particles.push({
+      x: x + (Math.random() - .5) * 90, y: y + (Math.random() - .5) * 40,
+      vx: (Math.random() - .5) * 130, vy: -70 - Math.random() * 130,
+      life: 1.1 + Math.random() * .6, ch: chars[Math.floor(Math.random() * chars.length)],
+      size: 24 + Math.random() * 22
+    });
+  }
+}
+
+/* ---------- 聲音：喵叫、花車叮咚、咬一口 ---------- */
+function tone(f1, f2, dur, type, vol, delay) {
+  if (!soundOn) return;
+  try {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume();
+    var t0 = audio.currentTime + (delay || 0);
+    var o = audio.createOscillator(), g = audio.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(f1, t0);
+    o.frequency.exponentialRampToValueAtTime(Math.max(40, f2), t0 + dur);
+    g.gain.setValueAtTime(vol || .12, t0);
+    g.gain.exponentialRampToValueAtTime(.001, t0 + dur);
+    o.connect(g); g.connect(audio.destination);
+    o.start(t0); o.stop(t0 + dur + .02);
+  } catch (e) { /* 沒聲音也照玩 */ }
+}
+function sndMeow() { tone(820, 380, .42, "sawtooth", .07); tone(1230, 560, .42, "triangle", .09); }
+function sndBite() { tone(220, 90, .12, "square", .08); tone(660, 880, .1, "sine", .07, .07); }
+function sndFlower() {
+  var notes = [523, 659, 784, 1046, 784, 1046];
+  for (var i = 0; i < notes.length; i++) tone(notes[i], notes[i], .22, "triangle", .11, i * .13);
+}
+function sndGood() { tone(659, 659, .16, "sine", .1); tone(880, 880, .24, "sine", .1, .13); }
+function sndBad() { tone(300, 140, .45, "sawtooth", .08); }
+
+/* ---------- 三個大按鈕的玩法 ---------- */
+function actSeat() {
+  if (S.over) return;
+  if (S.phase === "seek") {
+    S.phase = "sit"; S.started = true; S.grabs++;
+    S.score += 100;
+    if (S.nextPass > 6) S.nextPass = 6;
+    say("搶到了！飯呢？喵——！", 2.4);
+    setMsg("🎉 搶到博愛座！快按「吃一口」，下一口是" + food().emoji + food().name + "！");
+    burst(480, 380, ["🎉", "⭐", "💺"], 14);
+    sndGood();
+  } else if (S.phase === "sit") {
+    if (S.passenger) {
+      var p = S.passenger;
+      S.yields++; S.kind += 2; S.score += 200 + S.station * 20;
+      S.full = Math.min(100, S.full + 6);
+      S.rub = 1.2; p.seated = true; S.phase = "wait"; S.seatWait = 3;
+      say("蹭蹭～您坐！喵～", 2.6);
+      setMsg("💗 讓座又蹭人！" + p.emoji + p.name + "坐下，還分焗米一口（飽足 +6）");
+      burst(480, 360, ["💗", "💕", "✨"], 16);
+      sndGood();
+      checkWin();
+    } else {
+      S.rub = .8;
+      say("蹭蹭椅子，沒人來喵", 1.8);
+      setMsg("😸 還沒人需要座位，先吃！有人走近再讓座蹭人。");
+    }
+  } else {
+    setMsg("🚉 座位有人坐，站著也能慢慢吃，等下一站空位！");
+    say("站著吃也行，喵", 1.8);
+  }
+  syncUI();
+}
+
+function actEat() {
+  if (S.over) return;
+  if (S.phase === "seek") {
+    say("沒座位怎麼吃？喵！", 1.8);
+    setMsg("💺 先搶座！坐著吃飽得最快。");
+    syncUI(); return;
+  }
+  var f = food();
+  var val = f.val;
+  var note = "";
+  if (S.phase === "wait") { val = Math.ceil(val / 2); note = "（站著吃，只吃到一半）"; }
+  if (S.flower.active > 0) {
+    val = Math.floor(val / 2); S.dizzy = 1.1;
+    note = "（花車燈太閃，焗米歪頭咬空一半！）";
+    say("燈好閃…歪頭喵…", 1.8);
+  } else if (f.name === "苦瓜") {
+    S.dizzy = .7; say("苦瓜？！歪頭喵…", 1.8);
+  } else {
+    say(EAT_LINES[Math.floor(Math.random() * EAT_LINES.length)], 1.8);
+  }
+  S.full = Math.min(100, S.full + val);
+  S.score += val * 10; S.bites++;
+  if (S.bonusFood) S.bonusFood = false; else S.foodIdx++;
+  setMsg(f.emoji + " 吃掉" + f.name + "，飽足 +" + val + note + "　下一口：" + food().emoji + food().name);
+  burst(S.phase === "sit" ? 480 : 215, 470, [f.emoji, "✨", "😋"], 7);
+  sndBite();
+  checkWin();
+  syncUI();
+}
+
+function actMeow() {
+  if (S.over) return;
+  S.meowT = .55; sndMeow();
+  if (S.flower.active > 0 && !S.flower.used) {
+    S.flower.used = true; S.meows++; S.score += 150;
+    if (S.passenger && !S.passenger.seated) {
+      S.passenger.t += 2;
+      say("喵——！跟花車合唱！", 2.4);
+      setMsg("🌸 花車燈閃時大喵！全車拍手，" + S.passenger.emoji + S.passenger.name + "停下來看表演（多 2 秒）");
+    } else {
+      S.bonusFood = true;
+      say("喵——！加菜來了！", 2.4);
+      setMsg("🌸 花車燈閃時大喵！車上阿姨丟來加菜雞腿，下一口超大口！");
+    }
+    burst(480, 240, ["🎵", "🌸", "✨", "💡"], 18);
+  } else if (S.flower.active > 0) {
+    say("喵喵喵——！", 1.4);
+    setMsg("🌸 已經合唱過了，趁燈閃快吃或讓座！");
+  } else {
+    say("喵——！飯呢？", 1.6);
+    if (S.passenger && !S.passenger.seated) {
+      S.passenger.t = Math.max(.6, S.passenger.t - .3);
+      setMsg("🙀 亂喵嚇到人！" + S.passenger.emoji + S.passenger.name + "走更快了。等花車燈閃再喵！");
+    } else {
+      setMsg("😸 焗米很吵，但現在喵沒獎勵。等窗外花車燈閃再大喵！");
+    }
+  }
+  syncUI();
+}
+
+function checkWin() {
+  if (!S.over && S.full >= 100) endGame(true, "full");
+}
+function endGame(win, why) {
+  S.over = true;
+  var emoji, title, text;
+  if (win && S.shame === 0 && S.kind >= 6) {
+    emoji = "🏆"; title = "吃飽又懂讓座的乖瘋貓";
+    text = "焗米肚子圓滾滾，還蹭到全車都愛他。花車在窗外為他閃燈！";
+  } else if (win) {
+    emoji = "🍗"; title = "肚子圓滾滾的搶飯冠軍";
+    text = "學校午餐吃光光！焗米歪著頭打了個飽嗝：喵——！";
+  } else if (why === "shame") {
+    emoji = "💡"; title = "裝睡被花車燈抓包";
+    text = "三次裝睡都被花車燈照到，全車一起看焗米。羞羞，但還是很吵。";
+  } else if (S.full >= 70) {
+    emoji = "🚉"; title = "差一點就吃飽";
+    text = "車到站了，焗米抱著餐盤不放：飯呢？我的飯呢？喵——！";
+  } else {
+    emoji = "😿"; title = "午餐還沒吃完就到站";
+    text = "焗米餓著肚子下車，一路喵到校門口。再搶一次！";
+  }
+  document.getElementById("endEmoji").textContent = emoji;
+  document.getElementById("endTitle").textContent = title;
+  document.getElementById("endText").textContent = text;
+  document.getElementById("endScore").textContent = S.score + " 分";
+  document.getElementById("endStats").textContent =
+    "🍱 飽足 " + S.full + "　💗 好感 " + S.kind + "　💺 搶座 " + S.grabs +
+    " 次　🤝 讓座 " + S.yields + " 次　🌸 花車合唱 " + S.meows + " 次";
+  document.getElementById("overlay").className = "show";
+  S.shareText = "🌸🍗💺 我幫焗米搶座搶飯，拿到「" + title + "」" + S.score +
+    " 分！阿嬤來了要讓座蹭人，花車燈一閃就大聲喵，你也來玩！";
+  if (win) { burst(480, 300, ["🎉", "🍗", "🌸", "💗"], 30); sndFlower(); }
+  syncUI();
+}
+
+/* ---------- 時間推進 ---------- */
+function step(dt) {
+  S.t += dt;
+  if (S.sayT > 0) S.sayT -= dt;
+  if (S.dizzy > 0) S.dizzy -= dt;
+  if (S.rub > 0) S.rub -= dt;
+  if (S.meowT > 0) S.meowT -= dt;
+  if (S.spotT > 0) S.spotT -= dt;
+  for (var i = S.particles.length - 1; i >= 0; i--) {
+    var pt = S.particles[i];
+    pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 260 * dt; pt.life -= dt;
+    if (pt.life <= 0) S.particles.splice(i, 1);
+  }
+  if (!S.started || S.over) return;
+
+  S.time -= dt;
+  if (S.time <= 0) { S.time = 0; endGame(false, "time"); return; }
+
+  // 花車經過：燈閃 2 秒，是大喵合唱的好時機
+  if (S.flower.active > 0) {
+    S.flower.active -= dt;
+    if (S.flower.active <= 0) S.flower.next = 6.5 + Math.random() * 3;
+  } else {
+    S.flower.next -= dt;
+    if (S.flower.next <= 0) {
+      S.flower.active = 2; S.flower.used = false;
+      sndFlower();
+      if (!(S.passenger && !S.passenger.seated && S.passenger.t < 1.6)) {
+        setMsg("🌸 花車來了，燈在閃！快按「喵喵喵」合唱！", "flower");
+      }
+      say("花車！喵——！", 1.6);
+    }
+  }
+
+  // 需要座位的人走近：貪吃還是讓座，自己選
+  if (S.phase === "sit" && !S.passenger) {
+    S.nextPass -= dt;
+    if (S.nextPass <= 0) {
+      var base = PEOPLE[S.personIdx % PEOPLE.length]; S.personIdx++;
+      var total = Math.max(2.7, 4.4 - S.station * .3);
+      S.passenger = { name: base.name, emoji: base.emoji, kind: base.kind, t: total, total: total, seated: false };
+      setMsg("⚠️ " + base.line + "繼續貪吃，還是讓座蹭人？", "warn");
+      say("有人來了…飯呢？", 2);
+      tone(880, 880, .14, "sine", .09); tone(880, 880, .14, "sine", .09, .18);
+    }
+  }
+  if (S.passenger && !S.passenger.seated) {
+    S.passenger.t -= dt;
+    if (S.passenger.t <= 0) {
+      var p = S.passenger;
+      S.shame++; S.kind = Math.max(0, S.kind - 1); S.spotT = 1.6; S.dizzy = 1;
+      p.seated = true; S.phase = "wait"; S.seatWait = 3;
+      say("裝睡失敗喵…", 2.2);
+      setMsg("💡 花車燈照過來！大家看到焗米裝睡不讓座（羞羞 " + S.shame + "/3）", "warn");
+      sndBad();
+      if (S.shame >= 3) { endGame(false, "shame"); return; }
+    }
+  }
+  if (S.phase === "wait") {
+    S.seatWait -= dt;
+    if (S.seatWait <= 0) {
+      S.passenger = null; S.phase = "seek"; S.station++;
+      S.nextPass = Math.max(3.2, 5.4 - S.station * .35);
+      if (S.station > 5) { endGame(S.full >= 100, "time"); return; }
+      setMsg("🚉 到站啦！博愛座空出來了，快搶座繼續吃！");
+      say("空位！我的！喵！", 2);
+      tone(523, 523, .15, "sine", .09); tone(784, 784, .2, "sine", .09, .15);
+    }
+  }
+}
+
+/* ---------- 畫面 ---------- */
+function rr(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function circle(x, y, r, color) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = color; ctx.fill();
+}
+function ellipse(x, y, rx, ry, color) {
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fillStyle = color; ctx.fill();
+}
+
+function drawFlowerCar(x, y, s, lively) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  var cols = ["#ff2e88", "#ffe066", "#4cc9f0", "#80ed99", "#ff8fab"];
+  // 燈光秀的光束
+  if (lively) {
+    for (var b = 0; b < 5; b++) {
+      ctx.save();
+      ctx.translate(40 + b * 55, -95);
+      ctx.rotate(Math.sin(S.t * 6 + b * 1.3) * .55);
+      ctx.fillStyle = cols[b] + "55";
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-26, -190); ctx.lineTo(26, -190); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+  }
+  // 車身與車頭
+  rr(-10, -70, 300, 86, 14); ctx.fillStyle = "#3a1c71"; ctx.fill();
+  rr(288, -46, 78, 62, 16); ctx.fillStyle = "#ff5e8a"; ctx.fill();
+  rr(306, -38, 44, 30, 8); ctx.fillStyle = "#caf0f8"; ctx.fill();
+  // 閃亮亮的燈牌
+  rr(8, -62, 264, 52, 10); ctx.fillStyle = "#160a2e"; ctx.fill();
+  for (var r2 = 0; r2 < 3; r2++) for (var c = 0; c < 12; c++) {
+    var on = lively ? ((c + r2 + Math.floor(S.t * 8)) % 3 !== 0) : ((c + r2) % 4 === 0);
+    circle(26 + c * 21, -48 + r2 * 16, 6, on ? cols[(c + r2) % cols.length] : "#3d2b5c");
+  }
+  ctx.fillStyle = "#fff"; ctx.font = "900 25px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("🌸 花 車 🌸", 140, 8);
+  // 花拱門
+  for (var f = 0; f < 9; f++) {
+    var fx = 6 + f * 34, fy = -86 - Math.sin(f / 8 * Math.PI) * 34;
+    circle(fx, fy, 15, cols[f % cols.length]);
+    circle(fx, fy, 6, "#fff3b0");
+  }
+  // 大喇叭
+  ctx.fillStyle = "#222";
+  ctx.beginPath(); ctx.moveTo(-34, -88); ctx.lineTo(2, -72); ctx.lineTo(2, -40); ctx.lineTo(-34, -24); ctx.closePath(); ctx.fill();
+  circle(-34, -56, 9, "#555");
+  // 車輪
+  circle(60, 24, 24, "#222"); circle(60, 24, 10, "#adb5bd");
+  circle(240, 24, 24, "#222"); circle(240, 24, 10, "#adb5bd");
+  circle(326, 24, 22, "#222"); circle(326, 24, 9, "#adb5bd");
+  if (lively) {
+    ctx.font = "34px sans-serif";
+    for (var n = 0; n < 4; n++) {
+      ctx.fillText(n % 2 ? "🎵" : "🎶", -60 + n * 30, -110 - ((S.t * 60 + n * 37) % 70));
+    }
+  }
+  ctx.restore();
+}
+
+function drawCat(x, y, s, sitting) {
+  var tilt = 0;
+  if (S.dizzy > 0) tilt = Math.sin(S.t * 14) * .34;
+  else if (S.rub > 0) tilt = Math.sin(S.t * 10) * .2;
+  else tilt = Math.sin(S.t * 1.6) * .07;           // 平常就歪頭看世界
+  var bounce = S.meowT > 0 ? -Math.abs(Math.sin(S.t * 22)) * 8 : Math.sin(S.t * 3) * 2.5;
+  var lean = S.rub > 0 ? Math.sin(S.t * 10) * 12 : 0;
+  ctx.save(); ctx.translate(x + lean, y + bounce); ctx.scale(s, s);
+  // 尾巴（張牙舞爪地甩）
+  ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 17; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(52, 58);
+  ctx.quadraticCurveTo(112, 44, 104 + Math.sin(S.t * 7) * 16, -18 + Math.cos(S.t * 7) * 10);
+  ctx.stroke();
+  ctx.strokeStyle = "#d97706"; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(96, 8); ctx.lineTo(112, 2); ctx.stroke();
+  // 身體：橘白貓，不穿衣服
+  ellipse(0, 42, 62, sitting ? 56 : 66, "#fb923c");
+  ellipse(0, 58, 38, 42, "#fff7ed");               // 白肚子
+  ctx.strokeStyle = "#ea580c"; ctx.lineWidth = 7;
+  for (var i = -1; i <= 1; i++) {
+    ctx.beginPath(); ctx.moveTo(i * 34 - 12, 2); ctx.lineTo(i * 34 + 4, 22); ctx.stroke();
+  }
+  // 腳掌
+  ellipse(-34, sitting ? 92 : 104, 20, 12, "#fff7ed");
+  ellipse(34, sitting ? 92 : 104, 20, 12, "#fff7ed");
+  // 頭（歪頭）
+  ctx.save(); ctx.translate(0, -38); ctx.rotate(tilt);
+  // 耳朵
+  ctx.fillStyle = "#fb923c";
+  ctx.beginPath(); ctx.moveTo(-52, -28); ctx.lineTo(-58, -78); ctx.lineTo(-16, -52); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(52, -28); ctx.lineTo(58, -78); ctx.lineTo(16, -52); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#fda4af";
+  ctx.beginPath(); ctx.moveTo(-46, -38); ctx.lineTo(-50, -64); ctx.lineTo(-26, -48); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(46, -38); ctx.lineTo(50, -64); ctx.lineTo(26, -48); ctx.closePath(); ctx.fill();
+  circle(0, 0, 60, "#fb923c");
+  ellipse(0, 26, 36, 27, "#fff7ed");               // 白口鼻
+  ctx.strokeStyle = "#ea580c"; ctx.lineWidth = 6;
+  for (var j = -1; j <= 1; j++) {
+    ctx.beginPath(); ctx.moveTo(j * 22, -58); ctx.lineTo(j * 22, -38); ctx.stroke();
+  }
+  // 兩隻眼睛都霧、程度不同：一隻整片霧，另一隻小塊霧
+  ellipse(-24, -8, 13, 15, "#e8f4f8");             // 左眼：整片霧霧的
+  ellipse(-24, -8, 13, 15, "rgba(190,220,235,.75)");
+  circle(-24, -8, 4, "rgba(120,150,170,.45)");     // 霧後面 faint 的瞳孔
+  ellipse(24, -8, 13, 15, "#f59e0b");              // 右眼：看得見琥珀色
+  ellipse(24, -8, 5.5, 11, "#292524");
+  ellipse(29, -15, 8, 9, "rgba(220,238,248,.88)"); // 右眼也有一小塊霧
+  circle(-28, -14, 3.5, "rgba(255,255,255,.9)");
+  circle(20, -14, 3.5, "rgba(255,255,255,.9)");
+  // 鼻子與嘴巴（喵的時候張大）
+  ctx.fillStyle = "#f472b6";
+  ctx.beginPath(); ctx.moveTo(-7, 14); ctx.lineTo(7, 14); ctx.lineTo(0, 23); ctx.closePath(); ctx.fill();
+  if (S.meowT > 0) {
+    ellipse(0, 38, 15, 13, "#7f1d2d");
+    ellipse(0, 44, 9, 6, "#fb7185");
+  } else {
+    ctx.strokeStyle = "#9a3412"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(-8, 26, 8, .15 * Math.PI, .85 * Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.arc(8, 26, 8, .15 * Math.PI, .85 * Math.PI); ctx.stroke();
+  }
+  // 鬍鬚
+  ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 3;
+  for (var k = -1; k <= 1; k++) {
+    ctx.beginPath(); ctx.moveTo(-34, 18 + k * 7); ctx.lineTo(-76, 12 + k * 12); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(34, 18 + k * 7); ctx.lineTo(76, 12 + k * 12); ctx.stroke();
+  }
+  ctx.restore();
+  // 前掌：喵的時候張牙舞爪舉起來
+  var pawY = S.meowT > 0 ? -34 : 44;
+  ellipse(-56, pawY, 16, 21, "#fff7ed");
+  ellipse(56, pawY, 16, 21, "#fff7ed");
+  if (S.meowT > 0) {
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 4;
+    for (var c2 = -1; c2 <= 1; c2++) {
+      ctx.beginPath(); ctx.moveTo(-56 + c2 * 9, pawY - 18); ctx.lineTo(-56 + c2 * 13, pawY - 32); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(56 + c2 * 9, pawY - 18); ctx.lineTo(56 + c2 * 13, pawY - 32); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function drawPerson(x, y, s, p) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  var bob = p.seated ? 0 : Math.abs(Math.sin(S.t * 6)) * 5;
+  ctx.translate(0, -bob);
+  // 身體
+  var coat = p.kind === "cane" ? "#8e6cc8" : p.kind === "belly" ? "#ff8fab" : p.kind === "baby" ? "#4cc9f0" : "#80b918";
+  rr(-30, -18, 60, 88, 22); ctx.fillStyle = coat; ctx.fill();
+  if (p.kind === "belly") ellipse(0, 34, 30, 30, "#ffb3c6");
+  if (p.kind === "baby") { circle(14, 18, 17, "#ffe5d9"); ctx.font = "20px sans-serif"; ctx.textAlign = "center"; ctx.fillText("👶", 14, 26); }
+  // 頭
+  circle(0, -46, 29, "#ffe5d9");
+  if (p.kind === "cane") { // 阿嬤的白頭髮髻
+    circle(0, -76, 15, "#f1f5f9");
+    ctx.beginPath(); ctx.arc(0, -50, 30, Math.PI, Math.PI * 2); ctx.fillStyle = "#f1f5f9"; ctx.fill();
+    ctx.strokeStyle = "#7c4a21"; ctx.lineWidth = 6; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(38, 8); ctx.lineTo(46, 78); ctx.stroke();
+    ctx.beginPath(); ctx.arc(32, 4, 9, Math.PI, Math.PI * 1.9); ctx.stroke();
+  } else if (p.kind === "crutch") {
+    ctx.strokeStyle = "#6c757d"; ctx.lineWidth = 7; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(40, -6); ctx.lineTo(50, 80); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(28, 12); ctx.lineTo(52, 12); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, -52, 29, Math.PI, Math.PI * 2); ctx.fillStyle = "#343a40"; ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.arc(0, -52, 29, Math.PI, Math.PI * 2); ctx.fillStyle = "#5c3d2e"; ctx.fill();
+  }
+  // 笑臉
+  circle(-10, -46, 3.4, "#292524"); circle(10, -46, 3.4, "#292524");
+  ctx.strokeStyle = "#9a3412"; ctx.lineWidth = 3.4;
+  ctx.beginPath(); ctx.arc(0, -36, 9, .15 * Math.PI, .85 * Math.PI); ctx.stroke();
+  circle(-19, -36, 6, "rgba(255,140,160,.65)"); circle(19, -36, 6, "rgba(255,140,160,.65)");
+  if (!p.seated) { ellipse(-16, 78, 13, 8, "#343a40"); ellipse(16, 78, 13, 8, "#343a40"); }
+  ctx.restore();
+}
+
+function drawTray(x, y) {
+  ctx.save(); ctx.translate(x, y);
+  rr(-86, -8, 172, 20, 9); ctx.fillStyle = "#c0c8d4"; ctx.fill();
+  rr(-86, -8, 172, 7, 4); ctx.fillStyle = "#eef2f7"; ctx.fill();
+  circle(-46, -14, 27, "#fff"); circle(-46, -14, 20, "#ffe8c9");
+  circle(8, -16, 30, "#fff"); circle(8, -16, 23, "#fff3e0");
+  circle(58, -13, 22, "#fff");
+  ctx.font = "40px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText(food().emoji, 8, -2);
+  ctx.font = "26px sans-serif";
+  ctx.fillText("🍚", -46, -4);
+  ctx.fillText("🥛", 58, -3);
+  ctx.restore();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  // 車廂牆面
+  var wall = ctx.createLinearGradient(0, 0, 0, H);
+  wall.addColorStop(0, "#fdf0d5"); wall.addColorStop(1, "#f6d8a8");
+  ctx.fillStyle = wall; ctx.fillRect(0, 0, W, H);
+
+  // 窗外：傍晚街道
+  ctx.save();
+  rr(36, 30, 888, 252, 26); ctx.clip();
+  var sky = ctx.createLinearGradient(0, 30, 0, 282);
+  sky.addColorStop(0, "#3a1c71"); sky.addColorStop(.65, "#d76d77"); sky.addColorStop(1, "#ffaf7b");
+  ctx.fillStyle = sky; ctx.fillRect(36, 30, 888, 252);
+  circle(838, 84, 30, "#ffe9a8");
+  for (var st = 0; st < 26; st++) {
+    circle(60 + (st * 137) % 840, 48 + (st * 53) % 90, 2.2, "rgba(255,255,255,.85)");
+  }
+  // 房子往後跑（車在動）
+  for (var bld = 0; bld < 8; bld++) {
+    var bx = 940 - ((S.t * 95 + bld * 165) % 1180);
+    var bh = 78 + (bld % 3) * 30;
+    ctx.fillStyle = ["#4a2b6b", "#5b3a7a", "#3d2560"][bld % 3];
+    ctx.fillRect(bx, 238 - bh, 96, bh);
+    ctx.fillStyle = "#ffe066";
+    for (var wn = 0; wn < 6; wn++) {
+      if ((wn + bld) % 2 === 0) ctx.fillRect(bx + 12 + (wn % 3) * 28, 252 - bh + Math.floor(wn / 3) * 30, 15, 18);
+    }
+  }
+  ctx.fillStyle = "#2d1b4e"; ctx.fillRect(36, 238, 888, 44);
+  ctx.fillStyle = "#ffe066";
+  for (var ln = 0; ln < 12; ln++) ctx.fillRect(940 - ((S.t * 260 + ln * 95) % 1140), 256, 46, 6);
+  // 花車：平常在遠處閃小燈，燈光秀時整台開過去
+  if (S.flower.active > 0) {
+    var prog = 1 - S.flower.active / 2;
+    drawFlowerCar(-430 + prog * 1420, 216, 1.02, true);
+  } else {
+    drawFlowerCar(598, 196, .62, false);
+  }
+  ctx.restore();
+  rr(36, 30, 888, 252, 26); ctx.strokeStyle = "#8d99ae"; ctx.lineWidth = 10; ctx.stroke();
+  ctx.strokeStyle = "rgba(141,153,174,.8)"; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(480, 30); ctx.lineTo(480, 282); ctx.stroke();
+
+  // 吊環
+  ctx.strokeStyle = "#6c757d"; ctx.lineWidth = 5;
+  [150, 330, 630, 810].forEach(function (hx) {
+    ctx.beginPath(); ctx.moveTo(hx, 292); ctx.lineTo(hx, 326); ctx.stroke();
+    ctx.beginPath(); ctx.arc(hx, 342, 15, 0, Math.PI * 2); ctx.strokeStyle = "#ffb703"; ctx.lineWidth = 7; ctx.stroke();
+    ctx.strokeStyle = "#6c757d"; ctx.lineWidth = 5;
+  });
+
+  // 博愛座牌子
+  rr(392, 300, 176, 46, 12); ctx.fillStyle = "#123a8f"; ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.font = "900 27px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("♿ 博愛座", 480, 333);
+
+  // 地板
+  ctx.fillStyle = "#cdb4db"; ctx.fillRect(0, 566, W, 74);
+  ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(0, 566, W, 7);
+
+  // 三張椅子，中間是博愛座
+  [300, 480, 660].forEach(function (sx, idx) {
+    var pri = idx === 1;
+    rr(sx - 82, 392, 164, 138, 24); ctx.fillStyle = pri ? "#1d4ed8" : "#2a9d8f"; ctx.fill();
+    rr(sx - 82, 392, 164, 34, 16); ctx.fillStyle = pri ? "#3b82f6" : "#43c6b8"; ctx.fill();
+    rr(sx - 90, 512, 180, 34, 14); ctx.fillStyle = pri ? "#1e40af" : "#21867a"; ctx.fill();
+    if (pri) { ctx.fillStyle = "#ffe066"; ctx.font = "900 30px sans-serif"; ctx.fillText("♿", sx, 470); }
+  });
+
+  // 需要座位的人
+  if (S.passenger) {
+    var p = S.passenger;
+    if (p.seated) {
+      drawPerson(480, 452, .92, p);
+    } else {
+      var prog2 = 1 - Math.max(0, p.t) / p.total;
+      var px = 872 - prog2 * 196;
+      drawPerson(px, 486, 1.02, p);
+      // 還剩多少時間的圈圈
+      ctx.beginPath(); ctx.arc(px, 372, 27, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.fill();
+      ctx.beginPath(); ctx.arc(px, 372, 27, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, p.t) / p.total);
+      ctx.strokeStyle = p.t < 1.4 ? "#e03131" : "#f76707"; ctx.lineWidth = 8; ctx.stroke();
+      ctx.fillStyle = "#3a1c71"; ctx.font = "900 22px sans-serif";
+      ctx.fillText(Math.ceil(Math.max(0, p.t)), px, 380);
+      ctx.font = "30px sans-serif"; ctx.fillText(p.emoji, px, 336);
+    }
+  }
+
+  // 焗米本貓
+  var catX, catY, sitting = S.phase === "sit";
+  if (sitting) { catX = 480; catY = 448; }
+  else { catX = 196; catY = 472; }
+  drawCat(catX, catY, .98, sitting);
+  if (S.phase !== "seek") drawTray(catX, catY + 96);
+  else drawTray(196, 568);
+
+  // 裝睡被抓包：花車燈打過來
+  if (S.spotT > 0) {
+    ctx.save();
+    ctx.fillStyle = "rgba(255,224,102,.4)";
+    ctx.beginPath(); ctx.moveTo(880, 120); ctx.lineTo(catX - 110, 590); ctx.lineTo(catX + 130, 590); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  // 花車燈閃時整台車跟著閃
+  if (S.flower.active > 0) {
+    var flashCols = ["rgba(255,46,136,.13)", "rgba(76,201,240,.13)", "rgba(255,224,102,.15)", "rgba(128,237,153,.13)"];
+    ctx.fillStyle = flashCols[Math.floor(S.t * 8) % 4];
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // 焗米說的話
+  if (S.sayT > 0 && S.say) {
+    ctx.font = "900 27px sans-serif";
+    var tw = ctx.measureText(S.say).width + 38;
+    var bx2 = Math.min(Math.max(catX - tw / 2, 14), W - tw - 14);
+    var by2 = catY - 196;
+    rr(bx2, by2, tw, 48, 22); ctx.fillStyle = "#fff"; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(catX - 12, by2 + 46); ctx.lineTo(catX + 14, by2 + 46); ctx.lineTo(catX, by2 + 68);
+    ctx.closePath(); ctx.fillStyle = "#fff"; ctx.fill();
+    ctx.fillStyle = "#3a1c71"; ctx.textAlign = "center";
+    ctx.fillText(S.say, bx2 + tw / 2, by2 + 33);
+  }
+
+  // 飛起來的愛心、音符、食物
+  ctx.textAlign = "center";
+  S.particles.forEach(function (pt) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, pt.life));
+    ctx.font = pt.size + "px sans-serif";
+    ctx.fillText(pt.ch, pt.x, pt.y);
+  });
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- 上面的數字與按鈕 ---------- */
+function syncUI() {
+  document.getElementById("fullNum").textContent = S.full + "/100";
+  document.getElementById("fullFill").style.width = S.full + "%";
+  document.getElementById("kindNum").textContent = S.kind + " 💗";
+  document.getElementById("kindFill").style.width = Math.min(100, S.kind * 10) + "%";
+  document.getElementById("timeNum").textContent = S.started ? Math.ceil(S.time) + " 秒" : "還沒開車";
+  document.getElementById("timeFill").style.width = (S.time / 50 * 100) + "%";
+  var dots = "🚉 ";
+  for (var i = 1; i <= 5; i++) dots += (i < S.station ? "● " : i === S.station ? "🚇 " : "○ ");
+  document.getElementById("stations").textContent = dots.trim();
+
+  var msg = document.getElementById("msg");
+  if (msg.textContent !== S.msg) msg.textContent = S.msg;
+  msg.className = S.msgKind || "";
+
+  var bSeat = document.getElementById("btnSeat");
+  var bEat = document.getElementById("btnEat");
+  var bMeow = document.getElementById("btnMeow");
+  if (S.phase === "seek") {
+    bSeat.innerHTML = "💺 搶座！<small>博愛座是我的</small>";
+    bSeat.className = "pulse";
+    bEat.innerHTML = "🍗 吃一口<small>先坐下再吃</small>";
+    bEat.className = "dim";
+  } else if (S.phase === "sit") {
+    if (S.passenger) {
+      bSeat.innerHTML = "🤝 讓座蹭人<small>" + S.passenger.emoji + S.passenger.name + "需要座位</small>";
+      bSeat.className = "pulse";
+    } else {
+      bSeat.innerHTML = "💗 蹭蹭椅子<small>有人來再讓座</small>";
+      bSeat.className = "";
+    }
+    bEat.innerHTML = food().emoji + " 吃一口<small>" + food().name + " 飽足 +" + food().val + "</small>";
+    bEat.className = S.passenger ? "" : "pulse";
+  } else {
+    bSeat.innerHTML = "🚉 等下一站<small>座位有人坐</small>";
+    bSeat.className = "dim";
+    bEat.innerHTML = food().emoji + " 站著吃<small>" + food().name + " 只吃一半</small>";
+    bEat.className = "";
+  }
+  bMeow.innerHTML = S.flower.active > 0
+    ? "🌸 快喵！！<small>花車燈在閃</small>"
+    : "😸 喵喵喵<small>等花車燈閃</small>";
+  bMeow.className = S.flower.active > 0 ? "glow" : "";
+}
+
+/* ---------- 開始 ---------- */
+document.getElementById("btnSeat").addEventListener("click", actSeat);
+document.getElementById("btnEat").addEventListener("click", actEat);
+document.getElementById("btnMeow").addEventListener("click", actMeow);
+document.getElementById("btnAgain").addEventListener("click", reset);
+document.getElementById("btnSound").addEventListener("click", function () {
+  soundOn = !soundOn;
+  this.textContent = soundOn ? "🔊" : "🔇";
+});
+document.getElementById("btnShare").addEventListener("click", function () {
+  var text = S.shareText || "🌸🍗💺 焗米搶座搶飯，來玩！";
+  if (navigator.share) {
+    navigator.share({ title: "焗米搶座搶飯", text: text }).catch(function () {});
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(function () {
+      document.getElementById("btnShare").textContent = "✅ 已複製，貼給朋友吧";
+    });
+  }
+});
+document.addEventListener("keydown", function (e) {
+  if (e.key === "1") actSeat();
+  else if (e.key === "2") actEat();
+  else if (e.key === "3" || e.key === " ") { e.preventDefault(); actMeow(); }
+});
+
+reset();
+var last = performance.now();
+function loop(now) {
+  var dt = Math.min(.05, (now - last) / 1000);
+  last = now;
+  step(dt);
+  draw();
+  syncUI();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>
