@@ -30,7 +30,10 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
 .overlay button:active{transform:translate(3px,3px);box-shadow:2px 2px 0 #231303}
 #startBtn{margin-top:22px;background:#ff2e88;color:#fff;font-size:28px;padding:16px 34px}
 #againBtn{margin-top:20px;background:#ffe600;font-size:26px;padding:14px 30px}
-#shareBtn{margin-top:12px;background:#00c2ff;color:#fff;font-size:20px;padding:11px 24px}
+/* 分享鈕離開中央重開縱列（原在再來一局正下方12px，連點重開誤觸複製）；改結算右下角小鈕，
+   且結算出現後900ms寬限期內不可點（.grace），慣性連點只會重開不會誤複製（2026-12-16） */
+#shareBtn{position:absolute;right:12px;bottom:12px;background:#00c2ff;color:#fff;font-size:16px;padding:9px 16px}
+#shareBtn.grace{opacity:.45;pointer-events:none}
 .hidden{display:none!important}
 footer{text-align:center;font-size:12px;font-weight:700;margin-top:12px;color:#0b4a63}
 </style>
@@ -197,6 +200,8 @@ function gameOver(){
   $("overDetail").innerHTML="搶到 "+cans+" 罐 · 最高連續 ×"+bestCombo+
     "<br>得分 "+score+" · 最高 "+best+(score>=best&&score>0?" 🏆 新紀錄！":"");
   $("screenOver").classList.remove("hidden");
+  const sb=$("shareBtn");sb.textContent="📣 分享戰績";sb.classList.add("grace");
+  setTimeout(()=>sb.classList.remove("grace"),900); /* 防誤觸寬限：結算剛跳出時的連點不觸發分享 */
 }
 function mkDrop(x,y){return{x:x+(Math.random()-.5)*36,y:y,vx:(Math.random()-.5)*2.4,vy:-(2+Math.random()*3.4),t:0}}
 function burst(x,y,color,n){
