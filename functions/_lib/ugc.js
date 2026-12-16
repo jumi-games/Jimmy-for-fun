@@ -180,8 +180,39 @@ export async function timingSafeEqualStr(a, b) {
   return diff === 0;
 }
 
+// --- P1 作者身分：作者代碼 + 認領碼（輕量，不綁真名/OAuth） -----------------
+// 投稿回一次性 claim_token（DB 只存 SHA-256 雜湊）；認領時建立作者身分，
+// 回 author_code（公開）+ author_key（只回一次，DB 只存雜湊）。
+// author_key 是 update/list/stats 的唯一授權依據；弄丟無法找回（無 email 綁定），
+// 文件與回應都要明講。GitHub OAuth 留 P1.5（需註冊 OAuth App + Secret）。
+export function newClaimToken() {
+  return 'jumi_claim_' + crypto.randomUUID().replace(/-/g, '');
+}
+export function newAuthorKey() {
+  return 'jumi_live_' + crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+}
+export function newAuthorCode() {
+  return 'a-' + crypto.randomUUID().replace(/-/g, '').slice(0, 8);
+}
+const AUTHOR_CODE_RE = /^a-[a-f0-9]{8}$/;
+export function isValidAuthorCode(code) {
+  return typeof code === 'string' && AUTHOR_CODE_RE.test(code);
+}
+export async function hashSecret(secret) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('jumi-ugc:' + secret));
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+// 用 author_key 查作者；查不到回 null。不洩漏 key 是否存在以外的資訊。
+export async function authorByKey(db, authorKey) {
+  if (typeof authorKey !== 'string' || !authorKey.startsWith('jumi_live_') || authorKey.length > 80) return null;
+  const hash = await hashSecret(authorKey);
+  return db.prepare('SELECT code, name, created_at FROM ugc_authors WHERE key_hash = ?').bind(hash).first();
+}
+
 // --- schema 兜底 --------------------------------------------------------------
 // 與 functions/schema.sql 同步；正式環境就算沒跑 schema，第一次請求也會建表。
+// P1 欄位用 ALTER 兜底（舊表已存在）；status CHECK 不含 'removed'，
+// 下架用 removed_at 欄位表達，不重建表（避免正式環境遷移風險）。
 export const UGC_SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS ugc_games (
     id          TEXT PRIMARY KEY,
@@ -198,10 +229,50 @@ export const UGC_SCHEMA_STATEMENTS = [
   )`,
   'CREATE INDEX IF NOT EXISTS idx_ugc_status_created ON ugc_games (status, created_at DESC)',
   'CREATE INDEX IF NOT EXISTS idx_ugc_ip_time ON ugc_games (ip_hash, created_at DESC)',
+  `CREATE TABLE IF NOT EXISTS ugc_authors (
+    code       TEXT PRIMARY KEY,
+    name       TEXT NOT NULL,
+    key_hash   TEXT NOT NULL UNIQUE,
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS ugc_reports (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    game_id    TEXT NOT NULL,
+    reason     TEXT NOT NULL DEFAULT '',
+    ip_hash    TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    resolved_at INTEGER
+  )`,
+  'CREATE INDEX IF NOT EXISTS idx_ugc_reports_game ON ugc_reports (game_id, created_at DESC)',
+  'CREATE INDEX IF NOT EXISTS idx_ugc_reports_ip ON ugc_reports (ip_hash, created_at DESC)',
 ];
 
-export async function ensureUgcTable(db) {
+const UGC_ALTER_COLUMNS = [
+  'author_code TEXT',
+  'claim_hash TEXT',
+  'version INTEGER NOT NULL DEFAULT 1',
+  'pending_html TEXT',
+  'pending_flags TEXT',
+  'pending_at INTEGER',
+  'removed_at INTEGER',
+  'updated_at INTEGER',
+];
+
+const ugcReadyDbs = new WeakMap();
+export function ensureUgcTable(db) {
+  let p = ugcReadyDbs.get(db);
+  if (!p) {
+    p = ensureUgcTableOnce(db).catch(e => { ugcReadyDbs.delete(db); throw e; });
+    ugcReadyDbs.set(db, p);
+  }
+  return p;
+}
+async function ensureUgcTableOnce(db) {
   for (const sql of UGC_SCHEMA_STATEMENTS) {
     await db.prepare(sql).run();
   }
+  for (const col of UGC_ALTER_COLUMNS) {
+    try { await db.prepare(`ALTER TABLE ugc_games ADD COLUMN ${col}`).run(); } catch { /* 已有此欄 */ }
+  }
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_ugc_author ON ugc_games (author_code, created_at DESC)').run();
 }

@@ -10,6 +10,12 @@ import { onRequestGet as game } from '../functions/api/ugc/game.js';
 import {
   onRequestGet as reviewList, onRequestPost as reviewAct,
 } from '../functions/api/ugc/review.js';
+import { onRequestPost as claim } from '../functions/api/ugc/claim.js';
+import { onRequestPost as statusPost, onRequestGet as statusGet } from '../functions/api/ugc/status.js';
+import { onRequestGet as authorGet, onRequestPost as authorPost } from '../functions/api/ugc/author.js';
+import { onRequestPost as update } from '../functions/api/ugc/update.js';
+import { onRequestPost as stats } from '../functions/api/ugc/stats.js';
+import { onRequestPost as report } from '../functions/api/ugc/report.js';
 
 let pass = 0, fail = 0;
 const t = (name, cond) => { cond ? pass++ : fail++; console.log((cond ? 'PASS ' : 'FAIL ') + name); };
@@ -17,7 +23,7 @@ const t = (name, cond) => { cond ? pass++ : fail++; console.log((cond ? 'PASS ' 
 const pad = '喵'.repeat(80); // 撐過 200B 下限（UTF-8 每字 3B）
 const goodHtml = `<!doctype html><html><body><canvas id="c"></canvas>`
   + `<script>const x=1;/*${pad}*/</script></body></html>`;
-const good = { title: '接罐頭大師', author: '小明', source: 'claude-skill', html: goodHtml };
+const good = { title: '接罐頭大師', author: '小明', source: 'claude-skill', html: goodHtml, rights_declared: true };
 
 // --- 單元：正常提交驗證 ---
 const v = validateUgcSubmission(good);
@@ -145,6 +151,8 @@ let data = await res.json();
 t('submit 201 pending', res.status === 201 && data.ok && data.status === 'pending' && isValidUgcId(data.id));
 t('submit does not echo html', !JSON.stringify(data).includes('canvas'));
 const firstId = data.id;
+const firstClaim = data.claim_token;
+t('submit returns claim_token', typeof firstClaim === 'string' && firstClaim.startsWith('jumi_claim_'));
 
 // 同 IP 每日 3 件：第 2、3 件 ok，第 4 件 429
 for (let i = 2; i <= 3; i++) {
@@ -265,6 +273,93 @@ for (let i = 0; i < 199; i++) {
 }
 res = await submit({ request: req('/api/ugc/submit', { method: 'POST', body: good, headers: ip(10) }), env: env2 });
 t('pending cap 200 -> 503', res.status === 503 && (await res.json()).error === 'pending_full');
+
+
+// --- P1 作者系統：認領 → 狀態 → 更新 → 數據 → 檢舉下架 ---
+res = await statusPost({ request: req('/api/ugc/status', { method: 'POST', body: { id: secondId } }), env });
+t('status pending without token 403', res.status === 403);
+res = await claim({ request: req('/api/ugc/claim', { method: 'POST', body: { id: firstId, claim_token: 'jumi_claim_wrong' } }), env });
+t('claim wrong token 403', res.status === 403);
+res = await claim({ request: req('/api/ugc/claim', { method: 'POST', body: { id: firstId, claim_token: firstClaim } }), env });
+data = await res.json();
+t('claim creates author', res.status === 200 && /^a-[a-f0-9]{8}$/.test(data.author_code) && data.author_key.startsWith('jumi_live_'));
+const authorCode = data.author_code, authorKey = data.author_key;
+res = await claim({ request: req('/api/ugc/claim', { method: 'POST', body: { id: firstId, claim_token: firstClaim } }), env });
+t('re-claim by stranger 409', res.status === 409);
+res = await claim({ request: req('/api/ugc/claim', { method: 'POST', body: { id: firstId, claim_token: firstClaim, author_key: authorKey } }), env });
+t('re-claim by owner ok', res.status === 200 && (await res.json()).already_claimed === true);
+res = await authorPost({ request: req('/api/ugc/author', { method: 'POST', body: { author_key: authorKey } }), env });
+data = await res.json();
+t('list my games', res.status === 200 && data.games.length === 1 && data.games[0].id === firstId);
+res = await authorPost({ request: req('/api/ugc/author', { method: 'POST', body: { author_key: 'jumi_live_forged' } }), env });
+t('list with forged key 401', res.status === 401);
+res = await authorGet({ request: req(`/api/ugc/author?code=${authorCode}`), env });
+data = await res.json();
+t('author public page lists approved', res.status === 200 && data.games.length === 1 && !JSON.stringify(data).includes('key_hash'));
+res = await authorGet({ request: req('/api/ugc/author?code=a-00000000'), env });
+t('author unknown 404', res.status === 404);
+res = await statusPost({ request: req('/api/ugc/status', { method: 'POST', body: { id: firstId, claim_token: firstClaim } }), env });
+data = await res.json();
+t('status with claim token', res.status === 200 && data.status === 'approved' && data.version === 1);
+
+// 更新：非作者擋、作者新版待審、舊版照常、過審切換 v2
+const v2Html = goodHtml.replace('const x=1', 'const x=2');
+res = await update({ request: req('/api/ugc/update', { method: 'POST', body: { id: firstId, author_key: 'jumi_live_forged', html: v2Html, rights_declared: true } }), env });
+t('update forged key 401', res.status === 401);
+res = await update({ request: req('/api/ugc/update', { method: 'POST', body: { id: secondId, author_key: authorKey, html: v2Html, rights_declared: true } }), env });
+t('update others game 403', res.status === 403);
+res = await update({ request: req('/api/ugc/update', { method: 'POST', body: { id: firstId, author_key: authorKey, html: v2Html, rights_declared: true } }), env });
+data = await res.json();
+t('update enters pending_update', res.status === 200 && data.pending_update === true && data.version === 1);
+res = await game({ request: req(`/api/ugc/game?id=${firstId}`), env });
+t('old version still live during review', res.status === 200 && (await res.text()).includes('const x=1'));
+res = await reviewAct({ request: req('/api/ugc/review', { method: 'POST', body: { id: firstId, action: 'approve' }, headers: { 'x-ugc-admin-token': envAdmin.UGC_ADMIN_TOKEN } }), env: envAdmin });
+data = await res.json();
+t('approve update swaps v2', res.status === 200 && data.version === 2);
+res = await game({ request: req(`/api/ugc/game?id=${firstId}`), env });
+t('new version live', res.status === 200 && (await res.text()).includes('const x=2'));
+
+// 數據：塞 play_events 後聚合正確、他人看不到
+DB.raw.exec("CREATE TABLE IF NOT EXISTS play_events (id INTEGER PRIMARY KEY AUTOINCREMENT, game TEXT, event TEXT, ip_hash TEXT DEFAULT '', utm_source TEXT DEFAULT '', utm_campaign TEXT DEFAULT '', created_at INTEGER)");
+DB.raw.prepare("INSERT INTO play_events (game,event,ip_hash,utm_source,created_at) VALUES (?,?,?,?,?)")
+  .run('ugc-' + firstId, 'game_started', 'h1', 'bluesky', Math.floor(Date.now() / 1000));
+DB.raw.exec("CREATE TABLE IF NOT EXISTS play_events (id INTEGER PRIMARY KEY AUTOINCREMENT, game TEXT, event TEXT, ip_hash TEXT DEFAULT '', utm_source TEXT DEFAULT '', utm_campaign TEXT DEFAULT '', created_at INTEGER)");
+DB.raw.prepare("INSERT INTO play_events (game,event,ip_hash,utm_source,created_at) VALUES (?,?,?,?,?)")
+  .run('ugc-' + firstId, 'complete', 'h1', 'bluesky', Math.floor(Date.now() / 1000));
+res = await stats({ request: req('/api/ugc/stats', { method: 'POST', body: { author_key: authorKey } }), env });
+data = await res.json();
+t('stats aggregate', res.status === 200 && data.games[0].started === 1 && data.games[0].complete === 1
+  && data.games[0].by_utm_source[0].utm_source === 'bluesky' && !JSON.stringify(data).includes('h1'));
+res = await stats({ request: req('/api/ugc/stats', { method: 'POST', body: { id: firstId, claim_token: 'jumi_claim_wrong' } }), env });
+t('stats wrong claim 403', res.status === 403);
+
+// 檢舉 → 下架 → 恢復
+res = await report({ request: req('/api/ugc/report', { method: 'POST', body: { id: firstId, reason: '<script>侵權</script>' }, headers: ip(7) }), env });
+t('report ok', res.status === 201);
+res = await report({ request: req('/api/ugc/report', { method: 'POST', body: { id: firstId, reason: 'again' }, headers: ip(7) }), env });
+t('report dup same ip deduped', res.status === 200 && (await res.json()).already_reported === true);
+res = await reviewList({ request: req('/api/ugc/review', { headers: { 'x-ugc-admin-token': envAdmin.UGC_ADMIN_TOKEN } }), env: envAdmin });
+data = await res.json();
+t('review list includes reports sanitized', data.reports.length === 1 && !data.reports[0].reason.includes('<'));
+res = await reviewAct({ request: req('/api/ugc/review', { method: 'POST', body: { id: firstId, action: 'takedown' }, headers: { 'x-ugc-admin-token': envAdmin.UGC_ADMIN_TOKEN } }), env: envAdmin });
+t('takedown ok', res.status === 200 && (await res.json()).status === 'removed');
+res = await game({ request: req(`/api/ugc/game?id=${firstId}`), env });
+t('removed game 404', res.status === 404);
+res = await list({ request: req('/api/ugc/list'), env });
+t('removed game not in list', (await res.json()).games.length === 0);
+res = await statusPost({ request: req('/api/ugc/status', { method: 'POST', body: { id: firstId, author_key: authorKey } }), env });
+t('owner sees removed status', (await res.json()).status === 'removed');
+res = await reviewAct({ request: req('/api/ugc/review', { method: 'POST', body: { id: firstId, action: 'restore' }, headers: { 'x-ugc-admin-token': envAdmin.UGC_ADMIN_TOKEN } }), env: envAdmin });
+t('restore ok', res.status === 200);
+res = await game({ request: req(`/api/ugc/game?id=${firstId}`), env });
+t('restored game live', res.status === 200);
+
+// 帶 author_key 投稿直接綁定；假鑰匙擋
+res = await submit({ request: req('/api/ugc/submit', { method: 'POST', body: { ...good, author_key: authorKey }, headers: ip(8) }), env });
+data = await res.json();
+t('submit with author_key binds', res.status === 201 && data.author_code === authorCode);
+res = await submit({ request: req('/api/ugc/submit', { method: 'POST', body: { ...good, author_key: 'jumi_live_forged' }, headers: ip(8) }), env });
+t('submit forged author_key 401', res.status === 401);
 
 console.log(`\n${pass} PASS / ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

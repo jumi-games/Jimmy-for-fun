@@ -8,6 +8,7 @@ import {
 } from '../../_lib/validate.js';
 import {
   validateUgcSubmission, newUgcId, ensureUgcTable, UGC_LIMITS,
+  newClaimToken, hashSecret, authorByKey,
 } from '../../_lib/ugc.js';
 
 const BODY_MAX = 262144; // 256KB：html 上限 200KB + JSON 逸出與欄位餘裕
@@ -28,6 +29,15 @@ export async function onRequestPost({ request, env }) {
 
   try {
     await ensureUgcTable(env.DB);
+    // 帶 author_key 投稿直接綁作者身分；鑰匙不對就擋（不默默降級匿名，免作者以為綁上了）
+    let authorCode = null;
+    if (parsed.body.author_key !== undefined) {
+      const author = await authorByKey(env.DB, parsed.body.author_key);
+      if (!author) return errorResponse(401, 'invalid_author_key', '作者鑰匙不對，喵。');
+      authorCode = author.code;
+    }
+    const claimToken = newClaimToken();
+    const claimHash = await hashSecret(claimToken);
 
     // id 48 bits 撞 PK 機率極低，撞了換一個重試（上限檢查在同一句 SQL 內）
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -35,13 +45,13 @@ export async function onRequestPost({ request, env }) {
       let res;
       try {
         res = await env.DB.prepare(
-          `INSERT INTO ugc_games (id, title, author, source, html, status, flags, ip_hash, created_at)
-           SELECT ?, ?, ?, ?, ?, 'pending', ?, ?, ?
+          `INSERT INTO ugc_games (id, title, author, source, html, status, flags, ip_hash, created_at, author_code, claim_hash)
+           SELECT ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?
            WHERE (SELECT COUNT(*) FROM ugc_games WHERE ip_hash = ? AND created_at > ?) < ?
              AND (SELECT COUNT(*) FROM ugc_games WHERE status = 'pending') < ?`
         ).bind(
           id, v.title, v.author, v.source, v.html,
-          JSON.stringify(v.flags), ipHash, now,
+          JSON.stringify(v.flags), ipHash, now, authorCode, claimHash,
           ipHash, dayAgo, UGC_LIMITS.perIpPerDay, UGC_LIMITS.pendingMax,
         ).run();
       } catch (e) {
@@ -50,7 +60,12 @@ export async function onRequestPost({ request, env }) {
       }
 
       if (res.meta && res.meta.changes === 1) {
-        return jsonResponse({ ok: true, id, status: 'pending' }, 201);
+        // claim_token 只回這一次：認領作品、查審核狀態都靠它，弄丟無法找回
+        return jsonResponse({
+          ok: true, id, status: 'pending', claim_token: claimToken,
+          ...(authorCode ? { author_code: authorCode } : {}),
+          status_url: `/api/ugc/status?id=${id}`,
+        }, 201);
       }
 
       // 沒寫進去 = 撞到上限；查是哪一個，回對應錯誤（不洩漏他人資訊）

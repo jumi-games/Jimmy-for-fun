@@ -22,7 +22,7 @@ export async function onRequestGet({ request, env }) {
   try {
     await ensureUgcTable(env.DB);
     const row = await env.DB.prepare(
-      "SELECT html FROM ugc_games WHERE id = ? AND status = 'approved'"
+      "SELECT html FROM ugc_games WHERE id = ? AND status = 'approved' AND removed_at IS NULL"
     ).bind(id).first();
     if (!row) return errorResponse(404, 'not_found', '這款遊戲不在這裡，喵。');
     return new Response(row.html, {

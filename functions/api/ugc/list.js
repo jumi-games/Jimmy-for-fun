@@ -14,8 +14,8 @@ export async function onRequestGet({ request, env }) {
   try {
     await ensureUgcTable(env.DB);
     const { results } = await env.DB.prepare(
-      `SELECT id, title, author, source, created_at FROM ugc_games
-       WHERE status = 'approved' ORDER BY created_at DESC LIMIT ?`
+      `SELECT id, title, author, author_code, source, version, created_at FROM ugc_games
+       WHERE status = 'approved' AND removed_at IS NULL ORDER BY created_at DESC LIMIT ?`
     ).bind(limit).all();
     return jsonResponse({ ok: true, games: results }, 200, {
       'cache-control': 'public, max-age=60',

@@ -76,3 +76,16 @@ CREATE TABLE IF NOT EXISTS ugc_games (
 );
 CREATE INDEX IF NOT EXISTS idx_ugc_status_created ON ugc_games (status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_ugc_ip_time ON ugc_games (ip_hash, created_at DESC);
+
+-- P1 作者身分（2026-12-16）：作者代碼+認領碼，程式 ALTER/CREATE 兜底
+CREATE TABLE IF NOT EXISTS ugc_authors (
+  code TEXT PRIMARY KEY, name TEXT NOT NULL,
+  key_hash TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ugc_reports (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, game_id TEXT NOT NULL,
+  reason TEXT NOT NULL DEFAULT '', ip_hash TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL, resolved_at INTEGER
+);
+-- ugc_games P1 欄位（ALTER 兜底）：author_code, claim_hash, version,
+-- pending_html, pending_flags, pending_at, removed_at, updated_at

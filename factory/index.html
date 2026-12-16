@@ -36,7 +36,7 @@ h1{font-size:clamp(1.9rem,8vw,2.6rem);margin:6px 0 2px}
 button{font-family:inherit;cursor:pointer;border:3px solid #4a2c10;border-radius:999px;font-weight:900;color:#4a2c10;transition:transform .08s}
 button:active{transform:scale(.94) rotate(-1deg)}
 #shareBtn{flex:1;min-height:64px;font-size:1.15rem;background:#ff9f1c;color:#fff;box-shadow:4px 4px 0 #4a2c10}
-#closeBtn{min-height:64px;padding:0 22px;font-size:1.05rem;background:#fffdf7;box-shadow:4px 4px 0 #4a2c10}
+#closeBtn,#reportBtn{min-height:64px;padding:0 22px;font-size:1.05rem;background:#fffdf7;box-shadow:4px 4px 0 #4a2c10}
 .beat-tip{font-weight:800;color:#8a5a20;margin:10px 2px 0}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:20px}
 .card{background:#fffdf7;border:3px solid #4a2c10;border-radius:18px;box-shadow:5px 5px 0 #ff9f1c;padding:16px;text-align:left;width:100%;min-height:120px}
@@ -71,6 +71,7 @@ button:active{transform:scale(.94) rotate(-1deg)}
     <div class="prow">
       <button type="button" id="shareBtn">🔗 複製分享連結</button>
       <button type="button" id="closeBtn">收起來</button>
+      <button type="button" id="reportBtn">🚩 檢舉</button>
     </div>
     <p class="beat-tip">🏆 挑戰朋友：分享連結後面加 <b>?beat=你的分數</b>，叫他贏過你！</p>
   </section>
@@ -113,12 +114,34 @@ function fmtDate(v){
   if(isNaN(d))return String(v).slice(0,10);
   return d.toLocaleDateString('zh-TW',{year:'numeric',month:'numeric',day:'numeric'});
 }
+function track(event,g){
+  try{
+    const params=new URLSearchParams(location.search);
+    fetch('/api/play',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({game:'ugc-'+g.id,event,
+        utm_source:params.get('utm_source')||'factory',
+        utm_campaign:params.get('utm_campaign')||'ugc'})}).catch(()=>{});
+  }catch(e){}
+}
+window.addEventListener('message',e=>{
+  // 沙盒遊戲完成回報：opaque origin（'null'）+ 來源必須是目前 iframe
+  if(!current||e.origin!=='null'||e.source!==$('gameFrame').contentWindow)return;
+  if(e.data&&e.data.type==='jumi-complete')track('complete',current);
+});
 function openGame(g,scroll){
   current=g;
   $('playerTitle').textContent=g.title||'無名遊戲';
-  $('playerMeta').textContent='作者：'+(g.author||'神秘玩家')+(g.source?' · '+g.source:'');
+  const meta=$('playerMeta');
+  meta.replaceChildren(document.createTextNode('作者：'+(g.author||'神秘玩家')+(g.source?' · '+g.source:'')+(g.version?' · v'+g.version:'')));
+  if(g.author_code){
+    const a=document.createElement('a');
+    a.href='/factory/author/'+encodeURIComponent(g.author_code)+'/';
+    a.textContent=' 作者作品牆 →';
+    meta.appendChild(a);
+  }
   $('gameFrame').src='/api/ugc/game?id='+encodeURIComponent(g.id);
   $('player').classList.add('show');
+  track('game_started',g);
   if(scroll!==false)$('player').scrollIntoView({behavior:'smooth'});
   meow(true);
 }
@@ -144,7 +167,7 @@ function render(){
     const h=document.createElement('h3');
     h.textContent=g.title||'無名遊戲';
     const author=document.createElement('p');
-    author.className='author';author.textContent='作者：'+(g.author||'神秘玩家');
+    author.className='author';author.textContent='作者：'+(g.author||'神秘玩家')+(g.author_code?'（點卡玩，作者頁在播放區）':'');
     card.append(emoji,h,author);
     if(g.source){
       const badge=document.createElement('span');
@@ -175,7 +198,19 @@ $('shareBtn').addEventListener('click',async()=>{
   }catch(e){
     window.prompt('複製這個連結，喵：',url);
   }
+  track('share_clicked',current);
   meow(true);
+});
+$('reportBtn').addEventListener('click',async()=>{
+  if(!current)return;
+  const reason=window.prompt('檢舉原因（侵權/不當內容/其他，焗米會親自看）：','');
+  if(reason===null)return;
+  try{
+    const r=await fetch('/api/ugc/report',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({id:current.id,reason})});
+    const d=await r.json().catch(()=>null);
+    toast(r.ok?'收到檢舉，焗米歪頭檢查中 🐾':('檢舉失敗：'+((d&&d.message)||r.status)));
+  }catch(e){toast('檢舉送不出去，網路歪了…')}
 });
 (async()=>{
   const params=new URLSearchParams(location.search);

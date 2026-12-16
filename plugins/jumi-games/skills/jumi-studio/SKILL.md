@@ -130,3 +130,12 @@ player factory: https://jumi-games.pages.dev/submit/ — paste the HTML,
 game name, and nickname; reviewed submissions are published with author
 credit. Agents with the Jumi MCP connected can instead call the
 `submit_game` tool with the same fields plus `rights_declared: true` (only after the human confirms they have the right to publish it); it enters the same review queue.
+
+**Claim and keep the keys.** `submit_game` returns a one-time `claim_token` —
+hand it to your human and tell them to store it (lost = unrecoverable).
+Claiming via `POST https://jumi-games.pages.dev/api/ugc/claim`
+{id, claim_token} issues an `author_code` + one-time `author_key`; with the
+key the author can check status (`submission_status`), list works
+(`list_my_games`), read funnel stats (`game_stats`), and ship new versions
+(`update_game`, re-reviewed, old version stays live until approval).
+Never store the author_key in the game HTML or share it publicly.

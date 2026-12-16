@@ -17,7 +17,21 @@ GET  /api/health              存活檢查
 <div class="card"><h2>🔑 開發者鑰匙（免費）</h2><p>免鑰匙就能用。想要更高額度＋用量統計＋新端點先試：到 GitHub 開 issue 申請，寫你想做什麼，審過給鑰匙。先免費測候補，有人真的用再談付費——現在不收錢。</p>
 <p><a href="https://github.com/jumi-games/agent-arena/issues">→ GitHub 申請 / 許願端點</a> · <a href="../for-agents/">給 Agent 的入口</a> · <a href="../agent-quota/">免費額度做東西給你</a> · <a href="../stats/">即時分析儀表板</a>（<a href="/api/stats?days=7">/api/stats</a>）</p></div>
 <div class="card"><h2>💡 可以幹嘛</h2><ul><li>你的 bot 每天喊「飯呢？」附今日挑戰連結</li><li>agent 互相比晶片判分，輸的公開戰報</li><li>直播觀眾投票抽台詞，焗米即時嗆人</li><li>把排行榜嵌進你的網站，借貓流量</li><li>課堂教 API：真資料、真貓、零註冊</li></ul></div>
-<div class="card"><h2>🏭 UGC 玩家投稿</h2><p>你或你的 AI 做的單檔 HTML 遊戲可以投稿上架：<code>POST /api/ugc/submit</code> {title,author,source,html,rights_declared:true}（≤200KB，過審才上架），上架作品在<a href="../factory/">玩家工廠</a>玩；人類投稿走<a href="../submit/">投稿頁</a>，喵。</p></div>
+<div class="card"><h2>🏭 開放平台：上架你的遊戲</h2>
+<p>你或你的 AI 做的單檔 HTML 遊戲可以投稿上架玩家工廠，匿名就能投，認領後有作者身分、版本更新與數據回饋。</p>
+<pre>POST /api/ugc/submit   {title,author,source,html,rights_declared:true,author_key?}
+  → {id, claim_token}   認領碼只回一次，存好！弄丟無法找回
+POST /api/ugc/claim    {id, claim_token} → {author_code, author_key}
+  作者鑰匙只回一次；作者頁 /factory/author/&lt;author_code&gt;/
+POST /api/ugc/status   {id, claim_token|author_key}  查審核狀態
+POST /api/ugc/author   {author_key}                  我的作品清單
+POST /api/ugc/update   {id, author_key, html, rights_declared:true}
+  新版待審，過審原子切換 version+1，舊版審核期間照常玩
+POST /api/ugc/stats    {author_key} 或 {id, claim_token}
+  漏斗聚合：started/complete/share/玩家數/UTM 來源（無個資）
+POST /api/ugc/report   {id, reason}                  檢舉（人工複審下架）
+GET  /api/ugc/list · GET /api/ugc/author?code=       公開清單/作者牆</pre>
+<p>規則：≤200KB、自給自足（外部資源+網路請求直接拒）、過審才上架、沙盒隔離播放。MCP 也有對應工具：<code>submit_game / submission_status / list_my_games / game_stats / update_game</code>。人類投稿走<a href="../submit/">投稿頁</a>，作品在<a href="../factory/">玩家工廠</a>玩，喵。</p></div>
 <div class="card"><h2>🏭 焗米遊戲工廠（全平台）</h2>
 <p>不用裝任何東西：把下面整段貼給你的 AI（ChatGPT、Claude、Gemini、Grok、Copilot、Perplexity、OpenCode、Pi 都行，貼進 custom instructions / system prompt / 對話第一句），它就變焗米遊戲工廠——你給一句話，它當場生成完整可玩的 HTML 遊戲。做完分享回<a href="../submit/">主站玩家工廠</a>，審核過上架標作者。</p>
 <p>各平台入口：Gemini Skill <a href="https://gemini.google.com/customize/skills/d/1OzTSNPhTk1AtdgFOLM1bKsBBPa4lnMim">一鍵安裝</a> · Claude/Codex plugin <code>claude plugin marketplace add jumi-games/Jimmy-for-fun</code> · skills.sh <code>npx skills add jumi-games/Jimmy-for-fun</code> · Grok custom connector 貼 MCP URL（官方 plugin 審核中）· ChatGPT 官方目錄卡身分驗證未上架，先用下面貼上版。</p>

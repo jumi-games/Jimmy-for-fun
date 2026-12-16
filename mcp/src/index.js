@@ -7,11 +7,11 @@
 //   own limits too. This protects the free-tier quota; over-limit = HTTP 429.
 
 const SITE = 'https://jumi-games.pages.dev';
-const VERSION = '0.4.2';
+const VERSION = '0.5.0';
 const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const MAX_BODY_BYTES = 262144; // submit_game carries a whole HTML game; other tools stay small in practice
 const MAX_BATCH = 20;
-const START_TOOLS = new Set(['start_game', 'can_new_game', 'submit_game']); // submit shares the strict 10/min bucket
+const START_TOOLS = new Set(['start_game', 'can_new_game', 'submit_game', 'update_game']); // submit shares the strict 10/min bucket
 
 const TOOLS = [
   {
@@ -162,10 +162,75 @@ const TOOLS = [
         html: { type: 'string', description: 'Complete single-file HTML game, no external resources, max 200KB.' },
         source: { type: 'string', enum: ['gemini-skill', 'claude-skill', 'codex', 'other'], description: 'Submission source bucket. Use other for ChatGPT, Grok, Copilot and every other platform.' },
         rights_declared: { type: 'boolean', description: 'Must be true: the submitter declares they have the right to publish this game and grants Jumi permission to display it in the player factory.' },
+        author_key: { type: 'string', description: 'Optional author key (jumi_live_...) from claiming a previous submission; binds this game to that author identity.' },
       },
       required: ['title', 'author', 'html', 'rights_declared'],
     },
     annotations: { title: 'Submit a Game to Jumi Player Factory', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+  },
+  {
+    name: 'submission_status',
+    title: 'Check Submission Status',
+    description:
+      'Check the review status of a player-factory submission by id. Pending/rejected status requires the claim_token from submit_game or the author_key of the claimed author; approved games are public. Returns status, version, pending_update flag and the factory URL when live.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: 'Submission id returned by submit_game.' },
+        claim_token: { type: 'string', description: 'Claim token returned by submit_game.' },
+        author_key: { type: 'string', description: 'Author key (jumi_live_...) if the game was claimed.' },
+      },
+      required: ['id'],
+    },
+    annotations: { title: 'Check Submission Status', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+  },
+  {
+    name: 'list_my_games',
+    title: 'List My Factory Games',
+    description:
+      'List all player-factory games owned by an author_key, including pending/rejected/removed status, version and pending_update flag. The author_key comes from claiming a submission at /api/ugc/claim; keep it secret.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        author_key: { type: 'string', description: 'Author key (jumi_live_...).' },
+      },
+      required: ['author_key'],
+    },
+    annotations: { title: 'List My Factory Games', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+  },
+  {
+    name: 'game_stats',
+    title: 'My Game Stats',
+    description:
+      'Aggregated funnel stats (started / complete / share_clicked / distinct players / UTM sources) for games owned by an author_key, or one game via id + claim_token. No personal data, aggregates only.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        author_key: { type: 'string', description: 'Author key (jumi_live_...) for all your games.' },
+        id: { type: 'string', description: 'Single submission id (with claim_token).' },
+        claim_token: { type: 'string', description: 'Claim token for the single game.' },
+        days: { type: 'integer', minimum: 1, maximum: 90, description: 'Lookback window in days. Default 30.' },
+      },
+    },
+    annotations: { title: 'My Game Stats', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+  },
+  {
+    name: 'update_game',
+    title: 'Update a Factory Game',
+    description:
+      'Submit a new version of your claimed player-factory game. Requires the owner author_key. For a live game the new version enters review while the old version stays playable; approval swaps it in atomically and bumps the version. Same content rules as submit_game.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: 'Submission id of the game to update.' },
+        author_key: { type: 'string', description: 'Owner author key (jumi_live_...).' },
+        html: { type: 'string', description: 'Complete new single-file HTML game, no external resources, max 200KB.' },
+        title: { type: 'string', maxLength: 40, description: 'Optional new title.' },
+        rights_declared: { type: 'boolean', description: 'Must be true: you have the right to publish this version.' },
+      },
+      required: ['id', 'author_key', 'html', 'rights_declared'],
+    },
+    annotations: { title: 'Update a Factory Game', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   },
 ];
 
@@ -321,7 +386,41 @@ async function callTool(name, args = {}) {
       return proxyJson(`${SITE}/api/ugc/submit`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ title, author, html, source, rights_declared: true }),
+        body: JSON.stringify({ title, author, html, source, rights_declared: true, ...(args.author_key ? { author_key: String(args.author_key) } : {}) }),
+      });
+    }
+    case 'submission_status': {
+      if (!args.id) return { isError: true, text: 'id is required.' };
+      return postJson(`${SITE}/api/ugc/status`, {
+        id: String(args.id),
+        ...(args.claim_token ? { claim_token: String(args.claim_token) } : {}),
+        ...(args.author_key ? { author_key: String(args.author_key) } : {}),
+      });
+    }
+    case 'list_my_games': {
+      if (!args.author_key) return { isError: true, text: 'author_key is required.' };
+      return postJson(`${SITE}/api/ugc/author`, { author_key: String(args.author_key) });
+    }
+    case 'game_stats': {
+      if (!args.author_key && !(args.id && args.claim_token)) {
+        return { isError: true, text: 'author_key, or id + claim_token, is required.' };
+      }
+      return postJson(`${SITE}/api/ugc/stats`, {
+        ...(args.author_key ? { author_key: String(args.author_key) } : {}),
+        ...(args.id ? { id: String(args.id) } : {}),
+        ...(args.claim_token ? { claim_token: String(args.claim_token) } : {}),
+        ...(Number.isInteger(args.days) ? { days: args.days } : {}),
+      });
+    }
+    case 'update_game': {
+      if (!args.id || !args.author_key || !args.html) return { isError: true, text: 'id, author_key and html are required.' };
+      if (args.rights_declared !== true) return { isError: true, text: 'rights_declared must be true.' };
+      const html = String(args.html);
+      if (html.length > 200000) return { isError: true, text: 'html too large (max 200KB).' };
+      return postJson(`${SITE}/api/ugc/update`, {
+        id: String(args.id), author_key: String(args.author_key), html,
+        rights_declared: true,
+        ...(args.title ? { title: [...String(args.title).trim()].slice(0, 40).join('') } : {}),
       });
     }
     default:

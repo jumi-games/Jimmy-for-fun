@@ -1,6 +1,8 @@
 // UGC 人工過審 — 焗米專用，header x-ugc-admin-token 必須等於 env.UGC_ADMIN_TOKEN
 // GET  /api/ugc/review                 → 待審清單（不含 html 全文，含 flags 與大小）
-// POST /api/ugc/review {id, action}    → action: 'approve' | 'reject'
+// POST /api/ugc/review {id, action}    → approve|reject|takedown|restore
+// approve 同時處理新版待審（pending_html → 原子切換 version+1）；
+// takedown 下架已上架作品（removed_at），restore 恢復。GET 附檢舉清單。
 //
 // 手動過審流程（焗米照做）：
 // 1. 設定 Secret（只做一次，token 自己生一串長隨機字，不要進 repo/聊天紀錄）：
@@ -29,7 +31,7 @@ import {
   ensureUgcTable, isValidUgcId, timingSafeEqualStr, UGC_LIMITS,
 } from '../../_lib/ugc.js';
 
-const ACTIONS = new Map([['approve', 'approved'], ['reject', 'rejected']]);
+const ACTIONS = new Set(['approve', 'reject', 'takedown', 'restore']);
 
 // 回 null = 通過；否則回錯誤 Response
 async function requireAdmin(request, env) {
@@ -53,20 +55,30 @@ export async function onRequestGet({ request, env }) {
   try {
     await ensureUgcTable(env.DB);
     const { results } = await env.DB.prepare(
-      `SELECT id, title, author, source, flags,
-              length(CAST(html AS BLOB)) AS size, created_at
-       FROM ugc_games WHERE status = 'pending'
+      `SELECT id, title, author, source, flags, status, version, pending_flags,
+              length(CAST(html AS BLOB)) AS size,
+              length(CAST(pending_html AS BLOB)) AS pending_size,
+              created_at, pending_at
+       FROM ugc_games WHERE status = 'pending' OR pending_html IS NOT NULL
        ORDER BY created_at ASC LIMIT ?`
     ).bind(UGC_LIMITS.listMax).all();
-    const pending = results.map(r => {
-      let flags = [];
-      try { flags = JSON.parse(r.flags); } catch { flags = ['unparseable']; }
-      return {
-        id: r.id, title: r.title, author: r.author, source: r.source,
-        flags, size: r.size, created_at: r.created_at,
-      };
-    });
-    return jsonResponse({ ok: true, pending });
+    const parseFlags = raw => {
+      try { return JSON.parse(raw || '[]'); } catch { return ['unparseable']; }
+    };
+    const pending = results.map(r => ({
+      id: r.id, title: r.title, author: r.author, source: r.source,
+      kind: r.status === 'pending' ? 'new' : 'update',
+      version: r.version || 1,
+      flags: parseFlags(r.status === 'pending' ? r.flags : r.pending_flags),
+      size: r.status === 'pending' ? r.size : r.pending_size,
+      created_at: r.created_at, pending_at: r.pending_at,
+    }));
+    const reports = (await env.DB.prepare(
+      `SELECT r.id, r.game_id, r.reason, r.created_at, g.title, g.removed_at
+       FROM ugc_reports r JOIN ugc_games g ON g.id = r.game_id
+       WHERE r.resolved_at IS NULL ORDER BY r.created_at ASC LIMIT ?`
+    ).bind(UGC_LIMITS.listMax).all()).results;
+    return jsonResponse({ ok: true, pending, reports });
   } catch (e) {
     return errorResponse(500, 'db_error', '待審清單讀取失敗，喵。');
   }
@@ -84,20 +96,56 @@ export async function onRequestPost({ request, env }) {
       || !isValidUgcId(body.id) || !ACTIONS.has(body.action)) {
     return errorResponse(400, 'invalid_review', '過審資料格式不對，喵。');
   }
-  const status = ACTIONS.get(body.action);
   const now = Math.floor(Date.now() / 1000);
   try {
     await ensureUgcTable(env.DB);
+    const row = await env.DB.prepare(
+      'SELECT status, version, pending_html, pending_flags, removed_at FROM ugc_games WHERE id = ?'
+    ).bind(body.id).first();
+    if (!row) return errorResponse(404, 'not_found', '這件投稿不在這裡，喵。');
+
+    if (body.action === 'takedown') {
+      if (row.status !== 'approved' || row.removed_at) {
+        return errorResponse(409, 'not_live', '這件作品沒在上架中，喵。');
+      }
+      await env.DB.prepare('UPDATE ugc_games SET removed_at = ? WHERE id = ?').bind(now, body.id).run();
+      await env.DB.prepare(
+        'UPDATE ugc_reports SET resolved_at = ? WHERE game_id = ? AND resolved_at IS NULL'
+      ).bind(now, body.id).run();
+      return jsonResponse({ ok: true, id: body.id, status: 'removed' });
+    }
+    if (body.action === 'restore') {
+      if (!row.removed_at) return errorResponse(409, 'not_removed', '這件作品沒被下架，喵。');
+      await env.DB.prepare('UPDATE ugc_games SET removed_at = NULL WHERE id = ?').bind(body.id).run();
+      return jsonResponse({ ok: true, id: body.id, status: row.status });
+    }
+    if (body.action === 'approve' && row.status === 'approved' && row.pending_html) {
+      // 新版切換：pending_html → html，version+1，舊版被取代（分享連結不變）
+      await env.DB.prepare(
+        `UPDATE ugc_games SET html = pending_html, flags = pending_flags,
+         pending_html = NULL, pending_flags = NULL, pending_at = NULL,
+         version = version + 1, reviewed_at = ?, updated_at = ?
+         WHERE id = ? AND pending_html IS NOT NULL`
+      ).bind(now, now, body.id).run();
+      return jsonResponse({ ok: true, id: body.id, status: 'approved', version: (row.version || 1) + 1 });
+    }
+    if (body.action === 'reject' && row.status === 'approved' && row.pending_html) {
+      await env.DB.prepare(
+        `UPDATE ugc_games SET pending_html = NULL, pending_flags = NULL,
+         pending_at = NULL, reviewed_at = ? WHERE id = ?`
+      ).bind(now, body.id).run();
+      return jsonResponse({ ok: true, id: body.id, status: 'approved', version: row.version || 1, update_rejected: true });
+    }
+    if (row.status !== 'pending') {
+      return errorResponse(409, 'already_reviewed', '這件已經審過了，喵。');
+    }
+    const status = body.action === 'approve' ? 'approved' : 'rejected';
     const res = await env.DB.prepare(
       "UPDATE ugc_games SET status = ?, reviewed_at = ? WHERE id = ? AND status = 'pending'"
     ).bind(status, now, body.id).run();
     if (res.meta && res.meta.changes === 1) {
       return jsonResponse({ ok: true, id: body.id, status });
     }
-    const row = await env.DB.prepare(
-      'SELECT status FROM ugc_games WHERE id = ?'
-    ).bind(body.id).first();
-    if (!row) return errorResponse(404, 'not_found', '這件投稿不在這裡，喵。');
     return errorResponse(409, 'already_reviewed', '這件已經審過了，喵。');
   } catch (e) {
     return errorResponse(500, 'db_error', '過審失敗，喵。');
