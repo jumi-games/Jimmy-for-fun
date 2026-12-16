@@ -7,7 +7,7 @@
 //   own limits too. This protects the free-tier quota; over-limit = HTTP 429.
 
 const SITE = 'https://jumi-games.pages.dev';
-const VERSION = '0.3.0';
+const VERSION = '0.3.1';
 const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const MAX_BODY_BYTES = 16384;
 const MAX_BATCH = 20;
@@ -18,11 +18,11 @@ const TOOLS = [
     name: 'list_games',
     title: 'List Jumi Games',
     description:
-      'List browser games published on jumi-games.pages.dev. Returns game ids and URLs parsed from the site sitemap. Read-only.',
+      'List all works published by Jumi Games (jumi-games.pages.dev) using union counting: every homepage work card (categories game/inter/comic, on_homepage=true) plus sitemap games that have no homepage card yet (on_homepage=false). Returns counts reconciliation (homepage_works, sitemap_games, not_on_homepage, total, by_category) and entries with id, url, category, on_homepage. Read-only.',
     inputSchema: {
       type: 'object',
       properties: {
-        limit: { type: 'integer', minimum: 1, maximum: 200, description: 'Maximum number of games to return. Default: all.' },
+        limit: { type: 'integer', minimum: 1, maximum: 300, description: 'Maximum number of works to return. Default: all.' },
       },
     },
     annotations: { title: 'List Jumi Games', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
@@ -30,7 +30,8 @@ const TOOLS = [
   {
     name: 'random_game',
     title: 'Pick a Random Game',
-    description: 'Pick one game at random from jumi-games.pages.dev and return its id and URL. Read-only.',
+    description:
+      'Pick one game at random from the Jumi Games catalogue (same union counting as list_games, restricted to category=game; comics and interactive pieces are never picked) and return its id, URL, category and on_homepage flag. Read-only.',
     inputSchema: { type: 'object', properties: {} },
     annotations: { title: 'Pick a Random Game', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
@@ -150,12 +151,64 @@ const TOOLS = [
   },
 ];
 
-async function fetchGames() {
-  const res = await fetch(`${SITE}/sitemap.xml`);
-  if (!res.ok) throw new Error(`sitemap fetch failed: HTTP ${res.status}`);
-  const xml = await res.text();
-  const ids = [...xml.matchAll(/\/games\/([a-z0-9-]+)\//g)].map((m) => m[1]);
-  return [...new Set(ids)].sort().map((id) => ({ id, url: `${SITE}/games/${id}/` }));
+// Union counting (fixed 2026-12-16): the homepage shows work cards
+// (game/inter/comic, some external or at site root), while the sitemap
+// only lists /games/<id>/ paths. Counting either alone understates the
+// catalogue and the two numbers look contradictory. list_games returns
+// the union with a counts reconciliation so callers can verify the math:
+// total = homepage_works + not_on_homepage.
+function cardId(href) {
+  const game = href.match(/^games\/([a-z0-9-]+)\//);
+  if (game) return game[1];
+  try {
+    const u = new URL(href, `${SITE}/`);
+    const path = u.pathname.replace(/^\/+|\/+$/g, '').replace(/\//g, '-');
+    return path || u.hostname.split('.')[0];
+  } catch {
+    return href.replace(/[^a-z0-9-]/gi, '-');
+  }
+}
+
+async function fetchWorks() {
+  const [homeRes, mapRes] = await Promise.all([fetch(`${SITE}/`), fetch(`${SITE}/sitemap.xml`)]);
+  if (!homeRes.ok) throw new Error(`homepage fetch failed: HTTP ${homeRes.status}`);
+  if (!mapRes.ok) throw new Error(`sitemap fetch failed: HTTP ${mapRes.status}`);
+  const [html, xml] = await Promise.all([homeRes.text(), mapRes.text()]);
+
+  const works = [];
+  const seen = new Set();
+  for (const tag of html.matchAll(/<a class="card"[^>]*>/g)) {
+    const href = tag[0].match(/href="([^"]+)"/)?.[1];
+    const category = tag[0].match(/data-cat="([^"]+)"/)?.[1] ?? 'game';
+    if (!href) continue;
+    const url = new URL(href, `${SITE}/`).href;
+    if (seen.has(url)) continue;
+    seen.add(url);
+    works.push({ id: cardId(href), url, category, on_homepage: true });
+  }
+  const homepageWorks = works.length;
+  const cardGameIds = new Set(works.filter((w) => w.url.startsWith(`${SITE}/games/`)).map((w) => w.id));
+
+  const sitemapIds = [...new Set([...xml.matchAll(/\/games\/([a-z0-9-]+)\//g)].map((m) => m[1]))].sort();
+  let notOnHomepage = 0;
+  for (const id of sitemapIds) {
+    if (cardGameIds.has(id)) continue;
+    works.push({ id, url: `${SITE}/games/${id}/`, category: 'game', on_homepage: false });
+    notOnHomepage++;
+  }
+
+  const byCategory = {};
+  for (const w of works) byCategory[w.category] = (byCategory[w.category] ?? 0) + 1;
+  return {
+    works,
+    counts: {
+      homepage_works: homepageWorks,
+      sitemap_games: sitemapIds.length,
+      not_on_homepage: notOnHomepage,
+      total: works.length,
+      by_category: byCategory,
+    },
+  };
 }
 
 async function proxyJson(url, init) {
@@ -182,12 +235,13 @@ const postJson = (url, body) =>
 async function callTool(name, args = {}) {
   switch (name) {
     case 'list_games': {
-      const games = await fetchGames();
-      const limit = Number.isInteger(args.limit) ? Math.min(Math.max(args.limit, 1), 200) : games.length;
-      return { text: JSON.stringify({ count: games.length, games: games.slice(0, limit) }) };
+      const { works, counts } = await fetchWorks();
+      const limit = Number.isInteger(args.limit) ? Math.min(Math.max(args.limit, 1), 300) : works.length;
+      return { text: JSON.stringify({ count: counts.total, counts, games: works.slice(0, limit) }) };
     }
     case 'random_game': {
-      const games = await fetchGames();
+      const { works } = await fetchWorks();
+      const games = works.filter((w) => w.category === 'game');
       return { text: JSON.stringify(games[Math.floor(Math.random() * games.length)]) };
     }
     case 'get_leaderboard': {

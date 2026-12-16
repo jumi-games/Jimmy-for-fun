@@ -25,7 +25,7 @@ const deny = { limit: async () => ({ success: false }) };
 // initialize negotiates a known protocol version
 let res = await post({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26' } }, {});
 let json = await res.json();
-check('initialize', res.status === 200 && json.result.protocolVersion === '2025-03-26' && json.result.serverInfo.version === '0.3.0');
+check('initialize', res.status === 200 && json.result.protocolVersion === '2025-03-26' && json.result.serverInfo.version === '0.3.1');
 
 // tools/list exposes the game tools with clean descriptions
 res = await post({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, {});
@@ -37,6 +37,48 @@ for (const n of ['start_game', 'act', 'game_state', 'leaderboard', 'can_new_game
 }
 const act = json.result.tools.find((t) => t.name === 'act');
 check('act enum', JSON.stringify(act.inputSchema.properties.action.enum) === JSON.stringify(['feed', 'rub', 'play', 'forage', 'nap', 'meow']));
+
+// list_games union counting: homepage cards + sitemap games without a card
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url) => {
+  if (String(url).endsWith('/sitemap.xml')) {
+    return new Response(
+      '<urlset><url><loc>https://jumi-games.pages.dev/games/alpha/</loc></url>' +
+        '<url><loc>https://jumi-games.pages.dev/games/half-sugar/</loc></url></urlset>',
+    );
+  }
+  return new Response(
+    '<a class="card" href="games/alpha/" data-cat="game"></a>' +
+      '<a class="card" href="daily-can/" data-pin="1" data-cat="game"></a>' +
+      '<a class="card" href="comics/ep1/" data-cat="comic"></a>',
+  );
+};
+res = await post({ jsonrpc: '2.0', id: 20, method: 'tools/call', params: { name: 'list_games', arguments: {} } }, {});
+json = await res.json();
+const listed = json.result.structuredContent;
+check(
+  'list_games union counts',
+  listed.count === 4 &&
+    listed.counts.homepage_works === 3 &&
+    listed.counts.sitemap_games === 2 &&
+    listed.counts.not_on_homepage === 1 &&
+    listed.counts.total === 4 &&
+    listed.counts.by_category.game === 3 &&
+    listed.counts.by_category.comic === 1,
+  JSON.stringify(listed.counts),
+);
+check(
+  'list_games flags off-homepage game',
+  listed.games.some((g) => g.id === 'half-sugar' && g.on_homepage === false && g.category === 'game'),
+);
+let randomAlwaysGame = true;
+for (let i = 0; i < 20; i++) {
+  res = await post({ jsonrpc: '2.0', id: 21 + i, method: 'tools/call', params: { name: 'random_game', arguments: {} } }, {});
+  json = await res.json();
+  if (json.result.structuredContent.category !== 'game') randomAlwaysGame = false;
+}
+check('random_game only picks category=game', randomAlwaysGame);
+globalThis.fetch = realFetch;
 
 // unknown tool / method / bad JSON
 res = await post({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'nope' } }, {});
