@@ -287,14 +287,11 @@ function finish(){
   sfx.start();
 }
 async function share(){
-  const url=location.origin+location.pathname+"?utm_source=threads&utm_medium=timely&utm_campaign=20261215-half-sugar";
   const text="我玩《半糖九分甜》被騙了 "+state.fooled+" 杯，得分 "+state.score+"！焗米點的半糖根本九分甜，你猜得準嗎？";
   beep(988,.1);
-  if(navigator.share){
-    try{await navigator.share({title:"半糖九分甜",text:text,url:url});return}catch(e){if(e&&e.name==="AbortError")return}
-  }
-  try{await navigator.clipboard.writeText(text+" "+url);$("shareBtn").textContent="✅ 已複製，貼去分享！"}
-  catch(e){$("shareBtn").textContent="複製失敗，長按網址分享"}
+  const r=await JumiShare.share({title:"半糖九分甜",text:text,medium:"result",campaign:"half-sugar"});
+  if(r==="copied")$("shareBtn").textContent="✅ 已複製，貼去分享！";
+  else if(r==="failed")$("shareBtn").textContent="複製失敗，長按網址分享";
 }
 $("startBtn").addEventListener("click",()=>{sfx.start();newGame()});
 $("againBtn").addEventListener("click",()=>{sfx.start();newGame()});

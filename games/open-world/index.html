@@ -249,11 +249,12 @@ $("shareBtn").addEventListener("click",()=>choose("share"));
 $("playBtn").addEventListener("click",()=>{location.href="../dont-press/?from=open-world&seed="+encodeURIComponent(seedStr);});
 $("diceBtn").addEventListener("click",()=>{location.search="?seed="+Math.random().toString(36).slice(2,8);});
 $("camBtn").addEventListener("click",async()=>{
-  const url=location.origin+location.pathname+"?seed="+seedStr;
-  const text="🐱 焗米大世界！我喵翻了 "+S.flips+" 攤、吃了 "+S.eaten+" 份、分享 "+S.shared+" 次💛 這條街種子碼："+seedStr+" "+url;
-  try{if(navigator.share){await navigator.share({title:"焗米大世界",text,url});toast("📸 分享出去啦！");}
-    else{await navigator.clipboard.writeText(text);toast("📸 複製好啦！種子碼 "+seedStr);}}
-  catch(e){toast(text);}
+  const url=location.origin+location.pathname+"?seed="+encodeURIComponent(seedStr)+"&utm_source=share&utm_medium=result&utm_campaign=open-world";
+  const text="🐱 焗米大世界！我喵翻了 "+S.flips+" 攤、吃了 "+S.eaten+" 份、分享 "+S.shared+" 次💛 這條街種子碼："+seedStr;
+  const r=await JumiShare.share({title:"焗米大世界",text,url,medium:"result",campaign:"open-world"});
+  if(r==="shared")toast("📸 分享出去啦！");
+  else if(r==="copied")toast("📸 複製好啦！種子碼 "+seedStr);
+  else if(r==="failed")toast(text+" "+url);
 });
 $("startBtn").addEventListener("click",()=>{audio();S.started=true;$("intro").style.display="none";document.body.classList.remove("pre");
   banner("👃 聞香衝！");tone(660,990,.2,"triangle",.18);});

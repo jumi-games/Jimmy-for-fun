@@ -79,11 +79,20 @@ function rows(opts){
  for(var i=0;i<ev.length;i+=5)out.push(ev.slice(i,i+5).join(''));
  return out.length?out:['🐱'];
 }
+function clipSlug(){var m=location.pathname.match(/\/games\/([a-z0-9-]+)\//);return m?m[1]:undefined;}
+function trackClipShare(){try{if(window.JumiPlay&&JumiPlay.shareClicked)JumiPlay.shareClicked('clip',clipSlug());}catch(e){}}
+function shareLink(){
+ var link=S?S.link:location.href;
+ try{var u=new URL(link,location.href);
+  if(!u.searchParams.get('utm_source')){u.searchParams.set('utm_source','share');
+   u.searchParams.set('utm_medium','clip');u.searchParams.set('utm_campaign',clipSlug()||'jumi-clip');}
+  return u.toString();}catch(e){return link;}
+}
 function shareText(opts){
  var r=rows(opts);
  return '喵！！'+(S?S.title:'焗米')+'\n'+r.join('\n')
   +(opts&&opts.score!=null?'\n'+opts.score+'分':'')
-  +'\n你能贏我嗎？'+(S?S.link:location.href);
+  +'\n你能贏我嗎？'+shareLink();
 }
 function cardPNG(opts){
  var c=document.createElement('canvas');c.width=1080;c.height=1350;
@@ -139,12 +148,12 @@ function finish(mount,opts){
    if(navigator.canShare){
     var file=new File([blob],base+'.'+ext,{type:blob.type});
     if(navigator.canShare({files:[file]}))
-     btn('📤 分享影片',function(){navigator.share({files:[file],text:shareText(opts)}).catch(function(){});});
+     btn('📤 分享影片',function(){navigator.share({files:[file],text:shareText(opts)}).then(trackClipShare).catch(function(){});}); /* 成功才送 share_clicked，AbortError 取消不送 */
    }
   }
   btn('😻 複製 emoji 戰帖',function(){
    var t=shareText(opts);
-   if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){h.textContent='😻 複製好了。去曬。喵！';});
+   if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){trackClipShare();h.textContent='😻 複製好了。去曬。喵！';}).catch(function(){});
   });
   btn('🖼️ 下載分享卡',function(){cardPNG(opts).then(function(b){if(b)download(b,base+'-card.png');});});
   box.appendChild(btns);

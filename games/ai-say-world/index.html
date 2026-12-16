@@ -193,7 +193,7 @@ body.tw-pre footer{visibility:hidden}
     <p class="goal" id="endTitle">吃飽了！</p>
     <p class="sub" id="endLine"></p>
     <div class="stats" id="endStats"></div>
-    <button class="bigbtn alt hidden" id="shareBtn">複製分享文案</button>
+    <button class="bigbtn alt hidden" id="shareBtn">分享戰績</button>
     <button class="bigbtn" id="againBtn">再來一局 ▶</button>
   </section>
 
@@ -486,7 +486,7 @@ function showEnd(grade,title,line,stats,shareText){
   });
   S.shareText=shareText||'';
   $('shareBtn').classList.toggle('hidden',!shareText);
-  $('shareBtn').textContent='複製分享文案';
+  $('shareBtn').textContent='分享戰績';
   window.scrollTo(0,0);
 }
 function finish(win,line){
@@ -542,19 +542,12 @@ $('actionInput').addEventListener('keydown',function(e){
   if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit()}
 });
 $('shareBtn').addEventListener('click',function(){
-  var text=(S&&S.shareText?S.shareText:'')+' '+location.href;
+  var text=(S&&S.shareText?S.shareText:'焗米：你說，世界就變');
   var btn=$('shareBtn');
-  function done(){btn.textContent='已複製，去貼給朋友！'}
-  if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(text).then(done).catch(function(){fallbackCopy()});
-  }else fallbackCopy();
-  function fallbackCopy(){
-    var ta=document.createElement('textarea');
-    ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
-    document.body.appendChild(ta);ta.select();
-    try{document.execCommand('copy');done()}catch(e){btn.textContent='複製失敗，長按網址分享'}
-    ta.remove();
-  }
+  JumiShare.share({title:'焗米：你說，世界就變',text:text,medium:'result',campaign:'ai-say-world'}).then(function(r){
+    if(r==='copied')btn.textContent='已複製，去貼給朋友！';
+    else if(r==='failed')btn.textContent='複製失敗，長按網址分享';
+  });
 });
 })();
 </script>

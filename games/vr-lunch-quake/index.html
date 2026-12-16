@@ -346,10 +346,11 @@ $("startBtn").onclick=()=>{round=0;wallet=3600;startRound()};
 $("nextBtn").onclick=()=>{$("result").style.display="none";if(round>=3){round=0;wallet=3600}$("menu").style.display="flex";renderCities()};
 $("shareBtn").onclick=async()=>{
   const r=G.lastResult;if(!r)return;
-  const txt=`🧧 焗米喜宴午餐大作戰：我在${G.city.name}端營養午餐走紅毯，完整度 ${r.comp}%、接紅包 ${r.caught} 元、錢包 ${r.wallet} 元！真地震晃餐盤、真天氣風吹雨滑，你敢去最晃的城市拚倍率嗎？ https://jumi-games.pages.dev/games/vr-lunch-quake/`;
-  try{if(navigator.share){await navigator.share({text:txt});$("shareNote").textContent="分享出去了喵！";return}}catch(e){}
-  try{await navigator.clipboard.writeText(txt);$("shareNote").textContent="戰績已複製，貼去跟朋友炫耀喵！"}
-  catch(e){$("shareNote").textContent=txt}
+  const txt=`🧧 焗米喜宴午餐大作戰：我在${G.city.name}端營養午餐走紅毯，完整度 ${r.comp}%、接紅包 ${r.caught} 元、錢包 ${r.wallet} 元！真地震晃餐盤、真天氣風吹雨滑，你敢去最晃的城市拚倍率嗎？`;
+  const res=await JumiShare.share({title:"焗米喜宴午餐大作戰",text:txt,medium:"result",campaign:"vr-lunch-quake"});
+  if(res==="shared")$("shareNote").textContent="分享出去了喵！";
+  else if(res==="copied")$("shareNote").textContent="戰績已複製，貼去跟朋友炫耀喵！";
+  else if(res==="failed")$("shareNote").textContent=txt;
 };
 function updateHUD(){
   $("moneyPill").textContent=`🧧 ${G.caught} 元`;
