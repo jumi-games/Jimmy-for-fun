@@ -125,10 +125,11 @@ button. Method, mechanic, and art are yours; use your strongest ability,
 do not let examples or conventions cage you. Iterate whole-file on
 feedback （太難/太慢/不好笑 → new version).
 
-Then invite (one line, never pushy) sharing it back to the main site's
-player factory: https://jumi-games.pages.dev/submit/ — paste the HTML,
-game name, and nickname; reviewed submissions are published with author
-credit. Agents with the Jumi MCP connected can instead call the
+Then attach a one-tap publish link with the game title prefilled
+(URL-encode it): https://jumi-games.pages.dev/submit/?title=<title>&source=claude-skill
+— human copies the HTML, opens the link, taps "paste from clipboard",
+ticks the rights box, submits. Three taps, title auto-detected,
+auto-preview, nickname remembered. Agents with the Jumi MCP connected can instead call the
 `submit_game` tool with the same fields plus `rights_declared: true` (only after the human confirms they have the right to publish it); it enters the same review queue.
 
 **Claim and keep the keys.** `submit_game` returns a one-time `claim_token` —

@@ -10,7 +10,9 @@
 <meta property="og:description" content="你做的遊戲，丟過來！過審上架玩家工廠，喵。">
 <meta property="og:image" content="https://jumi-games.pages.dev/assets/og-jumi.jpg">
 <link rel="icon" href="../assets/favicon.png">
+<link rel="manifest" href="../manifest.webmanifest">
 <link rel="stylesheet" href="../assets/mobile.css">
+<script src="../assets/mobile.js" defer></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;background:#fff6e3;color:#4a2c10;line-height:1.55}
@@ -82,8 +84,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <option value="other">其他</option>
   </select>
 
-  <label for="html">遊戲 HTML（貼上，或上傳檔案，二擇一）</label>
-  <textarea id="html" placeholder="把完整 HTML 貼這裡…&lt;!DOCTYPE html&gt;…" spellcheck="false"></textarea>
+  <label for="html">遊戲 HTML（貼上就自動預覽，遊戲名自動抓）</label>
+  <button type="button" id="pasteBtn" style="width:100%;min-height:64px;font-size:1.15rem;background:#57a639;color:#fff;box-shadow:4px 4px 0 #4a2c10;margin-bottom:10px">📋 從剪貼簿一鍵貼上</button>
+  <textarea id="html" placeholder="把完整 HTML 貼這裡…&lt;!DOCTYPE html&gt;…（含 ``` 圍欄也沒關係，會自動清掉）" spellcheck="false"></textarea>
   <label class="filebtn" for="file">📄 <span id="fileLabel">上傳 .html 檔案</span></label>
   <input type="file" id="file" accept=".html,.htm,text/html">
   <p class="size" id="size">0 字 · 0.0 KB / 200 KB</p>
@@ -95,6 +98,16 @@ button:disabled{opacity:.45;cursor:not-allowed}
   </div>
 
   <div id="msg" role="status"></div>
+  <div id="success" style="display:none;margin-top:18px;padding:16px;border:3px solid #4a2c10;border-radius:18px;background:#d9f7c4;box-shadow:5px 5px 0 #57a639;font-weight:800">
+    <p style="margin:0 0 8px;font-size:1.15rem">🎉 收到啦！待審中，編號 <span id="sucId"></span></p>
+    <p style="margin:0 0 8px">認領碼（只顯示這次）：<code id="sucClaim" style="word-break:break-all"></code></p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button type="button" id="copyClaim" style="flex:1;min-height:56px;background:#fffdf7">📋 複製認領碼</button>
+      <button type="button" id="claimNow" style="flex:1;min-height:56px;background:#ff9f1c;color:#fff">🐾 一鍵認領建作者頁</button>
+      <button type="button" id="shareBattle" style="flex:1;min-height:56px;background:#fffdf7">📣 分享戰報</button>
+    </div>
+    <p id="claimResult" style="margin:10px 0 0"></p>
+  </div>
 
   <div id="stage">
     <h2>預覽中（跟上架後一樣關在沙盒裡）喵</h2>
@@ -148,14 +161,46 @@ function showMsg(ok,text){
   m.className='show '+(ok?'ok':'err');
   m.scrollIntoView({behavior:'smooth',block:'center'});
 }
-$('html').addEventListener('input',refreshSize);
+function cleanHtml(v){
+  v=v.trim();
+  const m=v.match(/```(?:html)?\s*([\s\S]*?)```/i);
+  if(m)v=m[1].trim();
+  const i=v.search(/<!doctype html|<html[\s>]/i);
+  if(i>0)v=v.slice(i);
+  return v;
+}
+let previewTimer=null;
+function autoFill(){
+  let v=$('html').value;
+  const cleaned=cleanHtml(v);
+  if(cleaned!==v.trim()){$('html').value=cleaned;v=cleaned;}
+  if(!$('title').value.trim()){
+    const t=v.match(/<title[^>]*>([^<]{1,60})<\/title>/i);
+    if(t)$('title').value=t[1].trim().slice(0,40);
+  }
+  refreshSize();
+  clearTimeout(previewTimer);
+  if(v.trim().length>50)previewTimer=setTimeout(()=>{
+    $('previewFrame').srcdoc=$('html').value;
+    $('stage').classList.add('show');
+  },600);
+}
+$('html').addEventListener('input',autoFill);
+$('pasteBtn').addEventListener('click',async()=>{
+  try{
+    const t=await navigator.clipboard.readText();
+    if(!t.trim()){showMsg(false,'剪貼簿是空的，先去 AI 那邊複製遊戲 HTML，喵！');meow(false);return}
+    $('html').value=t;autoFill();meow(true);
+    showMsg(true,'貼上了！預覽在下面，勾版權就能送，喵！');
+  }catch(e){showMsg(false,'讀不到剪貼簿，長按下面框框手動貼上，喵！');$('html').focus();}
+});
 $('file').addEventListener('change',async e=>{
   const f=e.target.files[0];
   if(!f)return;
   if(f.size>MAX){showMsg(false,'檔案太胖了！'+(f.size/1024).toFixed(1)+' KB，上限 200 KB，喵！');meow(false);return}
   $('html').value=await f.text();
   $('fileLabel').textContent='已載入：'+f.name+'（可再貼上覆蓋）';
-  refreshSize();meow(true);
+  autoFill();meow(true);
 });
 $('previewBtn').addEventListener('click',()=>{
   const v=$('html').value.trim();
@@ -182,7 +227,12 @@ $('submitBtn').addEventListener('click',async()=>{
     });
     const data=await r.json().catch(()=>null);
     if(r.ok&&data&&data.ok){
-      showMsg(true,'收到啦！🐾 待審中，編號 #'+data.id+'。認領碼（只顯示這次，存好！）：'+(data.claim_token||'')+'。用認領碼認領作品就能更新版本、看數據；弄丟無法找回，喵！');
+      try{localStorage.setItem('jumi-author',author);localStorage.setItem('jumi-source',$('source').value);}catch(e){}
+      window.__suc={id:data.id,claim:data.claim_token||'',title};
+      $('sucId').textContent='#'+data.id;
+      $('sucClaim').textContent=data.claim_token||'';
+      $('success').style.display='block';
+      $('success').scrollIntoView({behavior:'smooth',block:'center'});
       meow(true);paws();
       btn.textContent='🐾 再投一款！';
     }else{
@@ -197,7 +247,40 @@ $('submitBtn').addEventListener('click',async()=>{
   }
   btn.disabled=false;
 });
-refreshSize();
+$('copyClaim').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(window.__suc.claim);$('copyClaim').textContent='複製好了，喵！';}catch(e){}
+});
+$('claimNow').addEventListener('click',async()=>{
+  const b=$('claimNow');b.disabled=true;b.textContent='認領中…';
+  try{
+    const r=await fetch('/api/ugc/claim',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({id:window.__suc.id,claim_token:window.__suc.claim})});
+    const d=await r.json().catch(()=>null);
+    if(r.ok&&d&&d.ok){
+      $('claimResult').innerHTML='作者頁好了：<a href="../factory/author/'+d.author_code+'/">/factory/author/'+d.author_code+'/</a><br>作者鑰匙（只顯示這次，存好！）：<code style="word-break:break-all">'+(d.author_key||'（已認領）')+'</code>';
+      b.textContent='🐾 認領完成！';
+    }else{$('claimResult').textContent='認領失敗：'+((d&&d.message)||r.status);b.disabled=false;b.textContent='🐾 一鍵認領建作者頁';}
+  }catch(e){$('claimResult').textContent='網路歪掉，再按一次';b.disabled=false;b.textContent='🐾 一鍵認領建作者頁';}
+});
+$('shareBattle').addEventListener('click',async()=>{
+  const text='我做了《'+window.__suc.title+'》投稿焗米玩家工廠，待審中，喵！來挑戰我：https://jumi-games.pages.dev/factory/?utm_source=share&utm_medium=battlecard';
+  try{if(navigator.share){await navigator.share({text});return;}}catch(e){}
+  try{await navigator.clipboard.writeText(text);$('shareBattle').textContent='戰報複製好了，貼給朋友！';}catch(e){}
+});
+(function init(){
+  const q=new URLSearchParams(location.search);
+  try{
+    if(localStorage.getItem('jumi-author'))$('author').value=localStorage.getItem('jumi-author');
+    if(localStorage.getItem('jumi-source'))$('source').value=localStorage.getItem('jumi-source');
+  }catch(e){}
+  if(q.get('title'))$('title').value=q.get('title').slice(0,40);
+  if(q.get('author'))$('author').value=q.get('author').slice(0,20);
+  const src=q.get('source');if(src&&[...$('source').options].some(o=>o.value===src))$('source').value=src;
+  const shared=q.get('shared_text')||'';
+  if(shared&&/<html|<!doctype/i.test(shared)){$('html').value=shared;autoFill();}
+  else if(q.get('shared_title')&&!$('title').value)$('title').value=q.get('shared_title').slice(0,40);
+  refreshSize();
+})();
 </script>
 </body>
 </html>
