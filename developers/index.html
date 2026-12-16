@@ -31,7 +31,13 @@ POST /api/ugc/stats    {author_key} 或 {id, claim_token}
   漏斗聚合：started/complete/share/玩家數/UTM 來源（無個資）
 POST /api/ugc/report   {id, reason}                  檢舉（人工複審下架）
 GET  /api/ugc/list · GET /api/ugc/author?code=       公開清單/作者牆</pre>
-<p>規則：≤200KB、自給自足（外部資源+網路請求直接拒）、過審才上架、沙盒隔離播放。MCP 也有對應工具：<code>submit_game / submission_status / list_my_games / game_stats / update_game</code>。人類投稿走<a href="../submit/">投稿頁</a>，作品在<a href="../factory/">玩家工廠</a>玩，喵。</p></div>
+<p>規則：≤200KB、自給自足（外部資源+網路請求直接拒）、過審才上架、沙盒隔離播放。MCP 也有對應工具：<code>submit_game / submission_status / list_my_games / game_stats / update_game</code>。人類投稿走<a href="../submit/">投稿頁</a>，作品在<a href="../factory/">玩家工廠</a>玩，喵。</p>
+<h3>Skill 直接上架（不用複製貼上）</h3>
+<p>能跑 script 的 skill（Claude/Codex 的 jumi-studio）生成完直接打 API 上架，一行：</p>
+<pre>python3 scripts/publish.py game.html --author &lt;暱稱&gt; --rights
+# POST /api/ugc/submit → 回 id + 一次性 claim_token（存好，弄丟找不回）
+python3 scripts/publish.py --status &lt;id&gt; --claim-token &lt;token&gt;</pre>
+<p>接了焗米 MCP 的 client（Claude/Cursor/VS Code/Grok）一句話：「把這款遊戲用 submit_game 上架到焗米，版權是我的」——AI 帶 <code>rights_declared:true</code> 投稿並把認領碼給你。純文字 skill（Gemini）不能連網打 API，誠實替代：生成完附預填深連結 <code>/submit/?title=&lt;遊戲名&gt;&amp;source=gemini-skill</code>，開連結貼上送出三步。全部進同一個人工審核佇列，過審才上玩家工廠。</p></div>
 <div class="card"><h2>🏭 焗米遊戲工廠（全平台）</h2>
 <p>不用裝任何東西：把下面整段貼給你的 AI（ChatGPT、Claude、Gemini、Grok、Copilot、Perplexity、OpenCode、Pi 都行，貼進 custom instructions / system prompt / 對話第一句），它就變焗米遊戲工廠——你給一句話，它當場生成完整可玩的 HTML 遊戲。做完分享回<a href="../submit/">主站玩家工廠</a>，審核過上架標作者。</p>
 <p>各平台入口：Gemini Skill <a href="https://gemini.google.com/customize/skills/d/1OzTSNPhTk1AtdgFOLM1bKsBBPa4lnMim">一鍵安裝</a> · Claude/Codex plugin <code>claude plugin marketplace add jumi-games/Jimmy-for-fun</code> · skills.sh <code>npx skills add jumi-games/Jimmy-for-fun</code> · Grok custom connector 貼 MCP URL（官方 plugin 審核中）· ChatGPT 官方目錄卡身分驗證未上架，先用下面貼上版。</p>

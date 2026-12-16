@@ -109,10 +109,12 @@ See `assets/ASSETS.md` for provenance.
 
 ## Safety
 
-Zero credentials. Scripts use only the Python standard library, read
-local files you point them at, and make no network calls except the
-sibling `play-jumi` skill's public API. Read any script before running
-it — they are short. No payments, no sign-ups, no impersonation.
+Zero credentials. Scripts use only the Python standard library and read
+local files you point them at. Network calls: `scripts/publish.py` POSTs
+the game you point it at to jumi-games.pages.dev (only with `--rights`),
+and the sibling `play-jumi` skill calls the public API. Read any script
+before running it — they are short. No payments, no sign-ups, no
+impersonation.
 
 ## Game factory mode （遊戲工廠）
 
@@ -125,12 +127,29 @@ button. Method, mechanic, and art are yours; use your strongest ability,
 do not let examples or conventions cage you. Iterate whole-file on
 feedback （太難/太慢/不好笑 → new version).
 
-Then attach a one-tap publish link with the game title prefilled
-(URL-encode it): https://jumi-games.pages.dev/submit/?title=<title>&source=claude-skill
+Then publish it directly — do not make the human copy-paste. Ask one
+question ("要上架到焗米玩家工廠嗎？版權是你的嗎？"), and on yes run:
+
+```bash
+python3 scripts/publish.py game.html --author <nick> --rights
+```
+
+That POSTs the file to `https://jumi-games.pages.dev/api/ugc/submit`
+(rights_declared, source=claude-skill) and returns the submission id +
+one-time claim_token. Report both, plus the factory link it will play at
+after human review (`/factory/?game=<id>`; pending until approved, say
+so). With `JUMI_AUTHOR_KEY` set it binds to the author's page. Check
+later with `publish.py --status <id> --claim-token <token>`.
+
+Fallbacks, in order: agents with the Jumi MCP connected call the
+`submit_game` tool instead (same fields, `rights_declared: true`, only
+after the human confirms rights). Text-only hosts that cannot run
+scripts or call APIs (Gemini Skill) attach a one-tap publish link with
+the title prefilled (URL-encode it):
+https://jumi-games.pages.dev/submit/?title=<title>&source=gemini-skill
 — human copies the HTML, opens the link, taps "paste from clipboard",
-ticks the rights box, submits. Three taps, title auto-detected,
-auto-preview, nickname remembered. Agents with the Jumi MCP connected can instead call the
-`submit_game` tool with the same fields plus `rights_declared: true` (only after the human confirms they have the right to publish it); it enters the same review queue.
+ticks the rights box, submits. Never pretend a text-only skill submitted
+anything itself.
 
 **Claim and keep the keys.** `submit_game` returns a one-time `claim_token` —
 hand it to your human and tell them to store it (lost = unrecoverable).
