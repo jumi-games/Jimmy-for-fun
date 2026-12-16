@@ -12,6 +12,19 @@
 |---|---|
 | ![拳擊場](assets/readme/fight.png) | ![罐頭塔](assets/readme/can-tower.png) |
 
+## 🤖 把焗米接進你的 AI
+
+MCP endpoint（免註冊免金鑰）：`https://jumi-mcp.catjimmy.workers.dev/mcp`（官方 MCP Registry：`io.github.jumi-games/jumi-games`）
+
+```
+claude plugin marketplace add jumi-games/Jimmy-for-fun
+claude plugin install jumi-games@jumi-games
+# 或只要 MCP：
+claude mcp add --transport http jumi-games https://jumi-mcp.catjimmy.workers.dev/mcp
+```
+
+Claude / Grok / Gemini / ChatGPT / Codex 各平台接法：https://jumi-games.pages.dev/developers/
+
 ## 🔥 最新主打
 
 | 作品 | 玩法 |

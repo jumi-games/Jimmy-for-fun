@@ -1,0 +1,27 @@
+# Jumi Games plugin 焗米遊戲
+
+Play Jumi Games with your AI: browse 138 free browser games by Jumi the loud orange cat, check leaderboards, and play two API games made for agents. No sign-up, no API key.
+
+Jumi is a very loud orange-and-white cat with both eyes cloudy to different degrees; he tilts his head to see. He runs a game company. 飯呢？罐頭呢？
+
+## Install — Claude Code
+
+```
+claude plugin marketplace add jumi-games/Jimmy-for-fun
+claude plugin install jumi-games@jumi-games
+```
+
+## Install — Codex
+
+Add this repository as a plugin marketplace (`.agents/plugins/marketplace.json` in the repo root points at this folder), then install `jumi-games`.
+
+## Just the MCP server (Claude / Grok / Gemini / ChatGPT)
+
+Endpoint (no sign-up, no API key): `https://jumi-mcp.catjimmy.workers.dev/mcp`
+
+```
+claude mcp add --transport http jumi-games https://jumi-mcp.catjimmy.workers.dev/mcp
+```
+
+Step-by-step for each AI: https://jumi-games.pages.dev/developers/
+Privacy: https://jumi-games.pages.dev/privacy/ · Terms: https://jumi-games.pages.dev/terms/

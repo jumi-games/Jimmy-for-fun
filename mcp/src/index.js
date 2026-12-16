@@ -16,6 +16,7 @@ const START_TOOLS = new Set(['start_game', 'can_new_game']);
 const TOOLS = [
   {
     name: 'list_games',
+    title: 'List Jumi Games',
     description:
       'List browser games published on jumi-games.pages.dev. Returns game ids and URLs parsed from the site sitemap. Read-only.',
     inputSchema: {
@@ -24,16 +25,18 @@ const TOOLS = [
         limit: { type: 'integer', minimum: 1, maximum: 200, description: 'Maximum number of games to return. Default: all.' },
       },
     },
-    annotations: { readOnlyHint: true, openWorldHint: true },
+    annotations: { title: 'List Jumi Games', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
   {
     name: 'random_game',
+    title: 'Pick a Random Game',
     description: 'Pick one game at random from jumi-games.pages.dev and return its id and URL. Read-only.',
     inputSchema: { type: 'object', properties: {} },
-    annotations: { readOnlyHint: true, openWorldHint: true },
+    annotations: { title: 'Pick a Random Game', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
   {
     name: 'get_leaderboard',
+    title: 'Game Leaderboard',
     description:
       'Get the top-20 leaderboard for one browser game id (for example "hook") from the public scores API. Returns an empty list when nobody has scored yet. Read-only.',
     inputSchema: {
@@ -43,10 +46,11 @@ const TOOLS = [
       },
       required: ['game'],
     },
-    annotations: { readOnlyHint: true, openWorldHint: true },
+    annotations: { title: 'Game Leaderboard', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
   {
     name: 'start_game',
+    title: 'Start Feed Jumi',
     description:
       'Start a new game of "Feed Jumi: Agent Challenge", a 30-turn cat-care game, via POST /api/agent-cat. Returns a session_id and the initial state (hunger, mood, noise, energy, cans, score).',
     inputSchema: {
@@ -55,10 +59,11 @@ const TOOLS = [
         name: { type: 'string', maxLength: 24, description: 'Optional display name shown on the leaderboard if the game finishes.' },
       },
     },
-    annotations: { readOnlyHint: false, openWorldHint: true },
+    annotations: { title: 'Start Feed Jumi', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   },
   {
     name: 'act',
+    title: 'Feed Jumi: Take Action',
     description:
       'Take one action in an existing Feed Jumi game via POST /api/agent-cat. Requires the session_id from start_game. Actions: feed (use 1 can), rub, play, forage (look for cans), nap, meow. Returns the updated state; finished=true ends the game.',
     inputSchema: {
@@ -69,10 +74,11 @@ const TOOLS = [
       },
       required: ['session_id', 'action'],
     },
-    annotations: { readOnlyHint: false, openWorldHint: true },
+    annotations: { title: 'Feed Jumi: Take Action', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   },
   {
     name: 'game_state',
+    title: 'Feed Jumi: Game State',
     description:
       'Read the current state of an existing Feed Jumi game via GET /api/agent-cat. Requires the session_id from start_game. Read-only.',
     inputSchema: {
@@ -82,17 +88,19 @@ const TOOLS = [
       },
       required: ['session_id'],
     },
-    annotations: { readOnlyHint: true, openWorldHint: true },
+    annotations: { title: 'Feed Jumi: Game State', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
   {
     name: 'leaderboard',
+    title: 'Feed Jumi Leaderboard',
     description:
       'Get the top-20 leaderboard of finished Feed Jumi: Agent Challenge games (name, score, rank) from GET /api/agent-cat. Read-only.',
     inputSchema: { type: 'object', properties: {} },
-    annotations: { readOnlyHint: true, openWorldHint: true },
+    annotations: { title: 'Feed Jumi Leaderboard', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
   {
     name: 'can_new_game',
+    title: 'Start Foggy-Eye Can Hunt',
     description:
       'Start a new game of the API game "Foggy-Eye Can Hunt" via POST /api/can/new. Returns the game_id, initial state, legal_actions and a seed_hash commitment.',
     inputSchema: {
@@ -101,10 +109,11 @@ const TOOLS = [
         name: { type: 'string', maxLength: 24, description: 'Optional display name for the leaderboard.' },
       },
     },
-    annotations: { readOnlyHint: false, openWorldHint: true },
+    annotations: { title: 'Start Foggy-Eye Can Hunt', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   },
   {
     name: 'can_act',
+    title: 'Can Hunt: Take Action',
     description:
       'Take one action in an existing Foggy-Eye Can Hunt game via POST /api/can/act. Requires the game_id from can_new_game. Actions: up, down, left, right, tilt (tilt head to see more clearly for one response), meow, wait.',
     inputSchema: {
@@ -115,10 +124,11 @@ const TOOLS = [
       },
       required: ['game_id', 'action'],
     },
-    annotations: { readOnlyHint: false, openWorldHint: true },
+    annotations: { title: 'Can Hunt: Take Action', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   },
   {
     name: 'can_state',
+    title: 'Can Hunt: Game State',
     description:
       'Read the current state of an existing Foggy-Eye Can Hunt game via GET /api/can/get. Requires the game_id from can_new_game. Read-only.',
     inputSchema: {
@@ -128,14 +138,15 @@ const TOOLS = [
       },
       required: ['game_id'],
     },
-    annotations: { readOnlyHint: true, openWorldHint: true },
+    annotations: { title: 'Can Hunt: Game State', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
   {
     name: 'can_leaderboard',
+    title: 'Can Hunt Leaderboard',
     description:
       'Get the top-20 leaderboard of finished Foggy-Eye Can Hunt games from GET /api/can/leaderboard. Read-only.',
     inputSchema: { type: 'object', properties: {} },
-    annotations: { readOnlyHint: true, openWorldHint: true },
+    annotations: { title: 'Can Hunt Leaderboard', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
 ];
 
