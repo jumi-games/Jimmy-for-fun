@@ -29,8 +29,10 @@
  *
  *   // 分享：navigator.share → clipboard → textarea 三段降級，永遠 resolve
  *   JumiCore.copy(text)                    // → Promise<bool>
- *   JumiCore.share({text, title, medium, campaign, url})
+ *   JumiCore.share({text, title, medium, campaign, url, via})
  *                                          // → Promise<'shared'|'copied'|'cancelled'|'failed'>
+ *                                          // via:'copy' 跳過 share sheet 直接複製（複製鈕用，
+ *                                          // 事件仍由本支送，頁面不要自己呼叫 shareClicked）
  *                                          // 成功/複製才送 share_clicked（本支是唯一送出者，
  *                                          // mobile.js JumiShare 走 core 時不再重送）；
  *                                          // 使用者自己取消回 'cancelled'，不送事件、不灌水
@@ -163,7 +165,7 @@
     var text = opts.text || document.title;
     /* 文案已內嵌同一條 url 就不再 append，防雙連結（one-tap-truck 曾中招） */
     var copyText = text.indexOf(url) >= 0 ? text : text + ' ' + url;
-    if (global.navigator && navigator.share) {
+    if (opts.via !== 'copy' && global.navigator && navigator.share) {
       return navigator.share({ title: opts.title || document.title, text: text, url: url })
         .then(function () { return trackShare(opts, 'shared'); })
         .catch(function (e) {

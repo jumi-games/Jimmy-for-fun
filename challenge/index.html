@@ -136,6 +136,9 @@
   <p class="hint">焗米兩眼都霧、程度不同，看不清就歪頭。輸贏都先吃飯，喵。</p>
 </main>
 
+<!-- jumi-core：UTM capture + share()（share_clicked 唯一送出者）。
+     不載 mobile.js（浮動分享鈕會壓住結算按鈕），JumiPlay transport 由本頁下方補。 -->
+<script src="../assets/jumi-core.js"></script>
 <script>
 'use strict';
 var $ = function (id) { return document.getElementById(id); };
@@ -152,6 +155,21 @@ var THEIR = hasChallenger ? Math.max(0, Math.min(99999, rawScore)) : 87;
 var FROM = (q.get('from') || '').trim().slice(0, 16) || '焗米';
 var SEED_STR = (q.get('seed') || '').trim().slice(0, 32) || taipeiToday();
 var V = ['a', 'b', 'c'].indexOf(q.get('v')) >= 0 ? q.get('v') : 'a';
+
+/* ===== 分享歸因（2026-12-17）：結算分享連結繼承進站 utm_campaign =====
+   進站帶 campaign（如 can-cup-2026-12）→ 分享出去的連結沿用同一個，
+   回流玩家歸因回原活動，不被寫死的 challenge-<v> 蓋掉；A/B 版別仍看 &v=。
+   沒帶（或同 session 先前頁面沒存）→ 維持預設 challenge-<v>，行為不變。
+   清洗：只留 [A-Za-z0-9._~-]、上限 60（與 core capture / /api/play clean 一致），
+   洗完是空字串就當沒帶。 */
+function cleanCampaign(s) {
+  return String(s || '').trim().replace(/[^A-Za-z0-9._~-]/g, '').slice(0, 60);
+}
+var IN_CAMPAIGN = cleanCampaign(q.get('utm_campaign'));
+if (!IN_CAMPAIGN) {
+  try { IN_CAMPAIGN = cleanCampaign(sessionStorage.getItem('jumi-utm_campaign')); } catch (e) {}
+}
+var SHARE_CAMPAIGN = IN_CAMPAIGN || ('challenge-' + V);
 
 /* 三版卡面文案（A/B/C，?v= 切換，量測看 utm 與 v 參數） */
 var COPY = {
@@ -330,17 +348,23 @@ function challengeUrl(myScore, nick) {
   return 'https://jumi-games.pages.dev/challenge/?score=' + myScore +
     '&from=' + encodeURIComponent(nick) +
     '&seed=' + encodeURIComponent(SEED_STR) + '&v=' + V +
-    '&utm_source=share&utm_medium=result&utm_campaign=challenge-' + V;
+    '&utm_source=share&utm_medium=result&utm_campaign=' +
+    encodeURIComponent(SHARE_CAMPAIGN);
 }
-function shareText() {
-  var nick = ($('nick').value || '').trim().slice(0, 16) || '我';
+function shareNick() { return ($('nick').value || '').trim().slice(0, 16) || '我'; }
+/* 文案本體（不含連結）：給 navigator.share 的 text 用，連結走 url 欄位，
+   避免 text 內嵌連結 + url 欄位在分享目標出現雙連結。 */
+function shareBody() {
+  var nick = shareNick();
   var result = score > THEIR ? '贏了！罐頭歸我，喵！'
              : score === THEIR ? '平手！再來一場分勝負，喵！'
              : '輸了…但我還餓著，明天雪恥，喵！';
   return '🥫 我 ' + score + ' 分，' + FROM + ' ' + THEIR + ' 分——' + result + '\n' +
     '同一顆種子（' + SEED_STR + '）、同一串罐頭，拚手速不拚運氣。\n' +
-    nick + ' ' + score + ' 分，你敢來嗎？飯呢？\n' +
-    challengeUrl(score, nick);
+    nick + ' ' + score + ' 分，你敢來嗎？飯呢？';
+}
+function shareText() {
+  return shareBody() + '\n' + challengeUrl(score, shareNick());
 }
 function refreshShare() {
   var t = shareText();
@@ -367,21 +391,88 @@ function finish() {
   if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
   window.scrollTo(0, 0);
 }
+/* ===== share_clicked transport（2026-12-17）=====
+   送不送、送幾次由 jumi-core share() 決定（成功/複製送一次、取消不送），
+   本頁只補 mobile.js 缺席時的 JumiPlay.shareClicked 傳輸層：
+   payload 與 mobile.js send() 同形狀（game 欄位帶 campaign，是 core/mobile
+   既有慣例；utm_* 讀 session，進站 campaign 因此同時進事件與分享連結）。
+   若之後本頁改載 mobile.js，這段自動讓位（已有 JumiPlay 就不覆寫）。 */
+if (!window.JumiPlay) {
+  window.JumiPlay = {
+    shareClicked: function (medium, slug) {
+      var anonId = '';
+      try {
+        anonId = localStorage.getItem('jumi-anon-id') || '';
+        if (!/^[a-zA-Z0-9-]{8,64}$/.test(anonId)) {
+          anonId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+            : 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 14);
+          localStorage.setItem('jumi-anon-id', anonId);
+        }
+      } catch (e) {}
+      function sess(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
+      var body = JSON.stringify({
+        game: slug || 'challenge', event: 'share_clicked', schema_version: 'v1',
+        anon_id: anonId, medium: medium || 'page',
+        utm_source: sess('jumi-utm_source'), utm_campaign: sess('jumi-utm_campaign')
+      });
+      try {
+        if (navigator.sendBeacon &&
+            navigator.sendBeacon('/api/play', new Blob([body], { type: 'application/json' }))) return;
+      } catch (e) {}
+      fetch('/api/play', { method: 'POST', headers: { 'content-type': 'application/json' },
+                           body: body, keepalive: true }).catch(function () {});
+    }
+  };
+}
+
+/* 結算三鈕行為（明確定義，bot 逐鈕驗）：
+   複製鈕：core.share(via:'copy') 直接複製完整戰報（含連結），成功送
+     share_clicked 恰一次（medium=result, campaign=SHARE_CAMPAIGN），失敗不送、
+     選取 textarea 讓玩家手動複製。
+   分享鈕：core.share() 開 share sheet（text 不含連結、連結走 url 欄位，防雙連結）；
+     成功送恰一次；使用者取消（AbortError）不送、不跳訊息；無 share sheet 的
+     環境 core 自動降級複製，成功一樣送恰一次並顯示複製訊息。
+   Threads 鈕：intent 連結，不送 share_clicked（點開 intent ≠ 已發文，不灌水）；
+     歸因靠文案內連結的 utm_campaign（已繼承進站 campaign），回流照樣量得到。
+   兩鈕都有 in-flight 鎖：連點/雙擊在 promise 落定前只跑一次，零雙送。
+   core 載入失敗時退回舊行為（直接 share/clipboard、不送事件），頁面不壞。 */
+var shareBusy = false;
+function shareOpts(via) {
+  /* copy：傳完整文案（含連結、換行與 textarea 逐字一致），core 認出已內嵌不重複 append；
+     share sheet：text 不含連結，連結只走 url 欄位。 */
+  return { title: '焗米挑戰卡', text: via === 'copy' ? shareText() : shareBody(),
+           url: challengeUrl(score, shareNick()),
+           medium: 'result', campaign: SHARE_CAMPAIGN, via: via };
+}
+function copyDone() { $('copy-msg').textContent = '複製好了！貼去嗆人，喵！'; }
+function copyFallback() {
+  $('share-text').select();
+  $('copy-msg').textContent = '複製被擋，上面那段自己複製，喵。';
+}
 $('copy-btn').onclick = function () {
-  var t = shareText();
-  function done() { $('copy-msg').textContent = '複製好了！貼去嗆人，喵！'; }
-  function fallback() {
-    $('share-text').select();
-    $('copy-msg').textContent = '複製被擋，上面那段自己複製，喵。';
-  }
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(t).then(done, fallback);
-  } else fallback();
+  if (shareBusy) return;
+  if (window.JumiCore) {
+    shareBusy = true;
+    JumiCore.share(shareOpts('copy')).then(function (r) {
+      shareBusy = false;
+      if (r === 'copied') copyDone(); else copyFallback();
+    });
+  } else if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(shareText()).then(copyDone, copyFallback);
+  } else copyFallback();
 };
 $('share-btn').onclick = function () {
-  var t = shareText();
-  if (navigator.share) {
-    navigator.share({ title: '焗米挑戰卡', text: t }).catch(function () {});
+  if (shareBusy) return;
+  if (window.JumiCore) {
+    shareBusy = true;
+    JumiCore.share(shareOpts()).then(function (r) {
+      shareBusy = false;
+      if (r === 'copied') copyDone();
+      else if (r === 'failed') copyFallback();
+      /* shared / cancelled：不跳訊息，取消更不送事件（core 已擋） */
+    });
+  } else if (navigator.share) {
+    navigator.share({ title: '焗米挑戰卡', text: shareText() }).catch(function () {});
   } else {
     $('copy-btn').click();
   }
@@ -390,10 +481,12 @@ $('share-btn').onclick = function () {
 /* QA：同 seed 序列可驗證兩邊一致 */
 window.__challenge = {
   their: THEIR, from: FROM, seed: SEED_STR, v: V, seq: SEQ,
+  inboundCampaign: IN_CAMPAIGN, shareCampaign: SHARE_CAMPAIGN,
   state: function () { return { playing: playing, score: score, idx: idx }; }
 };
 </script>
-<!-- 不載 mobile.js：本頁自帶分享鈕，浮動鈕會壓住結算按鈕 -->
+<!-- 不載 mobile.js：本頁自帶分享鈕，浮動鈕會壓住結算按鈕。
+     改載 jumi-core.js（上方）+ 本頁 JumiPlay transport 補 share_clicked。 -->
 <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
