@@ -245,6 +245,17 @@ export const UGC_SCHEMA_STATEMENTS = [
   )`,
   'CREATE INDEX IF NOT EXISTS idx_ugc_reports_game ON ugc_reports (game_id, created_at DESC)',
   'CREATE INDEX IF NOT EXISTS idx_ugc_reports_ip ON ugc_reports (ip_hash, created_at DESC)',
+  // admin 取待審全文的 audit log（review-html）：只記件號/結果/ip 雜湊，
+  // 不存 token、原始 IP 或 html；同時當 rate limit 計數來源。
+  `CREATE TABLE IF NOT EXISTS ugc_admin_audit (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    game_id    TEXT NOT NULL DEFAULT '',
+    action     TEXT NOT NULL,
+    result     TEXT NOT NULL,
+    ip_hash    TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL
+  )`,
+  'CREATE INDEX IF NOT EXISTS idx_ugc_audit_ip_time ON ugc_admin_audit (ip_hash, action, created_at DESC)',
 ];
 
 const UGC_ALTER_COLUMNS = [

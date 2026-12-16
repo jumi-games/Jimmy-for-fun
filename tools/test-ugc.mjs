@@ -16,6 +16,7 @@ import { onRequestGet as authorGet, onRequestPost as authorPost } from '../funct
 import { onRequestPost as update } from '../functions/api/ugc/update.js';
 import { onRequestPost as stats } from '../functions/api/ugc/stats.js';
 import { onRequestPost as report } from '../functions/api/ugc/report.js';
+import { onRequestGet as reviewHtml } from '../functions/api/ugc/review-html.js';
 
 let pass = 0, fail = 0;
 const t = (name, cond) => { cond ? pass++ : fail++; console.log((cond ? 'PASS ' : 'FAIL ') + name); };
@@ -369,6 +370,44 @@ data = await res.json();
 t('submit with author_key binds', res.status === 201 && data.author_code === authorCode);
 res = await submit({ request: req('/api/ugc/submit', { method: 'POST', body: { ...good, author_key: 'jumi_live_forged' }, headers: ip(8) }), env });
 t('submit forged author_key 401', res.status === 401);
+
+// --- review-html：事前沙箱取待審全文（admin token 保護）---
+res = await submit({ request: req('/api/ugc/submit', { method: 'POST', body: good, headers: ip(9) }), env });
+const pendId = (await res.json()).id;
+const rh = (headers, id = pendId) => reviewHtml({
+  request: req(`/api/ugc/review-html?id=${id}`, { headers }), env: envAdmin,
+});
+res = await rh(ip(20));
+t('review-html no token 401, no html', res.status === 401 && !(await res.text()).includes('canvas'));
+res = await rh({ ...ip(20), 'x-ugc-admin-token': 'wrong' });
+t('review-html wrong token 403, no html', res.status === 403 && !(await res.text()).includes('canvas'));
+res = await rh({ ...ip(20), 'x-ugc-admin-token': envAdmin.UGC_ADMIN_TOKEN, origin: 'https://evil.example' });
+t('review-html cross-origin 403', res.status === 403 && !(await res.text()).includes('canvas'));
+res = await rh({ ...ip(20), 'x-ugc-admin-token': envAdmin.UGC_ADMIN_TOKEN });
+data = await res.json();
+t('review-html admin gets pending html', res.status === 200 && data.kind === 'new' && data.html === goodHtml);
+res = await rh({ ...ip(20), 'x-ugc-admin-token': envAdmin.UGC_ADMIN_TOKEN }, firstId);
+t('review-html approved game 409 no html', res.status === 409 && !(await res.text()).includes('canvas'));
+res = await rh({ ...ip(20), 'x-ugc-admin-token': envAdmin.UGC_ADMIN_TOKEN }, 'zzzzzzzzzzzz');
+t('review-html bad id 400', res.status === 400);
+res = await rh({ ...ip(20), 'x-ugc-admin-token': envAdmin.UGC_ADMIN_TOKEN }, '0123456789ab');
+t('review-html unknown id 404', res.status === 404);
+const auditRows = DB.raw.prepare(
+  "SELECT result, ip_hash FROM ugc_admin_audit WHERE action='fetch_pending_html' ORDER BY id"
+).all();
+t('review-html audit log records all attempts',
+  auditRows.length === 7
+  && auditRows.map(r => r.result).join(',') === 'no_token,bad_token,origin_blocked,ok,not_pending,bad_id,not_found'
+  && auditRows.every(r => r.ip_hash.length === 64 && !r.ip_hash.includes('203.')));
+// rate limit：同 IP 60 秒 30 次嘗試後 429（失敗也算，擋猜 token）
+let lastStatus = 0;
+for (let i = 0; i < 31; i++) {
+  res = await rh({ ...ip(21), 'x-ugc-admin-token': 'wrong' });
+  lastStatus = res.status;
+}
+t('review-html rate limit 429 after 30/min', lastStatus === 429);
+res = await rh({ ...ip(22), 'x-ugc-admin-token': envAdmin.UGC_ADMIN_TOKEN });
+t('review-html other ip unaffected by rate limit', res.status === 200);
 
 console.log(`\n${pass} PASS / ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

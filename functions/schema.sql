@@ -89,3 +89,10 @@ CREATE TABLE IF NOT EXISTS ugc_reports (
 );
 -- ugc_games P1 欄位（ALTER 兜底）：author_code, claim_hash, version,
 -- pending_html, pending_flags, pending_at, removed_at, updated_at
+-- admin 取待審全文 audit（review-html，2026-12-16）：不存 token/IP 原文/html
+CREATE TABLE IF NOT EXISTS ugc_admin_audit (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, game_id TEXT NOT NULL DEFAULT '',
+  action TEXT NOT NULL, result TEXT NOT NULL,
+  ip_hash TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ugc_audit_ip_time ON ugc_admin_audit (ip_hash, action, created_at DESC);

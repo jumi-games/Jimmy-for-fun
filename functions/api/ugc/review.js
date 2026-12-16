@@ -14,8 +14,9 @@
 //      curl -H "x-ugc-admin-token: $UGC_ADMIN_TOKEN" \
 //        https://jumi-games.pages.dev/api/ugc/review
 //    flags 非空的先看：external_ref/network_api/dangerous/form/iframe_embed。
-//    要看 html 全文去 D1 console 查（SELECT html FROM ugc_games WHERE id='...';），
-//    本端點故意不回全文，避免 token 外洩時一次倒出全部投稿。
+//    要看 html 全文（事前沙箱掃描）走 GET /api/ugc/review-html?id=<id>，
+//    同一把 admin token、rate limit + audit log，只回待審本體逐件取；
+//    本端點仍不回全文，避免 token 外洩時一次倒出全部投稿。
 // 3. 過審 / 退回：
 //      curl -X POST -H "x-ugc-admin-token: $UGC_ADMIN_TOKEN" \
 //        -H 'content-type: application/json' \
