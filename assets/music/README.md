@@ -8,13 +8,14 @@
 
 Gemini/Lyria 查證（2026-12-16，官方說明 support.google.com/gemini/answer/16901237）：
 Gemini Apps 內建 Lyria 可生成音樂並下載 MP3、每首有 AI 浮水印、有生成額度上限（超限等刷新或升級）；
-官方頁**未明寫免費版商用授權**，授權狀態標「不明」——要用 Lyria 版主題曲前先確認條款，
-且生成需已登入帳號瀏覽器操作（待辦，見下）。
+官方頁**未明寫免費版商用授權**，授權狀態標「授權待確認」——不賣、不授權第三方，
+保留 AI/SynthID 標示不移除。
 
 ## 曲目清單
 
 | 檔案 | 長度 | 情緒/用途 | 已接遊戲 |
 |---|---|---|---|
+| lyria-theme-night-market.mp3 | 62.5s | 主題曲《橘白貓夜市樂曲》150BPM，Gemini Lyria 3 生成 2026-12-16，授權待確認（AI 生成） | 首頁主題曲鈕 |
 | theme-jumi-night-market.mp3 | 43.6s | 主題曲：夜市五聲音階＋合成喵呼應，吵餓貓 | 待接首頁/MV |
 | bgm-cheerful-loop.mp3 | 15.0s loop | 輕快 | 畫線餵焗米 |
 | bgm-tense-loop.mp3 | 13.7s loop | 緊張追逐 | 待接（競速/防守類） |
@@ -35,5 +36,4 @@ Gemini Apps 內建 Lyria 可生成音樂並下載 MP3、每首有 AI 浮水印�
 
 ## 待辦
 
-- Gemini Lyria 版主題曲：需瀏覽器登入生成（額度守恆，先 1 首），授權確認後與本批並列標來源。
 - theme 接首頁或 MV；tense/fail/can-open/levelup 逐步接進對應遊戲（路過哪款接哪款）。
