@@ -1,0 +1,203 @@
+// UGC 玩家投稿遊戲：驗證與 HTML 掃描（純函數，Node 可直接測；
+// 唯一例外 ensureUgcTable 只吃傳入的 db 物件，不碰全域狀態）。
+//
+// 安全模型（2026-12-16 資安審計教訓）：
+// - 投稿一律 pending，人工過審（/api/ugc/review）才公開；scanHtml 只是標記，
+//   不是防線本體。真正的隔離是 game.js 回應的 CSP sandbox（connect-src 'none'
+//   + opaque origin），就算掃描被混淆繞過，遊戲也連不出去、碰不到主站。
+// - 唯一直接拒絕的組合：external_ref + network_api 同時出現（載入外部資源
+//   又能發網路請求 = 資料外送通道），不進待審佇列。
+// - title/author 入庫前就去 <> 與控制字元（不靠前端跳脫）；
+//   SQL 全 bind、IP 只存雜湊（hashIp）、body 有串流上限（readJsonBody）。
+
+export const UGC_SOURCES = new Set(['gemini-skill', 'claude-skill', 'codex', 'other']);
+
+export const UGC_LIMITS = {
+  titleMax: 40,        // Unicode code point
+  authorMax: 20,
+  htmlMinBytes: 200,
+  htmlMaxBytes: 200 * 1024,
+  perIpPerDay: 3,      // 同 ip_hash 滾動 24 小時
+  pendingMax: 200,     // 全域待審上限，防灌爆佇列
+  listMax: 50,
+};
+
+// 冒名保留名（正規化後子字串比對，大小寫不敏感）：焗米本人與官方身分。
+const RESERVED_AUTHOR = [
+  '焗米', 'jumi', '官方', '管理員', '系統公告', '站長',
+  'admin', 'administrator', 'official', 'moderator', 'system', 'staff',
+];
+
+// 去 <>、控制字元（含 DEL 與 C1）、壓空白。title/author 共用。
+function sanitizeText(raw) {
+  return raw
+    .replace(/[\u0000-\u001F\u007F-\u009F<>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function isReservedAuthor(author) {
+  // NFKC 折全形（ＪＵＭＩ→jumi）、去分隔符（j u m i / j.u.m.i 擋不住就白擋）
+  const norm = author.normalize('NFKC').toLowerCase().replace(/[\s\-_.\u00B7·]/g, '');
+  return RESERVED_AUTHOR.some(w => norm.includes(w));
+}
+
+// --- HTML 掃描 -------------------------------------------------------------
+// 只做標記不做判決（external+network 組合除外，見 validateUgcSubmission）。
+// 混淆寫法（'ev'+'al'、String.fromCharCode 拼字）掃不到——這是預期內的，
+// 待審人工看 flags + CSP sandbox 才是防線，不要把這裡當 WAF 擴充。
+const SCAN_RULES = [
+  ['external_ref', [
+    // src/href/action/poster/data/srcset 指向 http(s):// 或 protocol-relative //
+    /\b(?:src|href|action|poster|data|srcset)\s*=\s*["']?\s*(?:https?:)?\/\//i,
+    /\burl\(\s*["']?\s*(?:https?:)?\/\//i,
+    /@import\s+(?:url\(\s*)?["']?\s*(?:https?:)?\/\//i,
+    /\bimport\s*\(\s*["']\s*(?:https?:)?\/\//i, // dynamic import 外部模組
+  ]],
+  ['network_api', [
+    /\bfetch\s*\(/,
+    /\bXMLHttpRequest\b/,
+    /\bWebSocket\b/,
+    /\bEventSource\b/,
+    /\bsendBeacon\b/,
+    /\bimportScripts\s*\(/,
+  ]],
+  ['dangerous', [
+    /\beval\s*\(/,
+    /\bFunction\s*\(/,
+    /\bdocument\s*\.\s*cookie\b/,
+    /\blocalStorage\b/,
+    /\bsessionStorage\b/,
+    /\bwindow\s*\.\s*open\s*\(/,
+    // location = / location.href = / location.assign( / window.location =
+    /\blocation\s*(?:\.\s*(?:href|assign|replace)\s*)?[=(]/,
+    /\btop\s*\.\s*location\b/,
+    /\bparent\s*\./,
+  ]],
+  ['form', [/<form\b/i]],
+  // iframe/object/embed：嵌入外部內容或外掛，同類標記
+  ['iframe_embed', [/<(?:iframe|object|embed)\b/i]],
+];
+
+export function scanHtml(html) {
+  if (typeof html !== 'string') return [];
+  const flags = [];
+  for (const [flag, patterns] of SCAN_RULES) {
+    if (patterns.some(re => re.test(html))) flags.push(flag);
+  }
+  return flags;
+}
+
+// --- 投稿驗證 ---------------------------------------------------------------
+const fail = (error, message) => ({ ok: false, error, message });
+
+export function validateUgcSubmission(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return fail('invalid_body', '資料格式不對，喵。');
+  }
+  // 原型鏈鍵直接拒（資安審查 2026-12-15）：只讀已知欄位本已安全，
+  // 明確拒絕讓攻擊嘗試在 log 裡看得見，也不給下游合併物件的機會。
+  for (const k of Object.keys(body)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') {
+      return fail('invalid_body', '資料格式不對，喵。');
+    }
+  }
+
+  if (typeof body.title !== 'string') return fail('invalid_title', '遊戲名字格式不對，喵。');
+  const title = sanitizeText(body.title);
+  const titleLen = [...title].length;
+  if (titleLen === 0) return fail('invalid_title', '遊戲名字不能空白，喵。');
+  if (titleLen > UGC_LIMITS.titleMax) {
+    return fail('invalid_title', `遊戲名字最多 ${UGC_LIMITS.titleMax} 個字，喵。`);
+  }
+
+  if (typeof body.author !== 'string') return fail('invalid_author', '作者名字格式不對，喵。');
+  const author = sanitizeText(body.author);
+  const authorLen = [...author].length;
+  if (authorLen === 0) return fail('invalid_author', '作者名字不能空白，喵。');
+  if (authorLen > UGC_LIMITS.authorMax) {
+    return fail('invalid_author', `作者名字最多 ${UGC_LIMITS.authorMax} 個字，喵。`);
+  }
+  if (isReservedAuthor(author)) {
+    return fail('reserved_author', '這個名字是焗米的，不准冒名，喵。');
+  }
+
+  // Set.has：'constructor' 等原型鍵不是合法 source
+  if (typeof body.source !== 'string' || !UGC_SOURCES.has(body.source)) {
+    return fail('invalid_source', '投稿來源不認識，喵。');
+  }
+
+  if (typeof body.html !== 'string') return fail('invalid_html', '遊戲本體格式不對，喵。');
+  const htmlBytes = new TextEncoder().encode(body.html).length;
+  if (htmlBytes < UGC_LIMITS.htmlMinBytes) {
+    return fail('html_too_small', '遊戲太小了，至少要像一款遊戲，喵。');
+  }
+  if (htmlBytes > UGC_LIMITS.htmlMaxBytes) {
+    return fail('html_too_large', '遊戲太大了，上限 200KB，喵。');
+  }
+  // 至少要像一份能跑的 HTML：完整文件或 canvas/script 片段
+  if (!/(?:<html[\s>]|<!doctype\s+html|<canvas[\s>]|<script[\s>])/i.test(body.html)) {
+    return fail('invalid_html', '這看起來不像 HTML 遊戲，喵。');
+  }
+
+  const flags = scanHtml(body.html);
+  if (flags.includes('external_ref') && flags.includes('network_api')) {
+    return fail('external_network', '外部資源加網路請求不收，遊戲要自給自足，喵。');
+  }
+
+  return { ok: true, title, author, source: body.source, html: body.html, htmlBytes, flags };
+}
+
+// --- id ---------------------------------------------------------------------
+// crypto.randomUUID 去 dash 取前 12 hex（48 bits）；PK 衝突由 submit 重試。
+const UGC_ID_RE = /^[a-f0-9]{12}$/;
+export function newUgcId() {
+  return crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+}
+export function isValidUgcId(id) {
+  return typeof id === 'string' && UGC_ID_RE.test(id);
+}
+
+// --- admin token timing-safe 比較 -------------------------------------------
+// 兩邊先 SHA-256 再 XOR 全長比對：不因長度不同或前綴相同洩漏時間差。
+export async function timingSafeEqualStr(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length === 0 || b.length === 0) {
+    return false;
+  }
+  const enc = new TextEncoder();
+  const [da, db] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(a)),
+    crypto.subtle.digest('SHA-256', enc.encode(b)),
+  ]);
+  const va = new Uint8Array(da);
+  const vb = new Uint8Array(db);
+  let diff = 0;
+  for (let i = 0; i < va.length; i++) diff |= va[i] ^ vb[i];
+  return diff === 0;
+}
+
+// --- schema 兜底 --------------------------------------------------------------
+// 與 functions/schema.sql 同步；正式環境就算沒跑 schema，第一次請求也會建表。
+export const UGC_SCHEMA_STATEMENTS = [
+  `CREATE TABLE IF NOT EXISTS ugc_games (
+    id          TEXT PRIMARY KEY,
+    title       TEXT NOT NULL,
+    author      TEXT NOT NULL,
+    source      TEXT NOT NULL,
+    html        TEXT NOT NULL,
+    status      TEXT NOT NULL DEFAULT 'pending'
+                CHECK (status IN ('pending', 'approved', 'rejected')),
+    flags       TEXT NOT NULL DEFAULT '[]',
+    ip_hash     TEXT NOT NULL DEFAULT '',
+    created_at  INTEGER NOT NULL,
+    reviewed_at INTEGER
+  )`,
+  'CREATE INDEX IF NOT EXISTS idx_ugc_status_created ON ugc_games (status, created_at DESC)',
+  'CREATE INDEX IF NOT EXISTS idx_ugc_ip_time ON ugc_games (ip_hash, created_at DESC)',
+];
+
+export async function ensureUgcTable(db) {
+  for (const sql of UGC_SCHEMA_STATEMENTS) {
+    await db.prepare(sql).run();
+  }
+}

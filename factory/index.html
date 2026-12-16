@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>玩家工廠 🏭 焗米遊戲公司</title>
+<meta name="description" content="玩家投稿的小遊戲專區：點開就玩，分享連結挑戰朋友。你的作品也可以上架。">
+<link rel="canonical" href="https://jumi-games.pages.dev/factory/">
+<meta property="og:title" content="玩家工廠 🏭 焗米遊戲公司">
+<meta property="og:description" content="玩家做的遊戲都在這，點開就玩，喵！">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/og-jumi.jpg">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="stylesheet" href="../assets/mobile.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;background:#fff6e3;color:#4a2c10;line-height:1.55}
+.wrap{max-width:880px;margin:auto;padding:16px 16px 72px}
+a{color:#b35c00;font-weight:800}
+.top{display:flex;justify-content:space-between;align-items:center}
+.hero{text-align:center;margin:8px 0 6px}
+.cat{font-size:64px;line-height:1;display:inline-block;animation:tilt 2.4s ease-in-out infinite}
+@keyframes tilt{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg) scale(1.06)}}
+h1{font-size:clamp(1.9rem,8vw,2.6rem);margin:6px 0 2px}
+.sub{font-weight:800;color:#8a5a20;margin:0}
+.cta{display:flex;align-items:center;justify-content:center;min-height:64px;margin:18px auto 6px;max-width:420px;background:#ff9f1c;color:#fff;text-decoration:none;font-size:1.25rem;font-weight:900;border:3px solid #4a2c10;border-radius:999px;box-shadow:4px 4px 0 #4a2c10}
+.cta:active{transform:scale(.96)}
+#beat{display:none;margin:14px 0;padding:12px 16px;background:#ffe1a8;border:3px solid #4a2c10;border-radius:16px;font-weight:900;text-align:center}
+#beat.show{display:block;animation:pop .3s ease}
+@keyframes pop{0%{transform:scale(.88) rotate(-2deg)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
+#player{display:none;margin:18px 0}
+#player.show{display:block}
+#player h2{margin:0 0 2px;font-size:1.4rem;overflow-wrap:anywhere}
+#playerMeta{margin:0 0 10px;font-weight:800;color:#8a5a20;overflow-wrap:anywhere}
+#gameFrame{width:100%;height:min(75vh,600px);border:3px solid #4a2c10;border-radius:18px;background:#fff;box-shadow:5px 5px 0 #ff9f1c}
+.prow{display:flex;gap:12px;margin-top:14px;flex-wrap:wrap}
+button{font-family:inherit;cursor:pointer;border:3px solid #4a2c10;border-radius:999px;font-weight:900;color:#4a2c10;transition:transform .08s}
+button:active{transform:scale(.94) rotate(-1deg)}
+#shareBtn{flex:1;min-height:64px;font-size:1.15rem;background:#ff9f1c;color:#fff;box-shadow:4px 4px 0 #4a2c10}
+#closeBtn{min-height:64px;padding:0 22px;font-size:1.05rem;background:#fffdf7;box-shadow:4px 4px 0 #4a2c10}
+.beat-tip{font-weight:800;color:#8a5a20;margin:10px 2px 0}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:20px}
+.card{background:#fffdf7;border:3px solid #4a2c10;border-radius:18px;box-shadow:5px 5px 0 #ff9f1c;padding:16px;text-align:left;width:100%;min-height:120px}
+.card:active{transform:scale(.97)}
+.card .emoji{font-size:40px;line-height:1}
+.card h3{margin:8px 0 4px;font-size:1.2rem;overflow-wrap:anywhere}
+.card .author{margin:0;font-weight:800;color:#8a5a20;overflow-wrap:anywhere}
+.badge{display:inline-block;margin-top:10px;padding:3px 12px;background:#ffe1a8;border:2px solid #4a2c10;border-radius:999px;font-size:.85rem;font-weight:900}
+.date{display:block;margin-top:8px;color:#8a5a20;font-size:.85rem;font-weight:700}
+#state{text-align:center;font-weight:900;font-size:1.2rem;margin:36px 0}
+#state a{display:inline-flex;align-items:center;justify-content:center;min-height:64px;margin-top:14px;padding:0 28px;background:#ff9f1c;color:#fff;text-decoration:none;border:3px solid #4a2c10;border-radius:999px;box-shadow:4px 4px 0 #4a2c10}
+#toast{display:none;position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#4a2c10;color:#ffe9c4;font-weight:900;padding:13px 24px;border-radius:999px;z-index:9;max-width:92vw;text-align:center}
+#toast.show{display:block;animation:pop .3s ease}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="../">← 首頁</a><a href="../submit/">🐾 投稿遊戲</a></div>
+  <div class="hero">
+    <span class="cat" aria-hidden="true">🐱</span>
+    <h1>玩家工廠 🏭</h1>
+    <p class="sub">玩家做的遊戲，焗米歪頭驗過。點開就玩！</p>
+  </div>
+  <a class="cta" href="../submit/">🐾 我也要投稿！</a>
+
+  <div id="beat" role="status"></div>
+
+  <section id="player" aria-label="遊戲播放區">
+    <h2 id="playerTitle"></h2>
+    <p id="playerMeta"></p>
+    <iframe id="gameFrame" sandbox="allow-scripts" title="玩家遊戲"></iframe>
+    <div class="prow">
+      <button type="button" id="shareBtn">🔗 複製分享連結</button>
+      <button type="button" id="closeBtn">收起來</button>
+    </div>
+    <p class="beat-tip">🏆 挑戰朋友：分享連結後面加 <b>?beat=你的分數</b>，叫他贏過你！</p>
+  </section>
+
+  <p id="state">載入中…喵喵喵</p>
+  <div id="grid"></div>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const EMOJIS=['🎮','🐾','🥫','🎲','🚀','🍜','🎪','🛸','🧲','🎯'];
+let games=[],current=null,audio=null,toastTimer=null;
+function meow(up){
+  try{
+    audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+    const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();
+    o.type='sawtooth';
+    o.frequency.setValueAtTime(up?520:700,t);
+    o.frequency.exponentialRampToValueAtTime(up?980:380,t+0.16);
+    o.frequency.exponentialRampToValueAtTime(up?760:300,t+0.28);
+    const f=audio.createBiquadFilter();f.type='bandpass';f.frequency.value=1100;f.Q.value=2;
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(0.12,t+0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.3);
+    o.connect(f);f.connect(g);g.connect(audio.destination);
+    o.start(t);o.stop(t+0.32);
+  }catch(e){}
+}
+function toast(text){
+  const t=$('toast');
+  t.textContent=text;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2600);
+}
+function fmtDate(v){
+  if(!v)return '';
+  const d=new Date(v);
+  if(isNaN(d))return String(v).slice(0,10);
+  return d.toLocaleDateString('zh-TW',{year:'numeric',month:'numeric',day:'numeric'});
+}
+function openGame(g,scroll){
+  current=g;
+  $('playerTitle').textContent=g.title||'無名遊戲';
+  $('playerMeta').textContent='作者：'+(g.author||'神秘玩家')+(g.source?' · '+g.source:'');
+  $('gameFrame').src='/api/ugc/game?id='+encodeURIComponent(g.id);
+  $('player').classList.add('show');
+  if(scroll!==false)$('player').scrollIntoView({behavior:'smooth'});
+  meow(true);
+}
+function render(){
+  const grid=$('grid'),state=$('state');
+  grid.replaceChildren();
+  if(!games.length){
+    state.replaceChildren();
+    state.appendChild(document.createTextNode('還沒有作品，第一個就是你 🐱'));
+    state.appendChild(document.createElement('br'));
+    const a=document.createElement('a');
+    a.href='/submit/';a.textContent='🐾 投稿第一款！';
+    state.appendChild(a);
+    state.style.display='block';
+    return;
+  }
+  state.style.display='none';
+  games.forEach((g,i)=>{
+    const card=document.createElement('button');
+    card.type='button';card.className='card';
+    const emoji=document.createElement('span');
+    emoji.className='emoji';emoji.textContent=EMOJIS[i%EMOJIS.length];
+    const h=document.createElement('h3');
+    h.textContent=g.title||'無名遊戲';
+    const author=document.createElement('p');
+    author.className='author';author.textContent='作者：'+(g.author||'神秘玩家');
+    card.append(emoji,h,author);
+    if(g.source){
+      const badge=document.createElement('span');
+      badge.className='badge';badge.textContent=g.source;
+      card.appendChild(badge);
+    }
+    const date=fmtDate(g.created_at);
+    if(date){
+      const d=document.createElement('span');
+      d.className='date';d.textContent=date+' 上架';
+      card.appendChild(d);
+    }
+    card.addEventListener('click',()=>openGame(g));
+    grid.appendChild(card);
+  });
+}
+$('closeBtn').addEventListener('click',()=>{
+  $('player').classList.remove('show');
+  $('gameFrame').removeAttribute('src');
+  current=null;meow(false);
+});
+$('shareBtn').addEventListener('click',async()=>{
+  if(!current)return;
+  const url=location.origin+'/factory/?game='+encodeURIComponent(current.id)+'&utm_source=factory&utm_medium=ugc';
+  try{
+    await navigator.clipboard.writeText(url);
+    toast('連結複製好了！丟給朋友，喵 🐾');
+  }catch(e){
+    window.prompt('複製這個連結，喵：',url);
+  }
+  meow(true);
+});
+(async()=>{
+  const params=new URLSearchParams(location.search);
+  const beat=params.get('beat');
+  if(beat){
+    const b=$('beat');
+    b.textContent='🏆 有人下戰帖：贏過 '+beat+' 分！輸了請罐頭，喵！';
+    b.classList.add('show');
+  }
+  try{
+    const r=await fetch('/api/ugc/list');
+    const data=await r.json().catch(()=>null);
+    if(!r.ok||!data||!data.ok)throw new Error((data&&data.message)||('HTTP '+r.status));
+    games=Array.isArray(data.games)?data.games:[];
+    render();
+    const want=params.get('game');
+    if(want){
+      const g=games.find(x=>String(x.id)===want);
+      if(g)openGame(g,false);
+    }
+  }catch(e){
+    const state=$('state');
+    state.replaceChildren();
+    state.appendChild(document.createTextNode('工廠暫時歪掉了…等一下再來，喵 🐱'));
+    state.appendChild(document.createElement('br'));
+    const a=document.createElement('a');
+    a.href='/submit/';a.textContent='🐾 先投稿你的遊戲';
+    state.appendChild(a);
+  }
+})();
+</script>
+</body>
+</html>

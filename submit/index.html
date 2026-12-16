@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>投稿遊戲 🐾 焗米遊戲公司</title>
+<meta name="description" content="把你做的單檔 HTML 小遊戲投稿給焗米：過審就上架玩家工廠，作者名公開。手機就能投。">
+<link rel="canonical" href="https://jumi-games.pages.dev/submit/">
+<meta property="og:title" content="投稿遊戲 🐾 焗米遊戲公司">
+<meta property="og:description" content="你做的遊戲，丟過來！過審上架玩家工廠，喵。">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/og-jumi.jpg">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="stylesheet" href="../assets/mobile.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;background:#fff6e3;color:#4a2c10;line-height:1.55}
+.wrap{max-width:640px;margin:auto;padding:16px 16px 72px}
+a{color:#b35c00;font-weight:800}
+.top{display:flex;justify-content:space-between;align-items:center}
+.hero{text-align:center;margin:8px 0 4px}
+.cat{font-size:72px;line-height:1;display:inline-block;animation:tilt 2.4s ease-in-out infinite}
+@keyframes tilt{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg) scale(1.06)}}
+h1{font-size:clamp(1.9rem,8vw,2.6rem);margin:6px 0 2px}
+.sub{font-weight:800;color:#8a5a20;margin:0}
+.rules{background:#fffdf7;border:3px solid #4a2c10;border-radius:18px;box-shadow:5px 5px 0 #ff9f1c;padding:12px 18px;margin:16px 0;font-weight:800}
+.rules p{margin:4px 0}
+label{display:block;font-weight:900;margin:16px 0 6px}
+input[type=text],select,textarea{width:100%;padding:13px;border:3px solid #4a2c10;border-radius:14px;background:#fffdf7;color:#4a2c10;font-size:16px;font-family:inherit}
+textarea{min-height:150px;font-family:ui-monospace,Menlo,monospace;font-size:13px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:3px solid #ff9f1c;outline-offset:1px}
+.filebtn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;margin-top:10px;background:#fffdf7;border:3px dashed #b35c00;border-radius:14px;font-weight:900;cursor:pointer;padding:10px;text-align:center}
+.filebtn:active{transform:scale(.98)}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.size{font-weight:800;color:#8a5a20;margin:6px 2px 0;text-align:right}
+.size.over{color:#c81e1e}
+.row{display:flex;gap:12px;margin-top:20px}
+button{font-family:inherit;cursor:pointer;border:3px solid #4a2c10;border-radius:999px;font-weight:900;color:#4a2c10;transition:transform .08s}
+button:active{transform:scale(.94) rotate(-1deg)}
+button:disabled{opacity:.45;cursor:not-allowed}
+#previewBtn{flex:1;min-height:64px;font-size:1.1rem;background:#fffdf7;box-shadow:4px 4px 0 #4a2c10}
+#submitBtn{flex:1.4;min-height:72px;font-size:1.3rem;background:#ff9f1c;color:#fff;box-shadow:4px 4px 0 #4a2c10}
+#stage{display:none;margin-top:18px}
+#stage.show{display:block}
+#stage h2{margin:0 0 8px;font-size:1.15rem}
+#previewFrame{width:100%;height:min(70vh,560px);border:3px solid #4a2c10;border-radius:18px;background:#fff;box-shadow:5px 5px 0 #ff9f1c}
+#msg{display:none;margin-top:18px;padding:16px;border:3px solid #4a2c10;border-radius:18px;font-weight:900;text-align:center;font-size:1.1rem}
+#msg.show{display:block;animation:pop .3s ease}
+#msg.ok{background:#d9f7c4;box-shadow:5px 5px 0 #57a639}
+#msg.err{background:#ffd9d9;box-shadow:5px 5px 0 #c81e1e}
+@keyframes pop{0%{transform:scale(.85) rotate(-2deg)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
+.paw{position:fixed;pointer-events:none;font-size:30px;animation:fly 1s ease-out forwards;z-index:9}
+@keyframes fly{to{transform:translateY(-130px) rotate(40deg);opacity:0}}
+.foot{text-align:center;margin-top:28px;font-weight:800}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="../">← 首頁</a><a href="../factory/">🏭 玩家工廠</a></div>
+  <div class="hero">
+    <span class="cat" aria-hidden="true">🐱</span>
+    <h1>投稿遊戲！</h1>
+    <p class="sub">你做的，丟過來。飯呢？先看遊戲！</p>
+  </div>
+
+  <div class="rules">
+    <p>🐾 單檔 HTML，一個檔案搞定（≤200KB）</p>
+    <p>🐾 過審才上架，焗米歪頭親自看</p>
+    <p>🐾 作者名公開，寫你想被叫的名字</p>
+  </div>
+
+  <label for="title">遊戲名</label>
+  <input type="text" id="title" maxlength="60" placeholder="例：焗米接罐頭大作戰" autocomplete="off">
+
+  <label for="author">作者暱稱</label>
+  <input type="text" id="author" maxlength="30" placeholder="例：罐頭獵人阿明" autocomplete="off">
+
+  <label for="source">用什麼做的？</label>
+  <select id="source">
+    <option>Gemini skill</option>
+    <option>Claude skill</option>
+    <option>Codex</option>
+    <option>其他</option>
+  </select>
+
+  <label for="html">遊戲 HTML（貼上，或上傳檔案，二擇一）</label>
+  <textarea id="html" placeholder="把完整 HTML 貼這裡…&lt;!DOCTYPE html&gt;…" spellcheck="false"></textarea>
+  <label class="filebtn" for="file">📄 <span id="fileLabel">上傳 .html 檔案</span></label>
+  <input type="file" id="file" accept=".html,.htm,text/html">
+  <p class="size" id="size">0 字 · 0.0 KB / 200 KB</p>
+
+  <div class="row">
+    <button type="button" id="previewBtn">👀 先預覽</button>
+    <button type="button" id="submitBtn">🐾 送出投稿！</button>
+  </div>
+
+  <div id="msg" role="status"></div>
+
+  <div id="stage">
+    <h2>預覽中（跟上架後一樣關在沙盒裡）喵</h2>
+    <iframe id="previewFrame" sandbox="allow-scripts" title="遊戲預覽"></iframe>
+  </div>
+
+  <p class="foot">過審的作品會出現在 <a href="../factory/">🏭 玩家工廠</a>，喵！</p>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const MAX=200*1024;
+let audio=null;
+function meow(up){
+  try{
+    audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+    const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();
+    o.type='sawtooth';
+    o.frequency.setValueAtTime(up?520:700,t);
+    o.frequency.exponentialRampToValueAtTime(up?980:380,t+0.16);
+    o.frequency.exponentialRampToValueAtTime(up?760:300,t+0.28);
+    const f=audio.createBiquadFilter();f.type='bandpass';f.frequency.value=1100;f.Q.value=2;
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(0.12,t+0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.3);
+    o.connect(f);f.connect(g);g.connect(audio.destination);
+    o.start(t);o.stop(t+0.32);
+  }catch(e){}
+}
+function paws(){
+  for(let i=0;i<8;i++){
+    const s=document.createElement('span');
+    s.className='paw';s.textContent='🐾';
+    s.style.left=(15+Math.random()*70)+'vw';
+    s.style.bottom='18vh';
+    s.style.animationDelay=(Math.random()*0.25)+'s';
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(),1400);
+  }
+}
+function byteSize(s){return new TextEncoder().encode(s).length}
+function refreshSize(){
+  const v=$('html').value,b=byteSize(v);
+  $('size').textContent=v.length.toLocaleString()+' 字 · '+(b/1024).toFixed(1)+' KB / 200 KB';
+  $('size').classList.toggle('over',b>MAX);
+  return b;
+}
+function showMsg(ok,text){
+  const m=$('msg');
+  m.textContent=text;
+  m.className='show '+(ok?'ok':'err');
+  m.scrollIntoView({behavior:'smooth',block:'center'});
+}
+$('html').addEventListener('input',refreshSize);
+$('file').addEventListener('change',async e=>{
+  const f=e.target.files[0];
+  if(!f)return;
+  if(f.size>MAX){showMsg(false,'檔案太胖了！'+(f.size/1024).toFixed(1)+' KB，上限 200 KB，喵！');meow(false);return}
+  $('html').value=await f.text();
+  $('fileLabel').textContent='已載入：'+f.name+'（可再貼上覆蓋）';
+  refreshSize();meow(true);
+});
+$('previewBtn').addEventListener('click',()=>{
+  const v=$('html').value.trim();
+  if(!v){showMsg(false,'先貼 HTML 或上傳檔案啦，空的我看不到，喵！');meow(false);return}
+  $('previewFrame').srcdoc=$('html').value;
+  $('stage').classList.add('show');
+  $('stage').scrollIntoView({behavior:'smooth'});
+  meow(true);
+});
+$('submitBtn').addEventListener('click',async()=>{
+  const title=$('title').value.trim(),author=$('author').value.trim(),html=$('html').value;
+  if(!title){showMsg(false,'遊戲名呢？沒名字怎麼喊，喵！');$('title').focus();meow(false);return}
+  if(!author){showMsg(false,'作者暱稱呢？要公開掛名的，喵！');$('author').focus();meow(false);return}
+  if(!html.trim()){showMsg(false,'HTML 是空的！貼上或上傳檔案，喵！');meow(false);return}
+  if(byteSize(html)>MAX){showMsg(false,'太胖了！超過 200 KB，瘦一點再來，喵！');meow(false);return}
+  const btn=$('submitBtn');
+  btn.disabled=true;btn.textContent='送出中…喵喵喵';
+  try{
+    const r=await fetch('/api/ugc/submit',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({title,author,source:$('source').value,html})
+    });
+    const data=await r.json().catch(()=>null);
+    if(r.ok&&data&&data.ok){
+      showMsg(true,'收到啦！🐾 待審中，編號 #'+data.id+'。過審就上架玩家工廠，罐頭先欠著，喵！');
+      meow(true);paws();
+      btn.textContent='🐾 再投一款！';
+    }else{
+      showMsg(false,'被退回來了：'+((data&&data.message)||('伺服器回了 '+r.status))+'，喵…');
+      meow(false);
+      btn.textContent='🐾 送出投稿！';
+    }
+  }catch(e){
+    showMsg(false,'送不出去，網路歪掉了…再按一次，喵！');
+    meow(false);
+    btn.textContent='🐾 送出投稿！';
+  }
+  btn.disabled=false;
+});
+refreshSize();
+</script>
+</body>
+</html>

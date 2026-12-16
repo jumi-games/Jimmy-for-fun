@@ -58,3 +58,21 @@ CREATE TABLE IF NOT EXISTS usage_daily (
   day      TEXT PRIMARY KEY,  -- YYYY-MM-DD (UTC)
   requests INTEGER NOT NULL DEFAULT 0
 );
+
+-- UGC 玩家投稿遊戲（/api/ugc/*，程式也會 CREATE IF NOT EXISTS 兜底）
+-- 一律 pending 人工過審；flags 為 scanHtml 標記 JSON；IP 只存雜湊。
+CREATE TABLE IF NOT EXISTS ugc_games (
+  id          TEXT PRIMARY KEY,  -- 12 hex 短碼
+  title       TEXT NOT NULL,
+  author      TEXT NOT NULL,
+  source      TEXT NOT NULL,     -- gemini-skill/claude-skill/codex/other
+  html        TEXT NOT NULL,     -- 200B-200KB，過審後以 CSP sandbox 回應
+  status      TEXT NOT NULL DEFAULT 'pending'
+              CHECK (status IN ('pending', 'approved', 'rejected')),
+  flags       TEXT NOT NULL DEFAULT '[]',
+  ip_hash     TEXT NOT NULL DEFAULT '',
+  created_at  INTEGER NOT NULL,  -- Unix 秒
+  reviewed_at INTEGER            -- Unix 秒，未審為 NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ugc_status_created ON ugc_games (status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_ugc_ip_time ON ugc_games (ip_hash, created_at DESC);
