@@ -65,6 +65,17 @@ button{font-family:inherit;cursor:pointer}
 .shake{animation:shake .35s}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 @media (max-width:420px){.row{flex-direction:column}#go{width:100%}.hero img{width:124px;height:124px}}
+
+/* tw24 首屏<=40字:開始前藏底層,說明進摺疊 */
+@keyframes twBob24{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
+.tw-bob24{animation:twBob24 1s ease-in-out infinite;display:inline-block}
+@media (prefers-reduced-motion:reduce){.tw-bob24{animation:none}}
+body.tw-pre24 .jumi-hint-bar{display:none!important}
+details.tw-rules24>summary{cursor:pointer;font-weight:900;font-size:16px;list-style:none;padding:8px 20px;border:3px solid #e8c88f;border-radius:999px;background:#fff;color:#5b3a1e;display:inline-block;margin:6px 0}
+details.tw-rules24>summary::-webkit-details-marker{display:none}
+details.tw-rules24:not([open]) .tw-full24{display:none!important}
+details.tw-rules24 .tw-full24{display:flex;flex-direction:column;gap:8px;align-items:center;margin-top:8px}
+.hero img{animation:twBob24 1.2s ease-in-out infinite}
 </style>
 <!-- seo-p2:start -->
 <link rel="alternate" hreflang="zh-Hant" href="https://jumi-games.pages.dev/games/mood-picker/">
@@ -79,7 +90,7 @@ button{font-family:inherit;cursor:pointer}
   <div class="hero">
     <img src="../../assets/jumi-dance-keyed.webp" alt="焗米，橘白貓，兩眼都霧、程度不同，舉爪跳舞大叫">
     <h1>今天心情<br>選遊戲</h1>
-    <p class="sub">打一句心情，焗米從 <b>76 款</b>幫你挑一款。喵！</p>
+    <p class="sub">打心情，挑一款！喵</p>
   </div>
 
   <div class="ask">
@@ -110,7 +121,7 @@ button{font-family:inherit;cursor:pointer}
     </div>
   </section>
 
-  <p class="note">怎麼挑的（老實說）：76 款遊戲的標題＋一句描述、20 種心情範例，先在焗米公司本機用中文語意模型 bge-small-zh-v1.5 算好向量，烘成靜態檔。你的手機不跑模型（太重），只把你打的字跟心情關鍵詞比對，選出最接近的心情，再用預烘向量算相似度排名。打得越具體，挑得越準。</p>
+  <details class="tw-rules24"><summary>?</summary><div class="tw-full24"><p class="note">打一句心情，焗米從 <b>76 款</b>幫你挑一款。喵！<br>怎麼挑的（老實說）：76 款遊戲的標題＋一句描述、20 種心情範例，先在焗米公司本機用中文語意模型 bge-small-zh-v1.5 算好向量，烘成靜態檔。你的手機不跑模型（太重），只把你打的字跟心情關鍵詞比對，選出最接近的心情，再用預烘向量算相似度排名。打得越具體，挑得越準。</p></div></details>
 </div>
 
 <script src="../../assets/meow.js"></script>
@@ -224,7 +235,7 @@ fetch("vectors.json").then(r => r.json()).then(d => {
   }
   const q = new URLSearchParams(location.search).get("mood");
   if(q){ $("mood").value = q; pick(q); }
-}).catch(() => { $("go").textContent = "向量載入失敗，重新整理試試"; });
+}).catch(() => { $("go").textContent = "載入失敗，重整"; });
 
 $("go").addEventListener("click", () => { if(DATA) pick($("mood").value); });
 $("mood").addEventListener("keydown", e => { if(e.key === "Enter" && DATA) pick($("mood").value); });
