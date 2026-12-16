@@ -24,6 +24,8 @@ h1{margin:0;font-size:32px}.goal{margin:0;font-size:18px;font-weight:800;color:#
 button{font:inherit;font-weight:900;border:0;border-radius:18px;cursor:pointer}
 #callBtn{background:#ff9d3c;color:#3a1c00;width:min(360px,94vw);min-height:76px;font-size:28px;box-shadow:0 6px 0 #7a3c00}
 #callBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #7a3c00}
+#callBtn.hot{background:#ffe14d;animation:hotPulse .45s ease-in-out infinite alternate}
+@keyframes hotPulse{from{transform:scale(1)}to{transform:scale(1.05)}}
 #shareBtn{background:#ffd98a;color:#3a1c00;width:min(360px,94vw);min-height:56px;font-size:19px}
 .say{min-height:30px;font-size:18px;font-weight:800;margin:0}
 .note{font-size:13px;color:#b9a8e0;margin:0;line-height:1.6}
@@ -42,7 +44,8 @@ details.tw-rules>summary{cursor:pointer;font-weight:900;font-size:16px;list-styl
 details.tw-rules>summary::-webkit-details-marker{display:none}
 details.tw-rules:not([open]) .tw-full{display:none!important}
 details.tw-rules .tw-full{display:flex;flex-direction:column;gap:10px;align-items:center;margin-top:10px}
-body.tw-pre .hud,body.tw-pre #shareBtn,body.tw-pre .say,body.tw-pre .note{display:none!important}
+body.tw-pre .hud,body.tw-pre .say{display:none!important}
+#shareBtn{display:none}body.done #shareBtn{display:block}
 </style></head><body class="tw-pre"><main>
 <h1><span class="tw-bob22">📣</span> 喊他名字！</h1>
 <p class="goal">耳朵動的瞬間，大喊「焗米！」</p>
@@ -53,11 +56,10 @@ body.tw-pre .hud,body.tw-pre #shareBtn,body.tw-pre .say,body.tw-pre .note{displa
 </div>
 <p class="hud">回頭 <b id="hits">0</b> 次｜連擊 <b id="combo">0</b>｜分數 <b id="score">0</b>｜剩 <b id="time">30</b> 秒</p>
 <button id="callBtn">📣 焗米！！</button>
-<p class="say" id="say">他背對你裝忙。等耳朵動再喊，喊太早他裝沒聽到。</p>
+<p class="say" id="say">等耳朵動，再喊！</p>
 <button id="shareBtn">📣 分享戰報嗆朋友</button>
-<p class="note">喊名聲是真人類錄音（2026-12-15，曾被誤標成喵叫，2026-12-16 重檢正名）；回應是真喵候選段與真呼嚕，呼嚕不冒充喵。配分發：#喊焗米回頭</p>
 </main>
-<details class="tw-fold"><summary aria-label="玩法說明">?</summary><div class="tw-full">他背對你裝忙。等耳朵動再喊，喊太早他裝沒聽到。30 秒內回頭越多分越高，連擊加分。喊名聲是真人類錄音（2026-12-15，曾被誤標成喵叫，2026-12-16 重檢正名）；回應是真喵候選段與真呼嚕，呼嚕不冒充喵。配分發：#喊焗米回頭</div></details>
+<details class="tw-fold"><summary aria-label="玩法說明">?</summary><div class="tw-full">👂 耳朵動了才喊，太早他裝沒聽到。<br>30 秒，連擊加分。<br><small>喊聲與回應都是真錄音。</small></div></details>
 <script src="../../assets/meow.js"></script>
 <script>
 var $=function(id){return document.getElementById(id)};
@@ -70,21 +72,21 @@ function scheduleEar(){
   clearTimeout(earTimer);
   earTimer=setTimeout(function(){
     if(!playing)return;
-    earOn=true;$('ear').classList.add('on');
-    setTimeout(function(){earOn=false;$('ear').classList.remove('on');if(playing)scheduleEar()},900+Math.random()*700);
+    earOn=true;$('ear').classList.add('on');$('callBtn').classList.add('hot');$('callBtn').textContent='📣 現在喊！！';
+    setTimeout(function(){earOn=false;$('ear').classList.remove('on');$('callBtn').classList.remove('hot');$('callBtn').textContent='📣 焗米！！';if(playing)scheduleEar()},900+Math.random()*700);
   },1200+Math.random()*2200);
 }
 function start(){
-  document.body.classList.remove('tw-pre');
+  document.body.classList.remove('tw-pre');document.body.classList.remove('done');
   hits=0;combo=0;score=0;time=30;playing=true;locked=false;
   $('hits').textContent=0;$('combo').textContent=0;$('score').textContent=0;$('time').textContent=30;
-  $('cat').className='cat';say('開始！等耳朵動的瞬間大喊！');
+  $('cat').className='cat';say('👂 等耳朵動……');
   scheduleEar();
   clearInterval(clock);
   clock=setInterval(function(){time--;$('time').textContent=time;if(time<=0)finish()},1000);
 }
 function finish(){
-  playing=false;clearInterval(clock);clearTimeout(earTimer);$('ear').classList.remove('on');
+  playing=false;document.body.classList.add('done');clearInterval(clock);clearTimeout(earTimer);$('ear').classList.remove('on');
   var g=hits>=8?'🏆 焗米認得你的聲音！':hits>=5?'🐱 他有在聽，只是懶。':hits>=2?'😹 貓耳 selective hearing。':'🙀 全程裝沒聽到，罐頭拿出來再說。';
   say(g+' 回頭 '+hits+' 次，分數 '+score+'。再按大喊重玩！');
   if(window.JumiPlay&&JumiPlay.complete)JumiPlay.complete();
@@ -94,7 +96,7 @@ $('callBtn').onclick=function(){
   if(locked)return;locked=true;setTimeout(function(){locked=false},650);
   callAudio.pause();callAudio.currentTime=0;callAudio.play().catch(function(){});
   if(earOn){
-    earOn=false;$('ear').classList.remove('on');clearTimeout(earTimer);
+    earOn=false;$('ear').classList.remove('on');$('callBtn').classList.remove('hot');$('callBtn').textContent='📣 焗米！！';clearTimeout(earTimer);
     hits++;combo++;var gain=100+(combo-1)*30;score+=gain;
     var cat=$('cat');cat.className='cat look';
     setTimeout(function(){cat.className='cat rub'},420);

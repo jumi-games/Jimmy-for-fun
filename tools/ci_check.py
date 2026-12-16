@@ -372,6 +372,8 @@ def check_mobile_css(root, html_files):
     """Check 12: every page loads the shared mobile.css layer."""
     missing = []
     for f in html_files:
+        if "extensions" in f.relative_to(root).parts:
+            continue  # extension popup is not a web page
         text = f.read_text(encoding="utf-8", errors="ignore")
         if "assets/mobile.css" not in text:
             missing.append(f.relative_to(root).as_posix())
@@ -654,6 +656,14 @@ def main():
 
     # 13. discovery chain (feeds/OG/IndexNow/embed) is real, not SPA 200s
     check_discovery(root)
+
+    # 14. text wall gate
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import check_text_wall
+    tw_errors, tw_stats = check_text_wall.scan(root)
+    for e in tw_errors:
+        err("textwall", e)
+    stats.update(tw_stats)
 
     # 8. size budgets
     total = 0
