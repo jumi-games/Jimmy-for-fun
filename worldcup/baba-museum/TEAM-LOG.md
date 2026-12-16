@@ -47,3 +47,9 @@
 - Cloudflare Workers AI（經自家 /api/ai，source=cloudflare-ai）真跑 fortune 一句，原文進 FORTUNES 第 9 支《雲端籤》omen，原文存 second-ai-raw-2026-12-15.md。OpenCode 兩模型 timeout、Pollinations alias 400，如實記錄於交件。390px 截圖 pageerror=0（nav 橫捲 overflow 47 為既有）。
 
 - 2026-12-16 第二家 AI 補厚（派派+鑽鑽）：Workers AI 產出展品籤文 8 則接入 index.html `#wc-second-ai`，原文 second-ai-raw-2026-12-16.md。
+
+## Pitch（成段）
+
+工程部壩壩跨美術 70%，作品是《焗米美術館：今晚只展一隻貓》：六個展間、六種流派（浮世繪、表現主義、普普、構成主義、超現實、點點），只展同一隻橘白貓，每間獨立 CSS/SVG 流派背景與策展牆文，致敬流派語言、不複製招牌構圖。展間籤、左右滑動、上一間／下一間、進度圓點、鍵盤左右鍵五種切換方式，逛過蓋紅章、六間集滿館長喵一聲，還可抽今日展品籤。點焗米會叫，雙眼都霧、程度不同是真品保證——工程部做美術，貓還是同一隻。
+
+（2026-12-16 17:47 批派派依本隊 BUILD.md 與頁面 meta 既有事實整理成段，未新增功能宣稱；交件 12/17 23:59。）

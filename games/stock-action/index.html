@@ -14,6 +14,18 @@ button:disabled{opacity:.45}.overlay{position:fixed;inset:0;background:rgba(10,6
 .overlay img{height:min(34vh,260px);filter:drop-shadow(0 12px 24px #0009)}
 .hidden{display:none!important}.big{font-size:clamp(30px,7vw,54px);font-weight:900;margin:8px}
 a{color:#ffc46b}
+
+/* tw: 文字牆第二十一批首屏 */
+.tw-bob{display:inline-block;animation:twbob21 1s ease-in-out infinite}
+@keyframes twbob21{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){.tw-bob{animation:none!important}}
+.jumi-hint-bar{display:none!important}
+.tw-fold{position:fixed;top:10px;right:10px;z-index:9999}
+.tw-fold>summary{list-style:none;width:44px;height:44px;border-radius:50%;background:#fff;color:#222;border:3px solid #222;font-size:22px;font-weight:900;text-align:center;line-height:40px;cursor:pointer}
+.tw-fold>summary::-webkit-details-marker{display:none}
+.tw-fold .tw-full{position:fixed;top:62px;right:10px;left:10px;max-width:360px;margin-left:auto;background:#fff;color:#222;border:3px solid #222;border-radius:16px;padding:14px 16px;font-size:15px;line-height:1.65;z-index:9999;box-shadow:0 6px 0 rgba(0,0,0,.25);text-align:left}
+.tw-fold:not([open]) .tw-full{display:none!important}
+body.tw-pre header,body.tw-pre #hud,body.tw-pre canvas,body.tw-pre>div:not(.overlay),body.tw-pre>p{display:none!important}
 </style><link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#f59e0b"><link rel="apple-touch-icon" href="../../assets/icon-192.png">
 <link rel="stylesheet" href="../../assets/mobile.css"><!-- seo-p2:start -->
 <link rel="canonical" href="https://jumi-games.pages.dev/games/stock-action/">
@@ -27,7 +39,7 @@ a{color:#ffc46b}
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/stock-action/#game","name":"焗米炒股大逃殺","description":"60秒焗米在股價K線山上衝：低買高賣、跳過主力鐮刀，追高殺低被割韭菜。虛擬娛樂，非投資建議。","url":"https://jumi-games.pages.dev/games/stock-action/","image":"https://jumi-games.pages.dev/assets/covers/stock-action.webp","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
 <!-- seo-p2:end -->
-</head><body>
+</head><body class="tw-pre">
 <header><h1>📈 焗米炒股大逃殺</h1><p>60秒K線山：<b>低買高賣</b>，跳鐮刀！被割 -8%，追高殺低＝韭菜</p></header>
 <div id="hud">準備開盤…</div>
 <canvas id="c" width="960" height="540" aria-label="焗米炒股遊戲畫面"></canvas>
@@ -35,9 +47,10 @@ a{color:#ffc46b}
 <div>槓桿 <button class="lev" data-lev="1">1x</button><button class="lev" data-lev="5">5x</button><button class="lev" data-lev="20">20x ⚠️</button></div>
 <p>📰 新聞會翻臉・冷卻3秒+1%費・🥫+50・非投資建議 <a href="../../">回首頁</a></p>
 
+<details class="tw-fold"><summary aria-label="玩法說明">?</summary><div class="tw-full">60 秒 K 線山：本金 10000，紅山衝、綠坡溜，低買高賣，鐮刀來了跳！被割 -8%，追高殺低＝韭菜。🔴買入 B／🟢賣出 S／⬆跳躲鐮刀。槓桿 1x／5x／20x⚠️，20x 賺翻倍、爆倉歸零。📰新聞會翻臉・冷卻 3 秒 +1% 費・🥫+50・非投資建議。<a href="../../">回首頁</a></div></details>
 <div class="overlay" id="start-screen">
-<img src="../../assets/sprites/jumi-dance.webp" alt="焗米張牙舞爪">
-<div class="big">開盤啦喵！！</div><p>本金10000：紅山衝、綠坡溜<br>低買高賣，鐮刀來了跳！<br>槓桿20x賺翻倍，爆倉歸零⚠️</p>
+<img class="tw-bob" src="../../assets/sprites/jumi-dance.webp" alt="焗米張牙舞爪">
+<div class="big">開盤啦喵！！</div><p>低買高賣，跳鐮刀！</p>
 <button class="start" id="startBtn">🔔 開盤衝啊</button>
 </div>
 <div class="overlay hidden" id="end-screen">
@@ -118,7 +131,7 @@ function draw(py){
  floats.forEach(f=>{x.globalAlpha=Math.min(1,f.l/30);x.fillStyle=f.col;x.font='bold 34px sans-serif';x.textAlign='center';x.fillText(f.txt,f.x,f.y)});x.globalAlpha=1;x.textAlign='left';
  x.restore();
 }
-document.getElementById('startBtn').onclick=()=>{document.getElementById('start-screen').classList.add('hidden');reset();sfx('fanfare')};
+document.getElementById('startBtn').onclick=()=>{document.body.classList.remove('tw-pre');document.getElementById('start-screen').classList.add('hidden');reset();sfx('fanfare')};
 document.getElementById('againBtn').onclick=()=>{document.getElementById('end-screen').classList.add('hidden');reset()};
 window.__stock={state:()=>({t,price,cash,shares,lev,borrowed,liq:shares?liqPrice():0,total:cash+shares*price-borrowed,over,trades,best}),buy,sell,jump,start:()=>{document.getElementById('start-screen').classList.add('hidden');document.getElementById('end-screen').classList.add('hidden');reset()}};
 newRegime();step();
