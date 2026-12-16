@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>拆我首頁｜抓爛卡片找罐頭</title>
+<meta name="description" content="90 秒抓爛焗米首頁卡片牆，找出藏起來的罐頭。拆解率越高，戰報越欠揍。">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#fff3df;color:#2b1a08;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;overscroll-behavior:none}
+#app{max-width:520px;margin:0 auto;padding:10px 10px 14px;min-height:100dvh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px}
+h1{font-size:26px;margin:2px 0;letter-spacing:.02em}
+.sub{font-size:15px;font-weight:700;margin:0 0 8px}
+.sub b{background:#ffcf3f;padding:1px 6px;border-radius:6px}
+#hud{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin-bottom:8px}
+.hud{background:#2b1a08;color:#fff;border-radius:10px;padding:6px 4px;text-align:center}
+.hud small{display:block;font-size:11px;opacity:.75}
+.hud strong{font-size:19px;line-height:1.1}
+.hud.warn strong{color:#ff6b5e}
+#barwrap{height:10px;background:#e8d5b5;border-radius:99px;overflow:hidden;margin-bottom:8px}
+#bar{height:100%;width:0;background:repeating-linear-gradient(45deg,#ff8a00 0 12px,#ffb03a 12px 24px);transition:width .18s}
+#wallwrap{position:relative;flex:1}
+#wall{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;touch-action:none;user-select:none;-webkit-user-select:none}
+.card{position:relative;border:3px solid #2b1a08;border-radius:12px;min-height:80px;padding:7px 6px;overflow:hidden;cursor:pointer;box-shadow:0 3px 0 #2b1a08;transition:transform .07s}
+.card:active{transform:scale(.94) rotate(-1.5deg)}
+.card .emoji{font-size:26px;line-height:1;display:block}
+.card .name{font-size:12.5px;font-weight:800;line-height:1.25;display:block;margin-top:4px;word-break:break-all}
+.card .hp{position:absolute;right:6px;bottom:3px;font-size:9px;letter-spacing:1px;color:rgba(43,26,8,.55)}
+.card.cracked::after{content:"";position:absolute;inset:0;background:
+ linear-gradient(115deg,transparent 46%,rgba(43,26,8,.75) 47%,transparent 49%),
+ linear-gradient(20deg,transparent 62%,rgba(43,26,8,.6) 63%,transparent 65%),
+ linear-gradient(160deg,transparent 30%,rgba(43,26,8,.5) 31%,transparent 33%);pointer-events:none}
+.card.dead{background:#f7e8cf!important;border-style:dashed;box-shadow:none;display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:default}
+.card.dead .loot{font-size:34px;line-height:1}
+.card.dead .lootlabel{font-size:11px;font-weight:900;margin-top:2px}
+.card.dead.can{background:#ffe27a!important;border-color:#b97a00}
+@keyframes pop{0%{transform:scale(1.25) rotate(3deg)}100%{transform:scale(1)}}
+.card.justdied{animation:pop .28s ease-out}
+@keyframes wiggle{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg) scale(1.04)}}
+.card.hint{animation:wiggle .5s ease-in-out 4}
+#paw{position:fixed;font-size:44px;pointer-events:none;z-index:30;transform:translate(-50%,-60%) rotate(-18deg);display:none;filter:drop-shadow(0 3px 2px rgba(0,0,0,.3))}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:25}
+.float{position:fixed;z-index:26;font-weight:900;pointer-events:none;text-shadow:0 2px 0 #fff;animation:rise .8s ease-out forwards}
+@keyframes rise{to{transform:translateY(-52px) scale(1.25);opacity:0}}
+#msg{min-height:26px;text-align:center;font-size:17px;font-weight:900;margin:8px 0 2px}
+.bigbtn{display:block;width:100%;min-height:58px;border:3px solid #2b1a08;border-radius:14px;background:#ff8a00;color:#fff;font-size:20px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #2b1a08;margin-top:8px}
+.bigbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #2b1a08}
+.bigbtn.alt{background:#fff;color:#2b1a08}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#overlay{position:fixed;inset:0;background:rgba(43,26,8,.72);z-index:40;display:none;align-items:center;justify-content:center;padding:16px}
+#overlay.show{display:flex}
+#sheet{background:#fff8ea;border:4px solid #2b1a08;border-radius:20px;max-width:420px;width:100%;padding:20px 18px;text-align:center;box-shadow:0 8px 0 #2b1a08}
+#sheet h2{margin:0 0 4px;font-size:30px}
+#sheet .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:14px 0}
+#sheet .stats div{background:#ffe9bd;border-radius:12px;padding:10px 2px}
+#sheet .stats small{display:block;font-size:12px;font-weight:700}
+#sheet .stats strong{font-size:24px}
+#catline{font-size:18px;font-weight:900;background:#fff;border:2px dashed #b97a00;border-radius:12px;padding:10px}
+#catline small{display:block;font-size:11px;font-weight:700;opacity:.6;margin-top:4px}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#2b1a08;color:#fff;font-weight:800;padding:10px 16px;border-radius:99px;z-index:50;display:none;max-width:92vw;text-align:center}
+.shake{animation:shk .22s}
+@keyframes shk{25%{transform:translate(3px,-2px) rotate(.4deg)}75%{transform:translate(-3px,2px) rotate(-.4deg)}}
+footer{font-size:12px;text-align:center;opacity:.65;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><span style="font-size:34px">🐾</span><h1>拆我首頁</h1></header>
+  <p class="sub">滑抓＋點拍，<b>抓爛卡片找罐頭</b>！90 秒，拆越爛越爽。</p>
+  <div id="hud">
+    <div class="hud" id="hudtime"><small>時間</small><strong id="time">90</strong></div>
+    <div class="hud"><small>拆解率</small><strong id="rate">0%</strong></div>
+    <div class="hud"><small>找到罐頭 🥫</small><strong id="cans">0</strong></div>
+    <div class="hud"><small>分數</small><strong id="score">0</strong></div>
+  </div>
+  <div id="barwrap"><div id="bar"></div></div>
+  <div id="wallwrap"><div id="wall" aria-label="首頁卡片牆"></div></div>
+  <div id="msg">👆 先抓一張試試，罐頭藏在卡片後面！</div>
+  <button class="bigbtn" id="startbtn">▶ 開始拆（90 秒）</button>
+  <footer>灰盒實驗 · 卡片是真遊戲名 · 拆的是假首頁，別真的拆</footer>
+</div>
+<div id="paw">🐾</div>
+<canvas id="fx"></canvas>
+<div id="overlay" role="dialog" aria-modal="true">
+  <div id="sheet">
+    <div style="font-size:52px">🐱💥</div>
+    <h2 id="endtitle">首頁拆完了！</h2>
+    <div class="stats">
+      <div><small>拆解率</small><strong id="endrate">0%</strong></div>
+      <div><small>罐頭</small><strong id="endcans">0</strong></div>
+      <div><small>分數</small><strong id="endscore">0</strong></div>
+    </div>
+    <div id="catline"><span id="cattext"></span><small>（貓話由爪爪代筆）</small></div>
+    <div class="row">
+      <button class="bigbtn" id="copybtn">📋 複製戰報</button>
+      <button class="bigbtn alt" id="shotbtn">🖼 下載截圖</button>
+    </div>
+    <button class="bigbtn" id="againbtn">↻ 再拆一次</button>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+"use strict";
+// 真遊戲名（取自 games/ 目錄 title），每局隨機抽 24 張
+const GAMES=[
+ ["🐱","焗米喊飯呢"],["🚫","不要按！"],["🧦","焗米塞箱子"],["🥫","罐頭拍賣會"],["⚖️","AI 立法貓"],
+ ["🚇","焗米擠捷運"],["🏪","焗米便利商店"],["💃","焗米跳舞節奏"],["🎣","焗米釣鉤大作戰"],["🐭","焗米抓老鼠"],
+ ["🧱","焗米打磚塊"],["🍜","焗米大胃王"],["💧","焗米躲水槍"],["🌙","凌晨三點不要吵醒人類"],["🎵","焗米音樂盒"],
+ ["🛒","焗米推倒一切"],["🏃","焗米翻肚大冒險"],["📈","焗米炒股大逃殺"],["🚌","一鍵追垃圾車"],["🦅","焗米與海鷗"],
+ ["🧩","焗米拼圖大師"],["💤","午睡守衛戰"],["🥊","焗米拳擊場"],["🏆","焗米選美大賽"],["🐟","焗米抓魚高手"],
+ ["🏠","焗米小窩"],["🌧️","焗米是天氣"],["🔍","焗米找不同"],["🤧","焗米噴嚏瞄準"],["🧠","焗米記憶翻牌"],
+ ["🍰","半糖九分甜"],["🚲","借車買罐頭"],["📺","焗米直播間"],["💘","焗米戀愛物語"],["🏮","焗米夜市殺價"],
+ ["👵","AI 阿嬤殺價王"],["🎤","一鍵喵節拍"],["🗺️","焗米大世界"],["🧺","貓砂大戰"],["🍳","焗米廚房"]];
+const COLORS=["#ffd6a5","#caffbf","#9bf6ff","#ffc6ff","#fdffb6","#ffadad","#bdb2ff","#a0c4ff"];
+const LOOT_NONE=[["🧦","臭襪子"],["🐟","魚骨頭"],["🧻","衛生紙"],["🪴","翻倒盆栽"],["📦","空紙箱"],["🧶","毛線球"],["🩴","拖鞋一隻"],["🍋","檸檬？"]];
+const COLS=4,ROWS=6,N=COLS*ROWS,CANS=8,GAME_SEC=90;
+const $=id=>document.getElementById(id);
+const wall=$("wall");
+let cards=[],playing=false,timeLeft=GAME_SEC,timer=null,score=0,cansFound=0,destroyed=0,wave=1,combo=0,lastHit=0,swipeSet=new Set(),audio=null;
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function beep(freq,dur,type,vol){try{
+  audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+  const o=audio.createOscillator(),g=audio.createGain();
+  o.type=type||"square";o.frequency.value=freq;
+  g.gain.setValueAtTime(vol||.12,audio.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+(dur||.09));
+  o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+(dur||.09));
+}catch(e){}}
+function buzz(ms){if(navigator.vibrate)navigator.vibrate(ms)}
+
+function buildWave(){
+  const picks=shuffle(GAMES.slice()).slice(0,N);
+  const canIdx=new Set(shuffle([...Array(N).keys()]).slice(0,CANS));
+  cards=picks.map((g,i)=>({emoji:g[0],name:g[1],hp:3+Math.floor(Math.random()*3)+(wave-1)*2,
+    maxhp:0,can:canIdx.has(i),dead:false,loot:LOOT_NONE[Math.floor(Math.random()*LOOT_NONE.length)]}));
+  cards.forEach(c=>c.maxhp=c.hp);
+  destroyed=0;render();
+}
+function render(){
+  wall.innerHTML="";
+  cards.forEach((c,i)=>{
+    const d=document.createElement("div");
+    d.className="card"+(c.dead?" dead"+(c.can?" can":" justdied"):(c.hp<c.maxhp?" cracked":""));
+    d.dataset.i=i;
+    d.style.background=c.dead?"":COLORS[i%COLORS.length];
+    d.innerHTML=c.dead
+      ?`<span class="loot">${c.can?"🥫":c.loot[0]}</span><span class="lootlabel">${c.can?"罐頭！":c.loot[1]}</span>`
+      :`<span class="emoji">${c.emoji}</span><span class="name">${c.name}</span><span class="hp">${"●".repeat(Math.max(0,c.hp))}</span>`;
+    wall.appendChild(d);
+  });
+  updateHud();
+}
+function rate(){return Math.round(destroyed/N*100)}
+function updateHud(){
+  $("time").textContent=Math.max(0,Math.ceil(timeLeft));
+  $("hudtime").classList.toggle("warn",playing&&timeLeft<=10);
+  $("rate").textContent=rate()+"%";
+  $("cans").textContent=cansFound;
+  $("score").textContent=score;
+  $("bar").style.width=rate()+"%";
+}
+function floatText(x,y,text,color){
+  const s=document.createElement("div");s.className="float";s.textContent=text;
+  s.style.left=x+"px";s.style.top=y+"px";s.style.color=color||"#e05e00";s.style.fontSize="20px";
+  document.body.appendChild(s);setTimeout(()=>s.remove(),820);
+}
+// 粒子：拆卡噴碎紙
+const fx=$("fx"),fctx=fx.getContext("2d");let parts=[];
+function resizeFx(){fx.width=innerWidth;fx.height=innerHeight}addEventListener("resize",resizeFx);resizeFx();
+function burst(x,y,color,n){
+  for(let k=0;k<(n||14);k++){const a=Math.random()*Math.PI*2,v=2+Math.random()*5;
+    parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,life:26+Math.random()*18,color:color||COLORS[k%COLORS.length],s:3+Math.random()*6,r:Math.random()*3});}
+}
+(function loopFx(){requestAnimationFrame(loopFx);fctx.clearRect(0,0,fx.width,fx.height);
+  parts=parts.filter(p=>p.life>0);
+  for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.35;p.life--;p.r+=.2;
+    fctx.save();fctx.translate(p.x,p.y);fctx.rotate(p.r);fctx.fillStyle=p.color;
+    fctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);fctx.restore();}
+})();
+
+function hit(i,x,y,power){
+  if(!playing)return;
+  const c=cards[i];if(!c||c.dead)return;
+  const now=performance.now();
+  combo=(now-lastHit<900)?combo+1:0;lastHit=now;
+  c.hp-=(power||1);
+  beep(220+combo*28,.07,"square",.10);buzz(12);
+  burst(x,y,null,6);
+  if(c.hp<=0){
+    c.dead=true;destroyed++;
+    const base=c.can?150:20,bonus=Math.min(combo,10)*5,gain=(base+bonus)*wave;
+    score+=gain;
+    burst(x,y,c.can?"#ffcf3f":null,c.can?30:18);
+    floatText(x-24,y-10,(c.can?"🥫 +":"💥 +")+gain,c.can?"#b97a00":"#e05e00");
+    beep(c.can?880:160,c.can?.22:.14,c.can?"triangle":"sawtooth",.16);buzz(c.can?[30,40,60]:35);
+    $("app").classList.remove("shake");void $("app").offsetWidth;$("app").classList.add("shake");
+    if(c.can){cansFound++;$("msg").textContent=["🥫 找到了！藏這麼深！","🥫 又一罐！爪子沒白抓！","🥫 罐頭現形！繼續拆！"][cansFound%3];}
+    else $("msg").textContent=["💥 拆爛了！是"+c.loot[1]+"…","💥 卡片陣亡，後面是"+c.loot[1],"💥 抓爛！"+c.loot[1]+"而已，下一張！"][destroyed%3];
+    render();
+    if(destroyed>=N){ // 整牆拆完：首頁「修好」再來一波，時間繼續走
+      score+=300*wave;
+      $("msg").textContent="🏠 首頁修好了？！再拆一波！(第 "+(wave+1)+" 波 +"+(300*wave)+")";
+      beep(660,.25,"triangle",.16);
+      wave++;setTimeout(()=>{if(playing)buildWave()},650);
+    }
+  }else{
+    floatText(x-10,y-8,"抓！","#2b1a08");
+    render();
+  }
+  updateHud();
+}
+// 點拍：本張重擊 + 上下左右鄰居輕傷（貓爪拍下去的餘波）
+function slam(i,x,y){
+  hit(i,x,y,2);
+  const r=Math.floor(i/COLS),col=i%COLS;
+  [[r-1,col],[r+1,col],[r,col-1],[r,col+1]].forEach(([rr,cc])=>{
+    if(rr<0||rr>=ROWS||cc<0||cc>=COLS)return;
+    const j=rr*COLS+cc,el=wall.children[j];
+    if(el&&cards[j]&&!cards[j].dead){const b=el.getBoundingClientRect();hit(j,b.left+b.width/2,b.top+b.height/2,1);}
+  });
+}
+let downAt=0,downXY=null,moved=false;
+wall.addEventListener("pointerdown",e=>{
+  if(!playing){start(); }
+  downAt=performance.now();downXY=[e.clientX,e.clientY];moved=false;swipeSet=new Set();
+  movePaw(e);
+  const el=e.target.closest(".card");if(el)swipeSet.add(+el.dataset.i); // 先不打：分清滑抓(1傷)與點拍(2傷+餘波)
+});
+wall.addEventListener("pointermove",e=>{
+  movePaw(e);
+  if(!playing||!downXY)return;
+  if(!moved&&Math.hypot(e.clientX-downXY[0],e.clientY-downXY[1])>14){moved=true;
+    swipeSet.forEach(i=>hit(i,downXY[0],downXY[1],1));} // 滑抓起點那張也算抓到
+  if(moved){const el=document.elementFromPoint(e.clientX,e.clientY)?.closest?.(".card");
+    if(el&&!swipeSet.has(+el.dataset.i)){swipeSet.add(+el.dataset.i);hit(+el.dataset.i,e.clientX,e.clientY,1);}}
+});
+wall.addEventListener("pointerup",e=>{
+  hidePaw();
+  // 快點 = 拍擊（重擊+餘波）；滑抓已經在 move 處理，不重複
+  if(playing&&!moved&&performance.now()-downAt<350){
+    const el=e.target.closest(".card");
+    if(el)slam(+el.dataset.i,e.clientX,e.clientY);
+  }
+  downXY=null;
+});
+wall.addEventListener("pointercancel",()=>{hidePaw();downXY=null});
+function movePaw(e){const p=$("paw");p.style.display="block";p.style.left=e.clientX+"px";p.style.top=e.clientY+"px"}
+function hidePaw(){$("paw").style.display="none"}
+
+function start(){
+  score=0;cansFound=0;wave=1;combo=0;timeLeft=GAME_SEC;playing=true;
+  $("overlay").classList.remove("show");
+  $("startbtn").textContent="↻ 重拆一局";
+  $("msg").textContent="🐾 拆！罐頭藏在卡片後面！";
+  buildWave();updateHud();
+  clearInterval(timer);
+  let last=performance.now();
+  timer=setInterval(()=>{const now=performance.now();timeLeft-=(now-last)/1000;last=now;
+    if(timeLeft<=10&&Math.ceil(timeLeft)!==Math.ceil(timeLeft+.1))beep(990,.06,"square",.07);
+    updateHud();if(timeLeft<=0)end();},100);
+}
+function catLine(){
+  const r=rate();
+  if(cansFound>=8&&r>=90)return "喵嗚嗚嗚！首頁沒了，罐頭全是我的！！";
+  if(r>=70)return "喵！拆成這樣，首頁自己都認不出自己！";
+  if(cansFound>=5)return "喵喵喵，罐頭比卡片重要，這是常識。";
+  if(r>=40)return "喵？拆一半就想走？爪子還癢著呢！";
+  return "喵……這叫拆？這叫輕輕摸了一下。";
+}
+function shareUrl(){
+  const base=location.href.split(/[?#]/)[0];
+  return base+"?utm_source=smash-homepage";
+}
+function reportText(){
+  return `🐾《拆我首頁》戰報：拆解率 ${rate()}%、找到 ${cansFound} 罐頭、${score} 分（第 ${wave} 波）\n「${catLine()}」（代筆）\n你也來拆：${shareUrl()}`;
+}
+function end(){
+  playing=false;clearInterval(timer);timeLeft=0;updateHud();
+  $("endtitle").textContent=rate()>=90?"首頁徹底拆爛！":rate()>=50?"首頁半毀，爽！":"時間到，爪子收工";
+  $("endrate").textContent=rate()+"%";
+  $("endcans").textContent=cansFound+" 🥫";
+  $("endscore").textContent=score;
+  $("cattext").textContent="「"+catLine()+"」";
+  $("overlay").classList.add("show");
+  beep(523,.18,"triangle",.15);setTimeout(()=>beep(784,.25,"triangle",.15),160);
+}
+function toast(t){const el=$("toast");el.textContent=t;el.style.display="block";setTimeout(()=>el.style.display="none",2400)}
+$("startbtn").onclick=start;
+$("againbtn").onclick=start;
+$("copybtn").onclick=async()=>{
+  const t=reportText();
+  try{await navigator.clipboard.writeText(t);toast("📋 戰報複製好了，貼出去炫耀！");}
+  catch(e){prompt("複製這段戰報：",t);}
+};
+$("shotbtn").onclick=()=>{ // 戰報卡截圖（canvas 畫一張可分享的圖）
+  const c=document.createElement("canvas");c.width=1080;c.height=1350;const g=c.getContext("2d");
+  g.fillStyle="#fff3df";g.fillRect(0,0,1080,1350);
+  g.fillStyle="#ff8a00";g.fillRect(0,0,1080,300);
+  g.fillStyle="#fff";g.textAlign="center";g.font="900 110px system-ui,sans-serif";
+  g.fillText("🐾 拆我首頁",540,150);
+  g.font="700 44px system-ui,sans-serif";g.fillText("抓爛卡片找罐頭 · 90 秒",540,235);
+  g.fillStyle="#2b1a08";g.font="900 200px system-ui,sans-serif";
+  g.fillText(rate()+"%",540,560);
+  g.font="700 48px system-ui,sans-serif";g.fillText("拆解率",540,640);
+  g.font="900 110px system-ui,sans-serif";
+  g.fillText("🥫 "+cansFound+" 罐",540,820);
+  g.fillText(score+" 分",540,980);
+  g.font="800 46px system-ui,sans-serif";
+  g.fillText("「"+catLine()+"」",540,1120);
+  g.font="400 34px system-ui,sans-serif";g.fillStyle="#8a6a3a";
+  g.fillText(shareUrl(),540,1240);
+  const a=document.createElement("a");a.download="smash-homepage-report.png";
+  a.href=c.toDataURL("image/png");a.click();
+  toast("🖼 戰報圖下載好了！");
+};
+// 開局先擺一面牆（還沒計時），第一張卡抖一下教人抓
+buildWave();updateHud();
+setTimeout(()=>{const el=wall.children[5];if(el&&!playing)el.classList.add("hint")},400);
+// headless 實測掛鉤
+window.__smash={start,end,hit,slam,state:()=>({playing,timeLeft,score,cansFound,destroyed,wave,rate:rate(),cards:cards.map(c=>({hp:c.hp,can:c.can,dead:c.dead,name:c.name}))}),reportText,shareUrl};
+</script>
+</body>
+</html>

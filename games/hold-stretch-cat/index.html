@@ -32,8 +32,14 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
 #againBtn{margin-top:20px;background:#ffe600;font-size:26px;padding:14px 30px}
 /* 分享鈕離開中央重開縱列（原在再來一局正下方12px，連點重開誤觸複製）；改結算右下角小鈕，
    且結算出現後900ms寬限期內不可點（.grace），慣性連點只會重開不會誤複製（2026-12-16） */
-#shareBtn{position:absolute;right:12px;bottom:12px;background:#00c2ff;color:#fff;font-size:16px;padding:9px 16px}
+#shareBtn{position:absolute;right:12px;bottom:12px;background:#00c2ff;color:#fff;font-size:15px;padding:9px 14px}
 #shareBtn.grace{opacity:.45;pointer-events:none}
+/* ?beat= 挑戰橫幅（2026-12-16 實驗1）：無後端，成績編進 URL */
+#beatBanner{margin:0 10px 8px;background:#231303;color:#ffe600;border:3px solid #231303;border-radius:14px;padding:9px 12px;font-weight:900;font-size:16px;line-height:1.45;text-align:center;box-shadow:3px 3px 0 rgba(35,19,3,.35)}
+#beatBanner .ghost{display:block;font-size:11px;color:#fff;opacity:.75;font-weight:700;margin-top:2px}
+body.has-beat #cv{width:min(100%,calc((100dvh - 288px)*0.7222))} /* 橫幅佔高，畫布讓位不擠出首屏 */
+#nickWrap{margin-top:14px;background:#fff;border:3px solid #231303;border-radius:14px;padding:8px 10px;box-shadow:4px 4px 0 #231303;font-weight:900;font-size:14px}
+#nickInput{font:inherit;font-weight:900;font-size:16px;width:132px;border:2px solid #231303;border-radius:9px;padding:5px 8px;text-align:center}
 .hidden{display:none!important}
 footer{text-align:center;font-size:12px;font-weight:700;margin-top:12px;color:#0b4a63}
 </style>
@@ -57,6 +63,7 @@ footer{text-align:center;font-size:12px;font-weight:700;margin-top:12px;color:#0
     <span class="combo" id="hudCombo">連續 ×0</span>
     <span id="hudBest">最高 0</span>
   </div>
+  <div id="beatBanner" class="hidden" role="status"></div>
   <div class="stage" id="stage">
     <canvas id="cv" width="780" height="1080" aria-label="焗米拉長搶罐頭遊戲畫面"></canvas>
     <div class="overlay" id="screenStart">
@@ -67,8 +74,10 @@ footer{text-align:center;font-size:12px;font-weight:700;margin-top:12px;color:#0
     <div class="overlay hidden" id="screenOver">
       <p class="big" id="overTitle">掉水溝啦！</p>
       <p class="detail" id="overDetail"></p>
+      <div id="nickWrap"><label for="nickInput">挑戰暱稱</label>
+        <input id="nickInput" maxlength="12" placeholder="你的暱稱" autocomplete="off"></div>
       <button id="againBtn">再來一局！</button>
-      <button id="shareBtn">📣 分享戰績</button>
+      <button id="shareBtn">⚔️ 複製挑戰連結</button>
     </div>
   </div>
   <div id="powerWrap"><div id="powerFill"></div></div>
@@ -91,6 +100,51 @@ const CAN_MIN=175,CAN_MAX=325,FIRST_CAN=240;
 const HIT_HALF=26;             /* 命中半窗（像素），連續命中逐漸縮小 */
 const FLY_MS=520,MISS_MS=380,HIT_MS=720;
 const BEST_KEY="hold-stretch-cat-best";
+const NICK_KEY="hold-stretch-cat-nick";
+
+/* ===== ?beat=<分數>&by=<暱稱> 挑戰連結（2026-12-16 實驗1，無後端）=====
+   成績只編進 URL；beat 須為 1~7 位整數，by 去掉標籤字元並截 12 字，
+   顯示一律 textContent，不把 URL 參數塞進 innerHTML（防注入）。 */
+function cleanNick(s){
+  return String(s||"").replace(/[\u0000-\u001f<>&"'`]/g,"").trim().slice(0,12);
+}
+const CHALLENGE=(()=>{
+  try{
+    const q=new URLSearchParams(location.search),raw=(q.get("beat")||"").trim();
+    if(!/^\d{1,7}$/.test(raw))return null;
+    return{beat:+raw,by:cleanNick(q.get("by"))||"一位玩家"};
+  }catch(e){return null}
+})();
+function wonChallenge(){return !!CHALLENGE&&score>CHALLENGE.beat}
+function currentNick(){
+  let n=cleanNick($("nickInput").value);
+  if(!n){try{n=cleanNick(localStorage.getItem(NICK_KEY))}catch(e){}}
+  n=n||"一位玩家";
+  try{localStorage.setItem(NICK_KEY,n)}catch(e){}
+  return n;
+}
+function challengeUrl(nick){
+  const canon=document.querySelector('link[rel="canonical"]');
+  const base=(canon&&canon.href)||location.href.split(/[?#]/)[0];
+  const u=new URL(base);u.search="";u.hash="";
+  u.searchParams.set("beat",String(score));
+  u.searchParams.set("by",nick);
+  u.searchParams.set("utm_source","challenge");
+  u.searchParams.set("utm_medium","beat");
+  /* mobile.js 只存 utm_source/utm_campaign（medium 不落庫），campaign 補記 beat 供量測分辨 */
+  u.searchParams.set("utm_campaign","hold-stretch-cat-beat");
+  return u.toString();
+}
+function initChallengeBanner(){
+  if(!CHALLENGE)return;
+  const b=$("beatBanner");
+  b.textContent="⚔️ 喵！"+CHALLENGE.by+" 搶了 "+CHALLENGE.beat+
+    " 分，罐頭還在這——你拉得比他長嗎？";
+  const g=document.createElement("span");g.className="ghost";
+  g.textContent="目標：超過 "+CHALLENGE.beat+" 分（焗米口吻 · 代筆）";
+  b.appendChild(g);b.classList.remove("hidden");
+  document.body.classList.add("has-beat");
+}
 
 let best=0;try{best=+localStorage.getItem(BEST_KEY)||0}catch(e){}
 let state="start"; /* start|ready|charging|flying|hit|miss|over */
@@ -199,8 +253,16 @@ function gameOver(){
   $("overTitle").textContent=lastResult==="short"?"掉水溝啦！💦":"撞牆啦！💥";
   $("overDetail").innerHTML="搶到 "+cans+" 罐 · 最高連續 ×"+bestCombo+
     "<br>得分 "+score+" · 最高 "+best+(score>=best&&score>0?" 🏆 新紀錄！":"");
+  if(CHALLENGE){
+    /* by 已在 cleanNick 去掉標籤字元，才准進 innerHTML */
+    $("overDetail").innerHTML+="<br>"+(wonChallenge()
+      ?"⚔️ 贏了 "+CHALLENGE.by+" 的 "+CHALLENGE.beat+" 分！複製反挑戰連結嗆回去！"
+      :"⚔️ 還沒超過 "+CHALLENGE.by+" 的 "+CHALLENGE.beat+" 分，再拉長一點！");
+  }
   $("screenOver").classList.remove("hidden");
-  const sb=$("shareBtn");sb.textContent="📣 分享戰績";sb.classList.add("grace");
+  const sb=$("shareBtn");
+  sb.textContent=wonChallenge()?"⚔️ 複製反挑戰連結":"⚔️ 複製挑戰連結";
+  sb.classList.add("grace");
   setTimeout(()=>sb.classList.remove("grace"),900); /* 防誤觸寬限：結算剛跳出時的連點不觸發分享 */
 }
 function mkDrop(x,y){return{x:x+(Math.random()-.5)*36,y:y,vx:(Math.random()-.5)*2.4,vy:-(2+Math.random()*3.4),t:0}}
@@ -375,27 +437,45 @@ window.addEventListener("keyup",e=>{if(e.code==="Space"){e.preventDefault();pres
 $("startBtn").addEventListener("click",()=>{meow("launch",1);newRun()});
 $("againBtn").addEventListener("click",e=>{e.stopPropagation();newRun()});
 $("screenOver").addEventListener("pointerdown",e=>{
-  if(e.target.id==="shareBtn")return;
+  if(e.target.closest("#shareBtn,#nickWrap"))return; /* 點暱稱框/挑戰鈕不重開 */
   newRun(); /* 點一下立刻重開下一罐 */
 });
 $("shareBtn").addEventListener("pointerdown",e=>e.stopPropagation());
+$("nickWrap").addEventListener("pointerdown",e=>e.stopPropagation());
+/* 一鍵複製挑戰連結＋文案。不走 JumiShare：它會把 utm_source 改成 share，
+   挑戰連結必須是 utm_source=challenge&utm_medium=beat；量測改走
+   JumiPlay.shareClicked(medium=beat／贏了 beat-win) 計挑戰與反挑戰數。 */
 $("shareBtn").addEventListener("click",async e=>{
   e.stopPropagation();
-  const text="我玩《焗米拉長搶罐頭》搶到 "+cans+" 罐、最高連續 ×"+bestCombo+"，得分 "+score+"！按住拉長放開搶，你能連搶幾罐？";
-  if(window.JumiShare&&JumiShare.share){
-    const r=await JumiShare.share({text:text,medium:"result",campaign:"hold-stretch-cat"});
-    if(r==="copied")$("shareBtn").textContent="✅ 已複製，貼去分享！";
-    return;
+  const nick=currentNick(),url=challengeUrl(nick),won=wonChallenge();
+  const text=won
+    ?"喵！我贏了 "+CHALLENGE.by+" 的 "+CHALLENGE.beat+" 分，《焗米拉長搶罐頭》搶到 "+
+      cans+" 罐、得分 "+score+"！換你拉長搶罐頭，超過 "+score+" 分算你贏："
+    :(CHALLENGE
+      ?"我玩《焗米拉長搶罐頭》搶到 "+cans+" 罐、得分 "+score+"，還沒贏過 "+
+        CHALLENGE.by+" 的 "+CHALLENGE.beat+" 分——你來試試，超過 "+score+" 分算你贏："
+      :"喵！我玩《焗米拉長搶罐頭》搶到 "+cans+" 罐、最高連續 ×"+bestCombo+
+        "、得分 "+score+"！按住拉長放開搶，超過 "+score+" 分算你贏：");
+  let ok=false;
+  try{await navigator.clipboard.writeText(text+" "+url);ok=true}
+  catch(err){
+    try{const ta=document.createElement("textarea");ta.value=text+" "+url;
+      ta.style.cssText="position:fixed;opacity:0";document.body.appendChild(ta);
+      ta.select();ok=document.execCommand("copy");ta.remove()}catch(e2){}
   }
-  try{await navigator.clipboard.writeText(text+" "+location.origin+location.pathname);
-    $("shareBtn").textContent="✅ 已複製，貼去分享！"}
-  catch(err){$("shareBtn").textContent="複製失敗，長按網址分享"}
+  if(ok){
+    $("shareBtn").textContent=won?"✅ 已複製反挑戰連結！":"✅ 已複製挑戰連結！";
+    if(window.JumiPlay)JumiPlay.shareClicked(won?"beat-win":"beat","hold-stretch-cat");
+  }else $("shareBtn").textContent="複製失敗，長按網址分享";
 });
+try{$("nickInput").value=cleanNick(localStorage.getItem(NICK_KEY))}catch(e){}
+initChallengeBanner();
 updateHud();
 requestAnimationFrame(loop);
 /* 供自動化驗收讀狀態（不影響玩法） */
 window.__holdStretchCat={get state(){return state},get score(){return score},
   get combo(){return combo},get canX(){return canX},get power(){return power},
+  get cans(){return cans},challenge:CHALLENGE,challengeUrl,currentNick,wonChallenge,
   newRun,pressStart,pressEnd,
   consts:{CHARGE_MS,LAND_MIN,LAND_SPAN,CAN_MIN,CAN_MAX,FIRST_CAN,HIT_HALF,FLY_MS,MISS_MS}};
 </script>
