@@ -7,11 +7,11 @@
 //   own limits too. This protects the free-tier quota; over-limit = HTTP 429.
 
 const SITE = 'https://jumi-games.pages.dev';
-const VERSION = '0.3.1';
+const VERSION = '0.4.0';
 const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
-const MAX_BODY_BYTES = 16384;
+const MAX_BODY_BYTES = 262144; // submit_game carries a whole HTML game; other tools stay small in practice
 const MAX_BATCH = 20;
-const START_TOOLS = new Set(['start_game', 'can_new_game']);
+const START_TOOLS = new Set(['start_game', 'can_new_game', 'submit_game']); // submit shares the strict 10/min bucket
 
 const TOOLS = [
   {
@@ -149,6 +149,23 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {} },
     annotations: { title: 'Can Hunt Leaderboard', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
+  {
+    name: 'submit_game',
+    title: 'Submit a Game to Jumi Player Factory',
+    description:
+      'Submit a complete single-file HTML game you generated (Jumi as protagonist) to the Jumi Games player factory review queue at jumi-games.pages.dev/submit/. Validates size and rejects external resources / dangerous patterns, then forwards to the same review pipeline as the web form. Nothing is published without review. Returns the submission status.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string', maxLength: 60, description: 'Game title.' },
+        author: { type: 'string', maxLength: 24, description: 'Author nickname shown if published.' },
+        html: { type: 'string', description: 'Complete single-file HTML game, no external resources, max 200KB.' },
+        source: { type: 'string', maxLength: 40, description: 'Which AI/platform generated it, e.g. claude, chatgpt, gemini, grok, copilot.' },
+      },
+      required: ['title', 'author', 'html'],
+    },
+    annotations: { title: 'Submit a Game to Jumi Player Factory', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+  },
 ];
 
 // Union counting (fixed 2026-12-16): the homepage shows work cards
@@ -282,6 +299,28 @@ async function callTool(name, args = {}) {
     }
     case 'can_leaderboard':
       return proxyJson(`${SITE}/api/can/leaderboard`);
+    case 'submit_game': {
+      const title = String(args.title ?? '').trim().slice(0, 60);
+      const author = String(args.author ?? '').trim().slice(0, 24);
+      const html = String(args.html ?? '');
+      if (!title || !author || !html) return { isError: true, text: 'title, author and html are required.' };
+      if (html.length > 200000) return { isError: true, text: 'html too large (max 200KB).' };
+      if (!/<html[\s>]/i.test(html) && !/<!doctype html/i.test(html)) return { isError: true, text: 'html must be a complete HTML document.' };
+      const banned = [
+        [/<script[^>]+src\s*=/i, 'external script'],
+        [/<link[^>]+href\s*=\s*["']https?:/i, 'external stylesheet'],
+        [/<iframe/i, 'iframe'],
+        [/\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon/i, 'network call'],
+        [/document\.cookie|localStorage|sessionStorage/i, 'storage/cookie access'],
+        [/window\.open|location\s*\.\s*href\s*=/i, 'navigation'],
+      ];
+      for (const [re, label] of banned) if (re.test(html)) return { isError: true, text: `Rejected: ${label} is not allowed in submitted games.` };
+      return proxyJson(`${SITE}/api/submit`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ title, author, html, source: String(args.source ?? 'mcp').slice(0, 40), via: 'mcp' }),
+      });
+    }
     default:
       return null;
   }

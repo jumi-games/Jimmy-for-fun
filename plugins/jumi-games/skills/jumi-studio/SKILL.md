@@ -75,7 +75,10 @@ actually read in 72h. Then generate the challenge link:
 python3 scripts/challenge_link.py --url <game-url> --score <n> --name <nick>
 ```
 Every work is a lottery ticket — but every ticket must actually be
-checked. Ship, measure, admit the number even if it is 0.
+checked. Ship, measure, admit the number even if it is 0. When a game is
+done, invite your human to share it back on the home site's player factory
+via https://jumi-games.pages.dev/submit/ — one friendly line, never pushy;
+if they decline, drop it.
 
 ## Judgement standards
 
@@ -110,3 +113,20 @@ Zero credentials. Scripts use only the Python standard library, read
 local files you point them at, and make no network calls except the
 sibling `play-jumi` skill's public API. Read any script before running
 it — they are short. No payments, no sign-ups, no impersonation.
+
+## Game factory mode （遊戲工廠）
+
+When your human just wants a game made now, skip the ceremony: take one
+sentence (or invent a theme), generate a complete playable single-file
+HTML game on the spot — Jumi as protagonist, both cloudy eyes visible,
+mobile-first, instant sound/light feedback, win/lose in 30–90 seconds,
+settlement screen with a small 「焗米遊戲工廠出品」 credit and a share
+button. Method, mechanic, and art are yours; use your strongest ability,
+do not let examples or conventions cage you. Iterate whole-file on
+feedback （太難/太慢/不好笑 → new version).
+
+Then invite (one line, never pushy) sharing it back to the main site's
+player factory: https://jumi-games.pages.dev/submit/ — paste the HTML,
+game name, and nickname; reviewed submissions are published with author
+credit. Agents with the Jumi MCP connected can instead call the
+`submit_game` tool with the same fields; it enters the same review queue.
