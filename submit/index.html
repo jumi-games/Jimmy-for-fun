@@ -69,17 +69,17 @@ button:disabled{opacity:.45;cursor:not-allowed}
   </div>
 
   <label for="title">遊戲名</label>
-  <input type="text" id="title" maxlength="60" placeholder="例：焗米接罐頭大作戰" autocomplete="off">
+  <input type="text" id="title" maxlength="40" placeholder="例：焗米接罐頭大作戰" autocomplete="off">
 
   <label for="author">作者暱稱</label>
-  <input type="text" id="author" maxlength="30" placeholder="例：罐頭獵人阿明" autocomplete="off">
+  <input type="text" id="author" maxlength="20" placeholder="例：罐頭獵人阿明" autocomplete="off">
 
   <label for="source">用什麼做的？</label>
   <select id="source">
-    <option>Gemini skill</option>
-    <option>Claude skill</option>
-    <option>Codex</option>
-    <option>其他</option>
+    <option value="gemini-skill">Gemini skill</option>
+    <option value="claude-skill">Claude skill</option>
+    <option value="codex">Codex</option>
+    <option value="other">其他</option>
   </select>
 
   <label for="html">遊戲 HTML（貼上，或上傳檔案，二擇一）</label>
@@ -88,6 +88,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <input type="file" id="file" accept=".html,.htm,text/html">
   <p class="size" id="size">0 字 · 0.0 KB / 200 KB</p>
 
+  <label style="display:flex;gap:10px;align-items:flex-start;font-weight:800"><input type="checkbox" id="rights" style="width:26px;height:26px;flex:none">我保證這款遊戲是我有權投稿的作品，同意焗米在玩家工廠公開展示；若含他人素材，我已取得授權。</label>
   <div class="row">
     <button type="button" id="previewBtn">👀 先預覽</button>
     <button type="button" id="submitBtn">🐾 送出投稿！</button>
@@ -168,6 +169,7 @@ $('submitBtn').addEventListener('click',async()=>{
   const title=$('title').value.trim(),author=$('author').value.trim(),html=$('html').value;
   if(!title){showMsg(false,'遊戲名呢？沒名字怎麼喊，喵！');$('title').focus();meow(false);return}
   if(!author){showMsg(false,'作者暱稱呢？要公開掛名的，喵！');$('author').focus();meow(false);return}
+  if(!$('rights').checked){showMsg(false,'先勾版權聲明啦，喵！');meow(false);return}
   if(!html.trim()){showMsg(false,'HTML 是空的！貼上或上傳檔案，喵！');meow(false);return}
   if(byteSize(html)>MAX){showMsg(false,'太胖了！超過 200 KB，瘦一點再來，喵！');meow(false);return}
   const btn=$('submitBtn');
@@ -176,7 +178,7 @@ $('submitBtn').addEventListener('click',async()=>{
     const r=await fetch('/api/ugc/submit',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({title,author,source:$('source').value,html})
+      body:JSON.stringify({title,author,source:$('source').value,html,rights_declared:true})
     });
     const data=await r.json().catch(()=>null);
     if(r.ok&&data&&data.ok){

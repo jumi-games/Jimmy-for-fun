@@ -25,7 +25,7 @@ const deny = { limit: async () => ({ success: false }) };
 // initialize negotiates a known protocol version
 let res = await post({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26' } }, {});
 let json = await res.json();
-check('initialize', res.status === 200 && json.result.protocolVersion === '2025-03-26' && json.result.serverInfo.version === '0.4.0');
+check('initialize', res.status === 200 && json.result.protocolVersion === '2025-03-26' && json.result.serverInfo.version === '0.4.2');
 
 // tools/list exposes the game tools with clean descriptions
 res = await post({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, {});
@@ -124,15 +124,15 @@ for (let i = 0; i < 8 && !saw429; i++) {
 }
 check('in-isolate burst limit eventually 429', saw429);
 
-// submit_game validation: rejects external script, forwards clean game to /api/submit
-res = await post({ jsonrpc: '2.0', id: 30, method: 'tools/call', params: { name: 'submit_game', arguments: { title: 'x', author: 'y', html: '<html><script src="https://evil.example/x.js"></script></html>' } } }, {});
+// submit_game validation: rejects external script, forwards clean game to /api/ugc/submit
+res = await post({ jsonrpc: '2.0', id: 30, method: 'tools/call', params: { name: 'submit_game', arguments: { title: 'x', author: 'y', rights_declared: true, html: '<html><script src="https://evil.example/x.js"></script></html>' } } }, {});
 json = await res.json();
 check('submit_game rejects external script', json.result.isError === true);
 let forwarded = null;
 globalThis.fetch = async (url, init) => { forwarded = { url: String(url), body: JSON.parse(init.body) }; return new Response(JSON.stringify({ ok: true, status: 'pending_review' })); };
-res = await post({ jsonrpc: '2.0', id: 31, method: 'tools/call', params: { name: 'submit_game', arguments: { title: '接罐頭', author: 'tester', html: '<!doctype html><html><body>game</body></html>', source: 'copilot' } } }, {});
+res = await post({ jsonrpc: '2.0', id: 31, method: 'tools/call', params: { name: 'submit_game', arguments: { title: '接罐頭', author: 'tester', rights_declared: true, html: '<!doctype html><html><body>game</body></html>', source: 'copilot' } } }, {});
 json = await res.json();
-check('submit_game forwards to review queue', forwarded?.url.endsWith('/api/submit') && forwarded.body.via === 'mcp' && json.result.isError === false);
+check('submit_game forwards to review queue', forwarded?.url.endsWith('/api/ugc/submit') && forwarded.body.source === 'other' && forwarded.body.rights_declared === true && json.result.isError === false);
 globalThis.fetch = realFetch;
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

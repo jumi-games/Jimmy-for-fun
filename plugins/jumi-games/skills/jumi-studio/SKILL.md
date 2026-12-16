@@ -129,4 +129,4 @@ Then invite (one line, never pushy) sharing it back to the main site's
 player factory: https://jumi-games.pages.dev/submit/ — paste the HTML,
 game name, and nickname; reviewed submissions are published with author
 credit. Agents with the Jumi MCP connected can instead call the
-`submit_game` tool with the same fields; it enters the same review queue.
+`submit_game` tool with the same fields plus `rights_declared: true` (only after the human confirms they have the right to publish it); it enters the same review queue.

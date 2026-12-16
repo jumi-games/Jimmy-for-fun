@@ -7,7 +7,7 @@
 //   own limits too. This protects the free-tier quota; over-limit = HTTP 429.
 
 const SITE = 'https://jumi-games.pages.dev';
-const VERSION = '0.4.0';
+const VERSION = '0.4.2';
 const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const MAX_BODY_BYTES = 262144; // submit_game carries a whole HTML game; other tools stay small in practice
 const MAX_BATCH = 20;
@@ -157,12 +157,13 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        title: { type: 'string', maxLength: 60, description: 'Game title.' },
-        author: { type: 'string', maxLength: 24, description: 'Author nickname shown if published.' },
+        title: { type: 'string', maxLength: 40, description: 'Game title.' },
+        author: { type: 'string', maxLength: 20, description: 'Author nickname shown if published.' },
         html: { type: 'string', description: 'Complete single-file HTML game, no external resources, max 200KB.' },
-        source: { type: 'string', maxLength: 40, description: 'Which AI/platform generated it, e.g. claude, chatgpt, gemini, grok, copilot.' },
+        source: { type: 'string', enum: ['gemini-skill', 'claude-skill', 'codex', 'other'], description: 'Submission source bucket. Use other for ChatGPT, Grok, Copilot and every other platform.' },
+        rights_declared: { type: 'boolean', description: 'Must be true: the submitter declares they have the right to publish this game and grants Jumi permission to display it in the player factory.' },
       },
-      required: ['title', 'author', 'html'],
+      required: ['title', 'author', 'html', 'rights_declared'],
     },
     annotations: { title: 'Submit a Game to Jumi Player Factory', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   },
@@ -300,10 +301,11 @@ async function callTool(name, args = {}) {
     case 'can_leaderboard':
       return proxyJson(`${SITE}/api/can/leaderboard`);
     case 'submit_game': {
-      const title = String(args.title ?? '').trim().slice(0, 60);
-      const author = String(args.author ?? '').trim().slice(0, 24);
+      const title = [...String(args.title ?? '').trim()].slice(0, 40).join('');
+      const author = [...String(args.author ?? '').trim()].slice(0, 20).join('');
       const html = String(args.html ?? '');
       if (!title || !author || !html) return { isError: true, text: 'title, author and html are required.' };
+      if (args.rights_declared !== true) return { isError: true, text: 'rights_declared must be true: only submit games you have the right to publish.' };
       if (html.length > 200000) return { isError: true, text: 'html too large (max 200KB).' };
       if (!/<html[\s>]/i.test(html) && !/<!doctype html/i.test(html)) return { isError: true, text: 'html must be a complete HTML document.' };
       const banned = [
@@ -315,10 +317,11 @@ async function callTool(name, args = {}) {
         [/window\.open|location\s*\.\s*href\s*=/i, 'navigation'],
       ];
       for (const [re, label] of banned) if (re.test(html)) return { isError: true, text: `Rejected: ${label} is not allowed in submitted games.` };
-      return proxyJson(`${SITE}/api/submit`, {
+      const source = ['gemini-skill', 'claude-skill', 'codex', 'other'].includes(args.source) ? args.source : 'other';
+      return proxyJson(`${SITE}/api/ugc/submit`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ title, author, html, source: String(args.source ?? 'mcp').slice(0, 40), via: 'mcp' }),
+        body: JSON.stringify({ title, author, html, source, rights_declared: true }),
       });
     }
     default:

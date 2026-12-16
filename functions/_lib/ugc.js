@@ -127,6 +127,10 @@ export function validateUgcSubmission(body) {
     return fail('invalid_source', '投稿來源不認識，喵。');
   }
 
+  if (body.rights_declared !== true) {
+    return fail('rights_not_declared', '先聲明你有權投稿這款遊戲，喵。');
+  }
+
   if (typeof body.html !== 'string') return fail('invalid_html', '遊戲本體格式不對，喵。');
   const htmlBytes = new TextEncoder().encode(body.html).length;
   if (htmlBytes < UGC_LIMITS.htmlMinBytes) {
