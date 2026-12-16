@@ -37,6 +37,14 @@ tr.sel td{background:#ffe1ae;font-weight:900}
 details{margin:8px 0}summary{font-weight:900;cursor:pointer;padding:8px 0;font-size:16px}
 #result{display:none}.score{font-size:21px;font-weight:900;line-height:1.6}
 a{color:#a83a12;font-weight:800}
+
+/* tw: 文字牆第十八批首屏 */
+.tw-bob{display:inline-block;animation:twbob 1s ease-in-out infinite}
+@keyframes twbob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){.tw-bob{animation:none!important}}
+.jumi-hint-bar{display:none!important}
+body.tw-pre #jumi-share,body.tw-pre #jumi-fs{display:none!important}
+.tw-fold{margin:8px 0}.tw-fold>summary{cursor:pointer;font-weight:1000;font-size:17px;background:#fff3d6;border:3px solid #33241a;border-radius:999px;padding:10px 18px;list-style:none;text-align:center}.tw-fold>summary::-webkit-details-marker{display:none}
 </style>
 <link rel="canonical" href="https://jumi-games.pages.dev/games/vr-lunch-quake/">
 <meta property="og:title" content="焗米喜宴午餐大作戰">
@@ -51,7 +59,7 @@ a{color:#a83a12;font-weight:800}
 <link rel="alternate" hreflang="x-default" href="https://jumi-games.pages.dev/games/vr-lunch-quake/">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/vr-lunch-quake/#game","name":"焗米喜宴午餐大作戰","description":"端著營養午餐走婚禮紅毯接紅包：真地震晃餐盤、真天氣風吹雨滑，選城市包紅包下注倍率，把午餐完整送到焗米面前。","url":"https://jumi-games.pages.dev/games/vr-lunch-quake/","image":"https://jumi-games.pages.dev/assets/covers/vr-lunch-quake.webp","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
 <!-- seo-p2:end -->
-</head><body>
+</head><body class="tw-pre">
 <div id="stage"><canvas id="gl" aria-label="喜宴紅毯遊戲畫面：端著營養午餐餐盤接紅包"></canvas></div>
 <div class="hud" id="hud" style="display:none">
   <span class="pill" id="roundPill">第 1 桌</span>
@@ -68,9 +76,9 @@ a{color:#a83a12;font-weight:800}
 </div>
 
 <div class="panel" id="menu"><div class="sheet">
-  <h1><span class="tw-bob">🧧</span> 焗米喜宴午餐大作戰</h1>
-  <p class="goal">🎯 端午餐接紅包，湯別灑！</p>
-  <p style="margin:4px 0;font-weight:800">🧧接紅包✋扶住🥚滷蛋別滾・3桌</p>
+  <h1><img class="tw-bob" src="../../assets/jumi-stand-trim.webp" alt="焗米全身" style="height:72px;width:auto;vertical-align:middle"> 焗米喜宴大作戰</h1>
+  <p class="goal">接紅包湯別灑！</p>
+  <details class="tw-fold"><summary>下注・城市</summary>
   <p class="small" id="dataStatus">抓真天氣／地震中…</p>
   <div class="row"><b>🧧下注？</b>
     <button class="chip stake" data-v="600">600</button>
@@ -85,9 +93,10 @@ a{color:#a83a12;font-weight:800}
     <table><thead><tr><th>城市</th><th>風速</th><th>下雨機會</th><th>近30天地震</th><th>倍率</th></tr></thead><tbody id="cityTable"></tbody></table>
     <p class="small">怎麼算：倍率 = 1.2 ＋ 地震風險（近 30 天附近次數、最大規模、距離）×1.6 ＋ 風速風險×0.9 ＋ 下雨機會×0.6。風大餐盤會被吹偏、下雨機會高地板滑（餐盤更難停），地震風險高就晃得更兇更勤。自己挑：穩穩賺小包，還是去最晃的城市拚大包？</p>
   </details>
-  <button class="big" id="startBtn">🍱 開始端午餐！</button>
-  <button class="big" id="vrBtn" disabled>🥽 VR 檢查中…</button>
   <p class="small">聲音 <button class="chip" id="muteBtn" style="min-height:36px;padding:4px 10px">🔊 開</button> · <a href="../../">回首頁</a></p>
+  </details>
+  <button class="big" id="startBtn">開始端午餐！</button>
+  <button class="big" id="vrBtn" disabled>VR 檢查中…</button>
 </div></div>
 
 <div class="panel" id="result"><div class="sheet">
@@ -367,21 +376,21 @@ holdBtn("braceBtn",()=>G.brace=true,()=>G.brace=false);
 let xrSession=null;
 function setupVR(){
   const btn=$("vrBtn");
-  if(!window.isSecureContext){btn.textContent="🥽 VR要HTTPS，觸控玩";return}
-  if(!navigator.xr){btn.textContent="🥽 無VR，觸控玩";return}
+  if(!window.isSecureContext){btn.textContent="VR要HTTPS，觸控玩";return}
+  if(!navigator.xr){btn.textContent="無VR，觸控玩";return}
   navigator.xr.isSessionSupported("immersive-vr").then(ok=>{
-    btn.disabled=!ok;btn.textContent=ok?"🥽 進 VR 端午餐！":"🥽 無VR，觸控玩";
-  }).catch(()=>{btn.textContent="🥽 無VR，觸控玩"});
+    btn.disabled=!ok;btn.textContent=ok?"進 VR 端午餐！":"無VR，觸控玩";
+  }).catch(()=>{btn.textContent="無VR，觸控玩"});
   btn.onclick=()=>{audio();if(!renderer){toast("3D 畫面還在載入，等一下喵",1800);return}if(xrSession){xrSession.end();return}
     navigator.xr.requestSession("immersive-vr",{optionalFeatures:["local-floor","bounded-floor"]}).then(session=>{
       xrSession=session;renderer.xr.setSession(session);
       trayGroup.position.z=-1.35;catchZ=5.5-1.35;
-      btn.textContent="🥽 離開 VR";
-      session.addEventListener("end",()=>{xrSession=null;trayGroup.position.z=-2.85;catchZ=2.65;btn.textContent="🥽 進 VR 端午餐！"});
+      btn.textContent="離開 VR";
+      session.addEventListener("end",()=>{xrSession=null;trayGroup.position.z=-2.85;catchZ=2.65;btn.textContent="進 VR 端午餐！"});
       [0,1].forEach(i=>{const c=renderer.xr.getController(i);
         c.addEventListener("selectstart",()=>G.brace=true);
         c.addEventListener("selectend",()=>G.brace=false);rig.add(c);});
-    }).catch(()=>{btn.textContent="🥽 VR開不起來，觸控玩";btn.disabled=true});};
+    }).catch(()=>{btn.textContent="VR開不起來，觸控玩";btn.disabled=true});};
 }
 function xrInput(){
   if(!renderer||!renderer.xr.isPresenting)return;
@@ -483,4 +492,7 @@ window.__vlq={G,cities,mult,quakeRisk,startRound,endRound,spawnEnvelope,complete
   get wallet(){return wallet},get round(){return round}};
 </script>
 <script src="../../assets/mobile.js" defer></script>
-<style>.tw-bob{display:inline-block;animation:twBob 1.2s ease-in-out infinite alternate}@keyframes twBob{from{transform:translateY(0)}to{transform:translateY(-6px)}}@media (prefers-reduced-motion:reduce){.tw-bob{animation:none}}details:not([open])>*:not(summary){display:none!important}.tw-help-btn{position:fixed;top:8px;right:8px;z-index:9998;width:44px;height:44px;border-radius:50%;border:3px solid #33241a;background:#ffd166;color:#33241a;font-size:22px;font-weight:1000;cursor:pointer;box-shadow:0 3px 0 #33241a}.tw-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(20,10,30,.55);padding:16px}.tw-modal.on{display:flex}.tw-card{background:#fff8ec;color:#33241a;border:4px solid #33241a;border-radius:20px;padding:18px 20px;max-width:420px;max-height:82vh;overflow:auto;font-weight:700;line-height:1.65}.tw-card h2{margin:0 0 8px}.tw-card ol{margin:0;padding-left:22px}.tw-card li{margin:6px 0}.tw-close{margin-top:12px;width:100%;padding:13px;border-radius:999px;border:3px solid #33241a;background:#e63946;color:#fff;font-size:17px;font-weight:1000;cursor:pointer}</style><button class="tw-help-btn" aria-label="怎麼玩">?</button><div class="tw-modal" role="dialog" aria-label="怎麼玩"><div class="tw-card"><h2>🧧 怎麼玩</h2><ol><li>端營養午餐走紅毯接紅包，湯別灑，送到焗米面前！焗米蹭喜宴還喊餓，你是午餐小幫手。</li><li>客人丟紅包就接（越接餐盤越重）、地一晃就扶住、風吹雨滑別讓滷蛋滾走。共 3 桌，錢包從 3600 元開始。</li><li>下注：午餐完整度 70% 以上拿回下注 × 城市倍率；不到 40% 紅包被沒收賠湯。晃得越兇、風越大，客人包得越大包。</li><li>操作：拖曳畫面、←→ 鍵、或下方大按鈕傾餐盤，扶住鈕擋晃。有 VR 頭盔按 VR 鈕：搖桿傾餐盤、扳機扶住；iPhone 沒有 VR 模式，觸控一樣完整。</li><li>資料：天氣 Open-Meteo 即時抓、地震是美國地質調查局近 30 天規模 3.0 以上紀錄，只決定晃法和倍率；抓不到會明說示範數字。真地震請先保護自己，遊戲裡扶餐盤就好。</li></ol><button class="tw-close">懂了，開始！</button></div></div><script>(function(){var m=document.querySelector(".tw-modal");document.querySelector(".tw-help-btn").addEventListener("click",function(){m.classList.add("on")});m.querySelector(".tw-close").addEventListener("click",function(){m.classList.remove("on")});m.addEventListener("click",function(e){if(e.target===m)m.classList.remove("on")});})();</script></body></html>
+<style>.tw-bob{display:inline-block;animation:twBob 1.2s ease-in-out infinite alternate}@keyframes twBob{from{transform:translateY(0)}to{transform:translateY(-6px)}}@media (prefers-reduced-motion:reduce){.tw-bob{animation:none}}details:not([open])>*:not(summary){display:none!important}.tw-help-btn{position:fixed;top:8px;right:8px;z-index:9998;width:44px;height:44px;border-radius:50%;border:3px solid #33241a;background:#ffd166;color:#33241a;font-size:22px;font-weight:1000;cursor:pointer;box-shadow:0 3px 0 #33241a}.tw-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(20,10,30,.55);padding:16px}.tw-modal.on{display:flex}.tw-card{background:#fff8ec;color:#33241a;border:4px solid #33241a;border-radius:20px;padding:18px 20px;max-width:420px;max-height:82vh;overflow:auto;font-weight:700;line-height:1.65}.tw-card h2{margin:0 0 8px}.tw-card ol{margin:0;padding-left:22px}.tw-card li{margin:6px 0}.tw-close{margin-top:12px;width:100%;padding:13px;border-radius:999px;border:3px solid #33241a;background:#e63946;color:#fff;font-size:17px;font-weight:1000;cursor:pointer}</style><button class="tw-help-btn" aria-label="怎麼玩">?</button><div class="tw-modal" role="dialog" aria-label="怎麼玩"><div class="tw-card"><h2>🧧 怎麼玩</h2><ol><li>端營養午餐走紅毯接紅包，湯別灑，送到焗米面前！焗米蹭喜宴還喊餓，你是午餐小幫手。</li><li>客人丟紅包就接（越接餐盤越重）、地一晃就扶住、風吹雨滑別讓滷蛋滾走。共 3 桌，錢包從 3600 元開始。</li><li>下注：午餐完整度 70% 以上拿回下注 × 城市倍率；不到 40% 紅包被沒收賠湯。晃得越兇、風越大，客人包得越大包。</li><li>操作：拖曳畫面、←→ 鍵、或下方大按鈕傾餐盤，扶住鈕擋晃。有 VR 頭盔按 VR 鈕：搖桿傾餐盤、扳機扶住；iPhone 沒有 VR 模式，觸控一樣完整。</li><li>資料：天氣 Open-Meteo 即時抓、地震是美國地質調查局近 30 天規模 3.0 以上紀錄，只決定晃法和倍率；抓不到會明說示範數字。真地震請先保護自己，遊戲裡扶餐盤就好。</li></ol><button class="tw-close">懂了，開始！</button></div></div><script>(function(){var m=document.querySelector(".tw-modal");document.querySelector(".tw-help-btn").addEventListener("click",function(){m.classList.add("on")});m.querySelector(".tw-close").addEventListener("click",function(){m.classList.remove("on")});m.addEventListener("click",function(e){if(e.target===m)m.classList.remove("on")});})();</script><script>/* tw 首屏 */
+(function(){['startBtn','vrBtn'].forEach(function(id){var b=document.getElementById(id);if(b)b.addEventListener('click',function(){document.body.classList.remove('tw-pre')})});})();
+</script>
+</body></html>

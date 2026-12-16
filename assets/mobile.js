@@ -10,6 +10,9 @@
   },{passive:true});
   function init(){
     if(document.querySelector('canvas'))document.body.classList.add('jumi-game');
+    /* 遊戲頁標記：路徑任一段是 games/<slug>/ 就算（子路徑部署/file:// 也成立），
+       mobile.css 靠它把全螢幕鈕移出底部操作區 */
+    if(/(^|\/)games\/[^/]+\//.test(location.pathname))document.body.classList.add('jumi-game-page');
     var fs=document.createElement('button');fs.id='jumi-fs';fs.textContent='⛶';
     fs.setAttribute('aria-label','全螢幕');fs.title='全螢幕';
     fs.onclick=function(){buzz(15);
@@ -177,9 +180,12 @@
   }
   window.JumiShare={share:share,url:shareUrl,slug:slug};
   function init(){
-    /* 遊戲頁不遮畫面（用路徑判斷：首頁 Live2D 吉祥物也是 canvas，不能用 canvas 判斷） */
-    if(/^\/games\//.test(location.pathname))return;
-    if(/^\/(daily|daily-can|daily-challenge|dance-battle)\//.test(location.pathname))return; /* 已有自己的分享卡 */
+    /* 遊戲頁不遮畫面（用路徑判斷：首頁 Live2D 吉祥物也是 canvas，不能用 canvas 判斷）。
+       路徑任一段是 games/<slug>/ 就算遊戲頁：只認開頭 ^/games/ 會在子路徑部署
+       （GitHub Pages /Jimmy-for-fun/games/...）與 file:// 漏出浮鈕，左下壓住方向鈕
+       （run3d 左移鈕被蓋 61%、中心點點不到，2026-12-16 QA）。結算分享走 leaderboard。 */
+    if(/(^|\/)games\/[^/]+\//.test(location.pathname))return;
+    if(/(^|\/)(daily|daily-can|daily-challenge|dance-battle)\//.test(location.pathname))return; /* 已有自己的分享卡 */
     if(document.getElementById('jumi-share'))return;
     var b=document.createElement('button');
     b.id='jumi-share';b.type='button';b.textContent='📤 分享焗米';

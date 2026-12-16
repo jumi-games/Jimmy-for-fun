@@ -45,3 +45,5 @@
 
 ### 2026-12-15 第二家 AI（batch4，9/12→12/12）
 - Cloudflare Workers AI（經自家 /api/ai，source=cloudflare-ai）真跑 chat 拉票台詞，原文進首屏 speech 與意願單複製文字，原文存 second-ai-raw-2026-12-15.md。無付款連結規則不變。
+
+- 2026-12-16 第二家 AI 補厚（派派+鑽鑽）：Workers AI 產出實驗招募台詞 8 則接入 index.html `#wc-second-ai`，原文 second-ai-raw-2026-12-16.md。

@@ -35,3 +35,5 @@
 
 ### 2026-12-15 第二家 AI（batch4，9/12→12/12）
 - Cloudflare Workers AI（經自家 /api/ai，source=cloudflare-ai）真跑 chat 催剪台詞，原文進 7.9 秒字幕（長字幕字級自動縮至 28px 防溢出），原文存 second-ai-raw-2026-12-15.md。
+
+- 2026-12-16 第二家 AI 補厚（派派+鑽鑽）：Workers AI 產出催剪字幕 8 則接入 index.html `#wc-second-ai`，原文 second-ai-raw-2026-12-16.md。

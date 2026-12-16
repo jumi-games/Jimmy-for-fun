@@ -22,3 +22,5 @@
 
 ### 2026-12-15 第二家 AI（auto-advance 13:47 批）
 - Cloudflare Workers AI（經自家 /api/ai，source=cloudflare-ai）真跑 chat 一句，原文進 MEOWS 10 筆里程碑台詞，原文存 second-ai-raw-2026-12-15.md。390px 截圖 pageerror=0、overflow=0。
+
+- 2026-12-16 第二家 AI 補厚（派派+鑽鑽）：Workers AI 產出擲骰台詞 8 則接入 index.html `#wc-second-ai`，原文 second-ai-raw-2026-12-16.md。

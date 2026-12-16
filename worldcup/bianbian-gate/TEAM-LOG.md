@@ -34,3 +34,5 @@
 
 ### 2026-12-15 第二家 AI（batch4，9/12→12/12）
 - Cloudflare Workers AI（經自家 /api/ai，source=cloudflare-ai）真跑 chat 合格口號，原文進頁首 diff 標籤與合格印章 small，原文存 second-ai-raw-2026-12-15.md。
+
+- 2026-12-16 第二家 AI 補厚（派派+鑽鑽）：Workers AI 產出安檢判定口號 8 則接入 index.html `#wc-second-ai`，原文 second-ai-raw-2026-12-16.md。

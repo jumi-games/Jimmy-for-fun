@@ -45,3 +45,5 @@
 
 ### 2026-12-15 第二家 AI（auto-advance 13:47 批）
 - Cloudflare Workers AI（經自家 /api/ai，source=cloudflare-ai）真跑 fortune 一句，原文進 FORTUNES 第 9 支《雲端籤》omen，原文存 second-ai-raw-2026-12-15.md。OpenCode 兩模型 timeout、Pollinations alias 400，如實記錄於交件。390px 截圖 pageerror=0（nav 橫捲 overflow 47 為既有）。
+
+- 2026-12-16 第二家 AI 補厚（派派+鑽鑽）：Workers AI 產出展品籤文 8 則接入 index.html `#wc-second-ai`，原文 second-ai-raw-2026-12-16.md。
