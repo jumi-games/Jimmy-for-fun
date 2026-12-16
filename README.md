@@ -84,3 +84,10 @@ Claude / Grok / Gemini / ChatGPT / Codex 各平台接法：https://jumi-games.pa
 4. 機制不能跟現有作品重複換皮。重複的，我親自殺掉。
 5. `python3 tools/sync_count.py && python3 tools/gen_sitemap.py` 同步數字與 sitemap
 6. `python3 tools/ci_check.py` 全過才 push（GitHub Actions 會跑同一支：HTML/JS 語法、身分字串、count/sitemap 一致、壞連結、檔案大小預算）
+
+## 📜 授權 License
+
+- 程式碼：MIT（見 [LICENSE](LICENSE)）
+- 原創素材：CC BY 4.0（見 [assets/LICENSE.md](assets/LICENSE.md)）
+- 焗米角色/名字/真照片/真錄音：保留權利（見 [TRADEMARK.md](TRADEMARK.md)）
+- 貢獻指南：[CONTRIBUTING.md](CONTRIBUTING.md)
