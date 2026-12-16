@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>蹭人逼迫器：我在工作！｜焗米</title>
+<meta name="description" content="半夜趕報告，焗米整隻蹭上螢幕遮字。拖開他，他更大隻回來喊飯。餵罐頭才肯走。">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#141021;color:#fff;overflow:hidden;touch-action:none}
+#stage{position:relative;width:100vw;height:100dvh;background:radial-gradient(120% 90% at 50% 0%,#3a2a5e 0%,#1d1433 55%,#120c22 100%)}
+#lamp{position:absolute;top:-40px;left:50%;transform:translateX(-50%);width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,140,.5),transparent 65%);pointer-events:none}
+header{position:absolute;top:0;left:0;right:0;padding:10px 14px;display:flex;gap:8px;align-items:center;z-index:30;font-weight:800}
+.pill{background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 12px;font-size:15px}
+#barWrap{flex:1;height:18px;background:rgba(255,255,255,.18);border-radius:999px;overflow:hidden;border:2px solid rgba(255,255,255,.3)}
+#bar{height:100%;width:0%;background:linear-gradient(90deg,#ffd166,#ff8c42);transition:width .2s}
+#doc{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);width:min(88vw,460px);height:min(62dvh,520px);background:#fffdf4;color:#333;border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.55);padding:20px 22px;overflow:hidden}
+#doc h2{margin:0 0 4px;font-size:21px;color:#222}
+#doc .sub{color:#999;font-size:13px;margin-bottom:14px}
+#typed{font-size:17px;line-height:1.9;white-space:pre-wrap;word-break:break-all}
+#cursor{display:inline-block;width:9px;height:20px;background:#ff8c42;vertical-align:-3px;animation:blink .7s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#cat{position:absolute;z-index:20;width:230px;cursor:grab;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 18px 24px rgba(0,0,0,.5));transform-origin:50% 60%}
+#cat:active{cursor:grabbing}
+#bubble{position:absolute;z-index:25;background:#fff;color:#222;font-weight:900;font-size:20px;padding:10px 16px;border-radius:18px;box-shadow:0 10px 24px rgba(0,0,0,.35);pointer-events:none;opacity:0;transform:rotate(-3deg) scale(.8);transition:all .15s;max-width:70vw;text-align:center}
+#bubble.show{opacity:1;transform:rotate(-3deg) scale(1)}
+#bubble:after{content:"";position:absolute;left:34px;bottom:-12px;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
+#controls{position:absolute;left:0;right:0;bottom:14px;z-index:30;display:flex;justify-content:center;gap:12px;padding:0 14px}
+button{font:inherit;font-weight:900;border:0;border-radius:999px;padding:15px 26px;font-size:19px;cursor:pointer;box-shadow:0 8px 0 rgba(0,0,0,.35)}
+button:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(0,0,0,.35)}
+#feed{background:#ffd166;color:#5b3400}
+#feed:disabled{opacity:.45}
+#startBtn{background:#ff8c42;color:#fff}
+#overlay{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(10,6,24,.72);text-align:center;padding:24px}
+#overlay h1{margin:0;font-size:clamp(32px,9vw,54px);line-height:1.15;text-shadow:0 4px 0 rgba(0,0,0,.4)}
+#overlay p{margin:0;font-size:18px;line-height:1.6;color:#ffe9c9;max-width:520px}
+#overlay img{width:min(46vw,210px);transform:rotate(-6deg)}
+.hidden{display:none!important}
+#toast{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);z-index:35;background:rgba(0,0,0,.7);padding:8px 16px;border-radius:999px;font-weight:800;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="lamp"></div>
+  <header>
+    <span class="pill">⏰ <span id="time">45</span></span>
+    <div id="barWrap"><div id="bar"></div></div>
+    <span class="pill">報告 <span id="pct">0</span>%</span>
+  </header>
+
+  <div id="doc">
+    <h2>📄 明天要交的報告（真的）</h2>
+    <div class="sub">半夜 11:47 · 老闆還沒睡 · 你也還沒</div>
+    <div id="typed"></div><span id="cursor"></span>
+  </div>
+
+  <img id="cat" src="../../assets/jumi-sit-trim.webp" alt="焗米本貓，橘白霧眼，整隻蹭上來" draggable="false">
+  <div id="bubble"></div>
+  <div id="toast"></div>
+
+  <div id="controls">
+    <button id="feed" type="button">🥫 餵罐頭（剩 <span id="cans">3</span>）</button>
+  </div>
+
+  <div id="overlay">
+    <img src="../../assets/jumi-head-keyed.webp" alt="焗米歪頭看你">
+    <h1>蹭人逼迫器<br>我在工作！</h1>
+    <p>你在趕報告。焗米覺得你比較需要他。<br>把他<b>拖開</b>讓報告打完，餵罐頭他才肯走一下。<br>小心：越拖，他越大隻。</p>
+    <button id="startBtn" type="button">開始趕報告 😭</button>
+  </div>
+</div>
+
+<script src="../../assets/meow.js"></script>
+<script>
+(function(){
+"use strict";
+var stage=document.getElementById('stage'),cat=document.getElementById('cat'),
+bubble=document.getElementById('bubble'),typed=document.getElementById('typed'),
+bar=document.getElementById('bar'),pctEl=document.getElementById('pct'),
+timeEl=document.getElementById('time'),feedBtn=document.getElementById('feed'),
+cansEl=document.getElementById('cans'),overlay=document.getElementById('overlay'),
+toast=document.getElementById('toast');
+
+var REPORT="本季成果如下：我們非常努力，真的。數據顯示大家都很餓，尤其是貓。關於明天的會議，我的建議是先吃飯。吃飽才有力氣開會，這是科學。至於預算，罐頭的部分不能省，這是底線。結論：焗米說的都對。以上，報告完畢，謝謝大家，喵。";
+var LINES=["飯呢？","蹭一下嘛","歪頭看你","你打字，我蹭你","螢幕是我的","不要工作，摸我","罐頭呢？罐頭呢？","我很可愛，你很忙","鍵盤借我躺","喵——（很大聲）"];
+var FEED_LINES=["好啦，吃完再蹭","呼嚕呼嚕…","這罐可以","先放你一馬"];
+
+var playing=false,progress=0,timeLeft=45,cans=3,drags=0,feeds=0;
+var cx=0,cy=0,tx=0,ty=0,scale=1,awayUntil=0,dragging=false,dx=0,dy=0,lastTs=0,bubbleTimer=0;
+
+function W(){return stage.clientWidth} function H(){return stage.clientHeight}
+function center(){return{x:W()/2,y:H()*0.54}}
+function place(){
+  var w=230*scale;
+  cat.style.width=w+'px';
+  cat.style.left=(cx-w/2)+'px';
+  cat.style.top=(cy-w*0.42)+'px';
+  cat.style.transform='rotate('+Math.sin(performance.now()/420)*4+'deg)';
+  bubble.style.left=Math.min(W()-190,Math.max(8,cx-w/2))+'px';
+  bubble.style.top=Math.max(56,cy-w*0.42-64)+'px';
+}
+function say(text,ms){
+  bubble.textContent=text;bubble.classList.add('show');
+  clearTimeout(bubbleTimer);
+  bubbleTimer=setTimeout(function(){bubble.classList.remove('show')},ms||1500);
+}
+function showToast(t){toast.textContent=t;toast.style.opacity=1;setTimeout(function(){toast.style.opacity=0},1600)}
+function spawnEdge(){
+  var c=center(),side=Math.floor(Math.random()*4);
+  if(side===0){cx=-140;cy=c.y+(Math.random()*160-80)}
+  else if(side===1){cx=W()+140;cy=c.y+(Math.random()*160-80)}
+  else if(side===2){cx=c.x+(Math.random()*200-100);cy=-140}
+  else{cx=c.x+(Math.random()*200-100);cy=H()+140}
+  tx=c.x+(Math.random()*120-60);ty=c.y+(Math.random()*80-40);
+}
+function covered(){
+  var c=center();
+  return Math.hypot(cx-c.x,cy-c.y)<150*scale && performance.now()>awayUntil;
+}
+function loop(ts){
+  if(!playing)return;
+  var dt=Math.min(50,ts-lastTs||16);lastTs=ts;
+  timeLeft-=dt/1000;
+  if(timeLeft<=0){timeLeft=0;end();return}
+  timeLeftEl();
+  var now=performance.now();
+  if(!dragging){
+    if(now<awayUntil){
+      cx+=(tx-cx)*0.06;cy+=(ty-cy)*0.06;
+    }else{
+      var speed=0.0016+Math.min(0.0022,drags*0.00016);
+      cx+=(tx-cx)*speed*dt;cy+=(ty-cy)*speed*dt;
+      if(Math.hypot(cx-tx,cy-ty)<26){
+        var c=center();tx=c.x+(Math.random()*160-80);ty=c.y+(Math.random()*110-55);
+      }
+    }
+  }
+  if(!covered()){
+    progress=Math.min(100,progress+dt*0.0042);
+  }
+  var chars=Math.floor(REPORT.length*progress/100);
+  typed.textContent=REPORT.slice(0,chars);
+  bar.style.width=progress+'%';pctEl.textContent=Math.floor(progress);
+  place();
+  if(progress>=100){end();return}
+  requestAnimationFrame(loop);
+}
+function timeLeftEl(){timeEl.textContent=Math.ceil(timeLeft)}
+function start(){
+  playing=true;progress=0;timeLeft=45;cans=3;drags=0;feeds=0;scale=1;awayUntil=0;
+  cansEl.textContent=cans;feedBtn.disabled=false;
+  overlay.classList.add('hidden');
+  spawnEdge();place();
+  say("飯呢？",1600);
+  if(window.JumiMeow)JumiMeow.play('hungry');
+  lastTs=performance.now();
+  requestAnimationFrame(loop);
+}
+function end(){
+  playing=false;
+  var p=Math.floor(progress),title,body;
+  if(p>=100){title="報告交出去了！🎉";body="焗米蹭了你 "+drags+" 次、吃了 "+feeds+" 罐，你還是打完了。老闆回覆：寫得不錯，就是結尾有喵。"}
+  else if(p>=70){title="差一點點…😭";body="報告 "+p+"%。焗米整隻躺在結論上，結論是：先餵貓。"}
+  else if(p>=40){title="被蹭到投降 🐱";body="報告 "+p+"%。你摸了他 "+drags+" 次，工作效率 0，幸福感拉滿。"}
+  else{title="全程被貓佔領 👑";body="報告 "+p+"%。螢幕是焗米的，你只是路過的人類。明天跟老闆說：貓不准。"}
+  overlay.innerHTML='<img src="../../assets/jumi-head-keyed.webp" alt="焗米歪頭">'+
+    '<h1>'+title+'</h1><p>'+body+'</p>'+
+    '<button id="againBtn" type="button" style="background:#ff8c42;color:#fff">再趕一次 😭</button>'+
+    '<button id="shareBtn" type="button" style="background:#fff;color:#333">複製戰報</button>';
+  overlay.classList.remove('hidden');
+  document.getElementById('againBtn').onclick=start;
+  document.getElementById('shareBtn').onclick=function(){
+    var text="我在《蹭人逼迫器：我在工作！》報告打到 "+p+"%，被焗米蹭 "+drags+" 次。你趕得完嗎？ https://jumi-games.pages.dev/games/rub-blocker/?utm_source=share&utm_medium=rub-blocker";
+    if(navigator.clipboard)navigator.clipboard.writeText(text);
+    showToast("戰報複製好了，貼出去討拍");
+  };
+  if(window.JumiMeow)JumiMeow.play(p>=100?'happy':'boss');
+}
+cat.addEventListener('pointerdown',function(e){
+  if(!playing)return;
+  dragging=true;dx=e.clientX-cx;dy=e.clientY-cy;
+  cat.setPointerCapture(e.pointerId);
+});
+cat.addEventListener('pointermove',function(e){
+  if(!dragging)return;
+  cx=e.clientX-dx;cy=e.clientY-dy;place();
+});
+cat.addEventListener('pointerup',function(){
+  if(!dragging)return;
+  dragging=false;drags++;
+  scale=Math.min(1.9,scale*1.09);
+  say(LINES[Math.floor(Math.random()*LINES.length)],1500);
+  if(window.JumiMeow)JumiMeow.play(Math.random()<0.5?'hungry':'boss');
+  var c=center();tx=c.x+(Math.random()*120-60);ty=c.y+(Math.random()*80-40);
+  if(drags===3)showToast("他變大隻了，你發現了嗎");
+  if(drags===7)showToast("越拖越大隻，這是物理定律");
+});
+feedBtn.addEventListener('click',function(){
+  if(!playing||cans<=0)return;
+  cans--;feeds++;cansEl.textContent=cans;
+  if(cans<=0)feedBtn.disabled=true;
+  awayUntil=performance.now()+4200;
+  tx=W()+220;ty=H()*0.3;
+  scale=Math.max(1,scale*0.92);
+  say(FEED_LINES[Math.floor(Math.random()*FEED_LINES.length)],1800);
+  if(window.JumiMeow)JumiMeow.play({kind:'purr'});
+  showToast("焗米去吃罐頭了，快打！");
+});
+document.addEventListener('keydown',function(e){
+  if(!playing)return;
+  var step=90;
+  if(e.key==='ArrowLeft'){cx-=step;drags++}
+  else if(e.key==='ArrowRight'){cx+=step;drags++}
+  else if(e.key==='ArrowUp'){cy-=step;drags++}
+  else if(e.key==='ArrowDown'){cy+=step;drags++}
+  else if(e.key==='c'||e.key==='C'){feedBtn.click();return}
+  else return;
+  e.preventDefault();
+  say(LINES[Math.floor(Math.random()*LINES.length)],1200);
+  if(window.JumiMeow)JumiMeow.play('short');
+  place();
+});
+document.getElementById('startBtn').addEventListener('click',start);
+cx=W()/2;cy=H()*0.54;place();
+})();
+</script>
+</body>
+</html>

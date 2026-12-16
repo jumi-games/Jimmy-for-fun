@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>桌邊的科學麵！焗米推推推｜焗米</title>
+<meta name="description" content="超商六塊錢科學麵加關東煮湯，焗米坐在桌邊一直推。按住蓄力，推到搖搖欲墜得分，推過頭店員指著你。">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#0e2a3a;color:#fff;overflow:hidden;touch-action:none}
+#stage{position:relative;width:100vw;height:100dvh;background:linear-gradient(180deg,#bfe8ff 0 34%,#fff3d6 34% 36%,#2e7d6b 36% 100%)}
+#sign{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#ff8c42;color:#fff;font-weight:900;font-size:clamp(18px,5vw,26px);padding:10px 22px;border-radius:999px;box-shadow:0 6px 0 rgba(0,0,0,.25);white-space:nowrap;z-index:5}
+header{position:absolute;top:64px;left:0;right:0;display:flex;justify-content:center;gap:8px;z-index:5}
+.pill{background:rgba(0,0,0,.5);border-radius:999px;padding:6px 14px;font-weight:900}
+#table{position:absolute;left:4vw;right:4vw;top:46%;height:26px;background:linear-gradient(180deg,#c98a4b,#8a5a2b);border-radius:8px;box-shadow:0 14px 0 #6e451f}
+#edge{position:absolute;right:4vw;top:calc(46% - 46px);width:4px;height:46px;background:repeating-linear-gradient(180deg,#ff4757 0 8px,#fff 8px 16px);z-index:2}
+#edgeLabel{position:absolute;right:2vw;top:calc(46% - 78px);color:#c0392b;font-weight:900;font-size:14px;background:#fff;padding:3px 8px;border-radius:8px;transform:rotate(3deg)}
+#item{position:absolute;top:calc(46% - 118px);left:38vw;width:118px;height:118px;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;border-radius:20px;box-shadow:0 14px 28px rgba(0,0,0,.3);color:#333;transform-origin:80% 100%}
+#item .emoji{font-size:56px;line-height:1}
+#item .name{font-weight:900;font-size:16px;margin-top:4px}
+#cat{position:absolute;left:-10px;top:calc(46% - 205px);width:min(44vw,200px);z-index:12;filter:drop-shadow(0 16px 20px rgba(0,0,0,.35));transform-origin:70% 90%}
+#bubble{position:absolute;left:16px;top:calc(46% - 268px);z-index:15;background:#fff;color:#222;font-weight:900;font-size:19px;padding:9px 15px;border-radius:16px;box-shadow:0 8px 20px rgba(0,0,0,.3);opacity:0;transform:rotate(-3deg) scale(.85);transition:all .15s}
+#bubble.show{opacity:1;transform:rotate(-3deg) scale(1)}
+#clerk{position:absolute;right:10px;top:15%;z-index:6;text-align:center;font-size:15px;font-weight:900;color:#14532d}
+#clerk .hand{font-size:54px;display:block;transform-origin:20% 80%}
+#powerWrap{position:absolute;left:6vw;right:6vw;bottom:118px;height:22px;background:rgba(255,255,255,.35);border-radius:999px;overflow:hidden;border:3px solid #fff;z-index:8}
+#power{height:100%;width:0%;background:linear-gradient(90deg,#ffd166,#ff4757)}
+#controls{position:absolute;left:0;right:0;bottom:22px;display:flex;justify-content:center;z-index:9}
+button{font:inherit;font-weight:900;border:0;border-radius:999px;padding:18px 40px;font-size:23px;cursor:pointer;box-shadow:0 8px 0 rgba(0,0,0,.35);background:#ffd166;color:#5b3400}
+button:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(0,0,0,.35)}
+#overlay{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(8,30,42,.78);text-align:center;padding:24px}
+#overlay h1{margin:0;font-size:clamp(30px,9vw,52px);line-height:1.2}
+#overlay p{margin:0;font-size:18px;line-height:1.65;color:#ffe9c9;max-width:540px}
+#overlay img{width:min(44vw,200px);transform:rotate(5deg)}
+.hidden{display:none!important}
+#toast{position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:20;background:rgba(0,0,0,.72);padding:9px 18px;border-radius:999px;font-weight:900;opacity:0;transition:opacity .2s;white-space:nowrap}
+.fall{transition:all .7s cubic-bezier(.5,0,1,1)}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="sign">🏪 深夜超商 · 六塊錢大餐</div>
+  <header>
+    <span class="pill">第 <span id="round">1</span>/5 樣</span>
+    <span class="pill">⭐ <span id="score">0</span></span>
+    <span class="pill">💔 掉落 <span id="drops">0</span></span>
+  </header>
+  <div id="clerk"><span class="hand" id="hand">👉</span>店員看著你</div>
+  <div id="bubble"></div>
+  <img id="cat" src="../../assets/jumi-stand-trim.webp" alt="焗米本貓站在桌邊，橘白霧眼，準備推東西">
+  <div id="item"><div class="emoji" id="itemEmoji">🍜</div><div class="name" id="itemName">科學麵</div></div>
+  <div id="edge"></div><div id="edgeLabel">桌邊！</div>
+  <div id="table"></div>
+  <div id="powerWrap"><div id="power"></div></div>
+  <div id="toast"></div>
+  <div id="controls"><button id="pushBtn" type="button">按住蓄力，放開推！🐾</button></div>
+
+  <div id="overlay">
+    <img src="../../assets/jumi-head-keyed.webp" alt="焗米歪頭">
+    <h1>桌邊的科學麵！<br>焗米推推推</h1>
+    <p>科學說貓推東西是狩獵本能。<br>焗米說：桌邊的東西不推，對不起爪子。<br><b>按住蓄力、放開推</b>，推到搖搖欲墜最得分，<br>推過頭就掉下去，店員會指著你。</p>
+    <button id="startBtn" type="button">開始推 🐾</button>
+  </div>
+</div>
+
+<script src="../../assets/meow.js"></script>
+<script>
+(function(){
+"use strict";
+var stage=document.getElementById('stage'),item=document.getElementById('item'),
+cat=document.getElementById('cat'),bubble=document.getElementById('bubble'),
+power=document.getElementById('power'),pushBtn=document.getElementById('pushBtn'),
+overlay=document.getElementById('overlay'),hand=document.getElementById('hand'),
+toast=document.getElementById('toast');
+var ITEMS=[
+ {e:"🍜",n:"科學麵",line:"六塊錢的尊嚴"},
+ {e:"🍢",n:"關東煮湯",line:"湯也要推嗎"},
+ {e:"🧋",n:"珍珠奶茶",line:"封口機封的，推不開"},
+ {e:"📱",n:"你的手機",line:"螢幕朝下，刺激"},
+ {e:"🥫",n:"焗米的罐頭",line:"等等，這個不能推！"}
+];
+var LINES=["推一下","活的嗎？","爪子說推","桌邊就是要推","歪頭，推","飯呢？先推","店員在看？推"];
+var round=0,score=0,drops=0,charging=false,powerVal=0,dir=1,raf=0,playing=false,busy=false,bubbleTimer=0;
+function W(){return stage.clientWidth}
+function say(t){bubble.textContent=t;bubble.classList.add('show');clearTimeout(bubbleTimer);bubbleTimer=setTimeout(function(){bubble.classList.remove('show')},1500)}
+function showToast(t){toast.textContent=t;toast.style.opacity=1;setTimeout(function(){toast.style.opacity=0},1700)}
+function setRound(){
+  var it=ITEMS[round];
+  document.getElementById('round').textContent=round+1;
+  document.getElementById('itemEmoji').textContent=it.e;
+  document.getElementById('itemName').textContent=it.n;
+  item.classList.remove('fall');
+  item.style.left='38vw';item.style.top='calc(46% - 118px)';
+  item.style.transform='rotate(0deg)';item.style.opacity=1;
+  powerVal=0;power.style.width='0%';busy=false;
+  say(it.line);
+}
+function chargeLoop(){
+  if(!charging)return;
+  powerVal+=dir*2.1;
+  if(powerVal>=100){powerVal=100;dir=-1}
+  if(powerVal<=0){powerVal=0;dir=1}
+  power.style.width=powerVal+'%';
+  cat.style.transform='rotate('+(powerVal*0.08)+'deg) translateX('+(powerVal*0.25)+'px)';
+  raf=requestAnimationFrame(chargeLoop);
+}
+function push(){
+  busy=true;
+  var startX=W()*0.38,edgeX=W()*0.96-118;
+  var dist=(edgeX-startX)*(0.25+powerVal/100*1.05);
+  var endX=startX+dist;
+  var over=endX-edgeX;
+  item.classList.add('fall');
+  cat.style.transform='rotate(9deg) translateX(26px)';
+  if(window.JumiMeow)JumiMeow.play('boss');
+  if(over>26){
+    drops++;document.getElementById('drops').textContent=drops;
+    item.style.left=(endX+70)+'px';
+    item.style.top='78%';item.style.transform='rotate(160deg)';item.style.opacity=.25;
+    hand.style.transform='rotate(-24deg) scale(1.35)';
+    say("掉下去了！！");
+    showToast("💔 掉下去了，店員指著你");
+    if(window.JumiMeow)setTimeout(function(){JumiMeow.play('surprise')},250);
+  }else{
+    item.style.left=endX+'px';
+    var closeness=1-Math.abs(over)/Math.max(1,(edgeX-startX));
+    var pts=Math.max(10,Math.round(closeness*100));
+    if(over>-46&&over<=26){pts=150;item.style.transform='rotate(14deg)';showToast("🔥 搖搖欲墜！完美推推 +150")}
+    else{showToast("推到桌邊了 +"+pts)}
+    score+=pts;document.getElementById('score').textContent=score;
+    say(LINES[Math.floor(Math.random()*LINES.length)]);
+    hand.style.transform='rotate(0deg) scale(1)';
+  }
+  setTimeout(function(){
+    cat.style.transform='rotate(0deg)';
+    round++;
+    if(round>=ITEMS.length)end();else setRound();
+  },1150);
+}
+function end(){
+  playing=false;
+  var title,body;
+  if(drops===0&&score>=550){title="桌邊推推大師 👑";body="五樣全在桌邊搖，沒掉一樣。店員放下手指，默默把關東煮湯加滿。焗米：這叫狩獵。"}
+  else if(drops<=1){title="爪子很穩 🐾";body="只掉 "+drops+" 樣，得分 "+score+"。科學麵還在，尊嚴也在。"}
+  else if(drops<=3){title="超商災難現場 🏪";body="掉了 "+drops+" 樣，得分 "+score+"。店員指著你，焗米歪頭裝沒事。"}
+  else{title="全桌清空 🧹";body="掉了 "+drops+" 樣。桌子很乾淨，焗米很滿意，你賠錢。"}
+  overlay.innerHTML='<img src="../../assets/jumi-head-keyed.webp" alt="焗米歪頭"><h1>'+title+'</h1><p>'+body+'</p>'+
+   '<button id="againBtn" type="button">再推一桌 🐾</button>'+
+   '<button id="shareBtn" type="button" style="background:#fff;color:#333">複製戰報</button>';
+  overlay.classList.remove('hidden');
+  document.getElementById('againBtn').onclick=start;
+  document.getElementById('shareBtn').onclick=function(){
+    var text="我在《桌邊的科學麵！焗米推推推》得分 "+score+"，推掉 "+drops+" 樣。你推得比貓穩嗎？ https://jumi-games.pages.dev/games/table-push/?utm_source=share&utm_medium=table-push";
+    if(navigator.clipboard)navigator.clipboard.writeText(text);
+    showToast("戰報複製好了");
+  };
+  if(window.JumiMeow)JumiMeow.play(drops===0?'happy':'angry');
+}
+function start(){
+  round=0;score=0;drops=0;playing=true;
+  document.getElementById('score').textContent=0;
+  document.getElementById('drops').textContent=0;
+  overlay.classList.add('hidden');
+  setRound();
+  if(window.JumiMeow)JumiMeow.play('hungry');
+}
+pushBtn.addEventListener('pointerdown',function(e){
+  if(!playing||busy)return;
+  e.preventDefault();charging=true;dir=1;powerVal=0;
+  chargeLoop();
+});
+function release(){
+  if(!charging)return;
+  charging=false;cancelAnimationFrame(raf);
+  push();
+}
+pushBtn.addEventListener('pointerup',release);
+pushBtn.addEventListener('pointercancel',release);
+pushBtn.addEventListener('pointerleave',release);
+document.addEventListener('keydown',function(e){
+  if(e.code==='Space'&&!e.repeat){e.preventDefault();pushBtn.dispatchEvent(new PointerEvent('pointerdown'))}
+});
+document.addEventListener('keyup',function(e){
+  if(e.code==='Space'){e.preventDefault();release()}
+});
+document.getElementById('startBtn').addEventListener('click',start);
+})();
+</script>
+</body>
+</html>
