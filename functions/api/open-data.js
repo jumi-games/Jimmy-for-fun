@@ -19,7 +19,7 @@ function upstream(kind, q) {
     };
     const lat = parse(q.get('lat'), -90, 90), lon = parse(q.get('lon'), -180, 180);
     if (!lat || !lon || lat.split(',').length !== lon.split(',').length) return null;
-    return `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,wind_speed_10m,relative_humidity_2m&hourly=precipitation_probability,relative_humidity_2m,wind_speed_10m,temperature_2m,precipitation&timezone=Asia%2FTaipei&forecast_days=4`;
+    return `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,wind_speed_10m,relative_humidity_2m,weather_code&hourly=precipitation_probability,relative_humidity_2m,wind_speed_10m,temperature_2m,precipitation&timezone=Asia%2FTaipei&forecast_days=4`;
   }
   if (kind === 'geo') {
     const name = (q.get('name') || '').slice(0, 60);

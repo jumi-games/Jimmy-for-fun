@@ -575,9 +575,10 @@ async function fetchOpenData(){
       }
     }
   }catch(e){ /* 用台北 */ }
-  const wUrl = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon +
-    "&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m" +
-    "&timezone=Asia%2FTaipei";
+  // 同源代理（2026-12-16）：直打 api.open-meteo.com 在部分網路/瀏覽器
+  // 會被擋，改走 /api/open-data?kind=forecast（邊緣快取、座標正規化），
+  // current 含 weather_code 判雨。失敗走下方誠實降級（拼貼晴天、標非即時）。
+  const wUrl = "/api/open-data?kind=forecast&lat=" + lat.toFixed(2) + "&lon=" + lon.toFixed(2);
   const yUrl = "/api/youbike";
   const [wRes, yRes] = await Promise.allSettled([
     fetch(wUrl).then(r=>{ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); }),
@@ -588,7 +589,7 @@ async function fetchOpenData(){
     Object.assign(weather, { status:"ok", temp:Math.round(cur.temperature_2m),
       humidity:cur.relative_humidity_2m, wind:cur.wind_speed_10m,
       precip:cur.precipitation, code:cur.weather_code }, analyzeWeather(cur));
-    engLog.push("天氣 Open-Meteo(" + weather.place + "): " + weather.temp + "°C 濕度" +
+    engLog.push("天氣 同源 /api/open-data forecast(" + weather.place + "): " + weather.temp + "°C 濕度" +
       weather.humidity + "% 風" + weather.wind + "km/h 雨量" + weather.precip +
       "mm code" + weather.code + " → 曬衣指數" + weather.dryIndex + "（" + weather.label + "）");
   }else{
