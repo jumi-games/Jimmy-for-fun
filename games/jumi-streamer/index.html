@@ -133,6 +133,21 @@ background-size:22px 22px;background-position:0 0,11px 11px}
 .homeLink{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:12px;font-weight:1000;color:#111}
 @media (max-height:720px){#chat{height:54px}#stage{min-height:132px}.actBtn{min-height:64px}#demand{min-height:78px}#demandText{font-size:19px}#demandIcon{width:48px;height:48px;font-size:25px}.heroWrap{width:158px;height:138px}.card h1{font-size:36px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
+
+/* tw: 文字牆第十六批首屏 */
+.tw-help-btn{flex:none;position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:70;width:48px;height:48px;border-radius:50%;border:3px solid #33241a;background:#fff6e8;color:#33241a;font-size:24px;font-weight:900;cursor:pointer;font-family:inherit;padding:0;min-height:48px}
+.tw-help-btn:active{transform:scale(.92)}
+.tw-modal{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:#000a;padding:18px}
+.tw-modal.on{display:flex}
+.tw-card{background:#fff6e8;color:#33241a;max-width:min(92vw,520px);max-height:86dvh;overflow:auto;border-radius:20px;padding:20px 22px;text-align:left;line-height:1.75;font-size:16px}
+.tw-card h2{margin:0 0 8px;color:#33241a}
+.tw-close{flex:none;width:100%;min-height:56px;font-size:20px;font-weight:900;border:3px solid #33241a;border-radius:16px;background:#f2a541;color:#33241a;cursor:pointer;font-family:inherit;margin-top:12px}
+.tw-close:active{transform:scale(.97)}
+@keyframes twbob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){.tw-bob{animation:none!important}}
+body.tw-pre #ticker,body.tw-pre #hud,body.tw-pre #stage,body.tw-pre #demand,body.tw-pre #chat,body.tw-pre #btns{visibility:hidden}
+.tw-help-btn{top:calc(54px + env(safe-area-inset-top))}
+body:not(.tw-pre) .tw-help-btn{top:42dvh}
 </style>
 <link rel="stylesheet" href="../../assets/mobile.css">
 <!-- seo-p2:start -->
@@ -148,7 +163,7 @@ background-size:22px 22px;background-position:0 0,11px 11px}
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/jumi-streamer/#game","name":"焗米直播間！","description":"焗米開直播，你是房管！聊天室瘋狂刷要求，90 秒內點對大按鈕救場：餵罐頭、喵回去、跳舞、封鎖酸民、蹭鏡頭。連擊漲觀眾，點錯掉觀眾，還有斗內、酸民洗版、焗米睡著、肚子擋鏡頭等突發事件！","url":"https://jumi-games.pages.dev/games/jumi-streamer/","image":"https://jumi-games.pages.dev/assets/covers/jumi-streamer.webp","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
 <!-- seo-p2:end -->
 </head>
-<body>
+<body class="tw-pre">
 <div id="app">
 <div id="ticker" aria-hidden="true"><span>喵！飯呢？罐頭呢？蹭鏡頭！歪頭看你！</span></div>
 <div id="hud">
@@ -194,14 +209,7 @@ background-size:22px 22px;background-position:0 0,11px 11px}
 <img class="hero" src="../../assets/sprites/jumi6-highfive.webp" alt="焗米張嘴大喵揮爪，橘白不穿衣服，兩隻眼睛都霧霧的、程度不同">
 <div class="heroBubble">喵！飯呢？</div>
 </div>
-<p class="big">看卡片，點對按鈕救場！</p>
-<div class="steps">
-<div><span>看</span><b>看卡片</b><small>要什麼＋倒數</small></div>
-<div><span>點</span><b>點大按鈕</b><small>閃的那顆・90秒</small></div>
-<div><span>漲</span><b>漲觀眾</b><small>連擊漲・錯跑人</small></div>
-</div>
-<div class="events">💰斗內→喵　🚫洗版→封×3<br>💤睡著→點他　🍑肚子→連點</div>
-<p class="keys">鍵盤 1–6 也能按</p>
+<p class="big">看卡片，點對按鈕！</p>
 <div id="bestLine"></div>
 <button class="bigBtn" id="startBtn">開始直播！</button>
 </div>
@@ -442,7 +450,7 @@ else if(name==='end'){ [523,659,784,1046,1318].forEach(function(f,i){ tone(f,f,0
 
 var game = null, raf = null, lastTs = 0, running = false, poseTimer = null, chatTimer = 0;
 var best = parseInt(localStorage.getItem('jumi-streamer-best')||'0',10) || 0;
-if(best > 0) $('bestLine').textContent = '你的最高同時觀看：' + best.toLocaleString() + ' 人';
+if(best > 0) $('bestLine').textContent = '最高 ' + best.toLocaleString();
 
 function rand(a){ return a[(Math.random()*a.length)|0];}
 function addChat(html, cls){
@@ -584,6 +592,7 @@ if(running) raf = requestAnimationFrame(loop);
 }
 
 function start(){
+document.body.classList.remove('tw-pre');
 audio();
 game = JumiStreamerCore.createGame();
 running = true; lastTs = performance.now(); chatTimer = 0;
@@ -672,5 +681,15 @@ render();
 <script src="../../assets/mobile.js"></script>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script>
 <script src="../../assets/meow.js"></script>
+<button class="tw-help-btn" aria-label="怎麼玩">?</button><div class="tw-modal" role="dialog" aria-label="怎麼玩"><div class="tw-card"><h2>怎麼玩</h2><p>看卡片，點對按鈕救場！90 秒，連擊漲觀眾，點錯跑人。</p><p>👀 看卡片：要什麼＋倒數<br>👆 點大按鈕：閃的那顆<br>📈 漲觀眾：連擊漲・錯跑人</p><p>💰斗內→喵　🚫洗版→封×3<br>💤睡著→點他　🍑肚子→連點</p><p>鍵盤 1–6 也能按。</p><button class="tw-close">知道了，喵！</button></div></div>
+<script>/* tw 首屏 */
+(function(){var m=document.querySelector('.tw-modal');
+document.querySelector('.tw-help-btn').onclick=function(){m.classList.add('on');if(window.JumiMeow)JumiMeow.play('happy')};
+m.querySelector('.tw-close').onclick=function(){m.classList.remove('on')};
+m.addEventListener('click',function(e){if(e.target===m)m.classList.remove('on')});
+['startBtn','againBtn','retryBtn'].forEach(function(id){var b=document.getElementById(id);
+if(b)b.addEventListener('click',function(){document.body.classList.remove('tw-pre')})});
+})();
+</script>
 </body>
 </html>
