@@ -88,3 +88,18 @@ jumi-motion-peek 8幀+animated webp/gif(原始影片23.5-27.5s櫃頂探頭沉降
 Wired 6款：cocoa(bg7-snow-shrine+jumi7-kotatsu開場)/fishing(jumi7-wave-ride)/nap(輸局jumi-motion-peek)/
 arena-sumo(tex-ichimatsu土俵)/run3d(tex-seigaiha兩側地面)/dance3d(tex-sakura舞台地板,換下pawprint)。
 分工：員工A姿勢6/員工B配角敵人食物家具道具UI 12/員工C貼圖4+接入稽核/老闆bg2+motion+整合驗收。
+
+## Batch8 2026-12-16 紅紙剪紙冬至批 (34)
+美術方向：中國紅紙剪紙（朱紅/米紙/靛藍，粗剪邊平塗），冬至湯圓季，同一世界全類別。
+jumi8 6姿勢(tangyuan-roll搓湯圓/bowl-head頭頂湯圓碗/window-squeeze鑽圓窗/snow-dance追雪花張牙舞爪/wreath-sleep蜷睡/meow-demand舉爪討飯，真焗米參考，沒衣服) /
+enemy8 3(snowman/ladle湯勺怪/coldwind寒風雲) / food8 3(tangyuan/duckpot薑母鴨鍋/tangerine烤橘子) /
+furn8 2(stove暖爐/window窗花圓窗) / prop8 2(lantern/scissors剪刀紅紙) / ui8 2(heart/star) /
+bg8 2(winter-alley冬夜巷/tangyuan-stall湯圓攤，webp800) /
+tex-papercut-red/cream、tex-tangyuan、tex-snowflake-cut(512無縫，wrap-around繪製，2x2拼貼親驗無接縫，Three.js Jumi3DModel.texture) /
+jumi-motion-stare 8幀+animated webp/gif(原始影片A 25.5-31s坐著盯鏡頭，rembg去背，櫃子殘片裁除，真貓霧眼原樣未塗改)。
+霧眼註記：首版姿勢表把cloudy畫成雲朵圖案蓋臉已退回重生；定版一隻霧藍灰、一隻深色小霧塊達標，
+姿勢風格比道具表略卡通（紅描邊同世界）。切圖18/18四角透明OK，PNG 3.21MB→WebP 0.51MB。預覽 contact-sheet-v8.webp。
+Wired 6款：cocoa(bg8-winter-alley+jumi8-bowl-head開場)/nap(輸局jumi-motion-stare)/kitchen(food8-tangyuan冬至特餐)/
+foggy-gifts(tex-snowflake-cut舞台底紋)/dance3d(tex-papercut-red地板)/arena-sumo(tex-papercut-cream土俵)。
+分工：員工A姿勢表(首版退回)/員工B配角道具表12/員工C貼圖4+影片盤點+接入稽核/老闆bg2+重生姿勢+切圖+motion+接入驗收。
+影片盤點：原始影片只有2支不重複(media_library與files為同檔副本)，無蹭人/吃東西段落；待抽 pin(A19.5-24s)/lounge(B8-11s)。
