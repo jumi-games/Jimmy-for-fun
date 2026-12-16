@@ -44,3 +44,16 @@
 | `report-card.html` | 3,163 | 戰報卡 1080×1350 概念。可填遊戲名/分數/評語/玩家/評級：改 `{{...}}` 佔位，或 URL 參數 `?game=&score=&comment=&player=&rank=`。預設圖 `jumi-sit-trim.webp`（霧眼最清楚）。 |
 | `cover-template.html` | 2,696 | 遊戲封面 1200×630 概念（改 CSS aspect-ratio 可變方形）。可填標題/一句鉤子：改佔位或 `?title=&hook=`。預設圖 `jumi-head-keyed.webp`。封面必須跟實際遊戲畫面相符。 |
 | `ASSETS.md` | （本檔） | 清單、來源、授權、霧眼查核。 |
+
+## 音樂（2026-12-16 補齊，清單同步；檔案在主站 assets/music/）
+
+原創程序合成（`tools/music_gen.py`），非 Gemini/Lyria、非真貓錄音（喵感滑音/呼嚕底為合成音色），
+焗米遊戲公司可自由使用。播放器 `assets/jumi-music.js`。完整清單與授權見主站 `assets/music/README.md`。
+
+| 檔 | 長度 | 用途 |
+|---|---|---|
+| `theme-jumi-night-market.mp3` | 43.6s | 主題曲（夜市五聲音階） |
+| `bgm-cheerful-loop.mp3` | 15.0s | 輕快 BGM loop |
+| `bgm-tense-loop.mp3` | 13.7s | 緊張 BGM loop |
+| `bgm-purr-healing-loop.mp3` | 26.7s | 療癒＋合成呼嚕底 loop |
+| `jingle-opening/victory/fail/can-open/levelup.mp3` | 1.1–4.3s | 開場/勝利/失敗/開罐/升級 |

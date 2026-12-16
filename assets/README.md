@@ -31,6 +31,7 @@ three/phaser 是 `_headers` 長快取，換版必須改檔名再改引用）。
 | `leaderboard.js` | 13.2 KB | 52 | `JumiBoard` | 全球排行榜結算元件 + 分享戰績鈕（暱稱 `jumi-nick`） |
 | `jumi-juice.js` | 12.9 KB | 44 | `JumiJuice` | 粒子/跳字/shake/hitstop/flash/教學彈窗（需 `jumi-ui.css`） |
 | `sfx.js` | 13.9 KB | 27 | `JumiSFX` | WebAudio 合成音效+BGM，零音檔 |
+| `jumi-music.js` + `music/` | 2.2 KB + 0.9 MB | 2 | `JumiMusic` | 原創音樂庫：主題曲/3 BGM loop/5 jingle，清單見 `music/README.md` |
 | `street-protocol.js` | 2.2 KB | 26 | `JumiStreet`（僅 `?street=1`） | 大街短局結算橫幅 |
 | `motion.js` | 3.1 KB | 21 | `JumiMotion` | DOM 動效 pop/squash/shake/burst（需 `motion.css`） |
 | `three.min.js` | 608 KB | 11 | `THREE` | Three.js（2023 版，檔內無版號字串；長快取，換版改檔名） |
