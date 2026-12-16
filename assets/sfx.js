@@ -1,4 +1,4 @@
-/* 焗米共用音效庫 + BGM 生成器 — 喵叫用本貓真錄音（assets/meow.js），其餘 WebAudio 合成。
+/* 焗米共用音效庫 + BGM 生成器 — 喵叫用本貓真錄音候選段（assets/meow.js，2026-12-16 重檢後僅諧波清晰段），其餘 WebAudio 合成。
    用法：<script src="../assets/sfx.js"></script>
          JumiSFX.play('meow-hungry'); JumiSFX.bgm.play('march'); JumiSFX.bgm.stop();
          JumiSFX.setVolume(0.8); JumiSFX.toggleMute();
@@ -29,7 +29,7 @@
   }
   function now() { return ac() ? ctx.currentTime : 0; }
 
-  /* 真喵：動態載入同目錄 meow.js，喵叫一律真錄音，不再合成假喵 */
+  /* 真聲：動態載入 meow.js；呼嚕不冒充喵、人類喊名另分類（labels.json） */
   var meowLoading = false, meowQueue = [];
   function realMeow(kind, opts) {
     if (global.JumiMeow) { global.JumiMeow.play(Object.assign({ kind: kind }, opts || {})); return; }

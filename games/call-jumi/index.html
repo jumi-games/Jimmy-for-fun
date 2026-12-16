@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>喊他名字！焗米回頭嗎｜焗米</title>
+<meta name="description" content="真人類喊「焗米」錄音！抓準焗米耳朵動的瞬間大喊，他會歪頭回頭、蹭人、呼嚕。喊太早他裝沒聽到。">
+<meta property="og:title" content="喊他名字！焗米回頭嗎">
+<meta property="og:description" content="那段被誤標成喵叫的人類喊名聲，現在變玩法了。抓時機喊焗米！">
+<meta property="og:image" content="../../assets/og-jumi.jpg">
+<link rel="canonical" href="https://jumi-games.pages.dev/games/call-jumi/">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Noto Sans TC",system-ui,sans-serif;background:#201636;color:#fff7e8}
+main{max-width:480px;margin:0 auto;min-height:100dvh;padding:16px 14px 30px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+h1{margin:0;font-size:32px}.goal{margin:0;font-size:18px;font-weight:800;color:#ffd98a}
+.stage{position:relative;width:min(380px,94vw);height:340px;background:radial-gradient(circle at 50% 85%,#4a2f7a,#2a1e47 70%);border-radius:24px;overflow:hidden}
+.cat{position:absolute;left:50%;bottom:18px;width:230px;transform:translateX(-50%) scaleX(-1);transition:transform .35s cubic-bezier(.2,1.6,.4,1);filter:drop-shadow(0 14px 22px #000a)}
+.cat.look{transform:translateX(-50%) scaleX(1) rotate(-7deg)}
+.cat.rub{transform:translateX(-42%) scaleX(1) rotate(5deg) translateY(-8px)}
+.ear{position:absolute;top:14px;left:50%;transform:translateX(-50%);font-size:22px;font-weight:900;background:#fff7e8;color:#3a1c00;border-radius:999px;padding:6px 16px;opacity:0;transition:opacity .15s}
+.ear.on{opacity:1}
+.bubble{position:absolute;top:58px;right:12px;background:#fff7e8;color:#3a1c00;font-weight:900;border-radius:16px;padding:8px 12px;max-width:55%;opacity:0;transition:opacity .2s}
+.bubble.on{opacity:1}
+.hud{font-size:19px;font-weight:900}.hud b{color:#ffd98a}
+button{font:inherit;font-weight:900;border:0;border-radius:18px;cursor:pointer}
+#callBtn{background:#ff9d3c;color:#3a1c00;width:min(360px,94vw);min-height:76px;font-size:28px;box-shadow:0 6px 0 #7a3c00}
+#callBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #7a3c00}
+#shareBtn{background:#ffd98a;color:#3a1c00;width:min(360px,94vw);min-height:56px;font-size:19px}
+.say{min-height:30px;font-size:18px;font-weight:800;margin:0}
+.note{font-size:13px;color:#b9a8e0;margin:0;line-height:1.6}
+</style></head><body><main>
+<h1>📣 喊他名字！</h1>
+<p class="goal">耳朵動的瞬間，大喊「焗米！」</p>
+<div class="stage">
+  <div class="ear" id="ear">👂 耳朵動了！</div>
+  <div class="bubble" id="bubble">蛤？</div>
+  <img class="cat" id="cat" src="../../assets/jumi-sit-trim.webp" alt="焗米橘白貓，雙眼都霧">
+</div>
+<p class="hud">回頭 <b id="hits">0</b> 次｜連擊 <b id="combo">0</b>｜分數 <b id="score">0</b>｜剩 <b id="time">30</b> 秒</p>
+<button id="callBtn">📣 焗米！！</button>
+<p class="say" id="say">他背對你裝忙。等耳朵動再喊，喊太早他裝沒聽到。</p>
+<button id="shareBtn">📣 分享戰報嗆朋友</button>
+<p class="note">喊名聲是真人類錄音（2026-12-15，曾被誤標成喵叫，2026-12-16 重檢正名）；回應是真喵候選段與真呼嚕，呼嚕不冒充喵。配分發：#喊焗米回頭</p>
+</main>
+<script src="../../assets/meow.js"></script>
+<script>
+var $=function(id){return document.getElementById(id)};
+var hits=0,combo=0,score=0,time=30,playing=false,earOn=false,earTimer=null,clock=null,locked=false;
+var callAudio=new Audio('../../assets/meow/human-call-jumi.mp3');
+var lines=['蛤？喊我幹嘛，飯呢？','歪頭看你……罐頭呢？','蹭蹭。好啦，陪你一下。','耳朵很好，眼睛很霧。','回頭了！討罐頭時間。'];
+function say(t){$('say').textContent=t}
+function bubble(t){var b=$('bubble');b.textContent=t;b.classList.add('on');setTimeout(function(){b.classList.remove('on')},1400)}
+function scheduleEar(){
+  clearTimeout(earTimer);
+  earTimer=setTimeout(function(){
+    if(!playing)return;
+    earOn=true;$('ear').classList.add('on');
+    setTimeout(function(){earOn=false;$('ear').classList.remove('on');if(playing)scheduleEar()},900+Math.random()*700);
+  },1200+Math.random()*2200);
+}
+function start(){
+  hits=0;combo=0;score=0;time=30;playing=true;locked=false;
+  $('hits').textContent=0;$('combo').textContent=0;$('score').textContent=0;$('time').textContent=30;
+  $('cat').className='cat';say('開始！等耳朵動的瞬間大喊！');
+  scheduleEar();
+  clearInterval(clock);
+  clock=setInterval(function(){time--;$('time').textContent=time;if(time<=0)finish()},1000);
+}
+function finish(){
+  playing=false;clearInterval(clock);clearTimeout(earTimer);$('ear').classList.remove('on');
+  var g=hits>=8?'🏆 焗米認得你的聲音！':hits>=5?'🐱 他有在聽，只是懶。':hits>=2?'😹 貓耳 selective hearing。':'🙀 全程裝沒聽到，罐頭拿出來再說。';
+  say(g+' 回頭 '+hits+' 次，分數 '+score+'。再按大喊重玩！');
+  if(window.JumiPlay&&JumiPlay.complete)JumiPlay.complete();
+}
+$('callBtn').onclick=function(){
+  if(!playing){start();return}
+  if(locked)return;locked=true;setTimeout(function(){locked=false},650);
+  callAudio.pause();callAudio.currentTime=0;callAudio.play().catch(function(){});
+  if(earOn){
+    earOn=false;$('ear').classList.remove('on');clearTimeout(earTimer);
+    hits++;combo++;var gain=100+(combo-1)*30;score+=gain;
+    var cat=$('cat');cat.className='cat look';
+    setTimeout(function(){cat.className='cat rub'},420);
+    setTimeout(function(){cat.className='cat';if(playing)scheduleEar()},1500);
+    var line=lines[Math.floor(Math.random()*lines.length)];bubble(line);
+    say('回頭了！+'+gain+' 分。「'+line+'」');
+    setTimeout(function(){if(window.JumiMeow)JumiMeow.play(combo>=3?'purr':'happy')},550);
+  }else{
+    combo=0;bubble('……');say('裝沒聽到。等耳朵動再喊！');
+  }
+  $('hits').textContent=hits;$('combo').textContent=combo;$('score').textContent=score;
+};
+$('shareBtn').onclick=function(){
+  var text='我喊「焗米」讓他回頭了 '+hits+' 次，拿 '+score+' 分！那段人類喊名聲曾被誤標成喵叫，現在變遊戲了。你喊得動他嗎？ https://jumi-games.pages.dev/games/call-jumi/?utm_source=share&utm_medium=call-jumi';
+  if(navigator.share)navigator.share({title:'喊他名字！焗米回頭嗎',text:text}).catch(function(){});
+  else if(navigator.clipboard){navigator.clipboard.writeText(text);$('shareBtn').textContent='複製好了，貼給朋友嗆他！'}
+};
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body></html>

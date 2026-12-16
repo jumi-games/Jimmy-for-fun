@@ -1,4 +1,4 @@
-/* 焗米真喵音效庫 — 2026-12-15 本貓錄音剪的 10 段，不再合成假喵。
+/* 焗米真聲音效庫 — 2026-12-16 重檢：原 10 段多為呼嚕混雜、1 段人類喊焗米（見 meow/labels.json）。
    用法：<script src="../../assets/meow.js"></script>
          JumiMeow.play('hungry'|'angry'|'happy'|'short'|'surprise'|'boss'|'sleepy'|'any')
          JumiMeow.play({kind:'happy', rate:1.1, vol:0.8})
@@ -7,17 +7,18 @@
   'use strict';
   var script = document.currentScript;
   var base = script && script.src ? script.src.replace(/meow\.js(\?.*)?$/, 'meow/') : '/assets/meow/';
-  /* 重剪版（2026-12-15 晚審查）：只留喵叫爆發段，高通濾掉混雜呼嚕低頻。
-     01飯呢 02罐頭警報 03短促抗議 04委屈小喵 05開唱 06老闆訓話
-     07短喵 08驚嚇短叫 09蹭蹭 10睡前小喵；呼嚕另存 purr-01..04，不冒充喵叫。 */
+  /* 2026-12-16 重檢（Whisper+聲學+首席親耳）：只有 06/07 是真喵候選（諧波清晰）；
+     03/04 短促顫音待複核；01/02/08/09/10 呼嚕混雜待複核；05 其實是人類喊「焗米」，
+     已移出喵池、另存 human-call-jumi.mp3（kind:'call'）。呼嚕 purr-01..04 不冒充喵叫。
+     待複核段不進預設喵池，等首席耳朵裁決。 */
   var KINDS = {
-    hungry: [1, 2, 6], angry: [3, 2, 1], happy: [9, 7, 5], short: [7, 3, 4, 10],
-    surprise: [8, 3], boss: [6, 1, 2], sleepy: [10, 4], sad: [4, 10],
-    any: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    hungry: [6, 7], angry: [6, 3], happy: [7, 6], short: [7, 3, 4],
+    surprise: [7, 3], boss: [6], sleepy: [7, 4], sad: [4, 7],
+    any: [6, 7, 3, 4]
   };
   var cache = {}, last = {};
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-  function clipUrl(n, kind) { return base + (kind === 'purr' ? 'purr-' : 'meow-') + (n < 10 ? '0' : '') + n + '.mp3'; }
+  function clipUrl(n, kind) { if (kind === 'call') return base + 'human-call-jumi.mp3'; return base + (kind === 'purr' ? 'purr-' : 'meow-') + (n < 10 ? '0' : '') + n + '.mp3'; }
   function getAudio(n, kind) {
     var k = (kind === 'purr' ? 'p' : 'm') + n;
     if (!cache[k]) { cache[k] = new Audio(clipUrl(n, kind)); cache[k].preload = 'auto'; }
@@ -34,7 +35,7 @@
     if (typeof opts === 'string') opts = { kind: opts };
     opts = opts || {};
     if (lsGet('jumi-sfx-mute') === '1') return false;
-    var isPurr = opts.kind === 'purr';
+    var isPurr = opts.kind === 'purr' || opts.kind === 'call';
     var n = opts.clip || (isPurr ? 1 + Math.floor(Math.random() * 4) : pick(opts.kind || 'any'));
     var a = getAudio(n, opts.kind);
     /* 同段還在播就複製一份，避免連點被吃掉 */
@@ -50,7 +51,7 @@
     return true;
   }
   /* 首次互動時預載常用段，之後零延遲 */
-  function preload() { [1, 2, 6, 8].forEach(function (n) { try { getAudio(n).load(); } catch (e) {} }); }
+  function preload() { [6, 7, 3].forEach(function (n) { try { getAudio(n).load(); } catch (e) {} }); }
   if (document.addEventListener) {
     document.addEventListener('pointerdown', preload, { once: true });
     document.addEventListener('keydown', preload, { once: true });
