@@ -52,7 +52,23 @@
   #levels .st{display:block;font-size:12px;color:#e07b00}
   #final-score{font-size:30px;color:#e07b00}
   .hint{color:#607d8b;font-size:14px}
-@keyframes twBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}.tw-bob{animation:twBob .9s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.tw-bob{animation:none}}</style>
+@keyframes twBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}.tw-bob{animation:twBob .9s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.tw-bob{animation:none}}
+/* tw22 首屏<=30字:開始前藏底層,說明進?摺疊 */
+@keyframes twBob22{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
+.tw-bob22{animation:twBob22 1s ease-in-out infinite;display:inline-block}
+@media (prefers-reduced-motion:reduce){.tw-bob22{animation:none}}
+body.tw-pre .jumi-hint-bar{display:none!important}
+.tw-fold{position:fixed;top:10px;right:10px;z-index:95;text-align:left}
+.tw-fold>summary{list-style:none;cursor:pointer;width:40px;height:40px;border-radius:50%;background:#fff;color:#333;font-weight:900;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.28)}
+.tw-fold>summary::-webkit-details-marker{display:none}
+.tw-fold .tw-full{position:absolute;right:0;top:48px;width:min(82vw,340px);background:#fff;color:#333;border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.65;box-shadow:0 8px 28px rgba(0,0,0,.32);font-weight:600}
+.tw-fold:not([open]) .tw-full{display:none!important}
+details.tw-rules>summary{cursor:pointer;font-weight:900;font-size:16px;list-style:none;padding:8px 20px;border:3px solid #e8c88f;border-radius:999px;background:#fff;color:#5b3a1e;display:inline-block}
+details.tw-rules>summary::-webkit-details-marker{display:none}
+details.tw-rules:not([open]) .tw-full{display:none!important}
+details.tw-rules .tw-full{display:flex;flex-direction:column;gap:10px;align-items:center;margin-top:10px}
+body.tw-pre .top,body.tw-pre #speech,body.tw-pre #board,body.tw-pre .btns,body.tw-pre #dpad,body.tw-pre p.hint{display:none!important}
+</style>
 <link rel="stylesheet" href="../../assets/jumi-ui.css"><!--jumi-design-v1--><link rel="canonical" href="https://jumi-games.pages.dev/games/can-sokoban/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="焗米推罐頭｜罐頭推箱子益智 10 關">
@@ -66,7 +82,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/can-sokoban/#game","name":"焗米推罐頭","description":"焗米餓了！把罐頭一個個推進碗裡，10 關推箱子益智，推錯就卡死，焗米會罵你。飯呢？罐頭呢？","url":"https://jumi-games.pages.dev/games/can-sokoban/","image":"https://jumi-games.pages.dev/assets/covers/can-sokoban.webp","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
 <!-- seo-p2:end -->
 </head>
-<body class="jumi-scene--cream">
+<body class="jumi-scene--cream tw-pre">
 <link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#f59e0b"><link rel="apple-touch-icon" href="../../assets/icon-192.png"><link rel="stylesheet" href="../../assets/mobile.css"></head>
 <body>
 <div class="top">
@@ -100,8 +116,8 @@
 
 <div class="overlay" id="start-screen">
   <h1><span class="tw-bob" style="display:inline-block">🥫</span> 焗米推罐頭</h1>
-  <p style="font-size:1.15rem;font-weight:900">把🥫推進綠色碗格！</p><p style="margin:2px 0">只能推不能拉・牆角死定・卡住按💡</p>
-  <div id="levels"></div>
+  <p style="font-size:1.15rem;font-weight:900">把🥫推進綠碗！</p>
+  <details class="tw-rules"><summary>選關</summary><div class="tw-full"><div id="levels"></div></div></details>
   <button class="big-btn" id="start-btn" type="button">開始推！</button>
 </div>
 
@@ -346,9 +362,11 @@ $('undo-btn').addEventListener('click', function(){
 });
 $('restart-btn').addEventListener('click', function(){ loadLevel(levelIdx); });
 $('levels-btn').addEventListener('click', function(){
+  document.body.classList.add('tw-pre');
   buildLevels(); $('start-screen').classList.remove('hidden');
 });
 $('start-btn').addEventListener('click', function(){
+  document.body.classList.remove('tw-pre');
   totalScore = 0;
   $('start-screen').classList.add('hidden');
   loadLevel(Math.min(unlocked - 1, 9));
@@ -358,6 +376,7 @@ $('next-btn').addEventListener('click', function(){
   loadLevel(levelIdx === 9 ? 0 : levelIdx + 1);
 });
 $('again-btn').addEventListener('click', function(){
+  document.body.classList.add('tw-pre');
   $('end-screen').classList.add('hidden');
   buildLevels(); $('start-screen').classList.remove('hidden');
 });

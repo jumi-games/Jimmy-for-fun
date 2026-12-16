@@ -52,6 +52,28 @@ canvas#scene{display:block;width:100%;height:auto;touch-action:manipulation;curs
 @media(max-width:480px){h1{font-size:23px}.hud{font-size:13px}.hud span{padding:7px 9px}#shutter{width:84px;height:84px;flex-basis:84px}.tool{font-size:15px}}
 /* 結算一屏：手機 390x844 再拍/分享鈕原本半截在 fold 下（QA 2026-12-13） */
 @media(max-height:920px){.screen{gap:8px;padding:14px 16px}.screen h2{font-size:26px}#bestPhoto{width:min(185px,50vw);padding:8px 8px 26px}.album figure{width:62px}.bigbtn{min-height:64px;padding:12px 26px}}
+
+/* tw22 首屏<=30字:開始前藏底層,說明進?摺疊 */
+@keyframes twBob22{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
+.tw-bob22{animation:twBob22 1s ease-in-out infinite;display:inline-block}
+@media (prefers-reduced-motion:reduce){.tw-bob22{animation:none}}
+body.tw-pre .jumi-hint-bar{display:none!important}
+.tw-fold{position:fixed;top:10px;right:10px;z-index:95;text-align:left}
+.tw-fold>summary{list-style:none;cursor:pointer;width:40px;height:40px;border-radius:50%;background:#fff;color:#333;font-weight:900;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.28)}
+.tw-fold>summary::-webkit-details-marker{display:none}
+.tw-fold .tw-full{position:absolute;right:0;top:48px;width:min(82vw,340px);background:#fff;color:#333;border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.65;box-shadow:0 8px 28px rgba(0,0,0,.32);font-weight:600}
+.tw-fold:not([open]) .tw-full{display:none!important}
+details.tw-rules>summary{cursor:pointer;font-weight:900;font-size:16px;list-style:none;padding:8px 20px;border:3px solid #e8c88f;border-radius:999px;background:#fff;color:#5b3a1e;display:inline-block}
+details.tw-rules>summary::-webkit-details-marker{display:none}
+details.tw-rules:not([open]) .tw-full{display:none!important}
+details.tw-rules .tw-full{display:flex;flex-direction:column;gap:10px;align-items:center;margin-top:10px}
+
+body.tw-pre .top,body.tw-pre .wrap{display:none!important}
+#tw-start{display:none}
+body.tw-pre #tw-start{display:flex;position:fixed;inset:0;z-index:60;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;background:radial-gradient(circle at 50% 30%,#4a2f5e,#241631 75%);color:#fff7e6}
+#tw-start h2{font-size:30px;margin:0}
+#tw-start p{font-size:19px;font-weight:900;color:#ffd166;margin:0}
+#tw-start button{min-height:72px;border:0;border-radius:99px;padding:16px 42px;font:inherit;font-size:24px;font-weight:900;cursor:pointer;background:#e63946;color:#fff;box-shadow:0 6px 0 #8d1d29}
 </style><link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#f59e0b"><link rel="apple-touch-icon" href="../../assets/icon-192.png">
 <link rel="stylesheet" href="../../assets/mobile.css"><!-- seo-p2:start -->
 <link rel="canonical" href="https://jumi-games.pages.dev/games/photo-ugly/">
@@ -65,7 +87,9 @@ canvas#scene{display:block;width:100%;height:auto;touch-action:manipulation;curs
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/photo-ugly/#game","name":"拍到焗米最醜瞬間","description":"丟魚乾引焗米、喵一聲叫他歪頭，抓準他翻肚變形的醜瞬間按快門！膠卷只有5張，醜度、大小、置中、清晰度透明評分，拍出你的醜照卡。","url":"https://jumi-games.pages.dev/games/photo-ugly/","image":"https://jumi-games.pages.dev/assets/covers/photo-ugly.webp","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
 <!-- seo-p2:end -->
-</head><body>
+</head><body class="tw-pre">
+<div id="tw-start"><div class="tw-bob22" style="font-size:64px">📸</div><h2>拍到焗米最醜瞬間</h2><p>醜了就按快門！</p><button id="twStart" type="button">開始拍！</button></div>
+<details class="tw-fold"><summary aria-label="玩法說明">?</summary><div class="tw-full">他醜了就按快門！點畫面丟魚乾引他靠近，喵！叫他歪頭看鏡頭。評分看得懂：醜度（翻肚/變形最高）＋大小（越近越大）＋置中＋清晰（他亂跑會糊）。等他近分數高，但他可能睡著或跑掉；閃光燈還會把他嚇跑，越拍越難。膠卷 5 張，別亂拍喵！</div></details>
 <div class="top"><a href="../../">← 焗米小遊戲</a><div class="hud"><span id="filmHud">🎞 膠卷 5</span><span id="scoreHud">總分 0</span></div></div>
 <div class="wrap">
 <h1>📸 拍到焗米最醜瞬間</h1>
@@ -127,7 +151,7 @@ function loadImg(key,src){const i=new Image();i.onload=()=>loaded++;i.src=src;im
 loadImg('bg',scene.src);POSES.forEach(p=>loadImg(p.id,p.src));
 loadImg('fish','../../assets/sprites/fish-dried.webp');
 
-let film=5,fish=3,total=0,photos=[],playing=true,wariness=0,meowCd=0;
+let film=5,fish=3,total=0,photos=[],playing=false,wariness=0,meowCd=0;
 let cat,fishDrop=null,lastAct=performance.now(),poseTimer=0,nextPose=performance.now()+1400,firstUglyDone=false;
 function resetCat(center){
  cat={x:center?W/2:120+Math.random()*(W-240),y:center?640:520+Math.random()*260,
@@ -316,6 +340,7 @@ function restart(){
  buildFilm();updateHud();
 }
 $('againBtn').onclick=restart;
+$('twStart').onclick=()=>{document.body.classList.remove('tw-pre');playing=true;lastAct=performance.now();nextPose=performance.now()+1400;};
 function photoCardCanvas(){
  const best=photos.reduce((a,b)=>b.score>a.score?b:a,photos[0]);
  const c=document.createElement('canvas');c.width=800;c.height=1000;const g=c.getContext('2d');

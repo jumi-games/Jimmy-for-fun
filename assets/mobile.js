@@ -187,18 +187,31 @@
     if(/(^|\/)games\/[^/]+\//.test(location.pathname))return;
     if(/(^|\/)(daily|daily-can|daily-challenge|dance-battle)\//.test(location.pathname))return; /* 已有自己的分享卡 */
     if(document.getElementById('jumi-share'))return;
+    /* 手機遮卡根修（2026-12-16 睜睜實測）：390px 舊藥丸 119x48，捲動時蓋住
+       左下卡片 109x44（卡面 10.8%）、首屏蓋 featured 第二排左卡一角。
+       ≤640px 改 48x48 圓鈕（與右下全螢幕鈕對稱，遮擋面積 -60%），
+       文字靠 aria-label/title；桌機保留藥丸。safe-area 防瀏海/手勢條壓鈕。
+       /en/ 頁面標籤英文化（舊版英文首頁也寫「分享焗米」）。 */
+    var isEn=/(^|\/)en(\/|$)/.test(location.pathname);
+    var small=window.matchMedia&&matchMedia('(max-width:640px)').matches;
+    var label=small?'📤':(isEn?'📤 Share':'📤 分享焗米');
+    var copiedLabel=small?'✓':(isEn?'Link copied ✓':'已複製連結 ✓');
     var b=document.createElement('button');
-    b.id='jumi-share';b.type='button';b.textContent='📤 分享焗米';
-    b.setAttribute('aria-label','分享這一頁');
-    b.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9999;height:44px;'+
-      'padding:0 16px;border-radius:22px;border:2px solid #4a2c10;background:#ff9f1c;'+
-      'color:#3a2a1a;font-weight:900;font-size:15px;font-family:inherit;cursor:pointer;'+
+    b.id='jumi-share';b.type='button';b.textContent=label;
+    b.setAttribute('aria-label',isEn?'Share this page':'分享這一頁');
+    b.title=isEn?'Share this page':'分享這一頁';
+    b.style.cssText='position:fixed;left:calc(10px + env(safe-area-inset-left));'+
+      'bottom:calc(10px + env(safe-area-inset-bottom));z-index:9999;'+
+      (small?'width:48px;height:48px;padding:0;border-radius:50%;font-size:20px;'
+            :'height:44px;padding:0 16px;border-radius:22px;font-size:15px;')+
+      'border:2px solid #4a2c10;background:#ff9f1c;'+
+      'color:#3a2a1a;font-weight:900;font-family:inherit;cursor:pointer;'+
       'box-shadow:0 2px 10px rgba(0,0,0,.25)';
     b.onclick=function(){
       var desc=document.querySelector('meta[name="description"]');
       share({text:(desc&&desc.content)||document.title,medium:'page'}).then(function(r){
-        if(r==='copied'){b.textContent='已複製連結 ✓';
-          setTimeout(function(){b.textContent='📤 分享焗米';},1800);}
+        if(r==='copied'){b.textContent=copiedLabel;
+          setTimeout(function(){b.textContent=label;},1800);}
       });
     };
     document.body.appendChild(b);

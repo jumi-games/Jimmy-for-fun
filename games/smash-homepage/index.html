@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>拆我首頁｜抓爛卡片找罐頭</title>
 <meta name="description" content="90 秒抓爛焗米首頁卡片牆，找出藏起來的罐頭。拆解率越高，戰報越欠揍。">
+<meta property="og:title" content="拆我首頁｜抓爛卡片找罐頭">
+<meta property="og:description" content="90 秒抓爛焗米首頁卡片牆，找出藏起來的罐頭。">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/icon-512.png">
+<link rel="stylesheet" href="../../assets/mobile.css">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:#fff3df;color:#2b1a08;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;overscroll-behavior:none}
@@ -62,12 +66,29 @@ h1{font-size:26px;margin:2px 0;letter-spacing:.02em}
 .shake{animation:shk .22s}
 @keyframes shk{25%{transform:translate(3px,-2px) rotate(.4deg)}75%{transform:translate(-3px,2px) rotate(-.4deg)}}
 footer{font-size:12px;text-align:center;opacity:.65;margin-top:8px}
+
+/* tw22 首屏<=30字:開始前藏底層,說明進?摺疊 */
+@keyframes twBob22{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
+.tw-bob22{animation:twBob22 1s ease-in-out infinite;display:inline-block}
+@media (prefers-reduced-motion:reduce){.tw-bob22{animation:none}}
+body.tw-pre .jumi-hint-bar{display:none!important}
+.tw-fold{position:fixed;top:10px;right:10px;z-index:95;text-align:left}
+.tw-fold>summary{list-style:none;cursor:pointer;width:40px;height:40px;border-radius:50%;background:#fff;color:#333;font-weight:900;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.28)}
+.tw-fold>summary::-webkit-details-marker{display:none}
+.tw-fold .tw-full{position:absolute;right:0;top:48px;width:min(82vw,340px);background:#fff;color:#333;border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.65;box-shadow:0 8px 28px rgba(0,0,0,.32);font-weight:600}
+.tw-fold:not([open]) .tw-full{display:none!important}
+details.tw-rules>summary{cursor:pointer;font-weight:900;font-size:16px;list-style:none;padding:8px 20px;border:3px solid #e8c88f;border-radius:999px;background:#fff;color:#5b3a1e;display:inline-block}
+details.tw-rules>summary::-webkit-details-marker{display:none}
+details.tw-rules:not([open]) .tw-full{display:none!important}
+details.tw-rules .tw-full{display:flex;flex-direction:column;gap:10px;align-items:center;margin-top:10px}
+body.tw-pre #hud,body.tw-pre #barwrap,body.tw-pre #wallwrap,body.tw-pre #msg,body.tw-pre footer{display:none!important}
+body.tw-pre #app{justify-content:center;text-align:center}body.tw-pre header{justify-content:center}body.tw-pre .sub{font-size:20px}
 </style>
 </head>
-<body>
+<body class="tw-pre">
 <div id="app">
-  <header><span style="font-size:34px">🐾</span><h1>拆我首頁</h1></header>
-  <p class="sub">滑抓＋點拍，<b>抓爛卡片找罐頭</b>！90 秒，拆越爛越爽。</p>
+  <header><span class="tw-bob22" style="font-size:44px">🐾</span><h1>拆我首頁</h1></header>
+  <p class="sub"><b>抓爛卡片找罐頭！</b></p>
   <div id="hud">
     <div class="hud" id="hudtime"><small>時間</small><strong id="time">90</strong></div>
     <div class="hud"><small>拆解率</small><strong id="rate">0%</strong></div>
@@ -80,6 +101,7 @@ footer{font-size:12px;text-align:center;opacity:.65;margin-top:8px}
   <button class="bigbtn" id="startbtn">▶ 開始拆（90 秒）</button>
   <footer>灰盒實驗 · 卡片是真遊戲名 · 拆的是假首頁，別真的拆</footer>
 </div>
+<details class="tw-fold"><summary aria-label="玩法說明">?</summary><div class="tw-full">滑抓＋點拍，抓爛卡片找罐頭！90 秒，拆越爛越爽。先抓一張試試，罐頭藏在卡片後面！灰盒實驗 · 卡片是真遊戲名 · 拆的是假首頁，別真的拆。</div></details>
 <div id="paw">🐾</div>
 <canvas id="fx"></canvas>
 <div id="overlay" role="dialog" aria-modal="true">
@@ -250,6 +272,7 @@ function movePaw(e){const p=$("paw");p.style.display="block";p.style.left=e.clie
 function hidePaw(){$("paw").style.display="none"}
 
 function start(){
+  document.body.classList.remove("tw-pre");
   score=0;cansFound=0;wave=1;combo=0;timeLeft=GAME_SEC;playing=true;
   $("overlay").classList.remove("show");
   $("startbtn").textContent="↻ 重拆一局";
