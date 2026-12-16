@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>沒下雨，樓梯有瀑布｜焗米衝浪下樓</title>
+<meta name="description" content="沒下雨，室內樓梯卻有瀑布？焗米直接衝浪下樓！一鍵跳起躲水桶拖把，撈洋流帶來的魚。">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#f3e9d2;color:#16283f;min-height:100dvh;overflow-x:hidden}
+.wrap{max-width:560px;margin:0 auto;padding:12px 12px 24px}
+h1{margin:2px 0 2px;font-size:34px;line-height:1.15;font-weight:900;text-align:center;letter-spacing:1px}
+h1 .red{color:#c93a22}
+.sub{text-align:center;font-weight:800;font-size:16px;margin:4px 0 10px}
+.hud{display:flex;justify-content:space-between;gap:8px;font-weight:900;font-size:15px;margin-bottom:8px}
+.hud span{background:#1b3a6b;color:#f3e9d2;border:3px solid #16283f;padding:4px 10px;box-shadow:3px 3px 0 #16283f}
+.hud .fish{background:#c93a22}
+.stage{position:relative;border:4px solid #16283f;box-shadow:6px 6px 0 #16283f;background:#f3e9d2;overflow:hidden}
+canvas{display:block;width:100%;aspect-ratio:4/4.6;max-height:580px;touch-action:manipulation;cursor:pointer}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(243,233,210,.7);text-align:center;padding:16px}
+.overlay .big{font-size:30px;font-weight:900;line-height:1.25}
+.overlay p{margin:0;font-weight:800;font-size:16px;line-height:1.6}
+button{font:inherit;font-weight:900;border:4px solid #16283f;box-shadow:5px 5px 0 #16283f;cursor:pointer}
+button:active{transform:translate(3px,3px);box-shadow:2px 2px 0 #16283f}
+#startBtn,#againBtn{background:#c93a22;color:#fff;font-size:25px;padding:13px 34px}
+#shareBtn{background:#1b3a6b;color:#f3e9d2;font-size:19px;padding:11px 22px}
+.legend{text-align:center;font-weight:900;font-size:16px;margin:12px 0 0}
+.legend b{background:#16283f;color:#f3e9d2;padding:2px 9px}
+.how{font-size:14.5px;line-height:1.7;font-weight:700;margin:12px 2px 0}
+.fact{font-size:12.5px;line-height:1.6;color:#44546a;margin:10px 2px 0;font-weight:600}
+.fact a{color:#1b3a6b}
+.hidden{display:none!important}
+footer{text-align:center;font-size:12px;font-weight:700;margin-top:14px}
+footer a{color:#1b3a6b}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#16283f;color:#f3e9d2;font-weight:900;padding:9px 18px;border:3px solid #f3e9d2;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+</style>
+<link rel="stylesheet" href="../../assets/mobile.css">
+<link rel="canonical" href="https://jumi-games.pages.dev/games/stair-waterfall/">
+<link rel="alternate" hreflang="zh-Hant" href="https://jumi-games.pages.dev/games/stair-waterfall/">
+<link rel="alternate" hreflang="x-default" href="https://jumi-games.pages.dev/games/stair-waterfall/">
+<meta property="og:title" content="沒下雨，樓梯有瀑布｜焗米衝浪下樓">
+<meta property="og:description" content="沒下雨，室內樓梯卻有瀑布？焗米直接衝浪下樓！一鍵跳起躲水桶拖把，撈洋流帶來的魚。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/stair-waterfall/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/stair-waterfall.webp">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/stair-waterfall/#game","name":"沒下雨，樓梯有瀑布","genre":"Arcade","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","inLanguage":"zh-Hant","url":"https://jumi-games.pages.dev/games/stair-waterfall/","image":"https://jumi-games.pages.dev/assets/covers/stair-waterfall.webp","description":"沒下雨，室內樓梯卻有瀑布？焗米直接衝浪下樓！一鍵跳起躲水桶拖把，撈洋流帶來的魚。","offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"}}</script>
+</head>
+<body>
+<div class="wrap">
+  <h1>沒下雨，<span class="red">樓梯有瀑布</span></h1>
+  <p class="sub">洋流來了，焗米衝浪下樓！</p>
+  <div class="hud"><span>分數 <b id="score">0</b></span><span class="fish">魚 <b id="fish">0</b></span><span>最佳 <b id="best">0</b></span></div>
+  <div class="stage" id="stage">
+    <canvas id="cv" width="800" height="800" aria-label="焗米在樓梯瀑布上衝浪，點按跳起躲障礙、撈魚得分"></canvas>
+    <div class="overlay" id="startOv">
+      <div class="big">室內瀑布，<br>免費衝浪！</div>
+      <p>點一下 = 跳<br>躲水桶拖把，撈魚得分</p>
+      <button id="startBtn">衝啊喵！</button>
+    </div>
+    <div class="overlay hidden" id="overOv">
+      <div class="big" id="overTitle">翻肚了喵！</div>
+      <p id="overText"></p>
+      <button id="againBtn">再衝一次</button>
+      <button id="shareBtn">複製分享文案</button>
+    </div>
+  </div>
+  <p class="legend"><b>點畫面</b> 或 <b>空白鍵</b> = 跳起</p>
+  <p class="how">焗米站在樓梯瀑布頂端自動往下滑，水流越來越急。跳過水桶、拖把和「施工中」牌，順手撈洋流帶來的魚（一條 +10 分）。撞到就翻肚，馬上能再來一局。</p>
+  <p class="fact">時事來源：2026-12-15 台北市政府大樓地下樓層淹水、水沿樓梯傾瀉如瀑布，網友笑稱「洋流來了／樂游臺北」；市府說明為施工誤觸消防管線閥門，已排除清理中。（<a href="https://news.ltn.com.tw/news/life/breakingnews/5673377" target="_blank" rel="noopener">自由時報 2026-12-15</a>）本遊戲只笑瀑布，不笑人。音效：焗米真喵錄音＋合成水聲。</p>
+  <footer><a href="../../">← 回焗米遊戲公司</a></footer>
+</div>
+<div id="toast">已複製！</div>
+<script src="../../assets/meow.js"></script>
+<script src="../../assets/mobile.js"></script>
+<script>
+(function(){
+'use strict';
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+var scoreEl=document.getElementById('score'),fishEl=document.getElementById('fish'),bestEl=document.getElementById('best');
+var startOv=document.getElementById('startOv'),overOv=document.getElementById('overOv');
+var W=800,H=800; // logical units, canvas scaled by CSS; height adjusted on resize
+var catImg=new Image();catImg.src='../../assets/sprites/jumi7-wave-ride.webp';
+var bellyImg=new Image();bellyImg.src='../../assets/sprites/jumi2-belly.webp';
+var best=0;try{best=+localStorage.getItem('stair-waterfall-best')||0;}catch(e){}
+bestEl.textContent=best;
+
+var G=null;
+function newGame(){
+  return {state:'ready',t:0,dist:0,fish:0,speed:340,catY:0,vy:0,onGround:true,
+    obstacles:[],fishes:[],nextObs:900,nextFish:500,splash:[],deadT:0,shake:0};
+}
+G=newGame();
+
+function groundY(x){ // staircase descending to the right, steps scroll with dist
+  var stepW=110,stepH=26;
+  var idx=Math.floor((x+G.dist)/stepW);
+  var base=H*0.70;
+  return base+((idx%7)-3)*stepH - ((x+G.dist)%stepW)/stepW*stepH*0.55;
+}
+var CAT_X=190,CAT_W=235,CAT_H=235;
+function catBox(){var gy=groundY(CAT_X+CAT_W/2);return{x:CAT_X+38,y:gy-CAT_H+26+G.catY,w:CAT_W-76,h:CAT_H-40,gy:gy};}
+
+/* --- audio: real meow + synthesized water --- */
+var AC=null;
+function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+function splashSnd(big){
+  var ac=audio();if(!ac)return;
+  var dur=big?0.5:0.22,len=ac.sampleRate*dur,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);
+  for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+  var src=ac.createBufferSource();src.buffer=buf;
+  var f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=big?700:1300;f.Q.value=0.7;
+  var g=ac.createGain();g.gain.value=big?0.5:0.28;
+  src.connect(f);f.connect(g);g.connect(ac.destination);src.start();
+}
+function meow(kind){if(window.JumiMeow)try{JumiMeow.play(kind);}catch(e){}}
+
+function start(){
+  G=newGame();G.state='play';
+  startOv.classList.add('hidden');overOv.classList.add('hidden');
+  audio();meow('boss');splashSnd(false);
+}
+function jump(){
+  if(G.state==='ready'){start();return;}
+  if(G.state==='over'){if(G.deadT>0.45)start();return;}
+  if(G.onGround){G.vy=-880;G.onGround=false;splashSnd(false);spawnSplash(10);}
+}
+function die(kind){
+  G.state='over';G.deadT=0;G.shake=14;G.deadKind=kind;
+  splashSnd(true);meow('surprise');
+  var s=score();
+  if(s>best){best=s;bestEl.textContent=best;try{localStorage.setItem('stair-waterfall-best',best);}catch(e){}}
+  var names={bucket:'一頭撞進水桶！',mop:'被拖把絆翻了！',sign:'撞上施工中牌子！'};
+  document.getElementById('overTitle').textContent=names[kind]||'翻肚了喵！';
+  document.getElementById('overText').innerHTML='這趟衝了 <b>'+s+'</b> 分，撈到 <b>'+G.fish+'</b> 條魚。<br>最佳 '+best+' 分——瀑布還在流，再來？';
+  setTimeout(function(){if(G.state==='over')overOv.classList.remove('hidden');},450);
+}
+function score(){return Math.floor(G.dist/28)+G.fish*10;}
+
+var OBS=[{kind:'bucket',w:64,h:58},{kind:'mop',w:52,h:96},{kind:'sign',w:78,h:84}];
+function spawnSplash(n){
+  var b=catBox();
+  for(var i=0;i<n;i++)G.splash.push({x:b.x+b.w/2+(Math.random()-0.5)*90,y:b.gy-6,vx:(Math.random()-0.7)*260,vy:-Math.random()*320-60,r:3+Math.random()*6,life:0.55});
+}
+
+function update(dt){
+  G.t+=dt;
+  if(G.shake>0)G.shake=Math.max(0,G.shake-dt*40);
+  for(var i=G.splash.length-1;i>=0;i--){var p=G.splash[i];p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=1500*dt;if(p.life<=0)G.splash.splice(i,1);}
+  if(G.state==='over'){G.deadT+=dt;return;}
+  if(G.state!=='play')return;
+  G.speed=Math.min(760,340+G.dist*0.012);
+  G.dist+=G.speed*dt;
+  // cat vertical
+  if(!G.onGround){
+    G.vy+=2400*dt;G.catY+=G.vy*dt;
+    if(G.catY>=0){G.catY=0;G.vy=0;G.onGround=true;splashSnd(false);spawnSplash(14);}
+  }
+  // spawn
+  if(G.dist>G.nextObs){
+    var o=OBS[Math.floor(Math.random()*OBS.length)];
+    G.obstacles.push({kind:o.kind,w:o.w,h:o.h,x:G.dist+W+80});
+    G.nextObs=G.dist+Math.max(430,760-G.speed*0.35)+Math.random()*320;
+  }
+  if(G.dist>G.nextFish){
+    var n=3+Math.floor(Math.random()*3),baseY=H*0.70-170-Math.random()*130;
+    for(var j=0;j<n;j++)G.fishes.push({x:G.dist+W+80+j*74,y:baseY-Math.sin(j/(n-1)*Math.PI)*70,taken:false,ph:Math.random()*6});
+    G.nextFish=G.dist+700+Math.random()*700;
+  }
+  var b=catBox();
+  for(var k=G.obstacles.length-1;k>=0;k--){
+    var ob=G.obstacles[k],sx=ob.x-G.dist;
+    if(sx<-140){G.obstacles.splice(k,1);continue;}
+    var oy=groundY(sx+ob.w/2)-ob.h+8;
+    if(b.x+b.w-14>sx+8&&b.x+14<sx+ob.w-8&&b.y+b.h>oy+12&&b.y<oy+ob.h){die(ob.kind);return;}
+  }
+  for(var m=G.fishes.length-1;m>=0;m--){
+    var f=G.fishes[m],fx=f.x-G.dist;
+    if(fx<-80){G.fishes.splice(m,1);continue;}
+    if(!f.taken&&fx>b.x-24&&fx<b.x+b.w+24&&f.y>b.y-24&&f.y<b.y+b.h+24){
+      f.taken=true;G.fish++;meow('happy');spawnSplash(6);
+    }
+  }
+  scoreEl.textContent=score();fishEl.textContent=G.fish;
+}
+
+/* --- drawing: ukiyo-e waves + modern stair geometry --- */
+var INDIGO='#1b3a6b',DEEP='#12294d',PAPER='#f3e9d2',RED='#c93a22',INK='#16283f',FOAM='#f7efdb';
+function drawWaveCrest(x,y,s,flip){
+  ctx.save();ctx.translate(x,y);ctx.scale(flip?-s:s,s);
+  ctx.fillStyle=INDIGO;ctx.beginPath();
+  ctx.moveTo(0,0);ctx.quadraticCurveTo(6,-34,34,-40);ctx.quadraticCurveTo(58,-44,64,-24);
+  ctx.quadraticCurveTo(50,-30,44,-18);ctx.quadraticCurveTo(56,-16,54,-4);
+  ctx.quadraticCurveTo(40,-12,34,-2);ctx.quadraticCurveTo(20,4,0,0);ctx.fill();
+  ctx.fillStyle=FOAM;
+  [[58,-30,7],[44,-40,6],[30,-42,5],[64,-18,5],[50,-14,4]].forEach(function(c){
+    ctx.beginPath();ctx.arc(c[0],c[1],c[2],0,7);ctx.fill();});
+  ctx.restore();
+}
+function draw(){
+  ctx.save();
+  if(G.shake>0)ctx.translate((Math.random()-0.5)*G.shake,(Math.random()-0.5)*G.shake);
+  ctx.fillStyle=PAPER;ctx.fillRect(-20,-20,W+40,H+40);
+  // vermilion sun disc, ukiyo-e plate feel
+  ctx.fillStyle=RED;ctx.beginPath();ctx.arc(W-130,120,64,0,7);ctx.fill();
+  ctx.strokeStyle=INK;ctx.lineWidth=4;ctx.stroke();
+  // distant wave rows (parallax)
+  var off=(G.dist*0.25+G.t*30)%190;
+  ctx.globalAlpha=0.5;
+  for(var x=-190;x<W+190;x+=190)drawWaveCrest(x-off,H*0.34,1.15,false);
+  ctx.globalAlpha=1;
+  // stairs: modern geometry blocks
+  var stepW=110,stepH=26,first=Math.floor(G.dist/stepW)-1;
+  for(var i=first;i<first+11;i++){
+    var sx=i*stepW-G.dist;
+    var top=H*0.70+((i%7)-3)*stepH;
+    ctx.fillStyle=i%2?'#e7d9ba':'#dfcfa9';
+    ctx.fillRect(sx,top,stepW,H-top+20);
+    ctx.strokeStyle=INK;ctx.lineWidth=3;ctx.strokeRect(sx,top,stepW,H-top+20);
+    ctx.fillStyle=RED;ctx.fillRect(sx,top,stepW,7);
+    ctx.strokeStyle='rgba(27,58,107,0.55)';ctx.lineWidth=4;ctx.lineCap='round';
+    for(var q=0;q<3;q++){var lx=sx+22+q*34,ly=top+70+((i*53+q*97+G.t*260)%Math.max(60,H-top-90));
+      ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(lx-6,ly+44);ctx.stroke();}
+  }
+  // waterfall sheet flowing over the steps
+  ctx.beginPath();
+  for(var wx=0;wx<=W;wx+=16){var wy=groundY(wx)-4+Math.sin(wx*0.05+G.t*9)*3;wx===0?ctx.moveTo(wx,wy):ctx.lineTo(wx,wy);}
+  for(var bx=W;bx>=0;bx-=16)ctx.lineTo(bx,groundY(bx)+64);
+  ctx.closePath();
+  ctx.fillStyle='rgba(27,58,107,0.88)';ctx.fill();
+  // flow streaks
+  ctx.strokeStyle='rgba(247,239,219,0.75)';ctx.lineWidth=3;ctx.lineCap='round';
+  for(var s2=0;s2<26;s2++){
+    var fx=((s2*173+G.t*620)%(W+120))-60;
+    var fy=groundY(fx)+10+(s2%4)*13;
+    ctx.beginPath();ctx.moveTo(fx,fy);ctx.lineTo(fx+34,fy+7);ctx.stroke();
+  }
+  // claw crests riding the fall
+  var coff=(G.dist+G.t*140)%230;
+  for(var cx=-230;cx<W+230;cx+=230)drawWaveCrest(cx-coff,groundY(cx-coff)+16,1.05,false);
+  // fish
+  G.fishes.forEach(function(f){
+    if(f.taken)return;var fx=f.x-G.dist,fy=f.y+Math.sin(G.t*6+f.ph)*6;
+    ctx.save();ctx.translate(fx,fy);ctx.rotate(Math.sin(G.t*6+f.ph)*0.25);
+    ctx.fillStyle=RED;ctx.beginPath();ctx.ellipse(0,0,26,13,0,0,7);ctx.fill();
+    ctx.beginPath();ctx.moveTo(-22,0);ctx.lineTo(-40,-14);ctx.lineTo(-40,14);ctx.closePath();ctx.fill();
+    ctx.strokeStyle=INK;ctx.lineWidth=3;ctx.stroke();
+    ctx.fillStyle=PAPER;ctx.beginPath();ctx.arc(13,-3,4.5,0,7);ctx.fill();
+    ctx.fillStyle=INK;ctx.beginPath();ctx.arc(14,-3,2.2,0,7);ctx.fill();
+    ctx.restore();
+  });
+  // obstacles
+  G.obstacles.forEach(function(ob){
+    var sx=ob.x-G.dist,gy=groundY(sx+ob.w/2),oy=gy-ob.h+8;
+    ctx.strokeStyle=INK;ctx.lineWidth=3.5;
+    if(ob.kind==='bucket'){
+      ctx.fillStyle='#8a94a6';ctx.beginPath();
+      ctx.moveTo(sx+4,oy);ctx.lineTo(sx+ob.w-4,oy);ctx.lineTo(sx+ob.w-12,oy+ob.h);ctx.lineTo(sx+12,oy+ob.h);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle=INDIGO;ctx.fillRect(sx+8,oy+4,ob.w-16,10);
+      ctx.fillStyle=FOAM;ctx.beginPath();ctx.arc(sx+20,oy+2,7,0,7);ctx.arc(sx+40,oy,8,0,7);ctx.fill();
+    }else if(ob.kind==='mop'){
+      ctx.strokeStyle='#7a4a21';ctx.lineWidth=7;ctx.beginPath();
+      ctx.moveTo(sx+ob.w-8,oy);ctx.lineTo(sx+16,oy+ob.h-26);ctx.stroke();
+      ctx.strokeStyle=FOAM;ctx.lineWidth=5;
+      for(var q=0;q<6;q++){ctx.beginPath();ctx.moveTo(sx+16,oy+ob.h-28);
+        ctx.quadraticCurveTo(sx+2+q*9,oy+ob.h-12,sx+q*10,oy+ob.h);ctx.stroke();}
+      ctx.strokeStyle=INK;ctx.lineWidth=2;
+      for(var q2=0;q2<6;q2++){ctx.beginPath();ctx.moveTo(sx+16,oy+ob.h-28);
+        ctx.quadraticCurveTo(sx+2+q2*9,oy+ob.h-12,sx+q2*10,oy+ob.h);ctx.stroke();}
+    }else{
+      ctx.fillStyle='#f7c948';ctx.beginPath();
+      ctx.moveTo(sx+ob.w/2,oy);ctx.lineTo(sx+ob.w,oy+ob.h);ctx.lineTo(sx,oy+ob.h);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle=INK;ctx.font='900 19px "PingFang TC","Microsoft JhengHei",sans-serif';
+      ctx.textAlign='center';ctx.fillText('施工中',sx+ob.w/2,oy+ob.h-14);
+      ctx.fillStyle=RED;ctx.font='900 30px sans-serif';ctx.fillText('!',sx+ob.w/2,oy+44);
+    }
+  });
+  // cat (real sprite, untouched)
+  var b=catBox();
+  var bob=G.onGround&&G.state==='play'?Math.sin(G.t*10)*4:0;
+  var tilt=G.state==='play'?(G.onGround?0.06:Math.max(-0.28,Math.min(0.35,G.vy/2600))):Math.sin(G.t*2)*0.03;
+  ctx.save();
+  ctx.translate(CAT_X+CAT_W/2,b.gy-CAT_H/2+26+G.catY+bob);
+  ctx.rotate(tilt);
+  var img=(G.state==='over'&&bellyImg.complete&&bellyImg.naturalWidth)?bellyImg:catImg;
+  if(img.complete&&img.naturalWidth)ctx.drawImage(img,-CAT_W/2,-CAT_H/2,CAT_W,CAT_H);
+  ctx.restore();
+  // splash particles
+  ctx.fillStyle=FOAM;
+  G.splash.forEach(function(p){ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();});
+  ctx.restore();
+}
+
+var last=performance.now();
+function loop(now){
+  var dt=Math.min(0.033,(now-last)/1000);last=now;
+  update(dt);draw();
+  requestAnimationFrame(loop);
+}
+function resize(){
+  var r=cv.getBoundingClientRect();
+  H=Math.round(W*r.height/r.width);
+  cv.width=W;cv.height=H;
+}
+window.addEventListener('resize',resize);resize();
+requestAnimationFrame(loop);
+
+cv.addEventListener('pointerdown',function(e){e.preventDefault();jump();});
+document.getElementById('startBtn').addEventListener('click',function(e){e.stopPropagation();start();});
+document.getElementById('againBtn').addEventListener('click',function(e){e.stopPropagation();start();});
+window.addEventListener('keydown',function(e){
+  if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();if(!e.repeat)jump();}
+});
+document.getElementById('shareBtn').addEventListener('click',function(){
+  var url='https://jumi-games.pages.dev/games/stair-waterfall/?utm_source=share&utm_medium=game&utm_campaign=stair-waterfall';
+  var text='沒下雨，樓梯有瀑布！焗米衝浪下樓，我衝了 '+score()+' 分、撈到 '+G.fish+' 條魚。洋流來了，你也來衝：'+url;
+  function done(){var t=document.getElementById('toast');t.style.opacity=1;setTimeout(function(){t.style.opacity=0;},1600);}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,done);
+  else{var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}ta.remove();done();}
+});
+/* test hook for bot QA */
+window.__game={get state(){return G.state;},get score(){return score();},get fish(){return G.fish;},
+  get dist(){return G.dist;},get onGround(){return G.onGround;},
+  obstacles:function(){return G.obstacles.map(function(o){return{x:o.x-G.dist,kind:o.kind};});},
+  start:start,jump:jump};
+})();
+</script>
+</body>
+</html>
