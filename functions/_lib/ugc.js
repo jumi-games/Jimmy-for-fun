@@ -10,7 +10,7 @@
 // - title/author 入庫前就去 <> 與控制字元（不靠前端跳脫）；
 //   SQL 全 bind、IP 只存雜湊（hashIp）、body 有串流上限（readJsonBody）。
 
-export const UGC_SOURCES = new Set(['gemini-skill', 'claude-skill', 'codex', 'other']);
+export const UGC_SOURCES = new Set(['gemini-skill', 'claude-skill', 'codex', 'chrome-extension', 'other']);
 
 export const UGC_LIMITS = {
   titleMax: 40,        // Unicode code point

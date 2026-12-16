@@ -209,6 +209,11 @@ export function browserOriginBlocked(request) {
   try {
     const u = new URL(origin);
     if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') return false;
+    // 瀏覽器 extension（焗米一鍵上架）：Origin 是 chrome-extension://<id>，
+    // 不是網頁、借不到訪客瀏覽器。放行不增加風險面——同 IP 限流與人工
+    // 審核照舊，跟無 Origin 的 agent 同級。網頁 origin 仍全擋。
+    if (u.protocol === 'chrome-extension:' || u.protocol === 'moz-extension:'
+      || u.protocol === 'safari-web-extension:') return false;
   } catch { return true; }
   return true;
 }

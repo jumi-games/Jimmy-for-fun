@@ -28,7 +28,7 @@ const good = { title: '接罐頭大師', author: '小明', source: 'claude-skill
 // --- 單元：正常提交驗證 ---
 const v = validateUgcSubmission(good);
 t('normal submission ok', v.ok && v.title === '接罐頭大師' && v.flags.length === 0);
-for (const s of ['gemini-skill', 'claude-skill', 'codex', 'other']) {
+for (const s of ['gemini-skill', 'claude-skill', 'codex', 'chrome-extension', 'other']) {
   t(`source ${s} ok`, validateUgcSubmission({ ...good, source: s }).ok);
 }
 t('source whitelist rejects unknown', !validateUgcSubmission({ ...good, source: 'chatgpt' }).ok);
@@ -171,6 +171,15 @@ res = await submit({ request: req('/api/ugc/submit', {
 }), env });
 t('cross-origin submit 403', res.status === 403);
 res = await submit({ request: req('/api/ugc/submit', {
+  method: 'POST', body: { ...good, source: 'chrome-extension' },
+  headers: { ...ip(4), origin: 'chrome-extension://abcdefghijklmnopabcdefghijklmnop' },
+}), env });
+t('chrome-extension origin submit 201', res.status === 201);
+res = await submit({ request: req('/api/ugc/submit', {
+  method: 'POST', body: good, headers: { ...ip(5), origin: 'https://jumi-games.pages.dev.evil.example' },
+}), env });
+t('lookalike origin submit 403', res.status === 403);
+res = await submit({ request: req('/api/ugc/submit', {
   method: 'POST', body: { ...good, html: bigHtml }, headers: ip(3),
 }), env });
 t('oversize html endpoint 400', res.status === 400);
@@ -203,7 +212,7 @@ res = await reviewList({
 });
 data = await res.json();
 t('review list pending with flags/size, no html',
-  res.status === 200 && data.pending.length === 4
+  res.status === 200 && data.pending.length === 5
   && data.pending.every(p => Array.isArray(p.flags) && p.size > 200 && !('html' in p) && !('ip_hash' in p)));
 
 // approve → list 出現、game 200 + CSP 沙盒 headers
