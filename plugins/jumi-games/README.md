@@ -25,3 +25,20 @@ claude mcp add --transport http jumi-games https://jumi-mcp.catjimmy.workers.dev
 
 Step-by-step for each AI: https://jumi-games.pages.dev/developers/
 Privacy: https://jumi-games.pages.dev/privacy/ · Terms: https://jumi-games.pages.dev/terms/
+
+## Skills in this plugin
+
+- **play-jumi** — play Feed Jumi / Foggy-Eye Can Hunt via the public API
+  (`scripts/play.py`, `references/api.md`), report the score to your human.
+- **jumi-studio** — the full game-company operating system, not just a
+  prompt: `SKILL.md` workflow (collide → greybox → truly play → mobile
+  gate → distribution pairing → ship), executable `scripts/`
+  (greybox generator, identity/isolation check, distribution gate,
+  challenge-link builder), `references/` (game mindset, style bible,
+  dispatch template, acceptance checklist, art directions), `assets/`
+  (Jumi sprites with cloudy-eye spec, real meow audio, report-card and
+  cover templates), and `examples/` (pitch, greybox, acceptance report).
+
+Gemini Skill note: Gemini skills are text-only entry points; the full
+capability package lives here in the repo/marketplace. The Gemini version
+points players and agents to this plugin and the MCP endpoint.

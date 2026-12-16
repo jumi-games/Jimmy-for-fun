@@ -1,0 +1,46 @@
+# 焗米 Skill 包 assets 清單
+
+焗米：橘白貓、不穿衣服、**雙眼都霧程度不同（一隻很霧、另一隻小塊霧）**，不可修好、不可對稱化、不可只做成淺藍色。
+真照片不疊改眼睛/臉；風格做在世界、背景與 UI，不做在貓臉上。
+
+- 來源庫：`~/workspace/jumi-games/assets/`（焗米遊戲公司自家素材庫，2026-12-16 挑選複製）
+- 授權：全部為焗米遊戲公司自家素材（真焗米照片去背 / 自家插畫 / 真焗米錄音剪輯 / 自寫模板與程式），可隨本 Skill 包公開散佈；不得拿去冒充其他貓、不得修掉霧眼後再散佈。
+- 總大小：165,035 bytes（約 161 KB，12 檔含本清單）；單檔最大 39,142 bytes。webp 優先，未收大檔原圖。
+
+## 圖像素材（去背，皆 RGBA 透明底）
+
+| 檔 | 大小 (bytes) | 尺寸 | 來源 | 霧眼查核（2026-12-16 逐張親眼看） |
+|---|---|---|---|---|
+| `jumi-sit-trim.webp` | 15,970 | 208×366 | `assets/jumi-sit-trim.webp` 真照片去背坐姿 | ✅ 橘白全身、不穿衣服；一眼整片霧藍灰、另一眼深色帶小塊霧，不對稱。**辨識度最高，預設用這張。** |
+| `jumi-stand-trim.webp` | 20,694 | 334×462 | `assets/jumi-stand-trim.webp` 真照片去背站姿揮爪 | ⚠️ 橘白全身、張牙舞爪姿勢對；但仰頭瞇眼，霧眼在此角度看不清。適合動作/跳舞段，不適合當身分辨識圖。 |
+| `jumi-head-keyed.webp` | 33,316 | 512×512 | `assets/jumi-head-keyed.webp` 自家插畫頭像去背 | ✅ 橘白、粉鼻長鬍鬚；一眼整片深藍灰霧、另一眼深色帶小塊霧。封面/頭像用。 |
+| `jumi-dance-keyed.webp` | 39,142 | 512×512 | `assets/jumi-dance-keyed.webp` 自家插畫揮爪去背 | ⚠️ 橘白揮爪、瞇眼笑；一隻霧藍眼可見、另一隻瞇成縫。適合慶祝/招呼，不當辨識圖。 |
+| `jumi-angry.webp` | 11,786 | 256×256 | `assets/sprites/jumi-angry.webp` 自家卡通表情 | ✅ 橘白臉、張嘴吼；一眼霧藍、另一眼深色小塊霧，對比最強。表情/UI 用。 |
+
+未收：`icon-512.png`（159,531 bytes）與 `jumi-head-keyed.webp` 同一張插畫，webp 版小 5 倍，故只收 webp；需要 PNG icon 時回來源庫拿。`jumi-dance.webp`/`jumi-head.webp`/`jumi-new.webp` 為未去背版（97–163 KB），不收。
+
+## 程式
+
+| 檔 | 大小 (bytes) | 來源 | 說明 |
+|---|---|---|---|
+| `jumi-sprite.js` | 14,495 | `assets/jumi-sprite.js` 原封複製 | 真焗米 sprite 變形（squash&stretch/爪擊/粒子），零依賴。⚠️ 它依 script 位置推素材目錄，`stand`/`sit` 對應本包已附的 `jumi-stand-trim.webp`/`jumi-sit-trim.webp`；`dance` 姿勢原指向未附的 `jumi-dance.webp`，用 dance 前先把檔內 `POSES.dance.src` 改成 `jumi-dance-keyed.webp`。 |
+
+## 真喵音效（真錄音，非合成）
+
+來源：`assets/meow/`（2026-12-15 晚自 5 檔真焗米錄音重剪，分類證據見來源庫 `assets/meow/README.md`：喵段主峰 296–633Hz、中頻佔比 54–82%、200Hz 高通濾呼嚕低頻）。**呼嚕與喵叫分開標，呼嚕不准混進喵叫冒充。** AI 聽不到聲音，情緒標籤靠頻譜證據，最終以首席人類體驗官耳朵為準。
+
+| 檔 | 大小 (bytes) | 分類 | 來源段 | 說明 |
+|---|---|---|---|---|
+| `meow-01-hungry.mp3` | 8,284 | 真喵叫 | `meow/meow-01.mp3`（錄音 215817 @1.85s，0.65s） | 「飯呢大叫」，主峰 372Hz。預設喵聲。 |
+| `meow-03-protest.mp3` | 4,444 | 真喵叫 | `meow/meow-03.mp3`（錄音 215806 @2.98s，0.30s） | 「短促抗議」，主峰 633Hz。按鈕/受擊短音。 |
+| `purr-01.mp3` | 6,388 | 真呼嚕（≠喵） | `meow/purr-01.mp3`（錄音 215920 @12.95s，0.45s） | 低頻呼嚕（主峰 118Hz、低頻佔比 53%），獨立分類，蹭人/滿足時用，不准標成喵叫。 |
+
+未收：來源庫另有真喵 8 段、真呼嚕 3 段與 `meow/synth/` AI 合成包 18 段；合成聲不進本包冒充真喵，需要時回來源庫並誠實標示合成。
+
+## 模板（自寫，零外部依賴）
+
+| 檔 | 大小 (bytes) | 說明 |
+|---|---|---|
+| `report-card.html` | 3,163 | 戰報卡 1080×1350 概念。可填遊戲名/分數/評語/玩家/評級：改 `{{...}}` 佔位，或 URL 參數 `?game=&score=&comment=&player=&rank=`。預設圖 `jumi-sit-trim.webp`（霧眼最清楚）。 |
+| `cover-template.html` | 2,696 | 遊戲封面 1200×630 概念（改 CSS aspect-ratio 可變方形）。可填標題/一句鉤子：改佔位或 `?title=&hook=`。預設圖 `jumi-head-keyed.webp`。封面必須跟實際遊戲畫面相符。 |
+| `ASSETS.md` | （本檔） | 清單、來源、授權、霧眼查核。 |
