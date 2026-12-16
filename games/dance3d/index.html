@@ -73,6 +73,17 @@
     .card{padding:20px 18px}.card h1{font-size:1.7rem}
     #judge{font-size:1.7rem;top:18%}
   }
+
+/* tw23 首屏<=40字:開始前藏底層,說明進摺疊/? */
+@keyframes twBob23{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
+.tw-bob23{animation:twBob23 1s ease-in-out infinite;display:inline-block}
+@media (prefers-reduced-motion:reduce){.tw-bob23{animation:none}}
+body.tw-pre .jumi-hint-bar{display:none!important}
+details.tw-rules>summary{cursor:pointer;font-weight:900;font-size:16px;list-style:none;padding:8px 20px;border:3px solid #e8c88f;border-radius:999px;background:#fff;color:#5b3a1e;display:inline-block;margin:6px 0}
+details.tw-rules>summary::-webkit-details-marker{display:none}
+details.tw-rules:not([open]) .tw-full{display:none!important}
+details.tw-rules .tw-full{display:flex;flex-direction:column;gap:8px;align-items:center;margin-top:8px}
+body.tw-pre .hud,body.tw-pre #nextNotes,body.tw-pre #prompt,body.tw-pre #judge,body.tw-pre #touchPad,body.tw-pre #backLink,body.tw-pre #muteBtn,body.tw-pre #loadError,body.tw-pre #jumi-webgl-fallback{display:none!important}
 </style>
 <link rel="stylesheet" href="../../assets/jumi-ui.css"><!--jumi-design-v1--><link rel="canonical" href="https://jumi-games.pages.dev/games/dance3d/">
 <meta property="og:type" content="website">
@@ -88,7 +99,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/dance3d/#game","name":"焗米 3D 跳舞舞台","description":"3d 跳舞舞台 3d 舞台燈光煙火加觀眾貓歡呼，按節奏讓焗米旋轉、翻肚後空翻、尾巴直升機！ 3d 節奏","url":"https://jumi-games.pages.dev/games/dance3d/","image":"https://jumi-games.pages.dev/assets/covers/dance3d.webp","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
 <!-- seo-p2:end -->
 </head>
-<body class="jumi-scene--arena">
+<body class="jumi-scene--arena tw-pre">
 <script>/* WebGL 降級提示：context 建不起來或 renderer 例外時才顯示，不擋正常遊玩 */
 (function(){var shown=false;function show(){if(shown||!document.body)return;shown=true;
 var d=document.createElement('div');d.id='jumi-webgl-fallback';d.setAttribute('role','alert');
@@ -138,10 +149,13 @@ else if(!ok())show();})();
 <div class="overlay" id="startOverlay">
   <div class="card">
     <h1><span class="tw-bob">🪩</span> 焗米 3D 跳舞舞台</h1>
-    <p style="font-weight:900">光圈到虛線圈，按方向！🎯</p>
-    <p><span style="display:inline-block;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.45);border-radius:999px;padding:3px 10px;margin:2px;font-weight:900">🔥FEVER×2</span><span style="display:inline-block;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.45);border-radius:999px;padding:3px 10px;margin:2px;font-weight:900">🐱合舞</span><span style="display:inline-block;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.45);border-radius:999px;padding:3px 10px;margin:2px;font-weight:900">🔴雷射看預告</span></p>
+    <p style="font-weight:900">光圈到圈，按方向！🎯</p>
+    <details class="tw-rules"><summary>🏆最高</summary><div class="tw-full">
+    <p style="margin:0">光圈到虛線圈，按方向！</p>
+    <p style="margin:0"><span style="display:inline-block;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.45);border-radius:999px;padding:3px 10px;margin:2px;font-weight:900">🔥FEVER×2</span><span style="display:inline-block;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.45);border-radius:999px;padding:3px 10px;margin:2px;font-weight:900">🐱合舞</span><span style="display:inline-block;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.45);border-radius:999px;padding:3px 10px;margin:2px;font-weight:900">🔴雷射看預告</span></p>
     <div class="keys"><span>← ↑ ↓ →</span><span>WASD</span><span>👆點按鈕</span></div>
     <p class="bestLine" id="bestLine">🏆 0</p>
+    </div></details>
     <button class="bigBtn" id="startBtn" type="button">🎤 開始跳舞！</button>
   </div>
 </div>
@@ -305,6 +319,7 @@ function makeChart(){
   return notes;
 }
 function startGame(){
+  document.body.classList.remove('tw-pre');
   initAudio();
   G.playing = true; G.ended = false;
   G.score = 0; G.combo = 0; G.maxCombo = 0; G.passion = 70; G.hits = 0;
