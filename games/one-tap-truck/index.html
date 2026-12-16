@@ -280,15 +280,19 @@ document.getElementById('share').addEventListener('pointerdown', function(e){
   e.stopPropagation(); e.preventDefault();
   var url = 'https://jumi-games.pages.dev/games/one-tap-truck/';
   try{ if (window.JumiCore && JumiCore.utm) url = JumiCore.utm.url('result','one-tap-truck'); }catch(err){}
+  /* text 不內嵌 url：JumiCore.share 會 append，內嵌會變雙連結（2026-12-17 修） */
   var text = '🚛 焗米一鍵追垃圾車：我追了 ' + Math.floor(distPx/30) + 'm，丟了 ' + bags +
-             ' 袋垃圾上車，得 ' + score + ' 分（最高 ' + best + '）！點一下跳，你追得到嗎？ ' + url;
+             ' 袋垃圾上車，得 ' + score + ' 分（最高 ' + best + '）！點一下跳，你追得到嗎？';
   function done(ok){ showToast(ok ? '戰績複製好了，貼出去炫耀！' : '複製失敗，再點一次'); }
   try{
     if (window.JumiCore && JumiCore.share){
       JumiCore.share({text:text, title:'焗米一鍵追垃圾車', medium:'result', campaign:'one-tap-truck', url:url})
-        .then(function(r){ done(r !== 'failed'); });
+        .then(function(r){ if (r !== 'cancelled') done(r !== 'failed'); });
     } else if (navigator.clipboard){
-      navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(false); });
+      navigator.clipboard.writeText(text + ' ' + url).then(function(){
+        if (window.JumiPlay) JumiPlay.shareClicked('result','one-tap-truck');
+        done(true);
+      }, function(){ done(false); });
     } else done(false);
   }catch(err){ done(false); }
 });

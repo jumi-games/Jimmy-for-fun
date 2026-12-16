@@ -30,8 +30,10 @@
  *   // 分享：navigator.share → clipboard → textarea 三段降級，永遠 resolve
  *   JumiCore.copy(text)                    // → Promise<bool>
  *   JumiCore.share({text, title, medium, campaign, url})
- *                                          // → Promise<'shared'|'copied'|'failed'>
- *                                          // 使用者自己取消分享算 'shared'（不是失敗）
+ *                                          // → Promise<'shared'|'copied'|'cancelled'|'failed'>
+ *                                          // 成功/複製才送 share_clicked（本支是唯一送出者，
+ *                                          // mobile.js JumiShare 走 core 時不再重送）；
+ *                                          // 使用者自己取消回 'cancelled'，不送事件、不灌水
  *   JumiCore.wireShare(elOrSelector, optsOrFn, copiedText)
  *                                          // 綁按鈕：點了分享，複製成功暫時換字
  *
@@ -142,19 +144,38 @@
       var ok = document.execCommand('copy'); ta.remove(); return !!ok;
     } catch (e) { return false; }
   }
+  /* share_clicked 唯一送出點（2026-12-17 分享漏斗 P0）：直呼 JumiCore.share 的
+     遊戲以前事件永遠不送（只有 mobile.js 包裝層會送）。改成 core 自己送，
+     mobile.js 走 core 時拿掉它的 trackShare 去重；沒載 core 的頁面才由
+     mobile.js 備援路徑送。兩條路互斥，一次分享恰送一次。
+     前提：JumiPlay 由 mobile.js 提供（全站載 core 的頁面都有載 mobile.js）；
+     沒載 mobile.js 時無 JumiPlay，事件送不出，但分享本身照常。 */
+  function trackShare(opts, result) {
+    if ((result === 'shared' || result === 'copied') &&
+        global.JumiPlay && global.JumiPlay.shareClicked) {
+      try { global.JumiPlay.shareClicked(opts.medium || 'page', opts.campaign || slug()); } catch (e) {}
+    }
+    return result;
+  }
   function share(opts) {
     opts = opts || {};
     var url = opts.url || utm.url(opts.medium, opts.campaign);
     var text = opts.text || document.title;
+    /* 文案已內嵌同一條 url 就不再 append，防雙連結（one-tap-truck 曾中招） */
+    var copyText = text.indexOf(url) >= 0 ? text : text + ' ' + url;
     if (global.navigator && navigator.share) {
       return navigator.share({ title: opts.title || document.title, text: text, url: url })
-        .then(function () { return 'shared'; })
+        .then(function () { return trackShare(opts, 'shared'); })
         .catch(function (e) {
-          if (e && e.name === 'AbortError') return 'shared'; /* 自己取消，不算失敗 */
-          return copy(text + ' ' + url).then(function (ok) { return ok ? 'copied' : 'failed'; });
+          if (e && e.name === 'AbortError') return 'cancelled'; /* 自己取消：不送事件 */
+          return copy(copyText).then(function (ok) {
+            return trackShare(opts, ok ? 'copied' : 'failed');
+          });
         });
     }
-    return copy(text + ' ' + url).then(function (ok) { return ok ? 'copied' : 'failed'; });
+    return copy(copyText).then(function (ok) {
+      return trackShare(opts, ok ? 'copied' : 'failed');
+    });
   }
   function wireShare(el, optsOrFn, copiedText) {
     if (typeof el === 'string') el = document.querySelector(el);

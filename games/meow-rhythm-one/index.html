@@ -302,14 +302,32 @@ $("startBtn").addEventListener("click", startGame);
 $("shareBtn").addEventListener("click", async () => {
   const text = "我玩《焗米一鍵喵節拍》拿了 " + score + " 分、最高 " + maxCombo +
                " 連段！罐頭進圈就點，你跟得上焗米的喵嗎？";
+  const btn = $("shareBtn"), orig = "📣 分享戰績";
+  /* 分享後鈕字回饋 2 秒再還原（2026-12-17：以前走 JumiShare 複製成功鈕面不變，
+     玩家以為沒反應）；取消分享不換字、不假裝成功 */
+  const feedback = (r) => {
+    if (r === "cancelled") return;
+    btn.textContent = r === "copied" ? "✅ 已複製，貼去分享！"
+                    : r === "shared" ? "✅ 已分享！"
+                    : "複製失敗，長按網址分享";
+    setTimeout(() => { btn.textContent = orig; }, 2000);
+  };
   try{
-    if (window.JumiShare){ await JumiShare.share({ text, medium: "result", campaign: "meow-rhythm-one" }); return; }
+    if (window.JumiShare){
+      feedback(await JumiShare.share({ text, medium: "result", campaign: "meow-rhythm-one" }));
+      return;
+    }
     const url = location.origin + location.pathname +
       "?utm_source=share&utm_medium=result&utm_campaign=meow-rhythm-one";
-    if (navigator.share){ await navigator.share({ title: "焗米一鍵喵節拍", text, url }); return; }
+    if (navigator.share){
+      await navigator.share({ title: "焗米一鍵喵節拍", text, url });
+      if (window.JumiPlay) JumiPlay.shareClicked("result", "meow-rhythm-one");
+      feedback("shared"); return;
+    }
     await navigator.clipboard.writeText(text + " " + url);
-    $("shareBtn").textContent = "✅ 已複製，貼去分享！";
-  }catch(e){ if (!e || e.name !== "AbortError") $("shareBtn").textContent = "複製失敗，長按網址分享"; }
+    if (window.JumiPlay) JumiPlay.shareClicked("result", "meow-rhythm-one");
+    feedback("copied");
+  }catch(e){ feedback(!e || e.name !== "AbortError" ? "failed" : "cancelled"); }
 });
 window.addEventListener("keydown", e => {
   if (e.code === "Space" || e.code === "Enter"){

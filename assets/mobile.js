@@ -121,7 +121,9 @@
 /* 統一分享＋UTM（2026-12-13 第一批推廣）：全站分享連結一律帶
    utm_source=share&utm_medium=<位置>&utm_campaign=<頁面slug>，
    /api/play 已會收 utm，分享來的玩家終於量得到。
-   window.JumiShare.share({text,medium,campaign}) → 'shared'|'copied'|'failed'
+   window.JumiShare.share({text,medium,campaign}) → 'shared'|'copied'|'cancelled'|'failed'
+   share_clicked 去重（2026-12-17）：有 core 時 core.share 自己送、這裡不重送；
+   沒 core 的備援路徑才由 trackShare 送。取消（AbortError）兩條路都不送。
    非遊戲頁（首頁/漫畫/貼圖/合作/press 等）左下角浮出分享鈕；
    遊戲頁不加浮鈕遮畫面，結算分享走 leaderboard.js 的分享戰績鈕。 */
 (function(){
@@ -165,18 +167,21 @@
   }
   function share(opts){
     opts=opts||{};
-    if(core)return core.share(opts).then(function(r){return trackShare(opts,r);});
-    var url=shareUrl(opts.medium,opts.campaign);
+    /* core 是 share_clicked 唯一送出者（成功/複製送、取消不送），這裡不重送 */
+    if(core)return core.share(opts);
+    var url=opts.url||shareUrl(opts.medium,opts.campaign);
     var text=opts.text||document.title;
     if(navigator.share){
-      return navigator.share({title:document.title,text:text,url:url})
+      return navigator.share({title:opts.title||document.title,text:text,url:url})
         .then(function(){return trackShare(opts,'shared');})
         .catch(function(e){
-          if(e&&e.name==='AbortError')return 'shared'; /* 使用者自己取消，不算失敗、也不送事件 */
-          return copyText(text+' '+url).then(function(ok){return trackShare(opts,ok?'copied':'failed');});
+          if(e&&e.name==='AbortError')return 'cancelled'; /* 使用者自己取消，不送事件 */
+          return copyText(text.indexOf(url)>=0?text:text+' '+url)
+            .then(function(ok){return trackShare(opts,ok?'copied':'failed');});
         });
     }
-    return copyText(text+' '+url).then(function(ok){return trackShare(opts,ok?'copied':'failed');});
+    return copyText(text.indexOf(url)>=0?text:text+' '+url)
+      .then(function(ok){return trackShare(opts,ok?'copied':'failed');});
   }
   window.JumiShare={share:share,url:shareUrl,slug:slug};
   function init(){

@@ -46,7 +46,9 @@ details button{min-height:48px;font-size:16px}
 @keyframes twbob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}
 @media (prefers-reduced-motion:reduce){.tw-start img{animation:none}}
 body.tw-pre main{visibility:hidden}
-#btnRestart{display:block;margin:8px auto 0;min-height:56px;padding:10px 26px;font-size:19px;background:#4a4e69;color:#fff3d6}
+#btnRestart{min-height:56px;padding:10px 20px;font-size:19px;background:#4a4e69;color:#fff3d6}
+.row2{display:flex;gap:10px;justify-content:center;margin-top:8px;padding:0 8px;flex-wrap:wrap}
+#btnShare{min-height:56px;padding:10px 20px;font-size:19px;background:#00c2ff;color:#06304a}
 </style><link rel="stylesheet" href="../../assets/mobile.css"><!-- seo-p2:start -->
 <link rel="canonical" href="https://jumi-games.pages.dev/games/zero-cat/">
 <link rel="alternate" hreflang="zh-Hant" href="https://jumi-games.pages.dev/games/zero-cat/">
@@ -72,7 +74,7 @@ body.tw-pre main{visibility:hidden}
   <button id="btnM" class="meow" aria-label="喵">喵！</button>
 </div>
 <p class="hint">近身按喵暈掃地機！鍵盤 ←→／空白／J</p>
-<button id="btnRestart">↻ 重新開始</button>
+<div class="row2"><button id="btnRestart">↻ 重新開始</button><button id="btnShare">📣 分享戰績</button></div>
 
 <details><summary>給 agent / 工程師（人類不用看）</summary>
 <p><b>經典版</b>：<a href="classic.html">128 Bytes 開放世界（leaf / hex 版）</a>——機器碼 leaf 組裝世界、改 hex 貓變形、byte 變異進化、verifier 擋作弊。給 agent 與愛 hex 的人類，完整保留。</p>
@@ -282,6 +284,8 @@ function collect(can){
   if(juiceOn()){ hitstop=Math.max(hitstop,.07); trauma=Math.min(1,trauma+.25); }
   burst(can.x+6,can.y-8,18,[PAL.Y,PAL.W,PAL.P],54);
   if(state.score>=3){ state.won=true; say('🎉 3 個罐頭全吃到了！焗米吃飽了，喵！');
+    if(window.JumiPlay)JumiPlay.complete(); /* 通關=完成一局（2026-12-17 補） */
+    document.getElementById('btnShare').textContent='📣 分享通關戰績';
     burst(cat.x+12,cat.y-26,40,[PAL.Y,PAL.P,PAL.g,PAL.L],70); }
   else say(`吃到罐頭！還剩 ${3-state.score} 個，黃色箭頭指的就是罐頭。`);
 }
@@ -445,9 +449,36 @@ document.getElementById('btnJ').addEventListener('pointerdown',e=>{doJump();e.pr
 document.getElementById('btnM').addEventListener('pointerdown',e=>{doMeow();e.preventDefault();});
 document.getElementById('btnRestart').addEventListener('click',()=>{
   state.score=0;state.hearts=3;state.won=false;resetCans();
+  document.getElementById('btnShare').textContent='📣 分享戰績';
   cat.x=20;cat.y=GROUND_Y;cat.vx=0;cat.vy=0;cat.invuln=0;
   enemy.x=98;enemy.dir=1;enemy.stun=0;particles=[];syncHud();
   say('往右走，罐頭在前面！');if(window.JumiMeow)JumiMeow.play('hungry');});
+/* 分享鈕（2026-12-17 補：以前全頁無分享入口、complete 也沒接）。
+   無結算畫面，鈕常駐重開鈕旁；通關時改字。走 JumiShare 帶 UTM + 送 share_clicked。 */
+document.getElementById('btnShare').addEventListener('click',async()=>{
+  const btn=document.getElementById('btnShare');
+  const orig=state.won?'📣 分享通關戰績':'📣 分享戰績';
+  const text=state.won
+    ?'🎉 我玩《焗米吃罐頭》吃滿 3 罐頭、躲過掃地機，焗米吃飽了！換你吃：'
+    :'我玩《焗米吃罐頭》吃到 '+state.score+'/3 罐頭，還在躲掃地機……換你吃：';
+  const feedback=r=>{
+    if(r==='cancelled')return;
+    btn.textContent=r==='copied'?'✅ 已複製，貼去分享！'
+                  :r==='shared'?'✅ 已分享！':'複製失敗，再點一次';
+    setTimeout(()=>{btn.textContent=orig;},2000);
+  };
+  try{
+    if(window.JumiShare){
+      feedback(await JumiShare.share({text,medium:'result',campaign:'zero-cat'}));
+    }else{
+      const url=location.origin+location.pathname+
+        '?utm_source=share&utm_medium=result&utm_campaign=zero-cat';
+      await navigator.clipboard.writeText(text+' '+url);
+      if(window.JumiPlay)JumiPlay.shareClicked('result','zero-cat');
+      feedback('copied');
+    }
+  }catch(e){ feedback(!e||e.name!=='AbortError'?'failed':'cancelled'); }
+});
 syncHud();
 
 /* test hooks (engineering verification, not gameplay) */

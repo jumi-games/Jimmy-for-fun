@@ -562,6 +562,7 @@ function resolveMove(tkey){
 
 function finish(info,line){
   S.over=true;stopSpeak();
+  if(window.JumiPlay)JumiPlay.complete(); /* 結局=完成一局（2026-12-17 補，mobile.js 去重） */
   $('screenGame').classList.add('hidden');
   $('screenEnd').classList.remove('hidden');
   var stats=[];
@@ -638,9 +639,26 @@ $('finalLeave').addEventListener('click',function(){
     .then(function(r){finish({win:false,reason:'最後價不買，空手回家。飯呢？'},r)});
 });
 $('shareBtn').addEventListener('click',function(){
-  var url=location.href,text=(S&&S.shareText)||'AI 阿嬤殺價王';
-  if(navigator.share){navigator.share({title:'AI 阿嬤殺價王',text:text,url:url}).catch(function(){})}
-  else if(navigator.clipboard){navigator.clipboard.writeText(text+' '+url).then(function(){$('shareBtn').textContent='已複製，去貼給朋友！'})}
+  /* 走 JumiShare（2026-12-17）：帶 utm_source=share 回流歸因 + 成功才送
+     share_clicked；以前自寫 handler 用 location.href 無 UTM、事件永遠不送 */
+  var text=(S&&S.shareText)||'AI 阿嬤殺價王',btn=$('shareBtn');
+  function feedback(r){
+    if(r==='cancelled')return;
+    btn.textContent=r==='copied'?'已複製，去貼給朋友！'
+                  :r==='shared'?'已分享！':'複製失敗，再點一次';
+    setTimeout(function(){btn.textContent='分享戰績'},2000);
+  }
+  if(window.JumiShare){
+    JumiShare.share({text:text,title:'AI 阿嬤殺價王',medium:'result',campaign:'ai-grandma-haggle'})
+      .then(feedback);
+  }else if(navigator.clipboard){
+    var url=location.origin+location.pathname+
+      '?utm_source=share&utm_medium=result&utm_campaign=ai-grandma-haggle';
+    navigator.clipboard.writeText(text+' '+url).then(function(){
+      if(window.JumiPlay)JumiPlay.shareClicked('result','ai-grandma-haggle');
+      feedback('copied');
+    },function(){feedback('failed')});
+  }else feedback('failed');
 });
 })();
 </script>
