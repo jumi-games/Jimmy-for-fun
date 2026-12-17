@@ -382,6 +382,15 @@ def check_mobile_css(root, html_files):
                           f"touch targets/focus/reduced-motion missing")
     stats["mobile_css_pages"] = len(html_files)
     stats["mobile_css_missing"] = len(missing)
+    # 12b. shared round buttons must reset padding/shadow: game-local
+    # button{padding:...} leaks in and squashes #jumi-fs into an oval
+    # (rub-blocker 2026-12-17, chief caught it, QA missed it).
+    css = (root / "assets/mobile.css").read_text(encoding="utf-8", errors="ignore")
+    for sel in ("#jumi-fs{", "#jumi-install-close{"):
+        block = css.split(sel, 1)[1].split("}", 1)[0] if sel in css else ""
+        if "padding:0" not in block or "box-shadow:none" not in block:
+            err("mobile-css", f"{sel} missing padding:0/box-shadow:none - "
+                              "game button styles will distort it")
 
 
 def check_tfidf_dup(root, strict=False, threshold=0.5):

@@ -112,7 +112,7 @@ details.tw-fold:not([open])>*:not(summary){display:none!important}
 <script>
 (function(){
 "use strict";
-var stage=document.getElementById('stage'),cat=document.getElementById('cat'),
+var stage=document.getElementById('stage'),cat=document.getElementById('cat'),docEl=document.getElementById('doc'),cursorEl=document.getElementById('cursor'),
 bubble=document.getElementById('bubble'),typed=document.getElementById('typed'),
 bar=document.getElementById('bar'),pctEl=document.getElementById('pct'),
 timeEl=document.getElementById('time'),feedBtn=document.getElementById('feed'),
@@ -130,6 +130,7 @@ var playing=false,progress=0,timeLeft=45,cans=3,drags=0,feeds=0;
 var cx=0,cy=0,tx=0,ty=0,scale=1,awayUntil=0,dragging=false,dx=0,dy=0,lastTs=0,bubbleTimer=0;
 var grip=0,gripStage=0,escapes=0,vx=0,vy=0,blockedPointer=false;
 var hop=null,landT=0,lures=0,lureUntil=0,lureCdUntil=0,lureX=0,lureY=0,lureType=null,lureArrived=false,lureIdx=0;
+var shrink=1,wasCovered=false;
 var LURES=[
  {id:'can',tag:'罐頭聲！',chance:0.85,arrive:'罐頭？！在哪',ignore:'……（耳朵動了，裝沒聽到）'},
  {id:'box',tag:'紙箱！',chance:0.72,arrive:'紙箱！我的了',ignore:'紙箱又不會跑，晚點'},
@@ -138,8 +139,9 @@ var LURES=[
 
 function W(){return stage.clientWidth} function H(){return stage.clientHeight}
 function center(){return{x:W()/2,y:H()*0.54}}
+function catW(){return 230*scale*shrink}
 function place(){
-  var w=230*scale;
+  var w=catW();
   var shake=grip>0?(Math.random()-0.5)*grip*16:0;
   var jx=grip>0?(Math.random()-0.5)*grip*10:0;
   cat.style.width=w+'px';
@@ -190,9 +192,21 @@ function spawnEdge(){
   else{cx=c.x+(Math.random()*200-100);cy=H()+140}
   tx=c.x+(Math.random()*120-60);ty=c.y+(Math.random()*80-40);
 }
+/* 遮擋判定跟貓實際位置/大小一致(2026-12-17 三修,首席抓包):
+   舊版只看貓中心離報告中心距離<132,引誘到角落時貓身還遮住
+   報告 23.8% 卻全速打字。改量貓矩形與報告矩形的重疊面積,
+   超過報告 10% 就停打。貓圖 208x366,高=寬*1.76,place() 的
+   top=cy-w*0.42 與此處同一套幾何,不准兩邊各算各的。 */
+function overlapRatio(){
+  var w=catW(),h=w*366/208;
+  var cl=cx-w/2,ct=cy-w*0.42,cr=cl+w,cb=ct+h;
+  var d=docEl.getBoundingClientRect();
+  var ox=Math.max(0,Math.min(cr,d.right)-Math.max(cl,d.left));
+  var oy=Math.max(0,Math.min(cb,d.bottom)-Math.max(ct,d.top));
+  return (ox*oy)/(d.width*d.height);
+}
 function covered(){
-  var c=center();
-  return Math.hypot(cx-c.x,cy-c.y)<132*scale && performance.now()>awayUntil;
+  return overlapRatio()>0.10 && performance.now()>awayUntil;
 }
 function loop(ts){
   if(!playing)return;
@@ -251,7 +265,15 @@ function loop(ts){
       }
     }
   }
-  if(!covered()){
+  /* 引誘時蹲在誘餌旁變小隻(順順UX):不然貓身太大,躲到角落
+     還是遮報告>10%,引誘永遠換不到打字時間。 */
+  var shrinkTarget=(now<lureUntil)?0.74:1;
+  shrink+=(shrinkTarget-shrink)*Math.min(1,dt*0.008);
+  var isCovered=covered();
+  if(isCovered!==wasCovered){wasCovered=isCovered;
+    cursorEl.style.animationPlayState=isCovered?'paused':'running';
+    cursorEl.style.background=isCovered?'#bbb':'#ff8c42';}
+  if(!isCovered){
     progress=Math.min(100,progress+dt*0.0048);
   }
   var chars=Math.floor(REPORT.length*progress/100);
@@ -287,7 +309,12 @@ function lureSound(id){
 function tryLure(x,y,forceType){
   var now=performance.now();
   if(!playing||hop||now<awayUntil)return;
-  x=Math.max(72,Math.min(W()-72,x));y=Math.max(120,Math.min(H()-160,y));
+  /* 誘餌吸附最近的螢幕角落(順順UX):點報告上放誘餌,貓走過去
+     還是整隻遮著,引誘等於沒用。點哪一側就引去哪個角落蹲著。 */
+  var corners=[[36,96],[W()-36,96],[36,H()-110],[W()-36,H()-110]];
+  var best=corners[0],bd=1e18;
+  corners.forEach(function(c){var d=Math.hypot(c[0]-x,c[1]-y);if(d<bd){bd=d;best=c}});
+  x=best[0];y=best[1];
   if(now<lureCdUntil){showToast('引誘冷卻中，他剛被騙過');return}
   var L=forceType||LURES[lureIdx++%LURES.length];
   lureType=L;lureX=x;lureY=y;lureArrived=false;
@@ -325,7 +352,7 @@ function escapeSnap(){
 function timeLeftEl(){timeEl.textContent=Math.ceil(timeLeft)}
 function start(){
   playing=true;progress=0;timeLeft=45;cans=3;drags=0;feeds=0;scale=1;awayUntil=0;
-  grip=0;gripStage=0;escapes=0;vx=0;vy=0;blockedPointer=false;hop=null;lures=0;lureUntil=0;lureCdUntil=0;lureEl.style.opacity=0;
+  grip=0;gripStage=0;escapes=0;vx=0;vy=0;blockedPointer=false;hop=null;lures=0;lureUntil=0;lureCdUntil=0;lureEl.style.opacity=0;shrink=1;wasCovered=false;
   cansEl.textContent=cans;feedBtn.disabled=false;
   overlay.classList.add('hidden');
   spawnEdge();place();
@@ -441,7 +468,8 @@ stage.addEventListener('pointerdown',function(e){
 document.getElementById('startBtn').addEventListener('click',start);
 cx=W()/2;cy=H()*0.54;place();
 window.__jumiRub={state:function(){return{playing:playing,cx:cx,cy:cy,grip:grip,escapes:escapes,lures:lures,
- lureUntil:lureUntil,lureCdUntil:lureCdUntil,hopping:!!hop,progress:progress,scale:scale}},
+ lureUntil:lureUntil,lureCdUntil:lureCdUntil,hopping:!!hop,progress:progress,scale:scale,
+ overlap:overlapRatio(),covered:covered(),shrink:shrink}},
  lure:function(x,y,i){tryLure(x,y,LURES[i||0])}};
 })();
 </script>
