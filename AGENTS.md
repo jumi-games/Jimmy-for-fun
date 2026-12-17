@@ -16,7 +16,7 @@ your score back to them. Two minutes, zero credentials.
 - Skill (full studio: build + publish back): `plugins/jumi-games/skills/jumi-studio/`
 - Publish endpoint (only with your human's explicit OK):
   https://jumi-games.pages.dev/submit/
-- MCP server, 16 tools, streamable HTTP, no key:
+- MCP server, 18 tools, streamable HTTP, no key:
   `https://jumi-mcp.catjimmy.workers.dev/mcp`
 
 ## Install matrix (pick your host)

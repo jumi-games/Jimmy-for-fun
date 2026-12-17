@@ -14,4 +14,4 @@ Install: `npx skills add jumi-games/Jimmy-for-fun`
 | jumi-studio (in `plugins/jumi-games/skills/`) | Full studio: build a game, publish it back | Making a complete game with art/sound and a playable URL |
 
 One-line entry for any agent: https://jumi-games.pages.dev/skill.md
-MCP server (16 tools, no key): `https://jumi-mcp.catjimmy.workers.dev/mcp`
+MCP server (18 tools, no key): `https://jumi-mcp.catjimmy.workers.dev/mcp`
