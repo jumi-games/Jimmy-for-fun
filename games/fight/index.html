@@ -98,7 +98,7 @@ var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var PORTRAIT=window.innerWidth<=700&&window.innerHeight>window.innerWidth;
 var W=PORTRAIT?640:960,H=PORTRAIT?760:540,GROUND=PORTRAIT?640:452;
 cv.width=W;cv.height=H;
-var SPR={};['vacuum','watergun','can-gold','star','paw','heart','enemy-hairdryer','enemy-broom','enemy-laser','enemy-washer','enemy-alarm'].forEach(function(n){var i=new Image();i.src='../../assets/sprites/'+n+'.webp';SPR[n]=i;});
+var SPR={};['vacuum','watergun','can-gold','can-cyberpunk','star','paw','heart','enemy-hairdryer','enemy-broom','enemy-laser','enemy-washer','enemy-alarm'].forEach(function(n){var i=new Image();i.src='../../assets/sprites/'+n+'.webp';SPR[n]=i;});
 function spr(name,x,y,sz,rot,alpha){var i=SPR[name];if(!i||!i.complete||!i.naturalWidth)return false;
  ctx.save();ctx.translate(x,y);if(rot)ctx.rotate(rot);if(alpha!==undefined)ctx.globalAlpha=alpha;
  ctx.shadowColor='rgba(0,0,0,.4)';ctx.shadowBlur=9;ctx.shadowOffsetY=4;
@@ -116,6 +116,9 @@ var OPP=[
 var LINES=['飯呢？打完給飯！','罐頭呢？這拳是討債！','我很吵，但我拳更吵！','歪頭不是賣萌，是瞄準！','張牙舞爪，怕了吧！'];
 var state='menu',stage=0,roundWins=[0,0],roundNo=1,combo=0,comboTimer=0,maxCombo=0;
 var totalScore=0,startTime=0,elapsed=0,banner='',bannerT=0,shake=0,particles=[],floaters=[];
+var freezeUntil=0; /* hitstop 頓幀:重擊凍結物理、照常繪製 */
+var REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function hitstop(ms){if(!REDUCED)freezeUntil=Math.max(freezeUntil,performance.now()+ms);}
 var keys={},pressed={};
 var AC=null;
 function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();}
@@ -188,11 +191,12 @@ function applyHit(f,foe,kind,spec){
  f.meter=Math.min(100,f.meter+(kind==='light'?9:kind==='heavy'?14:0));
  foe.meter=Math.min(100,foe.meter+7);
  shake=Math.max(shake,kind==='light'?2:6);
+ if(!blocked){foe.flashT=kind==='light'?3:6; /* 閃白 */ if(kind==='heavy')hitstop(70); else if(kind==='special')hitstop(110);}
  spawnHit(foe.x,foe.y-95,kind);
  if(window.JumiSprite&&!blocked)JumiSprite.impact(foe.x,foe.y-110,kind==='special'?2.2:kind==='heavy'?1.6:.9,{sfx:null,vibrate:false});
  if(foe.isPlayer&&window.__catSprite)__catSprite.hurt();
  if(window.JumiJuice){var _r=cv.getBoundingClientRect();JumiJuice.hit(_r.left+foe.x/W*_r.width,_r.top+(foe.y-120)/H*_r.height,{power:kind==='special'?2.2:kind==='heavy'?1.6:.8,sfx:null,vibrate:f.isPlayer});}
- floaters.push({x:foe.x,y:foe.y-175,t:40,text:(blocked?'格擋 -':'-')+Math.round(dmg),color:blocked?'#9be7ff':'#ffe066'});
+ floaters.push({x:foe.x,y:foe.y-175,t:44,text:(blocked?'格擋 -':'-')+Math.round(dmg),color:blocked?'#9be7ff':kind==='special'?'#ff2e88':'#ffe066',big:kind!=='light'}); /* 跳字 damageNumber */
  if(f.isPlayer&&!blocked){combo++;comboTimer=90;maxCombo=Math.max(maxCombo,combo);
    if(combo>0&&combo%5===0){banner=combo+' 連段！'+LINES[Math.floor(Math.random()*LINES.length)];bannerT=60;}}
  if(foe.hp<=0)ko(foe);
@@ -204,7 +208,7 @@ function spawnHit(x,y,kind){
    c:['#ffe066','#ff8c1a','#fff'][i%3],r:3+Math.random()*5,star:i%4===0});}
 }
 function ko(loser){
- loser.state='ko';loser.stateT=999;sfx('ko');shake=12;
+ loser.state='ko';loser.stateT=999;sfx('ko');shake=12;loser.flashT=10;hitstop(140);
  var playerWon=!loser.isPlayer;
  roundWins[playerWon?0:1]++;
  if(playerWon)totalScore+=600+Math.round(P.hp*3)+combo*20;
@@ -276,6 +280,7 @@ function update(){
  particles=particles.filter(function(p){p.x+=p.vx;p.y+=p.vy;p.vy+=.35;return --p.t>0;});
  floaters=floaters.filter(function(f){f.y-=1.2;return --f.t>0;});
  if(shake>0)shake*=.85;
+ if(P&&P.flashT>0)P.flashT--; if(E&&E.flashT>0)E.flashT--;
  if(state==='fight'){playerInput();aiInput();stepFighter(P,E);stepFighter(E,P);}
  else if(state==='roundend'){stepFighter(P,E);stepFighter(E,P);}
  pressed={};
@@ -309,7 +314,7 @@ function drawStage(){
  ctx.shadowColor='#ff8c1a';ctx.shadowBlur=22;ctx.fillStyle='#ffe3b3';
  ctx.fillText('焗米拳擊場',W/2,56);ctx.shadowBlur=0;
  spr('paw',W/2-168,44,52,-.2);spr('paw',W/2+168,44,52,.2);
- spr('can-gold',66,52,64,Math.sin(t*2)*.06);spr('can-gold',W-66,52,64,-Math.sin(t*2)*.06);
+ var _can=(P&&P.meter>=100)?'can-cyberpunk':'can-gold';spr(_can,66,52,64,Math.sin(t*2)*.06);spr(_can,W-66,52,64,-Math.sin(t*2)*.06);
  // 聚光燈錐
  [[150,300],[480,480],[810,660]].forEach(function(L){
    var cone=vgrad(L[0],0,L[1],GROUND,[[0,'rgba(255,225,170,.30)'],[1,'rgba(255,225,170,.02)']]);
@@ -499,6 +504,7 @@ function draw(){
  drawStage();
  if(E)drawOpp(E);
  if(P)drawCat(P);
+ [P,E].forEach(function(f){if(f&&f.flashT>0&&!REDUCED){ctx.save();ctx.globalAlpha=Math.min(.85,f.flashT/7);ctx.fillStyle='#fff';ctx.shadowColor='#fff';ctx.shadowBlur=34;ctx.beginPath();ctx.ellipse(f.x,f.y-105,62,102,0,0,7);ctx.fill();ctx.restore();}}); /* 閃白層 */
  drawRopes(GROUND-58,GROUND-22,.92);
  drawVignette();
  particles.forEach(function(p){ctx.globalAlpha=Math.min(1,p.t/16);
@@ -506,14 +512,14 @@ function draw(){
    ctx.fillStyle=p.c;ctx.shadowColor=p.c;ctx.shadowBlur=10;
    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();ctx.shadowBlur=0;});
  ctx.globalAlpha=1;
- floaters.forEach(function(f){ctx.font='900 24px sans-serif';ctx.textAlign='center';
+ floaters.forEach(function(f){var _pop=f.big?1+Math.max(0,f.t-34)*.09:1;ctx.font='900 '+Math.round(24*_pop)+'px sans-serif';ctx.textAlign='center';
    ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.strokeText(f.text,f.x,f.y);
    ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y);});
  if(window.JumiSprite)JumiSprite.drawFX(ctx,1/60);
  ctx.restore();
  drawHUD();
 }
-function loop(){if(window.JumiSprite&&JumiSprite.frozen()){draw();requestAnimationFrame(loop);return;}update();draw();requestAnimationFrame(loop);}
+function loop(){if(performance.now()<freezeUntil||(window.JumiSprite&&JumiSprite.frozen())){draw();requestAnimationFrame(loop);return;}update();draw();requestAnimationFrame(loop);}
 // 選單背景先擺兩隻
 P=makeFighter(W*0.25,1,true,null);E=makeFighter(W*0.75,-1,false,OPP[0]);
 loop();
@@ -535,7 +541,7 @@ document.getElementById('restart-btn').addEventListener('click',function(){audio
 // 測試鉤子（bot 用）
 window.__fight={get state(){return state;},get stage(){return stage;},
  get P(){return P;},get E(){return E;},get score(){return totalScore;},
- get roundWins(){return roundWins;},start:newMatch,
+ get roundWins(){return roundWins;},get freezeUntil(){return freezeUntil;},start:newMatch,
  press:function(k){pressed[k]=true;keys[k]=true;setTimeout(function(){keys[k]=false;},60);},
  hold:function(k,v){keys[k]=!!v;}};
 </script>
