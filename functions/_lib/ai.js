@@ -41,6 +41,15 @@ export const AI_TASKS = {
     instruction: '猜像素圖畫什麼，變怪物。只回JSON，文字內不用引號：{"name":"6字內","looks":"10字內","atk":5,"def":5,"skill":"6字內"} atk與def範圍1到10',
     canned: ['{"name":"睡著怪","looks":"看不清楚","atk":1,"def":1,"skill":"打呼"}'],
   },
+  // 畫焗米 AI 認親（2026-12-18）：玩家憑記憶畫焗米，前端把畫布編成 24x24 彩色格
+  // （.空 O橘 W白 K黑 P粉 F霧藍 R紅，/ 分行）送來，AI 看格認親。拿掉 AI 就沒裁判，
+  // 前端見 source=canned 必須誠實停局，不可假裝認過。
+  recognize: {
+    maxInput: 700, maxOutput: 220,
+    cfModels: ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-3.1-8b-instruct-fast'],
+    instruction: '玩家憑記憶畫橘白貓焗米（歪頭、兩眼都霧程度不同），輸入是24x24彩色格（.空 O橘 W白 K黑 P粉 F霧藍 R紅，/分行）。仔細看形狀和顏色分布，猜這團東西實際最像什麼，好笑但要根據畫面：橘色圓團可能是橘子或麵包，有耳朵尾巴才像貓。sim是和真焗米的像度0到100，誠實給分：大多數手繪只有5到40，有橘白配色加貓耳加霧眼才給60以上，亂塗給個位數。只回JSON，文字內不用引號：{"guess":"8字內猜它是什麼","sim":25,"verdict":"20字內一句吐槽","missing":"10字內少了什麼特徵"}',
+    canned: ['{"guess":"睡著的貓","sim":0,"verdict":"裁判貓睡著了","missing":"裁判"}'],
+  },
   law: {
     maxInput: 1100, maxOutput: 360,
     cfModels: ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-3.1-8b-instruct-fast'], // 8B 判法亂判實測，立法貓走70B
