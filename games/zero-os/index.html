@@ -121,6 +121,7 @@ body.tw-pre main,body.tw-pre #startBtn{visibility:hidden}
 </div>
 
 <button id="swapBtn">🔧 換晶片組合再戰</button>
+<button id="shareResultBtn" type="button" style="display:none;width:calc(100% - 20px);margin:10px auto;padding:14px 18px;border:0;border-radius:999px;background:#ff8c42;color:#fff;font-size:17px;font-weight:900;cursor:pointer">📤 分享戰績</button>
 <section class="market" aria-label="貓腦晶片市場">
   <h2>🛒 貓腦晶片市場</h2>
   <div id="slots"></div>
@@ -558,7 +559,19 @@ if(BOT){
   /* agent 自動跑完整循環：先試作弊（被彈飛）→ 選強力合法組合 → 開跑 */
   setTimeout(()=>{tryCheat();selectChip(0,2);selectChip(1,1);selectChip(2,1);startRun();},60);
 }
-</script><script src="../../assets/mobile.js" defer></script><script src="../../assets/meow.js"></script>
+</script><script src="../../assets/jumi-core.js"></script><script>/* 結算分享（2026-12-17 分享殘留批3）：走 JumiShare，成功才送 share_clicked 恰1次、取消/失敗0次，連結帶UTM */
+(function(){var orig='📤 分享戰績';var sb=document.getElementById('shareResultBtn'),sw=document.getElementById('swapBtn');function sync(){if(sb&&sw)sb.style.display=sw.style.display==='block'?'block':'none';}if(sw)new MutationObserver(sync).observe(sw,{attributes:true,attributeFilter:['style']});sync();
+document.addEventListener('click',function(e){var b=e.target.closest?e.target.closest('#shareResultBtn'):null;if(!b)return;
+ var t=function(id){var el=document.getElementById(id);return el?(el.innerText||el.textContent||'').trim().replace(/\s*\n\s*/g,'，'):''};
+ var text='我在《焗米貓腦拼拼樂》'+t('msg')+'來挑戰焗米，喵！';
+ if(!window.JumiShare){b.textContent='分享載入失敗，再點一次';return;}
+ window.JumiShare.share({text:text,medium:'result',campaign:'zero-os'}).then(function(r){
+   b.textContent=r==='copied'?'已複製分享文案 ✓':r==='shared'?'分享出去啦 ✓':r==='cancelled'?orig:'分享失敗，再點一次';
+   if(r==='copied'||r==='shared')setTimeout(function(){b.textContent=orig;},1800);
+ });
+});})();
+</script>
+<script src="../../assets/mobile.js" defer></script><script src="../../assets/meow.js"></script>
 <div class="tw-start"><img src="../../assets/jumi-sit-trim.webp" alt="焗米：橘白貓，兩隻眼睛都霧霧的、程度不同，不穿衣服"><h1>焗米貓腦拼拼樂</h1><p class="tw-goal">🎯 拼 3 片晶片，看貓吃 3 罐頭！</p><button class="tw-big" id="twStartBtn">▶ 拼晶片去！</button></div><button class="tw-help-btn" aria-label="怎麼玩">?</button><div class="tw-modal" role="dialog" aria-label="怎麼玩"><div class="tw-card"><h2>怎麼玩</h2><p>幫焗米拼 3 片貓腦晶片：👃 追罐頭、🦶 躲掃地機、🔊 喵叫，每排選 1 片。</p><p>腦容量最多 128 格，越強的晶片佔越多格，要自己取捨。</p><p>按下方大按鈕，貓自己跑、你看戲：吃完 3 個罐頭過關，被掃地機撞到扣愛心，35 秒內跑完。</p><p>「💀 作弊晶片」會被裁判貓抓到彈飛，不信試裝看看。</p><button class="tw-close">知道了，喵！</button></div></div>
 <script>/* tw 首屏 */
 (function(){var m=document.querySelector('.tw-modal');
