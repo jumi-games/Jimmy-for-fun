@@ -53,10 +53,10 @@ const IMG={};[["bg","../../assets/sprites/bg-boba-stall.webp"],["sit","../../ass
 const W=390,H=540,GAME_SEC=45,BEST_KEY="boba-thief-best";
 let rand=Math.random;
 let state="start",score=0,pearls=0,caught=0,lives=3,timeLeft=GAME_SEC;
-let holding=false,combo=0,sipT=0,tea=1,owner="away",ownerT=2.2,warnT=0,shake=0,flash=0,popup=null,particles=[],strawPearls=[];
+let holding=false,combo=0,sipT=0,tea=1,owner="away",ownerT=2.2,warnT=0,shake=0,flash=0,popup=null,particles=[],strawPearls=[],caughtCd=0;
 let best=0;try{best=+localStorage.getItem(BEST_KEY)||0}catch(e){}
 function newOwnerCycle(){owner="away";ownerT=1.4+rand()*2.2}
-function startGame(){score=0;pearls=0;caught=0;lives=3;timeLeft=GAME_SEC;tea=1;combo=0;holding=false;particles=[];popup=null;strawPearls=[];newOwnerCycle();state="play";
+function startGame(){score=0;pearls=0;caught=0;lives=3;timeLeft=GAME_SEC;tea=1;combo=0;holding=false;caughtCd=0;particles=[];popup=null;strawPearls=[];newOwnerCycle();state="play";
 document.body.classList.remove("pre");$("screenStart").classList.add("hidden");$("screenOver").classList.add("hidden");updateHud()}
 function gameOver(){if(state==="over")return;state="over";holding=false;
 if(window.JumiPlay)JumiPlay.complete();
@@ -77,12 +77,15 @@ if(AC.state==="suspended")AC.resume();const o=AC.createOscillator(),g=AC.createG
 o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(v||.06,AC.currentTime);
 g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
 function buzz(ms){if(navigator.vibrate)navigator.vibrate(ms)}
-function getCaught(){caught++;lives--;combo=0;holding=false;shake=14;flash=1;
+function getCaught(){holding=false;
+if(state!=="play"||lives<=0||caughtCd>0)return; /* 無敵幀:同一次回頭連點只扣一命,命不為負 */
+caughtCd=1.2;caught++;lives=Math.max(0,lives-1);combo=0;shake=14;flash=1;
 showPopup("被抓包！💦",195,150,"#ff2e4d");burst(215,300,"#c98a4b",26);burst(215,300,"#3a2410",16);
 buzz([90,40,140]);tone(180,.35,"sawtooth",.07);owner="look";ownerT=1.1;updateHud();
 if(lives<=0)setTimeout(gameOver,650)}
 function tick(dt){
 if(state!=="play")return;
+caughtCd=Math.max(0,caughtCd-dt);
 timeLeft-=dt;if(timeLeft<=0){timeLeft=0;gameOver();return}
 ownerT-=dt;
 if(owner==="away"&&ownerT<=0){owner="warn";ownerT=.55+rand()*.35;tone(520,.09,"triangle",.04)}
@@ -259,7 +262,7 @@ const out={strategy,seed,score,pearls,caught};rand=saved;
 state="start";score=0;pearls=0;caught=0;lives=3;timeLeft=GAME_SEC;holding=false;
 document.body.classList.add("pre");$("screenStart").classList.remove("hidden");
 $("screenOver").classList.add("hidden");updateHud();return out}
-window.__boba={get state(){return state},get score(){return score},get owner(){return owner},
+window.__boba={get state(){return state},get score(){return score},get owner(){return owner},get lives(){return lives},get caught(){return caught},
 startGame,simulate,press};
 try{const q=new URLSearchParams(location.search);
 if(q.get("bot")==="1"){window.addEventListener("load",()=>{const result={};
