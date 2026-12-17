@@ -13,7 +13,13 @@
     /* 遊戲頁標記：路徑任一段是 games/<slug>/ 就算（子路徑部署/file:// 也成立），
        mobile.css 靠它把全螢幕鈕移出底部操作區 */
     if(/(^|\/)games\/[^/]+\//.test(location.pathname))document.body.classList.add('jumi-game-page');
-    var fs=document.createElement('button');fs.id='jumi-fs';fs.textContent='⛶';
+    var fs=document.createElement('button');fs.id='jumi-fs';
+    /* 正圓保險(2026-12-17 四修,首席親眼說沒修好):不用 ⛶ 字形
+       (各裝置字體渲染寬高不一、看起來歪),改 inline SVG 四角;
+       尺寸/圓角/padding 寫 inline style,遊戲自己的 button{} 與
+       舊快取 CSS 都蓋不掉。 */
+    fs.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+    fs.style.cssText='width:48px;height:48px;min-width:48px;min-height:48px;aspect-ratio:1/1;box-sizing:border-box;padding:0;margin:0;border-radius:50%;display:flex;align-items:center;justify-content:center;line-height:0;box-shadow:none;appearance:none;-webkit-appearance:none;flex:none';
     fs.setAttribute('aria-label','全螢幕');fs.title='全螢幕';
     fs.onclick=function(){buzz(15);
       if(document.fullscreenElement)document.exitFullscreen();
