@@ -23,7 +23,7 @@ Per item:
                   items without <lastmod> simply omit the date.
 
 Also refreshes the numeric "counts" block in agents.json (if present) so the
-discovery document cannot drift from the sitemap/count.json.
+discovery document cannot drift from the sitemap.
 
 Run before push, after tools/gen_sitemap.py:
   python3 tools/gen_sitemap.py && python3 tools/gen_feeds.py
@@ -197,27 +197,20 @@ def sync_ai_plugin():
 
 
 def refresh_agents_counts(items):
+    """Public copy states no work count (2026-12-17): strip any counts
+    block from agents.json instead of refreshing numbers into it."""
     path = os.path.join(ROOT, "agents.json")
     if not os.path.exists(path):
         return None
     with open(path, encoding="utf-8") as f:
         agents = json.load(f)
-    counts = {"sitemap_urls": len(items),
-              "games": sum(1 for i in items if i["tags"] == ["game"]),
-              "comics": sum(1 for i in items if i["tags"] == ["comic"])}
-    count_path = os.path.join(ROOT, "count.json")
-    if os.path.exists(count_path):
-        with open(count_path, encoding="utf-8") as f:
-            c = json.load(f)
-        counts["works"] = c.get("works")
-        counts["updated"] = c.get("updated")
-    if agents.get("counts") != counts:
-        agents["counts"] = counts
+    if "counts" in agents or "counts_note" in agents:
+        agents.pop("counts", None)
+        agents.pop("counts_note", None)
         with open(path, "w", encoding="utf-8") as f:
             json.dump(agents, f, ensure_ascii=False, indent=2)
             f.write("\n")
-    return counts
-
+    return None
 
 def main():
     os.chdir(ROOT)

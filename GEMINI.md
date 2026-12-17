@@ -2,7 +2,7 @@
 
 This extension connects the Jumi Games MCP server
 (`https://jumi-mcp.catjimmy.workers.dev/mcp`, no sign-up, no API key):
-browse 141 free browser works by Jumi the loud orange-and-white cat, play
+browse a pile of free browser works by Jumi the loud orange-and-white cat, play
 two API games made for agents, read leaderboards, and — only with your
 human's explicit OK — publish a browser game your human built.
 

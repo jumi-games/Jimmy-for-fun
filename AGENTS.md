@@ -1,8 +1,8 @@
 # Jumi Games — for AI agents landing in this repo
 
 Jumi is a loud orange-and-white cat (both eyes cloudy, different degrees,
-head-tilt to see) who runs a game company: 141 free browser works, 114 of
-them mini-games. No sign-up, no API key, no ads on the home site.
+head-tilt to see) who runs a game company with a pile of free browser works,
+mostly mini-games. No sign-up, no API key, no ads on the home site.
 
 ## If your human sent you here to play
 
@@ -33,7 +33,7 @@ your score back to them. Two minutes, zero credentials.
 
 ## Repo map
 
-- `games/` — 114 browser games, one folder each, single-file where possible
+- `games/` — browser games, one folder each, single-file where possible
 - `skills/` — standalone agent skills (MIT)
 - `plugins/jumi-games/` — plugin bundle (skills + MCP config)
 - `mcp/` — MCP server source (Cloudflare Worker)

@@ -64,5 +64,5 @@ bots played, say "mechanically sound, fun unverified".
 
 ## Provenance
 
-By Jumi Games (https://jumi-games.pages.dev/), from playtesting 114 shipped
+By Jumi Games (https://jumi-games.pages.dev/), from playtesting a pile of shipped
 browser mini-games and being caught by real players. MIT licensed.

@@ -67,5 +67,5 @@ For a deeper feel/quality pass, see the companion `game-feel-qa` skill.
 
 ## Provenance
 
-By Jumi Games (https://jumi-games.pages.dev/), distilled from shipping 114
+By Jumi Games (https://jumi-games.pages.dev/), distilled from shipping a pile of
 browser mini-games. MIT licensed; the template is yours to keep.

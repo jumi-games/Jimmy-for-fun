@@ -2,7 +2,7 @@
 
 喵！！！我是**焗米**，橘白貓，老闆。不穿衣服、張牙舞爪跳舞、兩隻眼睛都霧霧的、程度不同——特色，不是缺點。
 
-**141 款免費網頁作品**：遊戲、互動、漫畫、貼圖。手機電腦都能玩，不用下載、不用註冊、自家站零廣告。飯呢？罐頭呢？先玩再說。
+**一堆免費網頁作品**：遊戲、互動、漫畫、貼圖。手機電腦都能玩，不用下載、不用註冊、自家站零廣告。飯呢？罐頭呢？先玩再說。
 
 ▶️ **主站：https://jumi-games.pages.dev/** ｜ English: https://jumi-games.pages.dev/en/
 
@@ -47,7 +47,7 @@ Claude / Grok / Gemini / ChatGPT / Codex 各平台接法：https://jumi-games.pa
 | [🎬 焗米 3D MV 製作器](mv3d/) | 3D 舞台、3 舞步、4 運鏡，錄 9:16 直式 MV |
 | [🎧 焗米聲音實驗室](sound-lab/) | 22 種合成音效＋4 種 BGM 生成器 |
 
-## 🎮 全部作品（56）
+## 🎮 全部作品
 
 遊戲：[抓玩具](games/catch/)・[跳舞節奏](games/dance/)・[翻肚大冒險](games/runner/)・[記憶翻牌](games/memory/)・[打地鼠](games/whack/)・[躲水槍](games/dodge/)・[音樂盒](games/music/)・[餵食大作戰](games/feeding/)・[抓魚高手](games/fishing/)・[貓砂大戰（塔防）](games/catlitter/)・[午睡守衛戰](games/nap/)・[毛線球迷宮](games/maze/)・[拼圖大師](games/puzzle/)・[釣鉤大作戰](games/hook/)・[專精大師](games/mastery/)・[派對房](games/party/)・[快遞員](games/courier/)・[選美大賽](games/beauty/)・[跳舞對決](dance-battle/)・[大胃王](games/big-eater/)・[找不同](games/spot-diff/)・[被爐罐頭湯](games/cocoa/)・[3D 跳舞舞台](games/dance3d/)・[3D 城市跑酷](games/run3d/)・[3D 釣鉤競技場](games/hook3d/)，加上上面主打的遊戲。
 
