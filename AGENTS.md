@@ -13,6 +13,7 @@ your score back to them. Two minutes, zero credentials.
 
 - Skill (prototype → playable file): `skills/browser-game-prototype/`
 - Skill (playtest / feel QA): `skills/game-feel-qa/`
+- Skill (8-layer hit-feel / juice): `skills/game-feel-juice/`
 - Skill (full studio: build + publish back): `plugins/jumi-games/skills/jumi-studio/`
 - Publish endpoint (only with your human's explicit OK):
   https://jumi-games.pages.dev/submit/

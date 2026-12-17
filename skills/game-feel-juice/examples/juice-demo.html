@@ -1,0 +1,50 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>8-layer hit-feel demo</title>
+<style>body{font-family:system-ui;text-align:center;background:#1a1420;color:#fff6e9;margin:0;padding:16px}
+canvas{background:#2a2035;border-radius:16px;max-width:100%;touch-action:manipulation}
+label{display:inline-block;margin:4px 8px;font-size:14px}</style>
+<h2>Tap the slime. Toggle layers, feel the difference.</h2>
+<canvas id="c" width="360" height="300"></canvas><div id="toggles"></div>
+<script>
+const LAYERS=['anticipation','squash','hitstop','shake','particles','floatText','flash','sound'];
+const on={};LAYERS.forEach(l=>on[l]=true);
+const tg=document.getElementById('toggles');
+LAYERS.forEach(l=>{const lb=document.createElement('label');
+lb.innerHTML=`<input type="checkbox" checked> ${l}`;
+lb.querySelector('input').onchange=e=>on[l]=e.target.checked;tg.appendChild(lb);});
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+let sq=0,freeze=0,shake=0,flash=0,parts=[],texts=[],wind=0,score=0,ac=null;
+cv.onclick=e=>{ if(on.anticipation&&wind===0){wind=6;return;} hit(); };
+function hit(){ wind=0;score+=100;
+  if(on.squash)sq=1; if(on.hitstop)freeze=performance.now()+70;
+  if(on.shake)shake=8; if(on.flash)flash=2;
+  if(on.particles)for(let i=0;i<18;i++)parts.push({x:180,y:170,vx:(Math.random()-.5)*7,vy:-Math.random()*6,t:22});
+  if(on.floatText)texts.push({x:180,y:120,t:36,s:'+100'});
+  if(on.sound){ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();
+    o.frequency.value=180+Math.random()*80;g.gain.setValueAtTime(.25,ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.15);
+    o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.16);}
+  if(navigator.vibrate)navigator.vibrate(25);
+}
+function frame(){ requestAnimationFrame(frame);
+  if(performance.now()<freeze)return; // hitstop: physics frozen, last frame stays
+  if(wind>0&&--wind===0)hit();
+  x.clearRect(0,0,360,300);x.save();
+  if(shake>0){const m=shake/8*6;x.translate((Math.random()-.5)*m,(Math.random()-.5)*m);
+    x.rotate((Math.random()-.5)*.02);shake--;}
+  const s=sq>0?1-.35*sq:1; if(sq>0)sq=Math.max(0,sq-.12);
+  const windSq=wind>0?.8:1;
+  x.translate(180,210);x.scale((2-s*windSq),s*windSq);
+  x.fillStyle=flash>0?'#fff':'#7ee787'; if(flash>0)flash--;
+  x.beginPath();x.arc(0,-40,55,Math.PI,0);x.fillRect(-55,-40,110,40);x.fill();
+  x.fillStyle='#1a1420';x.beginPath();x.arc(-20,-55,6,0,7);x.arc(20,-55,6,0,7);x.fill();
+  x.restore();
+  parts=parts.filter(p=>p.t>0);parts.forEach(p=>{p.t--;p.x+=p.vx;p.y+=p.vy;p.vy+=.35;
+    x.globalAlpha=p.t/22;x.fillStyle='#ffc93c';x.fillRect(p.x,p.y,5,5);});
+  x.globalAlpha=1;texts=texts.filter(t=>t.t>0);
+  texts.forEach(t=>{t.t--;t.y-=1.2;x.font='bold 26px system-ui';x.fillStyle='#ffc93c';
+    x.textAlign='center';x.fillText(t.s,t.x,t.y);});
+  x.font='16px system-ui';x.fillStyle='#fff6e9';x.textAlign='left';x.fillText('score '+score,12,24);
+}
+frame();
+</script>
