@@ -46,6 +46,14 @@ Checks:
      og:description / og:image with the image present on disk. Without
      the real file the SPA fallback answers 200 text/html and the hole
      is invisible to a status-code check (2026-12-15 audit).
+ 14. Text wall gate (tools/check_text_wall.py): player-visible long
+     paragraphs / internal jargon fail.
+ 15. Demo != game (2026-12-17 boss ruling): games/ is for real games
+     with a win/lose loop only. A demo/testbed/layer-toggle contrast
+     page (slug or title says demo/testbed/feel/示範, or a layer-toggle
+     UI) in games/ is an ERROR - demos live under skills/*/examples/.
+     A games/ entry with no homepage card is a WARN (orphan: card it,
+     or it is not a game and must leave games/).
 """
 import argparse, base64, glob, json, os, re, shutil, subprocess, sys, tempfile
 import urllib.parse, xml.etree.ElementTree as ET
@@ -205,16 +213,24 @@ def resolve_ref(root, page, url):
         return None
     if path.startswith("/"):
         return _api_or_file(root, path.lstrip("/"))
-    return (page.parent / path)
+    target = Path(os.path.normpath(page.parent / path))
+    try:
+        rel = target.relative_to(root).as_posix()
+    except ValueError:
+        return target  # escapes repo root: keep as-is, ref_exists will fail
+    return _api_or_file(root, rel)
 
 
 def _api_or_file(root, rel):
     # /api/<name> 是 Pages Function（functions/api/<name>.js），不是靜態檔；
     # 儀表板連 /api/stats 給人驗證不該被當壞連結（2026-12-15）。
-    if rel.startswith("api/") and "/" not in rel[4:]:
-        fn = root / "functions" / (rel + ".js")
-        if fn.is_file():
-            return fn
+    # 巢狀路由同理：/api/v1/assets -> functions/api/v1/assets.js，
+    # 相對連結 ../api/v1/assets 也走這裡（2026-12-17 睜睜 CI 複核）。
+    if rel.startswith("api/"):
+        for fn in (root / "functions" / (rel + ".js"),
+                   root / "functions" / rel / "index.js"):
+            if fn.is_file():
+                return fn
     return root / rel
 
 
@@ -533,6 +549,44 @@ def check_discovery(root):
     stats["og_bad"] = og_bad
 
 
+DEMO_SLUG = re.compile(r"(^|-)(demo|testbed|feel)$|^(demo|testbed)-")
+DEMO_TITLE = re.compile(r"示範|demo|testbed|對比實驗", re.I)
+DEMO_UI = re.compile(r"逐層(開關|加|對比)|layer[- ]toggle|0\s*層.*對比|左右對比.*層", re.I)
+
+def check_no_demo_games(root):
+    games_dir = root / "games"
+    if not games_dir.is_dir():
+        return
+    home = ""
+    hp = root / "index.html"
+    if hp.exists():
+        home = hp.read_text(encoding="utf-8", errors="ignore")
+    checked = 0
+    for d in sorted(games_dir.iterdir()):
+        if not d.is_dir():
+            continue
+        checked += 1
+        slug = d.name
+        if DEMO_SLUG.search(slug):
+            err("demo-game", f"games/{slug}/ slug marks a demo/testbed, "
+                             "not a game - move it to skills/*/examples/")
+            continue
+        idx = d / "index.html"
+        if idx.exists():
+            text = idx.read_text(encoding="utf-8", errors="ignore")
+            m = re.search(r"<title>(.*?)</title>", text, re.S | re.I)
+            if m and DEMO_TITLE.search(m.group(1)):
+                err("demo-game", f"games/{slug}/ title marks a demo: "
+                                 f"{m.group(1).strip()[:60]}")
+            elif DEMO_UI.search(text):
+                err("demo-game", f"games/{slug}/ has a layer-toggle demo "
+                                 "UI - demos live in skills/*/examples/, "
+                                 "technique must land in a real game")
+        if home and f"games/{slug}/" not in home:
+            warn("demo-game", f"games/{slug}/ has no homepage card "
+                              "(orphan: card it or remove it from games/)")
+    stats["demo_game_checked"] = checked
+
 def main():
     ap = argparse.ArgumentParser(
         description="Jumi CI gate. TF-IDF dup pairs WARN by default; "
@@ -673,6 +727,9 @@ def main():
     for e in tw_errors:
         err("textwall", e)
     stats.update(tw_stats)
+
+    # 15. demo != game gate
+    check_no_demo_games(root)
 
     # 8. size budgets
     total = 0

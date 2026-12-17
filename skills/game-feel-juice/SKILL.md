@@ -42,13 +42,15 @@ the target must *react*, not just flash.
   input; always a mute toggle.
 - **Verify by playing**: screenshot proves layers render, not that they
   feel right. Play one round, toggle layers off one at a time
-  (see `examples/juice-demo.html`), keep what you miss. For the canonical
-  action-slash contrast — same slash, left lane zero feedback vs right
-  lane layers added one by one (hitstop, flash, knockback, shake,
-  particles, hit spark, slash arc, damage numbers, slow-mo kill) — play
-  `games/slash-feel/` in this repo. A pushing/knocking-objects game is
-  the wrong testbed: it cannot show slash timing, contact point, or
-  knockback feel.
+  (see `examples/juice-demo.html` — a labeled demo, not a game), keep
+  what you miss.
+- **Demo ≠ game**: a layer-toggle contrast page is a teaching demo. It
+  lives under `skills/*/examples/`, never in `games/`, never gets a
+  homepage card, never counts as a shipped game. The technique only
+  counts as applied when it lands in a real game with a win/lose loop
+  (e.g. `games/arena-sumo/` dash-hit/KO/can moments). A
+  pushing/knocking-objects scene is also the wrong testbed for slash
+  feel: it cannot show slash timing, contact point, or knockback.
 
 ## Workflow
 
