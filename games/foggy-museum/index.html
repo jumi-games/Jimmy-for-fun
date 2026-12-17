@@ -14,16 +14,22 @@
 main{max-width:480px;margin:0 auto;min-height:100dvh;padding:14px 14px 28px;display:flex;flex-direction:column;gap:12px}
 h1{margin:2px 0 0;font-size:34px;letter-spacing:.04em}.goal{margin:0;font-size:19px;font-weight:700;color:#ffd98a}
 .top{display:flex;align-items:center;gap:12px}.top img{width:76px;height:76px;object-fit:contain;filter:drop-shadow(0 6px 10px #0008)}
-.hud{display:flex;justify-content:space-between;font-weight:800;font-size:17px}.dots{letter-spacing:3px;color:#ffd98a}
+.hud{display:flex;justify-content:space-between;font-weight:800;font-size:17px;padding-left:56px;min-height:48px;align-items:center}.dots{letter-spacing:3px;color:#ffd98a}
 .frame{position:relative;border:10px solid #8a5a24;outline:3px solid #d9a441;border-radius:6px;overflow:hidden;background:#3a2c1c;aspect-ratio:4/3;box-shadow:0 14px 30px #000a}
-.frame img{width:100%;height:100%;object-fit:cover;display:block;transition:filter .45s}
+.frame img{width:100%;height:100%;object-fit:cover;display:block;transition:filter .45s,opacity .25s}
+.frame.loading img{opacity:0}
+.loading-note{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;font-size:21px;font-weight:900;color:#ffd98a;background:radial-gradient(circle at 50% 42%,#5a4020,#2e2113 75%)}
+.frame.loading .loading-note{display:grid}
+.loading-note .paw{display:block;font-size:44px;animation:pawbob .7s ease-in-out infinite alternate}
+@keyframes pawbob{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(-10px) rotate(6deg)}}
+@media (prefers-reduced-motion:reduce){.loading-note .paw{animation:none}}
 .fallback{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;font-size:22px;font-weight:800;background:radial-gradient(circle at 35% 35%,#c98b3d,#4a3420 70%)}
 .frame.broken img{display:none}.frame.broken .fallback{display:grid}
 .say{min-height:30px;font-size:19px;font-weight:800}.say b{color:#ffd98a}
 button{font:inherit;font-weight:900;border:0;border-radius:16px;min-height:60px;padding:14px 16px;cursor:pointer}
 button:active{transform:scale(.98)}
 .big{width:100%;background:#ff8a1e;color:#2a1500;font-size:23px;box-shadow:0 6px 0 #a65300}
-.clear{width:100%;background:#fff3d6;color:#5a3800;font-size:19px}
+.clear{width:100%;background:#fff3d6;color:#5a3800;font-size:19px}.clear:disabled{opacity:.55}
 .choices{display:grid;gap:10px}.choice{background:#fff7e8;color:#33200a;font-size:21px;text-align:left}
 .choice:disabled{opacity:.55}.choice.right{background:#8fe388}.choice.wrong{background:#ff9a8a}
 .credit{font-size:13px;color:#d8c6a4}.credit a{color:#ffd98a}
@@ -64,7 +70,7 @@ details.tw-fold:not([open])>*:not(summary){display:none!important}
 
   <section id="game" class="hidden">
     <div class="hud"><span id="round">第 1 / 5 幅</span><span class="dots" id="dots">●○○○○</span><span id="total">0 分</span></div>
-    <div class="frame" id="frame"><img id="painting" alt="霧霧的名畫"><div class="fallback" id="fallback"></div></div>
+    <div class="frame loading" id="frame"><img id="painting" alt="霧霧的名畫" fetchpriority="high" decoding="async"><div class="loading-note" id="loadingNote"><div><span class="paw">🐾</span>焗米歪頭找畫中…</div></div><div class="fallback" id="fallback"></div></div>
     <p class="say" id="say">這是什麼？喵？</p>
     <button class="clear" id="clearBtn">歪頭看清楚一點（這幅剩 100 分）</button>
     <div class="choices" id="choices"></div>
@@ -84,21 +90,30 @@ details.tw-fold:not([open])>*:not(summary){display:none!important}
 'use strict';
 /* 真館藏：Cleveland Museum of Art Open Access（CC0），清單來自公司 2026-12-15 實查紀錄 */
 var ART=[
- {t:'貓和蝴蝶',img:'https://openaccess-cdn.clevelandart.org/1985.71.5/1985.71.5_web.jpg',by:'閔貞（中國，1730–1788 後）',no:'1985.71.5',hint:'線索：一隻貓，盯著會飛的小東西'},
- {t:'猴子和貓',img:'https://openaccess-cdn.clevelandart.org/1979.82/1979.82_web.jpg',by:'Abraham Hondius（荷蘭，約 1625–1695）',no:'1979.82',hint:'線索：兩隻動物在搶東西'},
- {t:'睡著的貓',img:'https://openaccess-cdn.clevelandart.org/1964.255/1964.255_web.jpg',by:'克里夫蘭美術館館藏',no:'1964.255',hint:'線索：牠完全不想起床'},
- {t:'沼澤裡的貓和鳥',img:'https://openaccess-cdn.clevelandart.org/1949.498/1949.498_web.jpg',by:'克里夫蘭美術館館藏',no:'1949.498',hint:'線索：水邊，貓在看鳥'},
- {t:'貓、鳥和海棠果',img:'https://openaccess-cdn.clevelandart.org/2025.60/2025.60_web.jpg',by:'克里夫蘭美術館館藏',no:'2025.60',hint:'線索：貓、鳥，還有紅紅的果子'},
- {t:'鸚鵡和貓',img:'https://openaccess-cdn.clevelandart.org/1946.158/1946.158_web.jpg',by:'Arthur Rackham（英國，1867–1939）',no:'1946.158',hint:'線索：一隻很吵的鳥，配一隻貓'},
- {t:'貓打擾獅子的老鼠',img:'https://openaccess-cdn.clevelandart.org/1962.279.115.b/1962.279.115.b_web.jpg',by:'《鸚鵡故事》插圖',no:'1962.279.115.b',hint:'線索：獅子睡覺，貓在打老鼠'},
- {t:'狼勸獅子去問貓',img:'https://openaccess-cdn.clevelandart.org/1962.279.114.a/1962.279.114.a_web.jpg',by:'《鸚鵡故事》插圖',no:'1962.279.114.a',hint:'線索：狼和獅子在商量，貓才是老大'},
- {t:'畫滿貓的方碗',img:'https://openaccess-cdn.clevelandart.org/2021.130/2021.130_web.jpg',by:'克里夫蘭美術館館藏',no:'2021.130',hint:'線索：不是畫布，是一個碗'},
- {t:'一隻貓',img:'https://openaccess-cdn.clevelandart.org/1942.776/1942.776_web.jpg',by:'克里夫蘭美術館館藏',no:'1942.776',hint:'線索：就一隻貓，沒別的'}];
+ {t:'貓和蝴蝶',img:'art/1985.71.5.webp',by:'閔貞（中國，1730–1788 後）',no:'1985.71.5',hint:'線索：一隻貓，盯著會飛的小東西'},
+ {t:'猴子和貓',img:'art/1979.82.webp',by:'Abraham Hondius（荷蘭，約 1625–1695）',no:'1979.82',hint:'線索：兩隻動物在搶東西'},
+ {t:'睡著的貓',img:'art/1964.255.webp',by:'克里夫蘭美術館館藏',no:'1964.255',hint:'線索：牠完全不想起床'},
+ {t:'沼澤裡的貓和鳥',img:'art/1949.498.webp',by:'克里夫蘭美術館館藏',no:'1949.498',hint:'線索：水邊，貓在看鳥'},
+ {t:'貓、鳥和海棠果',img:'art/2025.60.webp',by:'克里夫蘭美術館館藏',no:'2025.60',hint:'線索：貓、鳥，還有紅紅的果子'},
+ {t:'鸚鵡和貓',img:'art/1946.158.webp',by:'Arthur Rackham（英國，1867–1939）',no:'1946.158',hint:'線索：一隻很吵的鳥，配一隻貓'},
+ {t:'貓打擾獅子的老鼠',img:'art/1962.279.115.b.webp',by:'《鸚鵡故事》插圖',no:'1962.279.115.b',hint:'線索：獅子睡覺，貓在打老鼠'},
+ {t:'狼勸獅子去問貓',img:'art/1962.279.114.a.webp',by:'《鸚鵡故事》插圖',no:'1962.279.114.a',hint:'線索：狼和獅子在商量，貓才是老大'},
+ {t:'畫滿貓的方碗',img:'art/2021.130.webp',by:'克里夫蘭美術館館藏',no:'2021.130',hint:'線索：不是畫布，是一個碗'},
+ {t:'一隻貓',img:'art/1942.776.webp',by:'克里夫蘭美術館館藏',no:'1942.776',hint:'線索：就一隻貓，沒別的'}];
 var $=function(id){return document.getElementById(id)};
 var deck=[],idx=0,score=0,streak=0,worth=100,blur=18,locked=false,aiUsed=0;
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var x=a[i];a[i]=a[j];a[j]=x}return a}
 function meow(up){if(window.JumiMeow)JumiMeow.play(up?'happy':'boss')}
-function start(){deck=shuffle(ART).slice(0,5);idx=0;score=0;streak=0;$('start').classList.add('hidden');$('end').classList.add('hidden');$('game').classList.remove('hidden');show()}
+var cache={},showToken=0;
+function preload(a){if(!a||cache[a.img])return cache[a.img];
+  var p=new Promise(function(res){var im=new Image();im.decoding='async';
+    im.onload=function(){if(im.decode)im.decode().then(function(){res(true)},function(){res(true)});else res(true)};
+    im.onerror=function(){res(false)};im.src=a.img});
+  cache[a.img]=p;return p}
+function preloadDeck(){deck.forEach(function(a,i){setTimeout(function(){preload(a)},i*120)})}
+function start(){deck=shuffle(ART).slice(0,5);idx=0;score=0;streak=0;preloadDeck();$('start').classList.add('hidden');$('end').classList.add('hidden');$('game').classList.remove('hidden');show()}
+if(typeof requestIdleCallback==='function')requestIdleCallback(function(){ART.forEach(preload)},{timeout:2500});
+else setTimeout(function(){ART.forEach(preload)},1200);
 function show(){
   var a=deck[idx];worth=100;blur=18;locked=false;
   $('round').textContent='第 '+(idx+1)+' / 5 幅';
@@ -107,12 +122,24 @@ function show(){
   $('say').textContent='這是什麼？喵？直接猜滿分！';
   $('credit').textContent='';$('nextBtn').classList.add('hidden');
   $('clearBtn').classList.remove('hidden');$('clearBtn').textContent='歪頭看清楚一點（這幅剩 100 分）';
-  var f=$('frame');f.classList.remove('broken');
+  var f=$('frame');f.classList.remove('broken');f.classList.add('loading');
   $('fallback').textContent='畫載不出來，給你線索：'+a.hint.replace('線索：','');
-  var img=$('painting');img.onerror=function(){f.classList.add('broken')};img.src=a.img;img.style.filter='blur(18px) saturate(1.2)';
+  var img=$('painting'),token=++showToken;
+  img.removeAttribute('src');img.style.filter='blur(18px) saturate(1.2)';
+  $('say').textContent='焗米歪頭找畫中…';
+  $('clearBtn').disabled=true;
   var opts=shuffle([a].concat(shuffle(ART.filter(function(x){return x!==a})).slice(0,2)));
   $('choices').innerHTML='';
-  opts.forEach(function(o){var b=document.createElement('button');b.className='choice';b.textContent=o.t;b.onclick=function(){guess(b,o)};$('choices').appendChild(b)});
+  opts.forEach(function(o){var b=document.createElement('button');b.className='choice';b.textContent=o.t;b.disabled=true;b.onclick=function(){guess(b,o)};$('choices').appendChild(b)});
+  preload(a).then(function(ok){
+    if(token!==showToken)return;
+    if(!ok){f.classList.remove('loading');f.classList.add('broken')}
+    else{img.src=a.img;f.classList.remove('loading')}
+    $('say').textContent='這是什麼？喵？直接猜滿分！';
+    $('clearBtn').disabled=false;
+    Array.prototype.forEach.call($('choices').children,function(b){b.disabled=false});
+    if(deck[idx+1])preload(deck[idx+1]);
+  });
 }
 $('clearBtn').onclick=function(){
   if(locked||worth<=25)return;worth-=25;blur=Math.max(0,blur-6);
