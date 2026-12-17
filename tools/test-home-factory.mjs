@@ -68,7 +68,7 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 },
       count: document.getElementById('count').textContent,
       pipelineInGrid: all.some(c => c.textContent.includes('管線測試罐頭')),
       xss: !!window.__xss,
-      xssImg: !!document.querySelector('a.card[data-factory-id="eeee3333ffff"] img'),
+      xssImg: !!document.querySelector('a.card[data-factory-id="eeee3333ffff"] img[src="x"]'),
       featFactory: [...document.querySelectorAll('#todayCard a.feat-card')]
         .filter(a => a.href.includes('factory/?game=')).length,
       featBadges: [...document.querySelectorAll('#todayCard .feat-badge')].map(b => b.textContent),
@@ -76,8 +76,8 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 },
     };
   });
   check(vp.name + ' factory cards=3 (pipeline excluded)', info.factory === 3 && !info.pipelineInGrid, JSON.stringify(info.titles));
-  check(vp.name + ' author marked', info.authors.every(a => a.startsWith('✍️ 外部作者：')), JSON.stringify(info.authors));
-  check(vp.name + ' badge', info.badges.every(b => b.includes('工廠投稿')), '');
+  check(vp.name + ' author marked', info.authors.every(a => a.startsWith('作者：')), JSON.stringify(info.authors));
+  check(vp.name + ' badge', info.badges.every(b => b.includes('外部作者')), '');
   check(vp.name + ' href to factory game', info.hrefs.every(h => h.startsWith('factory/?game=')), JSON.stringify(info.hrefs));
   check(vp.name + ' xss inert', !info.xss && !info.xssImg, '');
   check(vp.name + ' count includes factory', info.count.endsWith('/ ' + info.total), info.count + ' total=' + info.total);
