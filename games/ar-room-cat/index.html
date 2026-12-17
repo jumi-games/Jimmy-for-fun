@@ -45,6 +45,8 @@
   #btnChip{background:#bfe3dd!important;transform:rotate(-1deg)}
   #btnMenu{flex:.7!important;font-size:14px!important}
   #controls button{font-size:15.5px;white-space:nowrap;padding-left:2px;padding-right:2px}
+  /* 分享鈕加入後 7 鈕擠 390px：允許收縮低於內容寬、間距收窄，防最右鈕被擠出畫面（2026-12-17 截圖抓到） */
+  #controls{gap:6px}#controls button{min-width:0;overflow:hidden}
 
   /* ---------- 日常資訊條：天氣/YouBike/裁判分/垃圾車 ---------- */
   #lifeBar{position:absolute;top:calc(58px + env(safe-area-inset-top));left:10px;right:10px;z-index:6;
@@ -191,6 +193,7 @@
     <button id="btnSmall" aria-label="焗米變小">小</button>
     <button id="btnBig" aria-label="焗米變大">大</button>
     <button id="btnMenu">選單</button>
+    <button id="shareResultBtn" type="button" style="background:#bfdbfe;transform:rotate(1deg);font-size:14px!important">分享</button>
   </div>
 
   <div id="chipGame">
@@ -1891,6 +1894,20 @@ window.__ARCAT__ = { get mode(){ return mode; }, cat, can, placeCan, callRub, go
                      CAT_HEAD_BODY, CAT_LEGS_A, CAT_LEGS_B, CAN_MAP,
                      get cansEaten(){ return cansEaten; } };
 </script>
-<script src="../../assets/mobile.js" defer></script>
+<script src="../../assets/jumi-core.js"></script><script src="../../assets/mobile.js" defer></script>
+<script>/* 分享（2026-12-17 分享殘留批）：本款無結算畫面（沙盒），鈕放操作列；走 JumiShare，成功才送 share_clicked 恰1次、取消/失敗0次，連結帶UTM */
+(function(){var b=document.getElementById('shareResultBtn');if(!b)return;var orig=b.textContent;
+b.addEventListener('click',function(){
+ var a=window.__ARCAT__||{};var cans=(typeof a.cansEaten==='number')?a.cansEaten:0;
+ var pts=(a.score&&typeof a.score.points==='number')?a.score.points:0;
+ var text='焗米在我房間裡！已經吃了 '+cans+' 個罐頭、裁判分 '+pts+'，還一直蹭我。來把焗米放進你房間，喵！';
+ if(!window.JumiShare){b.textContent='失敗';setTimeout(function(){b.textContent=orig;},1600);return;}
+ window.JumiShare.share({text:text,medium:'result',campaign:'ar-room-cat'}).then(function(r){
+   b.textContent=r==='copied'?'已複製 ✓':r==='shared'?'分享啦 ✓':r==='cancelled'?orig:'失敗';
+   if(r!=='cancelled')setTimeout(function(){b.textContent=orig;},1600);
+ });
+});})();
+</script>
+
 <style>.tw-bob{display:inline-block;animation:twBob 1.2s ease-in-out infinite alternate}@keyframes twBob{from{transform:translateY(0)}to{transform:translateY(-6px)}}@media (prefers-reduced-motion:reduce){.tw-bob{animation:none}}details:not([open])>*:not(summary){display:none!important}.tw-help-btn{position:fixed;bottom:78px;right:12px;z-index:9998;width:44px;height:44px;border-radius:50%;border:3px solid #33241a;background:#ffd166;color:#33241a;font-size:22px;font-weight:1000;cursor:pointer;box-shadow:0 3px 0 #33241a}.tw-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(20,10,30,.55);padding:16px}.tw-modal.on{display:flex}.tw-card{background:#fff8ec;color:#33241a;border:4px solid #33241a;border-radius:20px;padding:18px 20px;max-width:420px;max-height:82vh;overflow:auto;font-weight:700;line-height:1.65}.tw-card h2{margin:0 0 8px}.tw-card ol{margin:0;padding-left:22px}.tw-card li{margin:6px 0}.tw-close{margin-top:12px;width:100%;padding:13px;border-radius:999px;border:3px solid #33241a;background:#e63946;color:#fff;font-size:17px;font-weight:1000;cursor:pointer}</style><button class="tw-help-btn" aria-label="怎麼玩">?</button><div class="tw-modal" role="dialog" aria-label="怎麼玩"><div class="tw-card"><h2>🐱 怎麼玩</h2><ol><li>點地板放罐頭，焗米衝過去吃，吃飽就來蹭你。就這樣，喵。先選一種進房間方式就是第一步。</li><li>真 AR（支援的 Android）：對著地板點一下放貓。iPhone 沒有 WebXR AR，用相機模式：焗米疊在你的房間畫面上跑，一樣吵。</li><li>不用相機也可以：達達拼貼房間，焗米一樣吵。非 HTTPS 時相機和 AR 被瀏覽器擋，先拼貼玩。</li><li>今日房間（點開看）：真天氣決定房間下不下雨、YouBike 可借率決定罐頭補給速度；抓不到會誠實標示，不假裝即時。垃圾車快來了阿嬤會來蹭，半糖九分甜在房間右邊。</li></ol><button class="tw-close">懂了，開始！</button></div></div><script>(function(){var m=document.querySelector(".tw-modal");document.querySelector(".tw-help-btn").addEventListener("click",function(){m.classList.add("on")});m.querySelector(".tw-close").addEventListener("click",function(){m.classList.remove("on")});m.addEventListener("click",function(e){if(e.target===m)m.classList.remove("on")});})();</script></body>
 </html>

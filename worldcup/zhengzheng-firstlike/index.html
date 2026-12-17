@@ -236,20 +236,20 @@ footer p{color:var(--brown);margin-top:8px}
 </footer>
 
 </div>
+<script src="../../assets/jumi-core.js"></script><script src="../../assets/jumi-play-transport.js"></script>
 <script>
+/* 複製文案走 JumiShare（2026-12-17 分享殘留批，via copy 維持複製行為）：
+   成功才送 share_clicked 恰1次並附 UTM 連結；失敗0次、不假成功。 */
 document.querySelectorAll('[data-copy]').forEach(function(btn){
   btn.addEventListener('click',function(){
     var el=document.getElementById(btn.getAttribute('data-copy'));
     var text=el?el.textContent.trim():'';
-    function done(){var old=btn.textContent;btn.textContent='複製好了，喵！';setTimeout(function(){btn.textContent=old;},1600);}
-    if(navigator.clipboard&&navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(done).catch(function(){fallback();});
-    }else{fallback();}
-    function fallback(){
-      var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);
-      ta.select();try{document.execCommand('copy');done();}catch(e){btn.textContent='複製失敗，手動選取吧';}
-      document.body.removeChild(ta);
-    }
+    var old=btn.textContent;
+    if(!window.JumiShare){btn.textContent='複製失敗，手動選取吧';setTimeout(function(){btn.textContent=old;},1600);return;}
+    window.JumiShare.share({text:text,medium:'draft',campaign:'zhengzheng-firstlike',via:'copy'}).then(function(r){
+      btn.textContent=(r==='copied')?'複製好了，喵！':'複製失敗，手動選取吧';
+      setTimeout(function(){btn.textContent=old;},1600);
+    });
   });
 });
 </script>

@@ -6,7 +6,8 @@
 <link rel="icon" href="../../assets/favicon.png"><style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#17212b;color:#fff;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif}
 button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}button:active{transform:scale(.95)}
-#app{height:100dvh;display:grid;grid-template-rows:54px 1fr auto}
+#app{height:100dvh;display:grid;grid-template-rows:54px minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
+#app>*{min-width:0}
 .top{display:flex;align-items:center;gap:7px;padding:6px 9px;background:linear-gradient(90deg,#7c3f21,#b45f2d);z-index:6}
 .top b{font-size:19px;white-space:nowrap}.pill{background:#0007;border:1px solid #ffffff33;border-radius:999px;padding:7px 9px;font-weight:800;white-space:nowrap;font-size:14px}
 .sp{flex:1}.icon{width:48px;height:48px;min-width:48px;border-radius:14px;background:#ffffff22;font-size:21px}
@@ -40,10 +41,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}button
 .modes{display:flex;gap:7px;margin-top:7px}
 .mode{flex:1;min-width:0;min-height:52px;border-radius:15px;background:#ffffff1c;font-weight:900;font-size:15px;padding:4px}
 .mode.on{background:#ffd84d;color:#4a2c14}.mode small{display:block;font-size:11px;opacity:.8}
-#build{display:none;gap:7px;margin-top:7px;overflow-x:auto;padding-bottom:2px}#build.on{display:flex}
-.shop{min-width:76px;min-height:64px;border-radius:16px;background:#fff3df;color:#4a2c14;font-weight:900;padding:5px}
-.shop span{display:block;font-size:25px;line-height:1.1}.shop small{display:block;font-size:11px}.shop.on{outline:4px solid #ffd84d}
-.swatch{min-width:52px;min-height:64px;border-radius:16px;border:3px solid #fff8;font-weight:900;color:#0009}
+#build{display:none;gap:7px;margin-top:7px;overflow-x:auto;max-width:100%;padding-bottom:2px}#build.on{display:flex}
+.shop{flex:0 0 auto;min-width:76px;min-height:64px;border-radius:16px;background:#fff3df;color:#4a2c14;font-weight:900;padding:5px;line-height:1.15}
+.shop span{display:block;font-size:25px;line-height:1.1}.shop small{display:block;font-size:11px;white-space:nowrap}.shop.on{outline:4px solid #ffd84d}
+.swatch{flex:0 0 auto;min-width:52px;min-height:64px;border-radius:16px;border:3px solid #fff8;font-weight:900;color:#0009}
 @media(max-width:560px){.top{gap:4px;padding:6px}#share{display:none}.top b{font-size:15px}.pill{padding:5px 6px;font-size:11px}.icon{width:44px;height:44px;min-width:44px}
 .face{width:48px}.face img{width:36px;height:36px}.needs{min-width:0}.need{min-width:0;padding:4px 5px}.need label{font-size:11px}
 .mode{font-size:13px;min-width:0;padding:4px 2px}#wish{font-size:12px;max-width:52%}}
@@ -163,6 +164,8 @@ function load(){try{const s=JSON.parse(localStorage.getItem('jumi-home-v1'));ret
 function save(){try{const c=JSON.parse(JSON.stringify(S));c.chars.forEach(ch=>{ch.queue=[];ch.current=null;ch.path=[]});localStorage.setItem('jumi-home-v1',JSON.stringify(c))}catch(e){}}
 function resize(){const r=cv.parentElement.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
 addEventListener('resize',resize);
+/* 建造列開關會改變 stage 高度，canvas 尺寸跟著 stage 走，不然場景被壓扁、點位跑掉 */
+new ResizeObserver(()=>resize()).observe(cv.parentElement);
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1900)}
 let AC;function beep(f,d,type,v){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f||660,AC.currentTime);o.frequency.exponentialRampToValueAtTime((f||660)*1.5,AC.currentTime+(d||.12));g.gain.setValueAtTime(v||.07,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(d||.12));o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.12))}catch(e){}}
 function meow(big){if(!muted&&window.JumiMeow)JumiMeow.play(big?'angry':'short');if(navigator.vibrate)navigator.vibrate(big?80:30)}

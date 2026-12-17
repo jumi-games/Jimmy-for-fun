@@ -135,6 +135,7 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
  </div>
  <div id="voteTxt"></div>
  <button class="big" id="againBtn">再偷一次</button>
+ <button class="big" id="shareResultBtn" type="button" style="background:#2563eb;box-shadow:0 6px 0 #1e40af">📤 分享戰績</button>
  <a href="../../" style="color:#ffd166;font-weight:800">回首頁玩別的</a>
 </div>
 
@@ -462,5 +463,19 @@ window.__predict={start:startGame,choose:choose,
   hits:S.hits,tries:S.tries,pred:S.pred,conf:S.predConf,aiUsed:S.aiUsed,over:S.over}}};
 if(/[?&]go=1/.test(location.search))startGame();
 </script>
-<script src="../../assets/mobile.js"></script>
+<script src="../../assets/jumi-core.js"></script><script src="../../assets/mobile.js"></script>
+<script>/* 結算分享（2026-12-17 分享殘留批）：走 JumiShare，成功才送 share_clicked 恰1次、取消/失敗0次，連結帶UTM */
+(function(){var b=document.getElementById('shareResultBtn');if(!b)return;var orig=b.textContent;
+b.addEventListener('click',function(){
+ var t=(document.getElementById('endTitle')||{}).textContent||'';
+ var x=(document.getElementById('endTxt')||{}).innerText||'';
+ var text='我在《AI 預測你搗亂》'+t+' '+x.replace(/\s+/g,' ').trim()+' 來挑戰焗米，喵！';
+ if(!window.JumiShare){b.textContent='分享載入失敗，再點一次';return;}
+ window.JumiShare.share({text:text,medium:'result',campaign:'ai-predicts-you'}).then(function(r){
+   b.textContent=r==='copied'?'已複製分享文案 ✓':r==='shared'?'分享出去啦 ✓':r==='cancelled'?orig:'分享失敗，再點一次';
+   if(r==='copied'||r==='shared')setTimeout(function(){b.textContent=orig;},1800);
+ });
+});})();
+</script>
+
 <style>.tw-help-btn{position:fixed;bottom:78px;right:12px;z-index:9998;width:44px;height:44px;border-radius:50%;border:3px solid #33241a;background:#ffd166;color:#33241a;font-size:22px;font-weight:1000;cursor:pointer;box-shadow:0 3px 0 #33241a}.tw-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(20,10,30,.55);padding:16px}.tw-modal.on{display:flex}.tw-card{background:#fff8ec;color:#33241a;border:4px solid #33241a;border-radius:20px;padding:18px 20px;max-width:420px;max-height:82vh;overflow:auto;font-weight:700;line-height:1.65}.tw-card h2{margin:0 0 8px}.tw-card ol{margin:0;padding-left:22px}.tw-card li{margin:6px 0}.tw-close{margin-top:12px;width:100%;padding:13px;border-radius:999px;border:3px solid #33241a;background:#e63946;color:#fff;font-size:17px;font-weight:1000;cursor:pointer}@keyframes twBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}.tw-bob{display:inline-block;animation:twBob 1.1s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.tw-bob{animation:none}}body.tw-pre .top,body.tw-pre .wrap{visibility:hidden !important}</style><button class="tw-help-btn" aria-label="怎麼玩">?</button><div class="tw-modal" role="dialog" aria-label="怎麼玩"><div class="tw-card"><h2>🤖 怎麼玩</h2><ol><li>🙀 它先猜好你下一招，藏起來只告訴你它多有把握（🤔標籤）。</li><li>✅ 沒被猜中 → 焗米前進，摸到罐頭就贏；❌ 被猜中 → 被堵住，掉 1 顆膽（共 4 顆）。</li><li>🔁 一直重複同一招或同一套連招，它學得超快！換著出招騙它。</li><li>上方：🔁回合 ❤️膽 🎯它猜中次數；👀長條是你本局出招次數，它都在看。</li></ol><button class="tw-close">懂了，開始！</button></div></div><script>(function(){var m=document.querySelector(".tw-modal");document.querySelector(".tw-help-btn").addEventListener("click",function(){m.classList.add("on")});m.querySelector(".tw-close").addEventListener("click",function(){m.classList.remove("on")});m.addEventListener("click",function(e){if(e.target===m)m.classList.remove("on")});["startBtn","againBtn"].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener("click",function(){document.body.classList.remove("tw-pre");try{if(window.JumiSFX)JumiSFX.play("pop")}catch(_e){}});});})();</script></body></html>
