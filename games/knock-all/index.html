@@ -73,6 +73,10 @@ var KINDS=[
  {k:'gold',pts:300,w:44,h:52,col:'#ffd700',label:'金'},
  {k:'vase',pts:-150,w:40,h:70,col:'#9b6dd6',label:'瓶'}];
 var objs=[],score=0,timeLeft=60,playing=false,wave=1,combo=0,comboT=0,knocked=0,last=0,raf=0;
+/* 打擊感8層(爪爪學習落地):1預備壓扁 2squash&stretch 3hitstop頓幀 4震屏帶旋轉
+   5粒子 6跳字 7閃光 8音效+vibrate。reduced-motion由jumi-juice守門 */
+var freezeUntil=0,shakeT=0,shakePow=0,lastJuice=0;
+function vp(x,y){var r=cv.getBoundingClientRect();return{x:r.left+x/W*r.width,y:r.top+y/H*r.height}}
 var best=+(localStorage.getItem('jumi-knock-all-best')||0);
 var paw={x:-99,y:-99,px:-99,py:-99,down:false,trail:[]};
 var imgs={};['can','can-gold','box','bowl'].forEach(function(n){var i=new Image();i.src='../../assets/sprites/'+n+'.webp';imgs[n]=i});
@@ -92,6 +96,7 @@ function spawn(){
 function hud(){$('hud').textContent='分數 '+score+'｜'+Math.ceil(timeLeft)+' 秒｜第 '+wave+' 波'}
 function drawObj(o){
  ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.rot);
+ if(o.squash>0){var sq=1-.35*o.squash;ctx.scale(2-sq,sq);o.squash=Math.max(0,o.squash-.12)}
  var k=o.kind;
  if(k.k==='can'||k.k==='gold'){var im=imgs[k.k==='gold'?'can-gold':'can'];
   if(im.complete&&im.naturalWidth)ctx.drawImage(im,-k.w/2,-k.h/2,k.w,k.h);else{ctx.fillStyle=k.col;ctx.fillRect(-k.w/2,-k.h/2,k.w,k.h)}}
@@ -111,6 +116,10 @@ function drawObj(o){
  ctx.restore();
 }
 function draw(){
+ ctx.save();
+ if(shakeT>0){shakeT--;var m=shakePow*shakeT/8;
+  ctx.translate(W/2,H/2);ctx.rotate((Math.random()-.5)*.02*m);
+  ctx.translate(-W/2+(Math.random()-.5)*8*m,-H/2+(Math.random()-.5)*6*m)}
  var g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#f9e8cb');g.addColorStop(1,'#eecfa3');
  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  ctx.fillStyle='#d9b57e';ctx.fillRect(0,FLOOR,W,H-FLOOR);
@@ -123,6 +132,7 @@ function draw(){
   ctx.beginPath();ctx.moveTo(paw.trail[0].x,paw.trail[0].y);
   paw.trail.forEach(function(p){ctx.lineTo(p.x,p.y)});ctx.stroke()}
  if(paw.down){ctx.font='44px sans-serif';ctx.textAlign='center';ctx.fillText('🐾',paw.x,paw.y+14)}
+ ctx.restore();
 }
 function segHit(x1,y1,x2,y2,o){
  var dx=x2-x1,dy=y2-y1,L2=dx*dx+dy*dy||1;
@@ -133,6 +143,8 @@ function segHit(x1,y1,x2,y2,o){
 function knock(o,vx,vy){
  if(o.state!=='stand')return;
  o.state='fall';o.vx=vx;o.vy=Math.min(vy,-40);o.vr=vx*.012+(Math.random()-.5)*.1;
+ o.squash=1; /* 預備壓扁→飛出拉長 */
+ if(window.JumiJuice)JumiJuice.sfx('scratch');
 }
 function step(dt){
  if(playing){timeLeft-=dt;if(timeLeft<=0){timeLeft=0;end()}hud()}
@@ -152,6 +164,16 @@ function step(dt){
        o.kind.k==='gold'?'金罐頭！！+'+pts+' 喵！！':
        combo>=4?'連鎖 ×'+combo+'！+'+pts:'下去！+'+pts;
      if(navigator.vibrate)navigator.vibrate(o.kind.k==='vase'?[60,40,60]:25);
+     /* 落地打擊感:粒子+跳字+震屏旋轉+閃光+音效,重擊hitstop頓幀 */
+     var big=o.kind.k==='gold'||o.kind.k==='vase'||combo>=4,p=vp(o.x,o.y);
+     shakeT=8;shakePow=big?1.6:.7;
+     var nowJ=performance.now();
+     if(window.JumiJuice&&nowJ-lastJuice>110){lastJuice=nowJ;
+      JumiJuice.hit(p.x,p.y,{text:(pts>0?'+':'')+pts,
+       power:big?2:1,vibrate:false,
+       sfx:o.kind.k==='vase'?'fail':o.kind.k==='gold'?'coin':'bonk',
+       color:o.kind.k==='vase'?'#c0392b':undefined});}
+     if(big)freezeUntil=performance.now()+70;
      hud();
     }}
   }
@@ -161,7 +183,9 @@ function step(dt){
  }
  draw();
 }
-function loop(ts){var dt=Math.min(.033,(ts-last)/1000||.016);last=ts;step(dt);raf=requestAnimationFrame(loop)}
+function loop(ts){var dt=Math.min(.033,(ts-last)/1000||.016);last=ts;
+ if(ts<freezeUntil){draw()}else step(dt); /* hitstop:物理凍結70ms,畫面照畫 */
+ raf=requestAnimationFrame(loop)}
 function pos(e){var r=cv.getBoundingClientRect();
  return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
 cv.addEventListener('pointerdown',function(e){if(!playing)return;var p=pos(e);
