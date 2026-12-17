@@ -74,6 +74,13 @@ h1 .en{display:block;font-size:clamp(1rem,2.4vw,1.3rem);color:var(--orange-d);le
 .card h3{font-size:1.12rem;line-height:1.35}
 .card p{color:var(--brown);font-size:.95rem;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tag{display:inline-block;background:#ffe1a8;border:2px solid var(--line);font-size:.8rem;font-weight:900;border-radius:999px;padding:2px 10px;margin-top:12px;align-self:flex-start}
+.factory-badge{position:absolute;top:10px;left:10px;background:#6d28d9;color:#fff;font-weight:900;font-size:.85rem;padding:3px 12px;border:2px solid var(--line);border-radius:999px;transform:rotate(-4deg);z-index:1}
+.card .author-line{color:#6d28d9;font-weight:900;font-size:.88rem;margin-top:6px}
+.tag.factory-tag{background:#ede9fe}
+.card .thumb{width:100%}
+.feat-thumb{height:108px;display:flex;align-items:center;justify-content:center;font-size:2.6rem;border-bottom:3px solid var(--line)}
+@media(max-width:640px){.feat-thumb{height:68px;font-size:2rem}}
+.count{white-space:nowrap}
 .best{font-size:.88rem;color:var(--orange-d);font-weight:700;margin-top:6px;min-height:1.3em}
 .empty{display:none;text-align:center;padding:48px 16px;font-size:1.15rem;font-weight:700}
 footer{border-top:3px solid var(--line);margin-top:36px;padding:28px 0 40px;text-align:center}
@@ -339,6 +346,7 @@ body #jumi-share[data-copied="1"]::after{content:"✓";font-weight:900}
   <button class="chip" data-filter="all" aria-pressed="true">全部</button>
   <button class="chip" data-filter="new" aria-pressed="false">最新</button>
   <button class="chip" data-filter="game" aria-pressed="false">遊戲</button>
+  <button class="chip" data-filter="factory" aria-pressed="false">🏭 工廠投稿</button>
   <button class="chip" data-filter="inter" aria-pressed="false">互動</button>
   <button class="chip" data-filter="comic" aria-pressed="false">漫畫貼圖</button>
   <label class="sortwrap"><span class="sr-only">排序</span><select class="sortsel" id="sortSel" aria-label="排序方式"><option value="rec">推薦</option><option value="new">最新</option><option value="hot">熱門</option><option value="rand">隨機洗牌</option></select></label><span class="count" id="count" aria-live="polite"></span>
@@ -966,8 +974,8 @@ let filter='all',mood='';
 const SIGNAL={'hold-stretch-cat':50,'one-tap-truck':45,'meow-rhythm-one':42,'hook':40,'zero-cat':8,'ai-grandma-haggle':5,'receipt-100':5,'meow-subtitle':12};
 const DEMOTE=new Set(['ai-grandma-haggle','zero-cat','ai-law-cat']);
 const MOOD={laugh:/無厘頭|喜劇|翻車|吵|阿嬤|花車|直播/,win:/排行榜|計時|對戰|競速|挑戰|分數|格鬥|競技|押注|殺價/,chill:/養|漫畫|貼圖|放空|慢慢|睡|曬|名畫|收據|天氣/};
-function slug(c){const m=c.getAttribute('href').match(/games\/([^/]+)/);return m?m[1]:c.getAttribute('href');}
-function recScore(c){let v=(+c.dataset.newRank)/cards.length*20;if(c.dataset.pin)v+=10;v+=SIGNAL[slug(c)]||0;if(DEMOTE.has(slug(c)))v-=35;if(c.dataset.cat!=='game')v-=4;return v;}
+function slug(c){const h=c.getAttribute('href');const f=h.match(/[?&]game=([a-z0-9]+)/);if(c.dataset.factory&&f)return 'factory-'+f[1];const m=h.match(/games\/([^/]+)/);return m?m[1]:h;}
+function recScore(c){let v=(+c.dataset.newRank)/cards.length*20;if(c.dataset.pin)v+=10;v+=SIGNAL[slug(c)]||0;if(DEMOTE.has(slug(c)))v-=35;if(c.dataset.cat!=='game')v-=4;if(c.dataset.factory)v+=25;/* 外部作者新作給曝光:沒流量就沒人投稿,證據席(SIGNAL 40+)仍在它上面 */return v;}
 function order(mode,hot){
   let arr=[...cards];
   if(mode==='new')arr.sort((a,b)=>b.dataset.newRank-a.dataset.newRank);
@@ -979,7 +987,7 @@ function order(mode,hot){
 function apply(){
   const term=q.value.trim().toLowerCase();let shown=0;
   cards.forEach(c=>{
-    const okF=filter==='all'||(filter==='new'?newestSet.has(c):c.dataset.cat===filter);
+    const okF=filter==='all'||(filter==='new'?newestSet.has(c):filter==='factory'?c.dataset.factory==='1':c.dataset.cat===filter);
     const okM=!mood||MOOD[mood].test(c.dataset.search+' '+(c.querySelector('h3')?.textContent||''))||(mood==='chill'&&c.dataset.cat!=='game');
     const okQ=!term||c.dataset.search.toLowerCase().includes(term);
     c.style.display=(okF&&okM&&okQ)?'':'none';if(okF&&okM&&okQ)shown++;
@@ -1038,9 +1046,11 @@ function featCard(c,badge){
   const img=c.querySelector('img'),h=c.querySelector('h3').textContent,p=c.querySelector('p')?.textContent||'';
   const hook=FEAT_HOOK[c.getAttribute('href')];
   const a=document.createElement('a');a.className='feat-card';a.href=c.getAttribute('href');
-  a.innerHTML=(img?'<img src="'+img.getAttribute('src')+'" alt="" loading="lazy">':'')+'<span class="feat-badge"></span><div class="feat-body"><h3></h3><p></p><span class="feat-play"></span></div>';
+  const thumb=c.querySelector('.thumb');
+  a.innerHTML=(img?'<img src="'+img.getAttribute('src')+'" alt="" loading="lazy">':thumb?'<div class="feat-thumb" aria-hidden="true">🏭</div>':'')+'<span class="feat-badge"></span><div class="feat-body"><h3></h3><p></p><span class="feat-play"></span></div>';
+  if(!img&&thumb)a.querySelector('.feat-thumb').style.background=thumb.style.background;
   if(img)a.querySelector('img').alt=h+' 實際畫面';
-  a.querySelector('.feat-badge').textContent=hook?hook[0]:(c.querySelector('.tag')?.textContent||badge);
+  a.querySelector('.feat-badge').textContent=c.dataset.factory?'🏭 外部作者投稿':(hook?hook[0]:(c.querySelector('.tag')?.textContent||badge));
   a.querySelector('.feat-play').textContent=hook?hook[1]:'▶ 玩這款';
   a.querySelector('h3').textContent=h;a.querySelector('p').textContent=p;return a;
 }
@@ -1075,6 +1085,50 @@ sortSel.addEventListener('change',async()=>{
   }catch(e){order('rec');sortNote.textContent='熱門數據讀不到，先用推薦排序。';}
   apply();
 });
+/* 玩家工廠 approved 自動進首頁列表（2026-12-17 首席令）：
+   別人做的遊戲不該埋在 /factory/，首頁流量要分給外部作者，不然沒人投稿。
+   之後新 approved 免改首頁、免重新部署，fetch 到就插卡：進搜尋/分類/排序/隨機，
+   最新者還會進首屏探索席。標明外部作者，不冒充焗米自製。自測投稿不進列表。
+   標題/作者一律 textContent，投稿者字串不進 innerHTML。 */
+(async()=>{
+  const SELF_TEST=new Set(['pipeline-test','jumi-skill-test']);
+  const GRAD=[['#f59e0b','#ef4444'],['#06b6d4','#3b82f6'],['#a855f7','#ec4899'],['#22c55e','#84cc16'],['#f97316','#eab308']];
+  try{
+    const r=await fetch('/api/ugc/list?limit=50');if(!r.ok)return;
+    const d=await r.json();const games=(d.games||[]).filter(g=>g&&g.id&&g.title&&!SELF_TEST.has(g.author));
+    if(!games.length)return;
+    games.forEach(g=>{
+      if(cards.some(c=>c.dataset.factoryId===g.id))return;
+      const author=g.author||'神秘玩家';
+      const a=document.createElement('a');
+      a.className='card';a.href='factory/?game='+encodeURIComponent(g.id);
+      a.dataset.cat='game';a.dataset.factory='1';a.dataset.factoryId=g.id;
+      a.dataset.idx=cards.length;
+      a.dataset.added=new Date((g.created_at||0)*1000).toISOString().slice(0,16).replace('T',' ');
+      a.dataset.search=('🏭 '+g.title+' '+author+' 工廠投稿 外部作者 玩家投稿 '+(g.source||'')).toLowerCase();
+      const grad=GRAD[hash(g.id)%GRAD.length];
+      const thumb=document.createElement('div');thumb.className='thumb';
+      thumb.style.background='linear-gradient(135deg,'+grad[0]+','+grad[1]+')';
+      thumb.textContent='🏭';thumb.setAttribute('aria-hidden','true');
+      const badge=document.createElement('span');badge.className='factory-badge';badge.textContent='🏭 工廠投稿';
+      const body=document.createElement('div');body.className='body';
+      const h=document.createElement('h3');h.textContent=g.title;
+      const p=document.createElement('p');p.textContent='外部作者投稿、焗米審過上架。點開就玩，玩完去工廠給作者留句話。';
+      const by=document.createElement('div');by.className='author-line';by.textContent='✍️ 外部作者：'+author;
+      const tag=document.createElement('span');tag.className='tag factory-tag';tag.textContent='玩家做的';
+      body.append(h,p,by,tag);a.append(thumb,badge,body);
+      grid.appendChild(a);cards.push(a);playable.push(a);
+    });
+    /* 重算新舊排名與最新15，工廠卡用自己的徽章不用 NEW */
+    [...cards].sort((x,y)=>addedTime(x)-addedTime(y)||x.dataset.idx-y.dataset.idx)
+      .forEach((c,i)=>{c.dataset.newRank=i;});
+    newestSet.clear();
+    [...cards].sort((x,y)=>y.dataset.newRank-x.dataset.newRank).slice(0,15).forEach(c=>newestSet.add(c));
+    cards.forEach(c=>{if(!newestSet.has(c)){const n=c.querySelector('.new');if(n)n.remove();}});
+    renderFeatured();
+    order(sortSel.value==='hot'?'rec':sortSel.value);apply();
+  }catch(e){/* 工廠清單讀不到就只顯示自製目錄，不擋首頁 */}
+})();
 </script>
 <script>
 /* 漏斗曝光/點擊（2026-12-14 壩壩）：card_viewed（IntersectionObserver，每卡一次、
