@@ -42,7 +42,13 @@ the target must *react*, not just flash.
   input; always a mute toggle.
 - **Verify by playing**: screenshot proves layers render, not that they
   feel right. Play one round, toggle layers off one at a time
-  (see `examples/juice-demo.html`), keep what you miss.
+  (see `examples/juice-demo.html`), keep what you miss. For the canonical
+  action-slash contrast — same slash, left lane zero feedback vs right
+  lane layers added one by one (hitstop, flash, knockback, shake,
+  particles, hit spark, slash arc, damage numbers, slow-mo kill) — play
+  `games/slash-feel/` in this repo. A pushing/knocking-objects game is
+  the wrong testbed: it cannot show slash timing, contact point, or
+  knockback feel.
 
 ## Workflow
 
