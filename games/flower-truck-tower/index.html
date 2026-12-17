@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>電子花車罐頭塔｜紅包越香，塔越晃！</title>
+<meta name="description" content="廟會遶境電子花車上，焗米頭頂疊罐頭塔：拖著焗米接信徒丟的紅包，塔越疊越高越晃，還要躲鞭炮。塔倒了，飯也沒了！">
+<link rel="canonical" href="https://jumi-games.pages.dev/games/flower-truck-tower/">
+<meta property="og:title" content="電子花車罐頭塔"><meta property="og:description" content="花車越顛，紅包越香，塔倒就沒飯吃！">
+<meta property="og:type" content="website"><meta property="og:url" content="https://jumi-games.pages.dev/games/flower-truck-tower/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/flower-truck-tower.webp">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#120826;color:#1d0b2e;min-height:100dvh;overflow-x:hidden}
+.wrap{max-width:480px;margin:0 auto;padding:8px 0 14px}
+.hud{display:flex;justify-content:space-between;gap:8px;padding:2px 10px 8px;font-weight:900}
+.hud span{background:#fff;border:3px solid #1d0b2e;border-radius:999px;padding:3px 12px;box-shadow:3px 3px 0 #1d0b2e}
+.hud .time{background:#ffe600}.hud .time.low{background:#ff2e4d;color:#fff}
+.stage{position:relative}
+#cv{display:block;margin:0 auto;width:min(100%,calc((100dvh - 150px)*.75));height:auto;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;border-radius:14px}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;padding:18px 20px;pointer-events:none}
+.overlay h1{margin:0;font-size:46px;line-height:1.15;font-weight:900;color:#fff;text-shadow:3px 3px 0 #1d0b2e,0 0 22px #ff2e88}
+.overlay .sub{margin:12px 0 0;font-size:19px;font-weight:900;background:#ffe600;border:3px solid #1d0b2e;border-radius:999px;padding:6px 16px;box-shadow:4px 4px 0 #1d0b2e}
+.overlay .big{margin:8px 0 0;font-size:40px;font-weight:900;color:#fff;text-shadow:3px 3px 0 #1d0b2e,0 0 22px #ff2e88}
+.overlay .detail{margin:10px 0 0;font-size:18px;font-weight:900;background:#fff;border:3px solid #1d0b2e;border-radius:14px;padding:8px 14px;box-shadow:4px 4px 0 #1d0b2e;line-height:1.5}
+.overlay button{font:inherit;font-weight:900;border:4px solid #1d0b2e;border-radius:18px;box-shadow:5px 5px 0 #1d0b2e;cursor:pointer;pointer-events:auto}
+#startBtn{margin-top:18px;background:#ff2e88;color:#fff;font-size:28px;padding:16px 34px}
+#againBtn{margin-top:14px;background:#ffe600;font-size:24px;padding:13px 28px}
+#shareBtn{margin-top:10px;background:#00c2a8;color:#fff;font-size:20px;padding:11px 24px}
+.hidden{display:none!important}
+.tip{text-align:center;color:#d9ccff;font-weight:700;font-size:15px;margin:10px 16px 0}
+</style><link rel="stylesheet" href="../../assets/mobile.css"></head>
+<body><div class="wrap">
+<div class="hud"><span id="score">🧧 0</span><span id="cans">🥫×3</span><span class="time" id="time">60</span></div>
+<div class="stage">
+<canvas id="cv" width="480" height="640"></canvas>
+<div class="overlay" id="startOv">
+<h1>電子花車<br>罐頭塔</h1>
+<div class="sub">拖焗米接紅包，別讓塔倒！</div>
+<button id="startBtn">🚛 出發遶境</button>
+</div>
+<div class="overlay hidden" id="overOv">
+<div class="big" id="grade">遶境之王</div>
+<div class="detail" id="result"></div>
+<button id="againBtn">再遶一圈</button>
+<button id="shareBtn">曬我的塔</button>
+</div>
+</div>
+<p class="tip">🧧 接紅包加分、疊更高分更多　🧨 鞭炮別接，會炸塔</p>
+</div>
+<script>
+"use strict";
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const W=480,H=640,BED_Y=520; // truck bed surface
+const catImg=new Image();catImg.src='../../assets/jumi-stand-trim.webp';
+let AC=null;function ac(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}
+function tone(f,d,type,v,slide){try{const a=ac(),o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.value=f;if(slide)o.frequency.exponentialRampToValueAtTime(slide,a.currentTime+d);g.gain.setValueAtTime(v||.15,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+d)}catch(e){}}
+function noise(d,v){try{const a=ac(),b=a.createBuffer(1,a.sampleRate*d,a.sampleRate),ch=b.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*(1-i/ch.length);const s=a.createBufferSource();s.buffer=b;const g=a.createGain();g.gain.value=v||.3;s.connect(g).connect(a.destination);s.start()}catch(e){}}
+const S={mode:'start',t:0,timeLeft:60,score:0,caught:0,cans:3,combo:0,
+ catX:240,catVX:0,targetX:240,dragging:false,
+ ang:0,angV:0,items:[],parts:[],pops:[],shake:0,flash:0,spawnT:0,bumpT:0,bump:0,beatT:0,fallT:0,grade:''};
+function reset(){S.t=0;S.timeLeft=60;S.score=0;S.caught=0;S.cans=3;S.combo=0;S.catX=240;S.catVX=0;S.targetX=240;S.ang=0;S.angV=0;S.items=[];S.parts=[];S.pops=[];S.shake=0;S.flash=0;S.spawnT=.4;S.bumpT=1.2;S.fallT=0;updHud()}
+function updHud(){document.getElementById('score').textContent='🧧 '+S.score;
+ document.getElementById('cans').textContent='🥫×'+S.cans+' ×'+mult();
+ const tm=document.getElementById('time');tm.textContent=Math.ceil(S.timeLeft);tm.classList.toggle('low',S.timeLeft<=10)}
+function mult(){return 1+Math.floor((S.cans-3)/2)}
+function pop(x,y,txt,color){S.pops.push({x,y,txt,color:color||'#ffe600',life:1})}
+function burst(x,y,n,colors){for(let i=0;i<n;i++){const a=Math.random()*6.28,sp=60+Math.random()*220;
+ S.parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-120,life:.6+Math.random()*.5,c:colors[i%colors.length],r:2+Math.random()*4})}}
+function spawn(){const r=Math.random();
+ if(r<.72)S.items.push({kind:'env',x:40+Math.random()*400,y:-30,vy:195+Math.random()*95+(60-S.timeLeft)*2,rot:(Math.random()-.5)*.6,vr:(Math.random()-.5)*2});
+ else S.items.push({kind:'cracker',x:40+Math.random()*400,y:-30,vy:260+Math.random()*90,rot:0,vr:6})}
+function towerTopY(){return BED_Y-118-S.cans*34}
+function endGame(fell){S.mode='over';
+ const g=fell?(S.score>=1500?'塔倒了，紅包還在！':S.score>=700?'塔倒了，飯也沒了':'出師未捷塔先倒')
+   :(S.score>=3000?'遶境之王 👑':S.score>=1800?'花車台柱':S.score>=900?'穩穩遶完全程':'平安下車');
+ S.grade=g;
+ document.getElementById('grade').textContent=g;
+ document.getElementById('result').innerHTML='🧧 紅包 '+S.caught+' 個　得分 '+S.score+'<br>🥫 最高疊到 '+S.cans+' 層罐頭塔';
+ document.getElementById('overOv').classList.remove('hidden');
+ if(fell){noise(.5,.4);tone(160,.5,'sawtooth',.2,40)}else{tone(660,.15,'triangle',.2);setTimeout(()=>tone(880,.2,'triangle',.2),140);setTimeout(()=>tone(1320,.3,'triangle',.2),300)}
+ if(navigator.vibrate)navigator.vibrate(fell?[80,40,120]:60);
+ try{fetch('/api/play',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:'flower-truck-tower',event:'complete',score:S.score})}).catch(()=>{})}catch(e){}
+}
+function step(dt){S.t+=dt;
+ if(S.mode==='play'){S.timeLeft-=dt;if(S.timeLeft<=0){S.timeLeft=0;updHud();endGame(false)}
+  S.spawnT-=dt;if(S.spawnT<=0){spawn();S.spawnT=Math.max(.42,.82-(60-S.timeLeft)*.007)*(0.75+Math.random()*.5)}
+  S.bumpT-=dt;if(S.bumpT<=0){S.bumpT=1.4+Math.random()*1.6;S.bump=(Math.random()<.5?-1:1)*(0.5+Math.random()*.8);S.shake=Math.max(S.shake,4);tone(70,.12,'sine',.25,45)}
+  S.beatT-=dt;if(S.beatT<=0){S.beatT=.5;tone(90,.09,'sine',.12,55);if(Math.random()<.5)setTimeout(()=>tone(1200,.04,'square',.03),120)}
+ }
+ // cat movement (spring toward target)
+ const prevVX=S.catVX;
+ S.catVX+=(S.targetX-S.catX)*15*dt;S.catVX*=Math.pow(.0018,dt);S.catX+=S.catVX*dt;
+ S.catX=Math.max(56,Math.min(W-56,S.catX));
+ const catAcc=(S.catVX-prevVX)/Math.max(dt,.001);
+ // tower pendulum: taller = slower restore, stronger disturbances
+ const heightK=1+(S.cans-3)*.16;
+ const restore=-(6.2/heightK)*Math.sin(S.ang);
+ const disturb=(-catAcc*.0007*heightK)+S.bump*dt*2.6*heightK;
+ S.angV+=(restore+disturb)*dt;S.angV*=Math.pow(.18,dt);S.ang+=S.angV*dt;
+ S.bump*=Math.pow(.02,dt);
+ if(S.mode==='play'&&Math.abs(S.ang)>.55){S.mode='falling';S.fallT=0;S.shake=14;S.flash=.5;
+  burst(S.catX,towerTopY()+40,40,['#ff2e88','#ffe600','#00c2a8','#fff'])}
+ if(S.mode==='falling'){S.fallT+=dt;S.ang+=Math.sign(S.ang)*dt*2.4;if(S.fallT>.85)endGame(true)}
+ // items
+ for(const it of S.items){it.y+=it.vy*dt;it.rot+=it.vr*dt;
+  if(S.mode==='play'){
+   const topY=towerTopY(),topX=S.catX+Math.sin(S.ang)*(BED_Y-118-topY);
+   const catchY=BED_Y-96,catchR=52;
+   const dCat=Math.hypot(it.x-S.catX,it.y-catchY),dTop=Math.hypot(it.x-topX,it.y-topY);
+   if(it.kind==='env'&&(dCat<catchR||dTop<44)){
+     it.dead=true;S.caught++;S.combo++;
+     const pts=100*mult()+(S.combo>=5?50:0);S.score+=pts;
+     pop(it.x,it.y-10,'+'+pts);burst(it.x,it.y,14,['#ff2e4d','#ffe600','#fff']);
+     S.angV+=(it.x>=S.catX?1:-1)*.18*heightK; // catching off-centre wobbles the tower
+     tone(880+S.combo*40,.12,'triangle',.18,1320);
+     if(S.caught%5===0&&S.cans<9){S.cans++;pop(S.catX,towerTopY()-16,'🥫 疊高一層！×'+mult(),'#7CFC9A');tone(523,.15,'triangle',.2);setTimeout(()=>tone(784,.2,'triangle',.2),110)}
+     updHud();
+   }else if(it.kind==='cracker'&&(dCat<46||dTop<52)){
+     it.dead=true;S.combo=0;S.shake=16;S.flash=.6;noise(.35,.45);tone(120,.3,'sawtooth',.25,35);
+     S.angV+=(it.x>=S.catX?1:-1)*1.25*heightK;
+     burst(it.x,it.y,36,['#ff8c1a','#ff2e4d','#ffe600','#fff']);
+     pop(it.x,it.y-14,'🧨 炸塔了！','#ff8c1a');
+     if(navigator.vibrate)navigator.vibrate(90);
+   }
+  }
+  if(it.y>BED_Y+46&&!it.dead){it.dead=true;
+   if(it.kind==='env'&&S.mode==='play'){S.combo=0;pop(it.x,BED_Y+30,'紅包飛了…','#d9ccff')}
+   if(it.kind==='cracker'){noise(.18,.2);S.shake=Math.max(S.shake,5);S.angV+=(it.x>=S.catX?1:-1)*.22*heightK;burst(it.x,BED_Y+40,18,['#ff8c1a','#ffe600','#fff'])}
+  }
+ }
+ S.items=S.items.filter(i=>!i.dead);
+ for(const p of S.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=520*dt;p.life-=dt}
+ S.parts=S.parts.filter(p=>p.life>0);
+ for(const p of S.pops){p.y-=46*dt;p.life-=dt*.9}
+ S.pops=S.pops.filter(p=>p.life>0);
+ S.shake*=Math.pow(.001,dt);S.flash=Math.max(0,S.flash-dt*1.6);
+ if(S.mode==='play')updHud();
+}
+function drawCan(x,y,w,h,tilt){ctx.save();ctx.translate(x,y);ctx.rotate(tilt);
+ const g=ctx.createLinearGradient(-w/2,0,w/2,0);g.addColorStop(0,'#c2185b');g.addColorStop(.35,'#ff5c8a');g.addColorStop(.55,'#ffd1e0');g.addColorStop(1,'#ad1457');
+ ctx.fillStyle=g;ctx.strokeStyle='#1d0b2e';ctx.lineWidth=3;
+ ctx.beginPath();ctx.roundRect(-w/2,-h/2,w,h,7);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#ffe600';ctx.fillRect(-w/2+3,-h*.16,w-6,h*.34);
+ ctx.fillStyle='#1d0b2e';ctx.font='900 '+(h*.34)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillText('罐',0,1);
+ ctx.fillStyle='#e8e8f0';ctx.beginPath();ctx.ellipse(0,-h/2,w/2,5,0,0,6.29);ctx.fill();ctx.stroke();
+ ctx.restore()}
+function draw(){ctx.save();
+ if(S.shake>.3)ctx.translate((Math.random()-.5)*S.shake,(Math.random()-.5)*S.shake);
+ // night sky
+ const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#1a0b38');sky.addColorStop(.6,'#3b1160');sky.addColorStop(1,'#571b6e');
+ ctx.fillStyle=sky;ctx.fillRect(-20,-20,W+40,H+40);
+ ctx.fillStyle='#fff8d6';ctx.beginPath();ctx.arc(420,64,26,0,6.29);ctx.fill();
+ ctx.fillStyle='#3b1160';ctx.beginPath();ctx.arc(408,56,22,0,6.29);ctx.fill();
+ for(let i=0;i<40;i++){ctx.fillStyle='rgba(255,255,255,'+(.3+((i*37)%10)/14)+')';ctx.fillRect((i*113)%W,(i*67)%300,2.4,2.4)}
+ // temple silhouette
+ ctx.fillStyle='#240a45';
+ ctx.beginPath();ctx.moveTo(0,470);ctx.lineTo(0,400);ctx.lineTo(50,400);ctx.lineTo(24,362);ctx.lineTo(88,362);ctx.lineTo(62,330);ctx.lineTo(118,330);ctx.lineTo(150,368);ctx.lineTo(150,470);ctx.closePath();ctx.fill();
+ ctx.beginPath();ctx.moveTo(W,470);ctx.lineTo(W,412);ctx.lineTo(428,412);ctx.lineTo(452,376);ctx.lineTo(392,376);ctx.lineTo(416,346);ctx.lineTo(364,346);ctx.lineTo(338,380);ctx.lineTo(338,470);ctx.closePath();ctx.fill();
+ // lantern strings
+ for(let row=0;row<2;row++){const y0=88+row*64;
+  ctx.strokeStyle='rgba(255,220,150,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-10,y0);
+  ctx.quadraticCurveTo(W/2,y0+44,W+10,y0);ctx.stroke();
+  for(let i=0;i<9;i++){const t=i/8,x=-10+(W+20)*t,y=y0+44*2*t*(1-t)+14;
+   const cols=['#ff2e4d','#ff8c1a','#ffe600','#ff2e88'];
+   ctx.fillStyle=cols[(i+row)%4];ctx.shadowColor=cols[(i+row)%4];ctx.shadowBlur=16;
+   ctx.beginPath();ctx.ellipse(x,y,13,16,0,0,6.29);ctx.fill();ctx.shadowBlur=0;
+   ctx.fillStyle='#7a2b00';ctx.fillRect(x-5,y-20,10,5);ctx.fillRect(x-1,y+16,2,10)}}
+ // crowd hands at sides
+ ctx.fillStyle='#160736';ctx.fillRect(-20,470,W+40,60);
+ for(let i=0;i<14;i++){const x=14+i*35,bob=Math.sin(S.t*6+i*1.7)*5;
+  ctx.fillStyle='#160736';ctx.beginPath();ctx.arc(x,486+bob,15,0,6.29);ctx.fill();
+  ctx.strokeStyle='#160736';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(x-10,500+bob);ctx.lineTo(x-18,462+bob);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x+10,500+bob);ctx.lineTo(x+18,458+bob);ctx.stroke()}
+ // truck
+ const bumpY=Math.abs(S.bump)*6+Math.sin(S.t*9)*1.6;
+ ctx.save();ctx.translate(0,bumpY);
+ ctx.fillStyle='#8e24aa';ctx.strokeStyle='#1d0b2e';ctx.lineWidth=4;
+ ctx.beginPath();ctx.roundRect(18,BED_Y,444,58,12);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#ff2e88';ctx.fillRect(18,BED_Y,444,16);
+ // neon sign
+ ctx.fillStyle='#1d0b2e';ctx.beginPath();ctx.roundRect(150,BED_Y+22,180,34,9);ctx.fill();
+ ctx.font='900 24px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.shadowColor='#00f0ff';ctx.shadowBlur=14;ctx.fillStyle='#bffcff';
+ ctx.fillText('焗米花車',240,BED_Y+40);ctx.shadowBlur=0;
+ // side lights
+ for(let i=0;i<12;i++){const cols=['#ffe600','#00f0ff','#ff2e88','#7CFC9A'];
+  ctx.fillStyle=cols[(i+Math.floor(S.t*4))%4];ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=10;
+  ctx.beginPath();ctx.arc(40+i*37,BED_Y+8,5,0,6.29);ctx.fill();ctx.shadowBlur=0}
+ // wheels
+ for(const wx of[96,384]){ctx.fillStyle='#1d0b2e';ctx.beginPath();ctx.arc(wx,BED_Y+66,27,0,6.29);ctx.fill();
+  ctx.fillStyle='#cfd8dc';ctx.beginPath();ctx.arc(wx,BED_Y+66,12,0,6.29);ctx.fill();
+  ctx.strokeStyle='#1d0b2e';ctx.lineWidth=4;
+  for(let s=0;s<3;s++){const a=S.t*7+s*2.09;ctx.beginPath();ctx.moveTo(wx,BED_Y+66);ctx.lineTo(wx+Math.cos(a)*24,BED_Y+66+Math.sin(a)*24);ctx.stroke()}}
+ ctx.restore();
+ // items
+ for(const it of S.items){ctx.save();ctx.translate(it.x,it.y);ctx.rotate(it.rot);
+  if(it.kind==='env'){ctx.shadowColor='#ff2e4d';ctx.shadowBlur=12;
+   ctx.fillStyle='#d90429';ctx.strokeStyle='#7a0016';ctx.lineWidth=3;
+   ctx.beginPath();ctx.roundRect(-17,-24,34,48,5);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+   ctx.fillStyle='#ffe600';ctx.beginPath();ctx.arc(0,-6,11,0,6.29);ctx.fill();
+   ctx.fillStyle='#d90429';ctx.font='900 15px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('福',0,-5);
+   ctx.fillStyle='#ffe600';ctx.fillRect(-17,12,34,5)}
+  else{ctx.shadowColor='#ff8c1a';ctx.shadowBlur=14;
+   ctx.fillStyle='#e63946';ctx.strokeStyle='#5f0f16';ctx.lineWidth=3;
+   ctx.beginPath();ctx.roundRect(-11,-26,22,52,6);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+   ctx.fillStyle='#ffe600';ctx.fillRect(-11,-8,22,9);ctx.fillRect(-11,8,22,9);
+   ctx.strokeStyle='#ffe600';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-26);ctx.quadraticCurveTo(8,-38,2,-44);ctx.stroke();
+   ctx.fillStyle='#fff3b0';ctx.beginPath();ctx.arc(2,-46,4+Math.random()*3,0,6.29);ctx.fill()}
+  ctx.restore()}
+ // cat + tower (tilt around cat feet)
+ const feetY=BED_Y+bumpY;
+ ctx.save();ctx.translate(S.catX,feetY);ctx.rotate(S.ang*.35);
+ if(catImg.complete&&catImg.naturalWidth){const cw=104,ch=cw*catImg.naturalHeight/catImg.naturalWidth;
+  ctx.drawImage(catImg,-cw/2,-ch,cw,ch)}
+ else{ctx.font='84px sans-serif';ctx.textAlign='center';ctx.fillText('🐱',0,-6)}
+ ctx.restore();
+ // tower of cans from cat head
+ const headY=feetY-104;
+ ctx.save();ctx.translate(S.catX,headY);ctx.rotate(S.ang);
+ for(let i=0;i<S.cans;i++){const w=58-i*2.4,h=34;
+  drawCan(Math.sin(i*1.3)*2.2,-h/2-i*h,w,h,Math.sin(S.t*3+i)*.02)}
+ ctx.restore();
+ // danger vignette when leaning hard
+ if(S.mode==='play'&&Math.abs(S.ang)>.4){ctx.fillStyle='rgba(255,46,77,'+((Math.abs(S.ang)-.4)*.55)+')';ctx.fillRect(-20,-20,W+40,H+40);
+  ctx.font='900 30px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';
+  ctx.fillText(S.ang>0?'往右救塔！ ➡':'⬅ 往左救塔！',W/2,120)}
+ // particles & pops
+ for(const p of S.parts){ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.29);ctx.fill()}
+ ctx.globalAlpha=1;
+ ctx.textAlign='center';ctx.font='900 24px sans-serif';
+ for(const p of S.pops){ctx.globalAlpha=Math.max(0,p.life);ctx.lineWidth=5;ctx.strokeStyle='#1d0b2e';
+  ctx.strokeText(p.txt,p.x,p.y);ctx.fillStyle=p.color;ctx.fillText(p.txt,p.x,p.y)}
+ ctx.globalAlpha=1;
+ if(S.flash>0){ctx.fillStyle='rgba(255,240,200,'+S.flash*.7+')';ctx.fillRect(-20,-20,W+40,H+40)}
+ ctx.restore();
+}
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;step(dt/2);step(dt/2);draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+function pointerX(e){const r=cv.getBoundingClientRect();return (e.clientX-r.left)/r.width*W}
+cv.addEventListener('pointerdown',e=>{S.dragging=true;S.targetX=pointerX(e);cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(S.dragging)S.targetX=pointerX(e)});
+cv.addEventListener('pointerup',()=>S.dragging=false);
+cv.addEventListener('pointercancel',()=>S.dragging=false);
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')S.targetX=Math.max(56,S.targetX-46);
+ if(e.key==='ArrowRight')S.targetX=Math.min(W-56,S.targetX+46)});
+document.getElementById('startBtn').addEventListener('click',()=>{ac();reset();S.mode='play';
+ document.getElementById('startOv').classList.add('hidden');tone(523,.15,'triangle',.2);setTimeout(()=>tone(784,.2,'triangle',.2),120)});
+document.getElementById('againBtn').addEventListener('click',()=>{reset();S.mode='play';
+ document.getElementById('overOv').classList.add('hidden')});
+document.getElementById('shareBtn').addEventListener('click',async()=>{
+ const text='我在電子花車上疊了 '+S.cans+' 層罐頭塔、接了 '+S.caught+' 個紅包，得 '+S.score+' 分——「'+S.grade+'」！你能遶完全程嗎？';
+ const url=window.JumiShare?JumiShare.url('result','flower-truck-tower'):location.href;
+ if(window.JumiShare){await JumiShare.share({text,medium:'result',campaign:'flower-truck-tower',url})}
+ else if(navigator.share){try{await navigator.share({text,url})}catch(e){}}
+ else{try{await navigator.clipboard.writeText(text+' '+url);document.getElementById('shareBtn').textContent='已複製！'}catch(e){}}});
+reset();
+window.FT=S; // test hook
+</script>
+<script src="../../assets/jumi-core.js" defer></script>
+<script src="../../assets/mobile.js" defer></script>
+</body></html>
