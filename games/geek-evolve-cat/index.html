@@ -74,6 +74,7 @@ body.tw-pre .hud,body.tw-pre .speech,body.tw-pre .traits,body.tw-pre .note,body.
 <div class="big" id="ovTitle">飯呢？罐頭呢？喵！</div>
 <div class="small" id="ovText">一整代 12 隻鼠衝下來偷罐頭。<br>活下來、偷到的鼠會生下一代，<br>下一代像爸媽，又有一點不一樣。<br>牠們還會記住你愛點哪裡。</div>
 <button id="ovBtn">開撲！</button>
+<button id="shareResultBtn" type="button" style="display:none;background:#2563eb;color:#fff;box-shadow:0 5px 0 #1e40af">📤 分享戰績</button>
 </div></div>
 <div class="speech" id="speech">焗米歪著頭，霧霧的眼睛在找鼠…</div>
 <div class="traits"><h2 id="traitTitle">這一代鼠的本事（跟第一代比）</h2><div id="traitRows"></div>
@@ -287,7 +288,21 @@ function loop(ts){const dt=Math.min(0.05,(ts-lastTs)/1000||0.016);lastTs=ts;
   draw();requestAnimationFrame(loop)}
 renderTraits();drawChart();hud();draw();requestAnimationFrame(loop);
 window.__EVO__={simulate,getState:()=>({gen,cans,caught,stolen,history,playing,mice:mice.filter(m=>m.state==='run').map(m=>({x:Math.round(m.x),y:Math.round(m.y)}))})};
-</script><script src="../../assets/mobile.js" defer></script>
+</script><script src="../../assets/jumi-core.js"></script><script src="../../assets/mobile.js" defer></script><script>/* 結算分享（2026-12-17 分享殘留批）：走 JumiShare，成功才送 share_clicked 恰1次、取消/失敗0次，連結帶UTM */
+(function(){var orig='📤 分享戰績';
+document.addEventListener('click',function(e){var b=e.target.closest?e.target.closest('#shareResultBtn'):null;if(!b)return;
+ var text='我在《焗米 vs 會學乖的鼠》'+((document.getElementById('ovTitle')||{}).textContent||'')+' '+(((document.getElementById('ovText')||{}).innerText||'').replace(/\s+/g,' ').trim())+' 來挑戰焗米，喵！';
+ if(!window.JumiShare){b.textContent='分享載入失敗，再點一次';return;}
+ window.JumiShare.share({text:text,medium:'result',campaign:'geek-evolve-cat'}).then(function(r){
+   b.textContent=r==='copied'?'已複製分享文案 ✓':r==='shared'?'分享出去啦 ✓':r==='cancelled'?orig:'分享失敗，再點一次';
+   if(r==='copied'||r==='shared')setTimeout(function(){b.textContent=orig;},1800);
+ });
+});
+var sb=document.getElementById('shareResultBtn'),ot=document.getElementById('ovTitle');
+function syncShare(){if(sb&&ot)sb.style.display=/(結束|偷光)/.test(ot.textContent)?'':'none';}
+if(ot&&window.MutationObserver)new MutationObserver(syncShare).observe(ot,{childList:true,characterData:true,subtree:true});
+syncShare();})();
+</script>
 <button class="tw-help-btn" aria-label="怎麼玩">?</button><div class="tw-modal" role="dialog" aria-label="怎麼玩"><div class="tw-card"><h2>怎麼玩</h2><p>點鼠撲過去，別讓牠們偷走罐頭！</p><p>一整代 12 隻鼠衝下來偷罐頭。活下來、偷到的鼠會生下一代，下一代像爸媽，又有一點不一樣。牠們還會記住你愛點哪裡。</p><p><b>怎麼玩：</b>點／點按畫面，焗米就撲向那裡。撲空沒關係，鼠會嚇一跳閃開——但閃得掉的鼠，下一代會更多。守住罐頭，撐過越多代越厲害。罐頭被偷光就輸了。</p><p>這一代鼠的本事圖表：跟第一代比；上面那條線是每一代鼠群有多厲害，線往上爬，就是牠們真的學乖了。</p><p><b>鼠到底怎麼學乖的？</b>每隻鼠有自己的個性：跑多快、扭多大、膽子多小、會不會假動作、記不記得你愛點的位置。一代打完，表現好的鼠當爸媽，小孩混合爸媽的個性再加一點小變化。這不是每一代重新亂抽——上一代的本事真的傳下去了。跑太快也有代價：腳步聲大，焗米更容易撲中；扭太兇會拖慢前進。所以鼠群會自己找出「剛剛好」的活法，你換一種打法，牠們下一代又會變。</p><p>靈感來源（英文原文）：<br>・<a href="http://sander.landofsand.com/publications/TEAM-The_Team-oriented_Evolutionary_Adaptability_Mechanism.pdf">TEAM: evolutionary adaptability in Quake III</a><br>・<a href="https://arxiv.org/abs/2509.23796v1">Adaptive puzzle game powered by genetic algorithm + player modeling</a><br>・<a href="https://www.cse.unr.edu/~adamsc/Publications/Adams_Parekh_GECCO_2017.pdf">Procedural level design using cellular automata genetic algorithm</a></p><button class="tw-close">知道了，喵！</button></div></div><script>/* tw 首屏 */
 (function(){var m=document.querySelector('.tw-modal');document.querySelector('.tw-help-btn').onclick=function(){m.classList.add('on');if(window.JumiMeow)JumiMeow.play('happy')};m.querySelector('.tw-close').onclick=function(){m.classList.remove('on')};m.addEventListener('click',function(e){if(e.target===m)m.classList.remove('on')});['ovBtn'].forEach(function(id){var b=document.getElementById(id);if(b)b.addEventListener('click',function(){document.body.classList.remove('tw-pre')})});})();
 </script>

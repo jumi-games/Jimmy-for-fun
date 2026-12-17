@@ -89,6 +89,7 @@ details.tw-fold:not([open])>*:not(summary){display:none!important}
       <div id="global-list"></div>
     </div>
     <button class="big-btn" id="restart-btn">再煮一鍋</button>
+    <button class="big-btn" id="shareResultBtn" type="button" style="background:#2563eb;color:#fff;box-shadow:0 6px 0 #1e40af">📤 分享戰績</button>
   </div>
 </div>
 <p class="hint">湯呢？罐頭呢？</p>
@@ -251,5 +252,15 @@ reset();draw();
 <script>/* tw26 */
 ['start-btn','restart-btn'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('click',function(){document.body.classList.remove('tw-pre26')});});
 </script>
-<script src="../../assets/mobile.js" defer></script></body>
+<script src="../../assets/jumi-core.js"></script><script src="../../assets/mobile.js" defer></script><script>/* 結算分享（2026-12-17 分享殘留批）：走 JumiShare，成功才送 share_clicked 恰1次、取消/失敗0次，連結帶UTM */
+(function(){var orig='📤 分享戰績';
+document.addEventListener('click',function(e){var b=e.target.closest?e.target.closest('#shareResultBtn'):null;if(!b)return;
+ var text='我在《焗米的被爐罐頭湯》'+((document.getElementById('end-heading')||{}).textContent||'')+'，暖意 '+((document.getElementById('final-score')||{}).textContent||'')+'、罐頭 '+((document.getElementById('final-cans')||{}).textContent||'')+' 個、可可 '+((document.getElementById('final-cocoa')||{}).textContent||'')+' 杯。來挑戰焗米，喵！';
+ if(!window.JumiShare){b.textContent='分享載入失敗，再點一次';return;}
+ window.JumiShare.share({text:text,medium:'result',campaign:'cocoa'}).then(function(r){
+   b.textContent=r==='copied'?'已複製分享文案 ✓':r==='shared'?'分享出去啦 ✓':r==='cancelled'?orig:'分享失敗，再點一次';
+   if(r==='copied'||r==='shared')setTimeout(function(){b.textContent=orig;},1800);
+ });
+});})();
+</script></body>
 </html>

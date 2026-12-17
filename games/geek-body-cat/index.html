@@ -257,8 +257,8 @@ function burst(x,h,color){for(let i=0;i<14;i++)particles.push({x,h,vx:(Math.rand
 function endGame(){
   running=false;
   const m=$('msg');m.style.display='flex';
-  if(sim.won){meow(1.2);m.innerHTML=`<h2>吃飽了！🎉</h2><p>焗米鑽縫彈跳一路衝到終點，<br>撿了 ${sim.cans} 罐，還剩 ${sim.hearts} 顆心。<br>霧再大，耳朵跟鼻子都找得到飯！</p><button class="bigbtn" onclick="newGame()">再找一次飯</button>`}
-  else{m.innerHTML=`<h2>餓扁了……</h2><p>焗米撞了太多次，肚子咕咕叫。<br>低縫要壓到最扁，高牆要先壓再放開彈。<br>這次撿了 ${sim.cans} 罐。</p><button class="bigbtn" onclick="newGame()">再試一次</button>`}
+  if(sim.won){meow(1.2);m.innerHTML=`<h2>吃飽了！🎉</h2><p>焗米鑽縫彈跳一路衝到終點，<br>撿了 ${sim.cans} 罐，還剩 ${sim.hearts} 顆心。<br>霧再大，耳朵跟鼻子都找得到飯！</p><button class="bigbtn" onclick="newGame()">再找一次飯</button><button class="bigbtn" id="shareResultBtn" type="button" style="background:#2563eb;border-bottom-color:#1e40af">📤 分享戰績</button>`}
+  else{m.innerHTML=`<h2>餓扁了……</h2><p>焗米撞了太多次，肚子咕咕叫。<br>低縫要壓到最扁，高牆要先壓再放開彈。<br>這次撿了 ${sim.cans} 罐。</p><button class="bigbtn" onclick="newGame()">再試一次</button><button class="bigbtn" id="shareResultBtn" type="button" style="background:#2563eb;border-bottom-color:#1e40af">📤 分享戰績</button>`}
 }
 function draw(t,dt){
   ctx.clearRect(0,0,W,H);
@@ -336,7 +336,17 @@ function draw(t,dt){
     ctx.font='900 12px sans-serif';ctx.fillStyle='#4a2c14';ctx.textAlign='left';ctx.fillText('壓扁程度',18,H-34)}
 }
 requestAnimationFrame(frame);
-</script><script src="../../assets/mobile.js" defer></script>
+</script><script src="../../assets/jumi-core.js"></script><script src="../../assets/mobile.js" defer></script><script>/* 結算分享（2026-12-17 分享殘留批）：走 JumiShare，成功才送 share_clicked 恰1次、取消/失敗0次，連結帶UTM */
+(function(){var orig='📤 分享戰績';
+document.addEventListener('click',function(e){var b=e.target.closest?e.target.closest('#shareResultBtn'):null;if(!b)return;
+ var text='我在《焗米壓扁了！霧裡找罐頭》'+(((document.getElementById('msg')||{}).innerText||'').replace(/\s+/g,' ').trim()).replace('再找一次飯','').replace('再試一次','').replace(/📤 分享戰績|已複製分享文案 ✓|分享出去啦 ✓|分享失敗，再點一次/g,'').trim()+' 來挑戰焗米，喵！';
+ if(!window.JumiShare){b.textContent='分享載入失敗，再點一次';return;}
+ window.JumiShare.share({text:text,medium:'result',campaign:'geek-body-cat'}).then(function(r){
+   b.textContent=r==='copied'?'已複製分享文案 ✓':r==='shared'?'分享出去啦 ✓':r==='cancelled'?orig:'分享失敗，再點一次';
+   if(r==='copied'||r==='shared')setTimeout(function(){b.textContent=orig;},1800);
+ });
+});})();
+</script>
 <button class="tw-help-btn" aria-label="怎麼玩">?</button><div class="tw-modal" role="dialog" aria-label="怎麼玩"><div class="tw-card"><h2>怎麼玩</h2><p>焗米眼睛霧霧的，霧一來就看不清路。</p><p>按住不放＝整隻壓扁，鑽過低低的縫；放開＝彈起來，跳過牆。壓越扁彈越高，吃到終點的罐頭贏。</p><p>⬇️ 低縫按住壓到最扁；🧱 高牆先壓、再放開彈；🌫️ 起霧聽罐頭的「叮——叮——」，越近越急，也看聲波圈。</p><p>也可以按住空白鍵。撞到扣心，心用完就餓扁了，按「再試一次」重來。焗米很吵、很餓、眼睛霧霧的——但鼻子跟耳朵很靈。</p><button class="tw-close">知道了，喵！</button></div></div>
 <script>/* tw 首屏 */
 (function(){var m=document.querySelector('.tw-modal');
