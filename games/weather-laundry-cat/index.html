@@ -490,18 +490,21 @@ function parseCity(w,name){
   d.score=dryScore(d);
   return {d,time:String(cur.time||"").replace("T"," ").slice(0,16)};
 }
-const FORECAST_Q="&current=temperature_2m,precipitation,wind_speed_10m,relative_humidity_2m"+
-  "&hourly=precipitation_probability,relative_humidity_2m,wind_speed_10m,temperature_2m,precipitation"+
-  "&timezone=Asia%2FTaipei&forecast_days=4";
 async function fetchJson(url,ms){
   const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),ms||9000);
   try{const r=await fetch(url,{signal:ctrl.signal});if(!r.ok)throw new Error("bad");return await r.json();}
   finally{clearTimeout(timer);}
 }
 async function fetchWeather(){
-  const lat=CITIES.map(c=>c.lat).join(","),lon=CITIES.map(c=>c.lon).join(",");
-  const j=await fetchJson("/api/open-data?kind=forecast&lat="+lat+"&lon="+lon);
-  const arr=Array.isArray(j)?j:[j];
+  /* API kind=forecast 一次最多 4 個座標（2026-12-15 資安審查上限，超過回 400），
+     11 城拆 4+4+3 平行抓再拼回來，不要一次全塞。 */
+  const chunks=[];
+  for(let i=0;i<CITIES.length;i+=4)chunks.push(CITIES.slice(i,i+4));
+  const parts=await Promise.all(chunks.map(cs=>{
+    const lat=cs.map(c=>c.lat).join(","),lon=cs.map(c=>c.lon).join(",");
+    return fetchJson("/api/open-data?kind=forecast&lat="+lat+"&lon="+lon);
+  }));
+  const arr=parts.flatMap(j=>Array.isArray(j)?j:[j]);
   if(arr.length!==CITIES.length)throw new Error("bad");
   return arr.map((w,i)=>{const r=parseCity(w,CITIES[i].name);if(i===0)dataTime=r.time;return r.d;});
 }
@@ -848,7 +851,9 @@ function endGame(timeUp){
 $("startGame").onclick=startGame;
 $("againBtn").onclick=startGame;
 $("shareBtn").onclick=async()=>{
-  const t=`👕 焗米曬衣服大作戰：我拿了 ${g.score} 分（${$("endGrade").textContent}）！用真天氣選最乾的城市晾衣服，你敢挑戰嗎？`;
+  const t=isDemo
+    ?`👕 焗米曬衣服大作戰：我拿了 ${g.score} 分（${$("endGrade").textContent}）！這次即時天氣抓不到、用示範天氣選最乾的城市晾衣服，你敢挑戰嗎？`
+    :`👕 焗米曬衣服大作戰：我拿了 ${g.score} 分（${$("endGrade").textContent}）！用真天氣選最乾的城市晾衣服，你敢挑戰嗎？`;
   const orig="📤 分享戰績";
   if(!window.JumiShare){$("shareBtn").textContent="分享載入失敗，再點一次";return;}
   const r=await window.JumiShare.share({text:t,medium:'result',campaign:'weather-laundry-cat'});
