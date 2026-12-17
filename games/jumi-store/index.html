@@ -549,14 +549,18 @@ body.tw-pre .wrap{visibility:hidden}
   $('shareBtn').addEventListener('click', function () {
     var s = game.state;
     var text = '🏪 我在《焗米便利商店》60 秒賺了 $' + s.score + '，服務 ' + s.served +
-      ' 位客人，稱號「' + L.titleFor(s.score, s.served) + '」！店長是貓，他坐上掃描器嗶自己😹 你來試試：https://jumi-games.pages.dev/games/jumi-store/';
+      ' 位客人，稱號「' + L.titleFor(s.score, s.served) + '」！店長是貓，他坐上掃描器嗶自己😹 你來試試：';
     function fallback() {
       var ta = $('shareFallback');
       ta.value = text; ta.classList.remove('hidden'); ta.focus(); ta.select();
       toast('長按複製這段文字');
     }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { toast('已複製！貼給朋友吧'); }, fallback);
+    if (window.JumiShare) {
+      JumiShare.share({ text: text, medium: 'result', campaign: 'jumi-store' }).then(function (r) {
+        if (r === 'copied') toast('已複製！貼給朋友吧');
+        else if (r === 'shared') toast('分享出去啦！');
+        else if (r === 'failed') fallback();
+      });
     } else fallback();
   });
 
@@ -577,6 +581,7 @@ body.tw-pre .wrap{visibility:hidden}
   };
 })();
 </script>
+<script src="../../assets/jumi-core.js"></script>
 <script src="../../assets/mobile.js" defer></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics -->
 <script src="../../assets/meow.js"></script>

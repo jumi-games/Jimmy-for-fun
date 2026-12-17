@@ -161,13 +161,17 @@ function end(){
   else{title="全桌清空 🧹";body="掉了 "+drops+" 樣。桌子很乾淨，焗米很滿意，你賠錢。"}
   overlay.innerHTML='<img src="../../assets/jumi-head-keyed.webp" alt="焗米歪頭"><h1>'+title+'</h1><p>'+body+'</p>'+
    '<button id="againBtn" type="button">再推一桌 🐾</button>'+
-   '<button id="shareBtn" type="button" style="background:#fff;color:#333">複製戰報</button>';
+   '<button id="shareBtn" type="button" style="background:#fff;color:#333">📤 分享戰績</button>';
   overlay.classList.remove('hidden');
   document.getElementById('againBtn').onclick=start;
   document.getElementById('shareBtn').onclick=function(){
-    var text="我在《桌邊的科學麵！焗米推推推》得分 "+score+"，推掉 "+drops+" 樣。你推得比貓穩嗎？ https://jumi-games.pages.dev/games/table-push/?utm_source=share&utm_medium=table-push";
-    if(navigator.clipboard)navigator.clipboard.writeText(text);
-    showToast("戰報複製好了");
+    var b=this,orig='📤 分享戰績';
+    var text="我在《桌邊的科學麵！焗米推推推》得分 "+score+"，推掉 "+drops+" 樣。你推得比貓穩嗎？";
+    if(!window.JumiShare){b.textContent='分享載入失敗，再點一次';return;}
+    window.JumiShare.share({text:text,medium:'result',campaign:'table-push'}).then(function(r){
+      b.textContent=r==='copied'?'已複製分享文案 ✓':r==='shared'?'分享出去啦 ✓':r==='cancelled'?orig:'分享失敗，再點一次';
+      if(r==='copied'||r==='shared'){showToast("戰報丟出去了");setTimeout(function(){b.textContent=orig;},1800);}
+    });
   };
   if(window.JumiMeow)JumiMeow.play(drops===0?'happy':'angry');
 }
@@ -204,6 +208,7 @@ document.getElementById('startBtn').addEventListener('click',start);
 <script>/* tw30 */
 ['startBtn'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('click',function(){document.body.classList.remove('tw-pre30');});});
 </script>
+<script src="../../assets/jumi-core.js"></script>
 <script src="../../assets/mobile.js" defer></script>
 </body>
 </html>

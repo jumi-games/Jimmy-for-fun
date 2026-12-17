@@ -33,6 +33,10 @@
   #hint div{background:#120d0b;color:#d9b23c;border:2px solid #eadfc4;border-radius:3px;padding:7px 13px;font-weight:1000;font-size:15px;box-shadow:3px 3px 0 #a31621;transform:rotate(-1.4deg)}
   #hint div:nth-child(2){transform:rotate(1.2deg);color:#eadfc4}
   #hint div:nth-child(3){transform:rotate(-.6deg);color:#ff6b5e}
+  body.tw-pre #bars{visibility:hidden}
+  #hint{animation:twHintBob 1.2s ease-in-out infinite}
+  @keyframes twHintBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  @media (prefers-reduced-motion:reduce){#hint{animation:none}}
   #settle{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;background:rgba(18,13,11,.66);padding:16px}
   #settle .card{background:#eadfc4;border-radius:6px;border:5px solid #120d0b;padding:20px 22px;text-align:center;max-width:360px;width:100%;box-shadow:10px 10px 0 #a31621;animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
   @keyframes pop{from{transform:scale(.6) rotate(-5deg)}to{transform:scale(1) rotate(-.6deg)}}
@@ -56,7 +60,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/jumi-weather/#game","name":"焗米是天氣！","description":"焗米變成一朵雲！點按喵雷、長按下魚雨、快滑颱風，60秒把全城弄濕、餵飽所有貓、混亂爆表。","url":"https://jumi-games.pages.dev/games/jumi-weather/","image":"https://jumi-games.pages.dev/assets/covers/jumi-weather.webp","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
 <!-- seo-p2:end -->
 </head>
-<body>
+<body class="tw-pre">
 <canvas id="game"></canvas>
 <div id="hud">
   <div class="row">
@@ -229,7 +233,7 @@ function startTornado(dir){
 
 /* ---------- 輸入：拖 / 點 / 長按 / 快滑 ---------- */
 let ptr=null,keys={};
-function startGame(){if(G.state==='ready'){G.state='play';G.hintFadeAt=G.elapsed+9;
+function startGame(){if(G.state==='ready'){G.state='play';document.body.classList.remove('tw-pre');G.hintFadeAt=G.elapsed+9;
   cloud.speech='喵！！';cloud.speechT=1.2;sfxMeow(true);}}
 cv.addEventListener('pointerdown',e=>{G.lastInputAt=G.elapsed;if(ptr)return; // 多點觸控：忽略第二指，不重置手勢
   initAudio();startGame();
@@ -674,14 +678,10 @@ document.getElementById('again').onclick=()=>{initAudio();reset();};
 document.getElementById('share').onclick=async()=>{
   const fed=cats.filter(c=>c.full).length;
   const text=`《焗米是天氣》我把全城弄濕 ${Math.round(G.wet)}%、餵飽 ${fed}/8 隻貓、混亂爆表 ${G.chaosBursts} 次，得分 ${G.score}！喵！！`;
-  if(navigator.share){ // 有分享API: 成功或使用者取消都到此為止,不死纏fallback
-    try{await navigator.share({title:'焗米是天氣',text});return;}
-    catch(e){if(e&&e.name==='AbortError'){toast('分享取消了喵');return;}} // 非取消的失敗才往下走複製
-  }
-  try{ // 無share或share失敗: 先試clipboard
-    if(!navigator.clipboard||!navigator.clipboard.writeText)throw new Error('no clipboard');
-    await navigator.clipboard.writeText(text);toast('📋 戰績已複製！');return;
-  }catch(e){}
+  const r=window.JumiShare?await JumiShare.share({title:'焗米是天氣',text,medium:'result',campaign:'jumi-weather'}):'failed';
+  if(r==='shared'){toast('分享出去啦喵');return;}
+  if(r==='copied'){toast('📋 戰績已複製！');return;}
+  if(r==='cancelled'){toast('分享取消了喵');return;}
   // 最後防線: 可見文字框全選+execCommand,失敗也留著長按複製,戰績文不消失
   const box=document.getElementById('shareText');
   box.value=text;box.style.display='block';box.focus();box.select();
@@ -721,6 +721,7 @@ window.__game={get state(){return G.state},get score(){return G.score},
   get sucked(){return G.sucked},get time(){return +G.time.toFixed(1)},
   debugSetTime(s){G.time=s;}};
 </script>
+<script src="../../assets/jumi-core.js"></script>
 <script src="../../assets/mobile.js"></script>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script>
 <script>/* emoji貓B類清零:像素焗米(橘白/不穿衣/兩眼都霧程度不同) */

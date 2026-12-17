@@ -253,8 +253,8 @@ $('share').onclick=async e=>{
   const url=location.origin+location.pathname+'?o='+order.join(',')+'&utm_source=share&utm_medium=result&utm_campaign=place-first';
   const txt=`先放啥？${order.map(c=>CARDS[c]).join('→')} 結局：${r.title} ${r.score}分 喵 換你排：`;
   if(settleRes){const how=await settleRes.share({text:txt,url});if(how==='copied')e.target.textContent='複製好！';return;}
-  if(navigator.share){try{await navigator.share({text:txt,url});return;}catch(_){}}
-  try{await navigator.clipboard.writeText(txt+' '+url);e.target.textContent='複製好！';}catch(_){e.target.textContent=txt;}
+  const how=window.JumiShare?await JumiShare.share({text:txt,url,medium:'result',campaign:'place-first'}):'failed';
+  if(how==='copied')e.target.textContent='複製好！';else if(how==='failed')e.target.textContent=txt;
 };
 $('snd').onclick=e=>{soundOn=!soundOn;e.target.textContent=soundOn?'🔊':'🔇';if(soundOn)sfx('meow');};
 // 開場：焗米先喊，3秒看懂；分享連結帶順序就自動重播拆家

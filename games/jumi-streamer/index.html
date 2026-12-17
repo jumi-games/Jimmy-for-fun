@@ -655,9 +655,10 @@ $('startBtn').addEventListener('click', start);
 $('againBtn').addEventListener('click', start);
 $('copyBtn').addEventListener('click', function(){
 var ta = $('shareText'); ta.select();
-var done = function(){ $('copyBtn').textContent = '已複製！貼去分享吧';};
-if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done, function(){ document.execCommand('copy'); done();});
-else { document.execCommand('copy'); done();}
+var done = function(r){ $('copyBtn').textContent = r==='shared'?'分享出去啦！':'已複製！貼去分享吧';};
+if(window.JumiShare) JumiShare.share({text:ta.value.replace(/https:\/\/\S+$/,''),medium:'result',campaign:'jumi-streamer'}).then(function(r){
+  if(r==='copied'||r==='shared')done(r); else if(r==='failed'){document.execCommand('copy');done('copied');}});
+else { document.execCommand('copy'); done('copied');}
 });
 
 /* ?bot=1：跑模擬把結果印在畫面與 console，供自動測試 */
@@ -678,6 +679,7 @@ document.body.appendChild(pre);
 render();
 })();
 </script>
+<script src="../../assets/jumi-core.js"></script>
 <script src="../../assets/mobile.js"></script>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script>
 <script src="../../assets/meow.js"></script>

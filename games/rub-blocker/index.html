@@ -218,13 +218,17 @@ function end(){
   overlay.innerHTML='<img src="../../assets/jumi-head-keyed.webp" alt="焗米歪頭">'+
     '<h1>'+title+'</h1><p>'+body+'</p>'+
     '<button id="againBtn" type="button" style="background:#ff8c42;color:#fff">再趕一次 😭</button>'+
-    '<button id="shareBtn" type="button" style="background:#fff;color:#333">複製戰報</button>';
+    '<button id="shareBtn" type="button" style="background:#fff;color:#333">📤 分享戰績</button>';
   overlay.classList.remove('hidden');
   document.getElementById('againBtn').onclick=start;
   document.getElementById('shareBtn').onclick=function(){
-    var text="我在《蹭人逼迫器：我在工作！》報告打到 "+p+"%，被焗米蹭 "+drags+" 次。你趕得完嗎？ https://jumi-games.pages.dev/games/rub-blocker/?utm_source=share&utm_medium=rub-blocker";
-    if(navigator.clipboard)navigator.clipboard.writeText(text);
-    showToast("戰報複製好了，貼出去討拍");
+    var b=this,orig='📤 分享戰績';
+    var text="我在《蹭人逼迫器：我在工作！》報告打到 "+p+"%，被焗米蹭 "+drags+" 次。你趕得完嗎？";
+    if(!window.JumiShare){b.textContent='分享載入失敗，再點一次';return;}
+    window.JumiShare.share({text:text,medium:'result',campaign:'rub-blocker'}).then(function(r){
+      b.textContent=r==='copied'?'已複製分享文案 ✓':r==='shared'?'分享出去啦 ✓':r==='cancelled'?orig:'分享失敗，再點一次';
+      if(r==='copied'||r==='shared'){showToast("戰報丟出去了，貼出去討拍");setTimeout(function(){b.textContent=orig;},1800);}
+    });
   };
   meow(p>=100?'happy':'boss');
 }
@@ -303,6 +307,7 @@ window.__jumiRub={state:function(){return{playing:playing,cx:cx,cy:cy,mode:mode,
  lure:function(x,y){tryLure(x,y)}};
 })();
 </script>
+<script src="../../assets/jumi-core.js"></script>
 <script src="../../assets/mobile.js?v=20261217d" defer></script>
 </body>
 </html>

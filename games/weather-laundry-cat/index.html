@@ -360,7 +360,7 @@ body.tw-pre24 #tw-start24{display:flex;position:fixed;inset:0;z-index:60;flex-di
       <p class="vsub" id="endSub" style="font-size:16px"></p>
       <button class="btn" id="againBtn" type="button" style="margin-top:16px">🔁 再晾一次</button>
       <div class="rowbtns">
-        <button class="btn ghost" id="shareBtn" type="button" style="font-size:17px">📋 複製戰績</button>
+        <button class="btn ghost" id="shareBtn" type="button" style="font-size:17px">📤 分享戰績</button>
         <button class="btn ghost" id="backCheck" type="button" style="font-size:17px">☀️ 查天氣</button>
       </div>
     </div>
@@ -849,9 +849,11 @@ $("startGame").onclick=startGame;
 $("againBtn").onclick=startGame;
 $("shareBtn").onclick=async()=>{
   const t=`👕 焗米曬衣服大作戰：我拿了 ${g.score} 分（${$("endGrade").textContent}）！用真天氣選最乾的城市晾衣服，你敢挑戰嗎？`;
-  try{await navigator.clipboard.writeText(t);$("shareBtn").textContent="✅ 已複製！";}
-  catch(e){$("shareBtn").textContent="複製失敗，截圖吧";}
-  setTimeout(()=>$("shareBtn").textContent="📋 複製戰績",2200);
+  const orig="📤 分享戰績";
+  if(!window.JumiShare){$("shareBtn").textContent="分享載入失敗，再點一次";return;}
+  const r=await window.JumiShare.share({text:t,medium:'result',campaign:'weather-laundry-cat'});
+  $("shareBtn").textContent=r==='copied'?"已複製分享文案 ✓":r==='shared'?"分享出去啦 ✓":r==='cancelled'?orig:"分享失敗，再點一次";
+  if(r==='copied'||r==='shared')setTimeout(()=>$("shareBtn").textContent=orig,1800);
 };
 
 /* 雨滴 */
@@ -860,6 +862,7 @@ $("rainfx").innerHTML=Array.from({length:42},(_,i)=>
 
 load();
 </script>
+<script src="../../assets/jumi-core.js"></script>
 <script src="../../assets/mobile.js" defer></script>
 </body>
 </html>

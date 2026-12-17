@@ -558,11 +558,11 @@ function shareText(){
     +"你夾得到他嗎？ https://jumi-games.pages.dev/games/jumi-claw/";
 }
 $("shareBtn").addEventListener("click",async()=>{
-  const txt=shareText();
-  try{
-    await navigator.clipboard.writeText(txt);
-    $("shareBtn").textContent="複製好了！喵";
-  }catch(e){
+  const txt=shareText().replace(/ https:\/\/\S+$/,'');
+  const r=window.JumiShare?await JumiShare.share({text:txt,medium:'result',campaign:'jumi-claw'}):'failed';
+  if(r==='copied'||r==='shared'){
+    $("shareBtn").textContent=r==='copied'?"複製好了！喵":"分享出去啦！喵";
+  }else if(r==='failed'){
     const ta=$("shareFallback");
     ta.value=txt; ta.classList.remove("hidden"); ta.focus(); ta.select();
     $("shareBtn").textContent="自己複製下面這段";
@@ -993,6 +993,7 @@ updateHud();
 <script>/* tw27 */
 ['startBtn','againBtn'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('click',function(){document.body.classList.remove('tw-pre27');});});
 </script>
+<script src="../../assets/jumi-core.js"></script>
 <script src="../../assets/mobile.js" defer></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
