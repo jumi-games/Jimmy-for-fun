@@ -42,6 +42,7 @@ button:active{transform:scale(.94) rotate(-1deg)}
 .card{background:#fffdf7;border:3px solid #4a2c10;border-radius:18px;box-shadow:5px 5px 0 #ff9f1c;padding:16px;text-align:left;width:100%;min-height:120px}
 .card:active{transform:scale(.97)}
 .card .emoji{font-size:40px;line-height:1}
+.card .cover{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border:2px solid #4a2c10;border-radius:12px;background:#ffe9b8}
 .card h3{margin:8px 0 4px;font-size:1.2rem;overflow-wrap:anywhere}
 .card .author{margin:0;font-weight:800;color:#8a5a20;overflow-wrap:anywhere}
 .badge{display:inline-block;margin-top:10px;padding:3px 12px;background:#ffe1a8;border:2px solid #4a2c10;border-radius:999px;font-size:.85rem;font-weight:900}
@@ -163,8 +164,11 @@ function render(){
   games.forEach((g,i)=>{
     const card=document.createElement('button');
     card.type='button';card.className='card';
-    const emoji=document.createElement('span');
-    emoji.className='emoji';emoji.textContent=EMOJIS[i%EMOJIS.length];
+    /* 封面=審稿通過後實機截圖 covers/<id>.webp（tools/factory-covers.mjs），沒封面退回 emoji */
+    const emoji=document.createElement('img');
+    emoji.className='cover';emoji.src='covers/'+encodeURIComponent(g.id)+'.webp';
+    emoji.alt=(g.title||'投稿遊戲')+' 實際畫面';emoji.loading='lazy';emoji.width=640;emoji.height=400;
+    emoji.onerror=()=>{const s=document.createElement('span');s.className='emoji';s.textContent=EMOJIS[i%EMOJIS.length];emoji.replaceWith(s);};
     const h=document.createElement('h3');
     h.textContent=g.title||'無名遊戲';
     const author=document.createElement('p');
