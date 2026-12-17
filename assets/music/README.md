@@ -16,6 +16,9 @@ Gemini Apps 內建 Lyria 可生成音樂並下載 MP3、每首有 AI 浮水印�
 | 檔案 | 長度 | 情緒/用途 | 已接遊戲 |
 |---|---|---|---|
 | lyria-theme-night-market.mp3 | 62.5s | 主題曲《橘白貓夜市樂曲》150BPM，Gemini Lyria 3 生成 2026-12-16，授權待確認（AI 生成） | 首頁主題曲鈕 |
+| lyria-winter-solstice-tangyuan.mp3 | 60.9s | 冬至湯圓曲《橘貓冬至等湯圓》，Gemini Lyria 3 生成 2026-12-17，授權待確認（AI 生成） | 焗米廚房（開火後播放） |
+| lyria-christmas-foggy-gifts.mp3 | 66.8s | 聖誕霧眼送禮曲《橘貓夜市聖誕曲》，Gemini Lyria 3 生成 2026-12-17，授權待確認（AI 生成） | 霧眼送禮（季節版 BGM） |
+| lyria-new-year-countdown.mp3 | 63.4s | 跨年倒數曲《橘貓跨年狂想曲》，Gemini Lyria 3 生成 2026-12-17，授權待確認（AI 生成） | 焗米派對房（開局後播放） |
 | theme-jumi-night-market.mp3 | 43.6s | 主題曲：夜市五聲音階＋合成喵呼應，吵餓貓 | 待接首頁/MV |
 | bgm-cheerful-loop.mp3 | 15.0s loop | 輕快 | 畫線餵焗米 |
 | bgm-tense-loop.mp3 | 13.7s loop | 緊張追逐 | 待接（競速/防守類） |
@@ -26,7 +29,7 @@ Gemini Apps 內建 Lyria 可生成音樂並下載 MP3、每首有 AI 浮水印�
 | jingle-can-open.mp3 | 1.1s | 罐頭開啟＋合成喵 | 待接 |
 | jingle-levelup.mp3 | 2.1s | 升級 | 待接 |
 
-全部 MP3 64kbps，總量約 0.9MB。播放器：`assets/jumi-music.js`
+程序合成曲 64kbps、Lyria 曲 96kbps。播放器：`assets/jumi-music.js`
 （`JumiMusic.play/jingle/mountButton`，靜音狀態存 localStorage）。
 
 ## 缺口（原盤點）
