@@ -41,18 +41,28 @@ button:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(0,0,0,.35)}
 #overlay p{margin:0;font-size:18px;line-height:1.6;color:#ffe9c9;max-width:520px}
 #overlay img{width:min(46vw,210px);transform:rotate(-6deg)}
 .hidden{display:none!important}
-#toast{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);z-index:35;background:rgba(0,0,0,.7);padding:8px 16px;border-radius:999px;font-weight:800;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+#toast{position:absolute;left:50%;bottom:134px;transform:translateX(-50%);z-index:35;background:rgba(0,0,0,.7);padding:8px 16px;border-radius:999px;font-weight:800;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 /* 勾爪掙扎:爪痕+掙扎條,拉越遠勾越緊 */
 #claws{position:absolute;z-index:21;width:120px;height:70px;pointer-events:none;opacity:0}
 #claws i{position:absolute;top:0;width:8px;height:64px;border-radius:6px;background:linear-gradient(180deg,rgba(255,90,40,.95),rgba(255,160,60,.25));box-shadow:0 0 6px rgba(255,90,40,.55);transform:rotate(18deg)}
 #claws i:nth-child(1){left:14px}#claws i:nth-child(2){left:48px;height:72px}#claws i:nth-child(3){left:82px}
 #gripWrap{position:absolute;z-index:26;width:150px;height:14px;background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.55);border-radius:999px;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .15s}
 #gripBar{height:100%;width:0%;background:linear-gradient(90deg,#ffd166,#ff5252)}
+/* 引誘標記:點空白處放誘餌,聲波擴散 */
+#lure{position:absolute;z-index:18;width:84px;height:84px;margin:-42px 0 0 -42px;pointer-events:none;opacity:0}
+#lure .ring{position:absolute;inset:0;border:4px solid #ffd166;border-radius:50%;animation:lurePulse .8s ease-out infinite}
+#lure .ring2{animation-delay:.4s}
+@keyframes lurePulse{0%{transform:scale(.35);opacity:1}100%{transform:scale(1.25);opacity:0}}
+#lure .tag{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-4deg);background:#ffd166;color:#5b3400;font-weight:900;font-size:16px;padding:5px 12px;border-radius:999px;white-space:nowrap;box-shadow:0 6px 14px rgba(0,0,0,.4)}
+#lure.cd .ring{border-color:#8d84a8;animation:none;opacity:.35}
+#lure.cd .tag{background:#8d84a8;color:#fff}
+#shadow{position:absolute;z-index:19;width:170px;height:34px;margin:-17px 0 0 -85px;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.5),transparent 70%);pointer-events:none;opacity:0}
+#hint{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);z-index:29;color:#ffe9c9;font-weight:800;font-size:15px;text-shadow:0 2px 6px rgba(0,0,0,.7);pointer-events:none;white-space:nowrap}
 </style>
 </head>
 <body class="tw-pre27">
 <style>/* tw27 文字牆:開始前藏 header/報告/餵罐頭鈕,說明進摺疊 */
-body.tw-pre27 header,body.tw-pre27 #doc,body.tw-pre27 #controls{display:none!important}
+body.tw-pre27 header,body.tw-pre27 #doc,body.tw-pre27 #controls,body.tw-pre27 #hint{display:none!important}
 #stage{overflow:hidden}/* tw27:餵罐頭貓跑出畫面不撐出橫向捲動 */
 details.tw-fold{font-size:15px;font-weight:800;line-height:1.7;text-align:center}
 details.tw-fold summary{cursor:pointer;font-weight:900;list-style:none}
@@ -76,12 +86,15 @@ details.tw-fold:not([open])>*:not(summary){display:none!important}
     <div id="typed"></div><span id="cursor"></span>
   </div>
 
+  <div id="lure"><div class="ring"></div><div class="ring ring2"></div><div class="tag"></div></div>
+  <div id="shadow"></div>
   <div id="claws"><i></i><i></i><i></i></div>
   <img id="cat" src="../../assets/jumi-sit-trim.webp" alt="焗米本貓，橘白霧眼，整隻蹭上來" draggable="false">
   <div id="gripWrap"><div id="gripBar"></div></div>
   <div id="bubble"></div>
   <div id="toast"></div>
 
+  <div id="hint">點空白處引誘他走開</div>
   <div id="controls">
     <button id="feed" type="button">🥫 餵罐頭（剩 <span id="cans">3</span>）</button>
   </div>
@@ -90,7 +103,7 @@ details.tw-fold:not([open])>*:not(summary){display:none!important}
     <img src="../../assets/jumi-head-keyed.webp" alt="焗米歪頭看你">
     <h1>蹭人逼迫器<br>我在工作！</h1>
     <p class="tw-line27">拖開焗米，打完報告！</p>
-<details class="tw-fold"><summary>?</summary><p>你在趕報告。焗米覺得你比較需要他。把他拖開讓報告打完，餵罐頭他才肯走一下。小心：拉到邊邊他會勾爪掙扎彈回來，越拖越大隻。</p></details>
+<details class="tw-fold"><summary>?</summary><p>你在趕報告。焗米覺得你比較需要他。把他拖開、或點空白處用罐頭聲/紙箱/逗貓棒/鍵盤聲引誘他走開，餵罐頭他才肯走久一點。小心：拉太遠他會勾爪掙扎彈回來，他還會假裝沒聽到。</p></details>
     <button id="startBtn" type="button">開始趕報告 😭</button>
   </div>
 </div>
@@ -104,7 +117,7 @@ bubble=document.getElementById('bubble'),typed=document.getElementById('typed'),
 bar=document.getElementById('bar'),pctEl=document.getElementById('pct'),
 timeEl=document.getElementById('time'),feedBtn=document.getElementById('feed'),
 cansEl=document.getElementById('cans'),overlay=document.getElementById('overlay'),
-toast=document.getElementById('toast'),claws=document.getElementById('claws'),
+toast=document.getElementById('toast'),claws=document.getElementById('claws'),lureEl=document.getElementById('lure'),shadowEl=document.getElementById('shadow'),
 gripWrap=document.getElementById('gripWrap'),gripBar=document.getElementById('gripBar');
 
 var REPORT="本季成果如下：我們非常努力，真的。數據顯示大家都很餓，尤其是貓。關於明天的會議，我的建議是先吃飯。吃飽才有力氣開會，這是科學。至於預算，罐頭的部分不能省，這是底線。結論：焗米說的都對。以上，報告完畢，謝謝大家，喵。";
@@ -116,6 +129,12 @@ var ESCAPE_LINES=["掙脫了！蹭回來！","拉不走的，死心吧","喵—�
 var playing=false,progress=0,timeLeft=45,cans=3,drags=0,feeds=0;
 var cx=0,cy=0,tx=0,ty=0,scale=1,awayUntil=0,dragging=false,dx=0,dy=0,lastTs=0,bubbleTimer=0;
 var grip=0,gripStage=0,escapes=0,vx=0,vy=0,blockedPointer=false;
+var hop=null,landT=0,lures=0,lureUntil=0,lureCdUntil=0,lureX=0,lureY=0,lureType=null,lureArrived=false,lureIdx=0;
+var LURES=[
+ {id:'can',tag:'罐頭聲！',chance:0.85,arrive:'罐頭？！在哪',ignore:'……（耳朵動了，裝沒聽到）'},
+ {id:'box',tag:'紙箱！',chance:0.72,arrive:'紙箱！我的了',ignore:'紙箱又不會跑，晚點'},
+ {id:'wand',tag:'逗貓棒！',chance:0.78,arrive:'抓！抓抓抓！',ignore:'……（尾巴甩了，裝沒看到）'},
+ {id:'keys',tag:'鍵盤聲！',chance:0.65,arrive:'鍵盤最好躺了',ignore:'你打你的，我蹭我的'}];
 
 function W(){return stage.clientWidth} function H(){return stage.clientHeight}
 function center(){return{x:W()/2,y:H()*0.54}}
@@ -126,7 +145,25 @@ function place(){
   cat.style.width=w+'px';
   cat.style.left=(cx-w/2+jx)+'px';
   cat.style.top=(cy-w*0.42)+'px';
-  cat.style.transform='rotate('+(Math.sin(performance.now()/420)*4+shake)+'deg)';
+  /* 彈彈:起跳拉長/空中伸展/落地壓扁抖動 */
+  var sx=1,sy=1,rot=Math.sin(performance.now()/420)*4+shake,airH=0;
+  if(hop){
+    var ht=Math.min(1,(performance.now()-hop.t0)/hop.dur);
+    airH=Math.sin(Math.PI*ht);
+    if(ht<0.18){var k=ht/0.18;sx=1-0.16*k;sy=1+0.2*k}
+    else if(ht>0.82){var k2=(ht-0.82)/0.18;sx=1+0.24*k2;sy=1-0.26*k2}
+    else{sx=0.94;sy=1.1}
+    rot+=hop.spin*Math.sin(Math.PI*ht);
+  }else if(landT&&performance.now()-landT<420){
+    var lt=(performance.now()-landT)/420,wob=Math.sin(lt*Math.PI*3)*(1-lt);
+    sx=1+0.2*wob;sy=1-0.18*wob;
+  }else if(performance.now()<lureUntil&&!lureArrived){
+    var bob=Math.sin(performance.now()/90);sx=1+0.05*bob;sy=1-0.05*bob;rot+=bob*3;
+  }
+  cat.style.transform='rotate('+rot+'deg) scale('+sx+','+sy+')';
+  shadowEl.style.left=cx+'px';shadowEl.style.top=(cy+w*0.4)+'px';
+  shadowEl.style.opacity=hop?0.75-airH*0.45:0;
+  shadowEl.style.transform='scale('+(1-airH*0.45)+')';
   bubble.style.left=Math.min(W()-190,Math.max(8,cx-w/2))+'px';
   bubble.style.top=Math.max(56,cy-w*0.42-64)+'px';
   var c=center(),ang=Math.atan2(c.y-cy,c.x-cx);
@@ -155,7 +192,7 @@ function spawnEdge(){
 }
 function covered(){
   var c=center();
-  return Math.hypot(cx-c.x,cy-c.y)<150*scale && performance.now()>awayUntil;
+  return Math.hypot(cx-c.x,cy-c.y)<132*scale && performance.now()>awayUntil;
 }
 function loop(ts){
   if(!playing)return;
@@ -167,9 +204,9 @@ function loop(ts){
   /* 勾爪掙扎:拖離報告越遠,掙扎累積越快;滿了掙脫彈回 */
   if(dragging&&now>awayUntil){
     var cc=center(),distC=Math.hypot(cx-cc.x,cy-cc.y);
-    var gripDist=Math.max(82,116-escapes*8);
+    var gripDist=Math.max(104,142-escapes*6);
     if(distC>gripDist){
-      var rate=(0.55+(distC-gripDist)/85)*(1+escapes*0.2);
+      var rate=(0.24+Math.min(0.34,(distC-gripDist)/320))*(1+escapes*0.1);
       grip=Math.min(1,grip+dt/1000*rate);
       var st=grip>0.66?2:(grip>0.33?1:0);
       if(st>gripStage||(grip>0.05&&gripStage===0)){
@@ -186,13 +223,26 @@ function loop(ts){
     grip=Math.max(0,grip-dt/1000*2.5);
     if(grip<0.05)gripStage=0;
   }
-  if(!dragging&&(Math.abs(vx)>4||Math.abs(vy)>4)){
-    cx+=vx*dt/1000;cy+=vy*dt/1000;
-    vx*=Math.pow(0.0018,dt/1000);vy*=Math.pow(0.0018,dt/1000);
+  if(hop){
+    var ht=Math.min(1,(now-hop.t0)/hop.dur);
+    var ease=ht<0.5?2*ht*ht:1-Math.pow(-2*ht+2,2)/2;
+    cx=hop.fx+(hop.tx-hop.fx)*ease;
+    cy=hop.fy+(hop.ty-hop.fy)*ease-Math.sin(Math.PI*ht)*hop.h;
+    if(ht>=1){cx=hop.tx;cy=hop.ty;hop=null;landT=now;blockedPointer=false;
+      tone(150,60,0.14,'sine',0.16);
+      if(window.JumiMeow)JumiMeow.play('short');}
   }
-  if(!dragging){
+  if(!dragging&&!hop){
     if(now<awayUntil){
       cx+=(tx-cx)*0.06;cy+=(ty-cy)*0.06;
+    }else if(now<lureUntil){
+      var ld=Math.hypot(lureX-cx,lureY-cy),lsp=Math.min(ld,dt*0.42);
+      if(ld>8){cx+=(lureX-cx)/ld*lsp;cy+=(lureY-cy)/ld*lsp}
+      else if(!lureArrived){lureArrived=true;say(lureType.arrive,1900);
+        if(window.JumiMeow)JumiMeow.play(lureType.id==='can'?'hungry':'happy');}
+      if(lureUntil-now<40){lureEl.style.opacity=0;
+        var lc=center();tx=lc.x;ty=lc.y;
+        if(Math.random()<0.6)say('騙我！回來蹭',1400);}
     }else{
       var speed=0.0016+Math.min(0.0022,drags*0.00016);
       cx+=(tx-cx)*speed*dt;cy+=(ty-cy)*speed*dt;
@@ -202,7 +252,7 @@ function loop(ts){
     }
   }
   if(!covered()){
-    progress=Math.min(100,progress+dt*0.0042);
+    progress=Math.min(100,progress+dt*0.0048);
   }
   var chars=Math.floor(REPORT.length*progress/100);
   typed.textContent=REPORT.slice(0,chars);
@@ -211,14 +261,62 @@ function loop(ts){
   if(progress>=100){end();return}
   requestAnimationFrame(loop);
 }
+function startHop(toX,toY,big){
+  var d=Math.hypot(toX-cx,toY-cy);
+  hop={t0:performance.now(),dur:Math.max(380,Math.min(720,d*1.15)),
+       fx:cx,fy:cy,tx:toX,ty:toY,h:Math.max(70,Math.min(190,d*0.42)),
+       spin:(toX>=cx?1:-1)*(big?16:10)};
+}
+var AC=null;
+function tone(f0,f1,dur,type,vol,delay){
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    var t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();
+    o.type=type||'sine';o.frequency.setValueAtTime(f0,t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+    g.gain.setValueAtTime(vol||0.12,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+0.02);
+  }catch(e){}
+}
+function lureSound(id){
+  if(id==='can'){tone(2100,1400,0.12,'triangle',0.14);tone(2600,1800,0.1,'triangle',0.1,0.09);tone(900,500,0.08,'square',0.05,0.02)}
+  else if(id==='box'){tone(160,70,0.18,'sine',0.2);tone(320,140,0.12,'triangle',0.08,0.05)}
+  else if(id==='wand'){[0,0.09,0.18].forEach(function(d,i){tone(3200+i*400,2400,0.09,'sine',0.07,d)})}
+  else{[0,0.07,0.14,0.21].forEach(function(d){tone(700+Math.random()*500,300,0.04,'square',0.05,d)})}
+}
+function tryLure(x,y,forceType){
+  var now=performance.now();
+  if(!playing||hop||now<awayUntil)return;
+  x=Math.max(72,Math.min(W()-72,x));y=Math.max(120,Math.min(H()-160,y));
+  if(now<lureCdUntil){showToast('引誘冷卻中，他剛被騙過');return}
+  var L=forceType||LURES[lureIdx++%LURES.length];
+  lureType=L;lureX=x;lureY=y;lureArrived=false;
+  lureEl.style.left=x+'px';lureEl.style.top=y+'px';
+  lureEl.querySelector('.tag').textContent=L.tag;
+  lureEl.classList.remove('cd');lureEl.style.opacity=1;
+  lureSound(L.id);
+  if(Math.random()>L.chance){
+    /* 假裝沒聽到:耳朵動了就是不走,冷卻較短 */
+    lureCdUntil=now+3000;
+    say(L.ignore,1700);
+    if(window.JumiMeow)JumiMeow.play('short');
+    setTimeout(function(){lureEl.classList.add('cd')},900);
+    setTimeout(function(){if(performance.now()>=lureUntil)lureEl.style.opacity=0},3000);
+    return;
+  }
+  lures++;grip=0;gripStage=0;dragging=false;
+  lureUntil=now+5200;lureCdUntil=now+8000;
+  say(L.tag.replace('！','？！'),1200);
+  if(window.JumiMeow)JumiMeow.play('surprise');
+  setTimeout(function(){lureEl.classList.add('cd')},2600);
+}
 function escapeSnap(){
   /* 掙脫:爪子鬆開,整隻彈回報告上;下次掙扎更快 */
   escapes++;dragging=false;blockedPointer=true;grip=0;gripStage=0;drags++;
-  var c=center(),d=Math.max(1,Math.hypot(c.x-cx,c.y-cy));
-  var power=900+escapes*120;
-  vx=(c.x-cx)/d*power;vy=(c.y-cy)/d*power;
-  tx=c.x;ty=c.y;
-  scale=Math.min(1.9,scale*1.07);
+  var c=center();
+  tx=c.x+(Math.random()*90-45);ty=c.y+(Math.random()*60-30);
+  startHop(tx,ty,true);
+  scale=Math.min(1.65,scale*1.04);
   say(ESCAPE_LINES[Math.floor(Math.random()*ESCAPE_LINES.length)],1600);
   if(window.JumiMeow)JumiMeow.play('angry');
   if(escapes===1)showToast("他勾爪掙脫了！拉不走的");
@@ -227,7 +325,7 @@ function escapeSnap(){
 function timeLeftEl(){timeEl.textContent=Math.ceil(timeLeft)}
 function start(){
   playing=true;progress=0;timeLeft=45;cans=3;drags=0;feeds=0;scale=1;awayUntil=0;
-  grip=0;gripStage=0;escapes=0;vx=0;vy=0;blockedPointer=false;
+  grip=0;gripStage=0;escapes=0;vx=0;vy=0;blockedPointer=false;hop=null;lures=0;lureUntil=0;lureCdUntil=0;lureEl.style.opacity=0;
   cansEl.textContent=cans;feedBtn.disabled=false;
   overlay.classList.add('hidden');
   spawnEdge();place();
@@ -258,7 +356,7 @@ function end(){
 }
 cat.addEventListener('pointerdown',function(e){
   if(!playing||blockedPointer)return;
-  dragging=true;vx=0;vy=0;dx=e.clientX-cx;dy=e.clientY-cy;
+  dragging=true;vx=0;vy=0;lureUntil=0;lureEl.style.opacity=0;dx=e.clientX-cx;dy=e.clientY-cy;
   cat.setPointerCapture(e.pointerId);
 });
 cat.addEventListener('pointermove',function(e){
@@ -266,9 +364,9 @@ cat.addEventListener('pointermove',function(e){
   /* 橡皮筋阻力:離報告越遠越拉不動,貓跟不上手指 */
   var wantX=e.clientX-dx,wantY=e.clientY-dy,c=center();
   var vxv=wantX-c.x,vyv=wantY-c.y,dist=Math.hypot(vxv,vyv);
-  var free=110;
+  var free=142;
   if(dist>free){
-    var resist=free+(dist-free)*0.42;
+    var resist=free+(dist-free)*0.55;
     wantX=c.x+vxv/dist*resist;wantY=c.y+vyv/dist*resist;
   }
   cx=Math.max(30,Math.min(W()-30,wantX));
@@ -280,16 +378,15 @@ function releasePointer(){
   if(!dragging)return;
   dragging=false;drags++;
   var sprung=false;
-  if(grip>0.22){sprung=true;
-    /* 勾著爪子放手:彈簧回彈,不讓你把他停在邊邊 */
-    var c=center(),d=Math.max(1,Math.hypot(c.x-cx,c.y-cy));
-    var power=420+grip*650;
-    vx=(c.x-cx)/d*power;vy=(c.y-cy)/d*power;
+  if(grip>0.35){sprung=true;
+    /* 勾著爪子放手:弧線彈回,不讓你把他停在邊邊 */
+    var c=center();
+    startHop(c.x+(Math.random()*90-45),c.y+(Math.random()*60-30),false);
     say("勾住了，彈回來！",1200);
     if(window.JumiMeow)JumiMeow.play('surprise');
     grip=0;gripStage=0;
   }
-  scale=Math.min(1.9,scale*1.09);
+  scale=Math.min(1.65,scale*1.05);
   if(!sprung){
     say(LINES[Math.floor(Math.random()*LINES.length)],1500);
     if(window.JumiMeow)JumiMeow.play(Math.random()<0.5?'hungry':'boss');
@@ -304,7 +401,7 @@ feedBtn.addEventListener('click',function(){
   if(!playing||cans<=0)return;
   cans--;feeds++;cansEl.textContent=cans;
   if(cans<=0)feedBtn.disabled=true;
-  awayUntil=performance.now()+4200;grip=0;gripStage=0;vx=0;vy=0;
+  awayUntil=performance.now()+4200;grip=0;gripStage=0;vx=0;vy=0;hop=null;lureUntil=0;lureEl.style.opacity=0;
   tx=W()+220;ty=H()*0.3;
   scale=Math.max(1,scale*0.92);
   say(FEED_LINES[Math.floor(Math.random()*FEED_LINES.length)],1800);
@@ -319,12 +416,14 @@ document.addEventListener('keydown',function(e){
   else if(e.key==='ArrowUp'){cy-=step;drags++}
   else if(e.key==='ArrowDown'){cy+=step;drags++}
   else if(e.key==='c'||e.key==='C'){feedBtn.click();return}
+  else if(e.key>='1'&&e.key<='4'){var li=+e.key-1;
+    tryLure(li%2?W()-70:70,li<2?130:H()-170,LURES[li]);return}
   else return;
   e.preventDefault();
   cx=Math.max(30,Math.min(W()-30,cx));cy=Math.max(70,Math.min(H()-90,cy));
   var kc=center();
   if(Math.hypot(cx-kc.x,cy-kc.y)>200){
-    grip=Math.min(1,grip+0.34);
+    grip=Math.min(1,grip+0.24);
     say(GRIP_LINES[Math.min(2,Math.floor(grip*3))],1100);
     if(window.JumiMeow)JumiMeow.play('angry');
     if(grip>=1)escapeSnap();
@@ -334,8 +433,16 @@ document.addEventListener('keydown',function(e){
   if(window.JumiMeow)JumiMeow.play('short');
   place();
 });
+stage.addEventListener('pointerdown',function(e){
+  if(!playing)return;
+  if(e.target===cat||e.target.closest('button')||e.target.closest('#overlay'))return;
+  tryLure(e.clientX,e.clientY);
+});
 document.getElementById('startBtn').addEventListener('click',start);
 cx=W()/2;cy=H()*0.54;place();
+window.__jumiRub={state:function(){return{playing:playing,cx:cx,cy:cy,grip:grip,escapes:escapes,lures:lures,
+ lureUntil:lureUntil,lureCdUntil:lureCdUntil,hopping:!!hop,progress:progress,scale:scale}},
+ lure:function(x,y,i){tryLure(x,y,LURES[i||0])}};
 })();
 </script>
 <script>/* tw27 */
