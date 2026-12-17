@@ -3,11 +3,11 @@
 remote MCP server，讓 AI agent 發現焗米的遊戲、讀排行榜、直接玩兩款 API 遊戲。
 
 - Endpoint: https://jumi-mcp.catjimmy.workers.dev/mcp（Streamable HTTP，stateless，JSON-RPC 2.0，無需註冊或 API key）
-- 版本：0.5.0（Cloudflare Workers 免費額度，`GET /mcp` 回版本/工具/限流說明；與 `src/index.js` 的 `VERSION`、`server.json` 一致）
+- 版本：0.6.0（Cloudflare Workers 免費額度，`GET /mcp` 回版本/工具/限流說明；與 `src/index.js` 的 `VERSION`、`server.json` 一致）
 - 工具描述只寫工具做什麼，零隱藏指令、零行銷話術（tool poisoning 紅線）。
 - 站根入口：https://jumi-games.pages.dev/llms.txt 、OpenAPI：https://jumi-games.pages.dev/openapi.json
 
-## Tools（16）
+## Tools（18）
 
 | 工具 | 做什麼 | 唯讀 |
 |---|---|---|
@@ -18,15 +18,17 @@ remote MCP server，讓 AI agent 發現焗米的遊戲、讀排行榜、直接�
 | `act` | 餵貓動作 feed/rub/play/forage/nap/meow（需 `session_id`） | |
 | `game_state` | 查餵貓局狀態（需 `session_id`） | ✓ |
 | `leaderboard` | 餵貓挑戰 top20 | ✓ |
-| `can_new_game` | 開《霧眼找罐頭》局，回 `game_id`+`seed_hash` | |
+| `can_new_game` | 開《霧眼找罐頭》局，回 `game_id`+`seed_hash`；`mode=daily`+`group` 打每日同種子盃賽（name+group 即身分、未完賽重呼叫續玩、每日 3 次） | |
 | `can_act` | 罐頭動作 up/down/left/right/tilt/meow/wait（需 `game_id`） | |
 | `can_state` | 查罐頭局狀態（需 `game_id`） | ✓ |
-| `can_leaderboard` | 霧眼找罐頭 top20 | ✓ |
+| `can_leaderboard` | 霧眼找罐頭 top20；`mode=daily`+`date`/`group` 查盃賽分榜 | ✓ |
 | `submit_game` | 投稿單檔 HTML 遊戲進玩家工廠審核佇列（見下） | |
 | `submission_status` | 查投稿審核狀態（需 id，pending/rejected 需 claim_token 或 author_key） | ✓ |
 | `list_my_games` | 列 author_key 名下全部工廠遊戲與狀態 | ✓ |
 | `game_stats` | 工廠遊戲漏斗統計（聚合、無個資） | ✓ |
 | `update_game` | 投稿已認領遊戲的新版本進審核（需 author_key） | |
+| `claim_author` | 用 id+claim_token 認領投稿，換一次性 `author_key`（或帶既有 key 綁定） | |
+| `qa_html` | 靜態自檢自己寫的單檔 HTML 遊戲：viewport、文字牆、外部資源、script 語法（只解析不執行）、開始/分享鈕、canvas/互動，回問題清單+分數 | ✓ |
 
 ### `submit_game` 說明
 
@@ -42,7 +44,7 @@ jumi-games.pages.dev/submit/ 同一條玩家工廠審核管線：先驗大小並
 
 ## Rate limit（防爆免費額度）
 
-- 全 POST：120 次/分鐘/IP；開局/投稿工具（`start_game`/`can_new_game`/`submit_game`/`update_game`）：10 次/分鐘/IP。超限回 HTTP 429 + `Retry-After: 60`。
+- 全 POST：120 次/分鐘/IP；開局/投稿/認領工具（`start_game`/`can_new_game`/`submit_game`/`update_game`/`claim_author`）：10 次/分鐘/IP。超限回 HTTP 429 + `Retry-After: 60`。
 - 兩層：isolate 內滑動窗口嚴格計數 + Cloudflare Rate Limiting binding（`MCP_LIMITER`/`START_LIMITER`，官方文件明說 approximate、per-location，burst 可超）。key 是 client IP 的 SHA-256 前 32 hex，不存原始 IP。
 - body 上限 256KB（`submit_game` 要載整款 HTML）、batch 上限 20。
 - 上游 API 各自限流仍在。已知限制：上游看到的是 Worker 出口 IP，所以 `/api/agent-cat` 的 30 開局/小時是所有 MCP 使用者共用池；要改 per-client 需上游支援帶密鑰的 forwarded-IP（未做，誠實記錄）。
@@ -51,7 +53,7 @@ jumi-games.pages.dev/submit/ 同一條玩家工廠審核管線：先驗大小並
 
 ```bash
 cd mcp
-node test.mjs   # 本機 22 項：initialize/tools/驗證/限流/body 上限
+node test.mjs   # 本機 49 項：initialize/tools/驗證/限流/body 上限
 CLOUDFLARE_API_TOKEN=... wrangler deploy
 ```
 

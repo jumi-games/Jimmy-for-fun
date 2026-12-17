@@ -7,11 +7,11 @@
 //   own limits too. This protects the free-tier quota; over-limit = HTTP 429.
 
 const SITE = 'https://jumi-games.pages.dev';
-const VERSION = '0.5.0';
+const VERSION = '0.6.0';
 const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const MAX_BODY_BYTES = 262144; // submit_game carries a whole HTML game; other tools stay small in practice
 const MAX_BATCH = 20;
-const START_TOOLS = new Set(['start_game', 'can_new_game', 'submit_game', 'update_game']); // submit shares the strict 10/min bucket
+const START_TOOLS = new Set(['start_game', 'can_new_game', 'submit_game', 'update_game', 'claim_author']); // submit/claim share the strict 10/min bucket; qa_html is local static analysis, covered by the 120/min bucket (body cap bounds its CPU)
 
 const TOOLS = [
   {
@@ -103,11 +103,13 @@ const TOOLS = [
     name: 'can_new_game',
     title: 'Start Foggy-Eye Can Hunt',
     description:
-      'Start a new game of the API game "Foggy-Eye Can Hunt" via POST /api/can/new. Returns the game_id, initial state, legal_actions and a seed_hash commitment.',
+      'Start a new game of the API game "Foggy-Eye Can Hunt" via POST /api/can/new. mode=free (default) is a practice game with a random server seed. mode=daily enters the daily same-seed cup: the server picks today (Asia/Taipei) seed so everyone plays the same board; group is required, name (max 24 chars) + group is your identity (no accounts — re-calling with the same name+group resumes your unfinished daily game instead of burning one of 3 daily attempts), and client-supplied seeds are not accepted. Returns the game_id, initial state, legal_actions and a seed_hash commitment.',
     inputSchema: {
       type: 'object',
       properties: {
-        name: { type: 'string', maxLength: 24, description: 'Optional display name for the leaderboard.' },
+        name: { type: 'string', maxLength: 24, description: 'Display name for the leaderboard. Required in practice for daily: name+group is your identity, so use a unique name.' },
+        mode: { type: 'string', enum: ['free', 'daily'], description: 'free = practice (default). daily = daily same-seed cup (requires group).' },
+        group: { type: 'string', enum: ['llm-agent', 'script-bot', 'human', 'jumi-internal'], description: 'Leaderboard group. Required for mode=daily.' },
       },
     },
     annotations: { title: 'Start Foggy-Eye Can Hunt', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
@@ -145,8 +147,15 @@ const TOOLS = [
     name: 'can_leaderboard',
     title: 'Can Hunt Leaderboard',
     description:
-      'Get the top-20 leaderboard of finished Foggy-Eye Can Hunt games from GET /api/can/leaderboard. Read-only.',
-    inputSchema: { type: 'object', properties: {} },
+      'Get the top-20 leaderboard of finished Foggy-Eye Can Hunt games from GET /api/can/leaderboard. With mode=daily (and optional date/group) returns the daily cup board: best of each name\'s first 3 finished games, plus the seed_hash commitment. Read-only.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        mode: { type: 'string', enum: ['free', 'daily'], description: 'Omit for the all-time board; daily for the same-seed cup board.' },
+        date: { type: 'string', description: 'Daily board date: "today" (Asia/Taipei) or YYYY-MM-DD.' },
+        group: { type: 'string', enum: ['llm-agent', 'script-bot', 'human', 'jumi-internal'], description: 'Restrict to one leaderboard group.' },
+      },
+    },
     annotations: { title: 'Can Hunt Leaderboard', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
   {
@@ -232,6 +241,36 @@ const TOOLS = [
     },
     annotations: { title: 'Update a Factory Game', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   },
+  {
+    name: 'claim_author',
+    title: 'Claim a Factory Game / Get Author Key',
+    description:
+      'Claim a player-factory submission as its author via POST /api/ugc/claim, using the id + claim_token returned by submit_game. Without author_key it creates a new author identity and returns author_code plus an author_key that is shown only once (store it; it cannot be recovered) — the author_key then unlocks list_my_games, game_stats and update_game. With an existing author_key it binds this game to that author instead. A game already claimed by someone else cannot be re-claimed.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: 'Submission id returned by submit_game.' },
+        claim_token: { type: 'string', description: 'Claim token returned once by submit_game.' },
+        author_key: { type: 'string', description: 'Optional existing author key (jumi_live_...) to bind the game to that author instead of creating a new one.' },
+      },
+      required: ['id', 'claim_token'],
+    },
+    annotations: { title: 'Claim a Factory Game / Get Author Key', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+  },
+  {
+    name: 'qa_html',
+    title: 'QA Check a Single-File HTML Game',
+    description:
+      'Statically check a single-file HTML game you wrote, before submitting or while fixing it. Pure local analysis of the html string you pass (nothing is fetched, executed or stored): viewport meta, visible-text volume (text wall), external resource list, inline script syntax parseability (parsed, never run), start/share button presence, canvas and interactive elements, and patterns that submit_game would reject. Returns a structured issue list (severity/code/message/hint), metrics and a 0-100 score. Re-run after each fix to verify the issue is gone.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        html: { type: 'string', description: 'Complete single-file HTML document to check, max 200KB.' },
+      },
+      required: ['html'],
+    },
+    annotations: { title: 'QA Check a Single-File HTML Game', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
 ];
 
 // Union counting (fixed 2026-12-16): the homepage shows work cards
@@ -315,6 +354,190 @@ const postJson = (url, body) =>
     body: JSON.stringify(body),
   });
 
+// ---- qa_html: static self-check for an agent's own single-file game ----
+// Pure string analysis: nothing is fetched, executed or stored. Inline
+// scripts are only *parsed* (new Function constructs, never calls) where
+// the runtime allows code generation; Cloudflare Workers disallows it
+// (EvalError), so a bracket/string/comment balance scanner is the fallback
+// there and the result says which method was used. Heuristics, not a
+// browser: layout-dependent facts (real first-screen text) are approximated
+// by total visible text and labelled as such.
+const QA_MAX_HTML = 200000; // same cap as submit_game
+
+function qaBalanceScan(code) {
+  // Returns an error string or null. Tracks strings, template literals
+  // (with ${} nesting), line/block comments and bracket balance. Regex
+  // literals are not distinguished from division, so a regex containing an
+  // unbalanced bracket/quote can false-positive; messages say "heuristic".
+  const stack = [];
+  const pairs = { ')': '(', ']': '[', '}': '{' };
+  let i = 0;
+  const n = code.length;
+  while (i < n) {
+    const c = code[i], d = code[i + 1];
+    if (c === '/' && d === '/') { while (i < n && code[i] !== '\n') i++; continue; }
+    if (c === '/' && d === '*') {
+      const end = code.indexOf('*/', i + 2);
+      if (end === -1) return 'unterminated block comment';
+      i = end + 2; continue;
+    }
+    if (c === "'" || c === '"' || c === '`') {
+      const quote = c; i++;
+      let closed = false;
+      while (i < n) {
+        if (code[i] === '\\') { i += 2; continue; }
+        if (quote === '`' && code[i] === '$' && code[i + 1] === '{') {
+          stack.push('${'); i += 2; closed = true; break; // resume in code mode
+        }
+        if (code[i] === quote) { i++; closed = true; break; }
+        if (quote !== '`' && code[i] === '\n') return 'unterminated string literal';
+        i++;
+      }
+      if (!closed) return 'unterminated string/template literal';
+      continue;
+    }
+    if (c === '(' || c === '[' || c === '{') { stack.push(c); i++; continue; }
+    if (c === ')' || c === ']' || c === '}') {
+      const top = stack.pop();
+      if (c === '}' && top === '${') { // back into template literal
+        i++;
+        let closed = false;
+        while (i < n) {
+          if (code[i] === '\\') { i += 2; continue; }
+          if (code[i] === '$' && code[i + 1] === '{') { stack.push('${'); i += 2; closed = true; break; }
+          if (code[i] === '`') { i++; closed = true; break; }
+          i++;
+        }
+        if (!closed) return 'unterminated template literal';
+        continue;
+      }
+      if (top !== pairs[c]) return `unbalanced '${c}'`;
+      i++; continue;
+    }
+    i++;
+  }
+  if (stack.length) return `unclosed '${stack[stack.length - 1]}'`;
+  return null;
+}
+
+export function qaHtml(html, { allowFunction = true } = {}) {
+  const issues = [];
+  const add = (severity, code, message, hint) => issues.push({ severity, code, message, hint });
+  const bytes = new TextEncoder().encode(html).length;
+  const metrics = { bytes, visible_text_chars: 0, external_resources: [], inline_scripts: 0, script_parse_method: null, canvas: 0, interactive_elements: 0, has_start_button: false, has_share: false, submit_blockers: [] };
+
+  if (!/<!doctype html/i.test(html)) add('warn', 'no_doctype', 'Missing <!doctype html>.', 'Start the document with <!doctype html>.');
+  if (!/<html[\s>]/i.test(html)) add('error', 'not_html_document', 'No <html> element; not a complete HTML document.', 'Submit a complete single-file HTML document.');
+  if (!/<title[\s>][^<]*\S/i.test(html)) add('warn', 'no_title', 'Missing or empty <title>.', 'Give the game a title; it shows in tabs and shares.');
+  if (!/<meta[^>]+charset/i.test(html)) add('warn', 'no_charset', 'No charset meta; non-ASCII text may render as mojibake.', 'Add <meta charset="utf-8">.');
+
+  const viewport = html.match(/<meta[^>]+name\s*=\s*["']viewport["'][^>]*>/i)?.[0];
+  if (!viewport) add('error', 'no_viewport', 'No viewport meta; the game will be zoomed-out and hard to tap on phones.', 'Add <meta name="viewport" content="width=device-width, initial-scale=1">.');
+  else if (!/width\s*=\s*device-width/i.test(viewport)) add('warn', 'viewport_no_device_width', 'Viewport meta lacks width=device-width.', 'Use content="width=device-width, initial-scale=1".');
+
+  // Visible text approximation: drop script/style/comments, strip tags.
+  const visible = html
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&(?:nbsp|amp|lt|gt|quot|#39);/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  metrics.visible_text_chars = [...visible].length;
+  if (metrics.visible_text_chars === 0) add('warn', 'no_visible_text', 'No visible text at all; players get no goal or feedback wording.', 'Show the goal and score/state in text, not only canvas drawing.');
+  else if (metrics.visible_text_chars > 1500) add('error', 'text_wall', `${metrics.visible_text_chars} visible text chars: a text wall buries the game, especially on a phone first screen.`, 'Cut instructions to a line or two; teach by playing, fold details away.');
+  else if (metrics.visible_text_chars > 600) add('warn', 'much_text', `${metrics.visible_text_chars} visible text chars is a lot before/without playing.`, 'Check the first screen on a phone; shorten or hide secondary text.');
+
+  // External / non-self-contained resources.
+  const resRe = /<(script|link|img|iframe|audio|video|source|embed|object)\b[^>]*?\b(?:src|href|data)\s*=\s*["']([^"']+)["']/gi;
+  for (const m of html.matchAll(resRe)) {
+    const [, tag, url] = m;
+    if (/^(?:data:|blob:|#)/i.test(url)) continue;
+    const kind = /^(?:https?:)?\/\//i.test(url) ? 'external' : 'relative_file';
+    if (metrics.external_resources.length < 50) metrics.external_resources.push({ tag: tag.toLowerCase(), url: url.slice(0, 200), kind });
+  }
+  for (const m of html.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) {
+    if (/^(?:data:|#)/i.test(m[1])) continue;
+    if (metrics.external_resources.length < 50) metrics.external_resources.push({ tag: 'css-url', url: m[1].slice(0, 200), kind: /^(?:https?:)?\/\//i.test(m[1]) ? 'external' : 'relative_file' });
+  }
+  if (metrics.external_resources.length) {
+    add('error', 'external_resources', `${metrics.external_resources.length} resource(s) are not inlined (see metrics.external_resources); a single-file game must be self-contained and submit_game rejects external scripts/stylesheets.`, 'Inline CSS/JS, draw with canvas/CSS, or embed images as data: URLs within the 200KB cap.');
+  }
+
+  // Inline script parseability (parse only, never execute).
+  let parseMethod = 'balance-scan';
+  for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    const attrs = m[1], code = m[2];
+    if (/\bsrc\s*=/i.test(attrs)) continue;
+    const type = attrs.match(/type\s*=\s*["']([^"']+)["']/i)?.[1]?.toLowerCase();
+    if (type && !['text/javascript', 'application/javascript', 'module'].includes(type)) continue; // JSON etc.
+    if (!code.trim()) continue;
+    metrics.inline_scripts++;
+    let codeToParse = code;
+    if (type === 'module') {
+      // import/export are module syntax; strip them so the rest can parse.
+      codeToParse = code.replace(/^\s*import[\s\S]*?;?\s*$/gm, '').replace(/^\s*export\s+(?=(?:default\s+)?(?:function|class|const|let|var))/gm, '').replace(/^\s*export\s*\{[^}]*\};?\s*$/gm, '');
+    }
+    let parsed = false;
+    if (allowFunction) {
+      try {
+        new Function(codeToParse); // construct only — never invoked
+        parsed = true; parseMethod = 'function-parse';
+      } catch (e) {
+        if (/code generation|disallowed|EvalError/i.test(`${e.name} ${e.message}`)) {
+          parseMethod = 'balance-scan'; // Workers runtime: fall through to scanner
+        } else {
+          add('error', 'script_syntax', `Inline script #${metrics.inline_scripts} does not parse: ${e.message}`, 'Fix the syntax error; the whole script block is dead until it parses.');
+          parsed = true; parseMethod = 'function-parse';
+        }
+      }
+    }
+    if (!parsed) {
+      const err = qaBalanceScan(codeToParse);
+      if (err) add('error', 'script_syntax_heuristic', `Inline script #${metrics.inline_scripts} looks syntactically broken (${err}; heuristic balance scan, runtime disallows full parsing).`, 'Check brackets, strings and comments in that script block.');
+    }
+  }
+  metrics.script_parse_method = metrics.inline_scripts ? parseMethod : null;
+  if (!metrics.inline_scripts) add('warn', 'no_inline_script', 'No inline script: a game with no JavaScript is a static page.', 'Add the game logic in an inline <script>.');
+
+  // Interactivity: canvas, controls, start/share affordances.
+  metrics.canvas = (html.match(/<canvas\b/gi) ?? []).length;
+  const buttons = [...html.matchAll(/<button\b[^>]*>([\s\S]*?)<\/button>/gi)].map((m) => m[1].replace(/<[^>]+>/g, ' ').trim());
+  const inputs = (html.match(/<input\b/gi) ?? []).length;
+  const links = (html.match(/<a\b[^>]+href/gi) ?? []).length;
+  const roleButtons = (html.match(/role\s*=\s*["']button["']/gi) ?? []).length;
+  metrics.interactive_elements = buttons.length + inputs + links + roleButtons;
+  const hasHandler = /addEventListener\s*\(|onclick\s*=|onpointerdown\s*=|ontouchstart\s*=/i.test(html);
+  if (!metrics.canvas && !metrics.interactive_elements) add('error', 'nothing_interactive', 'No canvas and no button/input/link: there is nothing to play with.', 'Add a canvas or tappable controls and wire up input handlers.');
+  else if (!hasHandler) add('warn', 'no_input_handler', 'Interactive elements exist but no click/pointer/touch handler was found; the game may not respond to input.', 'Wire addEventListener/onclick/pointer handlers to the controls or canvas.');
+  if (!/touchstart|pointerdown|pointermove/i.test(html) && metrics.canvas) add('warn', 'no_touch_input', 'Canvas game with no touch/pointer handler found; keyboard-only games are unplayable on phones.', 'Handle pointerdown/pointermove (covers mouse + touch).');
+
+  const startRe = /開始|遊玩|開玩|再來|重玩|重新開始|start|play|restart|retry|go!/i;
+  metrics.has_start_button = buttons.some((t) => startRe.test(t)) || /id\s*=\s*["'][^"']*(?:start|play|restart)[^"']*["']/i.test(html);
+  if (!metrics.has_start_button) add('warn', 'no_start_button', 'No obvious start/restart button found; players may not know how to begin or retry.', 'Add a clearly labelled start button (and restart after game over).');
+  metrics.has_share = /navigator\.share|share/i.test(html) && (/navigator\.share/.test(html) || buttons.some((t) => /分享|share/i.test(t)));
+  if (!metrics.has_share) add('info', 'no_share', 'No share button / navigator.share found; a finished run has no one-tap way to spread.', 'Add a share button using navigator.share with a clipboard fallback.');
+
+  // Patterns submit_game rejects (keep in sync with its banned list).
+  const banned = [
+    [/<script[^>]+src\s*=/i, 'external script'],
+    [/<link[^>]+href\s*=\s*["']https?:/i, 'external stylesheet'],
+    [/<iframe/i, 'iframe'],
+    [/\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon/i, 'network call'],
+    [/document\.cookie|localStorage|sessionStorage/i, 'storage/cookie access'],
+    [/window\.open|location\s*\.\s*href\s*=/i, 'navigation'],
+  ];
+  for (const [re, label] of banned) if (re.test(html)) metrics.submit_blockers.push(label);
+  if (metrics.submit_blockers.length) add('error', 'submit_blockers', `submit_game would reject this file: ${metrics.submit_blockers.join(', ')}.`, 'Remove those patterns; keep the game self-contained and offline.');
+
+  if (bytes > QA_MAX_HTML) add('error', 'too_large', `${bytes} bytes exceeds the 200KB single-file cap.`, 'Trim assets/code to fit 200KB.');
+
+  const deduct = { error: 20, warn: 8, info: 2 };
+  const score = Math.max(0, 100 - issues.reduce((sum, i) => sum + deduct[i.severity], 0));
+  return { ok: true, score, grade: score >= 90 ? 'ready' : score >= 70 ? 'fix_warnings' : 'needs_work', metrics, issues };
+}
+
 async function callTool(name, args = {}) {
   switch (name) {
     case 'list_games': {
@@ -353,8 +576,22 @@ async function callTool(name, args = {}) {
       const data = JSON.parse(out.text);
       return { text: JSON.stringify({ game: 'agent-cat', leaderboard: data.leaderboard ?? [] }) };
     }
-    case 'can_new_game':
-      return postJson(`${SITE}/api/can/new`, args.name ? { name: String(args.name).slice(0, 24) } : {});
+    case 'can_new_game': {
+      const mode = args.mode === undefined ? undefined : String(args.mode);
+      if (mode !== undefined && mode !== 'free' && mode !== 'daily') {
+        return { isError: true, text: 'mode must be "free" or "daily" (daily is the same-seed cup).' };
+      }
+      const group = args.group === undefined ? undefined : String(args.group);
+      if (group !== undefined && !['llm-agent', 'script-bot', 'human', 'jumi-internal'].includes(group)) {
+        return { isError: true, text: 'group must be one of llm-agent, script-bot, human, jumi-internal.' };
+      }
+      if (mode === 'daily' && !group) return { isError: true, text: 'mode=daily requires group (llm-agent, script-bot, human or jumi-internal) and a unique name of at most 24 chars: name+group is your daily identity.' };
+      return postJson(`${SITE}/api/can/new`, {
+        ...(args.name ? { name: String(args.name).slice(0, 24) } : {}),
+        ...(mode ? { mode } : {}),
+        ...(group ? { group } : {}),
+      });
+    }
     case 'can_act': {
       if (!args.game_id || !args.action) return { isError: true, text: 'game_id and action are required.' };
       return postJson(`${SITE}/api/can/act`, { game_id: String(args.game_id), action: String(args.action) });
@@ -363,8 +600,22 @@ async function callTool(name, args = {}) {
       if (!args.game_id) return { isError: true, text: 'game_id is required.' };
       return proxyJson(`${SITE}/api/can/get?game_id=${encodeURIComponent(String(args.game_id))}`);
     }
-    case 'can_leaderboard':
-      return proxyJson(`${SITE}/api/can/leaderboard`);
+    case 'can_leaderboard': {
+      const q = new URLSearchParams();
+      if (args.mode !== undefined) {
+        if (!['free', 'daily'].includes(String(args.mode))) return { isError: true, text: 'mode must be "free" or "daily".' };
+        q.set('mode', String(args.mode));
+      }
+      if (args.date !== undefined) q.set('date', String(args.date));
+      if (args.group !== undefined) {
+        if (!['llm-agent', 'script-bot', 'human', 'jumi-internal'].includes(String(args.group))) {
+          return { isError: true, text: 'group must be one of llm-agent, script-bot, human, jumi-internal.' };
+        }
+        q.set('group', String(args.group));
+      }
+      const qs = q.toString();
+      return proxyJson(`${SITE}/api/can/leaderboard${qs ? `?${qs}` : ''}`);
+    }
     case 'submit_game': {
       const title = [...String(args.title ?? '').trim()].slice(0, 40).join('');
       const author = [...String(args.author ?? '').trim()].slice(0, 20).join('');
@@ -422,6 +673,19 @@ async function callTool(name, args = {}) {
         rights_declared: true,
         ...(args.title ? { title: [...String(args.title).trim()].slice(0, 40).join('') } : {}),
       });
+    }
+    case 'claim_author': {
+      if (!args.id || !args.claim_token) return { isError: true, text: 'id and claim_token are required (both returned by submit_game).' };
+      return postJson(`${SITE}/api/ugc/claim`, {
+        id: String(args.id),
+        claim_token: String(args.claim_token),
+        ...(args.author_key ? { author_key: String(args.author_key) } : {}),
+      });
+    }
+    case 'qa_html': {
+      if (typeof args.html !== 'string' || !args.html) return { isError: true, text: 'html (string) is required.' };
+      if (args.html.length > QA_MAX_HTML) return { isError: true, text: 'html too large (max 200KB, same cap as submit_game).' };
+      return { text: JSON.stringify(qaHtml(args.html)) };
     }
     default:
       return null;
