@@ -307,7 +307,7 @@ html,body{overflow-x:clip} /* hero bob rotation bbox spills 1-2px; clip keeps st
 
 <main class="wrap" id="all">
   <div class="section-head"><h2>全部作品</h2><p>往下滑就是目錄，搜尋和分類在上面黏著。</p></div>
-  <p class="sort-note" id="sortNote">推薦排序：旗艦＋新作先上，數據夠了自動改熱門。</p>
+  <p class="sort-note" id="sortNote">推薦排序：人類真的玩完的先上，新作輪流試玩。</p>
   <div class="grid" id="grid">
   <a class="card" href="games/table-push/" data-cat="game" data-new="1" data-added="2026-12-16 23:55" data-search="🐾 桌邊科學麵 焗米推推推 超商 關東煮 蓄力 推東西 店員">
     <img src="assets/jumi-stand-trim.webp" alt="🐾 桌邊的科學麵焗米推推推" loading="lazy" width="800" height="500"><span class="new">新作</span>
@@ -912,10 +912,17 @@ const chips=[...document.querySelectorAll('.chip')];
 const q=document.getElementById('q'),count=document.getElementById('count'),empty=document.getElementById('empty');
 const sortSel=document.getElementById('sortSel'),sortNote=document.getElementById('sortNote');
 let filter='all',mood='';
-const FLAG=['games/ai-grandma-haggle/','games/foggy-gifts/','games/draw-feed-jumi/','games/hook/'];
+/* 品味校準（2026-12-17 鑑賞力會議）：老闆自選旗艦加分廢除——
+   foggy-gifts 開始0、draw-feed 開始2、ai-grandma 開始11完成0，證明焗米品味未校準。
+   SIGNAL = 外部/漏斗訊號快照（2026-12-17，7天，自測污染未清，僅作相對排序）：
+   人類真的玩完的普通一鍵款 > 老闆覺得厲害的款。hook 有 celery 外部回玩原文讚黃箭頭+喵暈。
+   DEMOTE = 開始>=10 完成0（騙點首10秒死）或首席親玩抓到缺陷未修（ai-law-cat 重複亂判）。
+   降權不下架：彩券不撕，搜尋/隨機仍找得到。門檻與驗證見 jobs TASTE-CALIBRATION。 */
+const SIGNAL={'hold-stretch-cat':50,'one-tap-truck':45,'meow-rhythm-one':42,'hook':40,'zero-cat':8,'ai-grandma-haggle':5,'receipt-100':5,'meow-subtitle':12};
+const DEMOTE=new Set(['ai-grandma-haggle','zero-cat','ai-law-cat']);
 const MOOD={laugh:/無厘頭|喜劇|翻車|吵|阿嬤|花車|直播/,win:/排行榜|計時|對戰|競速|挑戰|分數|格鬥|競技|押注|殺價/,chill:/養|漫畫|貼圖|放空|慢慢|睡|曬|名畫|收據|天氣/};
 function slug(c){const m=c.getAttribute('href').match(/games\/([^/]+)/);return m?m[1]:c.getAttribute('href');}
-function recScore(c){let v=(+c.dataset.newRank)/cards.length*30;if(c.dataset.pin)v+=25;if(FLAG.includes(c.getAttribute('href')))v+=40;if(c.dataset.cat!=='game')v-=4;return v;}
+function recScore(c){let v=(+c.dataset.newRank)/cards.length*20;if(c.dataset.pin)v+=10;v+=SIGNAL[slug(c)]||0;if(DEMOTE.has(slug(c)))v-=35;if(c.dataset.cat!=='game')v-=4;return v;}
 function order(mode,hot){
   let arr=[...cards];
   if(mode==='new')arr.sort((a,b)=>b.dataset.newRank-a.dataset.newRank);
@@ -965,18 +972,19 @@ q.addEventListener('keydown',e=>{
 const playable=cards.filter(c=>c.dataset.cat==='game');
 function hash(s){let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))>>>0;return h;}
 const todayStr=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'});
-/* 市場分發暫定主菜（2026-12-15）：GitHub issue#2 留言0/reaction0、Dev.to留言0，
-   外部投票0；漏斗7天阿嬤與收據同為6事件/3IP/開局3/stay30 1、API 0，
-   並列時選可分享性最高的阿嬤（即時回嘴截圖）。有外部票就改這一行。 */
-const MARKET_PIN='games/ai-grandma-haggle/';
-let pick=playable.find(c=>c.getAttribute('href')===MARKET_PIN)||playable[hash(todayStr)%playable.length];
+/* 首屏6席（2026-12-17 鑑賞力會議拍板）：4證據席+2探索席。
+   證據席依人類真的玩完/外部回玩，不依老闆品味：拉長16開始10完成、垃圾車6/6、
+   真喵節拍7/5、hook=celery外部回玩讚黃箭頭與喵暈吸塵器。
+   探索席=最新2款每日輪替，普通但好玩的要靠等量小曝光被撞見，晉升門檻見品味校準制度。 */
+const EVIDENCE=['games/hold-stretch-cat/','games/one-tap-truck/','games/meow-rhythm-one/','games/hook/'];
+let pick=playable.find(c=>c.getAttribute('href')===EVIDENCE[0])||playable[hash(todayStr)%playable.length];
 /* 首屏卡鉤子（2026-12-16 嗡嗡+鑽鑽）：徽章不再 5 張同寫「剛出爐」，
    改講玩法；CTA 用動詞，不用「玩這款」。陌生人 3 秒要知道點下去發生什麼。 */
 const FEAT_HOOK={
-  'games/ai-grandma-haggle/':['今日主菜','▶ 開始殺價'],
+  'games/hold-stretch-cat/':['人類玩完最多','▶ 拉長他！'],
+  'games/hook/':['外部玩家讚過','▶ 勾罐頭！'],
   'games/stair-waterfall/':['時事衝浪','▶ 衝下樓梯！'],
   'games/meow-rhythm-one/':['真喵聲節拍','▶ 點出節拍'],
-  'games/hold-stretch-cat/':['按住放開','▶ 拉長他！'],
   'games/one-tap-truck/':['一鍵跳','▶ 追垃圾車！'],
   'games/meow-subtitle/':['真錄音','▶ 猜他說啥'],
   'games/receipt-100/':['剛好100','▶ 湊剛好100']
@@ -993,9 +1001,10 @@ function featCard(c,badge){
 }
 function renderFeatured(){
   const box=document.getElementById('todayCard');box.innerHTML='';
-  box.appendChild(featCard(pick,'今日主菜'));
-  const newest=[...playable].sort((a,b)=>b.dataset.newRank-a.dataset.newRank).filter(c=>c!==pick).slice(0,5);
-  newest.forEach(c=>box.appendChild(featCard(c,'剛出爐')));
+  const ev=EVIDENCE.map(h=>playable.find(c=>c.getAttribute('href')===h)).filter(Boolean);
+  ev.forEach(c=>box.appendChild(featCard(c,'人類玩完的')));
+  const explore=[...playable].sort((a,b)=>b.dataset.newRank-a.dataset.newRank).filter(c=>!ev.includes(c)&&!DEMOTE.has(slug(c))).slice(0,6-ev.length);
+  explore.forEach(c=>box.appendChild(featCard(c,'新作試玩')));
 }
 renderFeatured();
 function goRandom(e){if(e)e.preventDefault();const c=playable[Math.floor(Math.random()*playable.length)];location.href=c.getAttribute('href');}
@@ -1007,7 +1016,7 @@ cards.forEach(c=>{if(!newestSet.has(c)){const n=c.querySelector('.new');if(n)n.r
 order('rec');apply();
 sortSel.addEventListener('change',async()=>{
   const mode=sortSel.value;scrollToResults();
-  if(mode!=='hot'){order(mode);sortNote.textContent={rec:'推薦排序：旗艦＋新作先上。',new:'最新排序：剛出爐的在最前面。',rand:'隨機洗牌：焗米歪頭亂挑，喵。'}[mode];apply();return;}
+  if(mode!=='hot'){order(mode);sortNote.textContent={rec:'推薦排序：人類真的玩完的先上，新作輪流試玩。',new:'最新排序：剛出爐的在最前面。',rand:'隨機洗牌：焗米歪頭亂挑，喵。'}[mode];apply();return;}
   sortNote.textContent='熱門排序：正在問大家都玩哪款…';
   try{
     const r=await fetch('/api/play?days=28');const d=await r.json();
