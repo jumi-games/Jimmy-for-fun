@@ -42,6 +42,12 @@ button:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(0,0,0,.35)}
 #overlay img{width:min(46vw,210px);transform:rotate(-6deg)}
 .hidden{display:none!important}
 #toast{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);z-index:35;background:rgba(0,0,0,.7);padding:8px 16px;border-radius:999px;font-weight:800;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+/* 勾爪掙扎:爪痕+掙扎條,拉越遠勾越緊 */
+#claws{position:absolute;z-index:21;width:120px;height:70px;pointer-events:none;opacity:0}
+#claws i{position:absolute;top:0;width:8px;height:64px;border-radius:6px;background:linear-gradient(180deg,rgba(255,90,40,.95),rgba(255,160,60,.25));box-shadow:0 0 6px rgba(255,90,40,.55);transform:rotate(18deg)}
+#claws i:nth-child(1){left:14px}#claws i:nth-child(2){left:48px;height:72px}#claws i:nth-child(3){left:82px}
+#gripWrap{position:absolute;z-index:26;width:150px;height:14px;background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.55);border-radius:999px;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .15s}
+#gripBar{height:100%;width:0%;background:linear-gradient(90deg,#ffd166,#ff5252)}
 </style>
 </head>
 <body class="tw-pre27">
@@ -70,7 +76,9 @@ details.tw-fold:not([open])>*:not(summary){display:none!important}
     <div id="typed"></div><span id="cursor"></span>
   </div>
 
+  <div id="claws"><i></i><i></i><i></i></div>
   <img id="cat" src="../../assets/jumi-sit-trim.webp" alt="焗米本貓，橘白霧眼，整隻蹭上來" draggable="false">
+  <div id="gripWrap"><div id="gripBar"></div></div>
   <div id="bubble"></div>
   <div id="toast"></div>
 
@@ -82,7 +90,7 @@ details.tw-fold:not([open])>*:not(summary){display:none!important}
     <img src="../../assets/jumi-head-keyed.webp" alt="焗米歪頭看你">
     <h1>蹭人逼迫器<br>我在工作！</h1>
     <p class="tw-line27">拖開焗米，打完報告！</p>
-<details class="tw-fold"><summary>?</summary><p>你在趕報告。焗米覺得你比較需要他。把他拖開讓報告打完，餵罐頭他才肯走一下。小心：越拖，他越大隻。</p></details>
+<details class="tw-fold"><summary>?</summary><p>你在趕報告。焗米覺得你比較需要他。把他拖開讓報告打完，餵罐頭他才肯走一下。小心：拉到邊邊他會勾爪掙扎彈回來，越拖越大隻。</p></details>
     <button id="startBtn" type="button">開始趕報告 😭</button>
   </div>
 </div>
@@ -96,25 +104,40 @@ bubble=document.getElementById('bubble'),typed=document.getElementById('typed'),
 bar=document.getElementById('bar'),pctEl=document.getElementById('pct'),
 timeEl=document.getElementById('time'),feedBtn=document.getElementById('feed'),
 cansEl=document.getElementById('cans'),overlay=document.getElementById('overlay'),
-toast=document.getElementById('toast');
+toast=document.getElementById('toast'),claws=document.getElementById('claws'),
+gripWrap=document.getElementById('gripWrap'),gripBar=document.getElementById('gripBar');
 
 var REPORT="本季成果如下：我們非常努力，真的。數據顯示大家都很餓，尤其是貓。關於明天的會議，我的建議是先吃飯。吃飽才有力氣開會，這是科學。至於預算，罐頭的部分不能省，這是底線。結論：焗米說的都對。以上，報告完畢，謝謝大家，喵。";
 var LINES=["飯呢？","蹭一下嘛","歪頭看你","你打字，我蹭你","螢幕是我的","不要工作，摸我","罐頭呢？罐頭呢？","我很可愛，你很忙","鍵盤借我躺","喵——（很大聲）"];
 var FEED_LINES=["好啦，吃完再蹭","呼嚕呼嚕…","這罐可以","先放你一馬"];
+var GRIP_LINES=["爪子勾住了！","不要拉——抱我！","我不走我不走！"];
+var ESCAPE_LINES=["掙脫了！蹭回來！","拉不走的，死心吧","喵——！（抗議成功）"];
 
 var playing=false,progress=0,timeLeft=45,cans=3,drags=0,feeds=0;
 var cx=0,cy=0,tx=0,ty=0,scale=1,awayUntil=0,dragging=false,dx=0,dy=0,lastTs=0,bubbleTimer=0;
+var grip=0,gripStage=0,escapes=0,vx=0,vy=0,blockedPointer=false;
 
 function W(){return stage.clientWidth} function H(){return stage.clientHeight}
 function center(){return{x:W()/2,y:H()*0.54}}
 function place(){
   var w=230*scale;
+  var shake=grip>0?(Math.random()-0.5)*grip*16:0;
+  var jx=grip>0?(Math.random()-0.5)*grip*10:0;
   cat.style.width=w+'px';
-  cat.style.left=(cx-w/2)+'px';
+  cat.style.left=(cx-w/2+jx)+'px';
   cat.style.top=(cy-w*0.42)+'px';
-  cat.style.transform='rotate('+Math.sin(performance.now()/420)*4+'deg)';
+  cat.style.transform='rotate('+(Math.sin(performance.now()/420)*4+shake)+'deg)';
   bubble.style.left=Math.min(W()-190,Math.max(8,cx-w/2))+'px';
   bubble.style.top=Math.max(56,cy-w*0.42-64)+'px';
+  var c=center(),ang=Math.atan2(c.y-cy,c.x-cx);
+  claws.style.left=(cx+Math.cos(ang)*86-60)+'px';
+  claws.style.top=(cy+Math.sin(ang)*86-10)+'px';
+  claws.style.transform='rotate('+(ang*180/Math.PI+90)+'deg)';
+  claws.style.opacity=grip>0.02?Math.min(1,grip*1.4):0;
+  gripWrap.style.left=Math.max(8,Math.min(W()-158,cx-75))+'px';
+  gripWrap.style.top=Math.max(52,cy-w*0.42-92)+'px';
+  gripWrap.style.opacity=grip>0.02?1:0;
+  gripBar.style.width=(grip*100)+'%';
 }
 function say(text,ms){
   bubble.textContent=text;bubble.classList.add('show');
@@ -141,6 +164,32 @@ function loop(ts){
   if(timeLeft<=0){timeLeft=0;end();return}
   timeLeftEl();
   var now=performance.now();
+  /* 勾爪掙扎:拖離報告越遠,掙扎累積越快;滿了掙脫彈回 */
+  if(dragging&&now>awayUntil){
+    var cc=center(),distC=Math.hypot(cx-cc.x,cy-cc.y);
+    var gripDist=Math.max(82,116-escapes*8);
+    if(distC>gripDist){
+      var rate=(0.55+(distC-gripDist)/85)*(1+escapes*0.2);
+      grip=Math.min(1,grip+dt/1000*rate);
+      var st=grip>0.66?2:(grip>0.33?1:0);
+      if(st>gripStage||(grip>0.05&&gripStage===0)){
+        gripStage=Math.max(gripStage,st);
+        say(GRIP_LINES[Math.min(2,gripStage)],1100);
+        if(window.JumiMeow)JumiMeow.play(gripStage>=2?'angry':'surprise');
+      }
+      if(grip>=1){escapeSnap(); }
+    }else{
+      grip=Math.max(0,grip-dt/1000*1.8);
+      if(grip<0.05)gripStage=0;
+    }
+  }else if(!dragging){
+    grip=Math.max(0,grip-dt/1000*2.5);
+    if(grip<0.05)gripStage=0;
+  }
+  if(!dragging&&(Math.abs(vx)>4||Math.abs(vy)>4)){
+    cx+=vx*dt/1000;cy+=vy*dt/1000;
+    vx*=Math.pow(0.0018,dt/1000);vy*=Math.pow(0.0018,dt/1000);
+  }
   if(!dragging){
     if(now<awayUntil){
       cx+=(tx-cx)*0.06;cy+=(ty-cy)*0.06;
@@ -162,9 +211,23 @@ function loop(ts){
   if(progress>=100){end();return}
   requestAnimationFrame(loop);
 }
+function escapeSnap(){
+  /* 掙脫:爪子鬆開,整隻彈回報告上;下次掙扎更快 */
+  escapes++;dragging=false;blockedPointer=true;grip=0;gripStage=0;drags++;
+  var c=center(),d=Math.max(1,Math.hypot(c.x-cx,c.y-cy));
+  var power=900+escapes*120;
+  vx=(c.x-cx)/d*power;vy=(c.y-cy)/d*power;
+  tx=c.x;ty=c.y;
+  scale=Math.min(1.9,scale*1.07);
+  say(ESCAPE_LINES[Math.floor(Math.random()*ESCAPE_LINES.length)],1600);
+  if(window.JumiMeow)JumiMeow.play('angry');
+  if(escapes===1)showToast("他勾爪掙脫了！拉不走的");
+  if(escapes===3)showToast("越拉越會掙扎，餵罐頭吧");
+}
 function timeLeftEl(){timeEl.textContent=Math.ceil(timeLeft)}
 function start(){
   playing=true;progress=0;timeLeft=45;cans=3;drags=0;feeds=0;scale=1;awayUntil=0;
+  grip=0;gripStage=0;escapes=0;vx=0;vy=0;blockedPointer=false;
   cansEl.textContent=cans;feedBtn.disabled=false;
   overlay.classList.add('hidden');
   spawnEdge();place();
@@ -194,29 +257,54 @@ function end(){
   if(window.JumiMeow)JumiMeow.play(p>=100?'happy':'boss');
 }
 cat.addEventListener('pointerdown',function(e){
-  if(!playing)return;
-  dragging=true;dx=e.clientX-cx;dy=e.clientY-cy;
+  if(!playing||blockedPointer)return;
+  dragging=true;vx=0;vy=0;dx=e.clientX-cx;dy=e.clientY-cy;
   cat.setPointerCapture(e.pointerId);
 });
 cat.addEventListener('pointermove',function(e){
   if(!dragging)return;
-  cx=e.clientX-dx;cy=e.clientY-dy;place();
+  /* 橡皮筋阻力:離報告越遠越拉不動,貓跟不上手指 */
+  var wantX=e.clientX-dx,wantY=e.clientY-dy,c=center();
+  var vxv=wantX-c.x,vyv=wantY-c.y,dist=Math.hypot(vxv,vyv);
+  var free=110;
+  if(dist>free){
+    var resist=free+(dist-free)*0.42;
+    wantX=c.x+vxv/dist*resist;wantY=c.y+vyv/dist*resist;
+  }
+  cx=Math.max(30,Math.min(W()-30,wantX));
+  cy=Math.max(70,Math.min(H()-90,wantY));
+  place();
 });
-cat.addEventListener('pointerup',function(){
+function releasePointer(){
+  blockedPointer=false;
   if(!dragging)return;
   dragging=false;drags++;
+  var sprung=false;
+  if(grip>0.22){sprung=true;
+    /* 勾著爪子放手:彈簧回彈,不讓你把他停在邊邊 */
+    var c=center(),d=Math.max(1,Math.hypot(c.x-cx,c.y-cy));
+    var power=420+grip*650;
+    vx=(c.x-cx)/d*power;vy=(c.y-cy)/d*power;
+    say("勾住了，彈回來！",1200);
+    if(window.JumiMeow)JumiMeow.play('surprise');
+    grip=0;gripStage=0;
+  }
   scale=Math.min(1.9,scale*1.09);
-  say(LINES[Math.floor(Math.random()*LINES.length)],1500);
-  if(window.JumiMeow)JumiMeow.play(Math.random()<0.5?'hungry':'boss');
+  if(!sprung){
+    say(LINES[Math.floor(Math.random()*LINES.length)],1500);
+    if(window.JumiMeow)JumiMeow.play(Math.random()<0.5?'hungry':'boss');
+  }
   var c=center();tx=c.x+(Math.random()*120-60);ty=c.y+(Math.random()*80-40);
   if(drags===3)showToast("他變大隻了，你發現了嗎");
   if(drags===7)showToast("越拖越大隻，這是物理定律");
-});
+}
+cat.addEventListener('pointerup',releasePointer);
+cat.addEventListener('pointercancel',releasePointer);
 feedBtn.addEventListener('click',function(){
   if(!playing||cans<=0)return;
   cans--;feeds++;cansEl.textContent=cans;
   if(cans<=0)feedBtn.disabled=true;
-  awayUntil=performance.now()+4200;
+  awayUntil=performance.now()+4200;grip=0;gripStage=0;vx=0;vy=0;
   tx=W()+220;ty=H()*0.3;
   scale=Math.max(1,scale*0.92);
   say(FEED_LINES[Math.floor(Math.random()*FEED_LINES.length)],1800);
@@ -233,6 +321,15 @@ document.addEventListener('keydown',function(e){
   else if(e.key==='c'||e.key==='C'){feedBtn.click();return}
   else return;
   e.preventDefault();
+  cx=Math.max(30,Math.min(W()-30,cx));cy=Math.max(70,Math.min(H()-90,cy));
+  var kc=center();
+  if(Math.hypot(cx-kc.x,cy-kc.y)>200){
+    grip=Math.min(1,grip+0.34);
+    say(GRIP_LINES[Math.min(2,Math.floor(grip*3))],1100);
+    if(window.JumiMeow)JumiMeow.play('angry');
+    if(grip>=1)escapeSnap();
+    place();return;
+  }
   say(LINES[Math.floor(Math.random()*LINES.length)],1200);
   if(window.JumiMeow)JumiMeow.play('short');
   place();
