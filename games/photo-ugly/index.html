@@ -366,7 +366,11 @@ $('shareBtn').onclick=async()=>{
    const file=new File([blob],'jumi-ugly-photo.png',{type:'image/png'});
    const url=window.JumiCore?JumiCore.utm.url('result','photo-ugly'):location.href;
    if(navigator.canShare&&navigator.canShare({files:[file]})){
-     await navigator.share({files:[file],text:text+' '+url,title:'拍到焗米最醜瞬間'});return;
+     await navigator.share({files:[file],text:text+' '+url,title:'拍到焗米最醜瞬間'});
+     /* 檔案分享成功才補送 share_clicked；AbortError 在 catch 直接 return 不送，
+        其他失敗落文字分享由 core 送，恰一次不雙送。 */
+     if(window.JumiPlay&&JumiPlay.shareClicked)JumiPlay.shareClicked('result','photo-ugly');
+     return;
    }
  }catch(e){if(e&&e.name==='AbortError')return;}
  if(settleRes)settleRes.share({text});

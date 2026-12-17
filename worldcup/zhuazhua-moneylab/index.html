@@ -258,11 +258,14 @@ function summaryText(){
 function renderSummary(){$("#summary").textContent=summaryText();}
 renderSummary();
 
-async function copyText(text,ok){
-  try{await navigator.clipboard.writeText(text);toast(ok);}
-  catch(e){toast("複製失敗，請手動選取文字複製。");}
+/* 走 JumiShare（via copy）：成功才送 share_clicked，失敗不送。
+   意願單附 UTM 連結；複製 UTM 連結本身也是分享動作（medium=utm-link），一併走共用層。 */
+async function copyShare(text,ok,opts){
+  const r=await window.JumiShare.share(Object.assign({text:text,via:"copy"},opts));
+  toast(r==="copied"?ok:"複製失敗，請手動選取文字複製。");
 }
-$("#copySummary").onclick=()=>copyText(summaryText(),"意願單複製好了，貼去留言區吧！");
+$("#copySummary").onclick=()=>copyShare(summaryText(),"意願單複製好了，貼去留言區吧！",
+  {medium:"result",campaign:"zhuazhua-moneylab"});
 $("#resetAll").onclick=()=>{
   state={};save();
   EXPERIMENTS.forEach(e=>state[e.id]={on:false,choice:e.options[0],presses:0});
@@ -287,7 +290,7 @@ function utmLink(){
 function renderUtm(){$("#utmOut").value=utmLink();}
 $("#makeUtm").onclick=()=>{renderUtm();toast("連結產生好了！");};
 $("#utmSource").onchange=renderUtm;
-$("#copyUtm").onclick=()=>{renderUtm();copyText($("#utmOut").value,"UTM 連結複製好了！");};
+$("#copyUtm").onclick=()=>{renderUtm();copyShare($("#utmOut").value,"UTM 連結複製好了！",{url:$("#utmOut").value,medium:"utm-link",campaign:"moneylab"});};
 renderUtm();
 </script>
 
@@ -311,5 +314,6 @@ document.getElementById("wc2-next").addEventListener("click",function(){i=(i+1)%
 show();
 })();
 </script>
+<script src="../../assets/jumi-core.js"></script><script src="../../assets/jumi-play-transport.js"></script>
 </body>
 </html>

@@ -517,7 +517,11 @@ $('shareBtn').onclick=function(){
  g.font='900 48px sans-serif';g.fillText('飯呢？全世界的飯呢？🐱',540,1150);g.font='700 34px sans-serif';g.fillText('jumi-games.pages.dev/games/world-tour/',540,1215);
  cv.toBlob(function(blob){
   var file=new File([blob],'jumi-passport.png',{type:'image/png'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'焗米護照',text:'🌍 焗米護照蓋好了！跟焗米環遊世界：'+JumiCore.utm.url('result','world-tour')}).catch(function(){});}
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+   /* 檔案分享成功才補送 share_clicked；取消（AbortError）/失敗不送、不誤複製。 */
+   navigator.share({files:[file],title:'焗米護照',text:'🌍 焗米護照蓋好了！跟焗米環遊世界：'+JumiCore.utm.url('result','world-tour')})
+    .then(function(){if(window.JumiPlay&&JumiPlay.shareClicked)JumiPlay.shareClicked('result','world-tour');})
+    .catch(function(){});}
   else{var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='jumi-passport.png';a.click();
    say('護照卡下載好了！');}},'image/png');};
 renderMissions();

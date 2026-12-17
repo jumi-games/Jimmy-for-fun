@@ -263,9 +263,14 @@ $('claimNow').addEventListener('click',async()=>{
   }catch(e){$('claimResult').textContent='網路歪掉，再按一次';b.disabled=false;b.textContent='🐾 一鍵認領建作者頁';}
 });
 $('shareBattle').addEventListener('click',async()=>{
-  const text='我做了《'+window.__suc.title+'》投稿焗米玩家工廠，待審中，喵！來挑戰我：https://jumi-games.pages.dev/factory/?utm_source=share&utm_medium=battlecard';
-  try{if(navigator.share){await navigator.share({text});return;}}catch(e){}
-  try{await navigator.clipboard.writeText(text);$('shareBattle').textContent='戰報複製好了，貼給朋友！';}catch(e){}
+  /* 走 JumiShare：原生分享成功/降級複製成功才送 share_clicked；
+     使用者取消（AbortError）不送、也不再落 clipboard 誤複製（舊版 catch 全吞會誤複製）。 */
+  const r=await window.JumiShare.share({
+    text:'我做了《'+window.__suc.title+'》投稿焗米玩家工廠，待審中，喵！來挑戰我：',
+    url:'https://jumi-games.pages.dev/factory/?utm_source=share&utm_medium=battlecard&utm_campaign=submit',
+    medium:'battlecard',campaign:'submit'});
+  if(r==='copied')$('shareBattle').textContent='戰報複製好了，貼給朋友！';
+  else if(r==='failed')$('shareBattle').textContent='複製失敗，再按一次，喵…';
 });
 (function init(){
   const q=new URLSearchParams(location.search);
@@ -282,5 +287,6 @@ $('shareBattle').addEventListener('click',async()=>{
   refreshSize();
 })();
 </script>
+<script src="../assets/jumi-core.js"></script>
 </body>
 </html>

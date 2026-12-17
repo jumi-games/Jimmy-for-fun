@@ -323,18 +323,19 @@ function endGame(){
       :'焗米得意地甩尾巴：「喵，再練練吧！」<br>'+accuracyComment(acc,perfect,good,miss,emptyPress))+
     (score>=best()&&score>0?' 🎉 新紀錄！':'');
   document.getElementById('endDots').innerHTML=dotsHtml();
-  const share=`🥊 焗米 vs 你 跳舞對決：我 ${score} 分 vs 焗米 ${jumiScore} 分，準確率 ${acc}%，${win?'我贏了焗米！':draw?'平手！':'焗米贏了…'} #焗米挑戰\nhttps://jumi-games.pages.dev/dance-battle/?utm_source=share&utm_medium=result&utm_campaign=dance-battle`;
-  document.getElementById('shareText').textContent=share;
+  const shareBody=`🥊 焗米 vs 你 跳舞對決：我 ${score} 分 vs 焗米 ${jumiScore} 分，準確率 ${acc}%，${win?'我贏了焗米！':draw?'平手！':'焗米贏了…'} #焗米挑戰`;
+  const shareUrl=window.JumiShare?JumiShare.url('result','dance-battle'):'https://jumi-games.pages.dev/dance-battle/?utm_source=share&utm_medium=result&utm_campaign=dance-battle';
+  document.getElementById('shareText').textContent=shareBody+'\n'+shareUrl;
   document.getElementById('share-btn').onclick=()=>{
-    const t=share;
-    const fallback=()=>{document.getElementById('share-btn').textContent='戰績：'+t;};
-    if(navigator.clipboard&&navigator.clipboard.writeText){
-      navigator.clipboard.writeText(t).then(()=>{
+    /* 走 JumiShare（via copy 維持複製鈕行為）：成功才送 share_clicked，失敗不送、顯示文字手動複製。 */
+    window.JumiShare.share({text:shareBody,medium:'result',campaign:'dance-battle',via:'copy'}).then(r=>{
+      if(r==='copied'){
         document.getElementById('share-btn').textContent='✅ 已複製！';
         setTimeout(()=>document.getElementById('share-btn').textContent='📋 複製戰績分享',1500);
-      }).catch(fallback); // headless / 無權限時改顯示文字，不丟 console error
-    }
-    else{fallback();}
+      }else{
+        document.getElementById('share-btn').textContent='戰績：'+shareBody+'\n'+shareUrl;
+      }
+    });
   };
   if(win){confetti();setTimeout(confetti,700);floatGood('🏆 舞王！');tone(784,.15);setTimeout(()=>tone(988,.15),130);setTimeout(()=>tone(1175,.25),260);}
   showBest();
@@ -350,5 +351,5 @@ window.__battle={state:function(){return {score,jumiScore,round,roundScore,round
 </script>
 <script src="../assets/leaderboard.js"></script>
 <script>JumiBoard.init({game:'dance-battle',scoreEl:'#meScoreBig'});</script>
-<script src="../assets/mobile.js" defer></script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics --></body>
+<script src="../assets/jumi-core.js"></script><script src="../assets/mobile.js" defer></script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics --></body>
 </html>

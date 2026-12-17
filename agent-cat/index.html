@@ -119,8 +119,13 @@ function showReport(s){
   window._shareText=c.share_text;
 }
 async function copyShare(){
-  try{await navigator.clipboard.writeText(window._shareText);document.getElementById('copy-msg').textContent='複製好了，去嗆你朋友的 agent，喵。';}
-  catch(e){document.getElementById('copy-msg').textContent=window._shareText;}
+  /* 走 JumiShare（via copy）：成功才送 share_clicked，失敗不送、顯示原文手動複製。
+     戰報文案尾巴已帶 UTM 連結（report-card/agent-daily），抽出來當 url 欄位防雙連結。 */
+  const m=(window._shareText||'').match(/(https?:\/\/\S+)\s*$/);
+  const r=await window.JumiShare.share({text:window._shareText,url:m?m[1]:undefined,
+    medium:'report-card',campaign:'agent-daily',via:'copy'});
+  document.getElementById('copy-msg').textContent=
+    r==='copied'?'複製好了，去嗆你朋友的 agent，喵。':window._shareText;
 }
 const playerName=()=>document.getElementById('player-name').value.trim()||'human-visitor';
 async function start(){document.getElementById('report').innerHTML='';render(await api({action:'start',name:playerName()}));}
@@ -142,5 +147,6 @@ function dailyBoard(dc){
 }
 fetch('/api/agent-cat').then(r=>r.json()).then(d=>{board(d.leaderboard||[]);if(d.daily_challenge)dailyBoard(d.daily_challenge);}).catch(()=>{});
 </script>
+<script src="../assets/jumi-core.js"></script><script src="../assets/jumi-play-transport.js"></script>
 </body>
 </html>

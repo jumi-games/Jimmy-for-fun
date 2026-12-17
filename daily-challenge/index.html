@@ -428,13 +428,15 @@ function shareText() {
     (curStreak >= 1 ? '🔥 連續 ' + curStreak + ' 天\n' : '') +
     (HAS_VS ? '⚔️ 對照：我 ' + score + ' 分 vs ' + VS_FROM + ' ' + VS_SCORE + ' 分——' +
       (score > VS_SCORE ? '我贏了，罐頭歸我，喵！' : score === VS_SCORE ? '平手，再來！' : '我輸了，明天雪恥，喵！') + '\n' : '') +
-    '我 ' + score + ' 分，你敢來嗎？同一天同種子，飯呢？\n' +
-    'https://jumi-games.pages.dev/daily-challenge/?vs_score=' + score +
+    '我 ' + score + ' 分，你敢來嗎？同一天同種子，飯呢？';
+}
+function shareUrl() {
+  return 'https://jumi-games.pages.dev/daily-challenge/?vs_score=' + score +
     '&vs_from=' + encodeURIComponent('挑戰者') +
     '&utm_source=share&utm_medium=result&utm_campaign=daily-challenge';
 }
 $('share-btn').onclick = function () {
-  var t = shareText();
+  var t = shareText() + '\n' + shareUrl();
   function done() { $('share-msg').textContent = '複製好了！貼去炫耀，喵！'; }
   function fallback() {
     var ta = document.createElement('textarea');
@@ -443,9 +445,11 @@ $('share-btn').onclick = function () {
     $('share-msg').appendChild(document.createElement('br'));
     $('share-msg').appendChild(ta); ta.select();
   }
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(t).then(done, fallback);
-  } else fallback();
+  /* 走 JumiShare（via copy）：成功才送 share_clicked，連結保留 vs_score/vs_from 對照參數；
+     失敗不送、顯示 textarea 手動複製。 */
+  window.JumiShare.share({ text: shareText(), url: shareUrl(), medium: 'result',
+                           campaign: 'daily-challenge', via: 'copy' })
+    .then(function (r) { if (r === 'copied') done(); else fallback(); });
 };
 
 reset(); draw();
@@ -469,5 +473,5 @@ window.__daily = {
   JumiBoard.init({ game: window.__daily.gameId, mount: '#end-screen',
                    scoreEl: '#final-score', title: '🏆 今日排行榜' });
 </script>
-<script src="../assets/mobile.js" defer></script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics --></body>
+<script src="../assets/jumi-core.js"></script><script src="../assets/mobile.js" defer></script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics --></body>
 </html>

@@ -230,25 +230,13 @@ function copiedOK() {
   }, 2000);
 }
 copyBtn.addEventListener("click", function(){
-  var text = copyText();
-  function fallbackCopy() {
-    var ta = document.createElement("textarea");
-    ta.value = text;
-    ta.style.position = "fixed"; ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.focus(); ta.select();
-    var ok = false;
-    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
-    document.body.removeChild(ta);
-    if (ok) { copiedOK(); return; }
-    copyBtn.textContent = "👆 複製失敗，長按選取文字";
-  }
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(copiedOK).catch(fallbackCopy);
-  } else {
-    fallbackCopy();
-  }
+  /* 走 JumiShare（via copy）：成功才送 share_clicked 並附 UTM 連結，失敗不送。 */
+  window.JumiShare.share({text: copyText(), medium: "page", campaign: "fortune", via: "copy"})
+    .then(function(r){
+      if (r === "copied") copiedOK();
+      else copyBtn.textContent = "👆 複製失敗，長按選取文字";
+    });
 });
 </script>
-<script src="../assets/mobile.js" defer></script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics --></body>
+<script src="../assets/jumi-core.js"></script><script src="../assets/mobile.js" defer></script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics --></body>
 </html>

@@ -326,9 +326,12 @@ $("surrender").addEventListener("click",()=>{if(S.presses===0){say("都還沒按
 $("mute").addEventListener("click",()=>{S.muted=!S.muted;$("mute").textContent=S.muted?"🔇 靜音":"🔊 音效";});
 $("again").addEventListener("click",reset);
 $("share").addEventListener("click",async()=>{
-  const text=`我按了《焗米：不要按！》的按鈕 ${S.presses} 次，焗米變得跟房子一樣大，拿到 ${S.score} 分（稱號：${titleFor(S.presses)}）。你忍得住不按嗎？ ${JumiCore.utm.url("result","dont-press")}`;
-  const ok=await JumiCore.copy(text);
-  $("copied").textContent=ok?"已複製！貼給朋友，叫他不要按。":"複製失敗，長按選取這段："+text;});
+  /* 結算分享走 JumiShare（via copy 維持複製文案行為）：成功才送 share_clicked，
+     失敗不送、顯示全文手動複製。舊版 JumiCore.copy 不送事件。 */
+  const text=`我按了《焗米：不要按！》的按鈕 ${S.presses} 次，焗米變得跟房子一樣大，拿到 ${S.score} 分（稱號：${titleFor(S.presses)}）。你忍得住不按嗎？`;
+  const r=await window.JumiShare.share({text:text,medium:"result",campaign:"dont-press",via:"copy"});
+  $("copied").textContent=r==="copied"?"已複製！貼給朋友，叫他不要按。"
+    :"複製失敗，長按選取這段："+text+" "+JumiShare.url("result","dont-press");});
 updateHUD();
 </script>
 <script src="../../assets/mobile.js"></script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics --></body>

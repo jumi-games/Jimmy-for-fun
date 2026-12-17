@@ -384,15 +384,19 @@ copyBtn.addEventListener("click", function(){
     clearTimeout(timer);
     timer = setTimeout(function(){ copyBtn.textContent = "📋 複製這句話"; }, 2000);
   }
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(ok).catch(function(){ ok(); });
-  } else {
-    ok();
-  }
+  /* 走 JumiShare（via copy）：成功才送 share_clicked 並附 UTM 連結；
+     失敗不送也不假裝成功（舊版 catch 直接 ok() 是假綠燈）。 */
+  window.JumiShare.share({text: text, medium: "page", campaign: "roast", via: "copy"})
+    .then(function(r){
+      if (r === "copied") { ok(); return; }
+      copyBtn.textContent = "👆 複製失敗，長按選取文字";
+      clearTimeout(timer);
+      timer = setTimeout(function(){ copyBtn.textContent = "📋 複製這句話"; }, 2000);
+    });
 });
 
 // 測試用：window.__jumiRoast 供無頭測試直接檢查文案庫與挑句邏輯。
 window.__jumiRoast = { ROASTS: ROASTS, THEMES: THEMES, pickRoast: pickRoast, themeFromInput: themeFromInput };
 </script>
-<script src="../assets/mobile.js" defer></script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics --></body>
+<script src="../assets/jumi-core.js"></script><script src="../assets/mobile.js" defer></script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics --></body>
 </html>
