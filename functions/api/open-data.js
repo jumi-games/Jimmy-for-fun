@@ -10,40 +10,44 @@ function upstream(kind, q) {
     // 資安審查 2026-12-15：座標限範圍/數量並四捨五入到小數2位，
     // 防任意座標洗快取放大打上游（前端實際只用單點）。
     const parse = (v, lo, hi) => {
-      if (!v) return null;
+      if (!v) return { error: 'invalid coordinates' };
       const parts = v.split(',');
-      if (parts.length > 4) return null;
+      if (parts.length > 4) return { error: 'too many coordinates: max 4' };
       const nums = parts.map(x => /^-?\d+(\.\d+)?$/.test(x) ? Number(x) : NaN);
-      if (nums.some(n => !Number.isFinite(n) || n < lo || n > hi)) return null;
-      return nums.map(n => n.toFixed(2)).join(',');
+      if (nums.some(n => !Number.isFinite(n) || n < lo || n > hi)) return { error: 'invalid coordinates' };
+      return { value: nums.map(n => n.toFixed(2)).join(',') };
     };
-    const lat = parse(q.get('lat'), -90, 90), lon = parse(q.get('lon'), -180, 180);
-    if (!lat || !lon || lat.split(',').length !== lon.split(',').length) return null;
-    return `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,wind_speed_10m,relative_humidity_2m,weather_code&hourly=precipitation_probability,relative_humidity_2m,wind_speed_10m,temperature_2m,precipitation&timezone=Asia%2FTaipei&forecast_days=4`;
+    const latR = parse(q.get('lat'), -90, 90), lonR = parse(q.get('lon'), -180, 180);
+    // 超量優先於格式/數量不一致，讓前端分得清是座標太多還是打錯。
+    for (const r of [latR, lonR]) if (r.error === 'too many coordinates: max 4') return r;
+    for (const r of [latR, lonR]) if (r.error) return r;
+    const lat = latR.value, lon = lonR.value;
+    if (lat.split(',').length !== lon.split(',').length) return { error: 'lat/lon count mismatch' };
+    return { url: `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,wind_speed_10m,relative_humidity_2m,weather_code&hourly=precipitation_probability,relative_humidity_2m,wind_speed_10m,temperature_2m,precipitation&timezone=Asia%2FTaipei&forecast_days=4` };
   }
   if (kind === 'geo') {
     const name = (q.get('name') || '').slice(0, 60);
-    if (!name) return null;
-    return `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=zh&format=json`;
+    if (!name) return { error: 'missing name' };
+    return { url: `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=zh&format=json` };
   }
   if (kind === 'quake90') {
     const start = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
-    return `https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=${start}&minlatitude=21.5&maxlatitude=25.5&minlongitude=119&maxlongitude=122.5&minmagnitude=3&limit=300&orderby=time`;
+    return { url: `https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=${start}&minlatitude=21.5&maxlatitude=25.5&minlongitude=119&maxlongitude=122.5&minmagnitude=3&limit=300&orderby=time` };
   }
   if (kind === 'weather') {
     const lat = CITIES.map(c => c[0]).join(','), lon = CITIES.map(c => c[1]).join(',');
-    return `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&hourly=precipitation_probability,temperature_2m,relative_humidity_2m,wind_speed_10m&forecast_days=3&timezone=Asia%2FTaipei`;
+    return { url: `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&hourly=precipitation_probability,temperature_2m,relative_humidity_2m,wind_speed_10m&forecast_days=3&timezone=Asia%2FTaipei` };
   }
   if (kind === 'quake') {
     const start = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
-    return `https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=${start}&minlatitude=21.5&maxlatitude=25.5&minlongitude=119.5&maxlongitude=122.5&minmagnitude=3.0&orderby=time&limit=200`;
+    return { url: `https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=${start}&minlatitude=21.5&maxlatitude=25.5&minlongitude=119.5&maxlongitude=122.5&minmagnitude=3.0&orderby=time&limit=200` };
   }
-  return null;
+  return { error: 'unknown kind' };
 }
 export async function onRequestGet({ request }) {
   const kind = new URL(request.url).searchParams.get('kind');
-  const url = upstream(kind, new URL(request.url).searchParams);
-  if (!url) return new Response(JSON.stringify({ error: 'unknown kind' }), { status: 400, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
+  const { url, error } = upstream(kind, new URL(request.url).searchParams);
+  if (!url) return new Response(JSON.stringify({ error: error || 'unknown kind' }), { status: 400, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
   const ttl = kind === 'weather' ? 900 : 1800;
   const cache = caches.default;
   // 快取鍵用正規化後的上游 URL，參數順序/小數位不同不洗快取

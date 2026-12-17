@@ -36,7 +36,9 @@ Checks:
  12. Mobile shared layer: every .html page must load assets/mobile.css
      (touch targets, focus ring, reduced-motion). New pages kept
      shipping without it (2026-12-15 audit: 13/140 missing) - fail CI
-     instead of re-auditing by hand.
+     instead of re-auditing by hand. Narrow exemption only:
+     skills/<skill>/assets/*.html templates and
+     skills/<skill>/examples/**/*.html (copy-out, not served pages).
  13. Discovery chain: agents.json / ai-plugin.json (root + .well-known,
      identical) / llms.txt / feed.json / rss.xml / feed.xml / atom.xml /
      sitemap / robots / embed / challenge must exist as real files with
@@ -387,9 +389,21 @@ def check_funnel_instrumentation(root):
 def check_mobile_css(root, html_files):
     """Check 12: every page loads the shared mobile.css layer."""
     missing = []
+    exempt = 0
     for f in html_files:
-        if "extensions" in f.relative_to(root).parts:
+        parts = f.relative_to(root).parts
+        if "extensions" in parts:
             continue  # extension popup is not a web page
+        # Narrow exemption (2026-12-18): skill templates/examples are
+        # copy-out starting points, not served pages - a relative
+        # assets/mobile.css would break when copied elsewhere.
+        # Only skills/<skill>/assets/*.html and
+        # skills/<skill>/examples/**/*.html; games/ etc. still fail.
+        if len(parts) >= 4 and parts[0] == "skills" and (
+                (parts[2] == "assets" and len(parts) == 4)
+                or parts[2] == "examples"):
+            exempt += 1
+            continue
         text = f.read_text(encoding="utf-8", errors="ignore")
         if "assets/mobile.css" not in text:
             missing.append(f.relative_to(root).as_posix())
@@ -398,6 +412,7 @@ def check_mobile_css(root, html_files):
                           f"touch targets/focus/reduced-motion missing")
     stats["mobile_css_pages"] = len(html_files)
     stats["mobile_css_missing"] = len(missing)
+    stats["mobile_css_exempt"] = exempt
     # 12b. shared round buttons must reset padding/shadow: game-local
     # button{padding:...} leaks in and squashes #jumi-fs into an oval
     # (rub-blocker 2026-12-17, chief caught it, QA missed it).
