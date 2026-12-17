@@ -81,9 +81,12 @@ const SCAN_RULES = [
 
 export function scanHtml(html) {
   if (typeof html !== 'string') return [];
+  // 官方素材包 hotlink（/asset-pack/ 公開素材）不算外部資源；
+  // 先剝掉官方 /assets/ URL 再掃，其餘外部引用照常標記。
+  const scrubbed = html.replace(/https:\/\/jumi-games\.pages\.dev\/assets\/[A-Za-z0-9._~%/-]+/g, '');
   const flags = [];
   for (const [flag, patterns] of SCAN_RULES) {
-    if (patterns.some(re => re.test(html))) flags.push(flag);
+    if (patterns.some(re => re.test(scrubbed))) flags.push(flag);
   }
   return flags;
 }

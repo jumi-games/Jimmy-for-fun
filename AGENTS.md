@@ -47,3 +47,6 @@ your score back to them. Two minutes, zero credentials.
   the eyes or face. Generated art must keep both eyes cloudy, unequal.
 - License: code MIT (`LICENSE`), original assets CC BY 4.0
   (`assets/LICENSE.md`), trademark note in `TRADEMARK.md`.
+- Public asset pack for building Jumi games: `GET /api/v1/assets`,
+  page `/asset-pack/`, starter zip + template there. Character sprites are
+  limited-license (free games, attribution, no merch/endorsement/eye-fixing).

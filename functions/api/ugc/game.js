@@ -3,7 +3,7 @@
 //
 // 隔離防線（這支的重點）：CSP sandbox 不給 allow-same-origin → opaque origin，
 // 遊戲碰不到主站 cookie/localStorage/DOM；connect-src 'none' 斷所有網路外送；
-// img/media/font 只准 data:/blob:（自給自足）；form-action 'none' 擋表單外送。
+// img/media 只准 data:/blob: + 官方素材包 /assets/（白名單 hotlink）；font data:；form-action 'none'。
 // 前端請用 <iframe sandbox="allow-scripts" src="/api/ugc/game?id=..."> 嵌入，
 // 雙層沙盒。scanHtml 標記只是輔助，這裡才是真的牆。
 
@@ -11,7 +11,8 @@ import { errorResponse } from '../../_lib/validate.js';
 import { ensureUgcTable, isValidUgcId } from '../../_lib/ugc.js';
 
 const CSP = "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; "
-  + "style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; "
+  + "style-src 'unsafe-inline'; img-src data: blob: https://jumi-games.pages.dev/assets/; "
+  + "media-src data: blob: https://jumi-games.pages.dev/assets/; "
   + "font-src data:; connect-src 'none'; frame-ancestors 'self'; "
   + "base-uri 'none'; form-action 'none'";
 

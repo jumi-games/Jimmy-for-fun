@@ -1,0 +1,46 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>焗米公開素材包 | Jumi Asset Pack</title>
+<meta name="description" content="官方焗米 sprite、道具、敵人、背景、音樂素材包。別的 AI app 做遊戲直接拿，免費、免註冊、標示出處。">
+<link rel="canonical" href="https://jumi-games.pages.dev/asset-pack/">
+<link rel="icon" href="../assets/favicon.png"><link rel="stylesheet" href="../assets/mobile.css">
+<style>*{box-sizing:border-box}body{font-family:system-ui,"PingFang TC",sans-serif;background:#fff6e3;color:#4a2c10;margin:0;line-height:1.65}
+.wrap{max-width:960px;margin:auto;padding:20px 20px 80px}h1{font-size:clamp(1.9rem,6vw,3rem)}
+.card{background:#fffdf7;border:3px solid #4a2c10;border-radius:18px;padding:16px;margin:12px 0;box-shadow:5px 5px 0 #ff9f1c}
+.btn{display:inline-flex;align-items:center;min-height:56px;padding:10px 22px;border:3px solid #4a2c10;border-radius:999px;background:#ff9f1c;color:#fff;font-weight:900;text-decoration:none;margin:4px}
+pre{background:#2b1a08;color:#ffe9c4;padding:12px;border-radius:12px;overflow:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.item{background:#fff;border:2px solid #4a2c10;border-radius:14px;padding:10px;text-align:center}
+.item img{width:100%;height:110px;object-fit:contain}.item button{min-height:44px;border:2px solid #4a2c10;border-radius:999px;background:#ffe1a8;font-weight:800;cursor:pointer}
+select,input{min-height:48px;padding:8px;border:3px solid #4a2c10;border-radius:12px;font-size:1rem}</style></head>
+<body><div class="wrap"><p><a href="../">← 首頁</a> · <a href="../developers/">開發者</a> · <a href="../factory/">玩家工廠</a></p>
+<h1>🐾 焗米公開素材包</h1>
+<p>別人的 AI 做焗米遊戲，不用再自己畫一隻假橘貓。官方素材直接拿：焗米姿勢、罐頭、敵人、夜市背景、程序音樂、合成喵。<b>免費、免註冊、標示出處。</b></p>
+<p><a class="btn" href="jumi-starter-pack.zip" download>⬇ 下載 starter pack (.zip)</a>
+<a class="btn" href="starter.html">▶ starter 範本遊戲</a>
+<a class="btn" href="../api/v1/assets">🤖 API manifest</a></p>
+<div class="card"><h2>AI app 怎麼用</h2>
+<pre>GET https://jumi-games.pages.dev/api/v1/assets
+GET /api/v1/assets?category=jumi
+&lt;img src="https://jumi-games.pages.dev/assets/sprites/jumi2-beg.webp" alt="焗米討飯"&gt;</pre>
+<p>直接 hotlink 官方 URL 嵌進單檔 HTML。投稿玩家工廠的沙盒已白名單官方 <code>/assets/</code> 圖片與音訊，做完分享回<a href="../submit/">投稿頁</a>上架。</p></div>
+<div class="card" id="license"><h2>授權（白話版）</h2>
+<p><b>焗米角色 sprite（限定授權）</b>：免費遊戲與粉絲創作可用，含投稿玩家工廠；須標示「焗米 Jumi · 焗米遊戲公司」。不可單獨販售素材、做周邊商品、冒充官方或暗示背書；不可把眼睛修好／對稱化。商業遊戲或商品先取得書面許可。</p>
+<p><b>道具／敵人／背景／UI／程序音樂／合成喵（CC BY 4.0）</b>：可自由使用、改作、商用，標示「焗米遊戲公司 Jumi Games」並附授權連結。</p>
+<p>真焗米照片、真貓錄音、Lyria 音樂不在包內。合成喵是合成音色，不是真錄音。</p>
+<pre>&lt;small&gt;素材：&lt;a href="https://jumi-games.pages.dev/asset-pack/"&gt;焗米 Jumi · 焗米遊戲公司&lt;/a&gt;&lt;/small&gt;</pre></div>
+<p><select id="cat" aria-label="分類"><option value="">全部</option><option value="jumi">焗米</option><option value="prop">道具</option><option value="enemy">敵人</option><option value="background">背景</option><option value="ui">UI</option><option value="audio">音訊</option></select>
+<input id="q" type="search" placeholder="搜尋：罐頭 / vacuum" aria-label="搜尋素材"></p>
+<p id="state">載入中…喵</p><div class="grid" id="grid"></div>
+<script>
+const grid=document.getElementById('grid'),state=document.getElementById('state');
+let all=[];
+function render(){const cat=document.getElementById('cat').value,q=document.getElementById('q').value.toLowerCase();
+ const list=all.filter(a=>(!cat||a.category===cat)&&(!q||(a.id+' '+a.name+' '+a.tags.join(' ')).toLowerCase().includes(q)));
+ state.textContent=list.length+' 件素材';
+ grid.innerHTML=list.map(a=>`<div class="item">${a.type==='image'?`<img loading="lazy" src="${a.url}" alt="${a.name}">`:'<div style="height:110px;font-size:56px">🎵</div>'}<div><b>${a.name}</b><br><small>${a.category} · ${a.license}</small></div><button data-url="${a.url}">複製 URL</button></div>`).join('');
+ grid.querySelectorAll('button').forEach(b=>b.onclick=async()=>{await navigator.clipboard.writeText(b.dataset.url);b.textContent='複製好了喵！';});}
+fetch('/api/v1/assets').then(r=>r.json()).then(d=>{all=d.assets;render();})
+ .catch(()=>{state.textContent='API 抓不到，先下載 zip 吧，喵。';});
+document.getElementById('cat').onchange=render;document.getElementById('q').oninput=render;
+</script></div></body></html>

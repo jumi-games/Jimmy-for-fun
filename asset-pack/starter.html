@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>焗米接罐頭（素材包 starter）</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#fff6e3;color:#4a2c10;text-align:center;overflow:hidden}
+#stage{position:relative;height:78vh;background:url(https://jumi-games.pages.dev/assets/sprites/bg2-nightmarket.webp) center/cover}
+#jumi{position:absolute;bottom:4%;left:42%;width:128px;transition:left .12s}
+.can{position:absolute;width:48px}
+button{min-height:56px;padding:12px 28px;border:3px solid #4a2c10;border-radius:999px;background:#ff9f1c;color:#fff;font-weight:900;font-size:1.1rem}
+small{display:block;padding:8px}</style></head><body>
+<h1>飯呢？接罐頭！</h1><p>點左／右半邊移動焗米，30 秒接越多越好。</p>
+<div id="stage"><img id="jumi" src="https://jumi-games.pages.dev/assets/sprites/jumi2-beg.webp" alt="焗米討飯"></div>
+<p><b id="score">0</b> 分 · <b id="time">30</b> 秒</p>
+<button id="start">開始</button>
+<small>素材：<a href="https://jumi-games.pages.dev/asset-pack/">焗米 Jumi · 焗米遊戲公司</a></small>
+<script>
+const stage=document.getElementById('stage'),jumi=document.getElementById('jumi');
+let score=0,time=30,x=42,playing=false,timer,spawner;
+const snd=new Audio('https://jumi-games.pages.dev/assets/meow/synth/synth-happy-01.mp3');
+stage.addEventListener('pointerdown',e=>{const r=stage.getBoundingClientRect();
+  x=Math.max(0,Math.min(84,x+((e.clientX-r.left)<r.width/2?-14:14)));jumi.style.left=x+'%';});
+function spawn(){const c=document.createElement('img');c.className='can';
+  c.src='https://jumi-games.pages.dev/assets/sprites/can.webp';c.alt='罐頭';
+  c.style.left=Math.random()*88+'%';c.style.top='-60px';stage.appendChild(c);
+  let y=-60;const fall=setInterval(()=>{y+=7;c.style.top=y+'px';
+    const jr=jumi.getBoundingClientRect(),cr=c.getBoundingClientRect();
+    if(cr.bottom>jr.top&&cr.left<jr.right&&cr.right>jr.left){score+=10;
+      document.getElementById('score').textContent=score;snd.currentTime=0;snd.play().catch(()=>{});
+      clearInterval(fall);c.remove();}
+    else if(y>stage.clientHeight){clearInterval(fall);c.remove();}},30);}
+document.getElementById('start').onclick=()=>{if(playing)return;playing=true;score=0;time=30;
+  document.getElementById('score').textContent=0;spawner=setInterval(spawn,700);
+  timer=setInterval(()=>{time--;document.getElementById('time').textContent=time;
+    if(time<=0){clearInterval(timer);clearInterval(spawner);playing=false;
+      jumi.src='https://jumi-games.pages.dev/assets/sprites/jumi2-cheer.webp';
+      alert('吃飽了？'+score+' 分，喵！');}},1000);};
+</script></body></html>

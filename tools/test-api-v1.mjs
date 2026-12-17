@@ -150,7 +150,7 @@ check('leaderboard bad limit 400', res.status === 400);
 // ---------- index ----------
 res = await indexGet({ request: req('/api/v1/', '10.0.5.1'), env: {} });
 body = await res.json();
-check('index lists 5 endpoints', res.status === 200 && body.endpoints.length === 5 && body.auth === 'none');
+check('index lists 6 endpoints', res.status === 200 && body.endpoints.length === 6 && body.auth === 'none');
 
 console.log(`\n${pass} PASS / ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

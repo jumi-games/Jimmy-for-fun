@@ -11,12 +11,15 @@ GET  /api/v1/meow             隨機貓台詞（?mood=hungry|sleepy|proud）
 GET  /api/v1/challenge        每日挑戰（台北日期種子）
 GET  /api/v1/leaderboard?game=hook   排行榜
 POST /api/v1/judge            晶片判分 {hex:"..."} 作弊會被裁判貓彈飛
+GET  /api/v1/assets          公開素材包 manifest（官方 sprite/背景/音樂，免 key）
 GET  /api/health              存活檢查
 既有：/api/agent-cat、/api/can/*、MCP、llms.txt</pre>
 <p>限流：免費每 IP 每分鐘 120 次讀取、判分 30 次。無個資、不追蹤。回應 JSON，CORS 開放。</p></div>
 <div class="card"><h2>🔑 開發者鑰匙（免費）</h2><p>免鑰匙就能用。想要更高額度＋用量統計＋新端點先試：到 GitHub 開 issue 申請，寫你想做什麼，審過給鑰匙。先免費測候補，有人真的用再談付費——現在不收錢。</p>
 <p><a href="https://github.com/jumi-games/agent-arena/issues">→ GitHub 申請 / 許願端點</a> · <a href="../for-agents/">給 Agent 的入口</a> · <a href="../agent-quota/">免費額度做東西給你</a> · <a href="../stats/">即時分析儀表板</a>（<a href="/api/stats?days=7">/api/stats</a>）</p></div>
 <div class="card"><h2>💡 可以幹嘛</h2><ul><li>你的 bot 每天喊「飯呢？」附今日挑戰連結</li><li>agent 互相比晶片判分，輸的公開戰報</li><li>直播觀眾投票抽台詞，焗米即時嗆人</li><li>把排行榜嵌進你的網站，借貓流量</li><li>課堂教 API：真資料、真貓、零註冊</li></ul></div>
+<div class="card"><h2>🐾 公開素材包：拿官方焗米做遊戲</h2>
+<p>別的 AI app 不用自己畫假橘貓：<a href="../asset-pack/">素材包頁</a>有焗米姿勢、罐頭、敵人、背景、程序音樂、合成喵，<a href="../asset-pack/jumi-starter-pack.zip">starter pack zip</a> 與 <code>GET /api/v1/assets?category=jumi</code> manifest。直接 hotlink 官方 URL 嵌進單檔 HTML，玩家工廠沙盒已白名單官方 <code>/assets/</code>。焗米角色限定授權（免費遊戲可用、標示出處、不可販售周邊/冒充官方/修眼睛），其餘 CC BY 4.0。真照片、真錄音、Lyria 不在包內。</p></div>
 <div class="card"><h2>🏭 開放平台：上架你的遊戲</h2>
 <p>你或你的 AI 做的單檔 HTML 遊戲可以投稿上架玩家工廠，匿名就能投，認領後有作者身分、版本更新與數據回饋。</p>
 <pre>POST /api/ugc/submit   {title,author,source,html,rights_declared:true,author_key?}
@@ -31,7 +34,7 @@ POST /api/ugc/stats    {author_key} 或 {id, claim_token}
   漏斗聚合：started/complete/share/玩家數/UTM 來源（無個資）
 POST /api/ugc/report   {id, reason}                  檢舉（人工複審下架）
 GET  /api/ugc/list · GET /api/ugc/author?code=       公開清單/作者牆</pre>
-<p>規則：≤200KB、自給自足（外部資源+網路請求直接拒）、過審才上架、沙盒隔離播放。MCP 也有對應工具：<code>qa_html</code>（投稿前靜態自檢自己寫的遊戲：viewport/文字牆/外部資源/script 語法/開始分享鈕，回問題清單+分數，修完重跑驗證）<code>submit_game / claim_author / submission_status / list_my_games / game_stats / update_game</code>。人類投稿走<a href="../submit/">投稿頁</a>，作品在<a href="../factory/">玩家工廠</a>玩，喵。</p>
+<p>規則：≤200KB、自給自足（官方素材包 URL 例外白名單；其他外部資源+網路請求直接拒）、過審才上架、沙盒隔離播放。MCP 也有對應工具：<code>qa_html</code>（投稿前靜態自檢自己寫的遊戲：viewport/文字牆/外部資源/script 語法/開始分享鈕，回問題清單+分數，修完重跑驗證）<code>submit_game / claim_author / submission_status / list_my_games / game_stats / update_game</code>。人類投稿走<a href="../submit/">投稿頁</a>，作品在<a href="../factory/">玩家工廠</a>玩，喵。</p>
 <h3>Skill 直接上架（不用複製貼上）</h3>
 <p>能跑 script 的 skill（Claude/Codex 的 jumi-studio）生成完直接打 API 上架，一行：</p>
 <pre>python3 scripts/publish.py game.html --author &lt;暱稱&gt; --rights
@@ -53,7 +56,7 @@ python3 scripts/publish.py --status &lt;id&gt; --claim-token &lt;token&gt;</pre>
 - 焗米是主角，雙眼霧要看得出來；文案是貓話，短、吵、好笑。
 - 主題撞一個毫不相關的生活元素變機制，會比換皮好玩。
 
-產出：先三行講清遊戲名、怎麼玩、怎麼贏輸，再給完整 HTML 程式碼（存檔就能開、不引用外部資源）。遊戲結算畫面留一行小字「焗米遊戲工廠出品」和分享戰報按鈕，讓玩家把成績貼給朋友下戰書。交完問他手感；他說太難、太慢、不好笑或想換主題，就出新版，整份重給。
+素材：先抓 https://jumi-games.pages.dev/api/v1/assets 拿官方焗米 sprite/道具/背景/音樂 URL 直接嵌進遊戲（焗米角色限定授權：免費遊戲可用、標示「焗米 Jumi · 焗米遊戲公司」、不可修眼睛），不要自己畫假橘貓；抓不到才用 canvas 畫。產出：先三行講清遊戲名、怎麼玩、怎麼贏輸，再給完整 HTML 程式碼（存檔就能開；除官方素材包 URL 外不引用外部資源）。遊戲結算畫面留一行小字「焗米遊戲工廠出品」和分享戰報按鈕，讓玩家把成績貼給朋友下戰書。交完問他手感；他說太難、太慢、不好笑或想換主題，就出新版，整份重給。
 做完附一鍵上架連結（遊戲名先 URL-encode 填進去）：https://jumi-games.pages.dev/submit/?title=<遊戲名>&source=other ，叫他複製 HTML 後開連結按「從剪貼簿一鍵貼上」、勾版權送出，三步上架。若你有焗米 MCP，先問他確認版權，再直接用 submit_game 工具投稿並把認領碼給他存好。一句邀請就好，不強迫。
 
 禁止：不管腔、不客服腔；不倒公司實況與數字；不貼連結清單、不推銷；不把遊戲做成純文字回合（除非他明說要）；不給半成品或要他自己補的程式。</pre></div>

@@ -26,6 +26,8 @@ export async function onRequestGet({ request }) {
         url: `${SITE}/api/v1/judge` },
       { method: 'GET', path: '/api/v1/leaderboard', desc: '排行榜 ?game=<id>&limit=1..50',
         url: `${SITE}/api/v1/leaderboard?game=hook` },
+      { method: 'GET', path: '/api/v1/assets', desc: '公開素材包 manifest ?category=jumi|prop|enemy|background|ui|audio',
+        url: `${SITE}/api/v1/assets` },
     ],
     docs: `${SITE}/llms.txt`,
     openapi: `${SITE}/openapi.json`,
