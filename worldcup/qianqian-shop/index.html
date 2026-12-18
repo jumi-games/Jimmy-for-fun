@@ -80,6 +80,7 @@
   #receipt div{display:flex;justify-content:space-between;padding:3px 0}
   #receipt .total{border-top:2px solid #3a2a1c;font-size:18px;font-weight:900}
   #again{width:100%;background:#fbbf24;font-size:19px}
+  #shareBtn{width:100%;background:#86efac;font-size:19px;margin-bottom:8px}
   #toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(80px);background:#3a2a1c;color:#fff;font-weight:900;font-size:15px;padding:10px 18px;border-radius:999px;transition:transform .3s;z-index:9;white-space:nowrap;max-width:94vw}
   #toast.show{transform:translateX(-50%)}
 </style>
@@ -182,6 +183,7 @@
     <div id="title"></div>
     <div id="receipt"></div>
     <div id="settleLine" style="font-weight:900;margin-bottom:12px"></div>
+    <button id="shareBtn" type="button">分享今日戰績，挑釁下一家店</button>
     <button id="again">再開一天店</button>
   </div>
 </div>
@@ -421,6 +423,31 @@ $("btnDiscount").onclick=()=>act("discount");
 $("btnMarkup").onclick=()=>act("markup");
 $("btnRefuse").onclick=()=>act("refuse");
 $("again").onclick=newGame;
+/* 分享（爪爪 2026-12-18 補）：navigator.share 優先，clipboard 備援，UTM 帶準決 campaign */
+$("shareBtn").onclick=function(){
+  const btn=$("shareBtn"), orig="分享今日戰績，挑釁下一家店";
+  const sc=score(state), [g,title]=gradeOf(sc);
+  const text="我在《焗米開店，只收蹭蹭》打烊結算 "+sc+" 分（"+g+" 級「"+title+"」），收到 "+state.pay+" 下蹭蹭。你的店能比我會蹭嗎？喵！";
+  let url=location.href;
+  try{ const u=new URL(location.href); u.search=""; u.hash="";
+    u.searchParams.set("utm_source","share"); u.searchParams.set("utm_medium","webshare");
+    u.searchParams.set("utm_campaign","worldcup-semifinal-qianqian-shop"); url=u.toString(); }catch(e){}
+  const done=()=>{ btn.textContent="已複製，貼出去喵！"; toast("已複製分享文，貼出去喵！");
+    setTimeout(()=>{ btn.textContent=orig; },2000); };
+  const copy=()=>{
+    const fallback=()=>{ try{ const ta=document.createElement("textarea"); ta.value=text+" "+url;
+      ta.style.cssText="position:fixed;opacity:0"; document.body.appendChild(ta); ta.select();
+      const ok=document.execCommand("copy"); ta.remove(); if(ok)done(); else toast("複製失敗，長按網址自己來喵"); }
+      catch(e){ toast("複製失敗，長按網址自己來喵"); } };
+    if(navigator.clipboard&&navigator.clipboard.writeText)
+      navigator.clipboard.writeText(text+" "+url).then(done).catch(fallback);
+    else fallback();
+  };
+  if(navigator.share)
+    navigator.share({title:"焗米開店，只收蹭蹭",text:text,url:url})
+      .catch(err=>{ if(!err||err.name!=="AbortError") copy(); });
+  else copy();
+};
 newGame();
 </script>
 </body>

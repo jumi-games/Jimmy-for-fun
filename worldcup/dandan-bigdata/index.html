@@ -240,6 +240,10 @@ footer a{color:var(--cyan)}
         <div class="kpi"><div class="v" id="kStress">–</div><div class="k">壓力 P90（最慘 10%）</div></div>
       </div>
       <p class="sim-meta" id="simMeta"><span class="dot"></span><span id="simMetaText">預先生成 10,000 隻焗米的胃口與脾氣……</span></p>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px">
+        <button type="button" id="shareBtn" style="appearance:none;border:0;border-radius:999px;background:var(--orange);color:#2b1500;font:inherit;font-weight:900;font-size:1rem;padding:12px 22px;min-height:48px;cursor:pointer;max-width:100%">📣 把這局傳給朋友</button>
+        <span id="shareFeedback" aria-live="polite" style="color:var(--green);font-weight:700;font-size:.92rem"></span>
+      </div>
       <p class="sr-only" aria-live="polite" id="liveSummary"></p>
     </section>
   </div>
@@ -914,6 +918,53 @@ function drawHeart(c, x, y, s, color){
 refreshLabels();
 runSim();
 requestAnimationFrame(drawStage);
+</script>
+<script>
+/* 分享入口（行銷部嗡嗡 2026-12-18）：帶本局崩盤機率＋評級，UTM 三件套齊全 */
+(function(){
+  var btn = document.getElementById("shareBtn");
+  var fb = document.getElementById("shareFeedback");
+  if (!btn) return;
+  var url = "https://jumi-games.pages.dev/worldcup/dandan-bigdata/"
+    + "?utm_source=share&utm_medium=webshare&utm_campaign=worldcup-semifinal-dandan-bigdata";
+  function shareText(){
+    var crash = (document.getElementById("crashNum") || {}).textContent || "";
+    var grade = (document.getElementById("gradeLetter") || {}).textContent || "";
+    var score = (document.getElementById("scoreNum") || {}).textContent || "";
+    crash = crash.replace(/\s+/g, ""); grade = grade.trim(); score = score.trim();
+    if (crash && crash !== "–%" && grade && grade !== "–" && score && score !== "–")
+      return "我跑了一萬個焗米的一天，崩盤機率 " + crash + "，平衡評級 " + grade + "（" + score + " 分）。你能把崩盤壓到 5% 以下、又不剩一堆罐頭嗎？";
+    return "喵聲大數據：一萬個焗米的一天，崩盤機率多少你自己拉滑桿算。敢不敢把崩盤壓到 5% 以下？";
+  }
+  function copied(){
+    fb.textContent = "已複製！貼給朋友，傳給朋友，傳給朋友！";
+    setTimeout(function(){ fb.textContent = ""; }, 4000);
+  }
+  function copyFallback(text){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); copied(); }
+    catch (e) { fb.textContent = "複製失敗，長按網址列把這頁傳出去也可以！"; }
+    ta.remove();
+  }
+  btn.addEventListener("click", function(){
+    var text = shareText();
+    if (navigator.share) {
+      navigator.share({ title: "喵聲大數據｜焗米崩盤預測中心", text: text, url: url })
+        .catch(function(err){
+          if (err && err.name === "AbortError") return; /* 使用者自己取消，不吵他 */
+          if (navigator.clipboard && navigator.clipboard.writeText)
+            navigator.clipboard.writeText(text + " " + url).then(copied, function(){ copyFallback(text + " " + url); });
+          else copyFallback(text + " " + url);
+        });
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text + " " + url).then(copied, function(){ copyFallback(text + " " + url); });
+    } else {
+      copyFallback(text + " " + url);
+    }
+  });
+})();
 </script>
 </body>
 </html>

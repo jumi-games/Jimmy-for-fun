@@ -106,6 +106,10 @@
       <div class="bar"><i id="barFill"></i></div>
       <div class="barlabel"><span id="strokeLabel">0 / 100 筆</span><span id="pctLabel">完成度 0%</span></div>
       <div class="meow" id="meow">喵。紙是空的，骰子在等。飯呢？先畫我。</div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px">
+        <button type="button" id="shareBtn" style="background:var(--orange);color:#fff;font-size:17px;padding:13px 22px;min-height:48px;max-width:100%">📣 把這幅傳給朋友</button>
+        <span id="shareFeedback" aria-live="polite" style="color:var(--teal);font-weight:800;font-size:14px"></span>
+      </div>
     </div>
   </section>
 
@@ -651,6 +655,55 @@ document.getElementById("wc2-text").textContent=WC2[i][1];
 document.getElementById("wc2-count").textContent=(i+1)+" / "+WC2.length;}
 document.getElementById("wc2-next").addEventListener("click",function(){i=(i+1)%WC2.length;show();});
 show();
+})();
+</script>
+<script>
+/* 分享入口（行銷部嗡嗡 2026-12-18）：帶本局種子＋筆數，UTM 三件套齊全 */
+(function(){
+  var btn = document.getElementById("shareBtn");
+  var fb = document.getElementById("shareFeedback");
+  if (!btn) return;
+  var url = "https://jumi-games.pages.dev/worldcup/suansuan-diceart/"
+    + "?utm_source=share&utm_medium=webshare&utm_campaign=worldcup-semifinal-suansuan-diceart";
+  function shareText(){
+    var label = (document.getElementById("strokeLabel") || {}).textContent || "";
+    var m = label.match(/(\d+)\s*\/\s*100/);
+    var seedEl = document.getElementById("seedInput");
+    var seed = seedEl ? seedEl.value : "";
+    if (m && Number(m[1]) >= 100)
+      return "我擲骰畫焗米，種子 " + seed + "，100 筆畫完了！機率再瘋，畫出來還是這隻雙眼都霧的貓。你擲的會歪成什麼樣？";
+    if (m && Number(m[1]) > 0)
+      return "我擲骰畫焗米，種子 " + seed + "，已經 " + m[1] + "/100 筆了。每一筆都是骰子決定的，你來擲完它？";
+    return "機率畫的焗米：擲 100 筆骰子畫一隻貓，骨架定貓形、骰子定每一筆。你擲出來會是貓還是災難？";
+  }
+  function copied(){
+    fb.textContent = "已複製！貼給朋友，傳給朋友，傳給朋友！";
+    setTimeout(function(){ fb.textContent = ""; }, 4000);
+  }
+  function copyFallback(text){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); copied(); }
+    catch (e) { fb.textContent = "複製失敗，長按網址列把這頁傳出去也可以！"; }
+    ta.remove();
+  }
+  btn.addEventListener("click", function(){
+    var text = shareText();
+    if (navigator.share) {
+      navigator.share({ title: "機率畫的焗米｜擲骰作畫", text: text, url: url })
+        .catch(function(err){
+          if (err && err.name === "AbortError") return; /* 使用者自己取消，不吵他 */
+          if (navigator.clipboard && navigator.clipboard.writeText)
+            navigator.clipboard.writeText(text + " " + url).then(copied, function(){ copyFallback(text + " " + url); });
+          else copyFallback(text + " " + url);
+        });
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text + " " + url).then(copied, function(){ copyFallback(text + " " + url); });
+    } else {
+      copyFallback(text + " " + url);
+    }
+  });
 })();
 </script>
 </body>
