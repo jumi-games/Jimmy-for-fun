@@ -116,13 +116,23 @@ function fmtDate(v){
   if(isNaN(d))return String(v).slice(0,10);
   return d.toLocaleDateString('zh-TW',{year:'numeric',month:'numeric',day:'numeric'});
 }
+const sessionTokens={}; /* ugc-<id> -> 開遊戲時領的 session token（complete 必帶，擋灌數） */
 function track(event,g){
   try{
     const params=new URLSearchParams(location.search);
-    fetch('/api/play',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({game:'ugc-'+g.id,event,
-        utm_source:params.get('utm_source')||'factory',
-        utm_campaign:params.get('utm_campaign')||'ugc'})}).catch(()=>{});
+    let attr={};try{attr=JSON.parse(localStorage.getItem('jumi-attr')||'{}')||{};}catch(e){}
+    const send=()=>fetch('/api/play',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({game:'ugc-'+g.id,event,schema_version:'v2',
+        utm_source:attr.utm_source||params.get('utm_source')||'factory',
+        utm_medium:attr.utm_medium||params.get('utm_medium')||'',
+        utm_campaign:attr.utm_campaign||params.get('utm_campaign')||'ugc',
+        referrer_host:attr.referrer_host||'',
+        internal:(()=>{try{return localStorage.getItem('jumi-internal')==='1';}catch(e){return false;}})(),
+        webdriver:!!navigator.webdriver,
+        session_token:sessionTokens[g.id]||''})}).catch(()=>{});
+    /* complete 等 token 領到再送，否則伺服器 403 整筆丟掉 */
+    if(event==='complete'&&sessionTokens[g.id]&&sessionTokens[g.id].then)sessionTokens[g.id].then(send);
+    else send();
   }catch(e){}
 }
 window.addEventListener('message',e=>{
@@ -143,6 +153,9 @@ function openGame(g,scroll){
   }
   $('gameFrame').src='/api/ugc/game?id='+encodeURIComponent(g.id);
   $('player').classList.add('show');
+  if(!sessionTokens[g.id])sessionTokens[g.id]=fetch('/api/session?game='+encodeURIComponent('ugc-'+g.id))
+    .then(r=>r.json()).then(d=>{sessionTokens[g.id]=(d&&d.session_token)||'';})
+    .catch(()=>{sessionTokens[g.id]='';});
   track('game_started',g);
   if(scroll!==false)$('player').scrollIntoView({behavior:'smooth'});
   meow(true);

@@ -409,11 +409,18 @@ if (!window.JumiPlay) {
           localStorage.setItem('jumi-anon-id', anonId);
         }
       } catch (e) {}
-      function sess(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
+      /* 歸因讀 mobile.js 的 first-touch jumi-attr（舊 sessionStorage
+         jumi-utm_* 已無人寫入）；internal/webdriver 供 traffic_class 分離 */
+      var attr = {};
+      try { attr = JSON.parse(localStorage.getItem('jumi-attr') || '{}') || {}; } catch (e) {}
+      var internal = false;
+      try { internal = localStorage.getItem('jumi-internal') === '1'; } catch (e) {}
       var body = JSON.stringify({
-        game: slug || 'challenge', event: 'share_clicked', schema_version: 'v1',
+        game: slug || 'challenge', event: 'share_clicked', schema_version: 'v2',
         anon_id: anonId, medium: medium || 'page',
-        utm_source: sess('jumi-utm_source'), utm_campaign: sess('jumi-utm_campaign')
+        utm_source: attr.utm_source || '', utm_medium: attr.utm_medium || '',
+        utm_campaign: attr.utm_campaign || '', referrer_host: attr.referrer_host || '',
+        internal: internal, webdriver: !!navigator.webdriver
       });
       try {
         if (navigator.sendBeacon &&

@@ -1,5 +1,6 @@
 // /api/play 本地邏輯測試（mock D1，不碰正式庫）：node tools/test-play-api.mjs
 import { onRequestPost, onRequestGet } from '../functions/api/play.js';
+import { hashIp } from '../functions/_lib/validate.js';
 
 let rows = [];
 const db = {
@@ -36,9 +37,11 @@ const db = {
         return null;
       },
       async all() {
-        const rs = rows.filter(r => r.created_at >= args[0]);
+        let rs = rows.filter(r => r.created_at >= args[0]);
+        if (sql.includes("traffic_class = 'external'")) rs = rs.filter(r => r.traffic_class === 'external');
         const key = sql.includes('GROUP BY game') ? 'game'
-          : sql.includes('GROUP BY event') ? 'event' : 'utm_source';
+          : sql.includes('GROUP BY event') ? 'event'
+          : sql.includes('GROUP BY traffic_class') ? 'traffic_class' : 'utm_source';
         const groups = {};
         rs.forEach(r => { (groups[r[key]] ||= []).push(r); });
         const EVS = ['card_viewed', 'card_clicked', 'game_started', 'stay30', 'complete', 'share_clicked', 'visitor_returned'];
@@ -53,9 +56,23 @@ const db = {
     return stmt;
   },
 };
-const env = { DB: db };
-const post = (body, ip = '1.2.3.4') => onRequestPost({
-  request: new Request('http://x/api/play', { method: 'POST', headers: { 'cf-connecting-ip': ip, 'content-type': 'application/json' }, body: typeof body === 'string' ? body : JSON.stringify(body) }),
+const env = { DB: db, SESSION_SECRET: 'test-secret' };
+// complete 必須帶 session token：用測試祕密簽一張「10 秒前開頁」的 token
+// （格式同 functions/_lib/session.js；不碰正式庫、不打線上）
+const b64url = (buf) => Buffer.from(buf).toString('base64url');
+async function sessionToken(game, ip = '1.2.3.4', ageSec = 10) {
+  const now = Math.floor(Date.now() / 1000);
+  const payload = b64url(JSON.stringify({
+    g: game, ip: (await hashIp(ip)).slice(0, 16),
+    iat: now - ageSec, exp: now + 7200, n: 'testnonce',
+  }));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.SESSION_SECRET),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = b64url(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload)));
+  return payload + '.' + sig;
+}
+const post = (body, ip = '1.2.3.4', ua = 'Mozilla/5.0') => onRequestPost({
+  request: new Request('http://x/api/play', { method: 'POST', headers: { 'cf-connecting-ip': ip, 'content-type': 'application/json', 'user-agent': ua }, body: typeof body === 'string' ? body : JSON.stringify(body) }),
   env,
 });
 let pass = 0, fail = 0;
@@ -66,16 +83,34 @@ check('invalid json -> 400', (await post('{oops')).status === 400);
 check('bad game -> 400', (await post({ game: 'BAD GAME!', event: 'complete' })).status === 400);
 check('bad event -> 400', (await post({ game: 'hook', event: 'cheat' })).status === 400);
 
-let r = await post({ game: 'night-market', event: 'complete', utm_source: 'threads', utm_campaign: 'launch<script>' });
-check('complete -> 201', r.status === 201);
+check('complete without session token -> 403',
+  (await post({ game: 'night-market', event: 'complete' })).status === 403);
+check('complete with forged token -> 403',
+  (await post({ game: 'night-market', event: 'complete', session_token: 'aaaa.bbbb' })).status === 403);
+check('complete with too-young token -> 403',
+  (await post({ game: 'night-market', event: 'complete', session_token: await sessionToken('night-market', '1.2.3.4', 0) })).status === 403);
+check('complete with other-game token -> 403',
+  (await post({ game: 'night-market', event: 'complete', session_token: await sessionToken('hook') })).status === 403);
+check('rejected completes wrote no rows', rows.length === 0);
+let r = await post({ game: 'night-market', event: 'complete', utm_source: 'threads', utm_medium: 'social', referrer_host: 'www.threads.net', utm_campaign: 'launch<script>', session_token: await sessionToken('night-market') });
+check('complete with valid token -> 201', r.status === 201);
+check('utm_medium/referrer stored', rows[0].utm_medium === 'social' && rows[0].referrer_host === 'www.threads.net');
+check('external traffic_class', rows[0].traffic_class === 'external');
 check('utm cleaned', rows[0].utm_campaign === 'launchscript', rows[0].utm_campaign);
 check('ip stored hashed only', rows[0].ip_hash.length === 64 && !rows[0].ip_hash.includes('1.2.3.4'));
 
-r = await post({ game: 'night-market', event: 'complete' });
+r = await post({ game: 'night-market', event: 'complete', session_token: await sessionToken('night-market') });
 check('same ip/game/event 1h dedupe', r.status === 200 && (await r.json()).deduped === true && rows.length === 1);
 check('stay30 same game -> 201', (await post({ game: 'night-market', event: 'stay30' })).status === 201);
-check('other game -> 201', (await post({ game: 'hook', event: 'complete' })).status === 201);
-check('other ip same game/event -> 201', (await post({ game: 'night-market', event: 'complete' }, '5.6.7.8')).status === 201);
+check('other game -> 201', (await post({ game: 'hook', event: 'complete', session_token: await sessionToken('hook') })).status === 201);
+check('other ip same game/event -> 201', (await post({ game: 'night-market', event: 'complete', session_token: await sessionToken('night-market', '5.6.7.8') }, '5.6.7.8')).status === 201);
+// traffic_class 分離：bot UA / webdriver -> bot，internal 標記 -> internal
+await post({ game: 'bot-game', event: 'game_started' }, '9.9.9.1', 'Mozilla/5.0 (compatible; SomeBot/1.0)');
+await post({ game: 'wd-game', event: 'game_started', webdriver: true }, '9.9.9.2');
+await post({ game: 'self-game', event: 'game_started', internal: true }, '9.9.9.3');
+check('bot UA -> traffic_class bot', rows.find(x => x.game === 'bot-game').traffic_class === 'bot');
+check('webdriver -> traffic_class bot', rows.find(x => x.game === 'wd-game').traffic_class === 'bot');
+check('internal flag -> traffic_class internal', rows.find(x => x.game === 'self-game').traffic_class === 'internal');
 
 // --- 漏斗新事件 property test（2026-12-14）---
 // 白名單：五個新事件都收；全站 slug（home/comics-ep1）也收
@@ -136,13 +171,13 @@ check('visitor_returned other anon -> 201',
 
 // rate limit: 同 ip 一小時 60 筆後 429（complete 等一般事件；曝光/點擊另有高額度）
 const now = Math.floor(Date.now() / 1000);
-for (let i = 0; i < 60; i++) rows.push({ game: 'g' + i, event: 'complete', ip_hash: rows[0].ip_hash, utm_source: '', utm_campaign: '', created_at: now });
-check('rate limit 60/h -> 429', (await post({ game: 'racing', event: 'complete' })).status === 429);
+for (let i = 0; i < 60; i++) rows.push({ game: 'g' + i, event: 'complete', ip_hash: rows[0].ip_hash, utm_source: '', utm_campaign: '', traffic_class: 'unknown', created_at: now });
+check('rate limit 60/h -> 429', (await post({ game: 'racing', event: 'complete', session_token: await sessionToken('racing') })).status === 429);
 
 r = await onRequestGet({ request: new Request('http://x/api/play?days=999'), env });
 const agg = await r.json();
 check('GET days clamped 30', agg.days === 30);
-check('GET totals', agg.events === rows.length && agg.ips === 2, JSON.stringify({ events: agg.events, ips: agg.ips, ip_game: agg.ip_game }));
+check('GET totals', agg.events === rows.length && agg.ips === 5, JSON.stringify({ events: agg.events, ips: agg.ips, ip_game: agg.ip_game }));
 check('GET byGame/bySource present', Array.isArray(agg.byGame) && Array.isArray(agg.bySource) && agg.byGame[0].events >= agg.byGame.at(-1).events);
 check('GET no ip_hash leak', !JSON.stringify(agg).includes(rows[0].ip_hash));
 check('GET no anon_hash leak', !JSON.stringify(agg).includes(anonRow.anon_hash));
@@ -154,6 +189,12 @@ check('GET byEvent covers funnel events',
 check('GET byEvent sum = total',
   Object.values(byEventMap).reduce((a, b) => a + b, 0) === agg.events);
 check('GET byEvent card_viewed = 106', byEventMap.card_viewed === 106);
+const trafficMap = Object.fromEntries((agg.byTraffic || []).map(t => [t.traffic_class, t.events]));
+check('GET byTraffic separates bot/internal/external',
+  trafficMap.bot === 2 && trafficMap.internal === 1 && trafficMap.external > 0,
+  JSON.stringify(trafficMap));
+check('GET bySource external only (no bot/internal rows)',
+  agg.bySource.every(s2 => s2.utm_source !== undefined));
 // byGame 拆事件：逐款六段數字加總 = 該款 events
 const df = agg.byGame.find(g => g.game === 'draw-feed-jumi');
 check('GET byGame per-event split',

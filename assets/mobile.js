@@ -58,15 +58,16 @@
   if(window.__jumiPlay)return; window.__jumiPlay=1;
   try{
     var q=new URLSearchParams(location.search);
-    /* 歸因 first-touch（P0 修復）：只在帶 utm_source 的外部進站時寫入，
-       首頁卡片只有 utm_campaign 不准覆寫外部來源；含 utm_medium 與
-       referrer host，存 localStorage 30 天。 */
+    /* 歸因 first-touch（P0 修復）：30 天內已有歸因就不覆寫（後來的
+       utm_source/share 連結不准蓋掉最初進站來源）；只在無歸因且帶
+       utm_source 的外部進站時寫入，首頁卡片只有 utm_campaign 更不准
+       覆寫；含 utm_medium 與 referrer host，存 localStorage 30 天。 */
     try{
       if(q.get('jumi_internal')==='1')localStorage.setItem('jumi-internal','1');
       var attr=null;
       try{attr=JSON.parse(localStorage.getItem('jumi-attr')||'null');}catch(e){}
       if(attr&&Date.now()-attr.ts>30*864e5)attr=null;
-      if(q.get('utm_source')){
+      if(!attr&&q.get('utm_source')){
         attr={utm_source:q.get('utm_source').slice(0,40),
           utm_medium:(q.get('utm_medium')||'').slice(0,40),
           utm_campaign:(q.get('utm_campaign')||'').slice(0,60),

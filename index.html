@@ -1028,7 +1028,11 @@ sortSel.addEventListener('change',async()=>{
     fetch('/api/play',{method:'POST',headers:{'content-type':'application/json'},body:body,keepalive:true}).catch(function(){});
   }
   function ev(event,slug,position){
-    var at=window.__jumiAttr||{};
+    /* mobile.js 是 defer，曝光可能先送：__jumiAttr 還沒寫就直接讀
+       first-touch 存檔，別把外部來源送成 direct */
+    var at=window.__jumiAttr;
+    if(!at){try{at=JSON.parse(localStorage.getItem('jumi-attr')||'null');}catch(e){}}
+    at=at||{};
     return {game:slug,event:event,position:position,schema_version:'v2',anon_id:anonId,
       utm_source:at.utm_source||'',utm_medium:at.utm_medium||'',
       utm_campaign:at.utm_campaign||'',referrer_host:at.referrer_host||'',
