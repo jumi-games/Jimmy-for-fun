@@ -5,6 +5,7 @@
 //   card_viewed（首頁卡進 viewport）| card_clicked（點卡）| game_started（遊戲頁載入）
 //   stay30（可見停留≥30s，舊名）| complete（完成1局，舊名）
 //   share_clicked（分享成功/複製）| visitor_returned（anon id 跨日再訪）
+//   probe_viewed（探針落地頁曝光，如 /web3/；game=web3）
 // GET /api/play?days=7 → 聚合（不回 ip_hash/anon_hash 明細）：
 //   總量、byEvent（依事件分組）、byGame（每款拆各事件數）、bySource。
 // 只存 IP 雜湊與 anon id 雜湊，不存原始 IP / anon id。
@@ -28,7 +29,7 @@ const GAME_RE = /^[a-z0-9][a-z0-9-]{1,59}$/;
 const ANON_RE = /^[a-zA-Z0-9-]{8,64}$/;
 const EVENTS = new Set([
   'card_viewed', 'card_clicked', 'game_started',
-  'stay30', 'complete', 'share_clicked', 'visitor_returned',
+  'stay30', 'complete', 'share_clicked', 'visitor_returned', 'probe_viewed',
 ]);
 const RATE_LIMIT = { card_viewed: 300, card_clicked: 120 }; // 其餘 60/h
 const DEDUP_WINDOW = { share_clicked: 600 }; // 其餘 3600s
@@ -227,7 +228,8 @@ export async function onRequestGet({ request, env }) {
               SUM(CASE WHEN event = 'stay30' THEN 1 ELSE 0 END) AS stay30,
               SUM(CASE WHEN event = 'complete' THEN 1 ELSE 0 END) AS complete,
               SUM(CASE WHEN event = 'share_clicked' THEN 1 ELSE 0 END) AS share_clicked,
-              SUM(CASE WHEN event = 'visitor_returned' THEN 1 ELSE 0 END) AS visitor_returned
+              SUM(CASE WHEN event = 'visitor_returned' THEN 1 ELSE 0 END) AS visitor_returned,
+              SUM(CASE WHEN event = 'probe_viewed' THEN 1 ELSE 0 END) AS probe_viewed
        FROM play_events WHERE created_at >= ?${scopeSql} GROUP BY game ORDER BY events DESC LIMIT 500`
     ).bind(since, ...scopeArgs).all()).results;
     const bySource = (await env.DB.prepare(

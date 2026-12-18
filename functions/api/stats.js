@@ -65,7 +65,8 @@ const FUNNEL_SUMS = `
   SUM(CASE WHEN event = 'stay30' THEN 1 ELSE 0 END) AS stay30,
   SUM(CASE WHEN event = 'complete' THEN 1 ELSE 0 END) AS complete,
   SUM(CASE WHEN event = 'share_clicked' THEN 1 ELSE 0 END) AS share_clicked,
-  SUM(CASE WHEN event = 'visitor_returned' THEN 1 ELSE 0 END) AS visitor_returned`;
+  SUM(CASE WHEN event = 'visitor_returned' THEN 1 ELSE 0 END) AS visitor_returned,
+  SUM(CASE WHEN event = 'probe_viewed' THEN 1 ELSE 0 END) AS probe_viewed`;
 
 const TRAFFIC_SCOPES = new Set(['external', 'all', 'bot', 'internal', 'unknown']);
 const BY_GAME_LIMIT = 30;

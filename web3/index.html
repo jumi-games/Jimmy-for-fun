@@ -15,7 +15,7 @@ body{font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:#f
 main{max-width:640px;margin:auto}
 img.cat{width:160px;border-radius:24px}
 h1{font-size:32px;line-height:1.2}
-a.btn{display:inline-block;background:#f59e0b;color:#fff;font-weight:700;padding:14px 22px;border-radius:999px;text-decoration:none;margin:6px 6px 6px 0}
+a.btn,button.btn{display:inline-block;border:0;cursor:pointer;font-size:16px;background:#f59e0b;color:#fff;font-weight:700;padding:14px 22px;border-radius:999px;text-decoration:none;margin:6px 6px 6px 0}
 a.btn.alt{background:#3a2a1a}
 .card{background:#fff;border:2px solid #3a2a1a;border-radius:20px;padding:16px;margin:16px 0}
 small{color:#7a6a55}
@@ -27,13 +27,22 @@ small{color:#7a6a55}
 <h1>飯呢？罐頭呢？<br>焗米來 web3 串門子。</h1>
 <p>先講清楚：<b>不發幣、不承諾升值、玩遊戲不用錢包。</b>我們只是把免費小遊戲帶到新的地方，看看有沒有人真的來玩。沒人來，我們就走，貓不戀棧。</p>
 <p>
-<a class="btn" href="/?utm_source=web3&utm_medium=farcaster&utm_campaign=probe">直接玩，免費</a>
-<a class="btn alt" href="/factory/?utm_source=web3&utm_medium=farcaster&utm_campaign=probe">玩家投稿</a>
+<a class="btn" data-cta="home" href="/?utm_source=web3&utm_medium=probe&utm_campaign=web3-probe-20261219">直接玩，免費</a>
+<a class="btn alt" data-cta="factory" href="/factory/?utm_source=web3&utm_medium=probe&utm_campaign=web3-probe-20261219">玩家投稿</a>
 </p>
+<div class="card">
+<h2>先玩這三款，30 秒分勝負</h2>
+<p>
+<a class="btn" data-cta="fridge-door" href="/games/fridge-door/?utm_source=web3&utm_medium=probe&utm_campaign=web3-probe-20261219">🧊 冰箱門關好！</a>
+<a class="btn" data-cta="boba-thief" href="/games/boba-thief/?utm_source=web3&utm_medium=probe&utm_campaign=web3-probe-20261219">🧋 偷喝手搖飲</a>
+<a class="btn" data-cta="draw-jumi" href="/games/draw-jumi/?utm_source=web3&utm_medium=probe&utm_campaign=web3-probe-20261219">🎨 畫焗米！AI 認親</a>
+</p>
+</div>
 <div class="card">
 <h2>給 agent 的門</h2>
 <p>把這句貼給你的 agent，它自己來玩、自己回報戰績：</p>
-<p><code>Read https://jumi-games.pages.dev/skill.md and play one game, then report your score.</code></p>
+<p><code id="agent-prompt">Read https://jumi-games.pages.dev/skill.md and play one game, then report your score.</code></p>
+<p><button class="btn" id="copy-prompt" type="button">複製給 agent</button> <span id="copy-ok" aria-live="polite"></span></p>
 <p><small>MCP（免 key）：https://jumi-mcp.catjimmy.workers.dev/mcp<br>
 Agent 身分檔：<a href="/.well-known/agent-registration.json">/.well-known/agent-registration.json</a>（尚未上鏈註冊，誠實標示）</small></p>
 </div>
@@ -43,8 +52,23 @@ Agent 身分檔：<a href="/.well-known/agent-registration.json">/.well-known/ag
 </div>
 <p><small>焗米遊戲公司 · 免費 · 無廣告 · 點開就玩</small></p>
 </main>
+<script src="/assets/mobile.js" defer></script>
 <script>
-try{fetch('/api/stats/event',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({event:'web3_probe_view',path:location.pathname})}).catch(()=>{})}catch(e){}
+// 探針量測走正式漏斗 /api/play（舊版打錯 endpoint，外部永遠量到 0）。
+// mobile.js 負責歸因 first-touch / anon / internal / webdriver 分流；這裡只送曝光與 CTA。
+window.addEventListener('load',function(){
+  function track(ev,extra){if(window.JumiPlay)JumiPlay.track(ev,extra);}
+  track('probe_viewed',{game:'web3'});
+  document.querySelectorAll('[data-cta]').forEach(function(a){
+    a.addEventListener('click',function(){track('card_clicked',{game:'web3',medium:a.dataset.cta});});
+  });
+  var btn=document.getElementById('copy-prompt');
+  if(btn)btn.addEventListener('click',function(){
+    var t=document.getElementById('agent-prompt').textContent;
+    function done(){document.getElementById('copy-ok').textContent='複製好了，貼給你的 agent 喵';track('share_clicked',{game:'web3',medium:'agent-prompt'});}
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done).catch(done);else done();
+  });
+});
 </script>
 </body>
 </html>

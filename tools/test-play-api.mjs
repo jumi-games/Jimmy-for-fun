@@ -146,6 +146,7 @@ for (const [game, event, extra] of [
   ['draw-feed-jumi', 'share_clicked', { medium: 'page' }],
   ['home', 'visitor_returned', { anon_id: 'anon-test-1234' }],
   ['comics-ep1', 'stay30', {}],
+  ['web3', 'probe_viewed', { utm_source: 'farcaster', utm_medium: 'miniapp', utm_campaign: 'web3-probe-20261219' }],
 ]) {
   check(`new event ${event} (${game}) -> 201`,
     (await post({ game, event, schema_version: 'v1', ...extra })).status === 201);
