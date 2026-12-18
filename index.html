@@ -821,7 +821,8 @@ let filter='all',mood='';
 const SIGNAL={'hold-stretch-cat':50,'one-tap-truck':45,'meow-rhythm-one':42,'hook':40,'zero-cat':8,'ai-grandma-haggle':5,'receipt-100':5,'meow-subtitle':12};
 const DEMOTE=new Set(['ai-grandma-haggle','zero-cat','ai-law-cat']);
 const MOOD={laugh:/無厘頭|喜劇|翻車|吵|阿嬤|花車|直播/,win:/排行榜|計時|對戰|競速|挑戰|分數|格鬥|競技|押注|殺價/,chill:/養|漫畫|貼圖|放空|慢慢|睡|曬|名畫|收據|天氣/};
-function slug(c){const h=c.getAttribute('href');const f=h.match(/[?&]game=([a-z0-9]+)/);if(c.dataset.factory&&f)return 'factory-'+f[1];const m=h.match(/games\/([^/]+)/);return m?m[1]:h;}
+function factorySlug(id){const clean=String(id||'').toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,52).replace(/-$/,'');return 'factory-'+(clean||'game');}
+function slug(c){const h=c.getAttribute('href');if(c.dataset.factory){const f=h.match(/[?&]game=([^&]+)/);if(f){try{return factorySlug(decodeURIComponent(f[1]));}catch(e){return factorySlug(f[1]);}}}const m=h.match(/games\/([^/]+)/);return m?m[1]:h;}
 function recScore(c){let v=(+c.dataset.newRank)/cards.length*20;if(c.dataset.pin)v+=10;v+=SIGNAL[slug(c)]||0;if(DEMOTE.has(slug(c)))v-=35;if(c.dataset.cat!=='game')v-=4;if(c.dataset.factory)v+=25;/* 外部作者新作給曝光:沒流量就沒人投稿,證據席(SIGNAL 40+)仍在它上面 */return v;}
 function order(mode,hot){
   let arr=[...cards];
@@ -1010,6 +1011,10 @@ sortSel.addEventListener('change',async()=>{
       var u=new URL(href,location.href);
       if(u.origin!==location.origin)return u.hostname.split('.')[0].slice(0,60);
       var seg=u.pathname.split('/').filter(function(s){return s&&s!=='.'&&s!=='..';});
+      if(seg.indexOf('factory')>=0&&u.searchParams.get('game')){
+        var clean=u.searchParams.get('game').toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,52).replace(/-$/,'');
+        return 'factory-'+(clean||'game');
+      }
       var gi=seg.indexOf('games'); if(gi>=0&&seg[gi+1])return seg[gi+1];
       var ci=seg.indexOf('comics'); if(ci>=0&&seg[ci+1])return 'comics-'+seg[ci+1];
       return (seg.join('-')||'home').replace(/[^a-z0-9-]/g,'-').slice(0,60);
@@ -1039,18 +1044,11 @@ sortSel.addEventListener('change',async()=>{
     if(queue.length>=20)flush();
     else if(!timer)timer=setTimeout(flush,1500);
   }
-  var items=[];
-  document.querySelectorAll('.focus-item').forEach(function(el,i){
-    var a=el.querySelector('a.focus-play'); if(!a)return;
-    items.push({el:el,link:a,slug:slugOf(a.getAttribute('href')),position:i+1});
-  });
-  document.querySelectorAll('a.card').forEach(function(a,i){
-    items.push({el:a,link:a,slug:slugOf(a.getAttribute('href')),position:1001+i});
-  });
-  items=items.filter(function(it){return /^[a-z0-9][a-z0-9-]{1,59}$/.test(it.slug);});
+  /* position 分區：featured 0-5、focus 1-3、自製卡片牆 1001+索引、
+     玩家投稿（factory）卡 2001+工廠索引——插入後重排也不撞號、不漂移。 */
+  var items=[],registered=new WeakSet(),seen=new WeakSet(),factoryCount=0,io=null;
   if('IntersectionObserver' in window){
-    var seen=new WeakSet();
-    var io=new IntersectionObserver(function(entries){
+    io=new IntersectionObserver(function(entries){
       entries.forEach(function(en){
         if(!en.isIntersecting||seen.has(en.target))return;
         seen.add(en.target); io.unobserve(en.target);
@@ -1058,14 +1056,40 @@ sortSel.addEventListener('change',async()=>{
         if(it)queueView(it.slug,it.position);
       });
     },{threshold:0.35});
-    items.forEach(function(it){io.observe(it.el);});
   }
-  items.forEach(function(it){
-    it.link.addEventListener('click',function(){
+  function register(el,link,position){
+    if(!el||registered.has(el))return;
+    var slug=slugOf(link.getAttribute('href'));
+    if(!/^[a-z0-9][a-z0-9-]{1,59}$/.test(slug))return;
+    registered.add(el);
+    var it={el:el,link:link,slug:slug,position:position};
+    items.push(it);
+    if(io)io.observe(el);
+    link.addEventListener('click',function(){
       flush();
       beacon(ev('card_clicked',it.slug,it.position));
     });
+  }
+  document.querySelectorAll('.focus-item').forEach(function(el,i){
+    var a=el.querySelector('a.focus-play'); if(!a)return;
+    register(el,a,i+1);
   });
+  document.querySelectorAll('a.card').forEach(function(a,i){
+    register(a,a,a.dataset&&a.dataset.factory?2001+(factoryCount++):1001+i);
+  });
+  /* 工廠卡 async 插入、快照量不到：監看 grid，新卡一插入就註冊
+     （重排搬動的舊卡被 registered WeakSet 擋掉，不重複量）。 */
+  var gridEl=document.getElementById('grid');
+  if(gridEl&&'MutationObserver' in window){
+    new MutationObserver(function(muts){
+      muts.forEach(function(m){
+        m.addedNodes.forEach(function(n){
+          if(n.nodeType===1&&n.matches&&n.matches('a.card')&&n.dataset.factory)
+            register(n,n,2001+(factoryCount++));
+        });
+      });
+    }).observe(gridEl,{childList:true});
+  }
   /* 今日主菜（首屏入口）也要量：renderToday 會換內容，用委派點擊+MutationObserver，
      position 0 與卡片牆 1001+ 分區。改前今日入口曝光/點擊全漏（2026-12-15 實測）。 */
   /* 2026-12-16 修：舊版只量第 1 張曝光（position 0）、點擊卻 6 張全記 0，

@@ -508,8 +508,9 @@ function ball(r, color, sx, sy, sz, rough){
   return m;
 }
 
-/* --- 焗米: orange-white cat, no clothes, one dark eye + one cloudy
-       pale-blue cataract eye, head tilted --- */
+/* --- 焗米: orange-white cat, no clothes, both eyes foggy to different
+       degrees (left mostly dark + small fog patch, right fully foggy
+       cataract), head tilted --- */
 function buildCat(fur, furDark, cataract){
   var P = {};
   var ORANGE = fur || 0xf59b3c, ORANGE_D = furDark || 0xd97a1f, WHITE = 0xfff6ec, PINK = 0xff9eb5;
@@ -542,15 +543,20 @@ function buildCat(fur, furDark, cataract){
     fang.position.set(tI*0.09, -0.33, 0.64); fang.rotation.x = Math.PI;
     head.add(fang);
   }
-  /* eyes: left dark, right cloudy pale-blue cataract (foggy, matte) */
+  /* eyes: both foggy, different degrees — left mostly dark + small fog
+     patch (cataract cat only; friend cats stay clear-eyed), right fully
+     foggy cataract, no dark pupil (matte) */
   var eyeL = ball(0.095, 0x2a1a12, 1, 1.25, 0.6, 0.25); eyeL.position.set(-0.22, 0.10, 0.48); head.add(eyeL);
   var shineL = ball(0.03, 0xffffff, 1, 1, 0.5, 0.2); shineL.position.set(-0.19, 0.16, 0.545); head.add(shineL);
   if (cataract){
-    var eyeR = ball(0.10, 0xa9c9dc, 1, 1.25, 0.6, 1.0);   /* foggy cataract */
+    var patchL = ball(0.042, 0xdce9ea, 1, 1.15, 0.45, 1.0); /* small fog patch on dark eye */
+    patchL.material.transparent = true; patchL.material.opacity = 0.92;
+    patchL.position.set(-0.265, 0.045, 0.525); head.add(patchL);
+    var eyeR = ball(0.10, 0xa9c6cc, 1, 1.25, 0.6, 1.0);   /* fully foggy cataract */
     eyeR.material.transparent = true; eyeR.material.opacity = 0.92;
     eyeR.position.set(0.22, 0.10, 0.48); head.add(eyeR);
-    var fogR = ball(0.115, 0xdcecf5, 1, 1.2, 0.45, 1.0);  /* milky haze layer */
-    fogR.material.transparent = true; fogR.material.opacity = 0.45;
+    var fogR = ball(0.115, 0xc7dce0, 1, 1.2, 0.45, 1.0);  /* milky inner fog layer */
+    fogR.material.transparent = true; fogR.material.opacity = 0.32;
     fogR.position.set(0.22, 0.10, 0.50); head.add(fogR);
   } else {
     var eyeR2 = ball(0.095, 0x2a1a12, 1, 1.25, 0.6, 0.25); eyeR2.position.set(0.22, 0.10, 0.48); head.add(eyeR2);
@@ -946,7 +952,7 @@ function initThree(){
   scene.add(buildStage());
   var useOldCat = /[?&]jumi=old/.test(location.search);
   cat = (!useOldCat && window.Jumi3DModel)
-    ? window.Jumi3DModel.createJumi()          /* 新程序化焗米: 一深眼一霧藍白內障, 不穿衣服 */
+    ? window.Jumi3DModel.createJumi()          /* 新程序化焗米: 兩眼都霧程度不同, 不穿衣服 */
     : buildCat(0xf59b3c, 0xd97a1f, true);      /* ?jumi=old fallback */
   if (cat.userData.setState) cat.userData.setState('dance');
   Object.assign(cat.userData.parts, parts);    /* keep basePixelRatio/resStep set above */

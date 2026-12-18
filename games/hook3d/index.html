@@ -218,8 +218,9 @@ else if(!ok())show();})();
       orange: mat(0xf59a2e, 0.85), orangeDark: mat(0xd97c14, 0.85),
       white: mat(0xffffff, 0.9), pink: mat(0xff9db0, 0.7),
       eyeDark: mat(0x2b1a10, 0.35),
-      // cataract eye: cloudy, foggy pale blue — NOT a clear light blue
-      eyeCloudy: new THREE.MeshStandardMaterial({ color: 0xa9c4cf, roughness: 1.0, metalness: 0, emissive: 0x5d7683, emissiveIntensity: 0.35 }),
+      // cataract eye: fully foggy — NOT a clear light blue; dark eye carries a small fog patch
+      eyeCloudy: new THREE.MeshStandardMaterial({ color: 0xa9c6cc, roughness: 1.0, metalness: 0, emissive: 0x5d7683, emissiveIntensity: 0.35 }),
+      eyeFogInner: mat(0xc7dce0, 1.0), eyePatch: mat(0xdce9ea, 1.0),
       gold: new THREE.MeshStandardMaterial({ color: 0xffc81e, roughness: 0.35, metalness: 0.35, emissive: 0x7a5200, emissiveIntensity: 0.45 }),
       goldDark: mat(0xe09a00, 0.4, 0.3),
       silver: mat(0xd6dde5, 0.35, 0.45), canRed: mat(0xe23b3b, 0.5, 0.2),
@@ -324,10 +325,13 @@ else if(!ok())show();})();
         var inner = part(coneGeo, M.pink, 0.11, 0.26, 0.11, side * 0.31, 0.46, 0.08, head);
         inner.rotation.z = -side * 0.18;
       });
-      // eyes MUST differ: left dark, right cloudy foggy pale-blue cataract
+      // eyes MUST differ, both foggy: left mostly dark + small fog patch,
+      // right fully foggy cataract, no dark pupil (robot eyes stay red, no fog borrowed)
       part(sphereGeo, M.eyeDark, 0.085, 0.105, 0.06, -0.2, 0.1, 0.44, head);
       part(sphereGeo, M.white, 0.03, 0.03, 0.02, -0.23, 0.15, 0.5, head);            // highlight (dark eye only)
+      part(sphereGeo, M.eyePatch, 0.036, 0.044, 0.025, -0.245, 0.05, 0.485, head);    // small fog patch on dark eye
       part(sphereGeo, M.eyeCloudy, 0.09, 0.11, 0.06, 0.2, 0.1, 0.44, head);           // cataract eye, no highlight
+      part(sphereGeo, M.eyeFogInner, 0.055, 0.07, 0.03, 0.205, 0.105, 0.485, head);   // milky inner fog layer
       var legs = [];
       [[-0.34, 0.42], [0.34, 0.42], [-0.34, -0.45], [0.34, -0.45]].forEach(function (p) {
         var leg = new THREE.Group(); leg.position.set(p[0], 0.42, p[1]); body.add(leg);
