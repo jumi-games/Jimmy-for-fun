@@ -170,7 +170,7 @@ export async function onRequestGet({ request, env }) {
               SUM(CASE WHEN event = 'complete' THEN 1 ELSE 0 END) AS complete,
               SUM(CASE WHEN event = 'share_clicked' THEN 1 ELSE 0 END) AS share_clicked,
               SUM(CASE WHEN event = 'visitor_returned' THEN 1 ELSE 0 END) AS visitor_returned
-       FROM play_events WHERE created_at >= ? GROUP BY game ORDER BY events DESC LIMIT 150`
+       FROM play_events WHERE created_at >= ? GROUP BY game ORDER BY events DESC LIMIT 500`
     ).bind(since).all()).results;
     const bySource = (await env.DB.prepare(
       `SELECT utm_source, COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips

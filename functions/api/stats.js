@@ -70,6 +70,14 @@ export async function onRequestGet({ request, env }) {
        FROM play_events WHERE created_at >= ? GROUP BY game
        ORDER BY game_started DESC, events DESC LIMIT 30`
     ).bind(since).all()).results;
+    // 玩家投稿卡漏斗專區（2026-12-18 壩壩）：factory-* 卡只有 card_viewed/clicked、
+    // game_started 永遠 0（真開玩記在 ugc-<id>），在上面 LIMIT 30 以 game_started
+    // 排序的 byGame 裡結構性永遠被截掉——量到了也看不到。獨立撈，不跟熱門榜搶名額。
+    const byFactory = (await env.DB.prepare(
+      `SELECT game, COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips, ${FUNNEL_SUMS}
+       FROM play_events WHERE created_at >= ? AND (game LIKE 'factory-%' OR game LIKE 'ugc-%')
+       GROUP BY game ORDER BY events DESC LIMIT 100`
+    ).bind(since).all()).results;
     // 來源：utm_source × utm_campaign（空字串 = direct / 沒帶參數，前端標明）
     const bySource = (await env.DB.prepare(
       `SELECT utm_source, utm_campaign, COUNT(*) AS events,
@@ -106,7 +114,7 @@ export async function onRequestGet({ request, env }) {
        FROM play_events ORDER BY created_at DESC, id DESC LIMIT 30`
     ).all()).results;
     return jsonResponse(
-      { ok: true, days, generated_at: now, ...total, ...pulse, byEvent, byGame, bySource, returning, hourly, daily, recent },
+      { ok: true, days, generated_at: now, ...total, ...pulse, byEvent, byGame, byFactory, bySource, returning, hourly, daily, recent },
       200, { 'cache-control': 'public, max-age=15' });
   } catch { return errorResponse(500, 'db_error', '量測讀取失敗，喵。'); }
 }
