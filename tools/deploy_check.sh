@@ -64,30 +64,12 @@ if [ -f tools/ci_check.py ] && [ "${DEPLOY_CHECK_NO_CI:-0}" != "1" ] && [ "$QUIC
     fail "tools/ci_check.py 有 ERROR（下方末 30 行）"; tail -n 30 "$TMP/ci.txt" | sed 's/^/    /'
   fi
 else
-  # 內建後備 sweep：本地 src/href 是否指到不存在的檔案。
-  # JS 字串拼接的路徑前綴（如 src="../../assets/sprites/'+name）不是靜態引用，跳過。
-  python3 - <<'PY'
-import re, pathlib, sys, urllib.parse
-root = pathlib.Path('.'); broken = []; refs = 0; dynamic = 0
-for p in sorted(root.rglob('*.html')):
-    if '.git' in p.parts: continue
-    s = p.read_text(errors='ignore')
-    for attr, u in re.findall(r'(src|href)\s*=\s*["\']([^"\']*)["\']', s):
-        u = u.strip()
-        if not u or u.startswith(('#','data:','http://','https://','//','mailto:','tel:','javascript:')) \
-           or '${' in u or '{{' in u: continue
-        path = urllib.parse.unquote(u.split('#')[0].split('?')[0])
-        if not path: continue
-        if attr == 'src' and ('.' not in pathlib.PurePosixPath(path).name):
-            dynamic += 1; continue  # 拼接前綴，執行期才組完整
-        refs += 1
-        t = (root/path.lstrip('/')) if path.startswith('/') else (p.parent/path)
-        if t.is_dir(): t = t/'index.html'
-        if not t.exists(): broken.append(f"{p}: {u}")
-print(f"static refs checked={refs} dynamic-prefix skipped={dynamic} broken={len(broken)}")
-for b in broken[:30]: print("BROKEN", b)
-sys.exit(1 if broken else 0)
-PY
+  # 內建後備 sweep（tools/deploy_sweep.py）：本地 src/href 是否指到不存在的
+  # 檔案。Pages Function 路由（/api/stats、../api/v1/assets、
+  # /factory/author/<code> 這類動態段）查 functions/ 路由表，不當斷鏈；
+  # 但沒有 function 撐的 /api/nope 仍是 BROKEN，不整段跳過 /api/*。
+  # JS 字串拼接前綴（href="/factory/author/'+code）只驗證能補完成真路由/路徑。
+  python3 tools/deploy_sweep.py
   if [ $? -eq 0 ]; then ok "內建 sweep：無斷掉的本地引用"; else fail "內建 sweep：有斷掉的本地引用（見上）"; fi
 fi
 

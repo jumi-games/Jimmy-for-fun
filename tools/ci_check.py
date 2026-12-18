@@ -62,6 +62,9 @@ import urllib.parse, xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from deploy_sweep import match_function_route  # noqa: E402
+
 # Forbidden identity strings, base64-encoded on purpose (see check 4):
 # the boss's human must never be named in this repo, including in this file.
 _FORBIDDEN_B64 = ["6YSt55qT5bqt", "aGF0aThoYWhh"]
@@ -224,16 +227,17 @@ def resolve_ref(root, page, url):
 
 
 def _api_or_file(root, rel):
-    # /api/<name> 是 Pages Function（functions/api/<name>.js），不是靜態檔；
-    # 儀表板連 /api/stats 給人驗證不該被當壞連結（2026-12-15）。
-    # 巢狀路由同理：/api/v1/assets -> functions/api/v1/assets.js，
-    # 相對連結 ../api/v1/assets 也走這裡（2026-12-17 睜睜 CI 複核）。
-    if rel.startswith("api/"):
-        for fn in (root / "functions" / (rel + ".js"),
-                   root / "functions" / rel / "index.js"):
-            if fn.is_file():
-                return fn
-    return root / rel
+    # Pages Function 路由不是靜態檔：/api/stats -> functions/api/stats.js
+    # （儀表板連給人驗證不該被當壞連結，2026-12-15）、巢狀
+    # ../api/v1/assets -> functions/api/v1/assets.js（2026-12-17 複核）、
+    # 動態段 /factory/author/<code> -> functions/factory/author/[code].js、
+    # /api/can/<id>/act -> functions/api/can/[id]/act.js。
+    # 路由表比對與 deploy_check 的 sweep 共用 deploy_sweep：沒有 function
+    # 撐的 /api/nope、/factory/author/（缺 [code]）不匹配，仍是壞連結。
+    if (root / rel).exists():
+        return root / rel
+    fn = match_function_route(root, rel)
+    return fn if fn is not None else root / rel
 
 
 def ref_exists(p):
