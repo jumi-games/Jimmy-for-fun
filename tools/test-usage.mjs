@@ -6,6 +6,7 @@ import {
   UsageCounter, levelFor, gatesFor, utcDay, hitUsage, aiAllowed, _resetUsageForTests,
 } from '../functions/_lib/usage.js';
 import { onRequestPost as playPost } from '../functions/api/play.js';
+import { hashIp } from '../functions/_lib/validate.js';
 import { onRequestPost as scoresPost, onRequestGet as scoresGet } from '../functions/api/scores.js';
 import { onRequestGet as healthGet } from '../functions/api/health.js';
 import { onRequestPost as agentCatPost, onRequestGet as agentCatGet } from '../functions/api/agent-cat.js';
@@ -136,19 +137,28 @@ const req = (body) => ({
   text: async () => JSON.stringify(body),
   json: async () => body,
 });
-const envFor = (db) => ({ DB: db, USAGE_DAILY_BUDGET: '1000' });
+const envFor = (db) => ({ DB: db, USAGE_DAILY_BUDGET: '1000', SESSION_SECRET: 'test-secret' });
+// complete/scores 需 session token（2026-12-18 P0 防偽造）：簽一張 10 秒前的
+const _b64 = (b) => Buffer.from(b).toString('base64url');
+async function sessionToken(game, ip = '1.2.3.4') {
+  const now = Math.floor(Date.now() / 1000);
+  const payload = _b64(JSON.stringify({ g: game, ip: (await hashIp(ip)).slice(0, 16), iat: now - 10, exp: now + 7200, n: 'testnonce' }));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode('test-secret'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return payload + '.' + _b64(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload)));
+}
+const TOK = await sessionToken('hook');
 
 { // 69.9%：play 照常寫
   _resetUsageForTests();
   const db = mockDb(698);
-  const r = await playPost({ request: req({ game: 'hook', event: 'complete' }), env: envFor(db) });
+  const r = await playPost({ request: req({ game: 'hook', event: 'complete', session_token: TOK }), env: envFor(db) });
   const j = await r.json();
   check('used~699 play 正常寫入（201, rows=1）', r.status === 201 && db.playRows.length === 1, JSON.stringify(j));
 }
 { // 70%：play 停寫但回 ok
   _resetUsageForTests();
   const db = mockDb(699); // +1 hit = 700 = 70%
-  const r = await playPost({ request: req({ game: 'hook', event: 'complete' }), env: envFor(db) });
+  const r = await playPost({ request: req({ game: 'hook', event: 'complete', session_token: TOK }), env: envFor(db) });
   const j = await r.json();
   check('used=700 play 熔斷（200 degraded=usage_70, rows=0）',
     r.status === 200 && j.ok === true && j.degraded === 'usage_70' && db.playRows.length === 0, JSON.stringify(j));
@@ -156,13 +166,13 @@ const envFor = (db) => ({ DB: db, USAGE_DAILY_BUDGET: '1000' });
 { // 89.9%：scores 照常收
   _resetUsageForTests();
   const db = mockDb(898);
-  const r = await scoresPost({ request: req({ game: 'hook', name: '喵', score: 100 }), env: envFor(db) });
+  const r = await scoresPost({ request: req({ game: 'hook', name: '喵', score: 100, session_token: TOK }), env: envFor(db) });
   check('used~899 scores 正常收分（201, rows=1）', r.status === 201 && db.scoreRows.length === 1, `status=${r.status}`);
 }
 { // 90%：scores 唯讀，GET 照常
   _resetUsageForTests();
   const db = mockDb(899); // +1 = 900 = 90%
-  const r = await scoresPost({ request: req({ game: 'hook', name: '喵', score: 100 }), env: envFor(db) });
+  const r = await scoresPost({ request: req({ game: 'hook', name: '喵', score: 100, session_token: TOK }), env: envFor(db) });
   const j = await r.json();
   check('used=900 scores 熔斷（503 usage_90, rows=0）',
     r.status === 503 && j.error === 'usage_90' && db.scoreRows.length === 0, JSON.stringify(j));
@@ -196,7 +206,7 @@ const envFor = (db) => ({ DB: db, USAGE_DAILY_BUDGET: '1000' });
     if (sql.includes('usage_daily')) throw new Error('usage table down');
     return orig(sql);
   };
-  const r = await playPost({ request: req({ game: 'hook', event: 'complete' }), env: envFor(db) });
+  const r = await playPost({ request: req({ game: 'hook', event: 'complete', session_token: TOK }), env: envFor(db) });
   check('usage 表壞掉 → play 照常寫入（fail-open, rows=1）',
     r.status === 201 && db.playRows.length === 1, `status=${r.status}`);
 }

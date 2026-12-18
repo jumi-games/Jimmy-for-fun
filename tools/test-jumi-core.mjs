@@ -83,7 +83,7 @@ function makeEnv({ pathname = '/games/catch/', search = '', share, clipboard, st
 {
   const abort = Object.assign(new Error('cancel'), { name: 'AbortError' });
   const { core } = makeEnv({ share: async () => { throw abort; } });
-  ok('share abort counts as shared', (await core.share({ text: 'hi' })) === 'shared');
+  ok('share abort is cancelled, not shared', (await core.share({ text: 'hi' })) === 'cancelled');
 }
 {
   let copied = '';
