@@ -1,33 +1,600 @@
-<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>🐱 驗證者貓貓共識｜焗米</title><meta name="description" content="拜占庭貓在說謊！看誰的帳本對得上，質押罐頭投票，錯了被slash。">
-<meta property="og:title" content="🐱 驗證者貓貓共識｜焗米"><meta property="og:description" content="拜占庭貓在說謊！看誰的帳本對得上，質押罐頭投票，錯了被slash。">
+<title>🐱 驗證者貓貓共識｜焗米</title>
+<meta name="description" content="拜占庭貓在說謊！看誰的帳本對得上，質押罐頭投票，錯了被slash。">
+<meta property="og:title" content="🐱 驗證者貓貓共識｜焗米">
+<meta property="og:description" content="拜占庭貓在說謊！看誰的帳本對得上，質押罐頭投票，錯了被slash。">
 <meta property="og:image" content="../../assets/covers/validator-cats.webp">
-<link rel="stylesheet" href="../../assets/mobile.css"><style>*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{height:100%;overflow:hidden}body{font-family:'PingFang TC','Microsoft JhengHei',system-ui,sans-serif;background:#0d0a24;color:#fff;user-select:none;touch-action:manipulation}
-#s{position:relative;max-width:560px;height:100dvh;margin:auto;overflow:hidden;background:radial-gradient(120% 80% at 50% 0,#3b2a7a,#150f38 60%,#0d0a24)}
-#hud{display:flex;justify-content:space-between;padding:14px 16px;font-weight:900;font-size:20px;text-shadow:2px 2px 0 #000}
-h1{text-align:center;font-size:34px;text-shadow:3px 3px 0 #000} #sub{text-align:center;opacity:.9;font-weight:700;padding:6px 20px}
-#cat{position:absolute;right:4%;bottom:16%;width:34%;filter:drop-shadow(5px 6px 0 rgba(0,0,0,.5));transform:rotate(3deg);pointer-events:none}
-button{font:inherit;font-weight:900;border:4px solid #000;border-radius:16px;padding:14px 20px;background:#ffd23f;color:#20124d;box-shadow:0 6px 0 #000;cursor:pointer}button:active{transform:translateY(4px);box-shadow:0 2px 0 #000}
-#end{position:absolute;inset:0;display:none;place-items:center;background:rgba(10,5,40,.88);z-index:9;text-align:center;padding:24px}#end.show{display:grid}
-#msg{position:absolute;left:16px;bottom:18%;max-width:58%;background:#fff;color:#20124d;font-weight:900;border:4px solid #000;border-radius:16px;padding:10px 12px;transform:rotate(-2deg)}
-.bar{height:22px;background:#241a55;border:3px solid #000;border-radius:12px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#37e6a0,#ffd23f,#ff5d5d);transition:width .15s}
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent} html,body{height:100%;overflow:hidden}
+body{font-family:'PingFang TC','Microsoft JhengHei',system-ui,sans-serif;background:#0d0a24;color:#fff;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#s{position:relative;max-width:560px;height:100dvh;margin:auto;overflow:hidden;display:flex;flex-direction:column;
+ background:radial-gradient(120% 70% at 50% 0,#3b2a7a,#150f38 58%,#0d0a24)} #s.shake{animation:shake .55s}
+@keyframes shake{0%,100%{transform:none}15%{transform:translate(-9px,4px) rotate(-1deg)}30%{transform:translate(8px,-5px)}45%{transform:translate(-7px,-3px) rotate(1deg)}60%{transform:translate(6px,4px)}80%{transform:translate(-3px,2px)}}
+button{font:inherit;font-weight:900;border:3px solid #000;border-radius:14px;background:#ffd23f;color:#20124d;
+ box-shadow:0 4px 0 #000;cursor:pointer;padding:9px 10px} button:active{transform:translateY(3px);box-shadow:0 1px 0 #000} button:disabled{opacity:.38;cursor:default;transform:none}
+/* HUD */
+#hud{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:10px 12px 4px;font-weight:900;font-size:16px;text-shadow:2px 2px 0 #000}
+#hud .pill{background:rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.25);border-radius:999px;padding:3px 10px;white-space:nowrap} #muteBtn{padding:3px 10px;border-radius:999px;font-size:15px}
+#chainRow{display:flex;align-items:center;gap:6px;padding:4px 12px 2px;font-size:12px;font-weight:900} #chain{display:flex;gap:3px;flex:1}
+.blk{flex:1;height:24px;border:2px dashed rgba(255,255,255,.35);border-radius:6px;display:grid;place-items:center;
+ font-size:11px;color:rgba(255,255,255,.5);background:rgba(0,0,0,.25)} .blk.on{border:2px solid #000;background:linear-gradient(180deg,#37e6a0,#1a9e6b);color:#06281a;animation:pop .45s}
+.blk.bad{border:2px solid #000;background:linear-gradient(180deg,#ff5d5d,#b91c1c);color:#fff}
+@keyframes pop{0%{transform:scale(.4) rotate(-8deg)}60%{transform:scale(1.35) rotate(3deg)}100%{transform:scale(1)}}
+#finWrap{padding:2px 12px 0} #finBar{height:12px;background:#241a55;border:2px solid #000;border-radius:8px;overflow:hidden;position:relative}
+#finFill{height:100%;width:0;background:linear-gradient(90deg,#37e6a0,#ffd23f);transition:width .12s linear} #finTxt{font-size:11px;font-weight:900;opacity:.9;text-align:right;height:14px} #timerWrap{padding:0 12px}
+#timerBar{height:10px;background:#241a55;border:2px solid #000;border-radius:8px;overflow:hidden} #timerFill{height:100%;width:100%;background:linear-gradient(90deg,#ff5d5d,#ffd23f,#37e6a0);background-size:300px 100%}
+#timerFill.low{animation:blink .4s infinite alternate}
+@keyframes blink{from{filter:brightness(.7)}to{filter:brightness(1.5)}}
+#roundInfo{text-align:center;font-weight:900;font-size:14px;padding:5px 10px 0;text-shadow:1px 1px 0 #000;min-height:24px} #roundInfo .warn{color:#ff9df5}
+#fomo{text-align:center;font-size:12px;font-weight:900;color:#ffd23f;min-height:17px;padding:0 10px;text-shadow:1px 1px 0 #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dm{position:absolute;left:12px;right:12px;top:64px;z-index:25;background:#fff;color:#20124d;border:4px solid #000;border-radius:18px;padding:12px 14px;box-shadow:0 8px 0 rgba(0,0,0,.55);display:none;transform:rotate(-1deg)}
+#dm.show{display:block;animation:pop .35s} #dm .from{font-weight:900;font-size:13px;color:#7c3aed}
+#dm .body{font-weight:800;font-size:15px;line-height:1.45;margin:5px 0 10px} #dm .row{display:flex;gap:8px}#dm button{flex:1;font-size:14px} #dmBelieve{background:#ff5d5d;color:#fff}#dmExpose{background:#37e6a0}
+#voteBtn.danger{background:#ff5d5d;color:#fff;animation:blink .35s infinite alternate}
+/* 網路圖 */
+#graph{position:relative;flex:1;min-height:270px;margin:2px 6px} #edges{position:absolute;inset:0;width:100%;height:100%}
+#hub{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;z-index:1} #hub .box{font-size:30px;filter:drop-shadow(0 0 10px rgba(255,210,63,.8));animation:bob 2.2s ease-in-out infinite}
+#hub small{display:block;font-size:10px;font-weight:900;opacity:.85}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.node{position:absolute;width:88px;transform:translate(-50%,-50%);z-index:2;background:#2a1e63;color:#fff;
+ border:3px solid #000;border-radius:16px;padding:5px 2px 6px;text-align:center;box-shadow:0 4px 0 #000;line-height:1.25}
+.node .face{font-size:24px;display:block} .node .nm{font-size:13px;font-weight:900} .node .val{font-size:15px;font-weight:900;color:#ffd23f}
+.node .val.sync{color:#9d94c9;font-size:12px} .node .rep{font-size:10px;opacity:.95;min-height:13px} .node .tag{font-size:10px;font-weight:900;min-height:13px}
+.node.sel{outline:4px solid #ffd23f;outline-offset:1px;transform:translate(-50%,-50%) scale(1.09);z-index:3} .node.honest{background:#14532d}.node.liar{background:#7f1d1d}.node.equiv{background:#581c87}
+.node.caught{outline:4px solid #ff5df2;outline-offset:1px} .node.lowrep{box-shadow:0 4px 0 #000,0 0 0 3px #ff5d5d} .node:disabled{opacity:1}
+.dot{position:absolute;width:8px;height:8px;border-radius:50%;background:#ffe97a;box-shadow:0 0 8px #ffd23f;
+ transform:translate(-50%,-50%);pointer-events:none;z-index:1}
+/* 焗米台詞列 */
+#talk{display:flex;align-items:center;gap:8px;padding:2px 12px;min-height:58px} #jumi{width:56px;height:56px;object-fit:contain;filter:drop-shadow(3px 4px 0 rgba(0,0,0,.5));transform:rotate(2deg)} #jumi.hop{animation:hop .5s}
+@keyframes hop{0%,100%{transform:rotate(2deg)}40%{transform:translateY(-12px) rotate(-5deg) scale(1.08)}}
+#bubble{flex:1;background:#fff;color:#20124d;font-weight:900;font-size:14px;border:3px solid #000;border-radius:14px;
+ padding:8px 11px;position:relative;line-height:1.35}
+#bubble:before{content:'';position:absolute;left:-11px;top:50%;transform:translateY(-50%);
+ border:6px solid transparent;border-right-color:#000}
+/* 工具與質押 */
+#tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;padding:3px 12px} .tool{background:#3b2a7a;color:#fff;font-size:13px;line-height:1.3}
+.tool small{display:block;font-size:11px;color:#ffd23f} #stakeRow{display:flex;gap:7px;padding:6px 12px calc(10px + env(safe-area-inset-bottom))}
+.stake{flex:1;background:#241a55;color:#fff;font-size:13px;line-height:1.3} .stake small{display:block;color:#9d94c9;font-size:11px}
+.stake.sel{background:#ffd23f;color:#20124d}.stake.sel small{color:#6b4e00} #voteBtn{flex:1.5;background:#37e6a0;font-size:16px;line-height:1.25} #voteBtn small{display:block;font-size:11px}
+/* 浮字與粒子 */
+.float{position:absolute;z-index:20;font-weight:900;font-size:26px;text-shadow:2px 2px 0 #000;pointer-events:none;
+ animation:floatUp 1.25s ease-out forwards}
+@keyframes floatUp{0%{opacity:0;transform:translate(-50%,0) scale(.6)}20%{opacity:1;transform:translate(-50%,-18px) scale(1.2)}
+ 100%{opacity:0;transform:translate(-50%,-84px) scale(1)}} .particle{position:absolute;z-index:19;pointer-events:none;font-size:17px;animation:burst .85s ease-out forwards}
+@keyframes burst{0%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;
+ transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--rot)) scale(.5)}} #slashFx{position:absolute;inset:0;z-index:15;pointer-events:none;display:none;place-items:center} #slashFx.show{display:grid}
+#slashFx .cut{font-size:64px;font-weight:900;color:#ff5d5d;text-shadow:4px 4px 0 #000;transform:rotate(-9deg);
+ animation:slashIn .5s}
+#slashFx:before{content:'';position:absolute;left:-10%;right:-10%;top:48%;height:9px;background:#ff5d5d;
+ transform:rotate(-16deg);box-shadow:0 0 24px #ff5d5d;animation:slashIn .35s}
+@keyframes slashIn{0%{opacity:0;transform:scale(2.4) rotate(-20deg)}100%{opacity:1;transform:scale(1) rotate(-9deg)}}
+/* 覆蓋畫面 */
+.overlay{position:absolute;inset:0;z-index:30;display:none;place-items:center;background:rgba(10,5,40,.9);
+ text-align:center;padding:20px;overflow-y:auto} .overlay.show{display:grid} .overlay h1{font-size:32px;text-shadow:3px 3px 0 #000;line-height:1.25}
+.overlay .card{max-width:440px;width:100%} .overlay p{font-weight:700;line-height:1.55;margin:10px 0;font-size:15px} .overlay .big{font-size:19px;padding:15px 30px;margin:8px 4px}
+.overlay img.cat{width:128px;filter:drop-shadow(5px 6px 0 rgba(0,0,0,.5));transform:rotate(3deg)} .how{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;margin:12px 0}
+.how div{background:rgba(255,255,255,.09);border:2px solid rgba(255,255,255,.25);border-radius:12px;padding:9px 11px;
+ font-size:13px;font-weight:700;line-height:1.45} .upGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px} .upBtn{background:#2a1e63;color:#fff;padding:16px 10px;font-size:16px;line-height:1.4}
+.upBtn small{display:block;font-size:12px;color:#cfc6ff;font-weight:700;margin-top:5px}
+#endStats{background:rgba(255,255,255,.09);border:2px solid rgba(255,255,255,.25);border-radius:14px;
+ padding:13px 16px;text-align:left;font-weight:800;line-height:1.75;font-size:15px;margin:12px 0} #rating{font-size:76px;font-weight:900;color:#ffd23f;text-shadow:4px 4px 0 #000;line-height:1}
+@media (max-height:640px){#graph{min-height:215px}.node{width:78px}.node .face{font-size:19px}#talk{min-height:48px}#jumi{width:44px;height:44px}
+ .overlay h1{font-size:26px}.overlay img.cat{width:88px}}
 </style></head>
-<body><div id="s"><div id="hud"><span id="score">罐頭 100</span><span id="round">第1輪</span></div><h1>🐱 驗證者共識</h1>
-<p id="sub">5隻驗證者貓報帳本，說謊貓的數字對不上。點你相信的帳本！</p>
-<div id="nodes" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px"></div>
-<div id="msg">誰在說謊喵？</div><img id="cat" src="../../assets/jumi-sit-trim.webp" alt="焗米">
-<div id="end"><div><h1>結算</h1><p id="endTxt" style="font-size:22px;font-weight:900;margin:18px"></p>
-<button onclick="location.reload()">再玩一次</button> <button id="shareBtn">分享戰報</button></div></div></div>
-<script>let AC;function beep(f,d=.12,t='square'){try{AC=AC||new(window.AudioContext||webkitAudioContext)();let o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
-function share(txt){if(window.JumiShare)JumiShare.share({title:document.title,text:txt});else if(navigator.share)navigator.share({text:txt});}
-function finish(txt){document.getElementById('endTxt').textContent=txt;document.getElementById('end').classList.add('show');if(window.JumiPlay)JumiPlay.complete();}
-let cans=100,round=1,truth=0;
-function start(){truth=40+Math.floor(Math.random()*50);let liars=new Set();while(liars.size<2)liars.add(Math.floor(Math.random()*5));
-nodes.innerHTML='';for(let i=0;i<5;i++){let v=liars.has(i)?truth+(Math.random()<.5?-1:1)*(7+Math.floor(Math.random()*20)):truth;
-let b=document.createElement('button');b.style.background='#2a1e63';b.style.color='#fff';b.innerHTML='🐱 驗證者'+(i+1)+'<br>帳本罐頭：'+v+'<br><small>質押 '+(10+i*7)+' 罐</small>';
-b.onclick=()=>{if(v===truth){cans+=25;beep(880,.2);msg.textContent='共識達成！+25'}else{cans-=30;beep(110,.4,'sawtooth');msg.textContent='拜占庭貓！被slash -30，真帳本是 '+truth}
-score.textContent='罐頭 '+cans;round++;if(round>8)finish('8輪共識後罐頭 '+cans+'。'+(cans>180?'你抓謊比鏈還快':cans>80?'鏈沒斷':'被拜占庭貓玩壞了'));else{roundEl.textContent='第'+round+'輪';setTimeout(start,650)}};
-nodes.appendChild(b)}}
-let nodes=document.getElementById('nodes'),score=document.getElementById('score'),roundEl=document.getElementById('round');
-start();document.getElementById('shareBtn').onclick=()=>share('驗證者貓貓共識我剩'+cans+'罐，不用錢包：'+location.href);</script><script src="../../assets/mobile.js" defer></script></body></html>
+<body><div id="s">
+ <div id="hud">
+  <span class="pill" id="hudCans">🥫 100</span>
+  <span class="pill" id="hudRound">第 1/8 輪</span>
+  <span class="pill" id="hudChain">⛓️ 鏈長 0</span>
+  <button id="muteBtn" aria-label="靜音">🔊</button>
+ </div>
+ <div id="chainRow"><span>區塊鏈</span><div id="chain"></div></div>
+ <div id="finWrap"><div id="finBar"><div id="finFill"></div></div><div id="finTxt"></div></div>
+ <div id="timerWrap"><div id="timerBar"><div id="timerFill"></div></div></div>
+ <div id="roundInfo">驗證者貓貓共識</div>
+ <div id="fomo">📈 驗證者資產播報載入中…</div>
+ <div id="graph">
+  <svg id="edges" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+  <div id="hub"><div class="box">📦</div><small>待確認區塊</small></div>
+  <div id="nodes"></div><div id="dots"></div>
+ </div>
+ <div id="talk">
+  <img id="jumi" src="../../assets/jumi-sit-trim.webp" alt="焗米">
+  <div id="bubble">誰在說謊喵？先點一隻貓看看。</div>
+ </div>
+ <div id="tools">
+  <button class="tool" id="toolSig">🔏 查簽名<small>剩 3 次・先選貓</small></button>
+  <button class="tool" id="toolHist">📜 查歷史<small>剩 3 次・先選貓</small></button>
+  <button class="tool" id="toolDelay">⏳ 延遲觀察<small>剩 3 次・全網</small></button>
+ </div>
+ <div id="stakeRow">
+  <button class="stake" data-tier="0">🛡️ 保守 10<small>答對 +6</small></button>
+  <button class="stake sel" data-tier="1">⚖️ 正常 25<small>答對 +30</small></button>
+  <button class="stake" data-tier="2">🔥 梭哈全部<small>翻倍或歸零！</small></button>
+  <button id="voteBtn" disabled>先選一隻貓<small>相信牠的帳本再投票</small></button>
+ </div>
+ <div id="dm"><div class="from" id="dmFrom">私訊</div><div class="body" id="dmBody"></div>
+  <div class="row"><button id="dmBelieve">😍 信了，跟投！</button><button id="dmExpose">🕵️ 識破檢舉</button><button id="dmIgnore">忽略</button></div></div>
+ <div id="slashFx"><div class="cut">SLASH!</div></div>
+ <div class="overlay show" id="startScr"><div class="card">
+  <img class="cat" src="../../assets/jumi-sit-trim.webp" alt="焗米">
+  <h1>🐱 驗證者貓貓共識</h1>
+  <p><b>目標：</b>8 輪裡找出誠實的帳本，質押罐頭投票，讓區塊一格格上鏈。投給說謊貓就被 slash 扣罐頭！</p>
+  <div class="how">
+   <div>👉 <b>第一步：</b>點一隻驗證者貓，看牠報的帳本數字。</div>
+   <div>🔗 連線越粗、顏色相同＝兩隻貓報的數字一致（但說謊貓也會串通！）</div>
+   <div>🔏 工具次數有限：查簽名、查歷史、延遲觀察，各給不同線索。</div>
+   <div>🥫 質押三檔：保守／正常／<b>梭哈全部罐頭，翻倍或歸零</b>。還要小心假驗證者私訊詐騙！</div>
+  </div>
+  <p id="bestTxt"></p>
+  <button class="big" id="startBtn">▶ 開始共識</button>
+ </div></div>
+ <div class="overlay" id="upgradeScr"><div class="card">
+  <h1>🎁 輪間升級</h1>
+  <p id="upgradeSub">選一個，下一輪立刻生效。</p>
+  <div class="upGrid" id="upGrid"></div>
+ </div></div>
+ <div class="overlay" id="endScr"><div class="card">
+  <img class="cat" src="../../assets/jumi-sit-trim.webp" alt="焗米">
+  <h1 id="endTitle">共識結算</h1>
+  <div id="rating">S</div>
+  <div id="endStats"></div>
+  <button class="big" id="againBtn">🔁 再玩一次</button>
+  <button class="big" id="shareBtn" style="background:#37e6a0">📣 分享戰報</button>
+ </div></div>
+</div>
+<script src="../../assets/sfx.js"></script>
+<script>
+'use strict'; const $=id=>document.getElementById(id); const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+/* ---------- 音效：JumiSFX + 自製 WebAudio BGM loop ---------- */
+let muted=false;
+function sfx(name){ if(muted) return; try{ if(window.JumiSFX) JumiSFX.play(name); }catch(e){} }
+const BGM={ctx:null,gain:null,timer:null,step:0,nextT:0,
+ start(){ if(this.ctx){ if(this.ctx.state==='suspended')this.ctx.resume(); return; }
+  try{ const AC=window.AudioContext||window.webkitAudioContext; if(!AC)return;
+   this.ctx=new AC(); this.gain=this.ctx.createGain(); this.gain.gain.value=muted?0:0.11; this.gain.connect(this.ctx.destination);
+   this.nextT=this.ctx.currentTime+0.08; this.step=0; this.timer=setInterval(()=>this.schedule(),110);
+  }catch(e){}
+ },
+ note(f,t,dur,type,vol){ const o=this.ctx.createOscillator(),g=this.ctx.createGain(); o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g);g.connect(this.gain);o.start(t);o.stop(t+dur+0.05); },
+ schedule(){ if(!this.ctx)return;
+  const spb=60/132/2; /* 132bpm 八分音符 */
+  const bass=[110,87.31,130.81,98];               /* Am F C G */
+  const arp=[440,523.25,659.25,523.25,349.23,440,523.25,440,
+             523.25,659.25,783.99,659.25,392,493.88,587.33,493.88];
+  while(this.nextT<this.ctx.currentTime+0.28){
+   const s=this.step,t=this.nextT,bar=Math.floor(s/8)%4;
+   if(s%8===0||s%8===4) this.note(bass[bar],t,spb*3.4,'triangle',0.55);
+   if(s%2===0) this.note(arp[s%16],t,spb*1.7,'sine',0.20);
+   if(s%8===6) this.note(bass[bar]*3,t,spb*1.4,'square',0.05);
+   this.step++; this.nextT+=spb;
+  }
+ },
+ setMuted(m){ if(this.gain) this.gain.gain.value=m?0:0.11; }
+};
+$('muteBtn').onclick=()=>{ muted=!muted;
+ $('muteBtn').textContent=muted?'🔇':'🔊'; BGM.setMuted(muted);
+ try{ if(window.JumiSFX&&JumiSFX.setVolume) JumiSFX.setVolume(muted?0:0.8); }catch(e){}
+ if(!muted)sfx('click');
+};
+/* ---------- 遊戲資料 ---------- */
+const CAT_POOL=[
+ {name:'豆腐',face:'🐱'},{name:'肉鬆',face:'😺'},{name:'海苔',face:'🐈‍⬛'},{name:'湯圓',face:'😸'},{name:'麻糬',face:'🐈'},{name:'布丁',face:'😻'},{name:'雞蛋糕',face:'🙀'}];
+/* 8輪：節點 5→7、說謊貓 1→3、限時 36→19 秒、雙重簽名輪 4/7/8 */
+const ROUNDS=[
+ {n:5,liars:1,time:36,delayed:0,equiv:false,collude:false}, {n:5,liars:1,time:33,delayed:0,equiv:false,collude:false},
+ {n:6,liars:2,time:31,delayed:1,equiv:false,collude:false}, {n:6,liars:2,time:29,delayed:1,equiv:true, collude:true},
+ {n:6,liars:2,time:26,delayed:1,equiv:false,collude:true}, {n:7,liars:3,time:24,delayed:2,equiv:false,collude:true},
+ {n:7,liars:3,time:21,delayed:2,equiv:true, collude:true}, {n:7,liars:3,time:19,delayed:2,equiv:true, collude:true}];
+const TIERS=[{name:'保守',amt:10,mult:0.6},{name:'正常',amt:25,mult:1.2},{name:'梭哈',amt:0,mult:1.0}];
+const tierAmt=i=>i===2?Math.max(G?G.cans:0,0):TIERS[i].amt; /* 梭哈=全部罐頭，錯了真歸零 */
+const LINES={
+ start:['誰在說謊喵？先點一隻貓看看。','帳本對不上的就是拜占庭貓，抓牠！','我餓了，快共識完開罐頭喵。'],
+ select:['嗯…這隻的帳本可信嗎？','盯——牠的眼神有點飄喵。','查一下簽名比較保險？'],
+ correct:['共識達成！區塊上鏈喵！','抓到了！誠實貓萬歲！','罐頭罐頭罐頭！'],
+ wrong:['被拜占庭貓騙了喵！！','SLASH！我的罐頭——','嗚…這隻是說謊貓啦！'],
+ timeout:['太慢了喵！區塊過期了！','猶豫就會敗北喵！'],
+ equiv:['警告！有貓雙重簽名喵！','同一隻貓簽了兩份帳本，抓牠！'],
+ tool:['線索來了，仔細看喵。','哼哼，露出馬腳了吧。']}; let G=null, timers=[], rafId=null;
+function later(fn,ms){ const id=setTimeout(fn,ms); timers.push(id); return id; }
+function clearTimers(){ timers.forEach(clearTimeout); timers=[]; }
+function say(kind){ const a=LINES[kind]||[kind];
+ $('bubble').textContent=a[rand(0,a.length-1)];
+ const j=$('jumi'); j.classList.remove('hop'); void j.offsetWidth; j.classList.add('hop'); }
+function sayText(t){ $('bubble').textContent=t; }
+function newGame(){
+ clearTimers(); if(rafId)cancelAnimationFrame(rafId);
+ /* 每局重新洗說謊傾向：玩家要在本局內靠信譽/歷史學習誰不可靠 */
+ const props=shuffle([0.05,0.12,0.20,0.30,0.40,0.50,0.60]);
+ const cats=shuffle(CAT_POOL.map((c,i)=>({name:c.name,face:c.face,prop:props[i],
+  rep:clamp(Math.round(92-props[i]*72+rand(-4,4)),25,97),
+  preLies:Math.round(props[i]*20),preTotal:20,
+  gameLies:0,gameTotal:0,last:null,trend:0,wealth:rand(80,130)})));
+ G={phase:'play',round:0,cans:100,chain:0,cats:cats,nodes:[],truth:rand(110,150),
+  selected:-1,tier:1,tools:{sig:3,hist:3,delay:3},insurance:0,repEye:false,timeBonus:0,
+  timeLeft:0,timeTotal:0,timerId:null,paused:false,syncedHalf:false,
+  stats:{correct:0,wrong:0,timeout:0,liarsTotal:0,liarsCaught:0,equivCaught:0,toolsUsed:0,maxSlash:0,scammed:0,scamAvoided:0,missedTotal:0,allInWins:0,allInLosses:0,bankrupt:false},confirmAllIn:false,dmNode:-1,
+  blocks:[],completed:false}; renderChain(); updateHUD();
+}
+function best(){ try{ return JSON.parse(localStorage.getItem('validatorCatsBest')||'null'); }catch(e){ return null; } }
+function showBest(){ const b=best();
+ $('bestTxt').textContent=b?('🏆 最佳紀錄：'+b.cans+' 罐頭・評級 '+b.rating+'・鏈長 '+b.chain):'🏆 還沒有紀錄，第一局就上鏈吧！'; }
+/* ---------- HUD / 鏈 ---------- */
+function updateHUD(){
+ $('hudCans').textContent='🥫 '+G.cans; $('hudRound').textContent='第 '+Math.min(G.round+1,8)+'/8 輪';
+ $('hudChain').textContent='⛓️ 鏈長 '+G.chain; $('toolSig').innerHTML='🔏 查簽名<small>剩 '+G.tools.sig+' 次・先選貓</small>';
+ $('toolHist').innerHTML='📜 查歷史<small>剩 '+G.tools.hist+' 次・先選貓</small>';
+ $('toolDelay').innerHTML='⏳ 延遲觀察<small>剩 '+G.tools.delay+' 次・全網</small>';
+ if(G.tier<2&&G.cans<TIERS[G.tier].amt)G.tier=G.cans>=25?1:0; /* 罐頭不夠自動降檔 */
+ document.querySelectorAll('.stake').forEach((b,i)=>{
+  b.classList.toggle('sel',i===G.tier); b.disabled=G.phase!=='play'||G.cans<tierAmt(i)||G.cans<=0;
+  if(i===2)b.innerHTML='🔥 梭哈全部 '+G.cans+'<small>翻倍或歸零！</small>'; });
+ updateVoteBtn();
+}
+function updateVoteBtn(){
+ const b=$('voteBtn'),t=TIERS[G.tier];
+ if(G.phase!=='play'){ b.disabled=true; b.classList.remove('danger'); b.innerHTML='結算中…<small>等一下喵</small>'; return; }
+ if(G.selected<0){ b.disabled=true; b.innerHTML='先選一隻貓<small>相信牠的帳本再投票</small>'; return; }
+ const c=G.nodes[G.selected].cat,amt=tierAmt(G.tier); b.disabled=false; b.classList.toggle('danger',G.tier===2);
+ b.innerHTML=G.tier===2
+  ?(G.confirmAllIn?'⚠️ 確定梭哈？錯了歸零！<small>再點一次，'+G.cans+' 罐全押 '+c.name+'</small>'
+                  :'🔥 梭哈投給 '+c.name+'<small>全押 '+amt+' 罐・對了翻倍、錯了歸零</small>')
+  :'🗳️ 投給 '+c.name+'<small>質押 '+amt+' 罐・答對 +'+Math.round(amt*t.mult)+'</small>';
+}
+function renderChain(){
+ const ch=$('chain'); ch.innerHTML='';
+ for(let i=0;i<8;i++){ const d=document.createElement('div');
+  d.className='blk'+(G.blocks[i]==='ok'?' on':G.blocks[i]==='bad'?' bad':'');
+  d.textContent=G.blocks[i]==='ok'?('#'+(i+1)+' ✓'):G.blocks[i]==='bad'?'✕':('#'+(i+1));
+  ch.appendChild(d); }
+ $('hudChain').textContent='⛓️ 鏈長 '+G.chain;
+}
+/* ---------- 開輪 ---------- */
+function weightedPick(pool,count){
+ const picked=[],rest=pool.slice();
+ while(picked.length<count&&rest.length){
+  let total=0; rest.forEach(c=>total+=0.15+c.prop*2); let r=Math.random()*total,idx=0;
+  for(let i=0;i<rest.length;i++){ r-=0.15+rest[i].prop*2; if(r<=0){idx=i;break;} }
+  picked.push(rest.splice(idx,1)[0]); }
+ return picked;
+}
+function startRound(){
+ const cfg=ROUNDS[G.round];
+ G.phase='play'; G.selected=-1; G.paused=false; G.syncedHalf=false; G.confirmAllIn=false; hideDM(); fomoBroadcast();
+ G.truth+=rand(4,17); const participants=G.cats.slice(0,cfg.n); const liars=new Set(weightedPick(participants,cfg.liars));
+ const honest=participants.filter(c=>!liars.has(c));
+ const delayedCats=new Set(shuffle(honest.slice()).slice(0,Math.min(cfg.delayed,honest.length-2)));
+ const spread=G.round>=5?rand(5,9):rand(8,20); const fakeCollude=G.truth+(Math.random()<0.5?-1:1)*spread; let equivCat=null;
+ if(cfg.equiv){ const ls=[...liars]; equivCat=ls[rand(0,ls.length-1)]; }
+ G.nodes=participants.map(cat=>{
+  const liar=liars.has(cat); let value=G.truth;
+  if(liar) value=cfg.collude?fakeCollude:G.truth+(Math.random()<0.5?-1:1)*rand(7,22);
+  return {cat:cat,liar:liar,value:value,delayed:delayedCats.has(cat),
+   equiv:cat===equivCat,altValue:G.truth,caught:false,checked:false,x:0,y:0}; }); G.stats.liarsTotal+=cfg.liars;
+ /* 圓形佈局 */
+ G.nodes.forEach((nd,i)=>{ const a=-Math.PI/2+i/G.nodes.length*Math.PI*2;
+  nd.x=50+Math.cos(a)*36; nd.y=47+Math.sin(a)*35; }); G.timeTotal=cfg.time+G.timeBonus; G.timeLeft=G.timeTotal;
+ $('roundInfo').innerHTML='第 '+(G.round+1)+' 輪：'+cfg.n+' 隻驗證者・'+cfg.liars+' 隻說謊貓'
+  +(cfg.collude?'・小心串通':'')
+  +(cfg.equiv?'　<span class="warn">⚠️ 雙重簽名事件！</span>':''); $('finFill').style.width='0'; $('finTxt').textContent='';
+ renderGraph(); updateHUD(); updateTimerBar(); say(cfg.equiv?'equiv':'start');
+ if(cfg.equiv)sfx('bell');
+ startTimer(); startDots();
+ if([1,4,6].includes(G.round))later(showScamDM,rand(3500,6000)); /* 第2/5/7輪詐騙私訊 */
+ later(()=>{ if(G.phase==='play')fomoBroadcast(true); },9000);
+}
+function repLabel(cat){
+ if(G.repEye) return '信譽 '+cat.rep+(cat.trend>0?' ↑':cat.trend<0?' ↓':'');
+ return cat.rep>=75?'🐾🐾🐾':cat.rep>=55?'🐾🐾':'🐾';
+}
+function renderGraph(){
+ const wrap=$('nodes'); wrap.innerHTML='';
+ G.nodes.forEach((nd,i)=>{
+  const b=document.createElement('button');
+  b.className='node'+(i===G.selected?' sel':'')+(nd.caught?' caught':'')
+   +(G.repEye&&nd.cat.rep<50?' lowrep':''); b.style.left=nd.x+'%'; b.style.top=nd.y+'%';
+  const val=nd.delayed?'<span class="val sync">同步中…</span>'
+   :'<span class="val">帳本 '+nd.value+'</span>'; const tag=nd.caught?'🚨 已識破':(nd.checked?'🔏 已查簽名':'');
+  b.innerHTML='<span class="face">'+nd.cat.face+'</span><span class="nm">'+nd.cat.name+'</span><br>'
+   +val+'<div class="rep">'+repLabel(nd.cat)+'</div><div class="tag">'+tag+'</div>';
+  b.onclick=()=>{ if(G.phase!=='play')return;
+   G.selected=i; G.confirmAllIn=false; sfx('click'); renderGraph(); updateHUD();
+   sayText(nd.delayed?nd.cat.name+' 還在同步，帳本看不到喵…'
+    :nd.cat.name+' 報帳本 '+nd.value+'。'+LINES.select[rand(0,LINES.select.length-1)]); }; wrap.appendChild(b); }); renderEdges(false);
+}
+function valueColor(v){ const hues=[45,160,200,280,0,90,320];
+ return 'hsl('+hues[Math.abs(v)%hues.length]+',90%,65%)'; }
+function renderEdges(boost){
+ const svg=$('edges'); let html='';
+ for(let i=0;i<G.nodes.length;i++)for(let j=i+1;j<G.nodes.length;j++){
+  const a=G.nodes[i],b=G.nodes[j]; const bothSeen=!a.delayed&&!b.delayed; const agree=bothSeen&&a.value===b.value;
+  const equivEdge=(a.equiv&&!b.liar)||(b.equiv&&!a.liar); let stroke,width,dash='';
+  if(equivEdge&&boost){ stroke='#ff5df2'; width=3.5; dash='stroke-dasharray="4 3"'; }
+  else if(agree){ stroke=valueColor(a.value); width=boost?5:3.2; }
+  else if(bothSeen){ stroke='rgba(255,255,255,.16)'; width=1; dash='stroke-dasharray="3 4"'; }
+  else { stroke='rgba(157,148,201,.35)'; width=1.2; dash='stroke-dasharray="2 4"'; }
+  html+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+stroke
+   +'" stroke-width="'+width+'" '+dash+' vector-effect="non-scaling-stroke" stroke-linecap="round"/>';
+ }
+ svg.innerHTML=html;
+}
+/* 訊息傳播小點 */
+let dots=[];
+function startDots(){
+ const wrap=$('dots'); wrap.innerHTML=''; dots=[];
+ for(let k=0;k<9;k++){ const el=document.createElement('div'); el.className='dot';
+  wrap.appendChild(el);
+  dots.push({el:el,a:rand(0,G.nodes.length-1),b:rand(0,G.nodes.length-1),t:Math.random(),sp:0.006+Math.random()*0.01}); }
+ if(rafId)cancelAnimationFrame(rafId);
+ const step=()=>{ if(G.phase!=='play'&&G.phase!=='resolve')return;
+  dots.forEach(d=>{ d.t+=d.sp;
+   if(d.t>=1){ d.t=0; d.a=d.b; do{d.b=rand(0,G.nodes.length-1);}while(d.b===d.a); }
+   const A=G.nodes[d.a],B=G.nodes[d.b]; if(!A||!B)return;
+   d.el.style.left=(A.x+(B.x-A.x)*d.t)+'%'; d.el.style.top=(A.y+(B.y-A.y)*d.t)+'%'; }); rafId=requestAnimationFrame(step); };
+ rafId=requestAnimationFrame(step);
+}
+/* ---------- 計時器 ---------- */
+function startTimer(){
+ stopTimer();
+ G.timerId=setInterval(()=>{
+  if(G.phase!=='play'||G.paused)return;
+  G.timeLeft-=0.1;
+  /* 半程時一隻延遲貓自動同步完成 */
+  if(!G.syncedHalf&&G.timeLeft<=G.timeTotal/2){
+   G.syncedHalf=true; const d=G.nodes.find(nd=>nd.delayed);
+   if(d){ d.delayed=false; renderGraph(); sfx('pop');
+    sayText('📡 '+d.cat.name+' 同步完成了！帳本 '+d.value); }
+  }
+  if(G.timeLeft<=5.05&&Math.ceil(G.timeLeft)!==Math.ceil(G.timeLeft+0.1))sfx('click');
+  updateTimerBar();
+  if(G.timeLeft<=0){ G.timeLeft=0; updateTimerBar(); resolve(-1); }
+ },100);
+}
+function stopTimer(){ if(G&&G.timerId){clearInterval(G.timerId);G.timerId=null;} }
+function updateTimerBar(){
+ const pct=clamp(G.timeLeft/G.timeTotal*100,0,100); const f=$('timerFill'); f.style.width=pct+'%';
+ f.classList.toggle('low',G.timeLeft<=5&&G.phase==='play');
+}
+/* ---------- 工具（各給不同線索） ---------- */
+function needSelection(){ if(G.selected<0){ sayText('先點一隻貓，再用工具喵！'); sfx('bonk'); return true; } return false; }
+$('toolSig').onclick=()=>{
+ if(G.phase!=='play'||needSelection())return;
+ if(G.tools.sig<=0){ sayText('查簽名次數用完了喵！'); sfx('fail'); return; }
+ const nd=G.nodes[G.selected];
+ if(nd.checked){ sayText(nd.cat.name+' 已經查過簽名了，別浪費喵。'); return; }
+ G.tools.sig--; G.stats.toolsUsed++; nd.checked=true; sfx('bell');
+ if(nd.equiv&&!nd.caught){
+  nd.caught=true; G.stats.liarsCaught++; G.stats.equivCaught++;
+  G.cans+=20; floatText('+20 抓到雙簽！','#ff9df5',nd.x,nd.y); burst(nd.x,nd.y,'🚨');
+  sayText('🚨 抓到雙重簽名！'+nd.cat.name+' 簽了帳本 '+nd.value+' 又簽了 '+nd.altValue+'，獎勵 +20 罐！'); sfx('levelup');
+ } else if(nd.liar&&!nd.caught){
+  nd.caught=true; G.stats.liarsCaught++; sayText('🔏 '+nd.cat.name+' 的簽名對不上帳本！這隻在說謊，別投牠喵！'); sfx('hiss');
+ } else {
+  sayText('🔏 '+nd.cat.name+' 簽名有效，和帳本一致。看起來誠實喵。'); sfx('score');
+ }
+ renderGraph(); updateHUD(); };
+$('toolHist').onclick=()=>{
+ if(G.phase!=='play'||needSelection())return;
+ if(G.tools.hist<=0){ sayText('查歷史次數用完了喵！'); sfx('fail'); return; }
+ const nd=G.nodes[G.selected],c=nd.cat; G.tools.hist--; G.stats.toolsUsed++; sfx('pop');
+ const lies=c.preLies+c.gameLies,total=c.preTotal+c.gameTotal; const rate=Math.round(lies/total*100);
+ sayText('📜 '+c.name+' 歷史：'+total+' 輪裡說謊 '+lies+' 次（'+rate+'%）'
+  +(c.last?'，上輪'+(c.last==='lie'?'說謊 🤥':'誠實 ✓'):'，本局還沒上場')
+  +'，信譽 '+c.rep+'。'); burst(nd.x,nd.y,'📜'); updateHUD(); };
+$('toolDelay').onclick=()=>{
+ if(G.phase!=='play')return;
+ if(G.tools.delay<=0){ sayText('延遲觀察次數用完了喵！'); sfx('fail'); return; }
+ G.tools.delay--; G.stats.toolsUsed++; sfx('bell');
+ G.paused=true; /* 觀察期間暫停計時 */
+ const hidden=G.nodes.filter(nd=>nd.delayed); hidden.forEach(nd=>nd.delayed=false); const eq=G.nodes.find(nd=>nd.equiv&&!nd.caught);
+ renderGraph(); renderEdges(true); updateHUD(); let msg='⏳ 延遲觀察：全網訊息傳播中，粗線＝報的數字一致。';
+ if(hidden.length)msg+=' '+hidden.map(nd=>nd.cat.name).join('、')+' 同步完成！';
+ if(eq)msg+=' ⚠️ 有一隻貓跟誠實群之間閃著紫色雙簽線…';
+ sayText(msg);
+ later(()=>{ G.paused=false; if(G.phase==='play')renderEdges(false); },2600);
+};
+/* ---------- 質押與投票結算 ---------- */
+document.querySelectorAll('.stake').forEach(b=>{
+ b.onclick=()=>{ if(G.phase!=='play')return;
+  const i=+b.dataset.tier;
+  if(G.cans<tierAmt(i)){ sayText('罐頭不夠質押 '+TIERS[i].name+' 喵！'); sfx('bonk'); return; }
+  G.tier=i; G.confirmAllIn=false; sfx('coin'); updateHUD();
+  if(i===2)sayText('⚠️ 梭哈＝全部 '+G.cans+' 罐全押。對了翻倍，錯了直接歸零破產喵！'); };
+});
+$('voteBtn').onclick=()=>{ if(G.phase!=='play'||G.selected<0)return;
+ if(G.tier===2&&!G.confirmAllIn){ G.confirmAllIn=true; sfx('bell'); updateHUD();
+  sayText('⚠️ 最後警告：梭哈錯了 '+G.cans+' 罐全沒、直接歸零破產。確定再點一次！'); return; }
+ resolve(G.selected); };
+function floatText(txt,color,xPct,yPct){
+ const el=document.createElement('div'); el.className='float'; el.textContent=txt; el.style.color=color||'#ffd23f';
+ el.style.left=(xPct==null?50:xPct)+'%'; el.style.top=(yPct==null?38:yPct)+'%'; $('s').appendChild(el); later(()=>el.remove(),1300);
+}
+function burst(xPct,yPct,emoji){
+ for(let i=0;i<12;i++){ const el=document.createElement('div'); el.className='particle';
+  el.textContent=emoji||['🥫','✨','🐾','⭐'][rand(0,3)]; el.style.left=xPct+'%'; el.style.top=yPct+'%';
+  const ang=Math.random()*Math.PI*2,dist=rand(45,115); el.style.setProperty('--dx',Math.cos(ang)*dist+'px');
+  el.style.setProperty('--dy',Math.sin(ang)*dist-30+'px'); el.style.setProperty('--rot',rand(-160,160)+'deg');
+  $('graph').appendChild(el); later(()=>el.remove(),900); }
+}
+function revealNodes(){
+ const wrap=$('nodes'); wrap.innerHTML='';
+ G.nodes.forEach(nd=>{
+  const b=document.createElement('button'); b.className='node '+(nd.equiv?'equiv':nd.liar?'liar':'honest');
+  b.style.left=nd.x+'%'; b.style.top=nd.y+'%'; b.disabled=true;
+  b.innerHTML='<span class="face">'+nd.cat.face+'</span><span class="nm">'+nd.cat.name+'</span><br>'
+   +'<span class="val">帳本 '+nd.value+'</span>'
+   +'<div class="rep">'+repLabel(nd.cat)+'</div>'
+   +'<div class="tag">'+(nd.equiv?'⚡ 雙重簽名':nd.liar?'🤥 說謊':'✓ 誠實')+'</div>'; wrap.appendChild(b); }); renderEdges(true);
+}
+function finalityAnim(done){
+ let p=0; $('finTxt').textContent='finality 確認中… 0%';
+ const iv=setInterval(()=>{ p+=rand(7,14); if(p>=100)p=100;
+  $('finFill').style.width=p+'%';
+  $('finTxt').textContent=p>=100?'✅ FINALIZED 區塊不可逆！'
+   :'finality 確認中… '+p+'%'+(p>=66?'（2/3 驗證者已確認）':p>=33?'（1/3 已確認）':'');
+  if(p%33<14)sfx('coin');
+  if(p>=100){ clearInterval(iv); if(done)done(); }
+ },130); timers.push(iv);
+}
+/* ---------- FOMO 播報：別的驗證者真的在賺 ---------- */
+function fomoBroadcast(mid){
+ const rich=G.cats.slice().sort((a,b)=>b.wealth-a.wealth)[0]; const gain=rand(35,190);
+ $('fomo').textContent='📈 '+rich.face+rich.name+' 剛才梭哈賺了 +'+gain+' 罐，總資產 '+rich.wealth+' 罐'
+  +(G.cans<rich.wealth?'，你只有 '+G.cans+' 罐…':'，你領先中！');
+ if(mid)sfx('coin');
+}
+/* ---------- 假驗證者私訊詐騙 ---------- */
+function hideDM(){ const d=$('dm'); if(d)d.classList.remove('show'); if(G)G.dmNode=-1; }
+function showScamDM(){
+ if(G.phase!=='play')return;
+ const liars=G.nodes.map((nd,i)=>({nd,i})).filter(o=>o.nd.liar&&!o.nd.caught);
+ if(!liars.length)return;
+ const pick=liars[rand(0,liars.length-1)]; G.dmNode=pick.i; $('dmFrom').textContent='💬 私訊・'+pick.nd.cat.name+'_官方認證 ✅（未驗證帳號）';
+ $('dmBody').textContent='「兄弟跟我投帳本 '+pick.nd.value+'，我有內線，這輪穩賺不賠！梭哈下去直接翻倍，別跟別人說 🤫」'; $('dm').classList.add('show'); sfx('bell');
+ later(()=>{ if(G.dmNode===pick.i){ hideDM(); sayText('私訊過期了…是詐騙還是錯過？喵不知道。'); } },9000);
+}
+$('dmBelieve').onclick=()=>{
+ if(G.phase!=='play'||G.dmNode<0)return;
+ const idx=G.dmNode; hideDM(); G.stats.scammed++; G.selected=idx; sayText('😍 你信了私訊，跟投 '+G.nodes[idx].cat.name+'…');
+ resolve(idx); /* 信了就真的投給說謊貓，slash 照扣 */
+};
+$('dmExpose').onclick=()=>{
+ if(G.phase!=='play'||G.dmNode<0)return;
+ const nd=G.nodes[G.dmNode]; hideDM(); G.stats.scamAvoided++;
+ if(!nd.caught){ nd.caught=true; nd.checked=true; G.stats.liarsCaught++; }
+ G.cans+=15; sfx('levelup'); burst(nd.x,nd.y,'🕵️'); floatText('+15 識破詐騙','#37e6a0',nd.x,nd.y);
+ sayText('🕵️ 識破！「'+nd.cat.name+'_官方認證」是假帳號，牠報的 '+nd.value+' 是假帳本，檢舉獎勵 +15 罐！'); renderGraph(); updateHUD(); };
+$('dmIgnore').onclick=()=>{ hideDM(); sfx('click'); };
+function resolve(choice){
+ if(G.phase!=='play')return;
+ G.phase='resolve'; stopTimer(); hideDM(); const tier=TIERS[G.tier],amt=tierAmt(G.tier),cansBefore=G.cans;
+ const chosen=choice>=0?G.nodes[choice]:null; const correct=!!chosen&&!chosen.liar&&chosen.value===G.truth;
+ /* 信譽跨輪累積：誠實 +4、說謊 -18、雙簽 -30 */
+ G.nodes.forEach(nd=>{ const c=nd.cat; c.gameTotal++;
+  if(nd.liar){ c.gameLies++; c.last='lie';
+   const drop=nd.equiv?30:18; c.rep=clamp(c.rep-drop,0,100); c.trend=-1; }
+  else { c.last='honest'; c.rep=clamp(c.rep+4,0,100); c.trend=1; }
+  c.wealth=Math.max(0,c.wealth+(nd.liar?-rand(10,45):rand(15,70))); }); revealNodes();
+ if(correct){
+  const profit=Math.round(amt*tier.mult);
+  const missed=G.tier<2?Math.max(0,cansBefore-profit):0; /* 沒梭哈的錯失對照 */
+  if(missed>0)G.stats.missedTotal+=missed;
+  if(G.tier===2)G.stats.allInWins++;
+  G.cans+=profit; G.chain++; G.stats.correct++; G.blocks[G.round]='ok';
+  renderChain(); sfx('score'); later(()=>sfx('bell'),260); sfx('meow-happy'); say('correct');
+  floatText('+'+profit+' 🥫','#37e6a0',chosen.x,chosen.y); burst(chosen.x,chosen.y);
+  sayText('✅ 共識達成！真帳本 '+G.truth+'，獲利 +'+profit+' 罐！'
+   +(G.tier===2?'🔥 梭哈翻倍，資產 '+G.cans+' 罐！'
+     :missed>0?'😱 剛才梭哈可多賺 '+missed+' 罐（翻倍到 '+(cansBefore*2)+'），你只賺 '+profit+'…':'')); fomoBroadcast(); finalityAnim();
+ } else {
+  let loss=chosen?amt:Math.ceil(amt/2); let insured=false;
+  if(G.insurance>0&&loss>0){ G.insurance--; loss=Math.ceil(loss/2); insured=true; }
+  G.cans-=loss; G.blocks[G.round]='bad'; G.stats.maxSlash=Math.max(G.stats.maxSlash,loss);
+  if(G.tier===2&&chosen){ G.stats.allInLosses++; if(G.cans<=0){G.cans=0;G.stats.bankrupt=true;} }
+  if(chosen)G.stats.wrong++; else G.stats.timeout++;
+  renderChain(); $('finFill').style.width='0'; $('finTxt').textContent='❌ 區塊被拒，真帳本是 '+G.truth;
+  const fx=$('slashFx'); fx.classList.remove('show'); void fx.offsetWidth; fx.classList.add('show');
+  later(()=>fx.classList.remove('show'),1100);
+  const s=$('s'); s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake');
+  sfx('fail'); sfx('meow-angry'); if(navigator.vibrate)navigator.vibrate(120);
+  say(chosen?'wrong':'timeout'); floatText('-'+loss+' 🥫','#ff5d5d',chosen?chosen.x:50,chosen?chosen.y:40);
+  if(chosen)burst(chosen.x,chosen.y,'💥');
+  sayText(chosen
+   ?'💥 SLASH！'+chosen.cat.name+(chosen.equiv?' 雙重簽名':' 說謊')+'，真帳本 '+G.truth+'，扣 '+loss+' 罐'
+    +(G.stats.bankrupt?'——梭哈歸零，破產了喵！！':insured?'（保險賠一半，救你一命！）'
+      :G.tier<2?'。還好沒梭哈，否則 '+cansBefore+' 罐全沒。':'。')
+   :'⏰ 時間到！沒投票，區塊過期，扣 '+loss+' 罐'+(insured?'（保險賠一半！）':'')+'。真帳本是 '+G.truth+'。');
+ }
+ updateHUD(); later(nextStep,2500);
+}
+function nextStep(){
+ if(G.cans<10||G.round>=7){ if(G.cans<=0)G.stats.bankrupt=true; endGame(); return; }
+ showUpgrade();
+}
+/* ---------- 輪間二選一升級 ---------- */
+const UPGRADES=[
+ {id:'sig',icon:'🔏',name:'查簽名 +2',desc:'多兩次識破說謊貓的機會',can:()=>true, apply:()=>{G.tools.sig+=2;}},
+ {id:'hist',icon:'📜',name:'查歷史 +2',desc:'多看兩隻貓的說謊前科',can:()=>true, apply:()=>{G.tools.hist+=2;}},
+ {id:'delay',icon:'⏳',name:'延遲觀察 +2',desc:'多兩次全網觀察＋暫停計時',can:()=>true, apply:()=>{G.tools.delay+=2;}},
+ {id:'ins',icon:'🛡️',name:'保險',desc:'下次答錯／逾時，slash 賠一半',can:()=>true, apply:()=>{G.insurance++;}},
+ {id:'eye',icon:'👁️',name:'信譽眼',desc:'永久顯示精確信譽，低信譽貓紅框警告',can:()=>!G.repEye, apply:()=>{G.repEye=true;}},
+ {id:'time',icon:'🕐',name:'慢速共識',desc:'之後每輪 +6 秒思考時間',can:()=>true, apply:()=>{G.timeBonus+=6;}},
+ {id:'cans',icon:'🥫',name:'罐頭補給 +30',desc:'焗米忍痛分你 30 罐',can:()=>true, apply:()=>{G.cans+=30;}}];
+function showUpgrade(){
+ G.phase='upgrade'; sfx('levelup'); $('upgradeSub').textContent='第 '+(G.round+1)+' 輪結束，罐頭 '+G.cans+'。選一個升級，下一輪立刻生效。';
+ const pool=shuffle(UPGRADES.filter(u=>u.can())).slice(0,2); const grid=$('upGrid'); grid.innerHTML='';
+ pool.forEach(u=>{
+  const b=document.createElement('button'); b.className='upBtn'; b.innerHTML=u.icon+' '+u.name+'<small>'+u.desc+'</small>';
+  b.onclick=()=>{ u.apply(); sfx('score'); sfx('meow-happy');
+   $('upgradeScr').classList.remove('show'); G.round++; startRound(); sayText('🎁 升級生效：'+u.name+'！第 '+(G.round+1)+' 輪開始喵。'); };
+  grid.appendChild(b); }); $('upgradeScr').classList.add('show'); updateHUD();
+}
+/* ---------- 結算 ---------- */
+function endGame(){
+ G.phase='end'; stopTimer(); hideDM();
+ if(rafId)cancelAnimationFrame(rafId);
+ const st=G.stats; const voteRate=Math.round(st.correct/8*100);
+ const catchRate=st.liarsTotal?Math.round(st.liarsCaught/st.liarsTotal*100):0; let rating='C',title='鏈斷了喵…';
+ if(G.cans>=260&&st.correct>=7){rating='S';title='🏆 拜占庭剋星！';}
+ else if(G.cans>=190&&st.correct>=6){rating='A';title='⛓️ 共識大師！';}
+ else if(G.cans>=120&&st.correct>=4){rating='B';title='🐱 鏈還活著！';}
+ else if(G.cans>=60){rating='C';title='😿 勉強守住罐頭';}
+ else if(st.bankrupt){rating='F';title='💀 破產歸零！梭哈的代價';}
+ else {rating='D';title='💀 被說謊貓玩壞了';}
+ const b=best(); let isBest=false;
+ if(!b||G.cans>b.cans){ isBest=true;
+  try{ localStorage.setItem('validatorCatsBest',
+   JSON.stringify({cans:G.cans,rating:rating,chain:G.chain})); }catch(e){} }
+ $('endTitle').textContent=title; $('rating').textContent=rating;
+ $('endStats').innerHTML=
+  '🥫 最終罐頭：<b>'+G.cans+'</b>'+(isBest?'（新紀錄！🎉）':'（最佳 '+(b?b.cans:G.cans)+'）')+'<br>'
+  +'⛓️ 鏈長：'+G.chain+' / 8 個區塊上鏈<br>'
+  +'🗳️ 投票命中率：'+st.correct+'/8（'+voteRate+'%）'
+  +(st.timeout?'・逾時 '+st.timeout+' 次':'')+'<br>'
+  +'🤥 抓謊率：工具識破 '+st.liarsCaught+' / '+st.liarsTotal+' 隻說謊貓（'+catchRate+'%）<br>'
+  +'⚡ 雙重簽名抓獲：'+st.equivCaught+' 次・工具共用 '+st.toolsUsed+' 次<br>'
+  +'🩸 撕扯證據：最大單筆 slash <b>-'+st.maxSlash+' 罐</b>・被私訊詐騙 <b>'+st.scammed+' 次</b>'
+  +'（識破 '+st.scamAvoided+' 次）・錯失總額 <b>'+st.missedTotal+' 罐</b>'
+  +'・梭哈 '+st.allInWins+' 勝 '+st.allInLosses+' 敗'+(st.bankrupt?'・<b>歸零破產</b>':'')+'<br>'
+  +'🐾 信譽最高：'+G.cats.slice().sort((a,b2)=>b2.rep-a.rep)[0].name
+  +'／最低：'+G.cats.slice().sort((a,b2)=>a.rep-b2.rep)[0].name; $('endScr').classList.add('show');
+ if(rating==='S'||rating==='A'){ sfx('fanfare'); sfx('meow-happy'); }
+ else if(rating==='D'){ sfx('fail'); sfx('meow-angry'); }
+ else sfx('levelup');
+ G.shareText='🐱驗證者貓貓共識：評級 '+rating+'，剩 '+G.cans+' 罐，鏈長 '+G.chain+'/8，抓謊率 '+catchRate
+  +'%。🩸最大slash -'+st.maxSlash+'罐、被詐騙'+st.scammed+'次、錯失'+st.missedTotal+'罐'
+  +(st.bankrupt?'、梭哈歸零破產💀':'')+'！不用錢包來抓拜占庭貓：'+location.href;
+ if(!G.completed){ G.completed=true;
+  try{ if(window.JumiPlay)JumiPlay.complete(); }catch(e){} }
+ updateHUD();
+}
+$('shareBtn').onclick=()=>{
+ const txt=G.shareText||document.title;
+ try{
+  if(window.JumiShare)JumiShare.share({title:document.title,text:txt});
+  else if(navigator.share)navigator.share({text:txt});
+  else if(navigator.clipboard){ navigator.clipboard.writeText(txt);
+   $('shareBtn').textContent='✅ 已複製戰報'; }
+ }catch(e){}
+};
+$('againBtn').onclick=()=>{ /* 不 reload，完整重置 */
+ $('endScr').classList.remove('show'); $('slashFx').classList.remove('show'); hideDM(); newGame(); startRound(); sfx('levelup'); };
+$('startBtn').onclick=()=>{
+ $('startScr').classList.remove('show'); BGM.start(); sfx('meow-hungry'); sfx('bell'); newGame(); startRound(); };
+/* 初始畫面（開始前先擺一局當背景，不啟動計時） */
+newGame(); G.phase='start';
+(function preview(){ const cfg=ROUNDS[0];
+ G.nodes=G.cats.slice(0,cfg.n).map(cat=>({cat:cat,liar:false,value:G.truth,
+  delayed:false,equiv:false,caught:false,checked:false,x:0,y:0}));
+ G.nodes.forEach((nd,i)=>{ const a=-Math.PI/2+i/G.nodes.length*Math.PI*2;
+  nd.x=50+Math.cos(a)*36; nd.y=47+Math.sin(a)*35; }); renderGraph(); updateHUD(); showBest(); })();
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body></html>

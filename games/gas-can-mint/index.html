@@ -1,36 +1,687 @@
-<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>⛽ Gas費搶罐頭｜焗米</title><meta name="description" content="區塊要出了，Gas費狂飆。等便宜還是現在搶鑄罐頭？不用錢包。">
-<meta property="og:title" content="⛽ Gas費搶罐頭｜焗米"><meta property="og:description" content="區塊要出了，Gas費狂飆。等便宜還是現在搶鑄罐頭？不用錢包。">
+<title>⛽ Gas費搶罐頭｜焗米</title>
+<meta name="description" content="區塊要出了，Gas費狂飆。等便宜還是現在搶鑄罐頭？不用錢包。">
+<meta property="og:title" content="⛽ Gas費搶罐頭｜焗米">
+<meta property="og:description" content="區塊要出了，Gas費狂飆。等便宜還是現在搶鑄罐頭？不用錢包。">
 <meta property="og:image" content="../../assets/covers/gas-can-mint.webp">
-<link rel="stylesheet" href="../../assets/mobile.css"><style>*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{height:100%;overflow:hidden}body{font-family:'PingFang TC','Microsoft JhengHei',system-ui,sans-serif;background:#0d0a24;color:#fff;user-select:none;touch-action:manipulation}
-#s{position:relative;max-width:560px;height:100dvh;margin:auto;overflow:hidden;background:radial-gradient(120% 80% at 50% 0,#3b2a7a,#150f38 60%,#0d0a24)}
-#hud{display:flex;justify-content:space-between;padding:14px 16px;font-weight:900;font-size:20px;text-shadow:2px 2px 0 #000}
-h1{text-align:center;font-size:34px;text-shadow:3px 3px 0 #000} #sub{text-align:center;opacity:.9;font-weight:700;padding:6px 20px}
-#cat{position:absolute;right:4%;bottom:16%;width:34%;filter:drop-shadow(5px 6px 0 rgba(0,0,0,.5));transform:rotate(3deg);pointer-events:none}
-button{font:inherit;font-weight:900;border:4px solid #000;border-radius:16px;padding:14px 20px;background:#ffd23f;color:#20124d;box-shadow:0 6px 0 #000;cursor:pointer}button:active{transform:translateY(4px);box-shadow:0 2px 0 #000}
-#end{position:absolute;inset:0;display:none;place-items:center;background:rgba(10,5,40,.88);z-index:9;text-align:center;padding:24px}#end.show{display:grid}
-#msg{position:absolute;left:16px;bottom:18%;max-width:58%;background:#fff;color:#20124d;font-weight:900;border:4px solid #000;border-radius:16px;padding:10px 12px;transform:rotate(-2deg)}
-.bar{height:22px;background:#241a55;border:3px solid #000;border-radius:12px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#37e6a0,#ffd23f,#ff5d5d);transition:width .15s}
-</style></head>
-<body><div id="s"><div id="hud"><span id="score">罐頭 0</span><span id="time">45s</span></div><h1>⛽ Gas費搶罐頭</h1>
-<p id="sub">Gas便宜就按鑄造！太貴鑄了倒賠，區塊滿了還會失敗。</p>
-<div style="margin:26px"><div style="font-size:64px;font-weight:900;text-align:center" id="gas">12</div>
-<div style="text-align:center;font-weight:900">gwei（假的，不用錢包）</div><div class="bar" style="margin-top:14px"><i id="gasBar"></i></div>
-<div id="block" style="text-align:center;font-size:22px;font-weight:900;margin:16px">區塊空間 ▓▓▓▓▓</div>
-<button id="mint" style="display:block;margin:auto;font-size:28px">🥫 現在鑄造！</button></div><div id="msg">等便宜啦喵…</div><img id="cat" src="../../assets/jumi-sit-trim.webp" alt="焗米">
-<div id="end"><div><h1>結算</h1><p id="endTxt" style="font-size:22px;font-weight:900;margin:18px"></p>
-<button onclick="location.reload()">再玩一次</button> <button id="shareBtn">分享戰報</button></div></div></div>
-<script>let AC;function beep(f,d=.12,t='square'){try{AC=AC||new(window.AudioContext||webkitAudioContext)();let o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
-function share(txt){if(window.JumiShare)JumiShare.share({title:document.title,text:txt});else if(navigator.share)navigator.share({text:txt});}
-function finish(txt){document.getElementById('endTxt').textContent=txt;document.getElementById('end').classList.add('show');if(window.JumiPlay)JumiPlay.complete();}
-let score=0,time=45,gas=12,space=5,trend=0;
-setInterval(()=>{if(time<=0)return;trend+=(Math.random()-.52)*.6;trend*=.85;gas=Math.max(3,Math.min(120,gas+trend*8+(Math.random()-.5)*10));
-document.getElementById('gas').textContent=Math.round(gas);document.getElementById('gasBar').style.width=(gas/1.2)+'%';
-if(Math.random()<.25&&space>0)space--; if(Math.random()<.12)space=5;
-document.getElementById('block').textContent='區塊空間 '+'▓'.repeat(space)+'░'.repeat(5-space);
-document.getElementById('msg').textContent=gas<20?'便宜！衝喵！':gas>70?'這Gas是搶劫吧':'再等一下…';},450);
-setInterval(()=>{time--;document.getElementById('time').textContent=time+'s';if(time==0)finish('你鑄到 '+score+' 罐，Gas戰績 '+(score>300?'礦工都怕你':score>0?'有罐就好':'被Gas吃光')+'。不用錢包也這麼刺激。')},1000);
-document.getElementById('mint').onclick=()=>{if(time<=0)return;if(space<=0){score-=30;beep(120,.3,'sawtooth');msg.textContent='區塊滿了！交易失敗還扣費！'}else{space--;let gain=Math.round(120-gas);score+=gain;beep(gain>60?880:330);msg.textContent=gain>0?'鑄到！+'+gain:'太貴了 '+gain}
-document.getElementById('score').textContent='罐頭 '+score};
-document.getElementById('shareBtn').onclick=()=>share('我在Gas費搶罐頭鑄到'+score+'罐，不用錢包：'+location.href);</script><script src="../../assets/mobile.js" defer></script></body></html>
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent} html,body{height:100%;overflow:hidden}
+body{font-family:'PingFang TC','Microsoft JhengHei',system-ui,sans-serif;background:#0d0a24;color:#fff;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#s{position:relative;max-width:560px;height:100dvh;margin:auto;overflow:hidden;display:flex;flex-direction:column; background:radial-gradient(120% 70% at 50% 0,#3b2a7a,#150f38 58%,#0d0a24);transition:background .8s}
+#s.ep1{background:radial-gradient(120% 70% at 50% 0,#7a3b2a,#38150f 58%,#240d0a)} #s.ep2{background:radial-gradient(120% 70% at 50% 0,#0a2a3b,#0f1538 58%,#050a24)}
+#s.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translate(-7px,2px) rotate(-.6deg)}45%{transform:translate(6px,-3px)}70%{transform:translate(-4px,-2px) rotate(.5deg)}}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:20} #flash.go{animation:flash .32s} #flash.bad{background:#ff3b3b}
+@keyframes flash{0%{opacity:.55}100%{opacity:0}} #hud{display:flex;gap:8px;align-items:center;padding:10px 12px 4px;font-weight:900;font-size:17px;text-shadow:2px 2px 0 #000;z-index:5}
+#hud .pill{background:rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.25);border-radius:999px;padding:3px 10px;white-space:nowrap} #hud .sp{flex:1}
+#muteBtn{background:rgba(0,0,0,.35);color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:999px; font:inherit;font-size:16px;padding:3px 10px;cursor:pointer;box-shadow:none}
+#epochRow{padding:2px 14px 0;z-index:5} #epochName{font-weight:900;font-size:16px;text-shadow:2px 2px 0 #000;display:flex;justify-content:space-between}
+#epochName small{opacity:.85;font-weight:700} .bar{height:12px;background:#241a55;border:2px solid #000;border-radius:8px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#37e6a0,#ffd23f,#ff5d5d);transition:width .12s linear} #dots{display:flex;gap:6px;margin-top:5px}
+#dots span{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.18);border:1px solid rgba(0,0,0,.5)} #dots span.on{background:#ffd23f} #dots span.done{background:#37e6a0}
+h1{text-align:center;font-size:27px;text-shadow:3px 3px 0 #000;padding-top:4px;z-index:5}
+#gasPanel{margin:6px 14px 0;background:rgba(0,0,0,.32);border:3px solid #000;border-radius:18px;padding:8px 12px;z-index:5} #gasTop{display:flex;align-items:flex-end;gap:12px}
+#gas{font-size:56px;line-height:1;font-weight:900;text-shadow:3px 3px 0 #000;min-width:118px} #gas small{font-size:15px;opacity:.85} #gasZone{font-weight:900;font-size:18px}
+#forecast{font-weight:800;font-size:13px;opacity:.92;margin-top:2px} #chart{flex:1;height:58px;min-width:0}
+#poolPanel{margin:8px 14px 0;background:rgba(0,0,0,.32);border:3px solid #000;border-radius:18px;padding:8px 12px;z-index:5}
+#poolHead{display:flex;justify-content:space-between;font-weight:900;font-size:14px;gap:8px} #poolHead small{opacity:.85;font-weight:700}
+#blockBar{height:8px;background:#241a55;border:2px solid #000;border-radius:6px;overflow:hidden;margin:5px 0 7px}
+#blockBar i{display:block;height:100%;background:#37c8e6;transition:width .1s linear} #queue{display:flex;flex-wrap:wrap;gap:5px;min-height:58px;align-content:flex-start}
+.tx{font-size:12.5px;font-weight:900;border:2.5px solid #000;border-radius:999px;padding:2.5px 8px;background:#4a3a8a; animation:txin .25s;white-space:nowrap} .tx.in{background:#1d7a52}
+.tx.out{background:#6e2430;opacity:.72} .tx.you{background:#ffd23f;color:#20124d;box-shadow:0 0 0 2px #fff,0 3px 0 #000} .tx.you.out{background:#ff9d5c}
+.tx.mev{background:#c2185b;color:#fff} @keyframes txin{from{transform:scale(.4) translateY(-8px);opacity:0}} #poolEmpty{opacity:.75;font-weight:800;font-size:13px;padding:6px 2px}
+#tips{display:flex;gap:8px;margin:9px 14px 0;z-index:5}
+.tip{flex:1;font:inherit;font-weight:900;border:3.5px solid #000;border-radius:15px;padding:8px 4px;cursor:pointer; background:#2c2060;color:#cfc6ff;box-shadow:0 4px 0 #000;line-height:1.25}
+.tip b{font-size:16px;display:block;color:#fff} .tip small{font-size:11.5px;font-weight:800;opacity:.9}
+.tip.sel{background:#ffd23f;color:#20124d;transform:translateY(-3px);box-shadow:0 7px 0 #000} .tip.sel b{color:#20124d} .tip:active{transform:translateY(2px);box-shadow:0 2px 0 #000}
+#mint{display:block;width:calc(100% - 28px);margin:10px 14px 0;font:inherit;font-size:26px;font-weight:900; border:4px solid #000;border-radius:18px;padding:13px;background:linear-gradient(#ffe873,#ffb52e);color:#20124d; box-shadow:0 6px 0 #000;cursor:pointer;z-index:6;position:relative}
+#mint:active{transform:translateY(4px);box-shadow:0 2px 0 #000} #mint:disabled{filter:grayscale(.7);opacity:.65} #mint small{display:block;font-size:13px;font-weight:800}
+#bottom{position:relative;flex:1;min-height:104px;z-index:4}
+#tower{position:absolute;left:12px;bottom:8px;width:132px;max-height:100%;display:flex;flex-wrap:wrap-reverse; align-content:flex-start;font-size:21px;line-height:1.12;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.5))}
+#towerLabel{position:absolute;left:12px;bottom:calc(100% - 2px);font-size:11px;font-weight:900;opacity:.8;text-shadow:1px 1px 0 #000}
+#msg{position:absolute;left:50%;transform:translateX(-58%) rotate(-2deg);bottom:34px;max-width:46%; background:#fff;color:#20124d;font-weight:900;font-size:14.5px;border:3.5px solid #000;border-radius:15px; padding:8px 11px;box-shadow:0 4px 0 rgba(0,0,0,.55);z-index:6}
+#cat{position:absolute;right:2%;bottom:0;width:29%;max-width:150px;pointer-events:none;z-index:5; filter:drop-shadow(5px 6px 0 rgba(0,0,0,.5));transform:rotate(3deg);transform-origin:50% 90%}
+#cat.happy{animation:happy .5s} #cat.angry{animation:angry .45s} @keyframes happy{30%{transform:rotate(-4deg) translateY(-16px) scale(1.05)}60%{transform:rotate(5deg)}}
+@keyframes angry{25%{transform:rotate(-6deg) translateX(-6px)}55%{transform:rotate(7deg) translateX(6px)}}
+.fly{position:absolute;font-size:34px;z-index:30;pointer-events:none;filter:drop-shadow(3px 3px 0 rgba(0,0,0,.5))}
+.float{position:absolute;z-index:31;pointer-events:none;font-weight:900;font-size:24px;text-shadow:2.5px 2.5px 0 #000; animation:floatup 1.05s ease-out forwards;white-space:nowrap}
+@keyframes floatup{to{transform:translateY(-74px) rotate(-3deg);opacity:0}}
+.particle{position:absolute;z-index:29;pointer-events:none;font-size:16px;animation:part .8s ease-out forwards}
+@keyframes part{to{transform:translate(var(--dx),var(--dy)) rotate(160deg);opacity:0}}
+#banner{position:absolute;left:0;right:0;top:34%;z-index:25;text-align:center;font-size:34px;font-weight:900; text-shadow:3px 3px 0 #000;pointer-events:none;opacity:0}
+#banner.go{animation:banner 1.6s ease-out} @keyframes banner{0%{opacity:0;transform:scale(.6)}18%{opacity:1;transform:scale(1.08)}30%{transform:scale(1)}78%{opacity:1}100%{opacity:0}}
+.overlay{position:absolute;inset:0;display:none;place-items:center;background:rgba(10,5,40,.9);z-index:40; text-align:center;padding:20px;overflow-y:auto} .overlay.show{display:grid}
+.overlay .card{max-width:460px;width:100%} .overlay h2{font-size:32px;text-shadow:3px 3px 0 #000;margin-bottom:10px} .overlay p{font-weight:800;line-height:1.55;margin:8px 0}
+.overlay .rules{text-align:left;background:rgba(255,255,255,.09);border:2.5px solid rgba(255,255,255,.3); border-radius:15px;padding:12px 16px;font-weight:800;line-height:1.65;font-size:14.5px;margin:12px 0}
+.bigBtn{font:inherit;font-size:23px;font-weight:900;border:4px solid #000;border-radius:16px;padding:13px 26px; background:#ffd23f;color:#20124d;box-shadow:0 6px 0 #000;cursor:pointer;margin:6px 4px}
+.bigBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #000} .bigBtn.alt{background:#37e6a0} #upCards{display:flex;gap:12px;margin-top:14px}
+.upCard{flex:1;font:inherit;background:#fff;color:#20124d;border:4px solid #000;border-radius:18px;padding:16px 10px; cursor:pointer;box-shadow:0 6px 0 #000;line-height:1.45}
+.upCard:active{transform:translateY(4px);box-shadow:0 2px 0 #000} .upCard .ic{font-size:42px;display:block} .upCard b{font-size:18px;display:block;margin:6px 0}
+.upCard small{font-weight:800;font-size:13.5px} #grade{font-size:84px;font-weight:900;line-height:1;color:#ffd23f;text-shadow:4px 4px 0 #000}
+#stats{text-align:left;background:rgba(255,255,255,.09);border:2.5px solid rgba(255,255,255,.3);border-radius:15px; padding:12px 18px;font-weight:800;line-height:1.8;margin:12px 0;font-size:15px}
+#stats b{float:right;color:#ffd23f} #hudCapital.danger{background:rgba(255,40,40,.65);animation:pulse .55s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.09)}} #ticker{position:absolute;left:14px;right:14px;top:112px;z-index:26;display:none;background:#20124d;color:#ffd23f;
+border:3px solid #ffd23f;border-radius:13px;padding:7px 11px;font-weight:900;font-size:13.5px;text-align:center; box-shadow:0 4px 0 #000;animation:txin .25s} #ticker.show{display:block}
+#scam{position:absolute;left:14px;right:14px;top:150px;z-index:35;display:none;background:#fff8d6;color:#20124d;
+border:4px solid #000;border-radius:17px;padding:11px 13px;box-shadow:0 7px 0 #000;animation:txin .25s} #scam.show{display:block}
+#scam b{font-size:17px}#scam p{font-weight:800;font-size:13px;line-height:1.45;margin:4px 0 8px;word-break:break-all}
+#scam button{font:inherit;font-weight:900;border:3px solid #000;border-radius:12px;padding:8px 13px;cursor:pointer;box-shadow:0 4px 0 #000}
+#scamClaim{background:#37e6a0}#scamReject{background:#ff8fa3;margin-left:7px} @media (max-height:700px){#gas{font-size:42px}#chart{height:44px}#queue{min-height:44px}h1{font-size:22px}
+#mint{font-size:22px;padding:10px}#bottom{min-height:84px}.tip b{font-size:14px}}
+</style>
+</head><body><div id="s"><div id="flash"></div><div id="hud"><span class="pill" id="hudCans">🥫 0</span><span class="pill" id="hudCapital">💰 本金 240</span>
+    <span class="pill" id="hudCombo">🔥 x0</span><span class="sp"></span><span class="pill" id="hudTime">⏱ 75s</span><button id="muteBtn" aria-label="靜音">🔊</button></div>
+  <div id="epochRow"><div id="epochName"><span id="epochTitle">🌅 Epoch 1・清晨低 Gas</span><small id="epochLeft">25s</small></div><div class="bar"><i id="epochBar"></i></div>
+    <div id="dots"><span class="on"></span><span></span><span></span></div></div><h1>⛽ Gas費搶罐頭</h1><div id="gasPanel"><div id="gasTop"><div><div id="gas">14<small> gwei</small></div>
+        <div id="gasZone">😌 便宜！</div><div id="forecast">🔮 預測眼未解鎖</div></div><canvas id="chart" width="280" height="64"></canvas></div></div><div id="poolPanel">
+    <div id="poolHead"><span id="blockTitle">🧱 區塊 #—・mempool 待處理</span><small id="capNote">綠=進得去 紅=被擠掉</small></div><div id="blockBar"><i id="blockFill" style="width:100%"></i></div>
+    <div id="queue"><span id="poolEmpty">mempool 空空的，機器人還沒醒…</span></div></div><div id="tips"><button class="tip" data-tip="cheap"><b>🐢 省錢</b><small>小費 +2・優先低</small></button>
+    <button class="tip sel" data-tip="normal"><b>🐱 正常</b><small>小費 +10・優先中</small></button><button class="tip" data-tip="rush"><b>🚀 搶跑</b><small>小費 +28・優先高</small></button></div>
+  <button id="mint">🥫 現在鑄造！<small id="mintHint">空白鍵也可以・交易先進 mempool，區塊封存才結算</small></button><div id="bottom"><div id="towerLabel">罐頭塔</div><div id="tower"></div>
+    <div id="msg">等便宜啦喵…</div><img id="cat" src="../../assets/jumi-sit-trim.webp" alt="焗米"></div><div id="banner"></div><div id="ticker"></div><div id="scam"><b>🎁 免費空投！100 罐等你領</b>
+    <p>來自 jumi-official-airdrop-claim.xyz：點連結連錢包，輸入私鑰驗證，5 秒後失效！</p><button id="scamClaim">🎁 連錢包領取</button><button id="scamReject">🚫 這是釣魚</button></div>
+  <div class="overlay show" id="startScr"><div class="card"><h2>⛽ Gas費搶罐頭</h2><p>75 秒、3 個 epoch，在機器人把區塊塞滿之前<br>用便宜的 Gas 把罐頭鑄進焗米的塔！</p><div class="rules">
+      🎯 <b>目標：</b>鑄越多罐、賺越多分越好。一罐值 75 分，成本 = Gas + 小費，太貴鑄就是倒賠。<br>👉 <b>第一步：</b>先選小費（省錢／正常／搶跑），Gas 便宜時按「現在鑄造」或空白鍵。<br>🧱 交易先進 <b>mempool</b> 排隊，區塊每 6 秒封存，只收優先序前 8 筆；被擠掉的交易失敗、照扣手續費！<br>
+      🔥 連續用便宜成本（≤45）鑄成功，combo 額外加分。<br>🦈 後段有 MEV 機器人夾擊，epoch 之間二選一升級，效果真的生效。<br>💰 你只有 <b>240 本金</b>：虧光就歸零提前結束；假空投點下去真的扣罐，錯過便宜窗口會秀你少賺多少。<br>🚫 不用錢包、不發幣，gwei 全是假的，罐頭是真的（假的）。</div>
+    <p id="bestLine"></p><button class="bigBtn" id="startBtn">▶ 開始搶罐頭</button></div></div>
+  <div class="overlay" id="upScr"><div class="card"><h2 id="upTitle">⬆️ 選一個升級</h2><p id="upSub">下一個 epoch 要來了，挑一個真的有用的。</p><div id="upCards"></div></div></div>
+  <div class="overlay" id="endScr"><div class="card"><h2>🧱 最終區塊封存！</h2><div id="grade">S</div><p id="endLine"></p><div id="stats"></div>
+    <button class="bigBtn alt" id="shareBtn">📣 分享戰報</button><button class="bigBtn" id="againBtn">↻ 再玩一次</button></div></div></div>
+<script src="../../assets/sfx.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const rnd = (a,b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+/* ---------- 設定 ---------- */
+const EPOCHS = [
+  {icon:'🌅', name:'清晨低 Gas',   base:16, vol:2.2, botMs:950, bid:[2,15],  cap:8, sandwich:.03, spike:0,
+   line:'清晨沒人搶，慢慢鑄喵～'},
+  {icon:'🖼️', name:'NFT 開鑄尖峰', base:46, vol:5.5, botMs:480, bid:[9,31],  cap:8, sandwich:.12, spike:55,
+   line:'NFT 開鑄了！Gas 要爆了喵！！'},
+  {icon:'🦈', name:'MEV 機器人夜', base:36, vol:4.2, botMs:560, bid:[15,39], cap:8, sandwich:.38, spike:26,
+   line:'夜裡全是夾子機器人，小心喵…'}
+];
+const TIPS = {
+  cheap:  {label:'省錢', add:2,  prio:6},
+  normal: {label:'正常', add:10, prio:18},
+  rush:   {label:'搶跑', add:28, prio:34}
+};
+const CAN_VALUE = 75, BATCH_VALUE = 132, CHEAP_COST = 45, EPOCH_LEN = 25, BLOCK_LEN = 6, MAX_PENDING = 3;
+const CAPITAL0 = 240;   // 本金：score 是損益，本金 = CAPITAL0 + score，歸零提前結束
+const UPGRADES = {
+  private:  {icon:'🕶️', name:'私有 mempool', desc:'你的交易不公開，MEV 機器人再也夾不到你。'},
+  batch:    {icon:'📦', name:'批量鑄造',     desc:'每筆交易一次鑄 2 罐（值 132 分，成本 x1.3）。'},
+  forecast: {icon:'🔮', name:'Gas 預測眼',   desc:'即時顯示 Gas 趨勢與 3 秒後預測價，抓低點不再靠猜。'},
+  discount: {icon:'🧊', name:'冷錢包折扣',   desc:'所有鑄造成本打 8 折，combo 便宜門檻更容易達成。'},
+  refund:   {icon:'↩️', name:'快速重送',     desc:'交易被擠掉時手續費減半，且優先序 +5。'}
+};
+const LINES = {
+  cheap:['便宜！衝喵！','這 Gas 是送的吧','鑄鑄鑄！罐頭山！'],
+  mid:['還行啦，別猶豫太久','再等一下…還是現在？','我的肚子在催了喵'],
+  high:['這 Gas 是搶劫吧！','貴死了，先忍住喵','鑄下去會倒賠的！'],
+  win:['進區塊了！罐頭到手喵！','香！再來一罐！','機器人哭哭，我吃罐罐'],
+  fail:['被擠出區塊了！還扣費？！','交易失敗…我的罐頭…','機器人太多了喵！'],
+  sandwich:['被 MEV 夾了！好痛喵！','夾子機器人偷吃我的利潤！'],
+  submit:['送進 mempool 了，排隊喵…','拜託進區塊拜託進區塊','盯著那個黃色交易喵！']
+};
+/* ---------- 狀態 ---------- */
+let S = null;              // 一局的狀態，reset() 重建
+let mainTimer = null;      // 唯一主迴圈，永遠只建一次
+let muted = false;
+let audioCtx = null, bgmTimer = null, bgmGain = null, bgmStep = 0;
+function freshState() {
+  return {
+    mode:'start',            // start | playing | upgrade | ended
+    epoch:0, epochLeft:EPOCH_LEN, gas:14, spike:0, trend:0, spikeIn:rnd(5,8),
+    blockIn:BLOCK_LEN, blockNo:19000000 + Math.floor(rnd(0,900000)),
+    queue:[], txId:0, botAcc:0, tip:'normal', lastMint:-9999,
+    cans:0, score:0, combo:0, bestCombo:0, owned:new Set(),
+    okTx:0, failTx:0, gasPaid:0, fees:0, sandwichHit:0, cheapest:Infinity,
+    completed:false, hist:[], bankrupt:false, warned:new Set(), maxLoss:0,
+    scamIn:rnd(15,23), scamLeft:0, scamSeen:0, scammed:0, spotted:0,
+    fomoIn:rnd(7,11), fomoLeft:0, rareOthers:0,
+    winOn:false, winMin:999, winMints:0, winSecs:0, missed:0, missedWins:0
+  };
+}
+S = freshState();
+/* ---------- 音效 ---------- */
+function sfx(name) { if (!muted && window.JumiSFX) { try { JumiSFX.play(name); } catch(e){} } }
+function ensureAudio() {
+  if (!audioCtx) {
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      bgmGain = audioCtx.createGain(); bgmGain.gain.value = muted ? 0 : 0.055;
+      bgmGain.connect(audioCtx.destination);
+    } catch(e) { audioCtx = null; }
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+const BGM_NOTES = [220,0,261.6,0,329.6,0,261.6,0,196,0,246.9,0,293.7,0,246.9,0,
+                   174.6,0,220,0,261.6,0,220,0,196,0,164.8,0,220,0,0,0];
+function bgmTick() {
+  if (!audioCtx || muted) return;
+  const t = audioCtx.currentTime, f = BGM_NOTES[bgmStep % BGM_NOTES.length];
+  if (f) {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = S.epoch === 2 ? 'sawtooth' : 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    o.connect(g); g.connect(bgmGain); o.start(t); o.stop(t + 0.24);
+  }
+  if (bgmStep % 4 === 0) {  // 低音脈衝，像區塊心跳
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(98, t);
+    o.frequency.exponentialRampToValueAtTime(49, t + 0.18);
+    g.gain.setValueAtTime(1.4, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    o.connect(g); g.connect(bgmGain); o.start(t); o.stop(t + 0.22);
+  }
+  bgmStep++;
+}
+function startBGM() {          // 先清舊的，保證只有一個 BGM interval
+  stopBGM(); ensureAudio(); if (!audioCtx) return;
+  bgmTimer = setInterval(bgmTick, S.epoch === 1 ? 185 : 225);
+}
+function stopBGM() { if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; } }
+$('muteBtn').addEventListener('click', () => {
+  muted = !muted;
+  $('muteBtn').textContent = muted ? '🔇' : '🔊';
+  if (bgmGain) bgmGain.gain.value = muted ? 0 : 0.055;
+  if (window.JumiSFX && JumiSFX.isMuted() !== muted) { try { JumiSFX.toggleMute(); } catch(e){} }
+});
+/* ---------- 視覺回饋 ---------- */
+function say(text) { $('msg').textContent = text; }
+function catReact(cls) {
+  const c = $('cat'); c.classList.remove('happy','angry'); void c.offsetWidth; c.classList.add(cls);
+}
+function flash(bad) {
+  const f = $('flash'); f.className = bad ? 'bad' : ''; void f.offsetWidth; f.classList.add('go');
+}
+function shake() { const s = $('s'); s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake'); }
+function banner(text) {
+  const b = $('banner'); b.innerHTML = text;   // 內部固定字串，含 <br>
+  b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
+}
+function floatText(text, color, xPct) {
+  const el = document.createElement('div');
+  el.className = 'float'; el.textContent = text; el.style.color = color;
+  el.style.left = (xPct != null ? xPct : rnd(28,58)) + '%'; el.style.top = rnd(38,52) + '%';
+  $('s').appendChild(el); setTimeout(() => el.remove(), 1100);
+}
+function particles(xPct, yPct, n) {
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement('span');
+    el.className = 'particle'; el.textContent = pick(['✨','⭐','🪙','💨']);
+    el.style.left = xPct + '%'; el.style.top = yPct + '%';
+    el.style.setProperty('--dx', rnd(-90,90) + 'px');
+    el.style.setProperty('--dy', rnd(-110,-20) + 'px');
+    $('s').appendChild(el); setTimeout(() => el.remove(), 850);
+  }
+}
+function flyCan(delay) {
+  const stage = $('s').getBoundingClientRect();
+  const from = $('mint').getBoundingClientRect();
+  const tower = $('tower').getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = 'fly'; el.textContent = '🥫';
+  el.style.left = (from.left + from.width/2 - stage.left - 17) + 'px';
+  el.style.top  = (from.top - stage.top - 10) + 'px';
+  $('s').appendChild(el);
+  const dx = (tower.left + Math.min(tower.width, 60) - stage.left) - (from.left + from.width/2 - stage.left);
+  const dy = (tower.bottom - 30 - stage.top) - (from.top - stage.top);
+  const anim = el.animate([
+    {transform:'translate(0,0) rotate(0deg) scale(1)'},
+    {transform:'translate(' + dx*0.55 + 'px,' + (dy - 130) + 'px) rotate(-200deg) scale(1.25)', offset:.55},
+    {transform:'translate(' + dx + 'px,' + dy + 'px) rotate(-360deg) scale(.85)'}
+  ], {duration:620, delay:delay || 0, easing:'cubic-bezier(.3,.7,.4,1)', fill:'forwards'});
+  anim.onfinish = () => {
+    el.remove();
+    const can = document.createElement('span'); can.textContent = '🥫';
+    const tw = $('tower'); tw.appendChild(can);
+    while (tw.children.length > 42) tw.removeChild(tw.firstChild);
+    particles(14, 88, 4);
+  };
+}
+/* ---------- HUD / 渲染 ---------- */
+function fmtTime() {
+  const left = Math.max(0, Math.ceil((EPOCHS.length - 1 - S.epoch) * EPOCH_LEN + S.epochLeft));
+  return '⏱ ' + left + 's';
+}
+function renderHUD() {
+  $('hudCans').textContent = '🥫 ' + S.cans;
+  const cap = CAPITAL0 + S.score;
+  $('hudCapital').textContent = '💰 本金 ' + cap + (S.score ? '（' + (S.score > 0 ? '+' : '') + S.score + '）' : '');
+  $('hudCapital').classList.toggle('danger', cap < 90);
+  $('hudCombo').textContent = '🔥 x' + S.combo;
+  $('hudCombo').style.background = S.combo >= 3 ? 'rgba(255,93,93,.55)' : '';
+  $('hudTime').textContent = fmtTime();
+  const ep = EPOCHS[S.epoch];
+  $('epochTitle').textContent = ep.icon + ' Epoch ' + (S.epoch+1) + '・' + ep.name;
+  $('epochLeft').textContent = Math.ceil(S.epochLeft) + 's';
+  $('epochBar').style.width = (S.epochLeft / EPOCH_LEN * 100) + '%';
+  [...$('dots').children].forEach((d,i) => {
+    d.className = i < S.epoch ? 'done' : (i === S.epoch ? 'on' : '');
+  });
+  $('s').classList.toggle('ep1', S.epoch === 1);   // 不用 className，免得洗掉 shake
+  $('s').classList.toggle('ep2', S.epoch === 2);
+}
+function gasZone(g) {
+  if (g <= 22) return ['😌 便宜！', '#37e6a0', 'cheap'];
+  if (g <= 45) return ['😐 普通', '#ffd23f', 'mid'];
+  if (g <= 75) return ['😬 貴', '#ff9d5c', 'high'];
+  return ['🚨 搶劫價！', '#ff5d5d', 'high'];
+}
+function renderGas() {
+  const g = Math.round(S.gas), [label, color] = gasZone(g);
+  $('gas').innerHTML = g + '<small> gwei</small>';
+  $('gas').style.color = color;
+  $('gasZone').textContent = label; $('gasZone').style.color = color;
+  if (S.owned.has('forecast')) {
+    const pred = Math.round(clamp(S.gas + S.trend * 3, 3, 160));
+    const arrow = S.trend > 1.2 ? '📈 還在漲' : (S.trend < -1.2 ? '📉 正在跌' : '➡️ 橫盤');
+    $('forecast').textContent = '🔮 ' + arrow + '・3 秒後約 ' + pred + ' gwei';
+  } else {
+    $('forecast').textContent = '🔮 預測眼未解鎖（epoch 間升級）';
+  }
+  const tip = TIPS[S.tip];
+  let cost = (S.gas + tip.add) * (S.owned.has('discount') ? 0.8 : 1);
+  if (S.owned.has('batch')) cost *= 1.3;
+  const value = S.owned.has('batch') ? BATCH_VALUE : CAN_VALUE;
+  $('mintHint').textContent = '這筆成本約 ' + Math.round(cost) + ' 分・鑄成值 ' + value +
+    ' 分・待處理 ' + S.queue.filter(t => t.who === 'you').length + '/' + MAX_PENDING;
+}
+function drawChart() {
+  const cv = $('chart'), ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height, hist = S.hist.slice(-70);
+  ctx.clearRect(0,0,W,H);
+  const y = v => H - 4 - clamp(v,0,130) / 130 * (H - 10);
+  ctx.strokeStyle = 'rgba(55,230,160,.65)'; ctx.setLineDash([5,5]); ctx.beginPath();
+  ctx.moveTo(0, y(CHEAP_COST)); ctx.lineTo(W, y(CHEAP_COST)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(55,230,160,.9)'; ctx.font = 'bold 10px sans-serif';
+  ctx.fillText('便宜線 ' + CHEAP_COST, 4, y(CHEAP_COST) - 3);
+  if (hist.length < 2) return;
+  ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2.5; ctx.beginPath();
+  hist.forEach((v,i) => {
+    const x = i / (hist.length - 1) * (W - 6) + 3;
+    i ? ctx.lineTo(x, y(v)) : ctx.moveTo(x, y(v));
+  });
+  ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(W - 4, y(hist[hist.length-1]), 3.5, 0, 7); ctx.fill();
+}
+function sortedQueue() { return [...S.queue].sort((a,b) => b.bid - a.bid); }
+function renderQueue() {
+  const ep = EPOCHS[S.epoch], q = sortedQueue(), box = $('queue');
+  $('blockTitle').textContent = '🧱 區塊 #' + S.blockNo.toLocaleString() +
+    '・' + S.blockIn.toFixed(1) + 's 後封存・容量 ' + ep.cap;
+  $('blockFill').style.width = (S.blockIn / BLOCK_LEN * 100) + '%';
+  if (!q.length) {
+    box.innerHTML = '<span id="poolEmpty">mempool 空空的，機器人還沒醒…</span>';
+    return;
+  }
+  box.innerHTML = q.slice(0, 18).map((t,i) => {
+    const cls = 'tx' + (i < ep.cap ? ' in' : ' out') + (t.who === 'you' ? ' you' : t.who === 'mev' ? ' mev' : '');
+    const label = t.who === 'you' ? '🥫你・' + t.tipLabel + ' ' + Math.round(t.bid)
+                : t.who === 'mev' ? '🦈MEV ' + Math.round(t.bid)
+                : '🤖 ' + Math.round(t.bid);
+    return '<span class="' + cls + '">' + label + '</span>';
+  }).join('') + (q.length > 18 ? '<span class="tx out">+' + (q.length - 18) + ' 筆</span>' : '');
+}
+function renderAll() { renderHUD(); renderGas(); renderQueue(); drawChart(); }
+/* ---------- 核心機制 ---------- */
+function spawnBot() {
+  if (S.queue.length >= 17) return;
+  const ep = EPOCHS[S.epoch];
+  S.queue.push({id:++S.txId, who:'bot', bid:rnd(ep.bid[0], ep.bid[1])});
+}
+/* ---------- 恐懼機制：本金 / 釣魚 / 錯失 / FOMO ---------- */
+const capital = () => CAPITAL0 + S.score;
+function checkCapital() {          // 虧到見底要出聲，歸零真的結束
+  const cap = capital();
+  [150, 90, 40].forEach(th => {
+    if (cap < th && !S.warned.has(th)) {
+      S.warned.add(th); flash(true); shake(); sfx('meow-angry');
+      say('⚠️ 本金只剩 ' + cap + '！再虧就歸零了喵！');
+      floatText('💸 本金 ' + cap + ' / ' + CAPITAL0, '#ff5d5d', 34);
+    }
+  });
+  if (cap <= 0 && S.mode === 'playing') finish(true);
+}
+function ticker(text, secs) {
+  const t = $('ticker'); t.textContent = text; t.classList.add('show');
+  S.fomoLeft = secs || 3.2;
+}
+function fomoBroadcast() {         // 別人鑄到稀有罐，你還在等
+  S.rareOthers++;
+  const bot = '0x' + Math.floor(rnd(4096, 65535)).toString(16) + '…' +
+              Math.floor(rnd(4096, 65535)).toString(16);
+  const pending = S.queue.some(t => t.who === 'you');
+  ticker('✨ ' + bot + ' 剛鑄到稀有金罐（值 300 分）！' +
+    (pending ? '你的交易還在 mempool 排隊…' : '你一筆都還沒送出去…'));
+  sfx('bell');
+}
+function showScam() {
+  S.scamSeen++; S.scamLeft = 5;
+  $('scam').classList.add('show'); sfx('bell');
+}
+function hideScam() { $('scam').classList.remove('show'); S.scamLeft = 0; S.scamIn = rnd(18, 28); }
+function resolveScam(claimed) {
+  if (!S.scamLeft) return;
+  hideScam();
+  if (claimed) {                   // 點了假空投：真的扣本金 + 掉罐
+    const loss = 70, cansLost = Math.min(2, S.cans);
+    S.score -= loss; S.cans -= cansLost; S.scammed++;
+    S.maxLoss = Math.max(S.maxLoss, loss);
+    const tw = $('tower');
+    for (let i = 0; i < cansLost && tw.lastChild; i++) tw.removeChild(tw.lastChild);
+    flash(true); shake(); catReact('angry'); sfx('fail'); sfx('meow-angry');
+    floatText('🎣 被釣魚！-' + loss + ' 分' + (cansLost ? '・掉 ' + cansLost + ' 罐' : ''), '#ff5d5d', 26);
+    say('那是假空投！真官方不會要你輸入私鑰喵！');
+  } else {                         // 識破有獎勵
+    S.score += 25; S.spotted++;
+    floatText('🚫 識破釣魚 +25 分', '#37e6a0', 36);
+    say('識破了！假網址 + 要私鑰 = 釣魚喵。'); sfx('coin'); catReact('happy');
+  }
+  renderAll(); checkCapital();
+}
+function evalCheapWindow(force) {  // 便宜窗口關閉時，秀對照：你少賺多少
+  if (!S.winOn) return;
+  if (!force && S.gas < 30) { S.winMin = Math.min(S.winMin, S.gas); return; }
+  S.winOn = false;
+  const slots = Math.max(0, MAX_PENDING - S.winMints);
+  const each = CAN_VALUE - (Math.round(S.winMin) + TIPS.normal.add);
+  const missed = slots * Math.max(0, each);
+  if (S.winSecs >= 1.5 && missed >= 25) {
+    S.missed += missed; S.missedWins++;
+    ticker('😱 剛才 Gas 低到 ' + Math.round(S.winMin) + ' 你只鑄了 ' + S.winMints +
+      ' 筆——那波少賺約 ' + missed + ' 分（≈' + (missed / CAN_VALUE).toFixed(1) + ' 罐）');
+    say('便宜窗口關了喵…少賺的都寫在帳上了。'); sfx('meow-hungry');
+  }
+  S.winMin = 999; S.winMints = 0; S.winSecs = 0;
+}
+function evidence() {              // 可分享的撕扯證據句
+  return '本金 ' + CAPITAL0 + '→' + capital() + '、最大一筆虧損 ' + S.maxLoss +
+    ' 分、被假空投騙 ' + S.scammed + ' 次（識破 ' + S.spotted + ' 次）、錯過便宜窗口少賺約 ' +
+    S.missed + ' 分、眼看別人鑄走 ' + S.rareOthers + ' 罐稀有金罐';
+}
+function mint() {
+  if (S.mode !== 'playing') return;
+  ensureAudio();
+  const now = performance.now();
+  if (now - S.lastMint < 600) return;
+  const pending = S.queue.filter(t => t.who === 'you').length;
+  if (pending >= MAX_PENDING) { say('mempool 裡已經 ' + MAX_PENDING + ' 筆你的了，等區塊喵！'); sfx('bonk'); return; }
+  S.lastMint = now;
+  const tip = TIPS[S.tip], ep = EPOCHS[S.epoch];
+  let cost = (S.gas + tip.add) * (S.owned.has('discount') ? 0.8 : 1);
+  if (S.owned.has('batch')) cost *= 1.3;
+  cost = Math.round(cost);
+  if (cost > capital()) { say('💸 本金只剩 ' + capital() + '，付不起這筆 ' + cost + ' 的 Gas 喵！'); sfx('bonk'); shake(); return; }
+  if (S.winOn) S.winMints++;
+  const tx = {
+    id:++S.txId, who:'you', tipLabel:tip.label, tipAdd:tip.add, cost:cost,
+    bid: tip.prio + rnd(0,4) + (S.owned.has('refund') ? 5 : 0),
+    batch: S.owned.has('batch'), sandwich:0
+  };
+  // MEV 夾擊：公開 mempool + 省錢/正常小費最容易被盯上，搶跑較難夾、私有 mempool 免疫
+  const sandwichChance = S.owned.has('private') ? 0
+    : ep.sandwich * (S.tip === 'rush' ? 0.35 : S.tip === 'cheap' ? 1.25 : 1);
+  if (Math.random() < sandwichChance) {
+    tx.sandwich = Math.round(rnd(16, 34));
+    S.queue.push({id:++S.txId, who:'mev', bid:tx.bid + rnd(4,8)});   // 搶在你前面買
+    S.queue.push(tx);
+    S.queue.push({id:++S.txId, who:'mev', bid:Math.max(1, tx.bid - rnd(1,4))}); // 在你後面賣
+    say('🦈 有 MEV 機器人盯上這筆了喵！');
+    sfx('hiss'); shake();
+  } else {
+    S.queue.push(tx);
+    say(pick(LINES.submit));
+    sfx('pop');
+  }
+  floatText('📨 成本 ' + cost, cost <= CHEAP_COST ? '#37e6a0' : '#ffd23f', 42);
+  renderAll();
+}
+function sealBlock() {
+  const ep = EPOCHS[S.epoch], q = sortedQueue();
+  const included = q.slice(0, ep.cap), dropped = q.slice(ep.cap);
+  let gained = 0, lost = 0, cansNow = 0, sandwiched = false;
+  included.filter(t => t.who === 'you').forEach(t => {
+    const value = t.batch ? BATCH_VALUE : CAN_VALUE;
+    const profit = value - t.cost - t.sandwich;
+    let bonus = 0;
+    if (t.cost <= CHEAP_COST) { S.combo++; bonus = S.combo >= 2 ? (S.combo - 1) * 8 : 0; }
+    else S.combo = 0;
+    S.bestCombo = Math.max(S.bestCombo, S.combo);
+    S.score += profit + bonus; gained += profit + bonus;
+    if (profit < 0) S.maxLoss = Math.max(S.maxLoss, -profit);
+    S.cans += t.batch ? 2 : 1; cansNow += t.batch ? 2 : 1;
+    S.okTx++; S.gasPaid += t.cost; S.cheapest = Math.min(S.cheapest, t.cost);
+    if (t.sandwich) { S.sandwichHit++; sandwiched = true; }
+    if (bonus) floatText('🔥 combo x' + S.combo + ' +' + bonus, '#ff9d5c', 55);
+  });
+  dropped.filter(t => t.who === 'you').forEach(t => {
+    let fee = Math.round(10 + t.tipAdd * 0.5);
+    if (S.owned.has('refund')) fee = Math.ceil(fee / 2);
+    S.score -= fee; S.fees += fee; lost += fee; S.failTx++; S.combo = 0;
+    S.maxLoss = Math.max(S.maxLoss, fee);
+  });
+  S.queue = [];
+  S.blockNo++; S.blockIn = BLOCK_LEN;
+  flash(lost > 0 && gained <= 0);
+  if (cansNow > 0) {
+    for (let i = 0; i < cansNow; i++) flyCan(i * 130);
+    particles(50, 45, 10);
+    floatText((gained >= 0 ? '+' : '') + gained + ' 分 🥫x' + cansNow,
+              gained >= 0 ? '#37e6a0' : '#ff5d5d', 36);
+    sfx(gained >= 40 ? 'coin' : 'can-open');
+    if (S.combo >= 3) sfx('score');
+    catReact('happy');
+    say(sandwiched ? pick(LINES.sandwich) : pick(LINES.win));
+    if (sandwiched) sfx('meow-angry');
+  } else if (lost > 0) {
+    floatText('交易失敗 -' + lost + ' 分', '#ff5d5d', 38);
+    sfx('fail'); shake(); catReact('angry'); say(pick(LINES.fail));
+  } else if (q.length) {
+    say('區塊封存了，裡面全是機器人喵…');
+  }
+  renderAll(); checkCapital();
+}
+/* ---------- epoch / 升級 / 結算 ---------- */
+function offerUpgrade() {
+  S.mode = 'upgrade'; hideScam(); $('ticker').classList.remove('show');
+  const pool = Object.keys(UPGRADES).filter(id => !S.owned.has(id));
+  const choices = pool.sort(() => Math.random() - .5).slice(0, 2);
+  $('upTitle').textContent = '⬆️ Epoch ' + (S.epoch + 1) + ' 結束・選一個升級';
+  $('upSub').textContent = '下一段：' + EPOCHS[S.epoch + 1].icon + ' ' + EPOCHS[S.epoch + 1].name +
+    '。挑一個真的有用的，焗米在等罐頭。';
+  $('upCards').innerHTML = choices.map(id => {
+    const u = UPGRADES[id];
+    return '<button class="upCard" data-up="' + id + '"><span class="ic">' + u.icon + '</span>' +
+           '<b>' + u.name + '</b><small>' + u.desc + '</small></button>';
+  }).join('');
+  [...$('upCards').children].forEach(btn => btn.addEventListener('click', () => {
+    S.owned.add(btn.dataset.up);
+    sfx('levelup'); $('upScr').classList.remove('show');
+    startEpoch(S.epoch + 1);
+  }));
+  $('upScr').classList.add('show');
+  sfx('bell');
+}
+function startEpoch(i) {
+  S.epoch = i; S.epochLeft = EPOCH_LEN; S.spike = 0; S.spikeIn = rnd(4,7);
+  S.blockIn = BLOCK_LEN; S.mode = 'playing';
+  const ep = EPOCHS[i];
+  banner(ep.icon + ' Epoch ' + (i+1) + '<br>' + ep.name);
+  say(ep.line);
+  if (i === 2) sfx('meow-hungry');
+  startBGM();            // epoch 換速（先清舊 interval，不會疊）
+  renderAll();
+}
+function gradeOf(score, cans) {
+  if (score >= 850) return ['S', '礦工都怕你，區塊是你家開的喵！'];
+  if (score >= 600) return ['A', 'Gas 狙擊手！罐頭塔快頂到天花板了。'];
+  if (score >= 380) return ['B', '有賺有罐，機器人輸你一截。'];
+  if (score >= 150) return ['C', '有罐就好，焗米勉強點頭。'];
+  if (score > 0)    return ['D', '差點被 Gas 吃光，下次等便宜一點。'];
+  return ['F', '被 Gas 和機器人聯手吃光了喵…'];
+}
+function finish(bankrupt) {
+  if (S.mode === 'ended') return;
+  S.mode = 'ended'; S.bankrupt = !!bankrupt; stopBGM(); hideScam();
+  $('ticker').classList.remove('show');
+  const [grade, line] = bankrupt
+    ? ['💸', '本金歸零，提前出局。區塊還在出，只是沒你的份了喵…']
+    : gradeOf(S.score, S.cans);
+  let best = 0;
+  try {
+    best = +(localStorage.getItem('gas-can-mint-best') || 0);
+    if (S.score > best) { best = S.score; localStorage.setItem('gas-can-mint-best', String(best)); }
+  } catch(e) {}
+  $('grade').textContent = grade;
+  $('endLine').textContent = line;
+  const avg = S.okTx ? Math.round(S.gasPaid / S.okTx) : 0;
+  $('stats').innerHTML =
+    '🥫 鑄到的罐頭 <b>' + S.cans + ' 罐</b><br>' +
+    '⭐ 總分 <b>' + S.score + ' 分</b><br>' +
+    '✅ 成功交易 <b>' + S.okTx + ' 筆</b><br>' +
+    '❌ 被擠掉失敗 <b>' + S.failTx + ' 筆（手續費 -' + S.fees + '）</b><br>' +
+    '⛽ 平均鑄造成本 <b>' + avg + ' 分</b><br>' +
+    '🎯 最便宜一筆 <b>' + (isFinite(S.cheapest) ? S.cheapest + ' 分' : '—') + '</b><br>' +
+    '🔥 最高 combo <b>x' + S.bestCombo + '</b><br>' +
+    '🦈 被 MEV 夾擊 <b>' + S.sandwichHit + ' 次</b><br>' +
+    '💰 本金 <b>' + CAPITAL0 + ' → ' + capital() + (S.bankrupt ? '（歸零出局）' : '') + '</b><br>' +
+    '📉 最大一筆虧損 <b>' + S.maxLoss + ' 分</b><br>' +
+    '🎣 假空投 <b>被騙 ' + S.scammed + ' 次・識破 ' + S.spotted + ' 次</b><br>' +
+    '😱 錯過便宜窗口 <b>' + S.missedWins + ' 波・少賺約 ' + S.missed + ' 分</b><br>' +
+    '✨ 別人鑄走的稀有金罐 <b>' + S.rareOthers + ' 罐</b><br>' +
+    '🏆 歷史最佳 <b>' + best + ' 分</b>';
+  $('endScr').classList.add('show');
+  sfx(S.score >= 380 ? 'fanfare' : 'meow-hungry');
+  if (S.cans >= 10) { sfx('can-open'); catReact('happy'); }
+  if (!S.completed) {           // 一局只回報一次，重開會重置旗標
+    S.completed = true;
+    if (window.JumiPlay) { try { JumiPlay.complete(); } catch(e){} }
+  }
+  renderAll();
+}
+function share() {
+  const [grade] = gradeOf(S.score, S.cans);
+  const text = '⛽ Gas費搶罐頭：評級 ' + (S.bankrupt ? '歸零出局' : grade) + '・' + S.score +
+    ' 分・鑄到 ' + S.cans + ' 罐・最高 combo x' + S.bestCombo + '。撕扯證據：' + evidence() +
+    '。不用錢包也這麼刺激：' + location.href;
+  if (window.JumiShare) JumiShare.share({title:document.title, text:text});
+  else if (navigator.share) navigator.share({text:text}).catch(() => {});
+  else if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => say('戰報複製好了喵！'));
+  }
+}
+/* ---------- 主迴圈 ---------- */
+let lastT = 0, chartAcc = 0, msgAcc = 0;
+function tick(now) {
+  const dt = Math.min(0.25, (now - lastT) / 1000 || 0.1);
+  lastT = now;
+  if (S.mode !== 'playing') return;
+  const ep = EPOCHS[S.epoch];
+  // Gas：向 epoch 基準價回歸 + 噪音 + 尖峰事件（NFT 開鑄 / MEV 夜）
+  S.spikeIn -= dt;
+  if (ep.spike && S.spikeIn <= 0) {
+    S.spike = ep.spike * rnd(0.7, 1.25); S.spikeIn = rnd(6, 10);
+    banner(S.epoch === 1 ? '🖼️ NFT 開鑄！Gas 尖峰！' : '🦈 MEV 機器人暴動！');
+    sfx('hiss'); shake();
+  }
+  S.spike *= Math.pow(0.55, dt);                       // 尖峰衰減
+  const target = ep.base + S.spike;
+  const prev = S.gas;
+  S.gas = clamp(S.gas + (target - S.gas) * 0.55 * dt + rnd(-1,1) * ep.vol * dt * 3.2, 3, 160);
+  S.trend = S.trend * 0.92 + ((S.gas - prev) / Math.max(dt, 0.01)) * 0.08;
+  chartAcc += dt;
+  if (chartAcc > 0.18) { chartAcc = 0; S.hist.push(S.gas); if (S.hist.length > 90) S.hist.shift(); drawChart(); }
+  // 機器人往 mempool 塞交易，跟你搶 8 個區塊空間
+  S.botAcc += dt * 1000;
+  while (S.botAcc > ep.botMs) { S.botAcc -= ep.botMs * rnd(0.55, 1.5); spawnBot(); }
+  // 便宜窗口追蹤：Gas ≤20 開窗，漲回 30 關窗結算錯失
+  if (!S.winOn && S.gas <= 20) { S.winOn = true; S.winMin = S.gas; S.winMints = 0; S.winSecs = 0; }
+  if (S.winOn) { S.winSecs += dt; evalCheapWindow(false); }
+  // 假空投釣魚：不暫停遊戲，5 秒內決定，過期自動消失（不獎不罰）
+  if (S.scamLeft > 0) { S.scamLeft -= dt; if (S.scamLeft <= 0) hideScam(); }
+  else if (S.scamSeen < 3) { S.scamIn -= dt; if (S.scamIn <= 0) showScam(); }
+  // FOMO 播報：別人鑄到稀有罐
+  if (S.fomoLeft > 0) { S.fomoLeft -= dt; if (S.fomoLeft <= 0) $('ticker').classList.remove('show'); }
+  S.fomoIn -= dt;
+  if (S.fomoIn <= 0) { S.fomoIn = rnd(9, 15); fomoBroadcast(); }
+  // 區塊倒數封存
+  S.blockIn -= dt;
+  if (S.blockIn <= 0) { sealBlock(); if (S.mode !== 'playing') return; }
+  // 貓台詞跟著 Gas 走（別太吵，4 秒換一次）
+  msgAcc += dt;
+  if (msgAcc > 4) { msgAcc = 0; say(pick(LINES[gasZone(S.gas)[2]])); }
+  // epoch 進程
+  S.epochLeft -= dt;
+  if (S.epochLeft <= 0) {
+    evalCheapWindow(true);
+    sealBlock();                                       // epoch 結束先把待處理交易結算掉
+    if (S.mode !== 'playing') return;                  // 可能已本金歸零出局
+    if (S.epoch < EPOCHS.length - 1) offerUpgrade();
+    else finish();
+    return;
+  }
+  renderHUD(); renderGas(); renderQueue();
+}
+function startLoop() {           // 主迴圈只建一次，重開不疊 interval
+  if (mainTimer) return;
+  lastT = performance.now();
+  mainTimer = setInterval(() => tick(performance.now()), 100);
+}
+/* ---------- 開局 / 重開 ---------- */
+function resetGame() {
+  const tip = S ? S.tip : 'normal';
+  S = freshState(); S.tip = tip; S.mode = 'playing';
+  $('tower').innerHTML = ''; hideScam(); $('ticker').classList.remove('show');
+  document.querySelectorAll('.fly,.float,.particle').forEach(el => el.remove());
+  $('startScr').classList.remove('show');
+  $('upScr').classList.remove('show');
+  $('endScr').classList.remove('show');
+  [...document.querySelectorAll('.tip')].forEach(b =>
+    b.classList.toggle('sel', b.dataset.tip === S.tip));
+  say(EPOCHS[0].line);
+  banner('🌅 Epoch 1<br>清晨低 Gas');
+  startLoop(); startBGM();
+  renderAll();
+}
+$('startBtn').addEventListener('click', () => {
+  ensureAudio(); sfx('meow-hungry'); resetGame();
+});
+$('againBtn').addEventListener('click', () => {   // 不 reload，原地重開
+  ensureAudio(); sfx('meow-hungry'); resetGame();
+});
+$('shareBtn').addEventListener('click', share);
+$('scamClaim').addEventListener('click', () => resolveScam(true));
+$('scamReject').addEventListener('click', () => resolveScam(false));
+$('mint').addEventListener('click', mint);
+document.querySelectorAll('.tip').forEach(btn => btn.addEventListener('click', () => {
+  S.tip = btn.dataset.tip;
+  document.querySelectorAll('.tip').forEach(b => b.classList.toggle('sel', b === btn));
+  ensureAudio(); sfx('click'); renderGas();
+}));
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault();
+    if (document.activeElement) document.activeElement.blur();  // 防空白鍵重觸發已聚焦按鈕
+    if (!e.repeat) mint(); }
+  if (e.key === '1') document.querySelector('[data-tip="cheap"]').click();
+  if (e.key === '2') document.querySelector('[data-tip="normal"]').click();
+  if (e.key === '3') document.querySelector('[data-tip="rush"]').click();
+});
+try {
+  const best = +(localStorage.getItem('gas-can-mint-best') || 0);
+  $('bestLine').textContent = best > 0 ? '🏆 歷史最佳：' + best + ' 分' : '🏆 還沒有紀錄，第一局就衝 S！';
+} catch(e) {}
+renderAll();
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>
