@@ -16,14 +16,14 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
 body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#1d2a52;color:#231303;min-height:100dvh;overflow-x:hidden}
-.wrap{max-width:min(480px,calc((100dvh - 205px)*0.7222 + 24px));margin:0 auto;padding:8px 0 14px}
+.wrap{max-width:min(480px,calc((100dvh - 192px)*0.6094 + 24px));margin:0 auto;padding:8px 0 14px;display:flex;flex-direction:column;min-height:100dvh}
 .hud{display:flex;justify-content:space-between;gap:8px;padding:2px 10px 8px;font-weight:900;font-size:16px}
 .hud span{background:#fff;border:3px solid #231303;border-radius:999px;padding:3px 12px;box-shadow:3px 3px 0 #231303}
 .hud .time{background:#ffe600}
 .hud .time.low{background:#ff2e4d;color:#fff}
-.stage{position:relative}
-#cv{display:block;margin:0 auto;width:min(100%,calc((100dvh - 205px)*0.7222));height:auto;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
-#potBtn{display:block;width:calc(100% - 24px);margin:12px auto 0;background:#ff8c1a;color:#fff;font:inherit;font-weight:900;font-size:28px;padding:16px 8px;border:4px solid #231303;border-radius:18px;box-shadow:5px 5px 0 #231303;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.stage{position:relative;margin-bottom:12px}
+#cv{display:block;margin:0 auto;width:min(100%,calc((100dvh - 192px)*0.6094));height:auto;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+#potBtn{display:block;width:calc(100% - 24px);margin:auto auto 0;background:#ff8c1a;color:#fff;font:inherit;font-weight:900;font-size:28px;padding:16px 8px;border:4px solid #231303;border-radius:18px;box-shadow:5px 5px 0 #231303;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
 #potBtn:active{transform:translate(3px,3px);box-shadow:2px 2px 0 #231303;background:#ff2e88}
 #potBtn:disabled{opacity:.55}
 .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
@@ -40,18 +40,16 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
 #shareBtn.grace{opacity:.45;pointer-events:none}
 .hidden{display:none!important}
 footer{text-align:center;font-size:12px;font-weight:700;margin-top:12px;color:#cdd8ff}
-body.pre .hud,body.pre #potBtn,body.pre footer{visibility:hidden}
-.tw-q{position:absolute;right:12px;bottom:12px;text-align:right}
+.tw-q{position:absolute;right:20px;bottom:16px;text-align:right}
 .tw-q:not([open]) div{display:none}
 .tw-q summary{display:inline-block;cursor:pointer;background:#fff;border:3px solid #231303;border-radius:99px;width:30px;height:30px;line-height:28px;font-weight:900;color:#231303}
 .tw-q div{position:absolute;right:0;bottom:40px;text-align:left;width:262px;background:#fff;border:3px solid #231303;border-radius:14px;padding:8px 10px;font-weight:800;font-size:14px;line-height:1.6;color:#231303}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-8px) rotate(1deg)}}
 .bob{animation:bob 1.1s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.bob{animation:none}}
-body.over #potBtn{visibility:hidden}
 @media(max-height:500px){
-  .wrap{max-width:min(480px,calc((100dvh - 128px)*0.7222 + 24px))}
-  #cv{width:min(100%,calc((100dvh - 128px)*0.7222))}
+  .wrap{max-width:min(480px,calc((100dvh - 128px)*0.6094 + 24px))}
+  #cv{width:min(100%,calc((100dvh - 128px)*0.6094))}
   .hud{font-size:12px;padding-bottom:4px;white-space:nowrap}
   .hud span{padding:2px 8px}
   #potBtn{font-size:20px;padding:8px;margin-top:6px}
@@ -70,7 +68,7 @@ body.over #potBtn{visibility:hidden}
     <span id="hudBalls">湯圓 ×0</span>
   </div>
   <div class="stage" id="stage">
-    <canvas id="cv" width="780" height="1080" aria-label="搓湯圓遊戲畫面"></canvas>
+    <canvas id="cv" width="780" height="1280" aria-label="搓湯圓遊戲畫面"></canvas>
     <div class="overlay" id="screenStart">
       <h1 class="bob">搓湯圓！</h1>
       <p class="sub">畫圈搓圓，別黏手！</p>
@@ -92,7 +90,7 @@ body.over #potBtn{visibility:hidden}
 "use strict";
 const $=id=>document.getElementById(id);
 const cv=$("cv"),ctx=cv.getContext("2d");
-ctx.scale(2,2); /* 邏輯座標 390x540 */
+ctx.scale(2,2); /* 邏輯座標 390x640（2026-12-18 拉高場景修首屏下半空白 P1） */
 if(!ctx.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h){
   this.rect(x,y,w,h);return this};
 
@@ -100,7 +98,7 @@ if(!ctx.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h)
    三種核心比過留這款：畫圈搓圓。角度行程決定成長，速度甜區＋
    手指半徑一致性決定圓度，大小與速度決定黏手風險——三者互打，
    玩家決定何時下鍋。亂點沒有角度行程、快搓圓度崩＋風險爆。 */
-const W=390,H=540,CX=205,CY=306;      /* 湯圓中心（邏輯座標） */
+const W=390,H=640,CX=205,CY=406;      /* 湯圓中心（邏輯座標） */
 const GAME_SEC=60;
 const R0=34,R_MAX=88;                 /* 起始/最大半徑 */
 const GROW=2.7;                       /* 每弧度有效行程的成長係數 */
@@ -259,23 +257,23 @@ function buzz(ms){if(navigator.vibrate)navigator.vibrate(ms)}
 function px(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
 function drawScene(now){
   const bands=["#16224a","#1d2a52","#27366a","#33437e"];
-  bands.forEach((c,i)=>px(0,i*92,W,92,c));
+  bands.forEach((c,i)=>px(0,i*120,W,120,c));
   ctx.fillStyle="#fff6c9";ctx.beginPath();ctx.arc(309,82,24,0,Math.PI*2);ctx.fill(); /* 月亮 */
   for(let i=0;i<46;i++){ /* 雪 */
-    const sx=(i*83+((now/40)*(1+(i%3)*0.4)))%W,sy=(i*61+now/26*(1+(i%4)*0.3))%380;
+    const sx=(i*83+((now/40)*(1+(i%3)*0.4)))%W,sy=(i*61+now/26*(1+(i%4)*0.3))%470;
     px(sx,sy,3,3,"rgba(255,255,255,.85)");
   }
-  lantern(66,150,now);lantern(340,150,now+400);
+  lantern(66,185,now);lantern(340,185,now+400);
   /* 桌面 */
-  px(0,380,W,H-380,"#8a5a33");px(0,380,W,12,"#a9713f");
-  for(let x=10;x<W;x+=44)px(x,420+((x*7)%70),26,5,"#744a28");
-  /* 砧板：湯圓坐在板上（CY=306，起始 r34 底邊貼板面） */
-  ctx.fillStyle="#e8c98f";ctx.beginPath();ctx.ellipse(CX,356,118,28,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#d9b878";ctx.beginPath();ctx.ellipse(CX,350,118,28,0,0,Math.PI*2);ctx.fill();
+  px(0,480,W,H-480,"#8a5a33");px(0,480,W,12,"#a9713f");
+  for(let x=10;x<W;x+=44)px(x,520+((x*7)%70),26,5,"#744a28");
+  /* 砧板：湯圓坐在板上（CY=406，起始 r34 底邊貼板面） */
+  ctx.fillStyle="#e8c98f";ctx.beginPath();ctx.ellipse(CX,456,118,28,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#d9b878";ctx.beginPath();ctx.ellipse(CX,450,118,28,0,0,Math.PI*2);ctx.fill();
   /* 麵粉 */
   ctx.fillStyle="rgba(255,255,255,.75)";
-  ctx.beginPath();ctx.ellipse(CX-72,352,30,7,0,0,Math.PI*2);ctx.fill();
-  ctx.beginPath();ctx.ellipse(CX+82,358,22,6,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(CX-72,452,30,7,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(CX+82,458,22,6,0,0,Math.PI*2);ctx.fill();
   drawPot(now);
 }
 function lantern(x,y,now){
@@ -288,7 +286,7 @@ function lantern(x,y,now){
   ctx.textAlign="center";ctx.fillText("福",x+sway,y+7);
 }
 function drawPot(now){
-  const x=318,y=468;
+  const x=318,y=568;
   for(let i=0;i<3;i++){ /* 蒸氣 */
     const ph=((now/900)+i/3)%1;
     ctx.fillStyle="rgba(255,255,255,"+(0.32*(1-ph))+")";
@@ -307,7 +305,7 @@ function drawPot(now){
 /* 焗米：橘白、不穿衣服、兩眼都霧程度不同、歪頭。canvas 形狀畫，非泛用橘貓圖 */
 function drawCat(now){
   const breathe=Math.sin(now/340)*1.6;
-  const bx=60,by=448+breathe*0.3;
+  const bx=60,by=548+breathe*0.3;
   /* 尾巴捲在桌邊，白尖 */
   ctx.strokeStyle="#f58a1f";ctx.lineWidth=13;ctx.lineCap="round";
   ctx.beginPath();ctx.moveTo(bx-30,by+34);ctx.quadraticCurveTo(bx-58,by+10+Math.sin(now/500)*4,bx-44,by-26);ctx.stroke();
@@ -367,10 +365,10 @@ function drawBall(now){
   let cx=CX,cy=CY,r=ball.r;
   if(state==="pot"){ /* 飛進鍋裡 */
     const t=1-Math.max(0,phaseT)/POT_SEC;
-    cx=CX+(318-CX)*t;cy=CY+(436-CY)*t-Math.sin(t*Math.PI)*120;r=ball.r*(1-t*0.55);
+    cx=CX+(318-CX)*t;cy=CY+(536-CY)*t-Math.sin(t*Math.PI)*120;r=ball.r*(1-t*0.55);
   }
   ctx.fillStyle="rgba(35,19,3,.20)";
-  ctx.beginPath();ctx.ellipse(cx,Math.min(356,cy+r*0.96+10),r*0.82,9,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(cx,Math.min(456,cy+r*0.96+10),r*0.82,9,0,0,Math.PI*2);ctx.fill();
   const squash=state==="play"&&pointer.down?1+Math.sin(now/90)*0.02:1;
   const rough=(1-ball.round)*0.08;
   ctx.beginPath();
