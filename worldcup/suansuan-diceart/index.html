@@ -680,31 +680,20 @@ show();
     fb.textContent = "已複製！貼給朋友，傳給朋友，傳給朋友！";
     setTimeout(function(){ fb.textContent = ""; }, 4000);
   }
-  function copyFallback(text){
-    var ta = document.createElement("textarea");
-    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand("copy"); copied(); }
-    catch (e) { fb.textContent = "複製失敗，長按網址列把這頁傳出去也可以！"; }
-    ta.remove();
-  }
   btn.addEventListener("click", function(){
-    var text = shareText();
-    if (navigator.share) {
-      navigator.share({ title: "機率畫的焗米｜擲骰作畫", text: text, url: url })
-        .catch(function(err){
-          if (err && err.name === "AbortError") return; /* 使用者自己取消，不吵他 */
-          if (navigator.clipboard && navigator.clipboard.writeText)
-            navigator.clipboard.writeText(text + " " + url).then(copied, function(){ copyFallback(text + " " + url); });
-          else copyFallback(text + " " + url);
-        });
-    } else if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text + " " + url).then(copied, function(){ copyFallback(text + " " + url); });
-    } else {
-      copyFallback(text + " " + url);
-    }
+    /* share_clicked 埋點（壩壩 2026-12-18）：走 JumiShare（jumi-core 唯一送出者
+       + jumi-play-transport 傳輸），成功/複製恰送1次、取消/失敗0次、不重送。
+       url 沿用原 UTM 連結；campaign=slug 使事件 game=suansuan-diceart（byGame 對得上）。 */
+    if (!window.JumiShare) { fb.textContent = "複製失敗，長按網址列把這頁傳出去也可以！"; return; }
+    window.JumiShare.share({ title: "機率畫的焗米｜擲骰作畫", text: shareText(), url: url,
+      medium: "webshare", campaign: "suansuan-diceart" }).then(function(r){
+      if (r === "copied") copied();
+      else if (r === "failed") fb.textContent = "複製失敗，長按網址列把這頁傳出去也可以！";
+      /* shared：系統面板已完成；cancelled：使用者取消。兩者都不吵、不另送 */
+    });
   });
 })();
 </script>
+<script src="../../assets/jumi-core.js"></script><script src="../../assets/jumi-play-transport.js"></script>
 </body>
 </html>

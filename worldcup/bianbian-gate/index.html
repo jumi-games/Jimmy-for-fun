@@ -361,19 +361,14 @@ $('shareBtn').onclick=function(){
   u.searchParams.set('utm_campaign','worldcup-semifinal-bianbian-gate');url=u.toString();}catch(e){}
  function done(){btn.textContent='已複製，貼出去喵！';msg.textContent='已複製分享文（沒有發布）。';
   setTimeout(function(){btn.textContent=orig;},2000);}
- function copy(){
-  function fallback(){try{var ta=document.createElement('textarea');ta.value=text+' '+url;
-   ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();
-   var ok=document.execCommand('copy');ta.remove();
-   if(ok)done();else msg.textContent='複製失敗，請手動複製網址。';}
-   catch(e){msg.textContent='複製失敗，請手動複製網址。';}}
-  if(navigator.clipboard&&navigator.clipboard.writeText)
-   navigator.clipboard.writeText(text+' '+url).then(done).catch(fallback);
-  else fallback();}
- if(navigator.share)
-  navigator.share({title:'變變寫的素材安檢門',text:text,url:url})
-   .catch(function(err){if(!err||err.name!=='AbortError')copy();});
- else copy();
+ /* share_clicked 埋點（壩壩 2026-12-18）：走 JumiShare（jumi-core 唯一送出者
+    + jumi-play-transport 傳輸），成功/複製恰送1次、取消/失敗0次、不重送。
+    url 沿用原 UTM 連結；campaign=slug 使事件 game=bianbian-gate（byGame 對得上）。 */
+ if(!window.JumiShare){msg.textContent='複製失敗，請手動複製網址。';return;}
+ window.JumiShare.share({title:'變變寫的素材安檢門',text:text,url:url,
+  medium:'webshare',campaign:'bianbian-gate'}).then(function(r){
+  if(r==='copied')done();
+  else if(r==='failed')msg.textContent='複製失敗，請手動複製網址。';});
 };
 $('dlJson').onclick=function(){var a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([reportJson()],{type:'application/json'}));
@@ -440,5 +435,6 @@ document.getElementById("wc2-next").addEventListener("click",function(){i=(i+1)%
 show();
 })();
 </script>
+<script src="../../assets/jumi-core.js"></script><script src="../../assets/jumi-play-transport.js"></script>
 </body>
 </html>
