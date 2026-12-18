@@ -27,3 +27,20 @@ jobs:
         run: sh tools/run_tests.sh
       - name: Site gate (syntax, identity, count/sitemap, links, og, text wall, demo)
         run: python3 tools/ci_check.py
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install playwright chromium
+        run: |
+          npm init -y >/dev/null
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Browser regression tests
+        run: |
+          node tools/test-foggy-museum.mjs
+          node tools/test-home-factory.mjs

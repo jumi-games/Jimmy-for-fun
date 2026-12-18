@@ -1,12 +1,12 @@
 #!/bin/sh
 # Offline test suite for CI. Every test must exit 0; first failure fails CI.
-# Browser/playwright tests (test-home-gate, test-rub-blocker, test-foggy-museum) run locally, not here.
+# Browser/playwright tests (test-home-gate, test-rub-blocker, test-foggy-museum, test-home-factory) run in CI browser job / locally, not here.
 set -eu
 cd "$(dirname "$0")/.."
 for f in \
   tools/test-agent-cat-daily.mjs tools/test-api-security.mjs tools/test-api-v1.mjs \
   tools/test-asset-pack.mjs tools/test-can-cup-page.mjs tools/test-can-daily.mjs \
-  tools/test-home-factory.mjs tools/test-jumi-core.mjs \
+  tools/test-jumi-core.mjs \
   tools/test-play-api.mjs tools/test-stats-api.mjs tools/test-ugc.mjs tools/test-usage.mjs
 do echo "== $f"; node "$f" > /tmp/jumi-test.log 2>&1 || { cat /tmp/jumi-test.log; echo "FAIL $f"; exit 1; }; tail -1 /tmp/jumi-test.log; done
 echo "== tools/test_deploy_sweep.py"; python3 tools/test_deploy_sweep.py
