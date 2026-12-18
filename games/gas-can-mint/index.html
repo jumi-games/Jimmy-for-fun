@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>⛽ Gas費搶罐頭｜焗米</title><meta name="description" content="區塊要出了，Gas費狂飆。等便宜還是現在搶鑄罐頭？不用錢包。">
+<meta property="og:title" content="⛽ Gas費搶罐頭｜焗米"><meta property="og:description" content="區塊要出了，Gas費狂飆。等便宜還是現在搶鑄罐頭？不用錢包。">
+<meta property="og:image" content="../../assets/covers/gas-can-mint.webp">
+<link rel="stylesheet" href="../../assets/mobile.css"><style>*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{height:100%;overflow:hidden}body{font-family:'PingFang TC','Microsoft JhengHei',system-ui,sans-serif;background:#0d0a24;color:#fff;user-select:none;touch-action:manipulation}
+#s{position:relative;max-width:560px;height:100dvh;margin:auto;overflow:hidden;background:radial-gradient(120% 80% at 50% 0,#3b2a7a,#150f38 60%,#0d0a24)}
+#hud{display:flex;justify-content:space-between;padding:14px 16px;font-weight:900;font-size:20px;text-shadow:2px 2px 0 #000}
+h1{text-align:center;font-size:34px;text-shadow:3px 3px 0 #000} #sub{text-align:center;opacity:.9;font-weight:700;padding:6px 20px}
+#cat{position:absolute;right:4%;bottom:16%;width:34%;filter:drop-shadow(5px 6px 0 rgba(0,0,0,.5));transform:rotate(3deg);pointer-events:none}
+button{font:inherit;font-weight:900;border:4px solid #000;border-radius:16px;padding:14px 20px;background:#ffd23f;color:#20124d;box-shadow:0 6px 0 #000;cursor:pointer}button:active{transform:translateY(4px);box-shadow:0 2px 0 #000}
+#end{position:absolute;inset:0;display:none;place-items:center;background:rgba(10,5,40,.88);z-index:9;text-align:center;padding:24px}#end.show{display:grid}
+#msg{position:absolute;left:16px;bottom:18%;max-width:58%;background:#fff;color:#20124d;font-weight:900;border:4px solid #000;border-radius:16px;padding:10px 12px;transform:rotate(-2deg)}
+.bar{height:22px;background:#241a55;border:3px solid #000;border-radius:12px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#37e6a0,#ffd23f,#ff5d5d);transition:width .15s}
+</style></head>
+<body><div id="s"><div id="hud"><span id="score">罐頭 0</span><span id="time">45s</span></div><h1>⛽ Gas費搶罐頭</h1>
+<p id="sub">Gas便宜就按鑄造！太貴鑄了倒賠，區塊滿了還會失敗。</p>
+<div style="margin:26px"><div style="font-size:64px;font-weight:900;text-align:center" id="gas">12</div>
+<div style="text-align:center;font-weight:900">gwei（假的，不用錢包）</div><div class="bar" style="margin-top:14px"><i id="gasBar"></i></div>
+<div id="block" style="text-align:center;font-size:22px;font-weight:900;margin:16px">區塊空間 ▓▓▓▓▓</div>
+<button id="mint" style="display:block;margin:auto;font-size:28px">🥫 現在鑄造！</button></div><div id="msg">等便宜啦喵…</div><img id="cat" src="../../assets/jumi-sit-trim.webp" alt="焗米">
+<div id="end"><div><h1>結算</h1><p id="endTxt" style="font-size:22px;font-weight:900;margin:18px"></p>
+<button onclick="location.reload()">再玩一次</button> <button id="shareBtn">分享戰報</button></div></div></div>
+<script>let AC;function beep(f,d=.12,t='square'){try{AC=AC||new(window.AudioContext||webkitAudioContext)();let o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function share(txt){if(window.JumiShare)JumiShare.share({title:document.title,text:txt});else if(navigator.share)navigator.share({text:txt});}
+function finish(txt){document.getElementById('endTxt').textContent=txt;document.getElementById('end').classList.add('show');if(window.JumiPlay)JumiPlay.complete();}
+let score=0,time=45,gas=12,space=5,trend=0;
+setInterval(()=>{if(time<=0)return;trend+=(Math.random()-.52)*.6;trend*=.85;gas=Math.max(3,Math.min(120,gas+trend*8+(Math.random()-.5)*10));
+document.getElementById('gas').textContent=Math.round(gas);document.getElementById('gasBar').style.width=(gas/1.2)+'%';
+if(Math.random()<.25&&space>0)space--; if(Math.random()<.12)space=5;
+document.getElementById('block').textContent='區塊空間 '+'▓'.repeat(space)+'░'.repeat(5-space);
+document.getElementById('msg').textContent=gas<20?'便宜！衝喵！':gas>70?'這Gas是搶劫吧':'再等一下…';},450);
+setInterval(()=>{time--;document.getElementById('time').textContent=time+'s';if(time==0)finish('你鑄到 '+score+' 罐，Gas戰績 '+(score>300?'礦工都怕你':score>0?'有罐就好':'被Gas吃光')+'。不用錢包也這麼刺激。')},1000);
+document.getElementById('mint').onclick=()=>{if(time<=0)return;if(space<=0){score-=30;beep(120,.3,'sawtooth');msg.textContent='區塊滿了！交易失敗還扣費！'}else{space--;let gain=Math.round(120-gas);score+=gain;beep(gain>60?880:330);msg.textContent=gain>0?'鑄到！+'+gain:'太貴了 '+gain}
+document.getElementById('score').textContent='罐頭 '+score};
+document.getElementById('shareBtn').onclick=()=>share('我在Gas費搶罐頭鑄到'+score+'罐，不用錢包：'+location.href);</script><script src="../../assets/mobile.js" defer></script></body></html>
