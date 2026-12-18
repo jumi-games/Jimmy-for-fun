@@ -58,8 +58,29 @@
   if(window.__jumiPlay)return; window.__jumiPlay=1;
   try{
     var q=new URLSearchParams(location.search);
-    ['utm_source','utm_campaign'].forEach(function(k){
-      if(q.get(k))sessionStorage.setItem('jumi-'+k,q.get(k).slice(0,60));});
+    /* 歸因 first-touch（P0 修復）：只在帶 utm_source 的外部進站時寫入，
+       首頁卡片只有 utm_campaign 不准覆寫外部來源；含 utm_medium 與
+       referrer host，存 localStorage 30 天。 */
+    try{
+      if(q.get('jumi_internal')==='1')localStorage.setItem('jumi-internal','1');
+      var attr=null;
+      try{attr=JSON.parse(localStorage.getItem('jumi-attr')||'null');}catch(e){}
+      if(attr&&Date.now()-attr.ts>30*864e5)attr=null;
+      if(q.get('utm_source')){
+        attr={utm_source:q.get('utm_source').slice(0,40),
+          utm_medium:(q.get('utm_medium')||'').slice(0,40),
+          utm_campaign:(q.get('utm_campaign')||'').slice(0,60),
+          referrer_host:'',ts:Date.now()};
+        try{if(document.referrer)attr.referrer_host=new URL(document.referrer).hostname;}catch(e){}
+        localStorage.setItem('jumi-attr',JSON.stringify(attr));
+      }else if(!attr&&document.referrer){
+        try{var rh=new URL(document.referrer).hostname;
+          if(rh&&rh!==location.hostname){
+            attr={utm_source:'',utm_medium:'referral',utm_campaign:'',referrer_host:rh,ts:Date.now()};
+            localStorage.setItem('jumi-attr',JSON.stringify(attr));}}catch(e){}
+      }
+      window.__jumiAttr=attr||{utm_source:'',utm_medium:'',utm_campaign:'',referrer_host:''};
+    }catch(e){window.__jumiAttr={utm_source:'',utm_medium:'',utm_campaign:'',referrer_host:''};}
     function pageSlug(){
       var m=location.pathname.match(/\/games\/([a-z0-9-]+)\//);
       if(m)return m[1];
@@ -94,14 +115,29 @@
         var key='jumi-play-'+slug+'-'+event;
         try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,'1');}catch(e){}
       }
-      var payload={game:slug,event:event,schema_version:'v1',anon_id:anonId,
-        utm_source:sessionStorage.getItem('jumi-utm_source')||'',
-        utm_campaign:sessionStorage.getItem('jumi-utm_campaign')||''};
+      var at=window.__jumiAttr||{};
+      var payload={game:slug,event:event,schema_version:'v2',anon_id:anonId,
+        utm_source:at.utm_source||'',utm_medium:at.utm_medium||'',
+        utm_campaign:at.utm_campaign||'',referrer_host:at.referrer_host||'',
+        internal:!!(function(){try{return localStorage.getItem('jumi-internal')==='1';}catch(e){return false;}})(),
+        webdriver:!!navigator.webdriver,
+        session_token:window.__jumiSessionToken||''};
       if(extra){for(var k in extra)payload[k]=extra[k];}
       post(payload);
     }
+    /* session token：遊戲頁載入即領，complete/高分提交帶它證明真的開過頁 */
+    var tokenReady=Promise.resolve('');
+    if(isGame){
+      tokenReady=fetch('/api/session?game='+encodeURIComponent(game))
+        .then(function(r){return r.json();})
+        .then(function(d){if(d&&d.session_token){window.__jumiSessionToken=d.session_token;
+          try{sessionStorage.setItem('jumi-session-'+game,d.session_token);}catch(e){}}
+          return window.__jumiSessionToken||'';})
+        .catch(function(){return '';});
+    }
+    window.__jumiTokenReady=tokenReady;
     window.JumiPlay={
-      complete:function(){send('complete');},
+      complete:function(){tokenReady.then(function(){send('complete');});},
       track:function(event,extra){send(event,extra);},
       shareClicked:function(medium,slug){
         send('share_clicked',{game:slug||game,medium:medium||'page'},true);}
@@ -114,6 +150,32 @@
       localStorage.setItem('jumi-last-day',today);
     }catch(e){}
     if(isGame)send('game_started');
+    /* complete 通用接線（P0：121 款僅 33 款手接）：玩家互動後，結算標記
+       （再玩一次/重新開始/遊戲結束/結算/戰報）變可見即送 complete 一次。
+       已手接的款 send() 去重擋重送。 */
+    if(isGame){
+      var interacted=false,completeSent=false;
+      ['pointerdown','keydown','touchstart'].forEach(function(ev){
+        document.addEventListener(ev,function(){interacted=true;},{passive:true});});
+      var END_RE=/(再玩一次|重新開始|再來一局|遊戲結束|結算|戰報|play again|game over)/i;
+      var checkEnd=function(){
+        if(!interacted||completeSent)return;
+        var els=document.querySelectorAll('button,a,[class*=result],[class*=over],[class*=end],[id*=result],[id*=over]');
+        for(var i=0;i<els.length;i++){
+          var el=els[i];
+          if(el.offsetParent===null&&getComputedStyle(el).position!=='fixed')continue;
+          var t=(el.textContent||'').trim();
+          if(t.length>0&&t.length<400&&END_RE.test(t)){
+            completeSent=true;
+            tokenReady.then(function(){send('complete');});
+            return;
+          }
+        }
+      };
+      try{new MutationObserver(function(){setTimeout(checkEnd,300);})
+        .observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style','hidden']});}catch(e){}
+      setInterval(checkEnd,2000);
+    }
     var visibleMs=0,last=Date.now();
     var timer=setInterval(function(){
       var now=Date.now();

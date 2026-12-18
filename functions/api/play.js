@@ -21,6 +21,7 @@
 //   第 61 張之後的曝光全打成 429，所以曝光給 300/h、點擊 120/h、其餘 60/h。
 import { jsonResponse, errorResponse, hashIp, readJsonBody, browserOriginBlocked } from '../_lib/validate.js';
 import { hitUsage } from '../_lib/usage.js';
+import { verifySession } from '../_lib/session.js';
 
 // slug：games/<slug> 或全站路徑 slug（comics-ep1、home、en-home…），2–60 字
 const GAME_RE = /^[a-z0-9][a-z0-9-]{1,59}$/;
@@ -48,6 +49,10 @@ async function ensureTableOnce(db) {
        position INTEGER NOT NULL DEFAULT -1,
        medium TEXT NOT NULL DEFAULT '',
        anon_hash TEXT NOT NULL DEFAULT '',
+       traffic_class TEXT NOT NULL DEFAULT 'unknown',
+       utm_medium TEXT NOT NULL DEFAULT '',
+       referrer_host TEXT NOT NULL DEFAULT '',
+       schema_version TEXT NOT NULL DEFAULT '',
        created_at INTEGER NOT NULL)`
   ).run();
   // 舊表補欄（已存在會 throw，吞掉即可；D1/SQLite 無 ADD COLUMN IF NOT EXISTS）
@@ -55,6 +60,10 @@ async function ensureTableOnce(db) {
     "position INTEGER NOT NULL DEFAULT -1",
     "medium TEXT NOT NULL DEFAULT ''",
     "anon_hash TEXT NOT NULL DEFAULT ''",
+    "traffic_class TEXT NOT NULL DEFAULT 'unknown'",
+    "utm_medium TEXT NOT NULL DEFAULT ''",
+    "referrer_host TEXT NOT NULL DEFAULT ''",
+    "schema_version TEXT NOT NULL DEFAULT ''",
   ]) {
     try { await db.prepare(`ALTER TABLE play_events ADD COLUMN ${col}`).run(); } catch { /* 已有此欄 */ }
   }
@@ -74,6 +83,12 @@ function parseEvent(body) {
     utm_campaign: clean(body.utm_campaign, 60),
     medium: clean(body.medium, 40),
     anon_id: typeof body.anon_id === 'string' && ANON_RE.test(body.anon_id) ? body.anon_id : '',
+    utm_medium: clean(body.utm_medium, 40),
+    referrer_host: clean(body.referrer_host, 80),
+    schema_version: clean(body.schema_version, 12),
+    internal: body.internal === true,
+    webdriver: body.webdriver === true,
+    session_token: typeof body.session_token === 'string' ? body.session_token.slice(0, 512) : '',
   };
 }
 
@@ -94,12 +109,23 @@ export async function onRequestPost({ request, env }) {
 
   // 爆紅熔斷 §8.7：用量 >=70% 停 play_events 寫入，量測讓路給遊戲本體。
   // 回 ok 讓前端無感（fail-open：計數失敗 hitUsage 回 level 0 照常寫）。
+  // complete 必須帶伺服器簽發的 session token（開過遊戲頁的證明），擋直接灌完成率
+  for (const e of list) {
+    if (e.event === 'complete') {
+      const v = await verifySession(env.DB, env, request, e.game, e.session_token, 3);
+      if (!v.ok) return errorResponse(403, v.error, '先真的玩一局再回報完成，喵。');
+    }
+  }
   const usage = await hitUsage(env);
   if (!usage.gates.playWrite) {
     return jsonResponse({ ok: true, degraded: 'usage_70', accepted: 0, deduped: 0 });
   }
 
   const ipHash = await hashIp(request.headers.get('cf-connecting-ip') || '');
+  // 流量分類（P0 自測/bot/外部未分離修復）：bot 看 UA，internal 看前端標記
+  // （webdriver 或 ?jumi_internal=1 持久標記），其餘 external。歷史列 unknown。
+  const ua = request.headers.get('user-agent') || '';
+  const isBotUa = /bot|crawler|spider|headless|playwright|puppeteer|selenium|curl|wget|python-requests|httpie/i.test(ua);
   const now = Math.floor(Date.now() / 1000);
   try {
     await ensureTable(env.DB);
@@ -130,9 +156,10 @@ export async function onRequestPost({ request, env }) {
         ).bind(ipHash, e.game, e.event, now - window).first();
       }
       if (dup && dup.c > 0) { deduped++; continue; }
+      const trafficClass = (isBotUa || e.webdriver) ? 'bot' : (e.internal ? 'internal' : 'external');
       await env.DB.prepare(
-        'INSERT INTO play_events (game,event,ip_hash,utm_source,utm_campaign,position,medium,anon_hash,created_at) VALUES (?,?,?,?,?,?,?,?,?)'
-      ).bind(e.game, e.event, ipHash, e.utm_source, e.utm_campaign, e.position, e.medium, anonHash, now).run();
+        'INSERT INTO play_events (game,event,ip_hash,utm_source,utm_campaign,position,medium,anon_hash,traffic_class,utm_medium,referrer_host,schema_version,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)'
+      ).bind(e.game, e.event, ipHash, e.utm_source, e.utm_campaign, e.position, e.medium, anonHash, trafficClass, e.utm_medium, e.referrer_host, e.schema_version, now).run();
       accepted++;
     }
     if (!isBatch) {
@@ -173,9 +200,20 @@ export async function onRequestGet({ request, env }) {
        FROM play_events WHERE created_at >= ? GROUP BY game ORDER BY events DESC LIMIT 500`
     ).bind(since).all()).results;
     const bySource = (await env.DB.prepare(
-      `SELECT utm_source, COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips
-       FROM play_events WHERE created_at >= ? GROUP BY utm_source ORDER BY events DESC LIMIT 20`
+      `SELECT utm_source, utm_medium, referrer_host, COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips
+       FROM play_events WHERE created_at >= ? AND traffic_class = 'external'
+       GROUP BY utm_source, utm_medium, referrer_host ORDER BY events DESC LIMIT 20`
     ).bind(since).all()).results;
-    return jsonResponse({ ok: true, days, ...total, byEvent, byGame, bySource }, 200, { 'cache-control': 'public, max-age=60' });
+    const byTraffic = (await env.DB.prepare(
+      `SELECT traffic_class, COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips
+       FROM play_events WHERE created_at >= ? GROUP BY traffic_class ORDER BY events DESC`
+    ).bind(since).all()).results;
+    const external = await env.DB.prepare(
+      `SELECT COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips,
+              SUM(CASE WHEN event = 'game_started' THEN 1 ELSE 0 END) AS game_started,
+              SUM(CASE WHEN event = 'complete' THEN 1 ELSE 0 END) AS complete,
+              SUM(CASE WHEN event = 'share_clicked' THEN 1 ELSE 0 END) AS share_clicked
+       FROM play_events WHERE created_at >= ? AND traffic_class = 'external'`).bind(since).first();
+    return jsonResponse({ ok: true, days, ...total, external, byTraffic, byEvent, byGame, bySource }, 200, { 'cache-control': 'public, max-age=60' });
   } catch { return errorResponse(500, 'db_error', '量測讀取失敗，喵。'); }
 }

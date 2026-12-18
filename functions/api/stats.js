@@ -22,12 +22,20 @@ async function ensureTableOnce(db) {
        position INTEGER NOT NULL DEFAULT -1,
        medium TEXT NOT NULL DEFAULT '',
        anon_hash TEXT NOT NULL DEFAULT '',
+       traffic_class TEXT NOT NULL DEFAULT 'unknown',
+       utm_medium TEXT NOT NULL DEFAULT '',
+       referrer_host TEXT NOT NULL DEFAULT '',
+       schema_version TEXT NOT NULL DEFAULT '',
        created_at INTEGER NOT NULL)`
   ).run();
   for (const col of [
     "position INTEGER NOT NULL DEFAULT -1",
     "medium TEXT NOT NULL DEFAULT ''",
     "anon_hash TEXT NOT NULL DEFAULT ''",
+    "traffic_class TEXT NOT NULL DEFAULT 'unknown'",
+    "utm_medium TEXT NOT NULL DEFAULT ''",
+    "referrer_host TEXT NOT NULL DEFAULT ''",
+    "schema_version TEXT NOT NULL DEFAULT ''",
   ]) {
     try { await db.prepare(`ALTER TABLE play_events ADD COLUMN ${col}`).run(); } catch { /* 已有此欄 */ }
   }
@@ -80,12 +88,12 @@ export async function onRequestGet({ request, env }) {
     ).bind(since).all()).results;
     // 來源：utm_source × utm_campaign（空字串 = direct / 沒帶參數，前端標明）
     const bySource = (await env.DB.prepare(
-      `SELECT utm_source, utm_campaign, COUNT(*) AS events,
+      `SELECT utm_source, utm_medium, utm_campaign, referrer_host, COUNT(*) AS events,
               COUNT(DISTINCT ip_hash) AS ips,
               SUM(CASE WHEN event = 'game_started' THEN 1 ELSE 0 END) AS game_started,
               SUM(CASE WHEN event = 'complete' THEN 1 ELSE 0 END) AS complete
-       FROM play_events WHERE created_at >= ?
-       GROUP BY utm_source, utm_campaign ORDER BY events DESC LIMIT 20`
+       FROM play_events WHERE created_at >= ? AND traffic_class = 'external'
+       GROUP BY utm_source, utm_medium, utm_campaign, referrer_host ORDER BY events DESC LIMIT 20`
     ).bind(since).all()).results;
     // 回訪：分母是「視窗內帶 anon_id 出現過的人」，只有接 mobile.js 的頁量得到，
     // 不是全部訪客——前端要把這個偏差寫出來，不准當成全站回訪率。
@@ -109,12 +117,23 @@ export async function onRequestGet({ request, env }) {
               SUM(CASE WHEN event = 'complete' THEN 1 ELSE 0 END) AS complete
        FROM play_events WHERE created_at >= ? GROUP BY bucket ORDER BY bucket`
     ).bind(since).all()).results;
+    const byTraffic = (await env.DB.prepare(
+      `SELECT traffic_class, COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips
+       FROM play_events WHERE created_at >= ? GROUP BY traffic_class ORDER BY events DESC`
+    ).bind(since).all()).results;
+    const external = await env.DB.prepare(
+      `SELECT COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips,
+              COUNT(DISTINCT NULLIF(anon_hash, '')) AS anons,
+              SUM(CASE WHEN event = 'game_started' THEN 1 ELSE 0 END) AS game_started,
+              SUM(CASE WHEN event = 'complete' THEN 1 ELSE 0 END) AS complete,
+              SUM(CASE WHEN event = 'share_clicked' THEN 1 ELSE 0 END) AS share_clicked
+       FROM play_events WHERE created_at >= ? AND traffic_class = 'external'`).bind(since).first();
     const recent = (await env.DB.prepare(
       `SELECT game, event, utm_source, utm_campaign, created_at
        FROM play_events ORDER BY created_at DESC, id DESC LIMIT 30`
     ).all()).results;
     return jsonResponse(
-      { ok: true, days, generated_at: now, ...total, ...pulse, byEvent, byGame, byFactory, bySource, returning, hourly, daily, recent },
+      { ok: true, days, generated_at: now, ...total, ...pulse, external, byTraffic, byEvent, byGame, byFactory, bySource, returning, hourly, daily, recent },
       200, { 'cache-control': 'public, max-age=15' });
   } catch { return errorResponse(500, 'db_error', '量測讀取失敗，喵。'); }
 }

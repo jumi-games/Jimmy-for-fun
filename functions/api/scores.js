@@ -8,6 +8,7 @@ import {
   hashIp, RATE_LIMIT, readJsonBody, browserOriginBlocked,
 } from '../_lib/validate.js';
 import { hitUsage } from '../_lib/usage.js';
+import { verifySession } from '../_lib/session.js';
 
 const TOP_N = 20;
 
@@ -43,6 +44,9 @@ export async function onRequestPost({ request, env }) {
 
   const v = validateSubmission(body);
   if (!v.ok) return errorResponse(400, v.error, v.message);
+  // 高分必須帶遊玩 session token（開過該遊戲頁、至少 3 秒），擋直接灌榜到 cap
+  const sv = await verifySession(env.DB, env, request, v.game, body.session_token, 3);
+  if (!sv.ok) return errorResponse(403, sv.error, '先真的玩一局再上傳分數，喵。');
 
   // 爆紅熔斷 §8.7：用量 >=90% 排行榜唯讀。驗證通過才計數，
   // 垃圾請求不能灌爆計數把全站打進降級（資安審查 2026-12-15）。

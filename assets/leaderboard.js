@@ -233,7 +233,7 @@
         fetch('/api/scores', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ game: opts.game, name: name, score: roundScore })
+          body: JSON.stringify({ game: opts.game, name: name, score: roundScore, session_token: window.__jumiSessionToken || (function(){try{return sessionStorage.getItem('jumi-session-'+opts.game)||'';}catch(e){return '';}})() })
         }).then(function (r) { return r.json(); }).then(function (d) {
           uploading = false;
           if (!d || !d.ok) throw new Error((d && d.message) || '上傳失敗，喵。');

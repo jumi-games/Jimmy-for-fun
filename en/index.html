@@ -1077,8 +1077,12 @@ sortSel.addEventListener('change',async()=>{
     fetch('/api/play',{method:'POST',headers:{'content-type':'application/json'},body:body,keepalive:true}).catch(function(){});
   }
   function ev(event,slug,position){
-    return {game:slug,event:event,position:position,schema_version:'v1',anon_id:anonId,
-      utm_source:utm('utm_source'),utm_campaign:utm('utm_campaign')};
+    var at=window.__jumiAttr||{};
+    return {game:slug,event:event,position:position,schema_version:'v2',anon_id:anonId,
+      utm_source:at.utm_source||'',utm_medium:at.utm_medium||'',
+      utm_campaign:at.utm_campaign||'',referrer_host:at.referrer_host||'',
+      internal:!!(function(){try{return localStorage.getItem('jumi-internal')==='1';}catch(e){return false;}})(),
+      webdriver:!!navigator.webdriver};
   }
   var queue=[],timer=null;
   function flush(){
