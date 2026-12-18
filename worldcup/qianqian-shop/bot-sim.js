@@ -7,7 +7,7 @@ const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 const logic = html.match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
 const m = { exports: {} };
 new Function('module', 'exports', logic)(m, m.exports);
-const { QUOTA, REP_START, makeRound, resolve, legalActions, score, markupChance } = m.exports;
+const { QUOTA, REP_START, makeRound, resolve, legalActions, score, markupChance, applyBoss } = m.exports;
 
 function mulberry32(a) {
   return function () {
@@ -50,7 +50,14 @@ const strategies = {
   balanced: (s, c, i, left) => {
     const L = legalActions(s, c);
     if (c.type === 'aoker') return 'refuse';
-    const reserve = left * 2.2;
+    // 打烊大客：口碑養到發亮就加價賭 17 蹭，普通就全收，皺眉少蹭保底
+    if (c.type === 'boss') {
+      if (L.includes('markup') && markupChance(c) >= 0.8) return 'markup';
+      if (L.includes('full') && markupChance(c) >= 0.55) return 'full';
+      return L.includes('discount') ? 'discount' : 'refuse';
+    }
+    // 大客要留 6 額度：最後一位之前，預留額度以 6 為底
+    const reserve = Math.max(left * 2.2, left >= 1 ? 6 : 0);
     const density = (c.pay * 10 + c.food * 7) / c.cost;
     if (L.includes('markup') && markupChance(c) >= 0.8 && c.pay >= 7) return 'markup';
     if (c.food >= 4 && c.pay <= 5 && L.includes('discount')) return 'discount';
@@ -74,6 +81,7 @@ for (const [name, strat] of Object.entries(strategies)) {
   for (let g = 0; g < N; g++) {
     const s = { quota: QUOTA, pay: 0, food: 0, rep: REP_START };
     makeRound(rng).forEach((c, i) => {
+      applyBoss(c, s.rep); // 大客臉色由進門時的口碑決定，與 UI 同一條規則
       const r = resolve(s, c, strat(s, c, i, 9 - i, rng), rng);
       s.quota -= r.cost; s.pay += r.pay; s.food += r.food; s.rep += r.rep;
       if (s.quota < 0) throw new Error('quota went negative');

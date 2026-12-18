@@ -120,13 +120,17 @@ padding:14px;font-family:inherit;margin:12px 0;
 .ok{border-left:8px solid var(--green);background:#eefaf2;border-radius:10px;padding:12px 14px}
 footer{margin-top:26px;text-align:center;color:#6b5138;font-size:14px}
 .staff{font-weight:900}
+.goals{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.goal{border:2px solid var(--ink);border-radius:999px;padding:4px 12px;font-weight:900;font-size:14px;background:#fff;color:#6b5138}
+.goal.done{background:#d9f2e3;color:var(--ink)}
+.picky{margin-top:12px;background:#fff0f0;border:2px solid var(--red);border-radius:14px;padding:10px 14px;font-weight:900}
 </style>
 <link rel="stylesheet" href="../../assets/mobile.css">
 </head>
 <body>
 <div class="wrap">
 
-<div class="status-bar" role="note">活動定稿頁 · <b>參加方式與規範見下</b> · 開放留言以活動文公布為準 · 數字全 0</div>
+<div class="status-bar" role="note">活動定稿頁 · <b>尚未開跑</b> · 參加方式與規範見下 · 開放留言以活動文公布為準 · 數字全 0</div>
 
 <header class="hero">
 <div class="hero-grid">
@@ -178,7 +182,9 @@ footer{margin-top:26px;text-align:center;color:#6b5138;font-size:14px}
 
 <section class="try" id="try">
 <h2>先在這頁試一句 <span class="tag">本機練習 · 不送出</span></h2>
-<p>這裡只是練習場：打一句話，按下去看焗米反應。<strong>不會上傳、不會發文、不會留言</strong>，關掉頁面就沒了。</p>
+<p>這裡只是練習場：打一句話，按下去看焗米反應。<strong>不會上傳、不會發文、不會留言</strong>；最佳成績與目標只存在你這台裝置的瀏覽器裡。</p>
+<p class="picky" id="picky" aria-live="polite">挑食等級 0：焗米還沒被說服過，隨便一句都行。</p>
+<div class="goals" id="goals" aria-label="練習場挑戰目標"></div>
 <label for="line">你的一句話（真的只能一句）</label>
 <textarea id="line" maxlength="80" placeholder="例：罐頭在你屁股後面，自己轉頭看。"></textarea>
 <div class="row">
@@ -316,7 +322,35 @@ footer{margin-top:26px;text-align:center;color:#6b5138;font-size:14px}
 <script>
 (function(){
 "use strict";
-var tries = 0, wins = 0, lastQ = null, lastWin = false;
+var tries = 0, wins = 0, lastQ = null, lastWin = false, lastSentence = "";
+var streak = 0, bestQ = 0, usedWins = [], goalsDone = {};
+var BANNED = ["罐頭", "飯", "魚"];
+var GOALS = [
+{id:"g1", label:"首次讓他閉嘴"},
+{id:"g2", label:"連續 2 句都閉嘴"},
+{id:"g3", label:"15 字內讓他閉嘴"},
+{id:"g4", label:"不用「罐頭」讓他閉嘴"}
+];
+try {
+var saved = JSON.parse(localStorage.getItem("zuanzuan-club-v1") || "{}");
+bestQ = saved.bestQ || 0; goalsDone = saved.goalsDone || {};
+} catch (e) {}
+function saveLocal(){
+try { localStorage.setItem("zuanzuan-club-v1", JSON.stringify({bestQ:bestQ, goalsDone:goalsDone})); } catch (e) {}
+}
+function bannedWord(){ return wins >= 2 ? BANNED[(wins - 2) % BANNED.length] : null; }
+function renderGoals(){
+var box = document.getElementById("goals");
+box.innerHTML = GOALS.map(function(g){
+return '<span class="goal' + (goalsDone[g.id] ? " done" : "") + '">' + (goalsDone[g.id] ? "✓ " : "目標：") + g.label + "</span>";
+}).join("");
+var bw = bannedWord();
+document.getElementById("picky").textContent =
+"挑食等級 " + wins + "：" +
+(wins === 0 ? "焗米還沒被說服過，隨便一句都行。" :
+ wins === 1 ? "成功過的句子不准再用一次——他聽過了，要換新招。" :
+ "成功過的句子不准重複，而且這輪禁用「" + bw + "」兩個字……呃，禁用這個詞，換別的吃的講。");
+}
 var lineEl = document.getElementById("line");
 var verdict = document.getElementById("verdict");
 var speech = document.getElementById("speech");
@@ -325,7 +359,7 @@ var count = document.getElementById("count");
 var mouth = document.getElementById("mouth");
 
 function renderCount(){
-count.textContent = "本機試了 " + tries + " 次 · 成功讓他閉嘴 " + wins + " 次";
+count.textContent = "本機試了 " + tries + " 次 · 成功讓他閉嘴 " + wins + " 次 · 連續閉嘴 " + streak + " 次 · 最佳安靜指數 " + bestQ + "/100";
 }
 function setState(say, quiet){ // quiet: 0-100 安靜指數
 speech.textContent = say;
@@ -340,7 +374,13 @@ if (sentences.length > 1)
 return {q:15, say:"太多了喵！", text:"<b>焗米：</b>「說好一句！你講了 " + sentences.length + " 句，我只聽第一句，剩下的餓回去了。」"};
 if (/(http|www\.|\.com|追蹤我|按讚|訂閱)/i.test(s))
 return {q:5, say:"廣告？喵！", text:"<b>焗米：</b>「這是廣告不是飯。俱樂部規範第一條，退回。」"};
-if (/(罐頭|飯|飼料|肉泥|魚|雞胸|吃飯|開飯)/.test(s) && /(後面|已經|開好|在你|碗裡|桌上|等你|好了|來了)/.test(s))
+if (usedWins.indexOf(s) !== -1)
+return {q:20, say:"聽過了喵！", text:"<b>焗米：</b>「這句你剛剛用過了，聽過了，喵。換一句新的，不然我繼續喊。」"};
+var wouldWin = /(罐頭|飯|飼料|肉泥|魚|雞胸|吃飯|開飯)/.test(s) && /(後面|已經|開好|在你|碗裡|桌上|等你|好了|來了)/.test(s);
+var bw = bannedWord();
+if (wouldWin && bw && s.indexOf(bw) !== -1)
+return {q:40, say:"不要" + bw + "！挑食！", text:"<b>焗米：</b>「挑食等級 " + wins + "，這輪我不要聽到『" + bw + "』。換別的吃的、講清楚在哪，我就閉嘴。」"};
+if (wouldWin)
 return {q:100, say:"……（安靜）", text:"<b>焗米：</b>「……」<br>安靜了三秒。歪頭、轉身、去找吃的。<strong>挑戰成功！</strong>這句有資格進俱樂部牆（正式開放時再來貼）。", win:true};
 if (/(罐頭|飯|飼料|肉泥|魚|吃)/.test(s))
 return {q:55, say:"在哪？喵？", text:"<b>焗米：</b>「有吃的關鍵字，但在哪？講清楚，不然我繼續喊。飯呢？」"};
@@ -356,8 +396,16 @@ return {q:45, say:"喵……嗯？", text:"<b>焗米：</b>「歪頭思考中…
 document.getElementById("shout").addEventListener("click", function(){
 var r = judge(lineEl.value);
 tries += 1;
-lastQ = r.q; lastWin = !!r.win;
-if (r.win) wins += 1;
+lastQ = r.q; lastWin = !!r.win; lastSentence = lineEl.value.trim().replace(/\s+/g, " ");
+if (r.q > bestQ) bestQ = r.q;
+if (r.win) {
+wins += 1; streak += 1; usedWins.push(lastSentence);
+goalsDone.g1 = true;
+if (streak >= 2) goalsDone.g2 = true;
+if (lastSentence.length <= 15) goalsDone.g3 = true;
+if (lastSentence.indexOf("罐頭") === -1) goalsDone.g4 = true;
+} else streak = 0;
+saveLocal(); renderGoals();
 verdict.innerHTML = r.text;
 setState(r.say, r.q);
 renderCount();
@@ -374,9 +422,9 @@ var SHARE_URL = "https://jumi-games.pages.dev/worldcup/zuanzuan-club/"
 function resultShareText(){
 if (tries === 0)
 return "挑戰：用一句話讓焗米停止喊餓。我還沒開口，他已經在喊飯呢了——你先來一句，讓他安靜三秒？";
-var head = "我用一句話挑戰焗米：試了 " + tries + " 次、成功讓他閉嘴 " + wins + " 次";
-if (lastQ !== null)
-head += "，這一句安靜指數 " + lastQ + "/100（" + (lastWin? "成功閉嘴": "還沒閉嘴") + "）";
+var head = "我用一句話挑戰焗米：試了 " + tries + " 次、成功讓他閉嘴 " + wins + " 次、連續閉嘴 " + streak + " 次";
+if (lastQ !== null && lastSentence)
+head += "。我的一句話：「" + lastSentence + "」安靜指數 " + lastQ + "/100（" + (lastWin? "成功閉嘴": "還沒閉嘴") + "）";
 return head + "。你一句話能讓他安靜三秒嗎？";
 }
 document.getElementById("shareResult").addEventListener("click", function(){
@@ -389,7 +437,7 @@ function copyFallback(){
 var ta = document.createElement("textarea");
 ta.value = text + " " + SHARE_URL; ta.style.position = "fixed"; ta.style.opacity = "0";
 document.body.appendChild(ta); ta.select();
-try { document.execCommand("copy"); copied(); }
+try { if (document.execCommand("copy")) copied(); else throw new Error("copy-false"); }
 catch (e) { msg.textContent = "複製失敗，長按網址列把這頁傳出去也可以！"; }
 ta.remove();
 }
@@ -415,7 +463,7 @@ function done(ok){ msg.textContent = ok? "已複製到剪貼簿（沒有發布�
 if (!window.JumiShare) { done(false); return; }
 window.JumiShare.share({text:text,medium:"draft",campaign:"zuanzuan-club",via:"copy"}).then(function(r){ done(r==="copied"); });
 });
-renderCount();
+renderCount(); renderGoals();
 })();
 </script>
 </body>

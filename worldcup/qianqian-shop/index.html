@@ -28,7 +28,9 @@
   @keyframes pop{40%{transform:scale(1.14)}}
   #quotaWrap{background:#fffaf0;border:2px solid #c9a05e;border-radius:10px;padding:6px 10px 8px}
   #quotaWrap .row{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#8a5a2b}
-  #quotaBar{height:14px;background:#eadfc6;border-radius:7px;overflow:hidden;margin-top:4px}
+  #quotaBar{position:relative;height:14px;background:#eadfc6;border-radius:7px;overflow:hidden;margin-top:4px}
+  /* 紅線 = 打烊大客預留的 6 額度（6/30=20%），整天看得見，不准偷花 */
+  #quotaBar:after{content:"";position:absolute;left:20%;top:0;bottom:0;width:3px;background:#b91c1c}
   #quotaFill{height:100%;width:100%;background:repeating-linear-gradient(45deg,#f59e0b 0 10px,#fbbf24 10px 20px);border-radius:7px;transition:width .45s}
   #quotaFill.low{background:repeating-linear-gradient(45deg,#dc2626 0 10px,#f87171 10px 20px)}
   /* 舞台 */
@@ -39,7 +41,7 @@
   #bubble{position:relative;z-index:3;background:#fff;border:2.5px solid #3a2a1c;border-radius:14px;padding:8px 12px;margin:34px 14px 2px;font-size:15px;font-weight:800;text-align:center;max-width:92%}
   #bubble:after{content:"";position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);border:6px solid transparent;border-top:7px solid #3a2a1c}
   #bubble small{display:block;font-size:12.5px;color:#8a5a2b;font-weight:700;margin-top:2px}
-  #catWrap{position:relative;z-index:1;width:min(47vw,185px);line-height:0}
+  #catWrap{position:relative;z-index:1;width:min(40vw,165px);line-height:0}
   #catWrap.rub{animation:rub .55s}
   #catWrap.shake{animation:shake .45s}
   @keyframes rub{20%{transform:rotate(-3deg) scale(1.04,.96)}50%{transform:rotate(3deg) scale(.97,1.03)}80%{transform:rotate(-2deg)}}
@@ -88,7 +90,7 @@
 </head>
 <body>
 <div id="app">
-  <div id="sign"><h1>焗米開店，只收蹭蹭</h1><p>不收錢。只收蹭。額度有限，客人無限（今天 10 位）</p></div>
+  <div id="sign"><h1>焗米開店，只收蹭蹭</h1><p>不收錢只收蹭。大客壓軸：口碑 16、留 6 額度</p></div>
 
   <div id="ledger">
     <div class="cell" id="cellPay"><div class="k">收到蹭蹭</div><div class="v" id="vPay">0</div></div>
@@ -97,7 +99,7 @@
     <div class="cell"><div class="k">客人</div><div class="v" id="vProg">1/10</div></div>
   </div>
   <div id="quotaWrap">
-    <div class="row"><span>今日蹭蹭額度（焗米被蹭的體力）</span><span id="quotaNum">30 / 30</span></div>
+    <div class="row"><span>今日蹭蹭額度（紅線後 6 是大客的）</span><span id="quotaNum">30 / 30</span></div>
     <div id="quotaBar"><div id="quotaFill"></div></div>
   </div>
 
@@ -237,20 +239,29 @@ function makeCustomer(rng, type){
   }
   return c;
 }
+/* 打烊大客（鉗鉗 2026-12-18 準決加強）：第 10 位固定壓軸，付最多蹭也最耗額度。
+   他的臉色由你整天養的口碑決定——口碑從結算乘數變成真後果：
+   口碑>=16 眼睛發亮（加價 80%）、11-15 普通（55%）、<=10 皺眉（30%）。
+   開局就預告：留 6 額度、養口碑，早先每個決策都在為打烊鋪路或挖坑。 */
+const BOSS = {cost:6, pay:14, food:4, repBright:16, repNormal:11};
+function bossMood(rep){ return rep>=BOSS.repBright ? "bright" : rep>=BOSS.repNormal ? "normal" : "grumpy"; }
+function applyBoss(c, rep){ if(c.type==="boss") c.mood = bossMood(rep); return c; }
 function makeRound(rng){
-  // 前兩位固定教學客（靠做學），後 8 位隨機，保證至少 1 奧客、1 豪客
+  // 前兩位固定教學客（靠做學），中間 7 位隨機（保證至少 1 奧客、1 豪客），第 10 位打烊大客
   const list = [
     {type:"normal", name:"巷口阿姨", want:"想摸頭摸到睡著", foodName:"雞胸肉", cost:3, pay:5, food:3, mood:"bright"},
     {type:"gentle", name:"放學的學生", want:"想看翻肚子", foodName:"小魚乾", cost:3, pay:4, food:5, mood:"normal"}
   ];
   const types = [];
-  for(let i=0;i<8;i++){
+  for(let i=0;i<7;i++){
     const r=rng();
     types.push(r<0.15?"rich":r<0.30?"gentle":r<0.42?"aoker":"normal");
   }
-  if(!types.includes("rich"))  types[ri(rng,0,5)]="rich";
-  if(!types.includes("aoker")){ let i=ri(rng,2,7); if(types[i]==="rich") i=(i+3)%8; types[i]="aoker"; }
+  if(!types.includes("rich"))  types[ri(rng,0,4)]="rich";
+  if(!types.includes("aoker")){ let i=ri(rng,2,6); if(types[i]==="rich") i=(i+3)%7; types[i]="aoker"; }
   types.forEach(t=>list.push(makeCustomer(rng,t)));
+  list.push({type:"boss", name:"貓奴大戶", want:"想包下打烊前的焗米，蹭好蹭滿",
+             foodName:pick(rng,FOODS), cost:BOSS.cost, pay:BOSS.pay, food:BOSS.food, mood:"normal"});
   return list;
 }
 function markupChance(c){ return c.type==="aoker" ? 0.25 : MOODS[c.mood].markup; }
@@ -273,8 +284,9 @@ function resolve(state, c, action, rng){
       r.msg = c.type==="aoker" ? "奧客氣跑了，其他客人鼓掌" : "加價失敗，客人走了";
     }
   }else{ // refuse
-    r.rep = c.type==="aoker" ? 1 : -1;
-    r.msg = c.type==="aoker" ? "送走奧客，全店鼓掌" : "送客，省下額度";
+    r.rep = c.type==="aoker" ? 1 : c.type==="boss" ? -2 : -1;
+    r.msg = c.type==="aoker" ? "送走奧客，全店鼓掌"
+          : c.type==="boss" ? "打烊大客被送走，整條街都知道了" : "送客，省下額度";
   }
   return r;
 }
@@ -287,24 +299,26 @@ function legalActions(state,c){
 }
 function score(s){ return s.pay*10 + s.food*7 + s.rep*4; }
 function gradeOf(sc){
-  if(sc>=760) return ["S","蹭蹭大亨，財務部封你為店長"];
-  if(sc>=680) return ["A","額度分配大師，鉗鉗點頭"];
-  if(sc>=600) return ["B","穩穩賺蹭，肚子也飽"];
-  if(sc>=520) return ["C","有蹭到，但額度花得有點散"];
+  /* 門檻依打烊大客上線後 bot-sim 20000 局校準：balanced 中位 740=A、p90 835，
+     S=810 約前 15% 好局；無腦全收中位 590=C，亂按中位 561=C 底。 */
+  if(sc>=810) return ["S","蹭蹭大亨，財務部封你為店長"];
+  if(sc>=720) return ["A","額度分配大師，鉗鉗點頭"];
+  if(sc>=640) return ["B","穩穩賺蹭，肚子也飽"];
+  if(sc>=550) return ["C","有蹭到，但額度花得有點散"];
   return ["D","焗米餓了。飯呢？罐頭呢？"];
 }
-if(typeof module!=="undefined") module.exports={QUOTA,CUSTOMERS,REP_START,MOODS,AOKER_LINES,D_LINES,makeRound,makeCustomer,markupChance,resolve,legalActions,score,gradeOf};
+if(typeof module!=="undefined") module.exports={QUOTA,CUSTOMERS,REP_START,MOODS,AOKER_LINES,D_LINES,BOSS,bossMood,applyBoss,makeRound,makeCustomer,markupChance,resolve,legalActions,score,gradeOf};
 </script>
 
 <script>
 /* ===== UI ===== */
 const $=id=>document.getElementById(id);
-let state, customers, idx, busy=false, seenAoker=false;
-const TYPE_TAG={rich:"（豪客）",gentle:"（溫柔客）",aoker:"（奧客！）",normal:""};
+let state, customers, idx, busy=false, seenAoker=false, bossOutcome="";
+const TYPE_TAG={rich:"（豪客）",gentle:"（溫柔客）",aoker:"（奧客！）",boss:"（打烊大客！）",normal:""};
 
 function newGame(){
   state={quota:QUOTA,pay:0,food:0,rep:REP_START};
-  customers=makeRound(Math.random); idx=0; busy=false; seenAoker=false;
+  customers=makeRound(Math.random); idx=0; busy=false; seenAoker=false; bossOutcome="";
   $("settle").style.display="none";
   $("card").style.display=""; $("actions").style.display="";
   render("開店啦！喵！","第一位客人來了");
@@ -318,25 +332,35 @@ function render(bubble, sub){
   fill.className = state.quota<=8 ? "low" : ""; fill.id="quotaFill";
   if(bubble) $("bubble").innerHTML=bubble+(sub?"<small>"+sub+"</small>":"");
   if(!c) return;
+  applyBoss(c, state.rep); // 大客臉色 = 你養的口碑，進門這一刻結算
   $("custName").textContent=c.name+TYPE_TAG[c.type];
   $("custProg").textContent="第 "+(idx+1)+" / 10 位";
   $("custWant").textContent="「"+c.want+"」，帶了"+c.foodName+"。";
   $("dCost").textContent="-"+c.cost; $("dPay").textContent="+"+c.pay; $("dFood").textContent="+"+c.food;
   $("mood").textContent="臉色："+MOODS[c.mood].label+"（加價成功率約 "+Math.round(markupChance(c)*100)+"%）";
   const ev=$("event");
-  if(c.type==="aoker"){ ev.style.display="block"; ev.textContent=c.event; } else ev.style.display="none";
+  if(c.type==="aoker"){ ev.style.display="block"; ev.style.background="#7f1d1d"; ev.textContent=c.event; }
+  else if(c.type==="boss"){ ev.style.display="block"; ev.style.background="#92400e";
+    ev.textContent = state.rep>=BOSS.repBright
+      ? "打烊大客進門：口碑 "+state.rep+"，他眼睛發亮——加價成功率 80%，賭不賭？"
+      : state.rep>=BOSS.repNormal
+      ? "打烊大客進門：口碑 "+state.rep+"，差一點就發亮（要 16）。加價成功率 55%。"
+      : "打烊大客進門：口碑只有 "+state.rep+"，他皺著眉。加價成功率 30%，少蹭保底比較穩。"; }
+  else ev.style.display="none";
   // 教學靠做：第1位只亮全收；第2位講少蹭；第一次奧客講送客不扣口碑
   const hint=$("hint"); hint.style.display="none";
   ["btnFull","btnDiscount","btnMarkup","btnRefuse"].forEach(id=>$(id).classList.remove("pulse"));
   if(idx===0){ hint.style.display="block"; hint.textContent="先試試看：點「照單全收」，看額度怎麼扣、蹭蹭怎麼進帳。"; $("btnFull").classList.add("pulse"); }
   else if(idx===1){ hint.style.display="block"; hint.textContent="這位付的蹭少、食物多。「少蹭一點」只耗一半額度、食物照拿、口碑還更高——額度要留給後面的豪客。"; $("btnDiscount").classList.add("pulse"); }
   else if(c.type==="aoker" && !seenAoker){ hint.style.display="block"; hint.textContent="奧客耗額度又不帶食物。送走他不扣口碑，其他客人還會鼓掌。"; }
+  else if(idx===7 || idx===8){ hint.style.display="block";
+    hint.textContent="打烊大客再 "+(9-idx)+" 位就到：留 6 額度、口碑衝 16（現在口碑 "+state.rep+"、額度 "+state.quota+"）。"; }
   // 按鈕說明與可用性
   const legal=legalActions(state,c);
   $("sFull").textContent="耗"+c.cost+"額度 · +"+c.pay+"蹭 +"+c.food+"飽足";
   $("sDiscount").textContent="耗"+Math.ceil(c.cost/2)+"額度 · +"+Math.ceil(c.pay/2)+"蹭 +"+c.food+"飽足 口碑+"+(c.type==="aoker"?0:2);
   $("sMarkup").textContent="多收3蹭 · 成功率"+Math.round(markupChance(c)*100)+"%";
-  $("sRefuse").textContent=c.type==="aoker"?"口碑+1，省額度":"口碑-1，省額度";
+  $("sRefuse").textContent=c.type==="aoker"?"口碑+1，省額度":c.type==="boss"?"口碑-2，整條街都知道":"口碑-1，省額度";
   $("btnFull").disabled=!legal.includes("full");
   $("btnDiscount").disabled=!legal.includes("discount");
   $("btnMarkup").disabled=!legal.includes("markup");
@@ -386,12 +410,14 @@ function act(action){
   meowSound(r.pay>0);
   pop("cellPay"); if(r.food)pop("cellFood"); if(r.rep)pop("cellRep");
   toast(r.msg+(r.pay?"（+"+r.pay+"蹭）":""));
+  if(c.type==="boss") bossOutcome=r.msg+(r.pay?"（+"+r.pay+"蹭）":"");
   idx++;
   setTimeout(()=>{
     busy=false;
     if(idx>=customers.length) settle();
-    else render(idx===9?"最後一位！額度別留著過夜":"下一位～",
-                "剩 "+state.quota+" 額度、還有 "+(10-idx)+" 位客人");
+    else render(idx===9?"打烊大客來了！！":"下一位～",
+                idx===9 ? "口碑 "+state.rep+" 決定他的臉色，剩 "+state.quota+" 額度"
+                        : "剩 "+state.quota+" 額度、還有 "+(10-idx)+" 位客人");
   },650);
 }
 function settle(){
@@ -401,12 +427,17 @@ function settle(){
   $("quotaFill").style.width=(state.quota/QUOTA*100)+"%";
   const sc=score(state), [g,title]=gradeOf(sc);
   $("grade").textContent=g; $("title").textContent=title;
+  let best=0, newRecord=false;
+  try{ best=+localStorage.getItem("qianqian-shop-best")||0;
+    if(sc>best){ newRecord=best>0; best=sc; localStorage.setItem("qianqian-shop-best",sc); } }catch(e){}
   $("receipt").innerHTML=
     "<div><span>收到蹭蹭</span><span>"+state.pay+" 下 ×10</span></div>"+
     "<div><span>飽足</span><span>"+state.food+" ×7</span></div>"+
     "<div><span>口碑</span><span>"+state.rep+" ×4</span></div>"+
+    (bossOutcome?"<div><span>打烊大客</span><span>"+bossOutcome+"</span></div>":"")+
     "<div><span>剩餘額度</span><span>"+state.quota+"（沒花掉就浪費了）</span></div>"+
-    "<div class='total'><span>今日結算</span><span>"+sc+" 分</span></div>";
+    "<div class='total'><span>今日結算</span><span>"+sc+" 分</span></div>"+
+    (best?"<div><span>歷史最佳</span><span>"+best+" 分"+(newRecord?"（新紀錄！）":"")+"</span></div>":"");
   $("settleLine").textContent =
     g==="D" ? D_LINES[Math.floor(Math.random()*D_LINES.length)] :
     state.food>=22 ? "肚子圓圓，蹭也蹭滿。打烊睡覺！" :
