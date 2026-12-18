@@ -551,12 +551,12 @@ function endGame(){
  else if(st.bankrupt){rating='F';title='💀 破產歸零！梭哈的代價';}
  else {rating='D';title='💀 被說謊貓玩壞了';}
  const b=best(); let isBest=false;
- if(!b||G.cans>b.cans){ isBest=true;
+ if(G.cans>0&&(!b||G.cans>b.cans)){ isBest=true; /* 0罐/破產不算新紀錄，也不存成最佳（2026-12-19 QA P2） */
   try{ localStorage.setItem('validatorCatsBest',
    JSON.stringify({cans:G.cans,rating:rating,chain:G.chain})); }catch(e){} }
  $('endTitle').textContent=title; $('rating').textContent=rating;
  $('endStats').innerHTML=
-  '🥫 最終罐頭：<b>'+G.cans+'</b>'+(isBest?'（新紀錄！🎉）':'（最佳 '+(b?b.cans:G.cans)+'）')+'<br>'
+  '🥫 最終罐頭：<b>'+G.cans+'</b>'+(isBest?'（新紀錄！🎉）':(b?'（最佳 '+b.cans+'）':''))+'<br>'
   +'⛓️ 鏈長：'+G.chain+' / 8 個區塊上鏈<br>'
   +'🗳️ 投票命中率：'+st.correct+'/8（'+voteRate+'%）'
   +(st.timeout?'・逾時 '+st.timeout+' 次':'')+'<br>'
@@ -572,19 +572,21 @@ function endGame(){
  else sfx('levelup');
  G.shareText='🐱驗證者貓貓共識：評級 '+rating+'，剩 '+G.cans+' 罐，鏈長 '+G.chain+'/8，抓謊率 '+catchRate
   +'%。🩸最大slash -'+st.maxSlash+'罐、被詐騙'+st.scammed+'次、錯失'+st.missedTotal+'罐'
-  +(st.bankrupt?'、梭哈歸零破產💀':'')+'！不用錢包來抓拜占庭貓：'+location.href;
+  +(st.bankrupt?'、梭哈歸零破產💀':'')+'！不用錢包來抓拜占庭貓：'; /* 連結由 JumiShare 補 utm 版，不自己拼裸 URL（雙 URL 漏歸因，2026-12-19 QA P2） */
  if(!G.completed){ G.completed=true;
   try{ if(window.JumiPlay)JumiPlay.complete(); }catch(e){} }
  updateHUD();
 }
-$('shareBtn').onclick=()=>{
- const txt=G.shareText||document.title;
+$('shareBtn').onclick=async()=>{
+ const txt=G.shareText||document.title; const btn=$('shareBtn'); const orig='📣 分享戰報';
+ const flash=(msg)=>{ btn.textContent=msg; setTimeout(()=>{btn.textContent=orig;},1800); };
  try{
-  if(window.JumiShare)JumiShare.share({title:document.title,text:txt});
-  else if(navigator.share)navigator.share({text:txt});
-  else if(navigator.clipboard){ navigator.clipboard.writeText(txt);
-   $('shareBtn').textContent='✅ 已複製戰報'; }
- }catch(e){}
+  if(window.JumiShare){ const r=await JumiShare.share({title:document.title,text:txt,medium:'result',campaign:'validator-cats'});
+   flash(r==='copied'?'✅ 已複製！':r==='shared'?'✅ 分享出去啦':r==='cancelled'?orig:'⚠️ 分享失敗，再點一次'); }
+  else if(navigator.share){ await navigator.share({text:txt}); flash('✅ 分享出去啦'); }
+  else if(navigator.clipboard){ await navigator.clipboard.writeText(txt); flash('✅ 已複製！'); }
+  else flash('⚠️ 分享失敗，再點一次');
+ }catch(e){ if(e&&e.name==='AbortError')btn.textContent=orig; else flash('⚠️ 分享失敗，再點一次'); }
 };
 $('againBtn').onclick=()=>{ /* 不 reload，完整重置 */
  $('endScr').classList.remove('show'); $('slashFx').classList.remove('show'); hideDM(); newGame(); startRound(); sfx('levelup'); };
