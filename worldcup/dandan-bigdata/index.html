@@ -153,7 +153,7 @@ footer a{color:var(--cyan)}
 <div class="wrap">
   <header>
     <div>
-      <div class="kicker">焗米遊戲公司 · MOTION 部 · 崩盤預測中心</div>
+      <div class="kicker">焗米遊戲公司 · 數據／平衡主軸 · Motion 部配角演出</div>
       <h1>喵聲<span class="hl">大數據</span></h1>
       <p class="sub">拉三根滑桿，即時模擬 <b>10,000 個焗米的一天</b>。罐頭、喊餓、蹭蹭——哪個才是崩盤關鍵？</p>
     </div>
@@ -233,6 +233,10 @@ footer a{color:var(--cyan)}
       <div class="risk-bar" aria-hidden="true"><div class="risk-fill" id="riskFill"></div></div>
       <div class="risk-scale"><span>0% 安穩</span><span>5% 目標線</span><span>50%</span><span>100% 必崩</span></div>
       <p class="verdict" id="verdict">模擬準備中，焗米正在伸懶腰……</p>
+      <div id="nextStep" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px;padding:10px 12px;border:1px dashed var(--cyan);border-radius:12px">
+        <span id="nextStepText" style="flex:1 1 180px;font-weight:700">下一步挑戰計算中……</span>
+        <button type="button" id="nextStepBtn" style="appearance:none;border:0;border-radius:999px;background:var(--cyan);color:#04222b;font:inherit;font-weight:900;padding:10px 18px;min-height:48px;cursor:pointer;max-width:100%">照建議調一格</button>
+      </div>
       <div class="kpis">
         <div class="kpi"><div class="v" id="kSurvive">–</div><div class="k">平均撐住（小時/日）</div></div>
         <div class="kpi"><div class="v" id="kEaten">–</div><div class="k">平均吃掉（罐/日）</div></div>
@@ -268,7 +272,7 @@ footer a{color:var(--cyan)}
   </div>
 
   <footer>
-    《喵聲大數據》是焗米遊戲公司 Motion 部的平衡實驗：動態演出 70%、數據模擬 30% 的跨部門專案。
+    《喵聲大數據》是焗米遊戲公司的跨部門平衡實驗：數據模擬／平衡主軸 70%、Motion 部動態演出配角 30%。
     模型是好玩用的虛構假設，不是獸醫建議；真貓餵食量請問獸醫。
     模型公式與假設見同資料夾 <a href="BUILD.md">BUILD.md</a>。焗米本人表示：數據歸數據，飯呢？
   </footer>
@@ -483,6 +487,63 @@ function paintCrash(v){
   fill.style.background = riskColor(v);
 }
 
+/* 下一步挑戰（準決加強，彈彈 2026-12-18）：只給一格，不幫玩家解完。
+   算離 S 門檻／守住 5% 最缺的那一格，一鍵調一格、立刻重跑一萬局看數字跳；
+   拿到 S 後反過來挑戰少餵 0.3 罐還守不守得住——差一點，才想再拉一次。 */
+let nextMove = null, nextMoves = 0;
+function updateNextStep(r, p, g){
+  const box = $("nextStep"), txt = $("nextStepText"), btn = $("nextStepBtn");
+  if (!box || !txt || !btn) return;
+  box.dataset.moves = String(nextMoves);
+  const targets = { supply: 48, shout: 69, rub: 35 }; // S 門檻換算回滑桿值
+  const names = { supply: "罐頭", shout: "喊餓", rub: "蹭蹭" };
+  if (g.sGate && p.supply > 30){
+    nextMove = { key: "supply", delta: -3 };
+    txt.textContent = "S 到手！加碼挑戰：少餵 0.3 罐，崩盤還守得住 5% 以下嗎？守住就傳給朋友炫耀。";
+    btn.textContent = "少餵 0.3 罐，挑戰看看";
+  } else if (g.sGate){
+    nextMove = null;
+    txt.textContent = "S 到手、罐頭也省到不能再省。這局值得傳出去——讓朋友照你的配方拉拉看。";
+    btn.textContent = "把這局傳給朋友";
+  } else if (p.supply === 0){
+    nextMove = { key: "supply", delta: 10 };
+    txt.textContent = "罐頭 0，什麼挑戰都免談。先加 1 罐，看崩盤機率從天上掉下來多少。";
+    btn.textContent = "先加 1 罐救命";
+  } else if (r.crashPct >= 5){
+    nextMove = p.supply < 90 ? { key: "supply", delta: 5 } : { key: "rub", delta: 10 };
+    txt.textContent = "離 5% 目標線還差一口氣。下一步只調一格：" +
+      (nextMove.key === "supply" ? "多備 0.5 罐" : "多蹭 12 分鐘") +
+      "，看崩盤 " + r.crashPct.toFixed(1) + "% 掉多少。";
+    btn.textContent = "照建議調一格";
+  } else {
+    let worst = null, worstRel = 0;
+    for (const k of Object.keys(targets)){
+      const rel = (targets[k] - p[k]) / targets[k];
+      if (rel > worstRel){ worstRel = rel; worst = k; }
+    }
+    if (!worst){
+      nextMove = { key: "supply", delta: 3 };
+      txt.textContent = "三道 S 門檻都過了，就差總分。再多備 0.3 罐衝分數看看。";
+      btn.textContent = "多備 0.3 罐衝 S";
+    } else {
+      const stepCap = worst === "supply" ? 5 : 10;
+      nextMove = { key: worst, delta: Math.min(targets[worst] - p[worst], stepCap) };
+      txt.textContent = "崩盤守住了，離 S 最缺的是「" + names[worst] + "」。只調一格，看評級 " +
+        g.letter + "（" + g.score + " 分）往上跳多少。";
+      btn.textContent = "補" + names[worst] + "一格";
+    }
+  }
+  btn.disabled = false;
+}
+$("nextStepBtn").addEventListener("click", () => {
+  if (!nextMove){ $("shareBtn").click(); return; }
+  const el = sliders[nextMove.key];
+  el.value = Math.max(0, Math.min(100, +el.value + nextMove.delta));
+  nextMoves++;
+  runSim();
+  meow(nextMove.key === "supply" && +el.value === 0);
+});
+
 function runSim(){
   const p = refreshLabels();
   const meta = $("simMeta");
@@ -501,6 +562,7 @@ function runSim(){
     $("gradeLetter").style.color = g.letter === "S" ? "#ffd84d" : g.letter === "D" ? "#ff4d5e" : "#f4f6ff";
     $("scoreNum").textContent = g.score;
     $("verdict").textContent = verdictOf(result, p);
+    updateNextStep(result, p, g);
     $("kSurvive").textContent = result.avgSurviveH.toFixed(1);
     $("kEaten").textContent = result.avgEaten.toFixed(2);
     $("kLeft").textContent = result.avgLeft.toFixed(2);
@@ -670,7 +732,7 @@ function drawChart(){
 }
 
 /* ============================================================
-   舞台動畫（Motion 部主場，70%）
+   舞台動畫（Motion 部配角演出，30%；主軸是數據模擬／平衡 70%）
    ============================================================ */
 const stage = $("stage"), sctx = stage.getContext("2d");
 let motionOn = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -932,8 +994,17 @@ requestAnimationFrame(drawStage);
     var grade = (document.getElementById("gradeLetter") || {}).textContent || "";
     var score = (document.getElementById("scoreNum") || {}).textContent || "";
     crash = crash.replace(/\s+/g, ""); grade = grade.trim(); score = score.trim();
+    var recipe = "";
+    var sv = document.getElementById("supplyVal"), hv = document.getElementById("shoutVal"),
+        rv = document.getElementById("rubVal");
+    if (sv && hv && rv)
+      recipe = "我的配方：" + sv.textContent.replace(/\s+/g, "") + "、喊餓 " +
+        hv.textContent.replace(/\s+/g, "") + "、蹭蹭 " + rv.textContent.replace(/\s+/g, "") + "。";
+    var moves = parseInt((document.getElementById("nextStep") || {}).dataset?.moves || "0", 10);
+    var war = moves > 0 ? "我照「下一步挑戰」調了 " + moves + " 次才到這裡。" : "";
     if (crash && crash !== "–%" && grade && grade !== "–" && score && score !== "–")
-      return "我跑了一萬個焗米的一天，崩盤機率 " + crash + "，平衡評級 " + grade + "（" + score + " 分）。你能把崩盤壓到 5% 以下、又不剩一堆罐頭嗎？";
+      return "我跑了一萬個焗米的一天，崩盤機率 " + crash + "，平衡評級 " + grade + "（" + score + " 分）。" +
+        recipe + war + "照著拉拉看，你能把崩盤壓到 5% 以下、又不剩一堆罐頭嗎？";
     return "喵聲大數據：一萬個焗米的一天，崩盤機率多少你自己拉滑桿算。敢不敢把崩盤壓到 5% 以下？";
   }
   function copied(){
@@ -944,7 +1015,30 @@ requestAnimationFrame(drawStage);
     /* share_clicked 埋點（壩壩 2026-12-18）：走 JumiShare（jumi-core 唯一送出者
        + jumi-play-transport 傳輸），成功/複製恰送1次、取消/失敗0次、不重送。
        url 沿用原 UTM 連結；campaign=slug 使事件 game=dandan-bigdata（byGame 對得上）。 */
-    if (!window.JumiShare) { fb.textContent = "複製失敗，長按網址列把這頁傳出去也可以！"; return; }
+    if (!window.JumiShare) {
+      /* 降級（準決加強）：core 載不到也不投降，navigator.share → clipboard → textarea */
+      var payload = { title: "喵聲大數據｜焗米崩盤預測中心", text: shareText(), url: url };
+      var full = payload.text + " " + url;
+      var copyFallback = function(){
+        if (navigator.clipboard && navigator.clipboard.writeText)
+          return navigator.clipboard.writeText(full).then(function(){ copied(); },
+            function(){ fb.textContent = "複製失敗，長按網址列把這頁傳出去也可以！"; });
+        var ta = document.createElement("textarea");
+        ta.value = full; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        var ok = false;
+        try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+        ta.remove();
+        fb.textContent = ok ? "已複製！貼給朋友，傳給朋友，傳給朋友！" :
+          "複製失敗，長按網址列把這頁傳出去也可以！";
+      };
+      if (navigator.share)
+        navigator.share(payload).then(function(){}, function(err){
+          if (!err || err.name !== "AbortError") copyFallback();
+        });
+      else copyFallback();
+      return;
+    }
     window.JumiShare.share({ title: "喵聲大數據｜焗米崩盤預測中心", text: shareText(), url: url,
       medium: "webshare", campaign: "dandan-bigdata" }).then(function(r){
       if (r === "copied") copied();

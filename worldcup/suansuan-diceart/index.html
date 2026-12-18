@@ -106,6 +106,7 @@
       <div class="bar"><i id="barFill"></i></div>
       <div class="barlabel"><span id="strokeLabel">0 / 100 筆</span><span id="pctLabel">完成度 0%</span></div>
       <div class="meow" id="meow">喵。紙是空的，骰子在等。飯呢？先畫我。</div>
+      <div class="note" id="fingerprint" aria-live="polite">畫作指紋：—（擲了才有，同一種子同一指紋）</div>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px">
         <button type="button" id="shareBtn" style="background:var(--orange);color:#fff;font-size:17px;padding:13px 22px;min-height:48px;max-width:100%">📣 把這幅傳給朋友</button>
         <span id="shareFeedback" aria-live="polite" style="color:var(--teal);font-weight:800;font-size:14px"></span>
@@ -545,8 +546,35 @@ for (let f=1; f<=6; f++){
   col.innerHTML = `<div class="cnt" id="cnt${f}">0</div><div class="fill" id="fill${f}"></div><div class="lab">${f} 點</div>`;
   histEl.appendChild(col);
 }
+/* 畫作指紋：FNV-1a 雜湊骰序＋每筆落點（座標取 2 位小數）。
+   同種子同筆數必同指紋——玩家不用比像素，唸指紋就知是不是同一幅。 */
+function fingerprint(){
+  let h = 0x811c9dc5;
+  const feed = s => { for (let i=0;i<s.length;i++){
+    h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } };
+  feed(seed + ":" + ops.length + ":");
+  for (const op of ops){
+    feed(op.d1 + "" + op.d2);
+    for (const p of op.prims){
+      if (p.type === "poly") for (const [x,y] of p.pts) feed(x.toFixed(2)+","+y.toFixed(2)+";");
+      else feed(p.x.toFixed(2)+","+p.y.toFixed(2)+";");
+    }
+  }
+  return (h >>> 0).toString(16).padStart(8, "0");
+}
 function updateUI(last){
   const n = ops.length;
+  const fp = n ? fingerprint() : "—";
+  const avg = rollN ? (rollSum/rollN).toFixed(2) : "—";
+  $("fingerprint").textContent = n
+    ? `畫作指紋 #${fp} · 種子 ${seed} · 六點 ${faceCount[5]} 次 · 平均骰值 ${avg}`
+    : "畫作指紋：—（擲了才有，同一種子同一指紋）";
+  /* 分享腳本讀 dataset，不讀輸入框——打了新種子沒按「用這個種子」也不會分享錯種子 */
+  document.body.dataset.seed = seed;
+  document.body.dataset.strokes = n;
+  document.body.dataset.fingerprint = fp;
+  document.body.dataset.sixes = faceCount[5];
+  document.body.dataset.avg = avg;
   $("barFill").style.width = n + "%";
   $("strokeLabel").textContent = `${n} / 100 筆`;
   $("pctLabel").textContent = `完成度 ${n}%`;
@@ -634,7 +662,20 @@ $("btnPng").onclick = () => {
   }, "image/png");
 };
 
-reset(42);
+/* 分享連結重現：?seed=8888&n=100 打開就同種子重播到同筆數，同一幅畫。
+   seed/n 不合法就退回預設 42 / 0 筆，不讓壞連結把頁面弄掛。 */
+(function initFromUrl(){
+  const q = new URLSearchParams(location.search);
+  const s = parseInt(q.get("seed"), 10);
+  const nRaw = parseInt(q.get("n") ?? q.get("strokes"), 10);
+  reset(Number.isFinite(s) ? s : 42);
+  const n = Number.isFinite(nRaw) ? Math.max(0, Math.min(100, nRaw)) : 0;
+  for (let i=0;i<n;i++){
+    const op = makeStroke(TASKS[ops.length]); ops.push(op);
+    faceCount[op.d1-1]++; faceCount[op.d2-1]++; rollSum += op.d1+op.d2; rollN += 2;
+  }
+  if (n){ redraw(); updateUI(ops[ops.length-1]); }
+})();
 </script>
 
 <!-- 第二家 AI 補厚 2026-12-16：Cloudflare Workers AI 經 /api/ai 產出 擲骰台詞 8 則，原文見 second-ai-raw-2026-12-16.md -->
@@ -658,38 +699,66 @@ show();
 })();
 </script>
 <script>
-/* 分享入口（行銷部嗡嗡 2026-12-18）：帶本局種子＋筆數，UTM 三件套齊全 */
+/* 分享入口（行銷部嗡嗡 2026-12-18；算算準決加強 2026-12-18）：
+   連結帶 seed+n，打開重現同一幅；文案帶種子＋戰績（筆數/六點/平均/指紋）；
+   UTM 含 worldcup-semifinal；JumiShare 不在或失敗就降級 clipboard 真複製。 */
 (function(){
   var btn = document.getElementById("shareBtn");
   var fb = document.getElementById("shareFeedback");
   if (!btn) return;
-  var url = "https://jumi-games.pages.dev/worldcup/suansuan-diceart/"
-    + "?utm_source=share&utm_medium=webshare&utm_campaign=worldcup-semifinal-suansuan-diceart";
-  function shareText(){
-    var label = (document.getElementById("strokeLabel") || {}).textContent || "";
-    var m = label.match(/(\d+)\s*\/\s*100/);
-    var seedEl = document.getElementById("seedInput");
-    var seed = seedEl ? seedEl.value : "";
-    if (m && Number(m[1]) >= 100)
-      return "我擲骰畫焗米，種子 " + seed + "，100 筆畫完了！機率再瘋，畫出來還是這隻雙眼都霧的貓。你擲的會歪成什麼樣？";
-    if (m && Number(m[1]) > 0)
-      return "我擲骰畫焗米，種子 " + seed + "，已經 " + m[1] + "/100 筆了。每一筆都是骰子決定的，你來擲完它？";
-    return "機率畫的焗米：擲 100 筆骰子畫一隻貓，骨架定貓形、骰子定每一筆。你擲出來會是貓還是災難？";
+  function state(){
+    var d = document.body.dataset;
+    return { seed: d.seed || "42", n: Number(d.strokes || 0),
+             fp: d.fingerprint || "—", sixes: d.sixes || "0", avg: d.avg || "—" };
   }
-  function copied(){
-    fb.textContent = "已複製！貼給朋友，傳給朋友，傳給朋友！";
-    setTimeout(function(){ fb.textContent = ""; }, 4000);
+  function shareUrl(s){
+    return "https://jumi-games.pages.dev/worldcup/suansuan-diceart/"
+      + "?seed=" + encodeURIComponent(s.seed) + "&n=" + s.n
+      + "&utm_source=share&utm_medium=webshare&utm_campaign=worldcup-semifinal-suansuan-diceart";
+  }
+  function shareText(s){
+    if (s.n >= 100)
+      return "我擲骰畫焗米，種子 " + s.seed + "，100 筆畫完了！戰績：六點 " + s.sixes
+        + " 次、平均骰值 " + s.avg + "、畫作指紋 #" + s.fp
+        + "。連結打開就是同一幅，你用同種子擲，指紋應該一模一樣。";
+    if (s.n > 0)
+      return "我擲骰畫焗米，種子 " + s.seed + "，已經 " + s.n + "/100 筆，六點 " + s.sixes
+        + " 次、指紋 #" + s.fp + "。連結打開接著同一幅，你來擲完它？";
+    return "機率畫的焗米：擲 100 筆骰子畫一隻雙眼都霧的貓，骨架定貓形、骰子定每一筆，種子 " + s.seed + "。你擲出來會是貓還是災難？";
+  }
+  function copied(){ fb.textContent = "已複製！貼給朋友，傳給朋友，傳給朋友！";
+    setTimeout(function(){ fb.textContent = ""; }, 4000); }
+  function failed(){ fb.textContent = "複製失敗，長按網址列把這頁傳出去也可以！"; }
+  function copyFallback(text){
+    function legacy(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch(e){}
+      ta.remove(); return ok;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      return navigator.clipboard.writeText(text).then(function(){ return true; },
+        function(){ return legacy(); });
+    return Promise.resolve(legacy());
   }
   btn.addEventListener("click", function(){
-    /* share_clicked 埋點（壩壩 2026-12-18）：走 JumiShare（jumi-core 唯一送出者
-       + jumi-play-transport 傳輸），成功/複製恰送1次、取消/失敗0次、不重送。
-       url 沿用原 UTM 連結；campaign=slug 使事件 game=suansuan-diceart（byGame 對得上）。 */
-    if (!window.JumiShare) { fb.textContent = "複製失敗，長按網址列把這頁傳出去也可以！"; return; }
-    window.JumiShare.share({ title: "機率畫的焗米｜擲骰作畫", text: shareText(), url: url,
+    var s = state(), text = shareText(s), url = shareUrl(s);
+    /* share_clicked 埋點走 JumiShare（成功/複製恰送1次、取消/失敗0次）。
+       JumiShare 缺席或回 failed 時降級 clipboard，複製「文案＋連結」整包。 */
+    if (!window.JumiShare) {
+      copyFallback(text + " " + url).then(function(ok){ ok ? copied() : failed(); });
+      return;
+    }
+    window.JumiShare.share({ title: "機率畫的焗米｜擲骰作畫", text: text, url: url,
       medium: "webshare", campaign: "suansuan-diceart" }).then(function(r){
       if (r === "copied") copied();
-      else if (r === "failed") fb.textContent = "複製失敗，長按網址列把這頁傳出去也可以！";
+      else if (r === "failed")
+        copyFallback(text + " " + url).then(function(ok){ ok ? copied() : failed(); });
       /* shared：系統面板已完成；cancelled：使用者取消。兩者都不吵、不另送 */
+    }).catch(function(){
+      copyFallback(text + " " + url).then(function(ok){ ok ? copied() : failed(); });
     });
   });
 })();
