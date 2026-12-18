@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>喵的聽寫大賽｜焗米</title>
+<meta name="description" content="不用麥克風！聽焗米叫，猜 AI 把他聽寫成什麼離譜句子。真喵、真呼嚕、合成喵混戰 8 題。">
+<meta property="og:title" content="喵的聽寫大賽｜焗米">
+<meta property="og:description" content="AI 把焗米聽成「咸咸咸」。這次換你猜 AI 聽錯成什麼，不用麥克風，點了就玩。">
+<meta property="og:image" content="../../assets/og-jumi.jpg">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<script src="../../assets/mobile.js" defer></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Noto Sans TC",system-ui,sans-serif;background:#141b33;color:#fff7e8}
+main{max-width:480px;margin:0 auto;min-height:100dvh;padding:16px 14px 32px;display:flex;flex-direction:column;align-items:center;gap:12px}
+h1{margin:0;font-size:36px;text-align:center}.goal{margin:0;font-size:19px;font-weight:800;color:#ffd98a;text-align:center}
+.cat{width:180px;height:180px;object-fit:contain;filter:drop-shadow(0 12px 24px #000a)}
+.cat.shake{animation:shk .45s}@keyframes shk{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg) scale(1.06)}55%{transform:rotate(5deg)}80%{transform:rotate(-2deg)}}
+button{font:inherit;font-weight:900;border:0;border-radius:16px;min-height:60px;padding:13px;cursor:pointer;font-size:20px;width:min(380px,94vw)}
+button:active{transform:scale(.98)}button:disabled{opacity:.9}
+.play{background:#ff9d3c;color:#3a1c00;font-size:25px}
+.opts{display:grid;gap:10px;width:min(380px,94vw)}
+.opt{background:#fff7e8;color:#2a1a08;text-align:left;width:100%}
+.opt.right{background:#7ee08a}.opt.wrong{background:#ff8a7a}
+.hud{font-weight:900;font-size:18px}.say{min-height:56px;text-align:center;font-size:19px;font-weight:800;margin:0}
+.say b{color:#ffd98a}.hidden{display:none!important}
+.note{font-size:13px;color:#aebadd;text-align:center;margin:0;max-width:380px}
+.big{font-size:30px;text-align:center;margin:0}
+a.home{color:#ffd98a;font-weight:800}
+</style></head><body><main>
+<h1>🎧 喵的聽寫大賽</h1>
+<p class="goal">聽焗米叫，猜 AI 把他聽成什麼！</p>
+<img class="cat" id="cat" src="../../assets/jumi-sit-trim.webp" alt="焗米，橘白貓">
+<p class="hud" id="hud">8 題 · 不用麥克風 · 點下面開始</p>
+<button class="play" id="play">▶ 開始，播第一聲</button>
+<div class="opts" id="opts"></div>
+<p class="say" id="say"></p>
+<button class="play hidden" id="next">下一題 →</button>
+<div id="end" class="hidden" style="display:flex;flex-direction:column;align-items:center;gap:12px">
+<p class="big" id="verdict"></p>
+<button class="play" id="share">複製戰報去吵人</button>
+<button class="opt" id="again" style="text-align:center">再來一場</button>
+</div>
+<p class="note">聲音分真喵／呼嚕／合成，每題揭曉；聽寫是編的題庫，非即時 Whisper。</p>
+<a class="home" href="../../">← 回焗米遊戲公司</a>
+</main>
+<script>
+const Q=[
+{src:'../../assets/meow/meow-06.mp3',kind:'真喵候選',ans:'咸咸咸，咸咸咸！',opts:['咸咸咸，咸咸咸！','先生，您的外送到了','現在為您播報天氣','請輸入驗證碼'],why:'這是真的。AI 曾經把焗米聽成一盤鹹菜。'},
+{src:'../../assets/meow/purr-01.mp3',kind:'真呼嚕',ans:'引擎怠速中，勿熄火',opts:['引擎怠速中，勿熄火','有人在打呼，請翻面','洗衣機脫水完成','地震速報：震度 0 級'],why:'呼嚕被聽成引擎，焗米表示他本來就是一台會蹭人的車。'},
+{src:'../../assets/meow/synth/synth-hungry-01.mp3',kind:'合成喵（餓）',ans:'罐罐，罐罐，罐罐罐',opts:['罐罐，罐罐，罐罐罐','關關雎鳩，在河之洲','管管你的貓好嗎','晚安，瑪卡巴卡'],why:'合成的餓喵，聽寫倒是很誠實：他只想要罐頭。'},
+{src:'../../assets/meow/meow-07.mp3',kind:'真喵候選',ans:'老闆開會了，全體起立',opts:['老闆開會了，全體起立','老闆開胃了，全體起立','老師開會了，全體起立','老闆開罐了，全體起立'],why:'差一個字差很多。焗米開會跟開罐，他選開罐。'},
+{src:'../../assets/meow/synth/synth-angry-01.mp3',kind:'合成喵（生氣）',ans:'你踩到我的尾巴了！！',opts:['你踩到我的尾巴了！！','你猜到我的密碼了！！','你踩到我的拖鞋了！！','你財到我的尾巴了！！'],why:'生氣喵的聽寫自帶兩個驚嘆號，很有禮貌了。'},
+{src:'../../assets/meow/purr-02.mp3',kind:'真呼嚕',ans:'（背景音樂：低頻嗡嗡嗡）',opts:['（背景音樂：低頻嗡嗡嗡）','（有人在唸經）','（冰箱運轉聲）','（無聲，請檢查麥克風）'],why:'AI 直接把呼嚕歸類成背景音樂，焗米是自帶 BGM 的貓。'},
+{src:'../../assets/meow/synth/synth-surprise-01.mp3',kind:'合成喵（驚訝）',ans:'蛤？！罐頭自己開了？',opts:['蛤？！罐頭自己開了？','蛤？！罐頭自己跑了？','哈！罐頭自己開了。','蛤蜊罐頭自己開了？'],why:'驚訝喵只驚訝一件事：罐頭。'},
+{src:'../../assets/meow/synth/synth-happy-01.mp3',kind:'合成喵（開心）',ans:'蹭蹭，蹭蹭，再蹭蹭',opts:['蹭蹭，蹭蹭，再蹭蹭','稱稱，稱稱，再稱稱','撐撐，撐撐，再撐撐','蹭蹭，蹭蹭，開罐了'],why:'開心喵的聽寫就是蹭人三連。答對的你是焗米語檢定合格。'}];
+let order=[],i=0,score=0,streak=0,played=false,audio=new Audio();
+const $=id=>document.getElementById(id);
+function shuffle(a){a=[...a];for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
+function start(){order=shuffle(Q);i=0;score=0;streak=0;$('end').classList.add('hidden');round()}
+function round(){played=false;$('opts').innerHTML='';$('say').textContent='';$('next').classList.add('hidden');
+ $('hud').textContent=`第 ${i+1} / ${order.length} 題 · 分數 ${score}`;
+ $('play').textContent='▶ 播這一聲';$('play').classList.remove('hidden');$('play').disabled=false}
+$('play').onclick=()=>{audio.src=order[i].src;audio.play().catch(()=>{$('say').textContent='聲音播不出來，檢查一下音量再點一次'});
+ $('cat').classList.remove('shake');void $('cat').offsetWidth;$('cat').classList.add('shake');
+ if(!played){played=true;$('play').textContent='🔁 再聽一次';
+  shuffle(order[i].opts).forEach(o=>{const b=document.createElement('button');b.className='opt';b.textContent='「'+o+'」';
+   b.onclick=()=>pick(b,o);$('opts').appendChild(b)});}};
+function pick(b,o){const q=order[i],ok=o===q.ans;
+ [...$('opts').children].forEach(x=>{x.disabled=true;if(x.textContent==='「'+q.ans+'」')x.classList.add('right')});
+ if(ok){streak++;score+=100+(streak-1)*20;$('say').innerHTML=`✅ 猜中！AI 聽成 <b>「${q.ans}」</b><br>${q.why}<br>（這聲是：${q.kind}）`}
+ else{streak=0;b.classList.add('wrong');$('say').innerHTML=`❌ AI 聽成 <b>「${q.ans}」</b><br>${q.why}<br>（這聲是：${q.kind}）`}
+ $('hud').textContent=`第 ${i+1} / ${order.length} 題 · 分數 ${score}`;
+ $('next').textContent=i+1<order.length?'下一題 →':'看成績 🏁';$('next').classList.remove('hidden')}
+$('next').onclick=()=>{i++;if(i<order.length)round();else finish()};
+function finish(){$('opts').innerHTML='';$('play').classList.add('hidden');$('next').classList.add('hidden');$('say').textContent='';
+ const v=score>=760?'🏆 焗米語檢定滿級！AI 都沒你懂他':score>=500?'🎧 聽寫高手，焗米准你蹭':score>=260?'🐱 半懂半猜，焗米歪頭看你':'🧂 咸咸咸等級，AI 跟你同班';
+ $('verdict').textContent=`${score} 分 — ${v}`;$('hud').textContent='比賽結束';$('end').classList.remove('hidden');
+ try{const k='meow-dictation-best';if(score>+(localStorage.getItem(k)||0))localStorage.setItem(k,score)}catch(e){}}
+$('again').onclick=start;
+$('share').onclick=async()=>{const t=`我在《喵的聽寫大賽》拿了 ${score} 分，猜 AI 把焗米聽成什麼（咸咸咸是真的）https://jumi-games.pages.dev/games/meow-dictation/`;
+ try{await navigator.clipboard.writeText(t);$('share').textContent='複製好了，去吵人！'}catch(e){$('share').textContent=t}};
+start();
+</script></body></html>
