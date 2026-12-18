@@ -8,8 +8,8 @@
 遊戲前端 ──POST /api/ai {task,input}──▶ Pages Functions（functions/api/ai.js）
                                             │ prompt 模板後端寫死，玩家只能填短輸入
                                             ├─ 1. Gemini Flash-Lite（GEMINI_API_KEY，免費約 500 RPD）
-                                            ├─ 2. OpenRouter（OPENROUTER_API_KEY，有設才走）
-                                            ├─ 3. Cloudflare Workers AI（AI binding，有綁才走）
+                                            ├─ 2. Cloudflare Workers AI（AI binding，有綁才走，10,000 Neurons/天）
+                                            ├─ 3. OpenRouter（OPENROUTER_API_KEY，有設才走，:free 50 次/天最稀缺放最後）
                                             └─ 4. 罐頭台詞（永遠兜底，永遠不報錯給玩家）
 額度計數：D1 ai_usage（只存 IP SHA-256 雜湊，跟排行榜同一顆 DB）
 ```
@@ -76,7 +76,9 @@ Workers AI binding 名 `AI` + `CF_AI_MODEL`。都沒設也沒關係，全站回�
 - 踩坑：舊預設模型 `@cf/meta/llama-3.1-8b-instruct` 已於 2026-05-30 停用（410 / error 5028），
   binding 綁好也只會默默降級罐頭。已改預設 `@cf/meta/llama-3.1-8b-instruct-fast`，
   備援 `@cf/meta/llama-3.3-70b-instruct-fp8-fast`，失敗會 console.error 留 log。
-- Gemini/OpenRouter key 還沒設進 CF Secret，之後補上會自動排在 Workers AI 前面。
+- Gemini/OpenRouter key 還沒設進 CF Secret。2026-12-14 降級鏈定版 Gemini→Workers AI→OpenRouter→罐頭
+  （Workers AI 額度寬裕先燒、OpenRouter :free 50/天稀缺墊後）；key 補進 CF Secret 後自動生效、不用改程式。
+  流程與實測證據：jobs/jumi-company/service-activation-2026-12-14/perplexity-openrouter.md（不在 repo 內）。
 
 ## 安全邊界
 

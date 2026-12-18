@@ -105,7 +105,16 @@ works; not player-editable; does not speak human language as a
 character. Real photos: never overlay/paint/filter the eyes or face —
 style goes in the world, background, and UI. Real meow recordings are
 identity assets; purring is purring, never passed off as meowing.
-See `assets/ASSETS.md` for provenance.
+See `assets/ASSETS.md` for provenance. **Before generating any Jumi
+sprite/cover/avatar asset, upload the real Jumi reference photos first**
+(`assets/jumi-sit.webp` primary + `assets/jumi-stand.webp`, or the
+trimmed versions bundled in this skill) and generate from that cat —
+never from text alone (that produces a generic orange cat). After
+generating, compare side-by-side: both eyes cloudy to different
+degrees (sides not swapped), orange-and-white, no clothes, full body
+unless it is an avatar. Failures regenerate; never paint eyes on with
+code to rescue a generated image. Deliverables must state which
+reference files were uploaded; no statement = not uploaded = rejected.
 
 ## Safety
 

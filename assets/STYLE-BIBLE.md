@@ -10,7 +10,7 @@
 
 每款新遊戲/大改版派工單第一欄先寫：
 `美術方向：<圖鑑流派>｜理由：<玩法/情緒/傳播一句話>｜錨點保留法：<焗米怎麼認得出>｜混搭規則：<若混搭，寫明規則；沒寫=不准混>`
-生成前上傳：真焗米參考 + 該流派 1-2 張參考 + 本款已合格素材。交件附並排 contact sheet（焗米+配角+電器+背景+UI 同框），親眼驗同一世界，沒附退回。
+生成前上傳：真焗米參考（固定組：`assets/jumi-sit.webp` 主參考＋`assets/jumi-stand.webp`，或去背版 `jumi-sit-trim.webp`＋`jumi-stand-trim.webp`；2026-12-16 首席令寫死，不准只靠文字生泛用橘貓）+ 該流派 1-2 張參考 + 本款已合格素材。生成後與參考圖並排驗霧眼（兩眼都霧程度不同、左右不換邊）/橘白/不穿衣服/全身非只有頭，不合格重生、不准程式疊畫眼睛補救。交件附「已上傳參考圖：<檔名>」與並排 contact sheet（焗米+配角+電器+背景+UI 同框），親眼驗同一世界，沒附退回。工具不支援上傳時改用真照片去背素材或 canvas 變形。
 
 ## 跨風格不變的身分錨點（任何流派都不准丟）
 
@@ -274,6 +274,41 @@ no clothes on the cat, no readable text unless the style is poster/typography ba
 - 事故紀錄：《焗米是天氣》表現主義改造曾用 canvas 漸層在真照片上塗兩顆藍灰眼睛＋全畫面暗角，體驗官當場抓包（「眼睛變這樣」「真焗米照片為啥還要亂蓋東西」），已移除並重做封面。
 - 生成 sprite（非真照片）才可整體風格化，但眼睛規格不變：雙眼都霧、程度不同，不可修好、不可一清一霧。
 - 驗收新增一項：放大截圖看焗米眼睛與本體，確認零覆蓋。
+
+## 博物館 CC0 素材管線 + manifest 制度（2026-12-15 整合小組 B 併入）
+
+> 來源：`~/workspace/jobs/jumi-company/EXTERNAL-RESOURCES-GEEK-2026-12-15.md` 與
+> `external-resources-2026-12-15/part-b-assets-analytics.md` §1.1–1.4、§結論。
+> 定位：博物館真跡是「每款選流派/藝術家致敬」的參考與背景/紋理/色票來源，
+> 不是把焗米換成名畫貓；身分錨點與「真照片不覆蓋加工」鐵律不變。
+
+### 合法來源與硬過濾（default-deny）
+| 來源 | 只收 | 硬過濾欄位 | 備註 |
+|---|---|---|---|
+| Met Open Access | CC0 圖像 | `isPublicDomain=true`；search 用 v1.1（v1 已 410） | 免 key；非 OA 圖不碰 |
+| Art Institute of Chicago | CC0 圖像 | `is_public_domain=true` 且 `image_id` 非空；必帶 `AIC-User-Agent` | `description` 是 CC BY 4.0，管線預設不抓 |
+| Smithsonian Open Access | CC0 | 逐件 `usage.access==='CC0'` | 需免費 api.data.gov key，key 不進 repo；未註冊前不列主力 |
+| Europeana | CC0 / PDM only | `reusability=open` 後再逐件 rights URI 白名單 | rights 混雜最高，過濾器寫錯即停用該批 |
+| Openverse / Kenney / Poly Haven | CC0（或明標商用可改作） | license 欄位白名單 | 聚合索引須回原站複核；下載自架不熱鏈 |
+
+禁用：NC、ND、GPL、unknown、只有「免費下載」字樣但條款不明者。CC0 只解著作權，
+商標/肖像/第三方權利仍要人工看一眼；名畫招牌構圖不複製（致敬邊界見上）。
+
+### 每批流程（變變負責）
+1. 派工單先寫美術方向（流派/藝術家、理由、錨點保留法），再查該流派在 Met/AIC 的 CC0 存量；存量不足就換流派，不硬湊。
+2. 抓取腳本只抓 metadata + 縮圖先選圖，選定才抓高解析；IIIF 裁切尺寸寫進 manifest，不在遊戲即時打博物館 API。
+3. 抽色票（主色 5–8 色）產 `palette.json`，背景/UI/粒子吃同一色票，保證款內同一世界。
+4. 素材入庫同批寫 manifest（見下），沒 manifest = 未入庫，不准引用進遊戲/漫畫/貼圖/封面。
+5. 交件附 contact sheet：焗米+配角+道具/電器+背景+UI 同框，並放大看焗米眼睛零覆蓋。
+
+### manifest 制度（單一真相）
+- 位置：每款遊戲素材目錄旁 `ASSET-MANIFEST.csv`；全站共用素材放 `assets/ASSET-MANIFEST.csv`。
+- 欄位：`file,source,source_url,author,title,date,license,license_url,downloaded_at,attribution,used_in,notes`
+- 規則：license 只准 `CC0`、`PDM`、`CC-BY-4.0`（BY 必須有 attribution 字串）；出現 `NC`/`ND`/`GPL`/`unknown`/空值，CI 直接 fail。
+- 署名：CC0 不強制，但 credits 頁照 manifest 自動生成一行（作者. 作品名, 年代. 館名），成本為零、顯得有文化。
+- 驗收：隨機抽 10 個已上線素材，能在 manifest 查到來源與授權；查不到的素材下架或補證據，二選一。
+- 範例與檢查器：`~/workspace/jobs/jumi-company/integration-2026-12-15/asset-manifest.example.csv`、
+  `check_asset_manifest.py`（整合小組 B 2026-12-15 實跑通過範例、擋下 NC 測試列）。
 
 ## 像素品質標準（2026-12-15，老闆修正版）
 

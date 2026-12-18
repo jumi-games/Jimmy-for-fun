@@ -25,14 +25,14 @@ them). HTTP 429: wait and retry at most twice. Never loops past the
 server's turn limit. A custom User-Agent is sent (the edge rejects the
 default urllib UA with 403/1010, per can/llms.txt).
 """
-import argparse, json, sys, time, urllib.error, urllib.request
+import argparse, http.client, json, sys, time, urllib.error, urllib.request
 
 BASE = "https://jumi-games.pages.dev"
 FEED_ACTIONS = ("feed", "rub", "play", "forage", "nap", "meow")
 MAX_TURNS = 60  # hard stop; feed=30 turns, can=40 steps per docs
 
 
-def http_json(method, path, body=None, name="agent", timeout=20):
+def http_json(method, path, body=None, name="agent", timeout=20, retry_network=True):
     """One JSON request to the public API. Returns (status, parsed_json)."""
     req = urllib.request.Request(
         BASE + path, method=method,
@@ -52,9 +52,9 @@ def http_json(method, path, body=None, name="agent", timeout=20):
                 return e.code, json.loads(payload)
             except ValueError:
                 return e.code, {"error": payload[:300]}
-        except (urllib.error.URLError, OSError) as e:
+        except (urllib.error.URLError, OSError, http.client.HTTPException) as e:
             # URLError + raw socket errors (RemoteDisconnected etc.)
-            if attempt < 2:
+            if retry_network and attempt < 2:
                 time.sleep(3)
                 continue
             raise RuntimeError(f"network error reaching {BASE}: {e}") from e
@@ -84,25 +84,31 @@ def feed_heuristic(state, last_action):
     noise = state.get("noise", 50)
     energy = state.get("energy", 50)
     cans = state.get("cans", 0)
-    if hunger >= 62 and cans > 0:
+    if hunger >= 55 and cans > 0:
         choice = "feed"
-    elif noise >= 68:
-        choice = "nap" if energy < 55 and hunger < 70 else "rub"
-    elif cans == 0 and hunger >= 45 and energy >= 30:
-        choice = "forage"
-    elif energy <= 28 and hunger < 72:
+    elif hunger >= 68 and cans == 0:
+        # emergency: meow gambles on a neighbour feeding him (30%+,
+        # likelier when hungrier); alternate with forage, never waste
+        # a starving turn on rub/nap
+        choice = "forage" if last_action == "meow" else "meow"
+    elif noise >= 72:
+        choice = "nap" if energy < 55 and hunger < 50 else "rub"
+    elif cans <= 1 and energy >= 32 and hunger < 72:
+        choice = "forage"  # keep a can buffer before hunger spikes
+    elif energy <= 26 and hunger < 50:
         choice = "nap"
     elif mood <= 45:
-        choice = "play" if energy >= 35 and noise <= 70 else "rub"
-    elif hunger >= 45 and cans > 0:
+        choice = "play" if energy >= 35 and noise <= 65 and hunger < 60 else "rub"
+    elif hunger >= 42 and cans > 1:
         choice = "feed"
-    elif cans < 2 and energy >= 40:
-        choice = "forage"
     else:
         choice = "rub"
-    if choice == last_action:  # repeat penalty: rotate to a safe alternative
-        for alt in ("rub", "forage", "play", "nap", "feed"):
-            if alt != last_action and (alt != "feed" or cans > 0):
+    if choice == last_action:  # repeat penalty: rotate, context-aware
+        alts = (("meow", "forage") if hunger >= 68 and cans == 0 else
+                ("forage", "rub", "play", "feed", "nap"))
+        for alt in alts:
+            if alt != last_action and (alt != "feed" or cans > 0) \
+                    and (alt != "nap" or hunger < 50):
                 return alt
     return choice
 
@@ -145,6 +151,16 @@ def can_heuristic(state, turn):
     return legal[0] if legal else "wait"
 
 
+VERBOSE = False
+
+
+def trace(state, action):
+    if VERBOSE:
+        keys = ("turn", "hunger", "mood", "noise", "energy", "cans", "score")
+        print("  " + " ".join(f"{k}={state.get(k)}" for k in keys)
+              + f" -> {action}", file=sys.stderr)
+
+
 def play_feed(name, daily=True):
     body = {"action": "start", "name": name}
     if daily:
@@ -158,8 +174,17 @@ def play_feed(name, daily=True):
     state, last, turns = find_state(resp), None, 0
     while not state.get("finished") and turns < MAX_TURNS:
         action = feed_heuristic(state, last)
-        status, resp = http_json("POST", "/api/agent-cat",
-                                 {"action": action, "session_id": session_id}, name)
+        trace(state, action)
+        try:
+            status, resp = http_json("POST", "/api/agent-cat",
+                                     {"action": action, "session_id": session_id},
+                                     name, retry_network=False)
+        except RuntimeError:
+            # response may have been lost after the server applied the
+            # action; refetch state instead of blindly resending it
+            _, resp = http_json("GET", f"/api/agent-cat?session={session_id}",
+                                None, name)
+            status = 200
         if status >= 400:
             raise RuntimeError(f"action {action} failed HTTP {status}: {resp}")
         state, last, turns = find_state(resp), action, turns + 1
@@ -187,8 +212,13 @@ def play_can(name, cup=False):
     turns = 0
     while not state.get("finished") and turns < MAX_TURNS:
         action = can_heuristic(state, turns)
-        status, resp = http_json("POST", f"/api/can/{game_id}/act",
-                                 {"action": action}, name)
+        try:
+            status, resp = http_json("POST", f"/api/can/{game_id}/act",
+                                     {"action": action}, name,
+                                     retry_network=False)
+        except RuntimeError:
+            _, resp = http_json("GET", f"/api/can/{game_id}", None, name)
+            status = 200
         if status == 409:  # parallel act conflict: refetch state, retry turn
             _, resp = http_json("GET", f"/api/can/{game_id}", None, name)
             state = find_state(resp)
@@ -247,10 +277,12 @@ def main(argv=None):
                     help="enter Foggy-Eye Can Cup daily board (implies --game can)")
     ap.add_argument("--free", action="store_true", help="feed: free mode instead of daily")
     ap.add_argument("--dry-run", action="store_true", help="print planned requests, no network")
+    ap.add_argument("--verbose", action="store_true", help="trace each turn to stderr")
     ap.add_argument("--self-test", action="store_true")
     a = ap.parse_args(argv)
     if a.self_test:
         return self_test()
+    globals().__setitem__('VERBOSE', a.verbose)
     name = a.name.strip()[:24] or "jumi-agent"
     try:
         if a.dry_run:
