@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>焗米：最後的罐頭電梯 | 焗米小遊戲</title>
+<meta name="description" content="電梯載著最後一罐罐頭一層層往下。好鄰居送魚——別關門；狗、吸塵器、烏鴉來搶——快關門！一顆按鈕，判斷錯就出事。">
+<link rel="icon" href="../../assets/favicon.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--ink:#4a2c14;--red:#e83a2e;--red-d:#b71f14;--amber:#ffb340}
+html,body{height:100%}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--ink);
+  background:linear-gradient(180deg,#2b2118,#4a3421);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#app{max-width:520px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:8px}
+.top a{color:#ffd9a0;text-decoration:none;font-weight:800;white-space:nowrap;font-size:.95rem;padding:10px 4px}
+.hud{margin-left:auto;display:flex;gap:5px;flex-wrap:nowrap;justify-content:flex-end}
+.hud span{background:#fff8ec;border-radius:999px;padding:6px 9px;font-weight:900;font-size:.88rem;white-space:nowrap}
+.hud b{color:var(--red-d)}
+#stage{position:relative;flex:1;min-height:0;border:4px solid #fff3d6;border-radius:22px;overflow:hidden;
+  box-shadow:0 8px 24px rgba(0,0,0,.45);background:#241a12}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#btnzone{display:flex;flex-direction:column;align-items:center;padding-top:10px}
+#hint{font-weight:900;font-size:1.02rem;margin-bottom:8px;text-align:center;color:#ffe9c4;min-height:1.5em}
+#bigbtn{width:min(72vw,300px);height:92px;border-radius:26px;border:none;cursor:pointer;
+  background:radial-gradient(circle at 50% 22%,#ff8a7a,#f0442f 48%,#c92415 82%,#9c1709);
+  box-shadow:0 10px 0 #7c1106,0 18px 30px rgba(0,0,0,.5),inset 0 -10px 20px rgba(0,0,0,.28),inset 0 8px 14px rgba(255,255,255,.4);
+  color:#fff;font-family:inherit;font-weight:900;font-size:2rem;letter-spacing:.14em;
+  text-shadow:0 3px 0 rgba(0,0,0,.3);transition:transform .06s,box-shadow .06s;touch-action:manipulation}
+#bigbtn:active,#bigbtn.pressed{transform:translateY(8px);box-shadow:0 2px 0 #7c1106,0 6px 14px rgba(0,0,0,.45),inset 0 -6px 14px rgba(0,0,0,.3)}
+#bigbtn:disabled{filter:grayscale(.55) brightness(.85);cursor:default}
+.row{display:flex;gap:10px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.sec{min-height:56px;padding:10px 20px;border-radius:16px;border:3px solid var(--ink);background:#fff8ec;color:var(--ink);
+  font-family:inherit;font-weight:900;font-size:1rem;cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+.sec:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+details.fold{font-size:14px;font-weight:700;line-height:1.7;text-align:center;color:#ffd9a0;max-width:460px;margin:2px auto 0}
+details.fold summary{cursor:pointer;font-weight:900;list-style:none;font-size:15px}
+#overlay{position:fixed;inset:0;background:rgba(30,18,6,.66);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#overlay.show{display:flex}
+.panel{background:#fff8ec;border:4px solid var(--ink);border-radius:24px;max-width:420px;width:100%;padding:22px;text-align:center;
+  box-shadow:0 18px 50px rgba(0,0,0,.5);max-height:92dvh;overflow:auto}
+.panel h2{font-size:1.6rem;margin-bottom:2px}
+.panel .title{color:var(--red-d);font-weight:900;font-size:1.12rem;margin-bottom:6px}
+.panel p{font-weight:800;line-height:1.65;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.stats div{background:#fff;border:2px solid #f0d9ae;border-radius:14px;padding:10px 6px}
+.stats b{display:block;font-size:1.45rem}
+.stats span{font-size:.85rem;font-weight:700;color:#8a5a2b}
+.primary{background:var(--red);color:#fff;border-color:#7c1106;box-shadow:0 4px 0 #7c1106}
+#copied{font-weight:900;color:#2e7d32;min-height:1.4em;margin-top:8px}
+</style>
+<link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#f59e0b"><link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="stylesheet" href="../../assets/mobile.css">
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <a href="../../">← 焗米小遊戲</a>
+    <div class="hud">
+      <span>分數 <b id="score">0</b></span>
+      <span id="lives" aria-label="罐頭耐久">🥫🥫🥫</span>
+      <span>最佳 <b id="best">0</b></span>
+    </div>
+  </div>
+  <div id="stage"><canvas id="cv"></canvas></div>
+  <div id="btnzone">
+    <div id="hint">好人送魚別關門，壞蛋搶罐頭快關門！</div>
+    <button id="bigbtn" aria-label="關門">關門！</button>
+    <details class="fold"><summary>?</summary>
+      <p>電梯載著最後一罐罐頭往下。每層門開一瞬間：阿嬤、小朋友、鄰居貓送魚——讓門開著收下；狗、吸塵器、烏鴉來搶——立刻按「關門！」。被搶 3 次罐頭就沒了；夾到好鄰居 5 次會被投訴到電梯停駛。越往下門開得越短。空白鍵也可以按。（灰盒 v0）</p>
+    </details>
+  </div>
+</div>
+
+<div id="overlay" role="dialog" aria-modal="true" aria-label="結算">
+  <div class="panel">
+    <h2 id="panelhead">最後的罐頭電梯</h2>
+    <div class="title" id="paneltitle">好人送魚別關門，壞蛋搶罐頭快關門！</div>
+    <p id="paneltext">焗米抱著最後一罐罐頭，電梯一層層往下。<br>你的手指，就是門。</p>
+    <div class="stats" id="panelstats" style="display:none">
+      <div><b id="st-score">0</b><span>總分</span></div>
+      <div><b id="st-floor">0</b><span>到達樓層</span></div>
+      <div><b id="st-combo">0</b><span>最高連續判斷</span></div>
+      <div><b id="st-best">0</b><span>歷史最佳分</span></div>
+    </div>
+    <div class="row">
+      <button class="sec primary" id="startBtn">開電梯！</button>
+      <button class="sec" id="share" style="display:none">複製分享文案</button>
+      <button class="sec" id="mute" aria-label="音效開關">🔊 音效</button>
+    </div>
+    <div id="copied"></div>
+  </div>
+</div>
+
+<script src="../../assets/jumi-core.js"></script>
+<script src="../../assets/meow.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const cv=$("cv"),ctx=cv.getContext("2d"),stage=$("stage"),btn=$("bigbtn");
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const params=new URLSearchParams(location.search);
+const SPEED=Math.max(1,Math.min(8,parseFloat(params.get("speed"))||1)); /* 測試用加速 */
+let seed=(parseInt(params.get("seed"),10)||((Math.random()*1e9)|0))>>>0;
+function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
+
+const BEST_KEY="can-elevator-best-v1";
+let best=(window.JumiCore?JumiCore.store.num(BEST_KEY,0):0)||0;
+$("best").textContent=best;
+
+/* 好人送魚 / 壞蛋搶罐頭。gold=金魚好人 */
+const FRIENDS=["grandma","kid","cat"],THIEVES=["dog","vacuum","crow"];
+const NAMES={grandma:"阿嬤",kid:"小朋友",cat:"鄰居貓",dog:"狗",vacuum:"吸塵器",crow:"烏鴉"};
+const SCRIPT=["grandma","dog","kid"]; /* 前三層教學順序 */
+
+const S={phase:"ready", /* ready|transit|open|slammed|over */
+  floor:0,score:0,combo:0,maxCombo:0,lives:3,complaints:0,
+  occ:null,occKind:null, /* friend|thief|gold */
+  phaseT:0,windowMs:1500,door:0, /* door 0關 1全開 */
+  resolved:false,muted:false,shake:0,flash:"",flashT:0,
+  msg:"",msgT:0,particles:[],stats:{served:0,blocked:0,stolen:0,slammedFriend:0,presses:0}};
+window.__canElevator=S; /* 測試/除錯用 */
+
+function windowFor(floor){return Math.max(480,1520-floor*30);}
+function mult(){return S.combo>=12?4:S.combo>=8?3:S.combo>=4?2:1;}
+
+function pickOccupant(){
+  if(S.floor<=SCRIPT.length){const t=SCRIPT[S.floor-1];
+    return {type:t,kind:FRIENDS.includes(t)?"friend":"thief"};}
+  const r=rnd();
+  if(r<0.05)return {type:FRIENDS[(rnd()*3)|0],kind:"gold"};
+  if(r<0.58)return {type:FRIENDS[(rnd()*3)|0],kind:"friend"};
+  return {type:THIEVES[(rnd()*3)|0],kind:"thief"};
+}
+
+function nextFloor(){
+  S.floor++;S.resolved=false;
+  const o=pickOccupant();S.occ=o.type;S.occKind=o.kind;
+  S.windowMs=windowFor(S.floor);
+  S.phase="transit";S.phaseT=0;
+  ding();
+}
+function openDoor(){
+  S.phase="open";S.phaseT=0;
+  if(S.floor<=3)$("hint").textContent=S.occKind==="thief"?"壞蛋！快按關門！":"好人送魚——不要按！";
+  else $("hint").textContent="門開了——是誰？";
+}
+function addScore(n,label,color){
+  S.score+=n;spawnText((n>0?"+":"")+n+(label?" "+label:""),color||(n>0?"#7be495":"#ff8a7a"));
+  $("score").textContent=S.score;
+}
+function correct(){S.combo++;S.maxCombo=Math.max(S.maxCombo,S.combo);}
+function wrong(){S.combo=0;}
+function updateLives(){$("lives").textContent="🥫".repeat(Math.max(0,S.lives))+"💥".repeat(3-Math.max(0,S.lives));}
+
+function resolveSlam(){ /* 玩家在門開時按了 */
+  S.resolved=true;S.phase="slammed";S.phaseT=0;slamSnd();buzz(50);
+  if(S.occKind==="thief"){
+    correct();S.stats.blocked++;
+    addScore(15*mult(),"擋住了！","#ffd166");
+    S.msg="夾住"+NAMES[S.occ]+"的鼻子了！";burst("#ffd166");
+    if(window.JumiMeow&&!S.muted)JumiMeow.play({kind:"happy",rate:1.05});
+  }else{
+    wrong();S.stats.slammedFriend++;S.complaints++;
+    addScore(S.occKind==="gold"?-40:-20,"夾到好人！","#ff8a7a");
+    S.msg="夾到"+NAMES[S.occ]+"了！投訴 "+S.complaints+"/5";S.shake=8;badSnd();
+    if(window.JumiMeow&&!S.muted)JumiMeow.play({kind:"surprise",rate:0.95});
+    if(S.complaints>=5)return gameOver("投訴爆了，電梯停駛！");
+  }
+  S.msgT=1100;$("hint").textContent=S.msg;
+}
+function resolveTimeout(){ /* 門開到時間到，玩家沒按 */
+  S.resolved=true;S.phase="slammed";S.phaseT=0;
+  if(S.occKind==="thief"){
+    wrong();S.stats.stolen++;S.lives--;updateLives();
+    S.msg=NAMES[S.occ]+"咬走一口罐頭！";S.shake=12;S.flash="rgba(232,58,46,.35)";S.flashT=260;
+    stealSnd();buzz([70,40,70]);
+    if(window.JumiMeow&&!S.muted)JumiMeow.play({kind:"angry",rate:0.92});
+    if(S.lives<=0)return gameOver("最後一罐罐頭被搶光了！");
+  }else{
+    correct();S.stats.served++;
+    addScore(S.occKind==="gold"?50:10,S.occKind==="gold"?"金魚！":"收到魚！",S.occKind==="gold"?"#ffe066":"#7be495");
+    S.msg=NAMES[S.occ]+"送了"+(S.occKind==="gold"?"一條金魚！":"一條魚！");burst("#7be495");happySnd();
+  }
+  S.msgT=1100;$("hint").textContent=S.msg;
+}
+
+function press(){
+  if(S.phase==="ready"||S.phase==="over")return;
+  ac();S.stats.presses++;
+  btn.classList.add("pressed");setTimeout(()=>btn.classList.remove("pressed"),90);
+  if(S.phase==="open"&&!S.resolved)resolveSlam();
+  else{ /* 門還沒開就亂按：只有聲光，不獎勵——門開瞬間亂按會夾到好人 */
+    tone(220,140,.07,"square",.08);S.shake=Math.max(S.shake,3);
+  }
+}
+
+function titleFor(){return S.floor>=35?"電梯門神":S.floor>=22?"罐頭守護者":S.floor>=12?"判斷還行的人類":
+  S.floor>=6?"手忙腳亂管理員":"第一層就出事的人";}
+function gameOver(reason){
+  S.phase="over";S.overReason=reason;
+  const isBest=S.score>best;
+  if(window.JumiCore){const r=JumiCore.settle({game:"can-elevator",score:S.score,bestKey:BEST_KEY});best=r.best;}
+  else if(isBest)best=S.score;
+  $("best").textContent=best;
+  $("panelhead").textContent=reason;
+  $("paneltitle").textContent="稱號："+titleFor()+(isBest&&S.score>0?"　★ 新紀錄！":"");
+  $("paneltext").innerHTML="焗米抱著罐頭歪頭看你。<br>到達 B"+S.floor+" 層，擋住壞蛋 "+S.stats.blocked+" 次，收到魚 "+S.stats.served+" 條。";
+  $("panelstats").style.display="grid";
+  $("st-score").textContent=S.score;$("st-floor").textContent="B"+S.floor;
+  $("st-combo").textContent=S.maxCombo;$("st-best").textContent=best;
+  $("startBtn").textContent="再搭一次！";$("share").style.display="";$("copied").textContent="";
+  setTimeout(()=>$("overlay").classList.add("show"),520);
+  fanfare();
+  if(window.JumiMeow&&!S.muted)JumiMeow.play({kind:"boss",rate:0.95});
+}
+function start(){
+  S.floor=0;S.score=0;S.combo=0;S.maxCombo=0;S.lives=3;S.complaints=0;
+  S.stats={served:0,blocked:0,stolen:0,slammedFriend:0,presses:0};
+  S.particles=[];S.msg="";S.door=0;S.overReason=null;
+  $("score").textContent=0;updateLives();
+  $("overlay").classList.remove("show");
+  $("hint").textContent="電梯往下——好人別關，壞蛋快關！";
+  ac();nextFloor();
+}
+
+/* ---- 音效（WebAudio 合成；喵聲走 meow.js 真喵） ---- */
+let AC=null;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==="suspended")AC.resume();return AC;}
+function tone(f0,f1,dur,type,vol){if(S.muted)return;const c=ac();if(!c)return;
+  const o=c.createOscillator(),g=c.createGain();o.type=type||"sine";
+  o.frequency.setValueAtTime(f0,c.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(f1,1),c.currentTime+dur);
+  g.gain.setValueAtTime(vol||.14,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+dur);
+  o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+dur);}
+function ding(){tone(880,880,.16,"sine",.1);setTimeout(()=>tone(1174,1174,.2,"sine",.08),90);}
+function slamSnd(){tone(180,50,.16,"square",.22);tone(90,40,.22,"triangle",.2);}
+function happySnd(){[659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,f,.14,"triangle",.13),i*70));}
+function badSnd(){tone(300,150,.28,"sawtooth",.1);}
+function stealSnd(){tone(520,110,.4,"sawtooth",.16);}
+function fanfare(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,f,.22,"triangle",.15),i*110));}
+function buzz(ms){if(navigator.vibrate)navigator.vibrate(ms);}
+
+/* ---- 粒子/浮字 ---- */
+function spawnText(t,color){S.particles.push({kind:"text",t,color,x:.5,y:.34,vy:-.00045,life:900,t0:performance.now()});}
+function burst(color){for(let i=0;i<16;i++)S.particles.push({kind:"dot",color,
+  x:.5,y:.52,vx:(Math.random()-.5)*.0016,vy:(-Math.random()*.0012-.0002),life:650,t0:performance.now()});}
+
+/* ---- 繪圖 ---- */
+function resize(){const r=stage.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);
+  cv.width=Math.max(300,r.width*d);cv.height=Math.max(300,r.height*d);}
+addEventListener("resize",resize);resize();
+
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
+function circle(x,y,r,fill){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=fill;ctx.fill();}
+
+/* 焗米：橘白貓、不穿衣服、歪頭；左眼整顆霧、右眼小塊霧 */
+function drawJumi(cx,cy,s,tilt,excited){
+  ctx.save();ctx.translate(cx,cy);
+  /* 身體 */
+  ctx.fillStyle="#f59e0b";rr(-.42*s,.18*s,.84*s,.95*s,.4*s);ctx.fill();
+  ctx.fillStyle="#fff7ea";rr(-.24*s,.42*s,.48*s,.72*s,.24*s);ctx.fill(); /* 白胸腹 */
+  /* 尾巴 */
+  ctx.strokeStyle="#f59e0b";ctx.lineWidth=.16*s;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(.38*s,.95*s);ctx.quadraticCurveTo(.85*s,.9*s,.8*s,.35*s);ctx.stroke();
+  ctx.strokeStyle="#b45309";ctx.lineWidth=.07*s;
+  ctx.beginPath();ctx.moveTo(.82*s,.5*s);ctx.lineTo(.7*s,.52*s);ctx.stroke();
+  /* 前爪抱罐頭 */
+  drawCan(0,.78*s,.34*s);
+  ctx.fillStyle="#fff7ea";circle(-.3*s,.78*s,.15*s,"#fff7ea");circle(.3*s,.78*s,.15*s,"#fff7ea");
+  ctx.strokeStyle="#d97706";ctx.lineWidth=.03*s;
+  [-.3,.3].forEach(px=>{ctx.beginPath();ctx.moveTo(px*s,.68*s);ctx.lineTo(px*s,.88*s);ctx.stroke();});
+  /* 頭（歪頭） */
+  ctx.save();ctx.translate(0,-.05*s);ctx.rotate(tilt);
+  /* 耳朵 */
+  ctx.fillStyle="#f59e0b";
+  [[-.42,-1],[.42,1]].forEach(([ex])=>{ctx.beginPath();
+    ctx.moveTo(ex*s-.22*s,-.32*s);ctx.lineTo(ex*s,-.78*s);ctx.lineTo(ex*s+.24*s,-.3*s);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#fbcfe8";ctx.beginPath();
+    ctx.moveTo(ex*s-.1*s,-.38*s);ctx.lineTo(ex*s,-.64*s);ctx.lineTo(ex*s+.12*s,-.36*s);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#f59e0b";});
+  circle(0,0,.56*s,"#f59e0b");
+  /* 白口鼻 */
+  ctx.fillStyle="#fff7ea";ctx.beginPath();ctx.ellipse(0,.28*s,.36*s,.3*s,0,0,7);ctx.fill();
+  /* 橘斑紋 */
+  ctx.strokeStyle="#b45309";ctx.lineWidth=.06*s;ctx.lineCap="round";
+  [-.2,0,.2].forEach(px=>{ctx.beginPath();ctx.moveTo(px*s,-.52*s);ctx.lineTo(px*s,-.34*s);ctx.stroke();});
+  /* 左眼：整顆霧（乳白霧藍、看不見瞳孔） */
+  circle(-.24*s,-.06*s,.14*s,"#dbeafe");
+  circle(-.24*s,-.06*s,.14*s,"rgba(255,255,255,.55)");
+  ctx.strokeStyle="rgba(147,197,253,.9)";ctx.lineWidth=.035*s;
+  ctx.beginPath();ctx.arc(-.24*s,-.06*s,.09*s,.4,4.4);ctx.stroke();
+  ctx.beginPath();ctx.arc(-.24*s,-.06*s,.05*s,2.2,6);ctx.stroke();
+  /* 右眼：深琥珀 + 小塊霧 */
+  circle(.24*s,-.06*s,.13*s,"#92400e");
+  ctx.fillStyle="#1c0f04";ctx.beginPath();ctx.ellipse(.24*s,-.06*s,.045*s,.1*s,0,0,7);ctx.fill();
+  ctx.fillStyle="rgba(219,234,254,.92)";ctx.beginPath();
+  ctx.ellipse(.3*s,-.13*s,.075*s,.06*s,-.5,0,7);ctx.fill(); /* 小塊霧 */
+  circle(.19*s,-.13*s,.03*s,"rgba(255,255,255,.95)");
+  /* 鼻子嘴巴鬍鬚 */
+  ctx.fillStyle="#f472b6";ctx.beginPath();
+  ctx.moveTo(-.06*s,.2*s);ctx.lineTo(.06*s,.2*s);ctx.lineTo(0,.28*s);ctx.closePath();ctx.fill();
+  ctx.strokeStyle="#7c4a12";ctx.lineWidth=.035*s;
+  ctx.beginPath();ctx.arc(-.07*s,.3*s,.07*s,.15,2.6);ctx.stroke();
+  ctx.beginPath();ctx.arc(.07*s,.3*s,.07*s,.5,3);ctx.stroke();
+  if(excited){ctx.fillStyle="#7f1d1d";ctx.beginPath();ctx.ellipse(0,.42*s,.1*s,.08*s,0,0,7);ctx.fill();}
+  ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=.025*s;
+  [[-1,.18],[1,.18],[-1,.3],[1,.3]].forEach(([d,y])=>{ctx.beginPath();
+    ctx.moveTo(d*.3*s,y*s);ctx.lineTo(d*.68*s,(y-.04)*s);ctx.stroke();});
+  ctx.restore();ctx.restore();
+}
+function drawCan(cx,cy,s){
+  ctx.fillStyle="#e5e7eb";rr(cx-.5*s,cy-.42*s,s,.84*s,.12*s);ctx.fill();
+  ctx.fillStyle="#f59e0b";rr(cx-.5*s,cy-.16*s,s,.42*s,.04*s);ctx.fill();
+  ctx.fillStyle="#fff7ea";ctx.font="900 "+(.3*s)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText("魚",cx,cy+.05*s);
+  ctx.strokeStyle="#9ca3af";ctx.lineWidth=.05*s;rr(cx-.5*s,cy-.42*s,s,.84*s,.12*s);ctx.stroke();
+  ctx.fillStyle="#d1d5db";ctx.beginPath();ctx.ellipse(cx,cy-.42*s,.5*s,.13*s,0,0,7);ctx.fill();
+  ctx.strokeStyle="#9ca3af";ctx.beginPath();ctx.arc(cx+.16*s,cy-.5*s,.13*s,0,7);ctx.stroke();
+}
+function drawFish(cx,cy,s,color){
+  ctx.save();ctx.translate(cx,cy);
+  ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(0,0,.5*s,.26*s,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.moveTo(.42*s,0);ctx.lineTo(.78*s,-.3*s);ctx.lineTo(.78*s,.3*s);ctx.closePath();ctx.fill();
+  circle(-.26*s,-.05*s,.06*s,"#1c0f04");ctx.restore();
+}
+
+/* 門外的人：形狀一眼分好壞——好人捧魚、壞蛋伸爪 */
+function drawOccupant(type,kind,cx,cy,s,t){
+  const bob=reduced?0:Math.sin(t/160)*.03*s;
+  ctx.save();ctx.translate(cx,cy+bob);
+  if(type==="grandma"){
+    ctx.fillStyle="#7c5cbf";rr(-.4*s,.1*s,.8*s,.95*s,.3*s);ctx.fill();
+    circle(0,-.28*s,.42*s,"#fcd9b8");circle(0,-.72*s,.2*s,"#e5e7eb"); /* 髮髻 */
+    ctx.strokeStyle="#374151";ctx.lineWidth=.045*s;
+    circle(-.16*s,-.28*s,.13*s,"rgba(255,255,255,.25)");ctx.beginPath();ctx.arc(-.16*s,-.28*s,.13*s,0,7);ctx.stroke();
+    ctx.beginPath();ctx.arc(.16*s,-.28*s,.13*s,0,7);ctx.stroke();
+    circle(-.16*s,-.28*s,.035*s,"#1c0f04");circle(.16*s,-.28*s,.035*s,"#1c0f04");
+    ctx.strokeStyle="#b45309";ctx.beginPath();ctx.arc(0,-.08*s,.12*s,.3,2.8);ctx.stroke();
+  }else if(type==="kid"){
+    ctx.fillStyle="#38bdf8";rr(-.36*s,.05*s,.72*s,.85*s,.28*s);ctx.fill();
+    circle(0,-.3*s,.4*s,"#fcd9b8");
+    ctx.fillStyle="#1c0f04";ctx.beginPath();ctx.arc(0,-.42*s,.4*s,Math.PI,0);ctx.fill(); /* 頭髮 */
+    circle(-.14*s,-.28*s,.045*s,"#1c0f04");circle(.14*s,-.28*s,.045*s,"#1c0f04");
+    ctx.strokeStyle="#b45309";ctx.lineWidth=.04*s;ctx.beginPath();ctx.arc(0,-.14*s,.13*s,.2,2.9);ctx.stroke();
+    circle(-.26*s,-.14*s,.07*s,"rgba(244,114,182,.6)");circle(.26*s,-.14*s,.07*s,"rgba(244,114,182,.6)");
+  }else if(type==="cat"){
+    ctx.fillStyle="#9ca3af";rr(-.38*s,.12*s,.76*s,.9*s,.34*s);ctx.fill();
+    [[-.3],[.3]].forEach(([ex])=>{ctx.beginPath();
+      ctx.moveTo(ex*s-.16*s,-.5*s);ctx.lineTo(ex*s,-.85*s);ctx.lineTo(ex*s+.18*s,-.48*s);ctx.closePath();ctx.fill();});
+    circle(0,-.3*s,.44*s,"#9ca3af");
+    circle(-.16*s,-.34*s,.06*s,"#14532d");circle(.16*s,-.34*s,.06*s,"#14532d");
+    ctx.fillStyle="#f472b6";ctx.beginPath();ctx.moveTo(-.05*s,-.16*s);ctx.lineTo(.05*s,-.16*s);ctx.lineTo(0,-.09*s);ctx.closePath();ctx.fill();
+  }else if(type==="dog"){
+    ctx.fillStyle="#a16207";rr(-.42*s,.08*s,.84*s,.95*s,.3*s);ctx.fill();
+    ctx.fillStyle="#713f12"; /* 垂耳 */
+    ctx.beginPath();ctx.ellipse(-.44*s,-.3*s,.14*s,.34*s,.25,0,7);ctx.fill();
+    ctx.beginPath();ctx.ellipse(.44*s,-.3*s,.14*s,.34*s,-.25,0,7);ctx.fill();
+    circle(0,-.3*s,.44*s,"#ca8a04");
+    ctx.fillStyle="#fde68a";ctx.beginPath();ctx.ellipse(0,-.08*s,.26*s,.2*s,0,0,7);ctx.fill();
+    circle(0,-.18*s,.09*s,"#1c0f04");
+    circle(-.17*s,-.4*s,.055*s,"#1c0f04");circle(.17*s,-.4*s,.055*s,"#1c0f04");
+    ctx.strokeStyle="#713f12";ctx.lineWidth=.05*s; /* 呲牙 */
+    ctx.beginPath();ctx.moveTo(-.14*s,.02*s);ctx.lineTo(-.08*s,.14*s);ctx.lineTo(-.02*s,.02*s);ctx.stroke();
+  }else if(type==="vacuum"){
+    ctx.fillStyle="#dc2626";rr(-.48*s,-.1*s,.96*s,.75*s,.3*s);ctx.fill();
+    ctx.fillStyle="#7f1d1d";rr(-.48*s,.42*s,.96*s,.24*s,.1*s);ctx.fill();
+    circle(-.2*s,.2*s,.17*s,"#1c0f04");circle(.22*s,.2*s,.17*s,"#1c0f04");
+    circle(-.2*s,.2*s,.07*s,"#e5e7eb");circle(.22*s,.2*s,.07*s,"#e5e7eb");
+    ctx.strokeStyle="#374151";ctx.lineWidth=.13*s;ctx.lineCap="round"; /* 軟管 */
+    ctx.beginPath();ctx.moveTo(.35*s,-.05*s);ctx.quadraticCurveTo(.85*s,-.5*s,.55*s,-.95*s);ctx.stroke();
+    ctx.fillStyle="#4b5563";ctx.beginPath(); /* 吸頭 */
+    ctx.moveTo(.38*s,-1.05*s);ctx.lineTo(.78*s,-1.05*s);ctx.lineTo(.66*s,-.78*s);ctx.lineTo(.46*s,-.78*s);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#fbbf24";circle(0,-.32*s,.09*s,"#fbbf24"); /* 警示燈 */
+  }else{ /* crow */
+    ctx.fillStyle="#1f2937";ctx.beginPath();ctx.ellipse(0,.25*s,.42*s,.62*s,0,0,7);ctx.fill();
+    circle(0,-.42*s,.34*s,"#1f2937");
+    ctx.fillStyle="#f59e0b";ctx.beginPath(); /* 尖喙 */
+    ctx.moveTo(-.3*s,-.42*s);ctx.lineTo(-.75*s,-.3*s);ctx.lineTo(-.28*s,-.2*s);ctx.closePath();ctx.fill();
+    circle(-.1*s,-.5*s,.06*s,"#fbbf24");circle(.14*s,-.5*s,.06*s,"#fbbf24");
+    ctx.fillStyle="#111827"; /* 翅膀張開 */
+    ctx.beginPath();ctx.ellipse(-.55*s,.2*s,.2*s,.5*s,.5,0,7);ctx.fill();
+    ctx.beginPath();ctx.ellipse(.55*s,.2*s,.2*s,.5*s,-.5,0,7);ctx.fill();
+  }
+  if(kind==="thief"){ /* 伸爪搶 */
+    ctx.strokeStyle="#7f1d1d";ctx.lineWidth=.09*s;ctx.lineCap="round";
+    const reach=.55+ (reduced?0:Math.sin(t/90)*.06);
+    ctx.beginPath();ctx.moveTo(.3*s,.45*s);ctx.lineTo(reach*s,.72*s);ctx.stroke();
+    ctx.lineWidth=.05*s;
+    [-.1,0,.1].forEach(a=>{ctx.beginPath();ctx.moveTo(reach*s,.72*s);
+      ctx.lineTo((reach+.16)*s,(.72+a)*s);ctx.stroke();});
+  }else{ /* 捧魚 */
+    drawFish(0,.62*s,.62*s,kind==="gold"?"#facc15":"#7dd3fc");
+    if(kind==="gold"){ctx.fillStyle="#fff7cc";ctx.font="900 "+(.34*s)+"px sans-serif";
+      ctx.textAlign="center";ctx.fillText("✦",-.45*s,.3*s);ctx.fillText("✦",.45*s,.85*s);}
+  }
+  ctx.restore();
+}
+
+let lastT=performance.now();
+function frame(now){
+  const dt=Math.min(100,now-lastT)*SPEED;lastT=now;
+  /* 狀態推進 */
+  if(S.phase==="transit"){S.phaseT+=dt;S.door=Math.max(0,S.door-dt/220);
+    if(S.phaseT>=520)openDoor();}
+  else if(S.phase==="open"){S.phaseT+=dt;S.door=Math.min(1,S.door+dt/200);
+    if(S.phaseT>=S.windowMs&&!S.resolved)resolveTimeout();}
+  else if(S.phase==="slammed"){S.phaseT+=dt;S.door=Math.max(0,S.door-dt/130);
+    if(S.phaseT>=620&&S.phase==="slammed")nextFloor();}
+  if(S.msgT>0)S.msgT-=dt;
+  if(S.flashT>0)S.flashT-=dt;
+  draw(now);
+  requestAnimationFrame(frame);
+}
+
+function draw(now){
+  const W=cv.width,H=cv.height,u=Math.min(W,H);
+  ctx.clearRect(0,0,W,H);
+  ctx.save();
+  if(S.shake>0&&!reduced){ctx.translate((Math.random()-.5)*S.shake*2,(Math.random()-.5)*S.shake*2);S.shake*=.82;if(S.shake<.4)S.shake=0;}
+  /* 井道背景：樓層線往上捲（電梯往下） */
+  const grad=ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,"#3a2a1a");grad.addColorStop(1,"#1d130b");
+  ctx.fillStyle=grad;ctx.fillRect(-20,-20,W+40,H+40);
+  const scroll=S.phase==="transit"?(S.phaseT/520)*H*.24:(S.floor%1)*0;
+  ctx.strokeStyle="rgba(255,217,160,.16)";ctx.lineWidth=3;
+  for(let i=-1;i<6;i++){const y=((i*H/4.2+scroll)%(H+H/4.2))-H/8;
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  /* 纜繩 */
+  ctx.strokeStyle="#8a6b45";ctx.lineWidth=Math.max(3,u*.012);
+  ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H*.1);ctx.stroke();
+
+  /* 電梯廂 */
+  const cw=Math.min(W*.86,u*1.05),ch=H*.72,cx=W/2-cw/2,cy=H*.1;
+  ctx.fillStyle="#6b4a2a";rr(cx-u*.03,cy-u*.03,cw+u*.06,ch+u*.06,u*.05);ctx.fill();
+  /* 門內空間 */
+  const inGrad=ctx.createLinearGradient(0,cy,0,cy+ch);
+  inGrad.addColorStop(0,S.occKind==="thief"&&S.phase==="open"?"#5b2118":"#7a5a34");
+  inGrad.addColorStop(1,"#4a3421");
+  ctx.fillStyle=inGrad;rr(cx,cy,cw,ch,u*.035);ctx.fill();
+  ctx.save();rr(cx,cy,cw,ch,u*.035);ctx.clip();
+  /* 門外的人（門開才看得到） */
+  if(S.occ&&(S.phase==="open"||S.phase==="slammed")){
+    const os=u*.34,ox=W*.57,oy=cy+ch*.52;
+    /* 好壞光圈 */
+    const ring=S.occKind==="thief"?"rgba(232,58,46,.5)":S.occKind==="gold"?"rgba(250,204,21,.55)":"rgba(74,222,128,.45)";
+    circle(ox,oy,os*1.25,ring);
+    drawOccupant(S.occ,S.occKind,ox,oy,os,now);
+    /* 名牌 */
+    ctx.fillStyle="rgba(28,15,4,.82)";const label=NAMES[S.occ]+(S.floor<=3?(S.occKind==="thief"?" 要搶罐頭！":" 送魚"):"");
+    ctx.font="900 "+(u*.052)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    const tw=ctx.measureText(label).width+u*.07;
+    rr(ox-tw/2,cy+ch*.1,tw,u*.085,u*.04);ctx.fill();
+    ctx.fillStyle=S.occKind==="thief"?"#fca5a5":"#bbf7d0";ctx.fillText(label,ox,cy+ch*.1+u*.045);
+  }
+  /* 焗米抱罐頭躲在廂角 */
+  const excited=S.phase==="open"&&S.occKind==="thief";
+  drawJumi(cx+cw*.16,cy+ch*.7,u*.29,excited?-.3:-.16,excited);
+  /* 門片 */
+  const dw=cw/2*(1-S.door*.94);
+  [[cx,1],[cx+cw-dw,-1]].forEach(([dx])=>{
+    const dg=ctx.createLinearGradient(dx,0,dx+dw,0);
+    dg.addColorStop(0,"#a8b6c4");dg.addColorStop(.5,"#dbe4ee");dg.addColorStop(1,"#8fa1b5");
+    ctx.fillStyle=dg;ctx.fillRect(dx,cy,dw,ch);
+    ctx.strokeStyle="rgba(60,75,95,.5)";ctx.lineWidth=2;
+    for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(dx+dw*i/4,cy+ch*.06);ctx.lineTo(dx+dw*i/4,cy+ch*.94);ctx.stroke();}
+  });
+  ctx.restore();
+  /* 樓層顯示 + 方向 */
+  ctx.fillStyle="#1c0f04";rr(W/2-u*.19,cy-u*.005,u*.38,u*.1,u*.04);ctx.fill();
+  ctx.fillStyle="#ffb340";ctx.font="900 "+(u*.066)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText((S.floor>0?"B"+S.floor:"B?")+" ▼",W/2,cy+u*.048);
+  /* 門開倒數條 */
+  if(S.phase==="open"){
+    const p=Math.max(0,1-S.phaseT/S.windowMs);
+    ctx.fillStyle="rgba(255,255,255,.25)";rr(cx,cy+ch+u*.02,cw,u*.028,u*.014);ctx.fill();
+    ctx.fillStyle=p<.3?"#e83a2e":"#ffb340";rr(cx,cy+ch+u*.02,cw*p,u*.028,u*.014);ctx.fill();
+  }
+  /* 連續判斷 / 投訴 */
+  ctx.textAlign="left";ctx.font="900 "+(u*.055)+"px sans-serif";
+  if(S.combo>=2){ctx.fillStyle="#ffd166";ctx.fillText(S.combo+" 連續判斷 x"+mult(),u*.045,H-u*.1);}
+  ctx.fillStyle=S.complaints>=3?"#fca5a5":"rgba(255,233,196,.85)";
+  ctx.fillText("投訴 "+"●".repeat(S.complaints)+"○".repeat(5-S.complaints),u*.045,H-u*.035);
+  /* 訊息 */
+  if(S.msgT>0&&S.msg){
+    ctx.font="900 "+(u*.062)+"px sans-serif";ctx.textAlign="center";
+    ctx.lineWidth=u*.014;ctx.strokeStyle="rgba(28,15,4,.9)";
+    ctx.strokeText(S.msg,W/2,H*.075);ctx.fillStyle="#fff7ea";ctx.fillText(S.msg,W/2,H*.075);
+  }
+  /* 粒子 */
+  S.particles=S.particles.filter(p=>now-p.t0<p.life);
+  S.particles.forEach(p=>{const age=(now-p.t0)/1000,a=1-(now-p.t0)/p.life;
+    ctx.globalAlpha=a;
+    if(p.kind==="text"){ctx.font="900 "+(u*.075)+"px sans-serif";ctx.textAlign="center";
+      ctx.lineWidth=u*.013;ctx.strokeStyle="rgba(28,15,4,.9)";
+      const y=(p.y+p.vy*(now-p.t0))*H;
+      ctx.strokeText(p.t,W*p.x,y);ctx.fillStyle=p.color;ctx.fillText(p.t,W*p.x,y);}
+    else circle(W*(p.x+(p.vx||0)*(now-p.t0)),H*(p.y+(p.vy||0)*(now-p.t0)),u*.016,p.color);
+    ctx.globalAlpha=1;});
+  if(S.flashT>0){ctx.fillStyle=S.flash;ctx.fillRect(0,0,W,H);}
+  ctx.restore();
+}
+
+btn.addEventListener("pointerdown",e=>{e.preventDefault();press();});
+addEventListener("keydown",e=>{
+  if((e.key===" "||e.key==="Enter")&&!e.repeat){
+    if(S.phase==="ready"||S.phase==="over")return; /* 交給按鈕焦點 */
+    e.preventDefault();press();}});
+$("startBtn").addEventListener("click",start);
+$("mute").addEventListener("click",()=>{S.muted=!S.muted;$("mute").textContent=S.muted?"🔇 靜音":"🔊 音效";});
+$("share").addEventListener("click",async()=>{
+  const text=`《焗米：最後的罐頭電梯》我護送罐頭到 B${S.floor} 層，拿到 ${S.score} 分（稱號：${titleFor()}）。好人送魚別關門，壞蛋搶罐頭快關門——你判斷得比我快嗎？`;
+  if(window.JumiShare){const r=await JumiShare.share({text:text,medium:"result",campaign:"can-elevator",via:"copy"});
+    $("copied").textContent=r==="copied"?"已複製！貼給朋友挑戰。":"複製失敗，長按選取這段："+text;}
+  else $("copied").textContent=text;});
+updateLives();
+$("overlay").classList.add("show"); /* 首屏說明，點了才開 */
+requestAnimationFrame(frame);
+</script>
+<script src="../../assets/mobile.js"></script>
+</body>
+</html>

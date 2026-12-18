@@ -219,6 +219,13 @@ body #jumi-share[data-copied="1"]::after{content:"✓";font-weight:900}
   .feat-body{padding:8px 10px 10px;gap:3px}.feat-body h3{font-size:.98rem}.feat-body p{font-size:.84rem}
   .feat-play{padding:2px 12px;font-size:.9rem}
 }
+/* player-submission (factory) cards, mirrors zh (2026-12-18) */
+.factory-badge{position:absolute;top:10px;left:10px;background:#0f6f63;color:#fff;font-weight:900;font-size:.82rem;padding:3px 11px;border:2px solid var(--line);border-radius:999px;z-index:1}
+.author-line{color:#0f6f63;font-weight:900;font-size:.88rem;margin-top:6px}
+.feat-author{color:#0f6f63;font-weight:900;font-size:.88rem}
+.feat-card.is-external .feat-badge{background:#0f6f63}
+.card .thumb{background:#dff0ec;overflow:hidden}
+.card .thumb img{width:auto;height:100%;max-width:100%;object-fit:contain;border-bottom:0}
 </style>
 <link rel="stylesheet" href="../assets/motion.css">
 <link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../assets/icon-192.png"><link rel="stylesheet" href="../assets/mobile.css"></head>
@@ -243,6 +250,7 @@ body #jumi-share[data-copied="1"]::after{content:"✓";font-weight:900}
   <button class="chip" data-filter="all" aria-pressed="true">All</button>
   <button class="chip" data-filter="new" aria-pressed="false">New</button>
   <button class="chip" data-filter="game" aria-pressed="false">Games</button>
+  <button class="chip" data-filter="factory" aria-pressed="false">Player submissions</button>
   <button class="chip" data-filter="inter" aria-pressed="false">Interactive</button>
   <button class="chip" data-filter="comic" aria-pressed="false">Comics &amp; stickers</button>
   </div>
@@ -877,8 +885,9 @@ const q=document.getElementById('q'),count=document.getElementById('count'),empt
 const sortSel=document.getElementById('sortSel'),sortNote=document.getElementById('sortNote');
 let filter='all';
 const FLAG=['../games/ai-grandma-haggle/','../games/foggy-gifts/','../games/draw-feed-jumi/','../games/hook/'];
-function slug(c){const m=c.getAttribute('href').match(/games\/([^/]+)/);return m?m[1]:c.getAttribute('href');}
-function recScore(c){let v=(+c.dataset.newRank)/cards.length*30;if(c.dataset.pin)v+=25;if(FLAG.includes(c.getAttribute('href')))v+=40;if(c.dataset.cat!=='game')v-=4;return v;}
+function factorySlug(id){const clean=String(id||'').toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,52).replace(/-$/,'');return 'factory-'+(clean||'game');}
+function slug(c){const h=c.getAttribute('href');if(c.dataset.factory){const f=h.match(/[?&]game=([^&]+)/);if(f){try{return factorySlug(decodeURIComponent(f[1]));}catch(e){return factorySlug(f[1]);}}}const m=h.match(/games\/([^/]+)/);return m?m[1]:h;}
+function recScore(c){let v=(+c.dataset.newRank)/cards.length*30;if(c.dataset.pin)v+=25;if(FLAG.includes(c.getAttribute('href')))v+=40;if(c.dataset.cat!=='game')v-=4;if(c.dataset.factory)v+=25;/* external authors get exposure: no traffic, no submissions (mirrors zh) */return v;}
 function order(mode,hot){
   let arr=[...cards];
   if(mode==='new')arr.sort((a,b)=>b.dataset.newRank-a.dataset.newRank);
@@ -890,7 +899,7 @@ function order(mode,hot){
 function apply(){
   const term=q.value.trim().toLowerCase();let shown=0;
   cards.forEach(c=>{
-    const okF=filter==='all'||(filter==='new'?newestSet.has(c):c.dataset.cat===filter);
+    const okF=filter==='all'||(filter==='new'?newestSet.has(c):filter==='factory'?c.dataset.factory==='1':c.dataset.cat===filter);
     const okQ=!term||c.dataset.search.toLowerCase().includes(term);
     c.style.display=(okF&&okQ)?'':'none';
     if(okF&&okQ)shown++;
@@ -947,15 +956,19 @@ function featCard(c,badge){
   const hook=FEAT_HOOK[c.getAttribute('href')];
   const a=document.createElement('a');a.className='feat-card';a.href=c.getAttribute('href');
   a.innerHTML=(img?'<img src="'+img.getAttribute('src')+'" alt="" loading="lazy">':'')+'<span class="feat-badge"></span><div class="feat-body"><h3></h3><p></p><span class="feat-play"></span></div>';
-  if(img)a.querySelector('img').alt=h+' gameplay';
-  a.querySelector('.feat-badge').textContent=hook?hook[0]:(c.querySelector('.tag')?.textContent||badge);
+  if(img){const fi=a.querySelector('img');fi.alt=h+' gameplay';fi.onerror=()=>{fi.onerror=null;fi.src='../assets/jumi-sit-trim.webp';fi.style.objectFit='contain';};}
+  a.querySelector('.feat-badge').textContent=c.dataset.factory?'Player submission':(hook?hook[0]:(c.querySelector('.tag')?.textContent||badge));if(c.dataset.factory)a.classList.add('is-external');
   a.querySelector('.feat-play').textContent=hook?hook[1]:'▶ Play this';
-  a.querySelector('h3').textContent=h;a.querySelector('p').textContent=p;return a;
+  a.querySelector('h3').textContent=h;a.querySelector('p').textContent=c.dataset.hook||p;if(c.dataset.factory){const by=document.createElement('div');by.className='feat-author';by.textContent='by '+(c.dataset.author||'a mystery player');a.querySelector('.feat-body').insertBefore(by,a.querySelector('.feat-play'));}return a;
 }
 function renderFeatured(){
   const box=document.getElementById('todayCard');box.innerHTML='';
   box.appendChild(featCard(pick,"Today's main dish"));
-  const newest=[...playable].sort((a,b)=>b.dataset.newRank-a.dataset.newRank).filter(c=>c!==pick).slice(0,5);
+  /* player-submission seat (mirrors zh exploration seat): one approved
+     factory game, rotating daily, guaranteed in the featured 6. */
+  const factory=playable.filter(c=>c.dataset.factory);
+  if(factory.length){const day=Math.floor(Date.parse(todayStr)/864e5);box.appendChild(featCard(factory[day%factory.length],'Player submission'));}
+  const newest=[...playable].sort((a,b)=>b.dataset.newRank-a.dataset.newRank).filter(c=>c!==pick&&!c.dataset.factory).slice(0,factory.length?4:5);
   newest.forEach(c=>box.appendChild(featCard(c,'Fresh out')));
 }
 renderFeatured();
@@ -980,6 +993,51 @@ sortSel.addEventListener('change',async()=>{
   }catch(e){order('rec');sortNote.textContent='Hot data unreadable — Recommended for now.';}
   apply();
 });
+/* Approved player-factory games auto-join the EN homepage (2026-12-18,
+   mirrors zh 2026-12-17): fetch and insert cards — search/filter/sort/
+   featured included, external author credited, self-test excluded.
+   Title/author always textContent, never innerHTML. */
+(async()=>{
+  const SELF_TEST=new Set(['pipeline-test','jumi-skill-test']);
+  try{
+    const r=await fetch('/api/ugc/list?limit=50');if(!r.ok)return;
+    const d=await r.json();const games=(d.games||[]).filter(g=>g&&g.id&&g.title&&!SELF_TEST.has(g.author));
+    if(!games.length)return;
+    games.forEach(g=>{
+      if(cards.some(c=>c.dataset.factoryId===g.id))return;
+      const author=g.author||'a mystery player';
+      const a=document.createElement('a');
+      a.className='card';a.href='../factory/?game='+encodeURIComponent(g.id);
+      a.dataset.cat='game';a.dataset.factory='1';a.dataset.factoryId=g.id;
+      a.dataset.idx=cards.length;
+      a.dataset.added=new Date((g.created_at||0)*1000).toISOString().slice(0,16).replace('T',' ');
+      a.dataset.author=author;a.dataset.hook={'焗米罐頭狂熱':'Slide Jumi left and right to catch cans. The more he catches, the wilder it gets.','喵尾螢光圈':'Drag to draw glowing rings around the lights in the night sky.'}[g.title]||'Made by a player — tap and try it.';a.dataset.search=(g.title+' '+author+' player submission factory made by a player '+(g.source||'')).toLowerCase();
+      /* cover = post-approval screenshot ../factory/covers/<id>.webp;
+         no cover yet -> cat fallback, swaps in automatically later. */
+      const thumb=document.createElement('img');
+      thumb.src='../factory/covers/'+encodeURIComponent(g.id)+'.webp';
+      thumb.alt=g.title+' gameplay';thumb.loading='lazy';thumb.width=640;thumb.height=400;
+      thumb.onerror=()=>{const d=document.createElement('div');d.className='thumb';d.setAttribute('aria-hidden','true');
+        const t=document.createElement('img');t.src='../assets/jumi-sit-trim.webp';t.alt='';t.loading='lazy';d.appendChild(t);thumb.replaceWith(d);};
+      const badge=document.createElement('span');badge.className='factory-badge';badge.textContent='Player submission';
+      const body=document.createElement('div');body.className='body';
+      const h=document.createElement('h3');h.textContent=g.title;
+      const p=document.createElement('p');p.textContent=a.dataset.hook;
+      const by=document.createElement('div');by.className='author-line';by.textContent='by '+author;
+      const tag=document.createElement('span');tag.className='tag factory-tag';tag.textContent='Made by a player';
+      body.append(h,p,by,tag);a.append(thumb,badge,body);
+      grid.appendChild(a);cards.push(a);playable.push(a);
+    });
+    /* recompute newness ranks + newest-15; factory cards use their own badge, not NEW */
+    [...cards].sort((x,y)=>addedTime(x)-addedTime(y)||x.dataset.idx-y.dataset.idx)
+      .forEach((c,i)=>{c.dataset.newRank=i;});
+    newestSet.clear();
+    [...cards].sort((x,y)=>y.dataset.newRank-x.dataset.newRank).slice(0,15).forEach(c=>newestSet.add(c));
+    cards.forEach(c=>{if(!newestSet.has(c)){const n=c.querySelector('.new');if(n)n.remove();}});
+    renderFeatured();
+    order(sortSel.value==='hot'?'rec':sortSel.value);apply();
+  }catch(e){/* factory list unreadable -> show the house catalogue only */}
+})();
 </script>
 <script>
 /* 漏斗曝光/點擊（2026-12-14 壩壩）：card_viewed（IntersectionObserver，每卡一次、
@@ -1002,6 +1060,10 @@ sortSel.addEventListener('change',async()=>{
       var u=new URL(href,location.href);
       if(u.origin!==location.origin)return u.hostname.split('.')[0].slice(0,60);
       var seg=u.pathname.split('/').filter(function(s){return s&&s!=='.'&&s!=='..';});
+      if(seg.indexOf('factory')>=0&&u.searchParams.get('game')){
+        var clean=u.searchParams.get('game').toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,52).replace(/-$/,'');
+        return 'factory-'+(clean||'game');
+      }
       var gi=seg.indexOf('games'); if(gi>=0&&seg[gi+1])return seg[gi+1];
       var ci=seg.indexOf('comics'); if(ci>=0&&seg[ci+1])return 'comics-'+seg[ci+1];
       return (seg.join('-')||'home').replace(/[^a-z0-9-]/g,'-').slice(0,60);
@@ -1031,18 +1093,12 @@ sortSel.addEventListener('change',async()=>{
     if(queue.length>=20)flush();
     else if(!timer)timer=setTimeout(flush,1500);
   }
-  var items=[];
-  document.querySelectorAll('.focus-item').forEach(function(el,i){
-    var a=el.querySelector('a.focus-play'); if(!a)return;
-    items.push({el:el,link:a,slug:slugOf(a.getAttribute('href')),position:i+1});
-  });
-  document.querySelectorAll('a.card').forEach(function(a,i){
-    items.push({el:a,link:a,slug:slugOf(a.getAttribute('href')),position:1001+i});
-  });
-  items=items.filter(function(it){return /^[a-z0-9][a-z0-9-]{1,59}$/.test(it.slug);});
+  /* Positions: featured 0-5, focus 1-3, house card wall 1001+index,
+     player-submission (factory) cards 2001+factory-index — a clear
+     segment that stays stable when the wall re-sorts after insertion. */
+  var items=[],registered=new WeakSet(),seen=new WeakSet(),factoryCount=0,io=null;
   if('IntersectionObserver' in window){
-    var seen=new WeakSet();
-    var io=new IntersectionObserver(function(entries){
+    io=new IntersectionObserver(function(entries){
       entries.forEach(function(en){
         if(!en.isIntersecting||seen.has(en.target))return;
         seen.add(en.target); io.unobserve(en.target);
@@ -1050,14 +1106,41 @@ sortSel.addEventListener('change',async()=>{
         if(it)queueView(it.slug,it.position);
       });
     },{threshold:0.35});
-    items.forEach(function(it){io.observe(it.el);});
   }
-  items.forEach(function(it){
-    it.link.addEventListener('click',function(){
+  function register(el,link,position){
+    if(!el||registered.has(el))return;
+    var slug=slugOf(link.getAttribute('href'));
+    if(!/^[a-z0-9][a-z0-9-]{1,59}$/.test(slug))return;
+    registered.add(el);
+    var it={el:el,link:link,slug:slug,position:position};
+    items.push(it);
+    if(io)io.observe(el);
+    link.addEventListener('click',function(){
       flush();
       beacon(ev('card_clicked',it.slug,it.position));
     });
+  }
+  document.querySelectorAll('.focus-item').forEach(function(el,i){
+    var a=el.querySelector('a.focus-play'); if(!a)return;
+    register(el,a,i+1);
   });
+  document.querySelectorAll('a.card').forEach(function(a,i){
+    register(a,a,a.dataset&&a.dataset.factory?2001+(factoryCount++):1001+i);
+  });
+  /* Factory cards arrive async after this snapshot: watch the grid and
+     register each new card (reorder moves of known cards are deduped
+     by the registered WeakSet). */
+  var gridEl=document.getElementById('grid');
+  if(gridEl&&'MutationObserver' in window){
+    new MutationObserver(function(muts){
+      muts.forEach(function(m){
+        m.addedNodes.forEach(function(n){
+          if(n.nodeType===1&&n.matches&&n.matches('a.card')&&n.dataset.factory)
+            register(n,n,2001+(factoryCount++));
+        });
+      });
+    }).observe(gridEl,{childList:true});
+  }
   /* Featured 6 measured like zh: position 0-5, views aligned with clicks. */
   var todayCard=document.getElementById('todayCard'),todaySeen={};
   function todayView(){
