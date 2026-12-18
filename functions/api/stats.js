@@ -1,9 +1,19 @@
 // 即時分析儀表板資料 — GET /api/stats?days=7（1–30，預設 7）
-// 讀 play_events（/api/play 寫入的漏斗事件），只回聚合＋最近事件的
-// game/event/utm/時間，不回 ip_hash / anon_hash 任何明細。
-// /api/play 的 GET 已有 byEvent/byGame/bySource；這支補儀表板缺的：
-//   bySource 帶 utm_campaign 拆分、回訪率分母（已知 anon 數）、
-//   近 24 小時逐時、逐日（台北日）、最近 30 筆即時事件、近 1 小時脈搏。
+// 口徑（2026-12-18 P1 漏斗非 cohort 修復）：
+//   預設 traffic=external——所有聚合（總量/byEvent/byGame/byFactory/bySource/
+//   returning/hourly/daily/recent/pulse）只算外部流量；bot/internal/unknown
+//   （schema v2 前歷史列）不混入。?traffic=all|bot|internal|unknown 可切換，
+//   回應 scope 欄明標目前口徑。byTraffic 與 all_traffic 永遠是全流量，
+//   供對帳（byTraffic 總和 == all_traffic.events）。
+//   漏斗各段是「事件量」不是 cohort：game_started 是遊戲頁載入即送、
+//   stay30/visitor_returned 全站頁都送、card_* 只在首頁——各段不是同一批人，
+//   段間比值不是轉換率，scope.cohort=false 明標，儀表板照此呈現。
+//   recent 只給小時級 bucket（bucket_hour），不給精確 created_at：
+//   低流量時「遊戲+事件+來源+精確秒」足以認人。last_event 同理只到小時。
+//   data_quality.gaps：用量熔斷（>=70%）停寫期間的缺口標記（play_gaps），
+//   有缺口時數字是下限，不准默默當完整量。byGame/byFactory 有 LIMIT，
+//   truncated 旗標明標截斷，不准用列總和當全站量。
+// 只回聚合，不回 ip_hash / anon_hash 任何明細。
 // 樣本目前很小（個位數到數十 IP），前端必須連同 n 一起顯示，別只秀百分比。
 import { jsonResponse, errorResponse } from '../_lib/validate.js';
 
@@ -39,6 +49,13 @@ async function ensureTableOnce(db) {
   ]) {
     try { await db.prepare(`ALTER TABLE play_events ADD COLUMN ${col}`).run(); } catch { /* 已有此欄 */ }
   }
+  // 缺口標記：/api/play 熔斷停寫時寫入（bucket_hour 小時級，dropped 為下限）
+  await db.prepare(
+    `CREATE TABLE IF NOT EXISTS play_gaps (
+       bucket_hour INTEGER NOT NULL, reason TEXT NOT NULL,
+       dropped INTEGER NOT NULL DEFAULT 0,
+       PRIMARY KEY (bucket_hour, reason))`
+  ).run();
 }
 
 const FUNNEL_SUMS = `
@@ -50,9 +67,21 @@ const FUNNEL_SUMS = `
   SUM(CASE WHEN event = 'share_clicked' THEN 1 ELSE 0 END) AS share_clicked,
   SUM(CASE WHEN event = 'visitor_returned' THEN 1 ELSE 0 END) AS visitor_returned`;
 
+const TRAFFIC_SCOPES = new Set(['external', 'all', 'bot', 'internal', 'unknown']);
+const BY_GAME_LIMIT = 30;
+const BY_FACTORY_LIMIT = 100;
+
 export async function onRequestGet({ request, env }) {
   if (!env.DB) return errorResponse(503, 'db_not_bound', '量測還沒開張，喵。');
-  const days = Math.min(30, Math.max(1, parseInt(new URL(request.url).searchParams.get('days') || '7', 10) || 7));
+  const params = new URL(request.url).searchParams;
+  const days = Math.min(30, Math.max(1, parseInt(params.get('days') || '7', 10) || 7));
+  const traffic = params.get('traffic') || 'external';
+  if (!TRAFFIC_SCOPES.has(traffic)) {
+    return errorResponse(400, 'invalid_traffic', 'traffic 只准 external/all/bot/internal/unknown，喵。');
+  }
+  // 口徑過濾片段：all 不過濾，其餘綁 traffic_class。未知口徑不准默默當 external。
+  const scopeSql = traffic === 'all' ? '' : ' AND traffic_class = ?';
+  const scopeArgs = traffic === 'all' ? [] : [traffic];
   const now = Math.floor(Date.now() / 1000);
   const since = now - days * 86400;
   try {
@@ -62,61 +91,70 @@ export async function onRequestGet({ request, env }) {
               COUNT(DISTINCT ip_hash) AS ips,
               COUNT(DISTINCT NULLIF(anon_hash, '')) AS anons,
               COUNT(DISTINCT game) AS games,
-              MAX(created_at) AS last_event_at
+              CAST(MAX(created_at) / 3600 AS INTEGER) * 3600 AS last_event_hour
+       FROM play_events WHERE created_at >= ?${scopeSql}`).bind(since, ...scopeArgs).first();
+    const allTraffic = await env.DB.prepare(
+      `SELECT COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips
        FROM play_events WHERE created_at >= ?`).bind(since).first();
     const pulse = await env.DB.prepare(
       `SELECT COUNT(*) AS events_1h, COUNT(DISTINCT ip_hash) AS ips_1h
-       FROM play_events WHERE created_at >= ?`).bind(now - 3600).first();
+       FROM play_events WHERE created_at >= ?${scopeSql}`).bind(now - 3600, ...scopeArgs).first();
     const byEvent = (await env.DB.prepare(
       `SELECT event, COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips,
               COUNT(DISTINCT NULLIF(anon_hash, '')) AS anons
-       FROM play_events WHERE created_at >= ? GROUP BY event ORDER BY events DESC`
-    ).bind(since).all()).results;
-    // 熱門遊戲：以 game_started 排（真的有人開玩），曝光灌水排不進來
+       FROM play_events WHERE created_at >= ?${scopeSql} GROUP BY event ORDER BY events DESC`
+    ).bind(since, ...scopeArgs).all()).results;
+    // 熱門遊戲：以 game_started 排（真的有人開玩），曝光灌水排不進來。
+    // LIMIT 截斷必須明標：total.games 是口徑內不重複遊戲數，超過 limit 即 truncated。
     const byGame = (await env.DB.prepare(
       `SELECT game, COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips, ${FUNNEL_SUMS}
-       FROM play_events WHERE created_at >= ? GROUP BY game
-       ORDER BY game_started DESC, events DESC LIMIT 30`
-    ).bind(since).all()).results;
-    // 玩家投稿卡漏斗專區（2026-12-18 壩壩）：factory-* 卡只有 card_viewed/clicked、
-    // game_started 永遠 0（真開玩記在 ugc-<id>），在上面 LIMIT 30 以 game_started
-    // 排序的 byGame 裡結構性永遠被截掉——量到了也看不到。獨立撈，不跟熱門榜搶名額。
+       FROM play_events WHERE created_at >= ?${scopeSql} GROUP BY game
+       ORDER BY game_started DESC, events DESC LIMIT ${BY_GAME_LIMIT}`
+    ).bind(since, ...scopeArgs).all()).results;
+    // 玩家投稿卡漏斗專區：factory-* 卡只有 card_viewed/clicked、game_started
+    // 永遠 0（真開玩記在 ugc-<id>），在 byGame 裡結構性被截掉，獨立撈。
     const byFactory = (await env.DB.prepare(
       `SELECT game, COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips, ${FUNNEL_SUMS}
-       FROM play_events WHERE created_at >= ? AND (game LIKE 'factory-%' OR game LIKE 'ugc-%')
-       GROUP BY game ORDER BY events DESC LIMIT 100`
-    ).bind(since).all()).results;
-    // 來源：utm_source × utm_campaign（空字串 = direct / 沒帶參數，前端標明）
+       FROM play_events WHERE created_at >= ?${scopeSql} AND (game LIKE 'factory-%' OR game LIKE 'ugc-%')
+       GROUP BY game ORDER BY events DESC LIMIT ${BY_FACTORY_LIMIT}`
+    ).bind(since, ...scopeArgs).all()).results;
+    const factoryGames = await env.DB.prepare(
+      `SELECT COUNT(DISTINCT game) AS games FROM play_events
+       WHERE created_at >= ?${scopeSql} AND (game LIKE 'factory-%' OR game LIKE 'ugc-%')`
+    ).bind(since, ...scopeArgs).first();
+    // 來源：utm_source × utm_campaign（空字串 = direct / 沒帶參數，前端標明）。
+    // 來源成效只認 external：非 external 口徑時 bySource 跟著口徑走並由 scope 明標，
+    // 不准拿 bot/internal 來源當推廣成效（metrics_gate 對非 external scope 直接 FAIL）。
     const bySource = (await env.DB.prepare(
       `SELECT utm_source, utm_medium, utm_campaign, referrer_host, COUNT(*) AS events,
               COUNT(DISTINCT ip_hash) AS ips,
               SUM(CASE WHEN event = 'game_started' THEN 1 ELSE 0 END) AS game_started,
               SUM(CASE WHEN event = 'complete' THEN 1 ELSE 0 END) AS complete
-       FROM play_events WHERE created_at >= ? AND traffic_class = 'external'
+       FROM play_events WHERE created_at >= ?${scopeSql}
        GROUP BY utm_source, utm_medium, utm_campaign, referrer_host ORDER BY events DESC LIMIT 20`
-    ).bind(since).all()).results;
+    ).bind(since, ...scopeArgs).all()).results;
     // 回訪：分母是「視窗內帶 anon_id 出現過的人」，只有接 mobile.js 的頁量得到，
     // 不是全部訪客——前端要把這個偏差寫出來，不准當成全站回訪率。
     const returning = await env.DB.prepare(
       `SELECT COUNT(DISTINCT NULLIF(anon_hash, '')) AS known_anons,
               COUNT(DISTINCT CASE WHEN event = 'visitor_returned'
                                   THEN NULLIF(anon_hash, '') END) AS returned_anons,
-              SUM(CASE WHEN event = 'visitor_returned' THEN 1 ELSE 0 END) AS returned_events
-       FROM play_events WHERE created_at >= ?`).bind(since).first();
+              COALESCE(SUM(CASE WHEN event = 'visitor_returned' THEN 1 ELSE 0 END), 0) AS returned_events
+       FROM play_events WHERE created_at >= ?${scopeSql}`).bind(since, ...scopeArgs).first();
     const hourly = (await env.DB.prepare(
       `SELECT CAST(created_at / 3600 AS INTEGER) * 3600 AS bucket,
               COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips,
               SUM(CASE WHEN event = 'game_started' THEN 1 ELSE 0 END) AS game_started
-       FROM play_events WHERE created_at >= ? GROUP BY bucket ORDER BY bucket`
-    ).bind(now - 24 * 3600).all()).results;
+       FROM play_events WHERE created_at >= ?${scopeSql} GROUP BY bucket ORDER BY bucket`
+    ).bind(now - 24 * 3600, ...scopeArgs).all()).results;
     // 台北日切分：+28800 後除 86400 再還原，bucket 是該台北日 00:00 的 Unix 秒
     const daily = (await env.DB.prepare(
       `SELECT CAST((created_at + 28800) / 86400 AS INTEGER) * 86400 - 28800 AS bucket,
               COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips,
               SUM(CASE WHEN event = 'game_started' THEN 1 ELSE 0 END) AS game_started,
               SUM(CASE WHEN event = 'complete' THEN 1 ELSE 0 END) AS complete
-       FROM play_events WHERE created_at >= ? GROUP BY bucket ORDER BY bucket`
-    ).bind(since).all()).results;
+       FROM play_events WHERE created_at >= ?${scopeSql} GROUP BY bucket ORDER BY bucket`
+    ).bind(since, ...scopeArgs).all()).results;
     const byTraffic = (await env.DB.prepare(
       `SELECT traffic_class, COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips
        FROM play_events WHERE created_at >= ? GROUP BY traffic_class ORDER BY events DESC`
@@ -124,16 +162,43 @@ export async function onRequestGet({ request, env }) {
     const external = await env.DB.prepare(
       `SELECT COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips,
               COUNT(DISTINCT NULLIF(anon_hash, '')) AS anons,
-              SUM(CASE WHEN event = 'game_started' THEN 1 ELSE 0 END) AS game_started,
-              SUM(CASE WHEN event = 'complete' THEN 1 ELSE 0 END) AS complete,
-              SUM(CASE WHEN event = 'share_clicked' THEN 1 ELSE 0 END) AS share_clicked
+              COALESCE(SUM(CASE WHEN event = 'game_started' THEN 1 ELSE 0 END), 0) AS game_started,
+              COALESCE(SUM(CASE WHEN event = 'complete' THEN 1 ELSE 0 END), 0) AS complete,
+              COALESCE(SUM(CASE WHEN event = 'share_clicked' THEN 1 ELSE 0 END), 0) AS share_clicked
        FROM play_events WHERE created_at >= ? AND traffic_class = 'external'`).bind(since).first();
+    // recent：口徑內最近 30 筆，時間只到小時、來源只到 utm_source
+    // （campaign 可能唯一標識一波推廣的個位數點擊，精確組合可認人）。
     const recent = (await env.DB.prepare(
-      `SELECT game, event, utm_source, utm_campaign, created_at
-       FROM play_events ORDER BY created_at DESC, id DESC LIMIT 30`
-    ).all()).results;
+      `SELECT game, event, utm_source,
+              CAST(created_at / 3600 AS INTEGER) * 3600 AS bucket_hour
+       FROM play_events WHERE 1 = 1${scopeSql} ORDER BY created_at DESC, id DESC LIMIT 30`
+    ).bind(...scopeArgs).all()).results;
+    const gaps = (await env.DB.prepare(
+      `SELECT bucket_hour, reason, dropped FROM play_gaps
+       WHERE bucket_hour >= ? ORDER BY bucket_hour`
+    ).bind(since).all()).results;
     return jsonResponse(
-      { ok: true, days, generated_at: now, ...total, ...pulse, external, byTraffic, byEvent, byGame, byFactory, bySource, returning, hourly, daily, recent },
+      {
+        ok: true, days, generated_at: now,
+        scope: {
+          traffic, cohort: false, basis: 'event_counts',
+          note: '漏斗各段為事件量、不是同一批人（cohort）；game_started 為頁面載入、stay30/visitor_returned 全站送，段間比值不是轉換率。預設只算 external，unknown 為 schema v2 前歷史列不混算。',
+        },
+        ...total, ...pulse,
+        all_traffic: allTraffic, external, byTraffic, byEvent, byGame, byFactory, bySource,
+        returning, hourly, daily, recent,
+        truncation: {
+          by_game_limit: BY_GAME_LIMIT, by_game_total_games: total.games,
+          by_game_truncated: total.games > BY_GAME_LIMIT,
+          by_factory_limit: BY_FACTORY_LIMIT, by_factory_total_games: factoryGames.games,
+          by_factory_truncated: factoryGames.games > BY_FACTORY_LIMIT,
+          by_source_limit: 20,
+        },
+        data_quality: {
+          gaps, gap_dropped_min: gaps.reduce((a, g) => a + (g.dropped || 0), 0),
+          note: gaps.length ? '視窗內有用量熔斷停寫缺口，事件量為下限。' : '視窗內無已知停寫缺口。',
+        },
+      },
       200, { 'cache-control': 'public, max-age=15' });
   } catch { return errorResponse(500, 'db_error', '量測讀取失敗，喵。'); }
 }

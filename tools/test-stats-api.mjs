@@ -60,7 +60,17 @@ check('returning 1/2 known anons', d.returning.returned_anons === 1 && d.returni
   JSON.stringify(d.returning));
 check('hourly buckets within 24h only', d.hourly.length >= 2 && d.hourly.every(h => h.bucket >= now - 25 * 3600));
 check('daily sums to window events', d.daily.reduce((a, r) => a + r.events, 0) === 5);
-check('recent newest first', d.recent[0].event === 'complete' && d.recent[0].created_at === now - 300);
+check('recent newest first, hour bucket only (no exact timestamp: low-traffic re-identification)',
+  d.recent[0].event === 'complete' && d.recent[0].bucket_hour === Math.floor((now - 300) / 3600) * 3600 &&
+  d.recent.every(r => !('created_at' in r) && !('utm_campaign' in r) && r.bucket_hour % 3600 === 0));
+check('scope defaults external, cohort=false event_counts',
+  d.scope.traffic === 'external' && d.scope.cohort === false && d.scope.basis === 'event_counts');
+check('all_traffic reconciles with byTraffic',
+  d.all_traffic.events === d.byTraffic.reduce((a, t) => a + t.events, 0));
+check('no last_event_at exact timestamp', !('last_event_at' in d) && d.last_event_hour % 3600 === 0);
+check('truncation flags present, not truncated on small data',
+  d.truncation.by_game_truncated === false && d.truncation.by_game_limit === 30);
+check('data_quality gaps empty initially', Array.isArray(d.data_quality.gaps) && d.data_quality.gap_dropped_min === 0);
 check('recent leaks no hashes', d.recent.every(r => !('ip_hash' in r) && !('anon_hash' in r)));
 check('recent capped at 30', d.recent.length <= 30);
 
@@ -71,6 +81,11 @@ const d2 = await (await onRequestGet({ request: new Request('http://x/api/stats?
 const threads2 = d2.bySource.find(s2 => s2.utm_source === 'threads');
 check('bot/internal excluded from bySource', !!threads2 && threads2.events === 3 && threads2.complete === 1);
 check('bot/internal excluded from external', d2.external.events === 5 && d2.external.complete === 1);
+check('default scope excludes bot/internal from totals/byEvent/byGame/recent',
+  d2.events === 5 && d2.byEvent.find(e => e.event === 'complete').events === 1 &&
+  d2.byGame.find(g => g.game === 'hook').complete === 1 &&
+  d2.recent.every(r => r.bucket_hour <= Math.floor((now - 300) / 3600) * 3600) &&
+  d2.all_traffic.events === 7, JSON.stringify({ events: d2.events, all: d2.all_traffic }));
 check('byTraffic separates bot/internal',
   d2.byTraffic.some(t => t.traffic_class === 'bot' && t.events === 1) &&
   d2.byTraffic.some(t => t.traffic_class === 'internal' && t.events === 1),
@@ -78,9 +93,36 @@ check('byTraffic separates bot/internal',
 
 // days 夾制：days=999 -> 30（40 天前那筆仍排除），days=abc -> 7
 const d30 = await (await onRequestGet({ request: new Request('http://x/api/stats?days=999'), env: { DB: db } })).json();
-check('days clamped to 30', d30.days === 30 && d30.events === 7);
+check('days clamped to 30 (external scope, 40d row still out)', d30.days === 30 && d30.events === 5 && d30.all_traffic.events === 7);
 const dBad = await (await onRequestGet({ request: new Request('http://x/api/stats?days=abc'), env: { DB: db } })).json();
 check('days invalid -> 7', dBad.days === 7);
 
+
+// traffic=all 明確切換才看全流量；非法口徑 400 不默默當 external
+const dAll = await (await onRequestGet({ request: new Request('http://x/api/stats?days=7&traffic=all'), env: { DB: db } })).json();
+check('traffic=all sees bot/internal', dAll.scope.traffic === 'all' && dAll.events === 7);
+check('invalid traffic -> 400',
+  (await onRequestGet({ request: new Request('http://x/api/stats?traffic=everyone'), env: { DB: db } })).status === 400);
+// byFactory：投稿卡獨立撈得到（byGame 以 game_started 排序會截掉）
+ins.run('factory-abc', 'card_viewed', 'ipC', '', '', '', '', 'external', 'anonC', now - 120);
+ins.run('factory-abc', 'card_clicked', 'ipC', '', '', '', '', 'external', 'anonC', now - 110);
+ins.run('ugc-42', 'game_started', 'ipC', '', '', '', '', 'external', 'anonC', now - 100);
+const dF = await (await onRequestGet({ request: new Request('http://x/api/stats?days=7'), env: { DB: db } })).json();
+check('byFactory carries factory/ugc rows',
+  dF.byFactory.some(g => g.game === 'factory-abc' && g.card_clicked === 1) &&
+  dF.byFactory.some(g => g.game === 'ugc-42' && g.game_started === 1), JSON.stringify(dF.byFactory));
+// 缺口標記：play_gaps 有列時 data_quality 明標下限
+sqlite.prepare('INSERT INTO play_gaps (bucket_hour, reason, dropped) VALUES (?,?,?)')
+  .run(Math.floor(now / 3600) * 3600, 'usage_70', 17);
+const dG = await (await onRequestGet({ request: new Request('http://x/api/stats?days=7'), env: { DB: db } })).json();
+check('gap marker surfaced with dropped lower bound',
+  dG.data_quality.gaps.length === 1 && dG.data_quality.gap_dropped_min === 17 &&
+  dG.data_quality.note.includes('下限'), JSON.stringify(dG.data_quality));
+// unknown 歷史列不混算 external 預設口徑
+ins.run('hook', 'game_started', 'ipOld2', '', '', '', '', 'unknown', '', now - 90);
+const dU = await (await onRequestGet({ request: new Request('http://x/api/stats?days=7'), env: { DB: db } })).json();
+check('unknown history excluded from default scope but in byTraffic/all_traffic',
+  dU.events === dG.events && dU.byTraffic.some(t => t.traffic_class === 'unknown' && t.events === 1) &&
+  dU.all_traffic.events === dG.all_traffic.events + 1);
 console.log(`\n${pass} PASS / ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

@@ -68,6 +68,12 @@ async function ensureTableOnce(db) {
     try { await db.prepare(`ALTER TABLE play_events ADD COLUMN ${col}`).run(); } catch { /* 已有此欄 */ }
   }
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_play_created ON play_events (created_at)').run();
+  await db.prepare(
+    `CREATE TABLE IF NOT EXISTS play_gaps (
+       bucket_hour INTEGER NOT NULL, reason TEXT NOT NULL,
+       dropped INTEGER NOT NULL DEFAULT 0,
+       PRIMARY KEY (bucket_hour, reason))`
+  ).run();
 }
 
 function parseEvent(body) {
@@ -118,7 +124,17 @@ export async function onRequestPost({ request, env }) {
   }
   const usage = await hitUsage(env);
   if (!usage.gates.playWrite) {
-    return jsonResponse({ ok: true, degraded: 'usage_70', accepted: 0, deduped: 0 });
+    // 缺口標記（P1）：停寫不准靜默——寫 play_gaps 小時級標記，/api/stats
+    // data_quality 明標「數字為下限」。標記失敗不擋回應（fail-open）。
+    try {
+      await ensureTable(env.DB);
+      const bucketHour = Math.floor(Date.now() / 3600000) * 3600;
+      await env.DB.prepare(
+        `INSERT INTO play_gaps (bucket_hour, reason, dropped) VALUES (?, 'usage_70', ?)
+         ON CONFLICT(bucket_hour, reason) DO UPDATE SET dropped = dropped + excluded.dropped`
+      ).bind(bucketHour, list.length).run();
+    } catch { /* 標記寫不進去也不能讓玩家看到錯誤 */ }
+    return jsonResponse({ ok: true, degraded: 'usage_70', accepted: 0, deduped: 0, gap_marked: true });
   }
 
   const ipHash = await hashIp(request.headers.get('cf-connecting-ip') || '');
@@ -141,25 +157,27 @@ export async function onRequestPost({ request, env }) {
       }
       const anonHash = e.anon_id ? await hashIp('anon:' + e.anon_id) : '';
       const window = DEDUP_WINDOW[e.event] || 3600;
-      let dup;
-      if (e.event === 'visitor_returned' && anonHash) {
-        dup = await env.DB.prepare(
-          'SELECT COUNT(*) AS c FROM play_events WHERE anon_hash = ? AND event = ? AND created_at > ?'
-        ).bind(anonHash, e.event, now - window).first();
-      } else if (e.event === 'share_clicked') {
-        dup = await env.DB.prepare(
-          'SELECT COUNT(*) AS c FROM play_events WHERE ip_hash = ? AND game = ? AND event = ? AND medium = ? AND created_at > ?'
-        ).bind(ipHash, e.game, e.event, e.medium, now - window).first();
-      } else {
-        dup = await env.DB.prepare(
-          'SELECT COUNT(*) AS c FROM play_events WHERE ip_hash = ? AND game = ? AND event = ? AND created_at > ?'
-        ).bind(ipHash, e.game, e.event, now - window).first();
-      }
-      if (dup && dup.c > 0) { deduped++; continue; }
       const trafficClass = (isBotUa || e.webdriver) ? 'bot' : (e.internal ? 'internal' : 'external');
-      await env.DB.prepare(
-        'INSERT INTO play_events (game,event,ip_hash,utm_source,utm_campaign,position,medium,anon_hash,traffic_class,utm_medium,referrer_host,schema_version,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)'
-      ).bind(e.game, e.event, ipHash, e.utm_source, e.utm_campaign, e.position, e.medium, anonHash, trafficClass, e.utm_medium, e.referrer_host, e.schema_version, now).run();
+      // 原子去重（P1）：單一 INSERT ... WHERE NOT EXISTS，SELECT 後 INSERT 的
+      // 競態（兩請求同時通過檢查各寫一筆）不存在。RETURNING id 無列 = 被去重。
+      let dedupSql, dedupArgs;
+      if (e.event === 'visitor_returned' && anonHash) {
+        dedupSql = 'anon_hash = ? AND event = ? AND created_at > ?';
+        dedupArgs = [anonHash, e.event, now - window];
+      } else if (e.event === 'share_clicked') {
+        dedupSql = 'ip_hash = ? AND game = ? AND event = ? AND medium = ? AND created_at > ?';
+        dedupArgs = [ipHash, e.game, e.event, e.medium, now - window];
+      } else {
+        dedupSql = 'ip_hash = ? AND game = ? AND event = ? AND created_at > ?';
+        dedupArgs = [ipHash, e.game, e.event, now - window];
+      }
+      const inserted = await env.DB.prepare(
+        `INSERT INTO play_events (game,event,ip_hash,utm_source,utm_campaign,position,medium,anon_hash,traffic_class,utm_medium,referrer_host,schema_version,created_at)
+         SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?
+         WHERE NOT EXISTS (SELECT 1 FROM play_events WHERE ${dedupSql})
+         RETURNING id`
+      ).bind(e.game, e.event, ipHash, e.utm_source, e.utm_campaign, e.position, e.medium, anonHash, trafficClass, e.utm_medium, e.referrer_host, e.schema_version, now, ...dedupArgs).first();
+      if (!inserted) { deduped++; continue; }
       accepted++;
     }
     if (!isBatch) {
@@ -173,21 +191,34 @@ export async function onRequestPost({ request, env }) {
 
 export async function onRequestGet({ request, env }) {
   if (!env.DB) return errorResponse(503, 'db_not_bound', '量測還沒開張，喵。');
-  const days = Math.min(30, Math.max(1, parseInt(new URL(request.url).searchParams.get('days') || '7', 10) || 7));
-  const since = Math.floor(Date.now() / 1000) - days * 86400;
+  const params = new URL(request.url).searchParams;
+  const days = Math.min(30, Math.max(1, parseInt(params.get('days') || '7', 10) || 7));
+  // 預設 external 口徑（P1，與 /api/stats 一致）：bot/internal/unknown 歷史列
+  // 不混入總量/byEvent/byGame；?traffic=all 才看全流量，scope 明標。
+  const traffic = params.get('traffic') || 'external';
+  if (!['external', 'all', 'bot', 'internal', 'unknown'].includes(traffic)) {
+    return errorResponse(400, 'invalid_traffic', 'traffic 只准 external/all/bot/internal/unknown，喵。');
+  }
+  const scopeSql = traffic === 'all' ? '' : ' AND traffic_class = ?';
+  const scopeArgs = traffic === 'all' ? [] : [traffic];
+  const now = Math.floor(Date.now() / 1000);
+  const since = now - days * 86400;
   try {
     await ensureTable(env.DB);
     const total = await env.DB.prepare(
       `SELECT COUNT(*) AS events,
               COUNT(DISTINCT ip_hash) AS ips,
               COUNT(DISTINCT ip_hash || ':' || game) AS ip_game
+       FROM play_events WHERE created_at >= ?${scopeSql}`).bind(since, ...scopeArgs).first();
+    const allTraffic = await env.DB.prepare(
+      `SELECT COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips
        FROM play_events WHERE created_at >= ?`).bind(since).first();
     const byEvent = (await env.DB.prepare(
       `SELECT event, COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips,
               COUNT(DISTINCT NULLIF(anon_hash, '')) AS anons
-       FROM play_events WHERE created_at >= ? GROUP BY event ORDER BY events DESC`
-    ).bind(since).all()).results;
-    // 每款拆事件：漏斗六段逐款算 CTR/開始率/完成率靠這張
+       FROM play_events WHERE created_at >= ?${scopeSql} GROUP BY event ORDER BY events DESC`
+    ).bind(since, ...scopeArgs).all()).results;
+    // 每款拆事件：事件量逐款拆（非 cohort，各段不是同一批人，見 scope.note）
     const byGame = (await env.DB.prepare(
       `SELECT game, COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips,
               SUM(CASE WHEN event = 'card_viewed' THEN 1 ELSE 0 END) AS card_viewed,
@@ -197,23 +228,32 @@ export async function onRequestGet({ request, env }) {
               SUM(CASE WHEN event = 'complete' THEN 1 ELSE 0 END) AS complete,
               SUM(CASE WHEN event = 'share_clicked' THEN 1 ELSE 0 END) AS share_clicked,
               SUM(CASE WHEN event = 'visitor_returned' THEN 1 ELSE 0 END) AS visitor_returned
-       FROM play_events WHERE created_at >= ? GROUP BY game ORDER BY events DESC LIMIT 500`
-    ).bind(since).all()).results;
+       FROM play_events WHERE created_at >= ?${scopeSql} GROUP BY game ORDER BY events DESC LIMIT 500`
+    ).bind(since, ...scopeArgs).all()).results;
     const bySource = (await env.DB.prepare(
       `SELECT utm_source, utm_medium, referrer_host, COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips
-       FROM play_events WHERE created_at >= ? AND traffic_class = 'external'
+       FROM play_events WHERE created_at >= ?${scopeSql}
        GROUP BY utm_source, utm_medium, referrer_host ORDER BY events DESC LIMIT 20`
-    ).bind(since).all()).results;
+    ).bind(since, ...scopeArgs).all()).results;
     const byTraffic = (await env.DB.prepare(
       `SELECT traffic_class, COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips
        FROM play_events WHERE created_at >= ? GROUP BY traffic_class ORDER BY events DESC`
     ).bind(since).all()).results;
     const external = await env.DB.prepare(
       `SELECT COUNT(*) AS events, COUNT(DISTINCT ip_hash) AS ips,
-              SUM(CASE WHEN event = 'game_started' THEN 1 ELSE 0 END) AS game_started,
-              SUM(CASE WHEN event = 'complete' THEN 1 ELSE 0 END) AS complete,
-              SUM(CASE WHEN event = 'share_clicked' THEN 1 ELSE 0 END) AS share_clicked
+              COALESCE(SUM(CASE WHEN event = 'game_started' THEN 1 ELSE 0 END), 0) AS game_started,
+              COALESCE(SUM(CASE WHEN event = 'complete' THEN 1 ELSE 0 END), 0) AS complete,
+              COALESCE(SUM(CASE WHEN event = 'share_clicked' THEN 1 ELSE 0 END), 0) AS share_clicked
        FROM play_events WHERE created_at >= ? AND traffic_class = 'external'`).bind(since).first();
-    return jsonResponse({ ok: true, days, ...total, external, byTraffic, byEvent, byGame, bySource }, 200, { 'cache-control': 'public, max-age=60' });
+    const gaps = (await env.DB.prepare(
+      `SELECT bucket_hour, reason, dropped FROM play_gaps WHERE bucket_hour >= ? ORDER BY bucket_hour`
+    ).bind(since).all()).results;
+    return jsonResponse({
+      ok: true, days, generated_at: now,
+      scope: { traffic, cohort: false, basis: 'event_counts',
+        note: '漏斗各段為事件量、不是同一批人（cohort），段間比值不是轉換率。預設只算 external。' },
+      ...total, all_traffic: allTraffic, external, byTraffic, byEvent, byGame, bySource,
+      data_quality: { gaps, gap_dropped_min: gaps.reduce((a, g) => a + (g.dropped || 0), 0) },
+    }, 200, { 'cache-control': 'public, max-age=60' });
   } catch { return errorResponse(500, 'db_error', '量測讀取失敗，喵。'); }
 }

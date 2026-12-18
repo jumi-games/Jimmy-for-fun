@@ -113,6 +113,8 @@ function mockDb(seedUsage) {
           return { success: true };
         },
         async first() {
+          // 原子去重 INSERT ... WHERE NOT EXISTS ... RETURNING id（mock 無重複列）
+          if (sql.includes('INSERT INTO play_events')) { playRows.push(args); return { id: playRows.length }; }
           if (sql.includes('INSERT INTO usage_daily')) {
             const v = (usage.get(args[0]) || 0) + args[1];
             usage.set(args[0], v);

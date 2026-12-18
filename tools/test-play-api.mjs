@@ -3,42 +3,67 @@ import { onRequestPost, onRequestGet } from '../functions/api/play.js';
 import { hashIp } from '../functions/_lib/validate.js';
 
 let rows = [];
+let gaps = [];
+let usageDaily = {};
 const db = {
   prepare(sql) {
     let args = [];
     const stmt = {
       bind(...a) { args = a; return stmt; },
       async run() {
-        if (sql.startsWith('INSERT')) {
-          const cols = sql.match(/\(([^)]+)\) VALUES/)[1].split(',').map(s => s.trim());
-          const row = { position: -1, medium: '', anon_hash: '' };
-          cols.forEach((c, i) => { row[c] = args[i]; });
-          rows.push(row);
+        if (sql.includes('INSERT INTO play_gaps')) {
+          const g = gaps.find(x => x.bucket_hour === args[0] && x.reason === 'usage_70');
+          if (g) g.dropped += args[1]; else gaps.push({ bucket_hour: args[0], reason: 'usage_70', dropped: args[1] });
         }
         return { success: true };
       },
       async first() {
-        if (sql.includes('anon_hash = ? AND event = ?')) {
-          return { c: rows.filter(r => r.anon_hash === args[0] && r.event === args[1] && r.created_at > args[2]).length };
+        if (sql.includes('usage_daily')) { // usage counter store
+          if (sql.includes('INSERT')) usageDaily[args[0]] = (usageDaily[args[0]] || 0) + args[1];
+          return { requests: usageDaily[args[0]] || 0 };
         }
-        if (sql.includes('AND medium = ?')) {
-          return { c: rows.filter(r => r.ip_hash === args[0] && r.game === args[1] && r.event === args[2] && (r.medium || '') === args[3] && r.created_at > args[4]).length };
+        // 原子去重 INSERT ... SELECT ... WHERE NOT EXISTS ... RETURNING id
+        if (sql.includes('INSERT INTO play_events')) {
+          const cols = sql.match(/play_events \(([^)]+)\)/)[1].split(',').map(x => x.trim());
+          const row = { position: -1, medium: '', anon_hash: '' };
+          cols.forEach((c, i) => { row[c] = args[i]; });
+          const d = args.slice(cols.length);
+          let dup;
+          if (sql.includes('anon_hash = ? AND event = ?')) {
+            dup = rows.some(r => r.anon_hash === d[0] && r.event === d[1] && r.created_at > d[2]);
+          } else if (sql.includes('AND medium = ?')) {
+            dup = rows.some(r => r.ip_hash === d[0] && r.game === d[1] && r.event === d[2] && (r.medium || '') === d[3] && r.created_at > d[4]);
+          } else {
+            dup = rows.some(r => r.ip_hash === d[0] && r.game === d[1] && r.event === d[2] && r.created_at > d[3]);
+          }
+          if (dup) return null;
+          rows.push(row);
+          return { id: rows.length };
         }
-        if (sql.includes('ip_hash = ? AND game = ?')) {
-          return { c: rows.filter(r => r.ip_hash === args[0] && r.game === args[1] && r.event === args[2] && r.created_at > args[3]).length };
-        }
-        if (sql.includes('ip_hash = ? AND event = ?')) {
+        if (sql.includes('ip_hash = ? AND event = ?')) { // rate limit count
           return { c: rows.filter(r => r.ip_hash === args[0] && r.event === args[1] && r.created_at > args[2]).length };
         }
         if (sql.includes('COUNT(DISTINCT')) {
-          const rs = rows.filter(r => r.created_at >= args[0]);
-          return { events: rs.length, ips: new Set(rs.map(r => r.ip_hash)).size, ip_game: new Set(rs.map(r => r.ip_hash + ':' + r.game)).size };
+          let rs = rows.filter(r => r.created_at >= args[0]);
+          if (sql.includes('traffic_class = ?')) rs = rs.filter(r => r.traffic_class === args[1]);
+          if (sql.includes("traffic_class = 'external'")) rs = rs.filter(r => r.traffic_class === 'external');
+          const out = { events: rs.length, ips: new Set(rs.map(r => r.ip_hash)).size,
+            ip_game: new Set(rs.map(r => r.ip_hash + ':' + r.game)).size };
+          if (sql.includes('game_started')) {
+            out.game_started = rs.filter(r => r.event === 'game_started').length;
+            out.complete = rs.filter(r => r.event === 'complete').length;
+            out.share_clicked = rs.filter(r => r.event === 'share_clicked').length;
+          }
+          return out;
         }
         return null;
       },
       async all() {
+        if (sql.includes('FROM play_gaps')) {
+          return { results: gaps.filter(g => g.bucket_hour >= args[0]) };
+        }
         let rs = rows.filter(r => r.created_at >= args[0]);
-        if (sql.includes("traffic_class = 'external'")) rs = rs.filter(r => r.traffic_class === 'external');
+        if (sql.includes('traffic_class = ?')) rs = rs.filter(r => r.traffic_class === args[1]);
         const key = sql.includes('GROUP BY game') ? 'game'
           : sql.includes('GROUP BY event') ? 'event'
           : sql.includes('GROUP BY traffic_class') ? 'traffic_class' : 'utm_source';
@@ -49,6 +74,7 @@ const db = {
           const out = { [key]: k, events: v.length, ips: new Set(v.map(r => r.ip_hash)).size };
           if (key === 'event') out.anons = new Set(v.map(r => r.anon_hash).filter(Boolean)).size;
           if (key === 'game') EVS.forEach(e => { out[e] = v.filter(r => r.event === e).length; });
+          if (key === 'utm_source') { out.utm_medium = v[0].utm_medium || ''; out.referrer_host = v[0].referrer_host || ''; }
           return out;
         }).sort((a, b) => b.events - a.events) };
       },
@@ -177,7 +203,16 @@ check('rate limit 60/h -> 429', (await post({ game: 'racing', event: 'complete',
 r = await onRequestGet({ request: new Request('http://x/api/play?days=999'), env });
 const agg = await r.json();
 check('GET days clamped 30', agg.days === 30);
-check('GET totals', agg.events === rows.length && agg.ips === 5, JSON.stringify({ events: agg.events, ips: agg.ips, ip_game: agg.ip_game }));
+check('GET default scope external (bot/internal/unknown excluded from totals)',
+  agg.scope.traffic === 'external' && agg.scope.cohort === false &&
+  agg.events === rows.filter(x => x.traffic_class === 'external').length &&
+  agg.all_traffic.events === rows.length,
+  JSON.stringify({ events: agg.events, all: agg.all_traffic, rows: rows.length }));
+const aggAll = await (await onRequestGet({ request: new Request('http://x/api/play?days=30&traffic=all'), env })).json();
+check('GET traffic=all totals', aggAll.events === rows.length && aggAll.ips === 5,
+  JSON.stringify({ events: aggAll.events, ips: aggAll.ips }));
+check('GET invalid traffic -> 400',
+  (await onRequestGet({ request: new Request('http://x/api/play?traffic=nope'), env })).status === 400);
 check('GET byGame/bySource present', Array.isArray(agg.byGame) && Array.isArray(agg.bySource) && agg.byGame[0].events >= agg.byGame.at(-1).events);
 check('GET no ip_hash leak', !JSON.stringify(agg).includes(rows[0].ip_hash));
 check('GET no anon_hash leak', !JSON.stringify(agg).includes(anonRow.anon_hash));
@@ -201,6 +236,29 @@ check('GET byGame per-event split',
   !!df && df.card_clicked === 1 && df.game_started === 1 && df.share_clicked === 2 &&
   df.card_viewed + df.card_clicked + df.game_started + df.stay30 + df.complete +
   df.share_clicked + df.visitor_returned === df.events, JSON.stringify(df));
+
+// 缺口標記：用量熔斷停寫不靜默，play_gaps 有列且 GET data_quality 明標
+{
+  const { _resetUsageForTests } = await import('../functions/_lib/usage.js');
+  _resetUsageForTests();
+  const gapEnv = { DB: db, SESSION_SECRET: 'test-secret', USAGE_DAILY_BUDGET: '1' };
+  // budget=1：第 1 筆 hit 後 level>=90，playWrite 關閉
+  const gr = await onRequestPost({ request: new Request('http://x/api/play', {
+    method: 'POST', headers: { 'cf-connecting-ip': '7.7.7.7', 'content-type': 'application/json', 'user-agent': 'Mozilla/5.0' },
+    body: JSON.stringify({ events: [
+      { game: 'gap-a', event: 'game_started' }, { game: 'gap-b', event: 'game_started' }] }),
+  }), env: gapEnv });
+  const gj = await gr.json();
+  check('usage degraded response marks gap', gj.degraded === 'usage_70' && gj.accepted === 0 && gj.gap_marked === true,
+    JSON.stringify(gj));
+  check('gap row written with dropped count', gaps.length === 1 && gaps[0].dropped === 2,
+    JSON.stringify(gaps));
+  check('degraded events not in play_events', !rows.some(x => x.game.startsWith('gap-')));
+  const aggGap = await (await onRequestGet({ request: new Request('http://x/api/play?days=7'), env })).json();
+  check('GET data_quality surfaces gap', aggGap.data_quality.gap_dropped_min === 2,
+    JSON.stringify(aggGap.data_quality));
+  _resetUsageForTests();
+}
 
 console.log(`\n${pass} pass / ${fail} fail`);
 process.exit(fail ? 1 : 0);

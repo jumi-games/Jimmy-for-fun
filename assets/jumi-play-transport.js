@@ -31,12 +31,27 @@
         utm_campaign: attr.utm_campaign || '', referrer_host: attr.referrer_host || '',
         internal: internal, webdriver: !!navigator.webdriver
       });
-      try {
-        if (navigator.sendBeacon &&
-            navigator.sendBeacon('/api/play', new Blob([body], { type: 'application/json' }))) return;
-      } catch (e) {}
-      fetch('/api/play', { method: 'POST', headers: { 'content-type': 'application/json' },
-                           body: body, keepalive: true }).catch(function () {});
+      /* 重試（P1，與 mobile.js 同策略）：網路錯誤/5xx 退避重試共 3 次，
+         4xx 不重試；後端 share 10 分鐘去重，重送不灌水。全滅退 sendBeacon。 */
+      var delays = [0, 800, 2400];
+      (function attempt(i) {
+        var p;
+        try {
+          p = fetch('/api/play', { method: 'POST', headers: { 'content-type': 'application/json' },
+                                   body: body, keepalive: true });
+        } catch (e) { p = Promise.reject(e); }
+        p.then(function (r) {
+          if (r && (r.ok || (r.status >= 400 && r.status < 500))) return;
+          retry(i);
+        }).catch(function () { retry(i); });
+        function retry(j) {
+          if (j + 1 < delays.length) { setTimeout(function () { attempt(j + 1); }, delays[j + 1]); return; }
+          try {
+            if (navigator.sendBeacon &&
+                navigator.sendBeacon('/api/play', new Blob([body], { type: 'application/json' }))) return;
+          } catch (e) {}
+        }
+      })(0);
     }
   };
 })();

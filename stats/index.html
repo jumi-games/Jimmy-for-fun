@@ -58,15 +58,28 @@ th{color:#7a5a33}
 <p class="days" role="group" aria-label="時間範圍">
 <button data-days="1" aria-pressed="false">近 1 天</button><button data-days="7" aria-pressed="true">近 7 天</button><button data-days="30" aria-pressed="false">近 30 天</button>
 </p>
+<p class="days" role="group" aria-label="流量口徑">
+<button data-traffic="external" aria-pressed="true">只看外部玩家（預設）</button><button data-traffic="all" aria-pressed="false">全部流量（含 bot/自測/歷史）</button>
+</p>
+<p class="muted" id="scope-note">口徑：預設只算 external（外部玩家）；bot、內部自測、schema v2 前的歷史列（unknown）不混入。切到「全部流量」時數字含自測與 bot，不可當玩家數。</p>
 <div class="card warn" id="sample-warn" hidden></div>
 <section class="kpis" id="kpis" aria-label="關鍵數字"></section>
 
-<section class="card"><h2>漏斗：看到 → 點 → 玩 → 完成</h2><div id="funnel"></div>
+<section class="card"><h2>事件量（不是漏斗轉換率）</h2><div id="funnel"></div>
+<p class="muted"><b>各段不是同一批人（非 cohort）</b>：「看到/點卡」只在首頁量、「開始玩」是遊戲頁一載入就送、「停留30秒/跨日回訪」全站頁面都送。所以段與段之間不能算轉換率（點卡甚至可能比開始玩少，因為很多人直接開遊戲連結進來），下面的比值只是事件量之比。</p>
 <p class="muted" id="funnel-note"></p></section>
 
 <section class="card"><h2>熱門遊戲（以「真的開始玩」排）</h2><div class="scroll"><table id="games">
 <thead><tr><th>遊戲</th><th>開始</th><th>完成</th><th>完成率</th><th>停留30秒</th><th>分享</th><th>不重複 IP</th></tr></thead><tbody></tbody></table></div>
-<p class="muted">完成率 = complete ÷ game_started。不是每款遊戲都有接完成回報，0 不一定是沒人玩完，也可能是那款還沒接。開始 &lt; 10 的完成率只當參考。</p></section>
+<p class="muted" id="games-note">完成比 = complete 事件 ÷ game_started 事件（事件量之比，非同一批人的完成率）。不是每款遊戲都有接完成回報，0 不一定是沒人玩完，也可能是那款還沒接。開始 &lt; 10 只當參考。</p></section>
+
+<section class="card"><h2>玩家投稿（factory / ugc）</h2><div class="scroll"><table id="factory">
+<thead><tr><th>投稿</th><th>看到卡</th><th>點卡</th><th>開始</th><th>完成</th><th>不重複 IP</th></tr></thead><tbody></tbody></table></div>
+<p class="muted">投稿卡在工廠頁的曝光/點擊記在 factory-*、真開玩記在 ugc-*，所以分開看；這張表以前 API 有、儀表板沒畫，投稿量到了也看不到。</p></section>
+
+<section class="card"><h2>流量分離（全流量對帳）</h2><div id="traffic"></div>
+<p class="muted">unknown = 分離機制上線前的歷史列，分不出是玩家還是自測，所以永遠不混進 external；external 因此是外部量的下限。</p>
+<p class="muted" id="gap-note"></p></section>
 
 <section class="card"><h2>來源 UTM</h2><div class="scroll"><table id="sources">
 <thead><tr><th>utm_source</th><th>utm_campaign</th><th>事件</th><th>不重複 IP</th><th>開始</th><th>完成</th></tr></thead><tbody></tbody></table></div>
@@ -81,12 +94,13 @@ th{color:#7a5a33}
 <section class="card"><h2>逐日（台北日）</h2><div class="scroll"><table id="daily">
 <thead><tr><th>日期</th><th>事件</th><th>不重複 IP</th><th>開始</th><th>完成</th></tr></thead><tbody></tbody></table></div></section>
 
-<section class="card"><h2>即時事件（最近 30 筆）</h2><ul class="feed" id="feed"></ul>
-<p class="muted">只顯示遊戲、事件、來源、時間。沒有 IP、沒有個人資料，後端連雜湊都不吐。</p></section>
+<section class="card"><h2>最近事件（30 筆，時間只到小時）</h2><ul class="feed" id="feed"></ul>
+<p class="muted">只顯示遊戲、事件、來源與<b>小時級</b>時間。流量還小時，精確到秒的時間加遊戲加來源就可能認出是誰，所以後端只給小時。沒有 IP、沒有個人資料，後端連雜湊都不吐。</p></section>
 
 <section class="card"><h2>怎麼量的（誠實版）</h2>
 <ul>
-<li>同一個 IP、同一款遊戲、同一種事件，1 小時內只記一次——量的是「不重複的人」，不是原始點擊數。</li>
+<li>同一個 IP、同一款遊戲、同一種事件，1 小時內只記一次（後端原子去重）——量的是「不重複的人」，不是原始點擊數。前端送失敗會退避重試 3 次；用量熔斷停寫的時段會在上面「流量分離」標缺口，數字是下限。</li>
+<li>預設只看 external 外部玩家；bot/自測/歷史 unknown 分開列在「流量分離」，不混算。</li>
 <li>曝光（card_viewed）是首頁卡片滑進畫面，一個人滑首頁就能產生幾十筆，所以事件總量會比人數大很多，看人數請看不重複 IP。</li>
 <li>樣本還很小：百分比旁邊一定附 (分子/分母)，分母小於 100 時一個人就能讓百分比跳好幾格，別拿去做大決策。</li>
 <li>資料來自 <a href="/api/stats?days=7">/api/stats</a> 與 <a href="/api/play?days=7">/api/play</a>，自己抓去驗。</li>
@@ -95,16 +109,17 @@ th{color:#7a5a33}
 <script>
 (function(){
 'use strict';
-var days=7, timer=null;
+var days=7, traffic='external', timer=null;
 var EV_LABEL={card_viewed:'看到卡片',card_clicked:'點了卡片',game_started:'開始玩',stay30:'停留≥30秒',complete:'完成一局',share_clicked:'分享',visitor_returned:'跨日回訪'};
 var FUNNEL=['card_viewed','card_clicked','game_started','stay30','complete','share_clicked'];
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function pct(a,b){return b>0?Math.round(a/b*1000)/10+'% ('+a+'/'+b+')':'— (0/0)'}
-function rel(ts){
-  var s=Math.max(0,Math.floor(Date.now()/1000)-ts);
-  if(s<60)return s+' 秒前'; if(s<3600)return Math.floor(s/60)+' 分鐘前';
-  if(s<86400)return Math.floor(s/3600)+' 小時前'; return Math.floor(s/86400)+' 天前';
+function relHour(bucket){
+  var s=Math.max(0,Math.floor(Date.now()/1000)-bucket);
+  if(s<3600)return '這一小時內';
+  if(s<86400)return '約 '+Math.floor(s/3600)+' 小時前';
+  return '約 '+Math.floor(s/86400)+' 天前';
 }
 function fmtDay(bucket){
   var d=new Date((bucket+28800)*1000);
@@ -114,7 +129,8 @@ function render(d,degraded){
   var ev={}; (d.byEvent||[]).forEach(function(r){ev[r.event]=r.events});
   var started=ev.game_started||0, complete=ev.complete||0;
   var ret=d.returning||{known_anons:0,returned_anons:0,returned_events:0};
-  $('updated').textContent='更新於 '+new Date().toLocaleTimeString('zh-TW')+'（近 '+d.days+' 天'+(degraded?'，降級模式：即時事件暫缺':'')+'）';
+  var scopeTraffic=(d.scope&&d.scope.traffic)||traffic;
+  $('updated').textContent='更新於 '+new Date().toLocaleTimeString('zh-TW')+'（近 '+d.days+' 天，口徑：'+(scopeTraffic==='external'?'只看外部玩家':scopeTraffic)+(degraded?'，降級模式：即時事件暫缺':'')+'）';
   var warn=$('sample-warn');
   if((d.ips||0)<100||started<100){
     warn.hidden=false;
@@ -124,7 +140,7 @@ function render(d,degraded){
     [d.events||0,'事件總量','曝光佔大宗，別當人數'],
     [d.ips||0,'不重複 IP','最接近「幾個人」'],
     [started,'開始玩','game_started'],
-    [pct(complete,started),'完成率','complete ÷ 開始'],
+    [pct(complete,started),'完成比（事件量）','complete ÷ 開始，非 cohort'],
     [pct(ret.returned_anons,ret.known_anons),'回訪（已知 anon）','跨日再訪 ÷ 已知 anon'],
     [(d.events_1h==null?'—':d.events_1h),'近 1 小時事件',(d.ips_1h==null?'':'來自 '+d.ips_1h+' 個 IP')]
   ];
@@ -136,14 +152,28 @@ function render(d,degraded){
     var n=ev[e]||0;
     return '<div class="bar-row"><span>'+EV_LABEL[e]+'</span><div class="bar-track"><div class="bar-fill" style="width:'+Math.round(n/max*100)+'%"></div></div><span class="bar-num">'+n+'</span></div>';
   }).join('');
-  $('funnel-note').textContent='看到卡片→點卡 '+(ev.card_viewed?pct(ev.card_clicked||0,ev.card_viewed):'—')
-    +'；開始→完成 '+pct(complete,started)
-    +'；開始→停留30秒 '+pct(ev.stay30||0,started)+'。曝光一滑幾十筆，轉換率天生難看，這是量法不是藉口。';
+  $('funnel-note').textContent='事件量之比（非轉換率）：點卡/看到卡 '+(ev.card_viewed?pct(ev.card_clicked||0,ev.card_viewed):'—')
+    +'；完成/開始 '+pct(complete,started)
+    +'；停留30秒/開始 '+pct(ev.stay30||0,started)+'。曝光一滑幾十筆、各段量測頁面不同，比值天生難看，這是量法不是藉口。';
   document.querySelector('#games tbody').innerHTML=(d.byGame||[]).slice(0,15).map(function(g){
     return '<tr><td>'+esc(g.game)+'</td><td>'+g.game_started+'</td><td>'+g.complete+'</td><td>'
       +(g.game_started?pct(g.complete,g.game_started)+(g.game_started<10?' *':''):'—')
       +'</td><td>'+g.stay30+'</td><td>'+g.share_clicked+'</td><td>'+g.ips+'</td></tr>';
   }).join('')||'<tr><td colspan="7">這段時間還沒有資料</td></tr>';
+  document.querySelector('#factory tbody').innerHTML=(d.byFactory||[]).map(function(g){
+    return '<tr><td>'+esc(g.game)+'</td><td>'+g.card_viewed+'</td><td>'+g.card_clicked+'</td><td>'+g.game_started+'</td><td>'+g.complete+'</td><td>'+g.ips+'</td></tr>';
+  }).join('')||'<tr><td colspan="6">這段時間還沒有投稿事件</td></tr>';
+  var tLabel={external:'外部玩家',bot:'bot',internal:'內部自測',unknown:'歷史 unknown'};
+  $('traffic').innerHTML=(d.byTraffic||[]).map(function(t){
+    return '<span class="tag">'+esc(tLabel[t.traffic_class]||t.traffic_class)+' '+t.events+' 事件 / '+t.ips+' IP</span> ';
+  }).join('')||'<span class="muted">沒有資料</span>';
+  var dq=d.data_quality||{gaps:[],gap_dropped_min:0};
+  $('gap-note').textContent=dq.gaps&&dq.gaps.length
+    ?'⚠️ 視窗內有 '+dq.gaps.length+' 個小時的量測缺口（用量熔斷停寫，至少丟了 '+dq.gap_dropped_min+' 筆），這段數字是下限。'
+    :'視窗內無已知量測缺口。';
+  if(d.truncation&&d.truncation.by_game_truncated){
+    $('games-note').textContent+='（熱門表只列前 '+d.truncation.by_game_limit+' 款，共 '+d.truncation.by_game_total_games+' 款有事件，列總和不是全站量。）';
+  }
   document.querySelector('#sources tbody').innerHTML=(d.bySource||[]).map(function(s){
     return '<tr><td>'+esc(s.utm_source||'(未標記)')+'</td><td>'+esc(s.utm_campaign||'—')+'</td><td>'+s.events+'</td><td>'+s.ips+'</td><td>'+(s.game_started||0)+'</td><td>'+(s.complete||0)+'</td></tr>';
   }).join('')||'<tr><td colspan="6">這段時間還沒有資料</td></tr>';
@@ -160,16 +190,16 @@ function render(d,degraded){
     return '<tr><td>'+fmtDay(r.bucket)+'</td><td>'+r.events+'</td><td>'+r.ips+'</td><td>'+r.game_started+'</td><td>'+r.complete+'</td></tr>';
   }).join('')||'<tr><td colspan="5">這段時間還沒有資料</td></tr>';
   $('feed').innerHTML=(d.recent||[]).map(function(r){
-    return '<li><time>'+rel(r.created_at)+'</time><span class="tag">'+esc(EV_LABEL[r.event]||r.event)+'</span><b>'+esc(r.game)+'</b>'
-      +(r.utm_source?'<span class="muted">via '+esc(r.utm_source)+(r.utm_campaign?' / '+esc(r.utm_campaign):'')+'</span>':'')+'</li>';
+    return '<li><time>'+relHour(r.bucket_hour)+'</time><span class="tag">'+esc(EV_LABEL[r.event]||r.event)+'</span><b>'+esc(r.game)+'</b>'
+      +(r.utm_source?'<span class="muted">via '+esc(r.utm_source)+'</span>':'')+'</li>';
   }).join('')||'<li>還沒有事件。去玩一款，馬上就會出現在這裡。</li>';
 }
 function load(){
-  fetch('/api/stats?days='+days).then(function(r){
+  fetch('/api/stats?days='+days+'&traffic='+traffic).then(function(r){
     if(!r.ok)throw new Error('stats '+r.status); return r.json();
   }).then(function(d){render(d,false)}).catch(function(){
     // 舊部署還沒有 /api/stats 時退回 /api/play 聚合（缺即時事件與時序，畫面會標降級）
-    fetch('/api/play?days='+days).then(function(r){return r.json()}).then(function(d){
+    fetch('/api/play?days='+days+'&traffic='+traffic).then(function(r){return r.json()}).then(function(d){
       d.hourly=[];d.daily=[];d.recent=[];d.events_1h=null;d.ips_1h=null;
       var ret={known_anons:0,returned_anons:0,returned_events:0};
       (d.byEvent||[]).forEach(function(r){
@@ -182,10 +212,17 @@ function load(){
     }).catch(function(){$('updated').textContent='抓不到資料，喵。等一下再重新整理。'});
   });
 }
-document.querySelectorAll('.days button').forEach(function(b){
+document.querySelectorAll('[data-days]').forEach(function(b){
   b.addEventListener('click',function(){
     days=+b.dataset.days;
-    document.querySelectorAll('.days button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
+    document.querySelectorAll('[data-days]').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
+    load();
+  });
+});
+document.querySelectorAll('[data-traffic]').forEach(function(b){
+  b.addEventListener('click',function(){
+    traffic=b.dataset.traffic;
+    document.querySelectorAll('[data-traffic]').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
     load();
   });
 });

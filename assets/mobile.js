@@ -101,12 +101,32 @@
         localStorage.setItem('jumi-anon-id',anonId);
       }
     }catch(e){}
-    function post(payload){
+    /* 重試（P1）：舊版 sendBeacon/fire-and-forget 失敗就默默丟數。
+       fetch keepalive 拿得到回應：網路錯誤/5xx 退避重試共 3 次；
+       4xx（非法事件/限流）不重試。後端 1 小時去重，重送不會灌水。
+       全失敗回呼 onFail 清掉已送標記，之後的頁面還能再送。 */
+    function post(payload,onFail){
       var body=JSON.stringify(payload);
-      try{
-        if(navigator.sendBeacon&&navigator.sendBeacon('/api/play',new Blob([body],{type:'application/json'})))return;
-      }catch(e){}
-      fetch('/api/play',{method:'POST',headers:{'content-type':'application/json'},body:body,keepalive:true}).catch(function(){});
+      var delays=[0,800,2400];
+      function attempt(i){
+        var p;
+        try{
+          p=fetch('/api/play',{method:'POST',headers:{'content-type':'application/json'},body:body,keepalive:true});
+        }catch(e){ p=Promise.reject(e); }
+        p.then(function(r){
+          if(r&&(r.ok||(r.status>=400&&r.status<500)))return;
+          retry(i);
+        }).catch(function(){ retry(i); });
+      }
+      function retry(i){
+        if(i+1<delays.length){ setTimeout(function(){attempt(i+1);},delays[i+1]); return; }
+        /* fetch 全滅才退 sendBeacon（無回應確認，聊勝於無） */
+        try{
+          if(navigator.sendBeacon&&navigator.sendBeacon('/api/play',new Blob([body],{type:'application/json'})))return;
+        }catch(e){}
+        if(onFail)onFail();
+      }
+      attempt(0);
     }
     function send(event,extra,allowRepeat){
       var slug=(extra&&extra.game)||game;
@@ -124,7 +144,12 @@
         webdriver:!!navigator.webdriver,
         session_token:window.__jumiSessionToken||''};
       if(extra){for(var k in extra)payload[k]=extra[k];}
-      post(payload);
+      post(payload,function(){
+        if(!allowRepeat){
+          delete sent[slug+'|'+event];
+          try{sessionStorage.removeItem('jumi-play-'+slug+'-'+event);}catch(e){}
+        }
+      });
     }
     /* session token：遊戲頁載入即領，complete/高分提交帶它證明真的開過頁 */
     var tokenReady=Promise.resolve('');
