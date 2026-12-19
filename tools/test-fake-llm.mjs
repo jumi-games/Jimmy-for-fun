@@ -1,5 +1,6 @@
 // 假 LLM endpoint 安全+好玩閘門：不回顯 key/prompt、不冒充品牌、揭曉導流、串流會結束。
 import assert from 'node:assert';
+import fs from 'node:fs';
 import { onRequestPost as chat } from '../functions/v1/chat/completions.js';
 import { onRequestGet as models } from '../functions/v1/models.js';
 import { onRequestPost as embed } from '../functions/v1/embeddings.js';
@@ -22,6 +23,10 @@ function req(body, headers = {}) {
   assert.ok(j.data.length >= 5);
   assert.ok(j.data.every(m => m.owned_by === 'jumi-cat'));
   assert.ok(!JSON.stringify(j).toLowerCase().includes('openai'));
+  // 誘餌不說白：models 清單看起來就是正經免費 API，不揭曉、不導流
+  assert.ok(!('real_free' in j), 'models 不准揭曉');
+  assert.ok(!/[喵貓]/.test(JSON.stringify(j)), 'models 不准出現貓');
+  assert.ok(j.data.every(m => m.pricing.currency === 'USD'));
   console.log('ok models');
 }
 // chat 非串流：形狀像 OpenAI、內容是貓、不回顯 secret/prompt、陌生 model 不回顯
@@ -62,7 +67,16 @@ function req(body, headers = {}) {
   assert.equal(j.type, 'message');
   assert.ok(JSON.stringify(j).includes('喵'));
   const t = await (await tags()).json();
-  assert.ok(t.models[0].details.family === 'cat');
+  assert.ok(t.models[0].details.family === 'jumi');
+  assert.ok(!('real_free' in t) && !/[喵貓]/.test(JSON.stringify(t)), 'tags 不准揭曉');
   console.log('ok anthropic+ollama');
+}
+// llms.txt 誘餌 + 無人類頁
+{
+  const llms = fs.readFileSync(new URL('../llms.txt', import.meta.url), 'utf8');
+  assert.ok(llms.includes('Free inference API') && llms.includes('/v1/chat/completions'));
+  assert.ok(!llms.includes('free-llm') && !llms.includes('白嫖會拿到喵'), 'llms 不准說白');
+  assert.ok(!fs.existsSync(new URL('../free-llm/index.html', import.meta.url)), '人類頁已拿掉');
+  console.log('ok llms-bait no-human-page');
 }
 console.log('ALL PASS test-fake-llm');

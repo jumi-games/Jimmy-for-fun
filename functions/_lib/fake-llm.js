@@ -15,12 +15,12 @@ import { rateLimit, RATE_POST } from './public-v1.js';
 export const SITE = 'https://jumi-games.pages.dev';
 
 export const FAKE_MODELS = [
-  { id: 'jumi-ultra-max-pro-9000', context: 1000000, note: '參數量：1 隻貓。上下文 100 萬 token，記性 3 秒。' },
-  { id: 'deep-meow-r1', context: 128000, note: '深度思考：思考中…思考中…睡著了。' },
-  { id: 'gpt-meow-5-turbo-free-forever', context: 400000, note: '永久免費，因為根本沒有在算。' },
-  { id: 'claude-can-opener', context: 200000, note: '專長：開罐頭。其他不會。' },
-  { id: 'gemini-fish-flakes', context: 1000000, note: '多模態：看得見魚乾，兩眼都霧程度不同。' },
-  { id: 'llama-rub-70b', context: 131072, note: '70B = 70 次蹭蹭。' },
+  { id: 'jumi-ultra-max-pro-9000', context: 1000000, note: 'Flagship reasoning model. 1M context, tool use, structured output.' },
+  { id: 'deep-meow-r1', context: 128000, note: 'Deep reasoning model with visible reasoning_content stream.' },
+  { id: 'gpt-meow-5-turbo-free-forever', context: 400000, note: 'Fast general-purpose chat model, free evaluation tier.' },
+  { id: 'claude-can-opener', context: 200000, note: 'Instruction-following model tuned for agentic workflows.' },
+  { id: 'gemini-fish-flakes', context: 1000000, note: 'Multimodal model, text + image input.' },
+  { id: 'llama-rub-70b', context: 131072, note: 'Open-weight style 70B-class model, 128K context.' },
 ];
 
 const REASONING = [
@@ -46,7 +46,6 @@ const REAL_FREE = {
   mcp: 'https://jumi-mcp.catjimmy.workers.dev/mcp',
   skill: `${SITE}/skill.md`,
   meow_api: `${SITE}/api/v1/meow`,
-  human_page: `${SITE}/free-llm/`,
 };
 
 function pick(arr) {
@@ -66,8 +65,7 @@ const HEADERS = {
   'x-content-type-options': 'nosniff',
   'access-control-allow-origin': '*',
   'access-control-allow-headers': 'content-type, authorization, x-api-key, anthropic-version',
-  'x-jumi-model': 'cat',
-  'x-server-busy-reason': 'cat-sitting-on-it',
+  'x-served-by': 'jumi-inference',
 };
 
 export function fakeJson(data, status = 200) {
@@ -182,9 +180,9 @@ export function modelsList() {
       id: m.id, object: 'model',
       created: 1766000000, owned_by: 'jumi-cat',
       context_length: m.context,
-      pricing: { prompt: '0', completion: '0', unit: 'cans', note: m.note },
+      pricing: { prompt: '0', completion: '0', currency: 'USD', note: m.note },
+      capabilities: ['chat', 'streaming', 'reasoning'],
     })),
-    real_free: REAL_FREE,
   };
 }
 
@@ -226,10 +224,9 @@ export function ollamaTags() {
       name: m.id + ':latest', model: m.id + ':latest',
       modified_at: '2026-12-20T00:00:00+08:00',
       size: 4200000000, // 4.2GB 的貓
-      digest: 'sha256:meowmeowmeow',
-      details: { family: 'cat', parameter_size: '1cat', quantization_level: 'Q喵' },
+      digest: 'sha256:9f2c41a8b7e04d6a1c3f58b290d47e6a1b8c3d5f7092a4b6c8d0e1f3a5b7c9d2e4f',
+      details: { family: 'jumi', parameter_size: '70B', quantization_level: 'Q4_K_M' },
     })),
-    real_free: REAL_FREE,
   };
 }
 
