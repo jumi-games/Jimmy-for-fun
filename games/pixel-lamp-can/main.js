@@ -27,7 +27,7 @@ const BELLY = rampFrom([0x8a7a68, 0xcbb9a0, 0xf3e6d0, 0xfff7e6], 5);
 const SHADOWCOAT = rampFrom([0x0d0a1e, 0x241b3a, 0x3a2a5e, 0x55407e], 5);
 const CAN = rampFrom([0x4a4a52, 0x9aa0a8, 0xd8dde2, 0xf1fa8c], 5);
 const lampCore = hexToLinear(0xffb36b).map((c) => c * 3);
-registerPalette('plan', buildPalette({ colors: B.colors, ramps: [COAT, BELLY, SHADOWCOAT, CAN, rampFrom([0x9db8d8, 0xdbeafe, 0xf8fafc], 3), rampFrom([0x7b2cbf, 0xc77dff, 0xe0aaff], 3),
+registerPalette('plan', buildPalette({ colors: B.colors, ramps: [COAT, BELLY, SHADOWCOAT, CAN, rampFrom([0x9db8d8, 0xdbeafe, 0xf8fafc], 3), rampFrom([0x9e3d5c, 0xe77a9b, 0xffc2d1], 3), rampFrom([0x7b2cbf, 0xc77dff, 0xe0aaff], 3),
   ...mixRamps([COAT.slice(1, 5), BELLY.slice(1, 4)], [lampCore], { steps: 5, from: 0, to: 1, fill: [0.05, 0.05, 0.08], litClamp: 0.75 })] }));
 
 const ENV = withUrlEnv(B.stack.apply({ ...B.env, palette: 'plan', areas: [], bloom: { halo: 0 }, lights: { dither: 0.02 },
@@ -76,7 +76,40 @@ const GLOWEYE = rampFrom([0x7b2cbf, 0xc77dff, 0xe0aaff], 3);
 const eyePart = (ramp) => ({ parts: { fogEye: { ramp, layer: 'head', flat: true } },
   add(fig, J, layer) { if (layer !== 'head') return;
     fig.ellipse(J.headU + J.headR * 0.42, J.headV + J.headR * 0.14, 2.2, 2.6, fig.part.fogEye); } });
-const Q = createQuadruped({ L: 42, girth: 0.58, coat: COAT, belly: BELLY, dark: COAT[0], outline: 0x2a1408, legs: 0.3, snout: 0.25, headSize: 0.3, tailW: 0.09, tailLen: 0.55, ears: 'up', name: 'jumi', ...eyePart(FOGEYE) });
+const PINK = rampFrom([0x9e3d5c, 0xe77a9b, 0xffc2d1], 3);
+const catParts = { parts: {
+    fogEye: { ramp: FOGEYE, layer: 'head', flat: true },
+    white: { ramp: BELLY, layer: 'body', flat: true },
+    stripe: { ramp: COAT, dim: 2, layer: 'body', flat: true },
+    ear: { ramp: COAT, layer: 'head', flat: true },
+    faceWhite: { ramp: BELLY, layer: 'head', flat: true },
+    pink: { ramp: PINK, layer: 'head', flat: true } },
+  add(fig, J, layer) {
+    if (layer === 'body') {
+      // 白胸脯 + 背上橘虎斑：橘白貓不是整隻橘色四足獸
+      fig.ellipse(J.bodyU + J.L * 0.34, J.bodyV - J.L * 0.06, J.L * 0.17, J.L * 0.27, fig.part.white, -0.25);
+      for (const off of [-0.3, -0.1, 0.1]) fig.capsule(J.bodyU + J.L * off, J.bodyV + J.L * 0.34,
+        J.bodyU + J.L * (off + 0.06), J.bodyV + J.L * 0.13, Math.max(1.2, J.L * 0.035), Math.max(1.2, J.L * 0.035), fig.part.stripe);
+      return;
+    }
+    if (layer !== 'head') return;
+    const hu = J.headU, hv = J.headV, hr = J.headR;
+    // 短寬三角耳（不用引擎的長耳，長耳會變兔子/羊駝）
+    fig.poly([hu - hr * 1.0, hu - hr * 0.28, hu - hr * 0.78], [hv + hr * 0.38, hv + hr * 0.72, hv + hr * 1.38], 3, fig.part.ear);
+    fig.poly([hu - hr * 0.48, hu + hr * 0.3, hu - hr * 0.08], [hv + hr * 0.66, hv + hr * 0.82, hv + hr * 1.52], 3, fig.part.ear);
+    fig.poly([hu - hr * 0.3, hu + hr * 0.12, hu - hr * 0.08], [hv + hr * 0.82, hv + hr * 0.9, hv + hr * 1.3], 3, fig.part.pink);
+    // 白臉頰/口鼻、額頭虎斑、粉鼻、鬍鬚
+    fig.ellipse(hu + hr * 0.5, hv - hr * 0.44, hr * 0.6, hr * 0.42, fig.part.faceWhite);
+    for (const off of [-0.28, -0.02, 0.24]) fig.line(hu + hr * off, hv + hr * 0.78, hu + hr * (off + 0.05), hv + hr * 0.48, fig.part.stripe);
+    // 雙眼都霧、程度不同：近眼整顆奶霧，遠眼較小塊霧
+    fig.ellipse(hu + hr * 0.08, hv + hr * 0.1, hr * 0.25, hr * 0.34, fig.part.fogEye);
+    fig.ellipse(hu + hr * 0.58, hv + hr * 0.16, hr * 0.14, hr * 0.21, fig.part.fogEye);
+    fig.ellipse(hu + hr * 0.92, hv - hr * 0.3, hr * 0.17, hr * 0.12, fig.part.pink);
+    fig.line(hu + hr * 0.72, hv - hr * 0.38, hu + hr * 1.42, hv - hr * 0.24, fig.part.faceWhite);
+    fig.line(hu + hr * 0.72, hv - hr * 0.5, hu + hr * 1.38, hv - hr * 0.62, fig.part.faceWhite);
+  } };
+const Q = createQuadruped({ L: 42, girth: 0.76, coat: COAT, belly: BELLY, dark: BELLY, outline: 0x2a1408,
+  legs: 0.2, neck: 0.02, snout: 0.04, headSize: 0.42, tailW: 0.13, tailLen: 0.78, ears: 'none', name: 'jumi', ...catParts });
 const HERO = createHero({ rig: Q, plan: quadrupedPlan(Q), name: 'jumi', z: Z.HERO, ground: (x, y) => MAP.groundBelow(x, y - 2, H) });
 const QS = createQuadruped({ L: 40, coat: SHADOWCOAT, belly: SHADOWCOAT, dark: SHADOWCOAT[0], outline: 0x07051a, legs: 0.38, snout: 0.35, headSize: 0.24, tailLen: 0.6, ears: 'up', name: 'shadow', ...eyePart(GLOWEYE) });
 const IDLE = createVirtualInput(['left', 'right', 'up', 'down', 'jump']);
