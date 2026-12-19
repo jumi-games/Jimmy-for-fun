@@ -87,6 +87,8 @@ function standAt(x) {
 }
 const LAMPX = [70, 270, 470, 670, 870], PLATFORMS = [[180, 348, 76], [350, 310, 82], [540, 350, 76], [720, 302, 88], [150, 330, 64]];
 const $ = (id) => document.getElementById(id);
+// 手機實體按鈕狀態：DOM 事件直接入列，不靠某一幀剛好看到 pointer.down（快速點按會被掉幀吃掉）
+const TOUCH = { left: false, right: false, jump: false, jumpBuffer: 0 };
 let audio = null;
 function beep(f, d = 0.07) { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)();
   const o = audio.createOscillator(), g = audio.createGain(); o.type = 'square'; o.frequency.value = f;
@@ -126,7 +128,7 @@ function createSim(app) {
         $('endOv').classList.remove('hidden'); } beep(win ? 880 : 160, 0.25); },
     reset() {
       sim.world = createMoverWorld(MAP);
-      sim.ctl = createPlatformer(sim.world, sx - 4, sy - 16, { onEvent: (type, e) => app.events.emit(type, e) });
+      sim.ctl = createPlatformer(sim.world, sx - 4, sy - 16, { feel: { GRAVITY: 1150, JUMP_SPEED: 500, JUMP_CUT_MULT: 0.55 }, onEvent: (type, e) => app.events.emit(type, e) });
       sim.pilot = createPilot(sim.ctl, [{ to: goal }], { onEvent: (type) => { if (type === 'stuck') sim.stuck++; } });
       sim.done = false; sim.stuck = 0; sim.timeLeft = 60; sim.score = 0; sim.cans = 0; sim.dark = 0; sim.chain = 0;
       sim.lampTimer = 8; sim.darkStreak = 0; sim.warned = {}; sim.heartT = 0; sim.safe = true; sim.lampOrder = [4, 0, 3, 1]; sim.douseWarn = null; sim.spawnTimer = 0; sim.items = []; sim.shadow = { x: 820, y: 400, stolen: 0, cd: 0, face: -1, stride: 0 };
@@ -146,19 +148,16 @@ function createSim(app) {
     step(dt, input) {
       const { world, ctl, pilot, life, wind } = sim;
       world.update(dt);
-      // 觸控：按住左/右半邊移動，快速點一下跳；鍵盤照舊
-      const ptr = app.input.pointer;
-      if (sim.state === 'play' && ptr && ptr.down && ptr.inside) {
-        const vx = ptr.x < W / 2 ? -1 : 1;
-        sim.touch = { vx, t: (sim.touch?.t || 0) + dt };
-        ctl.update(dt, { down: (a) => (vx < 0 ? a === 'left' : a === 'right'), pressed: () => false,
-          buffered: () => false, consume: () => false, axisX: () => vx, axisY: () => 0 });
-      } else { if (sim.touch && sim.state === 'play' && sim.touch.t < 0.22) sim.jumpQueued = true;
-        sim.touch = null; if (demo) pilot.update(dt);
-        const jq = sim.jumpQueued; sim.jumpQueued = false;
-        ctl.update(dt, demo ? pilot.input : (jq ? { down: (a) => a === 'jump' || !!input.down?.(a),
-          pressed: (a) => a === 'jump' || !!input.pressed?.(a), buffered: (a) => a === 'jump' || !!input.buffered?.(a),
-          consume: (a) => input.consume?.(a), axisX: () => input.axisX?.() ?? 0, axisY: () => input.axisY?.() ?? 0 } : input)); }
+      // 觸控實體按鈕（左/右/跳）與鍵盤合併；跳躍入列 0.25 秒，掉幀也不吃掉點按
+      if (demo) { pilot.update(dt); ctl.update(dt, pilot.input); }
+      else { ctl.update(dt, {
+          down: (a) => (a === 'jump' ? TOUCH.jump : a === 'left' ? TOUCH.left : a === 'right' ? TOUCH.right : false) || !!input.down?.(a),
+          pressed: (a) => (a === 'jump' && TOUCH.jumpBuffer > 0) || !!input.pressed?.(a),
+          buffered: (a) => (a === 'jump' && TOUCH.jumpBuffer > 0) || !!input.buffered?.(a),
+          consume: (a) => { if (a === 'jump') TOUCH.jumpBuffer = 0; input.consume?.(a); },
+          axisX: () => ((TOUCH.right ? 1 : 0) - (TOUCH.left ? 1 : 0)) || (input.axisX?.() ?? 0),
+          axisY: () => input.axisY?.() ?? 0 });
+        if (TOUCH.jumpBuffer > 0) TOUCH.jumpBuffer -= dt; }
       if (ctl.body.y > GRID.pxH + px(40)) { ctl.body.x = sx - 4; ctl.body.y = sy - 16; }
       HERO.update(dt, ctl.anim, wind.sample);
       life.actor(ctl.body, ctl.anim.vx, ctl.anim.vy); life.update(dt, cam); cam.update(dt, ctl.body);
@@ -271,6 +270,13 @@ addEventListener('resize', refit); addEventListener('orientationchange', () => s
 window.visualViewport?.addEventListener('resize', refit); refit();
 let lastBuf = ''; setInterval(() => { const k = canvas.width + 'x' + canvas.height;
   if (k !== lastBuf) { lastBuf = k; refit(); } }, 400);
+function bindHold(id, key, onDown) { const el = $(id); if (!el) return;
+  const on = (e) => { e.preventDefault(); TOUCH[key] = true; onDown?.(); try { el.setPointerCapture(e.pointerId); } catch (err) {} };
+  const off = (e) => { e.preventDefault(); TOUCH[key] = false; };
+  el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off);
+  el.addEventListener('pointercancel', off); el.addEventListener('contextmenu', (e) => e.preventDefault()); }
+bindHold('leftBtn', 'left'); bindHold('rightBtn', 'right');
+bindHold('jumpBtn', 'jump', () => { TOUCH.jumpBuffer = 0.25; });
 $('startBtn')?.addEventListener('click', () => SIM.start());
 $('relightBtn')?.addEventListener('click', () => SIM.relight());
 $('againBtn')?.addEventListener('click', () => SIM.start());
@@ -281,5 +287,6 @@ $('shareBtn')?.addEventListener('click', async () => {
     else { await navigator.clipboard.writeText(text + ' https://jumi-games.pages.dev/games/pixel-lamp-can/?utm_source=share&utm_medium=endcard&utm_campaign=pixel-lamp-can');
       SIM.toast('戰報複製好了'); } } catch (e) { SIM.toast('分享失敗，再試一次'); } });
 window.__pixelLamp = { start: () => SIM.start(), state: () => SIM && ({ state: SIM.state, score: SIM.score, cans: SIM.cans, dark: SIM.dark, lit: SIM.lit, safe: SIM.safe, lampsOn: SIM.lamps.filter((l) => l.lit).length,
+  x: Math.round(SIM.ctl.anim.x), y: Math.round(SIM.ctl.anim.y), vy: Math.round(SIM.ctl.anim.vy), grounded: !!SIM.ctl.anim.grounded,
   viewFill: app.renderer.layout.canvasW ? +(app.renderer.layout.w / app.renderer.layout.canvasW).toFixed(3) : 0,
   endText: document.getElementById('endText')?.textContent || '' }) };
