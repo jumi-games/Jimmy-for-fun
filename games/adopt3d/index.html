@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>3D等家貓舍｜丟罐頭，讓牠被看見</title>
+<meta name="description" content="真實收容所等家貓住進3D貓舍。丟罐頭博信任，膽小貓會被嚇跑；等最久的那隻沒被看見，你就輸了。全網一起讓100隻貓被看見。">
+<meta property="og:title" content="3D等家貓舍｜丟罐頭，讓牠被看見">
+<meta property="og:description" content="真貓、真收容所。膽小貓怕罐頭雨，等最久的沒被看見就輸。全網共享愛心。">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/adopt3d/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/heartbreak-cat.webp">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<script>
+window.__threeReady=new Promise(res=>{
+  const urls=['https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js',
+              'https://unpkg.com/three@0.149.0/build/three.min.js'];
+  (function tryLoad(i){if(i>=urls.length)return res(false);
+    const s=document.createElement('script');s.src=urls[i];
+    s.onload=()=>res(true);s.onerror=()=>tryLoad(i+1);document.head.appendChild(s);})(0);
+});
+</script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:#171126;color:#fff;overflow:hidden}
+#gl{position:fixed;inset:0}
+.hud{position:fixed;left:0;right:0;top:0;padding:10px 12px;display:flex;gap:8px;align-items:flex-start;pointer-events:none;z-index:5}
+.pill{background:rgba(23,17,38,.78);border:2px solid #e84a7f;border-radius:999px;padding:7px 13px;font-weight:900;font-size:15px}
+#goal{flex:1;min-width:0}
+#goalbar{height:10px;background:#3d2a5e;border-radius:99px;overflow:hidden;margin-top:4px}
+#goalfill{height:100%;width:0;background:linear-gradient(90deg,#e84a7f,#ffb7d1);transition:width .6s}
+#host{position:fixed;left:10px;bottom:10px;z-index:6;display:flex;align-items:flex-end;gap:8px;max-width:78vw;pointer-events:none}
+#host img{width:74px;filter:drop-shadow(0 4px 8px #0009)}
+#speech{background:#fff;color:#2b1b4d;border-radius:16px;padding:10px 13px;font-weight:800;line-height:1.45;font-size:15px;box-shadow:0 5px 0 #e84a7f}
+#feed{position:fixed;right:10px;bottom:10px;z-index:6;text-align:right;font-size:13px;font-weight:800;color:#ffe3ef;text-shadow:0 2px 6px #000;pointer-events:none;max-width:46vw}
+#feed div{margin-top:3px;animation:fadein .4s}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}}
+.panel{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(15,10,28,.55)}
+.card{background:#fff;color:#2b1b4d;border-radius:24px;padding:22px;max-width:440px;width:100%;box-shadow:0 8px 0 #e84a7f;max-height:88dvh;overflow:auto}
+.card h1{margin:0 0 8px;font-size:32px}.card p{line-height:1.65;font-size:16px}
+.btn{display:block;width:100%;border:0;border-radius:999px;padding:15px;font:inherit;font-weight:900;font-size:18px;background:#e84a7f;color:#fff;cursor:pointer;margin-top:10px}
+.btn.alt{background:#3d2a5e}.btn:active{transform:translateY(2px)}
+.card img.catphoto{width:100%;height:210px;object-fit:cover;border-radius:16px;background:#eee}
+.hidden{display:none!important}
+#aim{position:fixed;z-index:4;pointer-events:none;font-size:30px;transform:translate(-50%,-50%);display:none}
+a{color:#c2185b;font-weight:900}
+</style></head><body>
+<div id="gl"></div><div id="aim">🥫</div>
+<div class="hud">
+  <div class="pill" id="timer">75</div>
+  <div class="pill" id="cans">🥫×12</div>
+  <div class="pill" id="goal">💗 全網被看見 <span id="gtotal">…</span>/100<div id="goalbar"><div id="goalfill"></div></div></div>
+</div>
+<div id="host"><img src="../../assets/jumi-sit-trim.webp" alt="焗米，橘白貓兩眼都霧程度不同，歪頭"><div id="speech">牠們是真的在收容所等家的貓。拖曳瞄準、放開丟罐頭——膽小的別砸太近！</div></div>
+<div id="feed"></div>
+
+<div class="panel" id="startPanel"><div class="card">
+<h1>3D等家貓舍 🐱</h1>
+<p>8 隻<b>真實收容所</b>的貓住進來了。75 秒、12 個罐頭，丟罐頭博信任，信任滿了牠就走到你面前<b>被看見</b>。</p>
+<p>⚠️ 膽小貓被罐頭砸太近會嚇跑；貪吃貓會搶別人的罐頭。<br>
+👑 頭上標「等最久」的那隻沒被看見——你輸，牠繼續等。</p>
+<p>💗 全網玩家共享愛心：一起讓 100 隻貓被看見。</p>
+<button class="btn" id="startBtn">進貓舍</button>
+<p style="font-size:13px;color:#776">資料：農業部動物認領養開放資料。遊戲裡被看見≠被認養，想養請去現場看牠。</p>
+</div></div>
+
+<div class="panel hidden" id="catPanel"><div class="card" id="catCard"></div></div>
+<div class="panel hidden" id="endPanel"><div class="card" id="endCard"></div></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const MOA='https://data.moa.gov.tw/Service/OpenData/TransService.aspx?UnitId=QcbUEzN6E6DL&IsTransData=1&$top=600';
+let scene,camera,renderer,cats=[],cansFlying=[],heartsFx=[];
+let playing=false,timeLeft=75,cansLeft=12,seen=0,lastT=0,cooldown=0;
+let audioCtx=null;
+function say(t){$('speech').textContent=t;}
+function beep(f,d,type){try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type||'sine';o.frequency.value=f;
+  g.gain.setValueAtTime(.12,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+(d||.15));
+  o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+(d||.15));}catch(e){}}
+function meow(){beep(620,.18,'triangle');setTimeout(()=>beep(880,.22,'triangle'),90);}
+
+/* ---------- 資料 ---------- */
+function waitDays(c){const d=Date.parse(c.animal_opendate||c.animal_createtime||'');
+  return isNaN(d)?0:Math.max(0,Math.floor((Date.now()-d)/86400000));}
+async function loadCats(){
+  try{
+    const r=await fetch(MOA);if(!r.ok)throw 0;const data=await r.json();
+    let list=(Array.isArray(data)?data:[]).filter(c=>c.animal_kind==='貓'&&(!c.animal_status||c.animal_status==='OPEN')&&c.album_file);
+    if(list.length<8)throw 0;
+    list.sort((a,b)=>waitDays(b)-waitDays(a));
+    const longest=list[0];
+    const rest=list.slice(1).sort(()=>Math.random()-.5).slice(0,7);
+    return [longest,...rest].map((c,i)=>({
+      id:String(c.animal_subid||c.animal_id||('cat'+i)),
+      name:(c.animal_colour||'')+(c.animal_Variety||'貓'),
+      photo:c.album_file,shelter:c.shelter_name||c.animal_place||'',addr:c.shelter_address||'',
+      tel:c.shelter_tel||'',sex:c.animal_sex==='M'?'公':c.animal_sex==='F'?'母':'未明',
+      age:c.animal_age==='CHILD'?'幼貓':'成貓',wait:waitDays(c),longest:i===0,real:true}));
+  }catch(e){
+    say('收容所資料抓不到，先用示範貓陪你練手，真的貓在 /adopt/ 等你。');
+    return Array.from({length:8},(_,i)=>({id:'demo'+i,name:'示範貓'+(i+1),photo:'',shelter:'示範',
+      addr:'',tel:'',sex:'未明',age:'成貓',wait:90-i*9,longest:i===0,real:false}));
+  }
+}
+
+/* ---------- 3D ---------- */
+const FUR=[0xf2a65a,0x8a8f98,0x3a3a42,0xf5efe6,0xc97b4a,0x6b5b73,0xe8c39e,0x555f6e];
+function labelSprite(cat){
+  const cv=document.createElement('canvas');cv.width=256;cv.height=96;
+  const tex=new THREE.CanvasTexture(cv);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));
+  sp.scale.set(1.35,.51,1);sp.position.y=1.42;
+  cat.labelCv=cv;cat.labelTex=tex;drawLabel(cat);return sp;
+}
+function drawLabel(cat){
+  const x=cat.labelCv.getContext('2d');x.clearRect(0,0,256,96);
+  x.fillStyle='rgba(23,17,38,.82)';x.beginPath();x.roundRect(8,4,240,52,16);x.fill();
+  x.fillStyle=cat.longest?'#ffd166':'#fff';x.font='900 25px sans-serif';x.textAlign='center';
+  x.fillText((cat.longest?'👑等最久 ':'')+cat.name.slice(0,8),128,38);
+  x.fillStyle='#3d2a5e';x.beginPath();x.roundRect(28,64,200,16,8);x.fill();
+  x.fillStyle=cat.seen?'#ffd166':'#e84a7f';x.beginPath();
+  x.roundRect(28,64,Math.max(0,Math.min(200,cat.trust*2)),16,8);x.fill();
+  cat.labelTex.needsUpdate=true;
+}
+function makeCat(data,i){
+  const g=new THREE.Group();
+  const mat=new THREE.MeshLambertMaterial({color:FUR[i%FUR.length]});
+  const body=new THREE.Mesh(new THREE.SphereGeometry(.42,20,16),mat);
+  body.scale.set(1,.82,1.25);body.position.y=.42;g.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.3,20,16),mat);
+  head.position.set(0,.78,.42);g.add(head);
+  [-1,1].forEach(s=>{const ear=new THREE.Mesh(new THREE.ConeGeometry(.11,.24,4),mat);
+    ear.position.set(.17*s,1.06,.42);g.add(ear);});
+  const tail=new THREE.Mesh(new THREE.CylinderGeometry(.05,.07,.7,8),mat);
+  tail.position.set(0,.62,-.55);tail.rotation.x=-.9;g.add(tail);
+  if(data.photo){
+    const tex=new THREE.TextureLoader().setCrossOrigin('anonymous').load(data.photo,
+      t=>{t.encoding=THREE.sRGBEncoding;},undefined,()=>{});
+    const face=new THREE.Mesh(new THREE.CircleGeometry(.27,24),
+      new THREE.MeshBasicMaterial({map:tex}));
+    face.position.set(0,.78,.73);g.add(face);
+  }
+  const cat={...data,group:g,head,tail,trust:0,seen:false,
+    kind:['shy','bold','greedy'][i%3],
+    pos:new THREE.Vector3(-6+(i%4)*4,0,-2.5+Math.floor(i/4)*3.4),
+    target:null,state:'wander',stateT:Math.random()*2,speed:.7+Math.random()*.5};
+  g.scale.setScalar(.88);g.position.copy(cat.pos);g.add(labelSprite(cat));scene.add(g);return cat;
+}
+function initGL(){
+  scene=new THREE.Scene();scene.background=new THREE.Color(0x241a3d);
+  scene.fog=new THREE.Fog(0x241a3d,16,30);
+  camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,60);
+  camera.position.set(0,4.9,11);camera.lookAt(0,.3,-.8);
+  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  $('gl').appendChild(renderer.domElement);
+  scene.add(new THREE.AmbientLight(0xffe3ef,.85));
+  const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(5,9,6);scene.add(sun);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(18,13),
+    new THREE.MeshLambertMaterial({color:0x4a3568}));
+  floor.rotation.x=-Math.PI/2;scene.add(floor);
+  const rug=new THREE.Mesh(new THREE.CircleGeometry(3.4,32),
+    new THREE.MeshLambertMaterial({color:0xe84a7f}));
+  rug.rotation.x=-Math.PI/2;rug.position.y=.01;scene.add(rug);
+  // 貓跳台與紙箱
+  [[-7,-4],[7,-4],[-7,2.6],[7,2.6],[0,-4.6]].forEach(([x,z],i)=>{
+    const box=new THREE.Mesh(new THREE.BoxGeometry(1.3,1+i%2*.5,1.3),
+      new THREE.MeshLambertMaterial({color:i%2?0x7c5cff:0xc98a4b}));
+    box.position.set(x,(1+i%2*.5)/2,z);scene.add(box);});
+  const wall=new THREE.Mesh(new THREE.PlaneGeometry(18,6),
+    new THREE.MeshLambertMaterial({color:0x32224f}));
+  wall.position.set(0,3,-6.4);scene.add(wall);
+  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
+    camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+}
+
+/* ---------- 玩法 ---------- */
+function toss(tx,tz){
+  if(!playing||cansLeft<=0||cooldown>0)return;
+  cansLeft--;cooldown=.55;$('cans').textContent='🥫×'+cansLeft;beep(300,.1,'square');
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.2,14),
+    new THREE.MeshLambertMaterial({color:0xffd166}));
+  mesh.position.set(0,.6,7.6);scene.add(mesh);
+  cansFlying.push({mesh,t:0,from:mesh.position.clone(),to:new THREE.Vector3(tx,0.12,tz)});
+}
+function canLanded(p){
+  beep(180,.12,'square');
+  let reacted=false;
+  cats.forEach(cat=>{
+    if(cat.seen)return;
+    const d=cat.pos.distanceTo(p);
+    if(cat.kind==='shy'){
+      if(d<1.3){cat.trust=Math.max(0,cat.trust-22);cat.state='flee';cat.stateT=1.2;
+        cat.target=new THREE.Vector3(cat.pos.x+(cat.pos.x<p.x?-4:4),0,-4);
+        say('嚇到'+cat.name+'了！膽小貓要丟遠一點、等牠自己來。');reacted=true;}
+      else if(d<3.6){cat.state='approach';cat.target=p.clone().add(new THREE.Vector3(Math.sin(cat.pos.x*3)*.8,0,.7));cat.gain=16;reacted=true;}
+    }else if(d<4.6){
+      cat.state='approach';cat.target=p.clone().add(new THREE.Vector3(Math.sin(cat.pos.x*3+cat.pos.z)*.8,0,.7));
+      cat.gain=cat.kind==='greedy'?30:24;reacted=true;
+      if(cat.kind==='greedy')cats.forEach(o=>{if(o!==cat&&!o.seen&&o.state==='approach'&&o.target&&o.target.distanceTo(p)<.1){
+        o.state='wander';o.trust=Math.max(0,o.trust-6);}});
+    }
+    drawLabel(cat);
+  });
+  if(!reacted)say('罐頭落地，沒貓理你。丟近一點，或等牠們走過來。');
+  // 罐頭留 2.5 秒當誘餌
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.2,14),
+    new THREE.MeshLambertMaterial({color:0xffd166}));
+  mesh.position.copy(p);scene.add(mesh);
+  setTimeout(()=>scene.remove(mesh),2500);
+}
+function catSeen(cat){
+  cat.seen=true;seen++;meow();drawLabel(cat);
+  for(let i=0;i<14;i++)spawnHeart(cat.pos);
+  say(cat.name+'被看見了！'+(cat.longest?'等最久的牠，終於有人停下來。':''));
+  fetch('/api/adopt-hearts',{method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({cat_id:cat.id,name:cat.name})})
+    .then(r=>r.json()).then(showGlobal).catch(()=>{});
+  if(cat.real){
+    $('catCard').innerHTML=
+      (cat.photo?'<img class="catphoto" src="'+cat.photo.replace(/"/g,'')+'" alt="等家貓照片">':'')+
+      '<h1>'+cat.name+' 被看見了 💗</h1><p>'+cat.sex+'・'+cat.age+'・等家約 '+cat.wait+' 天<br>'+
+      cat.shelter+'<br>'+cat.addr+(cat.tel?'<br>☎ <a href="tel:'+cat.tel.replace(/[^0-9+]/g,'')+'">'+cat.tel+'</a>':'')+
+      '<br>收容編號 '+cat.id+'</p><p>遊戲裡被看見不算數。真的想養，去現場看牠。</p>'+
+      '<button class="btn" id="backBtn">回貓舍繼續</button>'+
+      '<a class="btn alt" style="text-align:center;text-decoration:none" href="../../adopt/">看更多等家貓</a>';
+    playing=false;$('catPanel').classList.remove('hidden');
+    $('backBtn').onclick=()=>{$('catPanel').classList.add('hidden');playing=true;};
+  }
+}
+function spawnHeart(p){
+  const cv=document.createElement('canvas');cv.width=cv.height=64;
+  const x=cv.getContext('2d');x.font='52px serif';x.fillText('💗',4,52);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true}));
+  sp.scale.set(.55,.55,1);sp.position.set(p.x+(Math.random()-.5),1.2,p.z);
+  scene.add(sp);heartsFx.push({sp,t:0});
+}
+function endGame(){
+  playing=false;
+  const longest=cats.find(c=>c.longest);
+  const trustSum=cats.reduce((s,c)=>s+c.trust,0);
+  const score=seen*100+Math.round(trustSum)- (12-cansLeft)*5;
+  const win=seen>=4&&longest.seen;
+  $('endCard').innerHTML='<h1>'+(win?'貓舍大勝利 🎉':longest.seen?'差一點點':'牠還在等…')+'</h1>'+
+    '<p>被看見 <b>'+seen+'/8</b> 隻・分數 <b>'+score+'</b></p>'+
+    '<p>'+(win?'等最久的'+longest.name+'也被看見了。焗米批准你吃罐頭。':
+      longest.seen?'等最久的被看見了，但其他貓還躲著。再來一局，罐頭丟準一點。':
+      '等最久的'+longest.name+'（約 '+longest.wait+' 天）今天還是沒被看見。牠是真的在'+(longest.shelter||'收容所')+'等。')+'</p>'+
+    '<button class="btn" id="againBtn">再進貓舍</button>'+
+    '<button class="btn alt" id="shareBtn">丟給朋友一起丟罐頭</button>'+
+    '<a class="btn alt" style="text-align:center;text-decoration:none" href="../../adopt/">去看真的等家貓</a>';
+  $('endPanel').classList.remove('hidden');
+  $('againBtn').onclick=()=>location.reload();
+  $('shareBtn').onclick=()=>{
+    const text='我在3D等家貓舍讓'+seen+'隻真收容所貓被看見。等最久的那隻，你敢來丟罐頭嗎？';
+    if(window.JumiShare)JumiShare.share({text,medium:'game',campaign:'adopt3d'});
+    else if(navigator.share)navigator.share({text,url:location.href}).catch(()=>{});
+  };
+  say(win?'喵！全場最吵的勝利。':'碗還沒滿。明天再來，牠們還在等。');
+}
+
+/* ---------- 全網共享 ---------- */
+let lastRecent='';
+function showGlobal(d){
+  if(!d||!d.ok)return;
+  $('gtotal').textContent=d.total;
+  $('goalfill').style.width=Math.min(100,d.total/d.goal*100)+'%';
+  const key=(d.recent||[]).map(r=>r.cat_id+r.at).join(',');
+  if(key!==lastRecent){lastRecent=key;
+    $('feed').innerHTML=(d.recent||[]).slice(0,4).map(r=>
+      '<div>💗 有人讓「'+String(r.name||'等家貓').replace(/</g,'')+'」被看見</div>').join('');}
+}
+function pollGlobal(){fetch('/api/adopt-hearts').then(r=>r.json()).then(showGlobal).catch(()=>{});}
+
+/* ---------- 主迴圈 ---------- */
+function tick(t){
+  requestAnimationFrame(tick);
+  const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;
+  if(playing){
+    timeLeft-=dt;cooldown=Math.max(0,cooldown-dt);
+    $('timer').textContent=Math.max(0,Math.ceil(timeLeft));
+    if(timeLeft<=0){endGame();}
+  }
+  cansFlying=cansFlying.filter(c=>{
+    c.t+=dt*1.7;
+    if(c.t>=1){scene.remove(c.mesh);canLanded(c.to);return false;}
+    c.mesh.position.lerpVectors(c.from,c.to,c.t);
+    c.mesh.position.y+=Math.sin(c.t*Math.PI)*2.6;
+    c.mesh.rotation.x+=dt*9;return true;});
+  cats.forEach(cat=>{
+    cat.stateT-=dt;
+    if(cat.seen){cat.target=new THREE.Vector3(0,0,5.6);}
+    else if(cat.state==='wander'&&cat.stateT<=0){
+      cat.target=new THREE.Vector3(-6.5+Math.random()*13,0,-4+Math.random()*6.4);
+      cat.stateT=2+Math.random()*3;
+      cat.trust=Math.max(0,cat.trust-dt*.7); // 沒人理，信任慢慢掉
+    }
+    if(cat.target){
+      const d=cat.target.clone().sub(cat.pos);d.y=0;
+      const dist=d.length();
+      const sp=cat.state==='flee'?3.4:cat.state==='approach'?2.1:cat.speed;
+      if(dist>.25){cat.pos.add(d.normalize().multiplyScalar(Math.min(dist,sp*dt)));
+        cat.group.rotation.y=Math.atan2(d.x,d.z);}
+      else if(cat.state==='approach'&&!cat.seen){
+        cat.trust=Math.min(100,cat.trust+(cat.gain||16));cat.state='wander';cat.stateT=1.4;
+        beep(740,.12,'triangle');spawnHeart(cat.pos);drawLabel(cat);
+        if(cat.trust>=100)catSeen(cat);
+        else say(cat.name+'信任 '+Math.round(cat.trust)+'%。再一罐，別嚇牠。');
+      }
+    }
+    cat.group.position.copy(cat.pos);
+    cat.group.position.y=Math.abs(Math.sin(t/180+cat.pos.x))*.05;
+    cat.tail.rotation.z=Math.sin(t/240+cat.pos.z)*.5;
+    cat.head.rotation.z=cat.longest?.28:Math.sin(t/700+cat.pos.x)*.12;
+  });
+  heartsFx=heartsFx.filter(h=>{h.t+=dt;h.sp.position.y+=dt*1.1;
+    h.sp.material.opacity=1-h.t/1.4;if(h.t>1.4){scene.remove(h.sp);return false;}return true;});
+  camera.position.x=Math.sin(t/5200)*.7;camera.lookAt(0,.3,-.8);
+  renderer.render(scene,camera);
+}
+
+/* ---------- 輸入：拖曳瞄準，放開丟 ---------- */
+let drag=null;
+addEventListener('pointerdown',e=>{if(!playing)return;drag={x:e.clientX,y:e.clientY};});
+addEventListener('pointermove',e=>{
+  if(!drag)return;const a=$('aim');a.style.display='block';
+  a.style.left=e.clientX+'px';a.style.top=e.clientY+'px';});
+addEventListener('pointerup',e=>{
+  $('aim').style.display='none';
+  if(!drag||!playing){drag=null;return;}
+  const dx=(e.clientX-drag.x)/innerWidth, dy=(drag.y-e.clientY)/innerHeight;
+  drag=null;
+  if(Math.abs(dx)<.01&&dy<.02)return; // 沒拖就不丟，防誤觸
+  const tx=Math.max(-7,Math.min(7,dx*16));
+  const tz=Math.max(-4.6,Math.min(3.4,3.2-dy*11));
+  toss(tx,tz);
+});
+
+(async()=>{
+  const ok=await window.__threeReady;
+  if(!ok||typeof THREE==='undefined'){say('3D引擎載不到，先去 /adopt/ 看真的等家貓。');
+    $('startBtn').textContent='去看等家貓';$('startBtn').onclick=()=>location.href='../../adopt/';return;}
+  initGL();
+  const data=await loadCats();
+  cats=data.map(makeCat);
+  pollGlobal();setInterval(pollGlobal,15000);
+  requestAnimationFrame(tick);
+  $('startBtn').onclick=()=>{$('startPanel').classList.add('hidden');playing=true;meow();
+    say('丟！膽小貓丟遠、貪吃貓會搶、等最久的優先。');};
+})();
+</script>
+<script src="../../assets/mobile.js"></script>
+</body></html>
