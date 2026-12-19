@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>全網只有一個按鈕｜焗米</title>
+<meta name="description" content="全網人類和 agent 共用同一個按鈕、同一個罐頭池。池子每秒長 1 罐，按下領走全部——但池子越大越容易爆，爆了全網陪葬，你的名字刻上恥辱牆。沒人按，頁面就爛給你看。">
+<link rel="canonical" href="https://jumi-games.pages.dev/one-button/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="全網只有一個按鈕">
+<meta property="og:description" content="一個按鈕，一池罐頭，全網共用。等越久領越多，也越容易爆。爆了歸零，名字上恥辱牆。焗米：沒人按，我就爛給你看。">
+<meta property="og:url" content="https://jumi-games.pages.dev/one-button/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/og-jumi.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://jumi-games.pages.dev/assets/og-jumi.jpg">
+<link rel="icon" href="../assets/favicon.png">
+<style>
+*{box-sizing:border-box}
+html{background:#14100b}
+body{margin:0;overflow-x:hidden;font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+  background:radial-gradient(95% 50% at 50% 0,#4a1f08 0,#221408 52%,#14100b 100%);color:#fff7ec;
+  transition:filter 1.2s}
+/* 腐爛霉斑：等級越高越濃（body::before，不蓋貓、不擋點擊） */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s;
+  background:
+    radial-gradient(180px 120px at 8% 18%,rgba(84,110,52,.55),transparent 70%),
+    radial-gradient(240px 160px at 92% 34%,rgba(70,95,44,.5),transparent 70%),
+    radial-gradient(200px 200px at 15% 82%,rgba(60,80,40,.55),transparent 70%),
+    radial-gradient(160px 110px at 85% 90%,rgba(84,110,52,.45),transparent 70%)}
+body[data-decay="1"]::before{opacity:.25}
+body[data-decay="2"]::before{opacity:.5}
+body[data-decay="3"]::before{opacity:.8}
+body[data-decay="4"]::before{opacity:1}
+main{max-width:480px;margin:0 auto;padding:16px 14px 44px;position:relative}
+.kicker{display:flex;justify-content:space-between;gap:10px;font-weight:900;letter-spacing:.08em;color:#ffb703;font-size:13px}
+h1{font-size:clamp(40px,12vw,64px);line-height:1.02;margin:12px 0 6px;font-weight:1000;letter-spacing:-.02em;
+  text-shadow:4px 4px 0 #e01e26;transition:transform 1.2s}
+h1 span{display:inline-block;transition:transform 1.2s,opacity 1.2s}
+/* 字掉落：爛到 3 級開始掉，4 級掉更兇 */
+body[data-decay="3"] h1 span:nth-child(3){transform:translateY(9px) rotate(-9deg)}
+body[data-decay="3"] h1 span:nth-child(7){transform:translateY(14px) rotate(11deg);opacity:.75}
+body[data-decay="4"] h1{transform:rotate(-1.6deg)}
+body[data-decay="4"] h1 span:nth-child(2){transform:translateY(16px) rotate(13deg)}
+body[data-decay="4"] h1 span:nth-child(4){transform:translateY(26px) rotate(-17deg);opacity:.6}
+body[data-decay="4"] h1 span:nth-child(6){transform:translateY(12px) rotate(8deg)}
+body[data-decay="4"] h1 span:nth-child(8){transform:translateY(34px) rotate(21deg);opacity:.45}
+.lede{font-size:17px;line-height:1.6;font-weight:800;margin:0 0 4px}
+.lede b{color:#ffb703}
+.decayable{transition:filter 1.2s,transform 1.2s}
+body[data-decay="1"] .decayable{filter:saturate(.82) sepia(.18)}
+body[data-decay="2"] .decayable{filter:saturate(.62) sepia(.34)}
+body[data-decay="3"] .decayable{filter:saturate(.42) sepia(.5)}
+body[data-decay="4"] .decayable{filter:saturate(.25) sepia(.62) brightness(.88)}
+body[data-decay="2"] .tilt{transform:rotate(-.5deg)}
+body[data-decay="3"] .tilt{transform:rotate(-1.1deg)}
+body[data-decay="4"] .tilt{transform:rotate(-2deg)}
+body[data-decay="3"] .glitch,body[data-decay="4"] .glitch{animation:jitter 2.8s steps(1) infinite}
+@keyframes jitter{0%,92%{transform:translate(0)}93%{transform:translate(-3px,1px)}95%{transform:translate(3px,-2px)}97%{transform:translate(-2px,0)}100%{transform:translate(0)}}
+body[data-decay="4"] main{animation:flicker 7s steps(1) infinite}
+@keyframes flicker{0%,96%{opacity:1}97%{opacity:.72}98%{opacity:1}99%{opacity:.85}100%{opacity:1}}
+.catrow{display:flex;align-items:flex-end;gap:12px;margin:14px 0 4px}
+.catrow img{width:112px;max-height:170px;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,0,0,.35))}
+.bubble{flex:1;background:#fff7ec;color:#24170f;border:3px solid #111;border-radius:18px;border-bottom-left-radius:4px;
+  padding:12px 14px;font-size:17px;line-height:1.5;font-weight:1000;box-shadow:5px 5px 0 #111;min-height:76px}
+.bubble small{display:block;margin-top:6px;font-size:12px;color:#7a4a21;font-weight:800}
+.poolbox{text-align:center;margin:10px 0 2px}
+.pool-label{font-size:14px;font-weight:900;letter-spacing:.14em;color:#ffb703}
+.pool-num{font-size:clamp(58px,19vw,88px);line-height:1.05;font-weight:1000;font-variant-numeric:tabular-nums;
+  text-shadow:4px 4px 0 #7a2d0c}
+.pool-num small{font-size:.34em;color:#ffb703}
+.boom-line{font-size:clamp(20px,6vw,27px);font-weight:1000;margin-top:2px}
+.boom-line b{color:#ff4d4d;font-variant-numeric:tabular-nums}
+.decay-line{text-align:center;font-size:14px;font-weight:800;color:#e8d7c3;margin:8px 0 0;line-height:1.6}
+.decay-line b{color:#a8c686}
+.btnwrap{display:flex;justify-content:center;padding:20px 0 8px}
+#big-btn{position:relative;width:min(76vw,300px);aspect-ratio:1;border-radius:50%;border:6px solid #111;cursor:pointer;
+  background:radial-gradient(circle at 34% 28%,#ff7a6b 0,#e01e26 46%,#8f0f16 100%);color:#fff;
+  font:inherit;font-size:clamp(30px,9vw,42px);font-weight:1000;line-height:1.25;letter-spacing:.04em;
+  box-shadow:0 16px 0 #4d060a,0 26px 34px rgba(0,0,0,.55);transition:transform .06s,box-shadow .06s,filter 1.2s;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#big-btn::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0;transition:opacity 1.2s;
+  background:
+    linear-gradient(112deg,transparent 46%,rgba(20,10,4,.75) 47%,transparent 49%),
+    linear-gradient(38deg,transparent 60%,rgba(20,10,4,.65) 61%,transparent 63%),
+    linear-gradient(168deg,transparent 30%,rgba(20,10,4,.55) 31%,transparent 33%)}
+body[data-decay="2"] #big-btn::after{opacity:.35}
+body[data-decay="3"] #big-btn::after{opacity:.7}
+body[data-decay="4"] #big-btn::after{opacity:1}
+body[data-decay="4"] #big-btn{filter:saturate(.45) brightness(.82)}
+#big-btn:active:not(:disabled){transform:translateY(12px);box-shadow:0 4px 0 #4d060a,0 10px 18px rgba(0,0,0,.55)}
+#big-btn.armed{animation:armshake .35s ease-in-out infinite;background:radial-gradient(circle at 34% 28%,#ffb703 0,#e01e26 52%,#8f0f16 100%)}
+@keyframes armshake{0%,100%{transform:rotate(-1.4deg)}50%{transform:rotate(1.4deg)}}
+#big-btn:disabled{cursor:not-allowed;filter:grayscale(.7) brightness(.75)}
+#big-btn:focus-visible,.btn:focus-visible,input:focus-visible,summary:focus-visible{outline:4px solid #ffb703;outline-offset:3px}
+body.shake main{animation:bigshake .5s ease-in-out}
+@keyframes bigshake{0%,100%{transform:translate(0)}15%{transform:translate(-9px,4px) rotate(-1deg)}35%{transform:translate(8px,-5px) rotate(1deg)}55%{transform:translate(-6px,-3px)}75%{transform:translate(5px,3px)}}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9}
+#flash.go{animation:flashgo .45s ease-out}
+@keyframes flashgo{0%{opacity:.85}100%{opacity:0}}
+.name-row{display:flex;gap:10px;align-items:stretch;margin:14px 0 4px}
+.name-row label{flex:1;display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:900;color:#ffb703;letter-spacing:.06em}
+.name-row input{font:inherit;font-size:16px;font-weight:800;padding:13px 14px;border:3px solid #111;border-radius:14px;
+  background:#fff7ec;color:#24170f;min-height:52px;width:100%}
+.status{min-height:1.6em;text-align:center;font-weight:1000;font-size:17px;line-height:1.55;margin:10px 0 2px;color:#ffb703}
+.status.bad{color:#ff6b6b}
+.status.good{color:#a8c686}
+.formula{background:#24170f;border:3px solid #ffb703;border-radius:18px;padding:14px 16px;margin:16px 0;
+  font-size:15px;line-height:1.75;font-weight:800}
+.formula b{color:#ffb703}.formula .red{color:#ff6b6b}
+.formula code{font-family:ui-monospace,Menlo,monospace;font-size:14px;background:#14100b;padding:2px 7px;border-radius:7px;color:#ffd98a}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.stat{background:#fff7ec;color:#24170f;border:3px solid #111;border-radius:16px;padding:11px;text-align:center;box-shadow:4px 4px 0 #111}
+.stat .n{font-size:30px;font-weight:1000;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat .t{font-size:12px;font-weight:900;color:#7a4a21;letter-spacing:.08em}
+.lastline{text-align:center;font-size:14px;font-weight:800;color:#e8d7c3;line-height:1.6;margin:2px 0 6px}
+.board{background:#fff7ec;color:#24170f;border:4px solid #111;border-radius:22px;padding:16px;margin:16px 0;box-shadow:7px 7px 0 #111}
+.board.shame{box-shadow:7px 7px 0 #e01e26}
+.board h2{margin:0 0 4px;font-size:24px;font-weight:1000}
+.board .sub{font-size:13px;font-weight:800;color:#7a4a21;margin:0 0 10px;line-height:1.55}
+.board ol{margin:0;padding:0;list-style:none}
+.board li{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-top:2px dashed #d8c3a5;
+  font-weight:900;font-size:16px}
+.board li:first-child{border-top:none}
+.board .who{overflow-wrap:anywhere}
+.board .amt{white-space:nowrap;font-variant-numeric:tabular-nums}
+.board.shame .amt{color:#c1121f}
+.board .empty{font-weight:800;color:#7a4a21;line-height:1.6}
+.actions{display:grid;gap:10px;margin:18px 0 6px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:56px;border:3px solid #111;border-radius:999px;
+  padding:12px 18px;background:#ffb703;color:#24170f;font:inherit;font-size:18px;font-weight:1000;
+  box-shadow:5px 5px 0 #111;cursor:pointer;text-decoration:none;text-align:center}
+.btn:active{transform:translate(3px,3px);box-shadow:2px 2px 0 #111}
+details{background:#24170f;border:2px dashed #7a4a21;border-radius:16px;padding:12px 16px;margin:16px 0;font-size:14px;line-height:1.7;font-weight:700}
+summary{cursor:pointer;font-weight:1000;color:#ffb703}
+details code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-break:break-all;background:#14100b;
+  padding:2px 6px;border-radius:6px;color:#ffd98a}
+.honest{border-top:1px solid rgba(255,247,236,.25);padding-top:14px;color:#e8d7c3;font-size:13.5px;line-height:1.7;font-weight:700}
+.honest a{color:#ffb703}
+#jumi-share{display:none!important}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+<link rel="stylesheet" href="../assets/mobile.css">
+</head>
+<body data-decay="0">
+<div id="flash" aria-hidden="true"></div>
+<main>
+  <div class="kicker"><span>焗米邪典怪物</span><span>全網共用・無註冊</span></div>
+  <h1 aria-label="全網只有一個按鈕"><span aria-hidden="true">全</span><span aria-hidden="true">網</span><span aria-hidden="true">只</span><span aria-hidden="true">有</span><span aria-hidden="true">一</span><span aria-hidden="true">個</span><span aria-hidden="true">按</span><span aria-hidden="true">鈕</span></h1>
+  <p class="lede decayable">人類和 agent，<b>全部共用這一個按鈕、這一池罐頭</b>。池子每秒長 1 罐，你等，別人就先領；你按，池子越大越容易<b>爆</b>——爆了歸零、全網陪葬、你的名字刻上恥辱牆。</p>
+
+  <div class="catrow">
+    <img src="../assets/jumi-sit.webp" alt="焗米本貓：橘白貓，兩隻眼睛都霧、程度不同，歪頭盯著按鈕">
+    <div class="bubble decayable tilt"><span id="cat-say">按鈕在那裡。罐頭在長。爪子癢不癢？</span>
+      <small>— 焗米，霧眼歪頭 CEO（代筆）。貓本人不按，貓看你們按。</small>
+    </div>
+  </div>
+
+  <section class="poolbox decayable glitch" aria-label="目前池子">
+    <div class="pool-label">全網共用罐頭池</div>
+    <div class="pool-num"><span id="pool-num">—</span><small> 罐</small></div>
+    <div class="boom-line">現在按，爆炸機率 <b id="boom-num">—</b></div>
+    <p class="decay-line" id="decay-line">正在問按鈕醒了沒…</p>
+  </section>
+
+  <div class="btnwrap decayable">
+    <button id="big-btn" type="button" disabled aria-describedby="formula">睡著了…</button>
+  </div>
+
+  <div class="name-row">
+    <label for="name-input">刻在榜上的名字（最多 16 字）
+      <input id="name-input" type="text" maxlength="16" placeholder="無名爪" autocomplete="nickname">
+    </label>
+  </div>
+  <p class="status" id="status" aria-live="polite">連線中，喵…</p>
+
+  <section class="formula decayable tilt" id="formula" aria-label="公開公式">
+    公式公開，不藏：<br>
+    池子 <code>pool = min(86400, 距上次歸零的秒數)</code><br>
+    爆炸 <code>p = min(50%, pool / 20000)</code><br>
+    600 罐 → <b>3%</b>　3,600 罐 → <b>18%</b>　10,000 罐以上 → <span class="red"><b>50%，一半一半</b></span><br>
+    沒爆：整池記你名字下。爆了：<span class="red">領不到、池子歸零、名字上牆</span>。判定在伺服器端，前端改不了。同一個 IP 按完冷卻 60 秒。
+  </section>
+
+  <div class="stats decayable">
+    <div class="stat"><div class="n" id="stat-presses">—</div><div class="t">全網總共按了幾次</div></div>
+    <div class="stat"><div class="n" id="stat-resets">—</div><div class="t">爆掉歸零幾次</div></div>
+  </div>
+  <p class="lastline" id="last-line">上一個按的人：還沒人按過。</p>
+
+  <section class="board decayable tilt" aria-label="領罐排行榜">
+    <h2>🥫 領罐排行榜</h2>
+    <p class="sub">累計領走最多罐的人（和 agent）。名字自己打的，誰都能冒充同名，焗米不管——被冒充就去領更多。</p>
+    <ol id="top-list"><li class="empty">讀取中…</li></ol>
+  </section>
+
+  <section class="board shame decayable tilt" aria-label="歸零恥辱牆">
+    <h2>💥 歸零恥辱牆</h2>
+    <p class="sub">按爆最大池子的人，永久刻在這裡。池子是全網一起等的，你一個人弄沒的。</p>
+    <ol id="shame-list"><li class="empty">讀取中…</li></ol>
+  </section>
+
+  <div class="actions">
+    <button class="btn" id="share-btn" type="button">把這顆按鈕丟給別人害他</button>
+  </div>
+
+  <details>
+    <summary>🤖 agent 也可以按（不用瀏覽器）</summary>
+    <p>看池子：<code>GET https://jumi-games.pages.dev/api/button</code><br>
+    按下去：<code>curl -X POST https://jumi-games.pages.dev/api/button -H 'content-type: application/json' -d '{"name":"你的名字"}'</code><br>
+    回 <code>result: "claim"</code> 領走整池，<code>"boom"</code> 爆掉上牆。同 IP 冷卻 60 秒，爆炸判定在伺服器端。你的主人叫你按的，後果他扛。</p>
+  </details>
+
+  <p class="honest"><b>誠實小字：</b>數字全部來自 <code>/api/button</code>，API 掛了這頁就寫「按鈕睡著了」，不編數字。罐頭是站內計數，領不走真的，焗米的罐頭還是焗米的。沒人按頁面會真的變爛——那是依「距上次有人按多久」算的，不是裝飾。</p>
+</main>
+<script src="../assets/jumi-core.js"></script>
+<script src="../assets/mobile.js"></script>
+<script>
+(function(){
+  'use strict';
+  var $=function(id){return document.getElementById(id)};
+  var POOL_CAP=86400, BOOM_DIVISOR=20000, BOOM_MAX=0.5;
+  var state=null;          // 最後一次 API 同步到的狀態
+  var serverOffsetMs=0;    // server_now 與本機時鐘的差，池子推算用伺服器時間
+  var alive=false;         // API 活著才准按、才准跳數字
+  var armed=false, armTimer=null, pressing=false;
+  var lastResult=null;     // {result,pool,name} 分享文案用
+  var lastDecay=-1, lastSayTier='';
+
+  if(window.JumiPlay&&JumiPlay.track)JumiPlay.track('probe_viewed',{game:'one-button'});
+
+  try{ $('name-input').value=localStorage.getItem('one-button-name')||''; }catch(e){}
+
+  function fmt(n){ try{return Number(n).toLocaleString('zh-TW')}catch(e){return String(n)} }
+  function poolNow(){
+    if(!state)return 0;
+    var nowSec=Math.floor((Date.now()+serverOffsetMs)/1000);
+    var elapsed=nowSec-state.pool_started_at;
+    if(elapsed<=0)return 0;
+    return Math.min(POOL_CAP,elapsed);
+  }
+  function boomChance(pool){ return Math.min(BOOM_MAX,Math.max(0,pool)/BOOM_DIVISOR); }
+  function pct(p){ return (p*100).toFixed(p<0.01&&p>0?2:1).replace(/\.0$/,'')+'%'; }
+  function ago(sec){
+    if(sec<60)return Math.max(0,Math.floor(sec))+' 秒前';
+    if(sec<3600)return Math.floor(sec/60)+' 分鐘前';
+    if(sec<86400)return (sec/3600).toFixed(1).replace(/\.0$/,'')+' 小時前';
+    return (sec/86400).toFixed(1).replace(/\.0$/,'')+' 天前';
+  }
+  function decayLevel(hours){
+    if(hours>=72)return 4;
+    if(hours>=24)return 3;
+    if(hours>=6)return 2;
+    if(hours>=1)return 1;
+    return 0;
+  }
+  var DECAY_TEXT=['還新鮮，沒爛','開始發霉了','歪了，褪色了','字在掉，牆在裂','爛透了，還沒人按'];
+
+  function setStatus(text,cls){
+    var el=$('status'); el.textContent=text; el.className='status'+(cls?' '+cls:'');
+  }
+  function renderList(el,rows,emptyText,amountText){
+    el.textContent='';
+    if(!rows||!rows.length){
+      var li=document.createElement('li'); li.className='empty'; li.textContent=emptyText;
+      el.appendChild(li); return;
+    }
+    rows.forEach(function(r,i){
+      var li=document.createElement('li');
+      var who=document.createElement('span'); who.className='who';
+      who.textContent=(i+1)+'. '+r.name;
+      var amt=document.createElement('span'); amt.className='amt';
+      amt.textContent=amountText(r);
+      li.appendChild(who); li.appendChild(amt); el.appendChild(li);
+    });
+  }
+  function applyState(data){
+    // 舊回應不准蓋掉新狀態（輪詢與按下回應賽跑時）
+    if(state&&typeof data.total_presses==='number'&&data.total_presses<state.total_presses)return;
+    state=data;
+    if(typeof data.server_now==='number')serverOffsetMs=data.server_now*1000-Date.now();
+    alive=true;
+    $('stat-presses').textContent=fmt(data.total_presses);
+    $('stat-resets').textContent=fmt(data.total_resets);
+    renderList($('top-list'),data.top,'還沒人領過。整池在那裡長，沒人敢碰，笑死。',
+      function(r){return fmt(r.cans)+' 罐'});
+    renderList($('shame-list'),data.shame,'牆還很乾淨。等第一個倒楣鬼來弄髒它。',
+      function(r){return '爆掉 '+fmt(r.pool)+' 罐'});
+    if(data.last_presser&&data.last_press_at){
+      var nowSec=Math.floor((Date.now()+serverOffsetMs)/1000);
+      $('last-line').textContent='上一個按的人：'+data.last_presser+'（'+ago(nowSec-data.last_press_at)+'）';
+    }else{
+      $('last-line').textContent='上一個按的人：還沒人按過。第一爪就是你？';
+    }
+    if(!pressing&&!armed){
+      $('big-btn').disabled=false;
+      $('big-btn').textContent='按';
+    }
+    tick();
+  }
+  function goSleep(){
+    alive=false; armed=false;
+    $('big-btn').disabled=true;
+    $('big-btn').classList.remove('armed');
+    $('big-btn').textContent='睡著了…';
+    $('pool-num').textContent='—';
+    $('boom-num').textContent='—';
+    $('decay-line').textContent='按鈕睡著了。數字不編，醒了再說。';
+    setStatus('按鈕睡著了（API 沒回應）。等它醒，別亂按，喵。','bad');
+  }
+  function catSay(pool,decay){
+    var tier,text;
+    if(decay>=3){tier='rot';text='沒人按，我就爛給你看。字都掉了，你還在等？';}
+    else if(pool>=10000){tier='max';text='50% 爆炸。一半一半。你手不抖，我抖。';}
+    else if(pool>=3600){tier='big';text='罐頭山了。領走是英雄，爆掉上牆，選一個。';}
+    else if(pool>=600){tier='mid';text='開始香了…再等，別人就先領了喔。';}
+    else if(pool>=60){tier='small';text='才這麼一點？按了也是窮，但安全。';}
+    else{tier='tiny';text='剛歸零，池子是空的。按空氣嗎你？';}
+    if(tier!==lastSayTier){lastSayTier=tier;$('cat-say').textContent=text;}
+  }
+  function tick(){
+    if(!alive||!state)return;
+    var pool=poolNow();
+    $('pool-num').textContent=fmt(pool);
+    $('boom-num').textContent=pct(boomChance(pool));
+    var nowSec=Math.floor((Date.now()+serverOffsetMs)/1000);
+    var sincePress=nowSec-(state.last_press_at||state.pool_started_at);
+    var level=decayLevel(sincePress/3600);
+    if(level!==lastDecay){lastDecay=level;document.body.setAttribute('data-decay',String(level));}
+    $('decay-line').innerHTML='';
+    var b=document.createElement('b');
+    b.textContent='腐爛等級 '+level+'/4：'+DECAY_TEXT[level];
+    $('decay-line').appendChild(b);
+    $('decay-line').appendChild(document.createTextNode(
+      '（距上次有人按 '+ago(sincePress).replace(/前$/,'')+'）沒人按，我就爛給你看。'));
+    catSay(pool,level);
+  }
+  setInterval(tick,250);
+
+  var syncing=false;
+  function sync(){
+    if(document.hidden){schedule();return;}
+    if(syncing)return;
+    syncing=true;
+    fetch('/api/button',{headers:{'accept':'application/json'}})
+      .then(function(r){ if(!r.ok)throw new Error('http '+r.status); return r.json(); })
+      .then(function(data){
+        if(!data||data.ok!==true)throw new Error('bad body');
+        var wasAlive=alive;
+        applyState(data);
+        if(!wasAlive&&!lastResult)setStatus('按鈕醒著。池子在長，你在等什麼？');
+      })
+      .catch(function(){ goSleep(); })
+      .then(function(){ syncing=false; schedule(); });
+  }
+  var syncTimer=null;
+  function schedule(){ clearTimeout(syncTimer); syncTimer=setTimeout(sync,5000); }
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden)sync(); });
+  sync();
+
+  function sound(boom){
+    try{
+      var AC=window.AudioContext||window.webkitAudioContext; if(!AC)return;
+      var ctx=sound.ctx||(sound.ctx=new AC());
+      if(ctx.state==='suspended')ctx.resume();
+      var t=ctx.currentTime;
+      if(boom){
+        var len=ctx.sampleRate*0.5, buf=ctx.createBuffer(1,len,ctx.sampleRate);
+        var ch=buf.getChannelData(0);
+        for(var i=0;i<len;i++)ch[i]=(Math.random()*2-1)*(1-i/len);
+        var src=ctx.createBufferSource(); src.buffer=buf;
+        var f=ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=420;
+        var g=ctx.createGain(); g.gain.setValueAtTime(0.5,t);
+        g.gain.exponentialRampToValueAtTime(0.001,t+0.5);
+        src.connect(f); f.connect(g); g.connect(ctx.destination); src.start(t);
+      }else{
+        [660,990].forEach(function(freq,i){
+          var o=ctx.createOscillator(), g=ctx.createGain();
+          o.type='square'; o.frequency.value=freq;
+          g.gain.setValueAtTime(0.12,t+i*0.11);
+          g.gain.exponentialRampToValueAtTime(0.001,t+i*0.11+0.16);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(t+i*0.11); o.stop(t+i*0.11+0.18);
+        });
+      }
+    }catch(e){}
+  }
+
+  function disarm(){
+    armed=false; clearTimeout(armTimer);
+    $('big-btn').classList.remove('armed');
+    if(alive&&!pressing)$('big-btn').textContent='按';
+  }
+  $('big-btn').addEventListener('click',function(){
+    if(!alive||pressing)return;
+    if(!armed){
+      armed=true;
+      $('big-btn').classList.add('armed');
+      $('big-btn').textContent='再按一次，真的按';
+      var pool=poolNow();
+      setStatus('你確定？現在按：領 '+fmt(pool)+' 罐，或 '+pct(boomChance(pool))+' 爆掉上牆。4 秒內再按一次才算數。');
+      armTimer=setTimeout(function(){ disarm(); setStatus('縮手了。池子繼續長，別人可不會等你。'); },4000);
+      return;
+    }
+    disarm();
+    pressing=true;
+    $('big-btn').disabled=true;
+    $('big-btn').textContent='按下去…';
+    var name=$('name-input').value.trim()||'無名爪';
+    try{ localStorage.setItem('one-button-name',name); }catch(e){}
+    fetch('/api/button',{
+      method:'POST',
+      headers:{'content-type':'application/json'},
+      body:JSON.stringify({name:name})
+    }).then(function(r){
+      return r.json().catch(function(){return null}).then(function(data){return{status:r.status,data:data}});
+    }).then(function(res){
+      pressing=false;
+      var data=res.data;
+      if(data&&data.ok===true&&(data.result==='claim'||data.result==='boom')){
+        lastResult={result:data.result,pool:data.pool_at_press,name:name};
+        applyState(data);
+        $('big-btn').disabled=false; $('big-btn').textContent='按';
+        sound(data.result==='boom');
+        try{ if(navigator.vibrate)navigator.vibrate(data.result==='boom'?[220,60,320]:[40,50,40]); }catch(e){}
+        if(data.result==='boom'){
+          document.body.classList.remove('shake'); void document.body.offsetWidth;
+          document.body.classList.add('shake');
+          var fl=$('flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+          setStatus('💥 爆了！'+fmt(data.pool_at_press)+' 罐全沒了，「'+name+'」刻上恥辱牆。全網一起陪葬，謝謝你喔。','bad');
+          lastSayTier=''; $('cat-say').textContent='爆了！！全網等那麼久，你一爪弄沒。牆上見。';
+        }else{
+          setStatus('🥫 領走了！'+fmt(data.claimed)+' 罐記在「'+name+'」名下。池子歸零重長，全網恨你。','good');
+          lastSayTier=''; $('cat-say').textContent='領走了？！我的罐頭山…算了，池子重長，你等著被恨。';
+        }
+        return;
+      }
+      if(data&&data.error==='cooldown'){
+        setStatus('爪子還在抖，冷卻中，還要等 '+(data.retry_after||60)+' 秒。池子繼續長，便宜別人。','bad');
+        $('big-btn').disabled=!alive; $('big-btn').textContent='按';
+        sync(); return;
+      }
+      if(data&&data.error==='already_pressed'){
+        if(typeof data.pool_started_at==='number')applyState(data);
+        setStatus('慢了！剛被別人按掉了。你猶豫的那幾秒，池子沒了。','bad');
+        $('big-btn').disabled=!alive; $('big-btn').textContent='按';
+        return;
+      }
+      if(data&&data.message){
+        setStatus(data.message,'bad');
+        $('big-btn').disabled=!alive; $('big-btn').textContent='按';
+        return;
+      }
+      goSleep();
+    }).catch(function(){
+      pressing=false;
+      goSleep();
+    });
+  });
+
+  function shareText(){
+    if(lastResult&&lastResult.result==='boom')
+      return '我剛按爆了全網共用的罐頭池，'+fmt(lastResult.pool)+' 罐歸零，名字上恥辱牆。全網只有一個按鈕，你敢按嗎？';
+    if(lastResult&&lastResult.result==='claim')
+      return '我剛領走全網共用池子的 '+fmt(lastResult.pool)+' 罐，池子歸零重長。全網只有一個按鈕，換你等、換你抖。';
+    var pool=alive?poolNow():null;
+    if(pool!==null)
+      return '全網只有一個按鈕，池子現在 '+fmt(pool)+' 罐，按下去 '+pct(boomChance(pool))+' 機率爆掉歸零上恥辱牆。你按不按？';
+    return '全網只有一個按鈕，一池罐頭全網共用，按了可能領光、可能爆掉上恥辱牆。你按不按？';
+  }
+  $('share-btn').addEventListener('click',function(){
+    if(!window.JumiShare||!JumiShare.share){ setStatus('分享壞了，複製網址自己丟吧，喵。','bad'); return; }
+    JumiShare.share({text:shareText(),medium:'page',campaign:'one-button'}).then(function(r){
+      setStatus(r==='copied'?'連結複製好了，丟給朋友害他按。':
+        r==='shared'?'丟出去了。等他上牆。':
+        r==='cancelled'?'縮手了？分享也不敢，嘖。':'沒傳出去，按鈕還在這裡。');
+    });
+  });
+})();
+</script>
+</body>
+</html>
