@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>等家貓｜焗米陪你找家人</title>
+<meta name="description" content="全台公立收容所等家的貓，資料來自農業部動物認領養開放資料。領養代替購買，先去現場看看牠。">
+<meta property="og:title" content="等家貓｜焗米陪你找家人">
+<meta property="og:description" content="有人失戀，有貓等家。先不要傳訊息給前任，來看看等家的貓。">
+<meta property="og:url" content="https://jumi-games.pages.dev/adopt/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/heartbreak-cat.webp">
+<link rel="stylesheet" href="../assets/mobile.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:#171126;color:#fff}
+main{max-width:760px;margin:auto;min-height:100dvh;padding:24px 18px 48px;background:radial-gradient(90% 40% at 50% 0,#3d2a5e,#171126 70%)}
+h1{font-size:clamp(40px,11vw,60px);margin:8px 0}.sub{font-size:18px;line-height:1.65;color:#ffe3ef}
+.cat{display:block;width:min(180px,50vw);margin:8px auto}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+button,select{font:inherit;font-weight:900;border:0;border-radius:999px;padding:12px 18px;cursor:pointer}
+button{background:#e84a7f;color:#fff}select{background:#fff;color:#2b1b4d}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.card{background:#fff;color:#2b1b4d;border-radius:18px;overflow:hidden;box-shadow:0 6px 0 #e84a7f}
+.card img{width:100%;height:190px;object-fit:cover;display:block;background:#eee}
+.card .b{padding:12px 14px;line-height:1.55;font-size:15px}
+.card b{font-size:17px}.tag{display:inline-block;background:#ffe3ef;border-radius:999px;padding:2px 10px;margin:2px 2px 2px 0;font-size:13px;font-weight:800}
+.note{color:#d9cfee;line-height:1.65;font-size:14px;margin-top:18px}
+a{color:#ffb7d1;font-weight:900}.hold{display:block;background:#fff;color:#2b1b4d;border-radius:18px;padding:16px;margin:18px 0;text-decoration:none;box-shadow:0 6px 0 #7c5cff}
+</style></head><body><main>
+<h1>等家貓 🐱</h1>
+<p class="sub">有人失戀，有貓等家。<br>牠們在全台公立收容所等一個人，先去現場看看牠，再決定。</p>
+<img class="cat" src="../assets/jumi-sit-trim.webp" alt="焗米，橘白貓，兩眼都霧程度不同，歪頭陪你">
+<a class="hold" href="../hold/">💌 想傳訊息給前任？先不要傳，焗米陪你撐十分鐘 →</a>
+<div class="bar">
+<select id="sex" aria-label="性別"><option value="">全部性別</option><option value="M">公貓</option><option value="F">母貓</option></select>
+<select id="age" aria-label="年紀"><option value="">全部年紀</option><option value="CHILD">幼貓</option><option value="ADULT">成貓</option></select>
+<button id="shuffle">換一批</button>
+</div>
+<p id="status">正在去收容所敲門…</p>
+<div class="grid" id="grid"></div>
+<p class="note">資料來源：農業部「動物認領養」開放資料（data.moa.gov.tw），即時抓取、狀態 OPEN 的貓。照片與資料以收容所現場為準，領養前請先電話確認、評估自己能不能照顧牠一輩子。領養代替購買。</p>
+</main>
+<script>
+const API='https://data.moa.gov.tw/Service/OpenData/TransService.aspx?UnitId=QcbUEzN6E6DL&IsTransData=1&$top=600';
+let cats=[];
+const $=id=>document.getElementById(id);
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+  const sex=$('sex').value,age=$('age').value;
+  let list=cats.filter(c=>(!sex||c.animal_sex===sex)&&(!age||c.animal_age===age));
+  list=list.sort(()=>Math.random()-.5).slice(0,24);
+  $('status').textContent=list.length?('這一批 '+list.length+' 隻在等家（共抓到 '+cats.length+' 隻開放認養的貓）'):'這批沒有符合的，換個條件試試。';
+  $('grid').innerHTML=list.map(c=>{
+    const img=c.album_file?'<img loading="lazy" src="'+esc(c.album_file)+'" alt="等家貓照片" onerror="this.remove()">':'';
+    const sexT=c.animal_sex==='M'?'公':c.animal_sex==='F'?'母':'性別未明';
+    const ageT=c.animal_age==='CHILD'?'幼貓':c.animal_age==='ADULT'?'成貓':'年紀未明';
+    return '<article class="card">'+img+'<div class="b"><b>'+esc(c.animal_Variety||'混種貓')+'</b><br>'
+      +'<span class="tag">'+sexT+'</span><span class="tag">'+ageT+'</span><span class="tag">'+esc(c.animal_colour||'毛色未明')+'</span><br>'
+      +esc(c.shelter_name||c.animal_place||'')+'<br>'+esc(c.shelter_address||'')+'<br>'
+      +(c.shelter_tel?'☎ '+esc(c.shelter_tel)+'<br>':'')
+      +'收容編號 '+esc(c.animal_subid||'')+'</div></article>';
+  }).join('');
+}
+fetch(API).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
+.then(data=>{
+  cats=(Array.isArray(data)?data:[]).filter(c=>c.animal_kind==='貓'&&(!c.animal_status||c.animal_status==='OPEN'));
+  if(!cats.length)throw new Error('empty');
+  render();
+}).catch(()=>{
+  $('status').innerHTML='收容所資料暫時抓不到，先去官方平台看：<a href="https://data.moa.gov.tw/open_search.aspx?id=qcbuezn6e6dl">農業部動物認領養</a>';
+});
+$('shuffle').onclick=render;$('sex').onchange=render;$('age').onchange=render;
+</script></body></html>
