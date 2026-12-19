@@ -101,7 +101,7 @@ function createSim(app) {
     state: 'menu', timeLeft: 60, score: 0, cans: 0, dark: 0, chain: 0, lampTimer: 8, spawnTimer: 0,
     lamps: [], items: [], shadow: { x: 820, y: 400, stolen: 0, cd: 0, face: -1, stride: 0 }, toastT: 0,
     litAt(x, y) { let best = 0; for (let i = 0; i < 5; i++) { if (!sim.lamps[i]?.lit) continue;
-      const d = Math.hypot((x - LAMPX[i]) / 108, (y - 288) / 178); best = Math.max(best, 1 - d); } return Math.max(0, best); },
+      const d = Math.hypot((x - LAMPX[i]) / 150, (y - 288) / 215); best = Math.max(best, 1 - d); } return Math.max(0, best); },
     spawnCan(anywhere) { const onPlat = R() < 0.55, p = PLATFORMS[Math.floor(R() * PLATFORMS.length)];
       sim.items.push({ x: anywhere ? 40 + R() * 860 : (onPlat ? p[0] + 8 + R() * (p[2] - 16) : Math.max(30, Math.min(915, sim.ctl.anim.x + (R() < 0.5 ? -1 : 1) * (150 + R() * 260)))),
         y: onPlat ? p[1] - 12 : 418, bob: R() * 6 }); },
@@ -109,14 +109,19 @@ function createSim(app) {
     hud() { if (!$('timer')) return; $('timer').textContent = Math.ceil(sim.timeLeft) + ' 秒';
       $('score').textContent = '罐頭 ' + sim.cans + ' · ' + sim.score + '分';
       $('darkFill').style.width = (sim.dark * 100) + '%';
-      if ($('darkLabel')) $('darkLabel').textContent = '黑暗 ' + Math.round(sim.dark * 100) + '%'; },
+      const danger = sim.dark >= 0.7, rising = sim.dark > 0.02 && !sim.safe;
+      $('darkWrap')?.classList.toggle('danger', danger);
+      const dl = $('darkLabel'); if (dl) { dl.classList.toggle('danger', danger);
+        dl.textContent = danger ? '快被吞了！回燈下' : rising ? '黑暗 ' + Math.round(sim.dark * 100) + '% ↑' : '黑暗 ' + Math.round(sim.dark * 100) + '%'; }
+      const vig = $('darkVig'); if (vig) vig.style.opacity = sim.state === 'play' ? String(Math.min(1, sim.dark * 1.15)) : '0'; },
     relight() { const i = sim.deadNear; if (i === undefined || sim.cans < 3 || sim.lamps[i]?.lit) return;
       sim.cans -= 3; sim.lamps[i].ignite(); sim.toast('花 3 罐，燈重點了！', true); beep(1046, 0.15); sim.hud(); },
     start() { sim.reset(); sim.state = 'play'; $('startOv')?.classList.add('hidden'); $('endOv')?.classList.add('hidden');
       beep(523, 0.08); setTimeout(() => beep(784, 0.09), 90); },
-    end(win) { sim.state = 'end'; sim.done = win; sim.lastWin = win; try { window.JumiPlay?.complete(); } catch (e) {} const rb = $('relightBtn'); if (rb) rb.style.display = 'none';
+    end(win) { sim.state = 'end'; sim.done = win; sim.lastWin = win; sim.hud(); try { window.JumiPlay?.complete(); } catch (e) {} const rb = $('relightBtn'); if (rb) rb.style.display = 'none';
       if ($('endTitle')) { $('endTitle').textContent = win ? '燈滅前搶完了！' : '被黑暗吞了！';
-        $('endText').innerHTML = `搶到 <b>${sim.cans} 罐</b>，${sim.score} 分。影子貓偷走 ${sim.shadow.stolen} 罐。<br>` +
+        $('endText').innerHTML = (win ? '' : `<b>死因：黑暗條滿 100%</b>——你在燈光外連續待了約 ${Math.round(sim.darkStreak || 0)} 秒，被夜吞掉。<br>下次條變紅、畫面變紫，就衝回燈下退黑暗。<br>`) +
+          `搶到 <b>${sim.cans} 罐</b>，${sim.score} 分。影子貓偷走 ${sim.shadow.stolen} 罐。<br>` +
           (sim.score >= 30 ? '你在黑裡比燈還亮。' : sim.score >= 18 ? '貪得剛剛好，焗米批准。' : '太怕黑了，罐頭都被夜吃掉。');
         $('endOv').classList.remove('hidden'); } beep(win ? 880 : 160, 0.25); },
     reset() {
@@ -124,7 +129,7 @@ function createSim(app) {
       sim.ctl = createPlatformer(sim.world, sx - 4, sy - 16, { onEvent: (type, e) => app.events.emit(type, e) });
       sim.pilot = createPilot(sim.ctl, [{ to: goal }], { onEvent: (type) => { if (type === 'stuck') sim.stuck++; } });
       sim.done = false; sim.stuck = 0; sim.timeLeft = 60; sim.score = 0; sim.cans = 0; sim.dark = 0; sim.chain = 0;
-      sim.lampTimer = 8; sim.lampOrder = [4, 0, 3, 1]; sim.douseWarn = null; sim.spawnTimer = 0; sim.items = []; sim.shadow = { x: 820, y: 400, stolen: 0, cd: 0, face: -1, stride: 0 };
+      sim.lampTimer = 8; sim.darkStreak = 0; sim.warned = {}; sim.heartT = 0; sim.safe = true; sim.lampOrder = [4, 0, 3, 1]; sim.douseWarn = null; sim.spawnTimer = 0; sim.items = []; sim.shadow = { x: 820, y: 400, stolen: 0, cd: 0, face: -1, stride: 0 };
       HERO.reset(sim.ctl.anim.x, sim.ctl.anim.y, 1);
       sim.wind = createWind({ x: S.len(10), gust: S.len(16), seed });
       ENV.areas.length = 0;
@@ -162,10 +167,16 @@ function createSim(app) {
       sim.timeLeft -= dt;
       if (sim.timeLeft <= 0) { sim.timeLeft = 0; sim.hud(); sim.end(true); return; }
       const ax = ctl.anim.x, ay = ctl.anim.y;
-      const lit = sim.litAt(ax, ay - 10);
-      const surge = sim.timeLeft < 15 ? 1.6 : 1;
-      sim.dark = Math.max(0, Math.min(1, sim.dark + (lit > 0.28 ? -0.45 : (0.09 + (1 - lit) * 0.08) * surge) * dt));
-      if (lit > 0.28) sim.chain = 0;
+      const lit = sim.litAt(ax, ay - 10); sim.lit = lit; sim.safe = lit > 0.25;
+      const surge = sim.timeLeft < 15 ? 1.5 : 1;
+      sim.dark = Math.max(0, Math.min(1, sim.dark + (sim.safe ? -0.45 : (0.07 + (1 - lit) * 0.06) * surge) * dt));
+      if (sim.safe) { sim.chain = 0; sim.darkStreak = 0; sim.warned = {}; }
+      else { sim.darkStreak = (sim.darkStreak || 0) + dt;
+        const near = LAMPX.map((x, i) => sim.lamps[i]?.lit ? [Math.abs(x - ax), x] : null).filter(Boolean).sort((a, b) => a[0] - b[0])[0];
+        const dir = near ? (near[1] < ax ? '← 回左邊燈下！' : '回右邊燈下！ →') : '燈都滅了，花 3 罐重點！';
+        if (sim.dark >= 0.5 && !sim.warned.half) { sim.warned.half = 1; sim.toast('黑暗過半了！' + dir, true); beep(220, 0.18); }
+        if (sim.dark >= 0.8 && !sim.warned.most) { sim.warned.most = 1; sim.toast('快被吞了！！' + dir, true); beep(160, 0.3); }
+        if (sim.dark >= 0.7) { sim.heartT -= dt; if (sim.heartT <= 0) { sim.heartT = 0.55; beep(72, 0.12); } } }
       if (sim.dark >= 1) { sim.end(false); return; }
       if (sim.douseWarn) { sim.douseWarn.t -= dt;
         if (sim.douseWarn.t <= 0) { sim.lamps[sim.douseWarn.i]?.douse(); sim.douseWarn = null; beep(98, 0.25); } }
@@ -246,11 +257,20 @@ function level(app) {
 }
 
 const canvas = document.getElementById('view');
+function fitScale() { // scale is in drawing-buffer px: use the real buffer, not CSS×DPR guesses
+  const bw = canvas.width || canvas.clientWidth * (window.devicePixelRatio || 1);
+  const bh = canvas.height || canvas.clientHeight * (window.devicePixelRatio || 1);
+  return Math.max(0.1, Math.min(bw / W, bh / H)); }
 const app = await createApp({ canvas, width: W, height: H, seed: B.seed, scenes: { level }, initial: 'level',
-  input: { preset: 'platformer' }, rendererOptions: { depth: B.stack.depth, quality: 'low', scale: Math.min(innerWidth / W, innerHeight / H) }, audio: { manifest: {}, storageKey: 'pixel-lamp.audio' } });
+  input: { preset: 'platformer' }, rendererOptions: { depth: B.stack.depth, quality: 'low', letterbox: [0.027, 0.043, 0.114], scale: fitScale() }, audio: { manifest: {}, storageKey: 'pixel-lamp.audio' } });
 const page = globalThis.__px;
 if (page) { page.life = () => lifeStats(); page.lights = () => LIGHTS; }
 app.start(); canvas.focus();
+const refit = () => app.renderer.setScale(fitScale());
+addEventListener('resize', refit); addEventListener('orientationchange', () => setTimeout(refit, 60));
+window.visualViewport?.addEventListener('resize', refit); refit();
+let lastBuf = ''; setInterval(() => { const k = canvas.width + 'x' + canvas.height;
+  if (k !== lastBuf) { lastBuf = k; refit(); } }, 400);
 $('startBtn')?.addEventListener('click', () => SIM.start());
 $('relightBtn')?.addEventListener('click', () => SIM.relight());
 $('againBtn')?.addEventListener('click', () => SIM.start());
@@ -260,4 +280,6 @@ $('shareBtn')?.addEventListener('click', async () => {
       SIM.toast(r === 'cancelled' ? '沒分享也沒關係' : '戰報送出去了'); }
     else { await navigator.clipboard.writeText(text + ' https://jumi-games.pages.dev/games/pixel-lamp-can/?utm_source=share&utm_medium=endcard&utm_campaign=pixel-lamp-can');
       SIM.toast('戰報複製好了'); } } catch (e) { SIM.toast('分享失敗，再試一次'); } });
-window.__pixelLamp = { start: () => SIM.start(), state: () => SIM && ({ state: SIM.state, score: SIM.score, cans: SIM.cans, dark: SIM.dark, lampsOn: SIM.lamps.filter((l) => l.lit).length }) };
+window.__pixelLamp = { start: () => SIM.start(), state: () => SIM && ({ state: SIM.state, score: SIM.score, cans: SIM.cans, dark: SIM.dark, lit: SIM.lit, safe: SIM.safe, lampsOn: SIM.lamps.filter((l) => l.lit).length,
+  viewFill: app.renderer.layout.canvasW ? +(app.renderer.layout.w / app.renderer.layout.canvasW).toFixed(3) : 0,
+  endText: document.getElementById('endText')?.textContent || '' }) };
