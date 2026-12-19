@@ -8,6 +8,7 @@ let renderer, scene, camera, world, cat, catModel, clock;
 let catSpeed = 0, catYaw = Math.PI, camOverride = null, poseOverride = null;
 const prevPlayer = new THREE.Vector3();
 let state = 'loading', timeLeft = 90, fog = 0, cans = 0, score = 0, lampsOn = 5;
+let bankedCans = 0, bankedScore = 0; // 背著的會全丟，存進燈圈的才算數
 let camHeading = Math.PI, player = new THREE.Vector3(HOME.x, 40, HOME.y), heading = 0, moveVec = new THREE.Vector2();
 const keys = {}, canMeshes = [], lampLights = [], lampMeshes = [], colliders = [];
 let terrainMesh = null, resultText = '', heightGrid = null, reachable = null;
@@ -185,25 +186,26 @@ async function init() {
     catView: (az = 0.6, dist = 5.2, height = 2.0) => { camOverride = { az, dist, height }; },
     catPose: (speed = 0, poseCans = 0, poseFog = 0) => { poseOverride = { speed, cans: poseCans, fog: poseFog }; },
     colliders: () => colliders.map(c => ({ ...c })), resolveMove,
+    warp: (x, z) => { player.x = x; player.z = z; player.y = groundY(x, z); },
     cans: () => canMeshes.map(m => ({ x: m.position.x, z: m.position.z,
       slope: Math.hypot(...Object.values(groundGrad(m.position.x, m.position.z))),
       reachable: reachable.has(Math.round(m.position.x) + ':' + Math.round(m.position.z)) })),
     camInfo: () => ({ y: camera.position.y, ground: groundY(camera.position.x, camera.position.z) }),
-    meshes: () => { const a = []; world.traverse(o => { if (o.isMesh) a.push([o.name, o.geometry?.attributes?.position?.count, o.userData?.layer, !!o.userData?.scenery]); }); return a.sort((x, y) => y[1] - x[1]).slice(0, 12); }, groundY, state: () => ({ state, timeLeft, fog, cans, score, lampsOn, x: player.x, z: player.z, y: player.y, ground: groundY(player.x, player.z) }) };
+    meshes: () => { const a = []; world.traverse(o => { if (o.isMesh) a.push([o.name, o.geometry?.attributes?.position?.count, o.userData?.layer, !!o.userData?.scenery]); }); return a.sort((x, y) => y[1] - x[1]).slice(0, 12); }, groundY, state: () => ({ state, timeLeft, fog, cans, score, bankedCans, bankedScore, lampsOn, x: player.x, z: player.z, y: player.y, ground: groundY(player.x, player.z) }) };
   renderer.setAnimationLoop(tick);
 }
 function start() {
-  state = 'play'; timeLeft = 90; fog = 0; cans = 0; score = 0; lampsOn = 5;
+  state = 'play'; timeLeft = 90; fog = 0; cans = 0; score = 0; lampsOn = 5; bankedCans = 0; bankedScore = 0;
   player.set(HOME.x, groundY(HOME.x, HOME.y), HOME.y);
   canMeshes.forEach(m => { m.visible = true; m.userData.taken = false; });
   lampLights.forEach(l => l.intensity = 60); lampMeshes.forEach(m => m.material.color.set(0xffd27a));
   $('startPanel').style.display = 'none'; $('endPanel').style.display = 'none';
   $('joy').style.display = 'block'; $('homeArrow').style.display = 'block';
-  toast('撿罐頭！霧滿就迷路，記得回老樹！');
+  toast('撿罐頭！背著的霧滿全丟，回燈圈存起來！');
 }
 function end(win, title, txt) {
-  state = 'end'; score = win ? score : 0;
-  $('joy').style.display = 'none'; $('homeArrow').style.display = 'none';
+  state = 'end'; score = bankedScore; // 結算只算存進燈圈的，背著的已丟
+  $('joy').style.display = 'none'; $('homeArrow').style.display = 'none'; $('bankBtn').style.display = 'none';
   $('endTitle').textContent = title; $('endTxt').textContent = txt;
   $('endPanel').style.display = 'flex'; resultText = txt;
   try { window.JumiCore && JumiCore.settle({ game: 'fog-forest', score }); } catch (e) {}
@@ -217,7 +219,7 @@ function tick() {
     if (wantLamps < lampsOn) {
       lampsOn = wantLamps;
       lampLights[lampsOn].intensity = 0; lampMeshes[lampsOn].material.color.set(0x334155);
-      toast(lampsOn > 0 ? `💡 回家燈滅了一盞！剩 ${lampsOn} 盞` : '💡 回家燈全滅了！霧裡找老樹！', 3000);
+      toast(lampsOn > 0 ? `💡 回家燈滅了一盞！剩 ${lampsOn} 盞` : '💡 回家燈全滅了！霧裡找燈圈！', 3000);
     }
     // movement (joystick or keys), heavier = slower
     let mx = moveVec.x, mz = moveVec.y;
@@ -236,7 +238,7 @@ function tick() {
     const distHome = Math.hypot(player.x - HOME.x, player.z - HOME.y);
     // fog: grows away from home + with load, drains inside lamp ring
     if (distHome < 6 && lampsOn > 0) fog = Math.max(0, fog - dt * 7);
-    else fog += dt * (0.55 + distHome * 0.028 + cans * 0.16 + (5 - lampsOn) * 0.22);
+    else fog += dt * (1.15 + distHome * 0.05 + cans * 0.38 + (5 - lampsOn) * 0.3);
     scene.fog.density = 0.012 + fog * 0.00055;
     for (const m of canMeshes) {
       if (m.userData.taken) continue;
@@ -246,23 +248,29 @@ function tick() {
         toast(m.userData.value > 1 ? '🥫 深處金罐 +3！走更慢了…' : '🥫 罐頭 +1', 1300);
       }
     }
+    if (distHome < 6 && cans > 0) { // 回燈圈存罐：存了才安全，背著再出去還是賭
+      bankedCans += cans; bankedScore += score;
+      toast(`🏠 存進燈圈 ${cans} 罐（+${score} 分）！已存 ${bankedScore} 分，再賭一趟還是收工？`, 3200);
+      cans = 0; score = 0;
+      if (canMeshes.every(m => m.userData.taken)) end(true, '🏠 森林搬空了！', `全部罐頭存進燈圈，${bankedScore} 分。焗米今晚吃到撐。`);
+    }
+    $('bankBtn').style.display = (state === 'play' && distHome < 6 && bankedScore > 0) ? 'block' : 'none';
     const ang = Math.atan2(HOME.x - player.x, HOME.y - player.z);
-    const dirs = ['⬇ 老樹在後面', '↙ 老樹左後', '⬅ 老樹在左邊', '↖ 老樹左前', '⬆ 老樹在前面', '↗ 老樹右前', '➡ 老樹在右邊', '↘ 老樹右後'];
+    const dirs = ['⬇ 燈圈在後面', '↙ 燈圈左後', '⬅ 燈圈在左邊', '↖ 燈圈左前', '⬆ 燈圈在前面', '↗ 燈圈右前', '➡ 燈圈在右邊', '↘ 燈圈右後'];
     let rel = ((ang - heading) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
     $('homeArrow').textContent = distHome < 6 ? '🏠 到家了！' : dirs[Math.round(rel / (Math.PI / 4)) % 8] + ` ${Math.round(distHome)}m`;
     $('time').textContent = Math.max(0, Math.ceil(timeLeft)) + ' 秒';
     $('fog').textContent = '霧 ' + Math.min(100, Math.round(fog)) + '%' + (fog > 70 ? ' 快迷路！' : '');
     $('fog').style.background = fog > 70 ? '#fca5a5' : '#ffffffe8';
-    $('cans').textContent = `罐頭 ${cans} · ${score}分`;
+    $('cans').textContent = `背 ${cans} 罐 · 已存 ${bankedScore}分`;
     $('fogfill').style.width = Math.min(100, fog) + '%';
     if (fog >= 100) end(false, '🌫️ 森林把我留下了',
-      `霧條滿 100%——你在燈圈外待太久、背了 ${cans} 罐走太慢，迷路了，罐頭全丟、0 分。下次霧過 70% 就回老樹退霧。`);
+      `霧條滿 100%——背著的 ${cans} 罐全丟。${bankedScore > 0 ? `幸好已存 ${bankedScore} 分還在。` : '一罐都沒存到，0 分。'}下次霧過 70% 就回燈圈存罐退霧。`);
     else if (timeLeft <= 0) {
-      if (distHome < 6 && cans > 0) end(true, '🏠 衝回家了！',
-        `背著 ${cans} 罐在燈滅前回到老樹，${score} 分！焗米今晚有罐頭吃。`);
-      else if (distHome < 6) end(true, '🏠 安全回家', '一罐都沒拿就回家，0 分。安全，但餓。');
+      if (distHome < 6) end(true, bankedScore > 0 ? '🏠 衝回家了！' : '🏠 安全回家',
+        bankedScore > 0 ? `燈滅前回到燈圈，已存 ${bankedCans} 罐、${bankedScore} 分！焗米今晚有罐頭吃。` : '一罐都沒存就回家，0 分。安全，但餓。');
       else end(false, '💡 燈全滅了',
-        `90 秒到，你還在離老樹 ${Math.round(distHome)}m 的森林裡，${cans} 罐全丟、0 分。下次提早回頭。`);
+        `90 秒到，你還在離燈圈 ${Math.round(distHome)}m 的森林裡，背著的 ${cans} 罐全丟。${bankedScore > 0 ? `已存 ${bankedScore} 分還在。` : '0 分。'}下次提早回頭存罐。`);
     }
   }
   let dh = heading - camHeading; while (dh > Math.PI) dh -= Math.PI * 2; while (dh < -Math.PI) dh += Math.PI * 2;
@@ -325,6 +333,8 @@ joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel',
 addEventListener('keydown', e => keys[e.code] = true);
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('resize', () => { if (!camera || !renderer) return; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+$('bankBtn').addEventListener('click', () => { if (state === 'play' && bankedScore > 0)
+  end(true, '🏠 收工回家！', `見好就收：已存 ${bankedCans} 罐、${bankedScore} 分，剩 ${Math.ceil(timeLeft)} 秒不賭了。焗米今晚有罐頭吃。`); });
 $('startBtn').addEventListener('click', start);
 $('againBtn').addEventListener('click', start);
 $('shareBtn').addEventListener('click', () => {

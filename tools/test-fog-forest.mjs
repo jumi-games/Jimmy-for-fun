@@ -18,6 +18,8 @@ check('no-tool-label-in-game', !/visionpcg/i.test(html));
 // 焗米真 3D 模型閘門（2026-12-19 使用者判 billboard 貼圖敷衍）：不准 Sprite 貼圖交差
 const gameSrc = await readFile(path.join(root, 'games/fog-forest/game.js'), 'utf8');
 const modelSrc = await readFile(path.join(root, 'games/fog-forest/jumi3d.js'), 'utf8');
+// 存罐迴圈閘門（2026-12-20：撿一罐回家等 87 秒就贏的退化玩法）：背著全丟、存了才算、可收工
+check('bank-loop', gameSrc.includes('bankedScore') && gameSrc.includes('bankBtn') && !/回老樹|找老樹|老樹在/.test(gameSrc));
 check('cat-not-sprite', !/THREE\.Sprite|jumi-jump/.test(gameSrc) && gameSrc.includes('createJumi3D'));
 check('cat-model-parts', ['eye-fog','ear-inner','whisker','tail-','paw-bean','can-pile'].every(k => modelSrc.includes(k)));
 let chromium;
@@ -88,6 +90,18 @@ const cam = await page.evaluate(() => window.__fogForest.camInfo());
 check('camera-above-ground', cam.y >= cam.ground + 0.7, JSON.stringify(cam));
 check('no-external-requests', external.length === 0, external.slice(0, 3).join(','));
 check('pageerror-0', errs.length === 0, errs.slice(0, 2).join(' | '));
+// 真玩存罐：瞬移到最近罐頭撿起 -> 回燈圈存入 -> 收工結算
+await page.evaluate(() => { const c = window.__fogForest.cans().sort((a,b)=>Math.hypot(a.x-58,a.z-76)-Math.hypot(b.x-58,b.z-76))[0]; window.__fogForest.warp(c.x, c.z); });
+await page.waitForFunction(() => window.__fogForest.state().cans > 0, null, { timeout: 30000 }).catch(() => {});
+const carried = await page.evaluate(() => window.__fogForest.state());
+check('can-carried', carried.cans > 0 && carried.bankedScore === 0, JSON.stringify(carried));
+await page.evaluate(() => window.__fogForest.warp(58, 76));
+await page.waitForFunction(() => window.__fogForest.state().bankedScore > 0, null, { timeout: 30000 }).catch(() => {});
+const banked = await page.evaluate(() => ({ ...window.__fogForest.state(), btn: document.getElementById('bankBtn').style.display }));
+check('can-banked-at-home', banked.bankedScore > 0 && banked.cans === 0 && banked.btn === 'block', JSON.stringify(banked));
+await page.click('#bankBtn');
+const ended = await page.evaluate(() => ({ state: window.__fogForest.state().state, txt: document.getElementById('endTxt').textContent }));
+check('bank-settle-early', ended.state === 'end' && /已存/.test(ended.txt), JSON.stringify(ended));
 await browser.close(); server.close();
 console.log(fails ? `FAILURES ${fails}` : 'ALL PASS');
 process.exit(fails ? 1 : 0);
