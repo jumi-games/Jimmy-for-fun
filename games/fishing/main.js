@@ -24,7 +24,7 @@ const FISH_RAMPS = {
 };
 const sunCore = hexToLinear(0xffa53c).map((c) => c * 2.2);
 registerPalette('plan', buildPalette({ colors: B.colors,
-  ramps: [COAT, BELLY, FOGEYE, ...Object.values(FISH_RAMPS),
+  ramps: [COAT, BELLY, FOGEYE, rampFrom([0x9e3d5c, 0xe77a9b, 0xffc2d1], 3), ...Object.values(FISH_RAMPS),
     ...mixRamps([COAT.slice(1, 5), BELLY.slice(1, 4)], [sunCore], { steps: 5, from: 0, to: 1, fill: [0.06, 0.05, 0.09], litClamp: 0.8 })] }));
 
 const ENV = withUrlEnv(B.stack.apply({ ...B.env, palette: 'plan', areas: [], bloom: { halo: 0.12 },
@@ -56,11 +56,40 @@ const detail = { name: 'detail', paint(ctx) {
     paintSurface(fore, shapeRect(x, y, 3, 12), formFlat(), { ramp: CATTAIL, body: 1, occ: 0 }, { z: 0.2, ztest: false }); }
 } };
 
-const eyePart = { parts: { fogEye: { ramp: FOGEYE, layer: 'head', flat: true } },
-  add(fig, J, layer) { if (layer !== 'head') return;
-    fig.ellipse(J.headU + J.headR * 0.42, J.headV + J.headR * 0.14, 3.2, 3.6, fig.part.fogEye); } };
-const Q = createQuadruped({ L: 54, girth: 0.68, coat: COAT, belly: BELLY, dark: COAT[0], outline: 0x2a1408,
-  legs: 0.3, snout: 0.25, headSize: 0.38, tailW: 0.09, tailLen: 0.55, ears: 'up', name: 'jumi', ...eyePart });
+const PINK = rampFrom([0x9e3d5c, 0xe77a9b, 0xffc2d1], 3);
+const catParts = { parts: {
+    fogEye: { ramp: FOGEYE, layer: 'head', flat: true },
+    white: { ramp: BELLY, layer: 'body', flat: true },
+    stripe: { ramp: COAT, dim: 2, layer: 'body', flat: true },
+    ear: { ramp: COAT, layer: 'head', flat: true },
+    faceWhite: { ramp: BELLY, layer: 'head', flat: true },
+    pink: { ramp: PINK, layer: 'head', flat: true } },
+  add(fig, J, layer) {
+    if (layer === 'body') {
+      // 白胸脯 + 背上橘虎斑：橘白貓不是整隻橘色四足獸
+      fig.ellipse(J.bodyU + J.L * 0.34, J.bodyV - J.L * 0.06, J.L * 0.17, J.L * 0.27, fig.part.white, -0.25);
+      for (const off of [-0.3, -0.1, 0.1]) fig.capsule(J.bodyU + J.L * off, J.bodyV + J.L * 0.34,
+        J.bodyU + J.L * (off + 0.06), J.bodyV + J.L * 0.13, Math.max(1.2, J.L * 0.035), Math.max(1.2, J.L * 0.035), fig.part.stripe);
+      return;
+    }
+    if (layer !== 'head') return;
+    const hu = J.headU, hv = J.headV, hr = J.headR;
+    // 短寬三角耳（不用引擎的長耳，長耳會變兔子/羊駝）
+    fig.poly([hu - hr * 1.0, hu - hr * 0.28, hu - hr * 0.78], [hv + hr * 0.38, hv + hr * 0.72, hv + hr * 1.38], 3, fig.part.ear);
+    fig.poly([hu - hr * 0.48, hu + hr * 0.3, hu - hr * 0.08], [hv + hr * 0.66, hv + hr * 0.82, hv + hr * 1.52], 3, fig.part.ear);
+    fig.poly([hu - hr * 0.3, hu + hr * 0.12, hu - hr * 0.08], [hv + hr * 0.82, hv + hr * 0.9, hv + hr * 1.3], 3, fig.part.pink);
+    // 白臉頰/口鼻、額頭虎斑、粉鼻、鬍鬚
+    fig.ellipse(hu + hr * 0.5, hv - hr * 0.44, hr * 0.6, hr * 0.42, fig.part.faceWhite);
+    for (const off of [-0.28, -0.02, 0.24]) fig.line(hu + hr * off, hv + hr * 0.78, hu + hr * (off + 0.05), hv + hr * 0.48, fig.part.stripe);
+    // 雙眼都霧、程度不同：近眼整顆奶霧，遠眼較小塊霧
+    fig.ellipse(hu + hr * 0.08, hv + hr * 0.1, hr * 0.25, hr * 0.34, fig.part.fogEye);
+    fig.ellipse(hu + hr * 0.58, hv + hr * 0.16, hr * 0.14, hr * 0.21, fig.part.fogEye);
+    fig.ellipse(hu + hr * 0.92, hv - hr * 0.3, hr * 0.17, hr * 0.12, fig.part.pink);
+    fig.line(hu + hr * 0.72, hv - hr * 0.38, hu + hr * 1.42, hv - hr * 0.24, fig.part.faceWhite);
+    fig.line(hu + hr * 0.72, hv - hr * 0.5, hu + hr * 1.38, hv - hr * 0.62, fig.part.faceWhite);
+  } };
+const Q = createQuadruped({ L: 58, girth: 0.76, coat: COAT, belly: BELLY, dark: BELLY, outline: 0x2a1408,
+  legs: 0.2, neck: 0.02, snout: 0.04, headSize: 0.42, tailW: 0.13, tailLen: 0.78, ears: 'none', name: 'jumi', ...catParts });
 const CAT_X = 66, DOCK_Y = 310;
 
 const FISH = { goldfish: { name: '金魚', points: 10 }, carp: { name: '鯉魚', points: 30 }, golden: { name: '金色大魚', points: 100 } };
@@ -193,7 +222,7 @@ function level(app) {
           r.batch.rect(Math.round(rp.x + Math.cos(a) * rx), Math.round(rp.y + Math.sin(a) * ry), 2, 1, 0xd8f2f8); } }
       // 釣竿 + 線（竿尖隨狀態抖/彎）
       const bend = sim.sub === 'bite' ? 7 : sim.sub === 'wobble' ? Math.sin(t * 30) * 2 : Math.sin(t * 1.6) * 1.5;
-      const tipX = 168, tipY = 238 + bend, pawX = 92, pawY = 292;
+      const tipX = 168, tipY = 238 + bend, pawX = 98, pawY = 288;
       const bobY = sim.bob.y + (sim.sub === 'bite' ? 6 : Math.round(Math.sin(t * 2.4) * 2));
       const bobX = sim.bob.x + (sim.sub === 'wobble' ? Math.round(Math.sin(t * 26) * 3) : 0);
       r.batch.style(makeStyle({ z: 0.36, emis: 0, emisGI: 0 }));

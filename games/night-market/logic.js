@@ -100,7 +100,7 @@
     }
     return {
       seed: seed, mode: cfg.id, cfg: cfg, t: 0, timeLeft: cfg.time,
-      px: W / 2, py: H - 56, stun: 0, dashT: 0,
+      px: W / 2, py: H - 140, stun: 0, dashT: 0,
       noise: 0, kicks: 0, meows: 0, meowCd: 0,
       stalls: stalls, activeIdx: -1, rng: rng,
       coverWindows: coverWindows, coverState: 'off', // off | warn | on
