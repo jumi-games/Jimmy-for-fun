@@ -63,6 +63,8 @@ h1{font-size:clamp(36px,10.5vw,56px);font-weight:900;line-height:1.12;text-shado
 </div>
 <div id="toast"></div>
 </div>
+<script src="../../assets/jumi-core.js"></script>
+<script src="../../assets/mobile.js"></script>
 <script>
 "use strict";
 var cv=document.getElementById("cv"),ctx=cv.getContext("2d");
@@ -70,7 +72,7 @@ var W=390,H=700,DPR=1;
 function resize(){var r=cv.parentElement.getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);}
 window.addEventListener("resize",resize);resize();
 
-var SHARE_URL="https://jumi-games.pages.dev/games/last-can-heist/?utm_source=share&utm_medium=jam6&utm_campaign=ai-jam-6";
+var SHARE_URL="https://jumi-games.pages.dev/arena/?utm_source=share&utm_medium=last-can-heist&utm_campaign=agnes-day3";
 var img=new Image();img.onload=function(){draw();};img.src="../../assets/jumi-sit-trim.webp";
 var AC=null;
 function beep(f,d,type){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.type=type||"square";o.frequency.value=f;g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}}
@@ -278,9 +280,10 @@ function onEnd(){
 document.getElementById("startBtn").addEventListener("click",start);
 document.getElementById("againBtn").addEventListener("click",start);
 document.getElementById("shareBtn").addEventListener("click",function(){
-  var txt="《最後一罐大逃殺》我結算 "+S.me.score+" 分，被 agent 撞噴 "+S.stolen+" 罐。貪還是跑，你來選："+SHARE_URL;
-  if(navigator.share){navigator.share({text:txt}).catch(function(){});}
-  else if(navigator.clipboard){navigator.clipboard.writeText(txt).then(function(){toast("戰報已複製");});}
+  var txt="《最後一罐大逃殺》我結算 "+S.me.score+" 分，被 agent 撞噴 "+S.stolen+" 罐。焗米說貪的先噴，跑的先笑。明天同一格，換你：";
+  window.JumiShare.share({text:txt,url:SHARE_URL,medium:"result",campaign:"last-can-heist"}).then(function(r){
+    toast(r==="copied"?"戰報已複製":r==="shared"?"戰報丟出去了":"沒傳出去，罐頭還在");
+  });
 });
 newGame(42);draw();syncHud();
 /* test hooks: degenerate-strategy simulation drives step() directly */
