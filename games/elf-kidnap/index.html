@@ -36,7 +36,7 @@
   #scoreBox{text-align:right;font-size:20px}
   #scoreBox small{display:block;font-size:12px;letter-spacing:1px}
   #hits{margin-top:6px;font-size:17px;letter-spacing:2px}
-  #greedWrap{position:absolute;top:86px;left:14px;right:14px;z-index:30;pointer-events:none;display:flex;align-items:center;gap:8px}
+  #greedWrap{position:absolute;top:112px;left:14px;right:14px;z-index:30;pointer-events:none;display:flex;align-items:center;gap:8px}
   #greedLabel{font-size:13px;font-weight:900;background:#e01e26;border:3px solid #141414;border-radius:999px;padding:2px 10px;box-shadow:3px 3px 0 #141414;white-space:nowrap}
   #greedBar{flex:1;height:16px;background:#fff;border:3px solid #141414;border-radius:999px;overflow:hidden;box-shadow:3px 3px 0 #141414}
   #greedFill{height:100%;width:0%;background:repeating-linear-gradient(45deg,#e01e26 0 12px,#ffb703 12px 24px);transition:width .25s}
@@ -134,9 +134,25 @@ function difficulty(greed) {
 function finalScore(cans, secondsSurvived, won) {
   return cans * 10 + Math.floor(secondsSurvived) * 2 + (won ? 100 : 0);
 }
+/* 防退化搖擺：左右狂搖會讓速度預判瞄準系統性落空（模擬 4Hz 搖擺勝率100%、0中彈）。
+   小精靈會學：近0.9秒位移效率（淨位移/路徑）越低，瞄準越改打搖擺中心。
+   正常跑位效率高、瞄準不變；只搖不跑的人被看穿。回傳 {x,y,k}，k=看穿程度0..1 */
+function wiggleAim(trail, cat, vx, vy, flight) {
+  var px = cat.x + vx * flight * 0.45, py = cat.y + vy * flight * 0.45;
+  if (!trail || trail.length < 10) return { x: px, y: py, k: 0 };
+  var mx = 0, my = 0, path = 0, i;
+  for (i = 0; i < trail.length; i++) { mx += trail[i].x; my += trail[i].y; }
+  mx /= trail.length; my /= trail.length;
+  for (i = 1; i < trail.length; i++) path += Math.sqrt(dist2(trail[i].x, trail[i].y, trail[i - 1].x, trail[i - 1].y));
+  if (path <= 40) return { x: px, y: py, k: 0 };
+  var net = Math.sqrt(dist2(cat.x, cat.y, trail[0].x, trail[0].y));
+  var eff = net / path;
+  var k = clamp((0.25 - eff) / 0.25, 0, 1);
+  return { x: px + (mx - px) * k, y: py + (my - py) * k, k: k };
+}
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { clamp: clamp, collides: collides, difficulty: difficulty, finalScore: finalScore, GAME_SECONDS: GAME_SECONDS, MAX_HITS: MAX_HITS, SHARE_URL: SHARE_URL };
+  module.exports = { clamp: clamp, collides: collides, difficulty: difficulty, finalScore: finalScore, wiggleAim: wiggleAim, GAME_SECONDS: GAME_SECONDS, MAX_HITS: MAX_HITS, SHARE_URL: SHARE_URL };
 }
 
 /* ===== 遊戲本體 ===== */
@@ -198,6 +214,7 @@ if (typeof document !== "undefined") {
   var state = "ready"; /* ready | playing | packed | done */
   var cat, rings, cans, elves, particles, floaters;
   var timeLeft, cansEaten, greed, hits, invuln, shake, flash, packT, elapsed, canTimer, throwFlip;
+  var trail = [], learnCd = 0; /* 近0.9秒軌跡：小精靈學搖擺用 */
   var keys = {};
   var pointer = null; /* {x,y} 拖曳/點按目標 */
 
@@ -212,6 +229,7 @@ if (typeof document !== "undefined") {
     elves = elfSpots().map(function (s, i) { return { x: s.x, y: s.y, cool: 0.9 + i * 0.7, windup: 0, bob: Math.random() * 6 }; });
     timeLeft = GAME_SECONDS; cansEaten = 0; greed = 0; hits = 0;
     invuln = 0; shake = 0; flash = 0; packT = 0; elapsed = 0; canTimer = 0.6; throwFlip = 0;
+    trail = []; learnCd = 0;
     pointer = null;
     updateHud();
   }
@@ -240,10 +258,15 @@ if (typeof document !== "undefined") {
     throwFlip++;
     var isTag = throwFlip % 4 === 0; /* 每第4發是禮物標籤：慢一點、判定大一點 */
     var speed = d.ringSpeed * (isTag ? 0.72 : 1);
-    /* 預判貓的移動方向，但留閃躲空間 */
+    /* 預判貓的移動方向，但留閃躲空間；狂搖被看穿時改打搖擺中心 */
     var flight = Math.sqrt(dist2(elf.x, elf.y, cat.x, cat.y)) / speed;
-    var tx = cat.x + cat.vx * flight * 0.45 + (Math.random() - 0.5) * 46;
-    var ty = cat.y + cat.vy * flight * 0.45 + (Math.random() - 0.5) * 30;
+    var aim = wiggleAim(trail, cat, cat.vx, cat.vy, flight);
+    if (aim.k > 0.65 && learnCd <= 0) {
+      floater(W / 2, H * 0.3, "小精靈看穿你的搖擺了！", "#e01e26");
+      learnCd = 4;
+    }
+    var tx = aim.x + (Math.random() - 0.5) * 46;
+    var ty = aim.y + (Math.random() - 0.5) * 30;
     var dx = tx - elf.x, dy = ty - elf.y;
     var len = Math.sqrt(dx * dx + dy * dy) || 1;
     rings.push({
@@ -326,6 +349,9 @@ if (typeof document !== "undefined") {
     cat.y = clamp(cat.y + cat.vy * dt, H * 0.4, H - 56);
     if (Math.abs(cat.vx) > 24) cat.face = cat.vx > 0 ? 1 : -1;
     cat.run += Math.sqrt(cat.vx * cat.vx + cat.vy * cat.vy) * dt * 0.045;
+    trail.push({ t: elapsed, x: cat.x, y: cat.y });
+    while (trail.length && elapsed - trail[0].t > 0.9) trail.shift();
+    learnCd = Math.max(0, learnCd - dt);
 
     /* --- 小精靈投擲 --- */
     var d = difficulty(greed);
@@ -799,7 +825,10 @@ if (typeof document !== "undefined") {
     get hits() { return hits; },
     get greed() { return greed; },
     get cansEaten() { return cansEaten; },
-    get timeLeft() { return timeLeft; }
+    get timeLeft() { return timeLeft; },
+    get cat() { return { x: cat.x, y: cat.y }; },
+    get rings() { return rings.map(function (r) { return { x: r.x, y: r.y, vx: r.vx, vy: r.vy }; }); },
+    get cans() { return cans.map(function (c) { return { x: c.x, y: c.y, gold: c.gold }; }); }
   };
   var shot = new URLSearchParams(location.search).get("shot");
   if (shot === "play" || shot === "packed") {
