@@ -88,6 +88,24 @@ await page.screenshot({ path: '/tmp/fog-forest-play.png', timeout: 90000 }).catc
 check('cat-ground-snap', Math.abs(s1.y - s1.ground) < 0.05, `y=${s1.y.toFixed(2)} ground=${s1.ground.toFixed(2)}`);
 const cam = await page.evaluate(() => window.__fogForest.camInfo());
 check('camera-above-ground', cam.y >= cam.ground + 0.7, JSON.stringify(cam));
+// 操作閘門（2026-12-20 使用者：操作很奇怪）：搖桿上=往畫面深處走、右=往畫面右走、鏡頭不自動打轉、右半邊拖轉鏡頭
+await page.evaluate(() => window.__fogForest.warp(58, 76));
+await page.mouse.move(80, 620); await page.mouse.down(); await page.mouse.move(80, 545, { steps: 6 });
+await page.waitForFunction(() => window.__fogForest.state().z > 78.5, null, { timeout: 60000 }).catch(() => {});
+await page.mouse.up();
+const joyUp = await page.evaluate(() => window.__fogForest.state());
+check('joystick-up-goes-away', joyUp.z > 78.5 && Math.abs(joyUp.x - 58) < 2.5, JSON.stringify(joyUp));
+await page.evaluate(() => window.__fogForest.warp(58, 76));
+await page.mouse.move(80, 620); await page.mouse.down(); await page.mouse.move(155, 620, { steps: 6 });
+await page.waitForFunction(() => window.__fogForest.state().x < 55.5, null, { timeout: 60000 }).catch(() => {});
+const joyRight = await page.evaluate(() => window.__fogForest.state());
+await page.mouse.up();
+check('joystick-right-goes-screen-right', joyRight.x < 55.5, JSON.stringify(joyRight));
+check('camera-no-auto-spin', Math.abs(joyRight.camHeading) < 0.01 && Math.abs(joyRight.heading + Math.PI / 2) < 0.7,
+  `cam=${joyRight.camHeading} heading=${joyRight.heading}`);
+await page.mouse.move(310, 420); await page.mouse.down(); await page.mouse.move(380, 420, { steps: 6 }); await page.mouse.up();
+const camDrag = await page.evaluate(() => window.__fogForest.state());
+check('drag-right-side-rotates-camera', camDrag.camHeading < -0.2, 'cam=' + camDrag.camHeading);
 check('no-external-requests', external.length === 0, external.slice(0, 3).join(','));
 check('pageerror-0', errs.length === 0, errs.slice(0, 2).join(' | '));
 // 真玩存罐：瞬移到最近罐頭撿起 -> 回燈圈存入 -> 收工結算

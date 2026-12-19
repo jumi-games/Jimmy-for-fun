@@ -5,14 +5,14 @@ import { createJumi3D } from './jumi3d.js';
 const $ = id => document.getElementById(id);
 const HOME = new THREE.Vector2(58, 76); // lamp ring south of eldertree (58,61)
 let renderer, scene, camera, world, cat, catModel, clock;
-let catSpeed = 0, catYaw = Math.PI, camOverride = null, poseOverride = null;
+let catSpeed = 0, catYaw = 0, camOverride = null, poseOverride = null;
 const prevPlayer = new THREE.Vector3();
 let state = 'loading', timeLeft = 90, fog = 0, cans = 0, score = 0, lampsOn = 5;
 let bankedCans = 0, bankedScore = 0; // 背著的會全丟，存進燈圈的才算數
-let camHeading = Math.PI, player = new THREE.Vector3(HOME.x, 40, HOME.y), heading = 0, moveVec = new THREE.Vector2();
+let camHeading = 0, vel = new THREE.Vector2(), player = new THREE.Vector3(HOME.x, 40, HOME.y), heading = 0, moveVec = new THREE.Vector2();
 const keys = {}, canMeshes = [], lampLights = [], lampMeshes = [], colliders = [];
 let terrainMesh = null, resultText = '', heightGrid = null, reachable = null;
-const CAT_R = 0.75, MAX_STEP = 1.05; // 每公尺最多爬/落 1.05m，崖壁滑行不穿
+const CAT_R = 0.75, MAX_STEP = 1.7; // 每公尺最多爬/落 1.7m（貓爬得上的陡坡放行，1.05 時往西一步就卡死像操作壞掉）；懸崖落差遠大於此仍擋
 
 // 精確高度場：直接讀地形頂點（129x129 網格）雙線性內插，不再 2m 快取 raycast 貼錯面
 function buildHeightfield() {
@@ -123,7 +123,7 @@ async function init() {
   // night: no day sky, dark background + fog is the fog-eye mechanic
 
   player.y = groundY(HOME.x, HOME.y);
-  camera.position.set(player.x, player.y + 5.4, player.z + 8.6); camera.lookAt(player.x, player.y + 1.15, player.z);
+  camera.position.set(player.x, player.y + 5.4, player.z - 8.6); camera.lookAt(player.x, player.y + 1.15, player.z);
   // home lamp ring: 5 lamps that die one by one
   for (let i = 0; i < 5; i++) {
     const a = i / 5 * Math.PI * 2, x = HOME.x + Math.cos(a) * 5, z = HOME.y + Math.sin(a) * 5, y = groundY(x, z);
@@ -175,7 +175,7 @@ async function init() {
   // 焗米真 3D 模型（骨架+頂點色花紋+雙霧眼，見 jumi3d.js；不用貼圖交差）
   catModel = createJumi3D(THREE);
   cat = catModel.group;
-  cat.position.copy(player); cat.rotation.y = catYaw; cat.scale.setScalar(1.35); scene.add(cat);
+  cat.position.copy(player); cat.rotation.y = catYaw; cat.scale.setScalar(0.95); scene.add(cat);
   prevPlayer.copy(player);
 
   clock = new THREE.Clock();
@@ -191,12 +191,13 @@ async function init() {
       slope: Math.hypot(...Object.values(groundGrad(m.position.x, m.position.z))),
       reachable: reachable.has(Math.round(m.position.x) + ':' + Math.round(m.position.z)) })),
     camInfo: () => ({ y: camera.position.y, ground: groundY(camera.position.x, camera.position.z) }),
-    meshes: () => { const a = []; world.traverse(o => { if (o.isMesh) a.push([o.name, o.geometry?.attributes?.position?.count, o.userData?.layer, !!o.userData?.scenery]); }); return a.sort((x, y) => y[1] - x[1]).slice(0, 12); }, groundY, state: () => ({ state, timeLeft, fog, cans, score, bankedCans, bankedScore, lampsOn, x: player.x, z: player.z, y: player.y, ground: groundY(player.x, player.z) }) };
+    meshes: () => { const a = []; world.traverse(o => { if (o.isMesh) a.push([o.name, o.geometry?.attributes?.position?.count, o.userData?.layer, !!o.userData?.scenery]); }); return a.sort((x, y) => y[1] - x[1]).slice(0, 12); }, groundY, state: () => ({ state, timeLeft, fog, cans, score, bankedCans, bankedScore, lampsOn, heading, camHeading, mx: moveVec.x, mz: moveVec.y, x: player.x, z: player.z, y: player.y, ground: groundY(player.x, player.z) }) };
   renderer.setAnimationLoop(tick);
 }
 function start() {
   state = 'play'; timeLeft = 90; fog = 0; cans = 0; score = 0; lampsOn = 5; bankedCans = 0; bankedScore = 0;
   player.set(HOME.x, groundY(HOME.x, HOME.y), HOME.y);
+  heading = 0; camHeading = 0; catYaw = 0; moveVec.set(0,0); vel.set(0,0); for (const k in keys) keys[k]=false;
   canMeshes.forEach(m => { m.visible = true; m.userData.taken = false; });
   lampLights.forEach(l => l.intensity = 60); lampMeshes.forEach(m => m.material.color.set(0xffd27a));
   $('startPanel').style.display = 'none'; $('endPanel').style.display = 'none';
@@ -226,13 +227,24 @@ function tick() {
     if (keys.ArrowLeft || keys.KeyA) mx -= 1; if (keys.ArrowRight || keys.KeyD) mx += 1;
     if (keys.ArrowUp || keys.KeyW) mz -= 1; if (keys.ArrowDown || keys.KeyS) mz += 1;
     const len = Math.hypot(mx, mz);
+    // camera-relative（2026-12-20 修操作奇怪：舊公式上下左右全反）：
+    // 前進方向 F=(sin,cos)，畫面右 R=(-cos,sin)；搖桿上 mz=-1 要往 F 走、右 mx=+1 要往 R 走
+    let desX = 0, desZ = 0;
     if (len > 0.12) {
-      const sp = Math.max(3.2, 9.5 - cans * 0.45) * Math.min(1, len);
-      // camera-relative: screen up = away from camera (north = -z when heading 0)
+      const mag = Math.min(1, (len - 0.12) / 0.88); // 死區後漸進，不一碰就暴衝
+      const sp = Math.max(2.6, 7.2 - cans * 0.4) * mag;
       const sin = Math.sin(camHeading), cos = Math.cos(camHeading);
-      const wx = (mx * cos - mz * sin) / (len || 1), wz = (mx * sin + mz * cos) / (len || 1);
-      [player.x, player.z] = resolveMove(player.x, player.z, wx * sp * dt, wz * sp * dt);
-      heading = Math.atan2(wx, wz);
+      desX = (-mx * cos - mz * sin) / len * sp;
+      desZ = (mx * sin - mz * cos) / len * sp;
+    }
+    const blend = 1 - Math.exp(-dt * 10); // 速度平滑，坡面滑行不抖
+    vel.x += (desX - vel.x) * blend; vel.y += (desZ - vel.y) * blend;
+    if (Math.hypot(vel.x, vel.y) > 0.05) {
+      const ox = player.x, oz = player.z;
+      [player.x, player.z] = resolveMove(player.x, player.z, vel.x * dt, vel.y * dt);
+      const adx = player.x - ox, adz = player.z - oz; // 朝向跟實際位移走，撞牆不原地跑
+      if (Math.hypot(adx, adz) > 0.001) heading = Math.atan2(adx, adz);
+      else { vel.x *= 0.4; vel.y *= 0.4; }
     }
     player.y = groundY(player.x, player.z); // 精確貼地，不落後半拍穿進坡裡
     const distHome = Math.hypot(player.x - HOME.x, player.z - HOME.y);
@@ -257,7 +269,7 @@ function tick() {
     $('bankBtn').style.display = (state === 'play' && distHome < 6 && bankedScore > 0) ? 'block' : 'none';
     const ang = Math.atan2(HOME.x - player.x, HOME.y - player.z);
     const dirs = ['⬇ 燈圈在後面', '↙ 燈圈左後', '⬅ 燈圈在左邊', '↖ 燈圈左前', '⬆ 燈圈在前面', '↗ 燈圈右前', '➡ 燈圈在右邊', '↘ 燈圈右後'];
-    let rel = ((ang - heading) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+    let rel = ((camHeading - ang + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2); // 以鏡頭為準，舊版前後左右全反
     $('homeArrow').textContent = distHome < 6 ? '🏠 到家了！' : dirs[Math.round(rel / (Math.PI / 4)) % 8] + ` ${Math.round(distHome)}m`;
     $('time').textContent = Math.max(0, Math.ceil(timeLeft)) + ' 秒';
     $('fog').textContent = '霧 ' + Math.min(100, Math.round(fog)) + '%' + (fog > 70 ? ' 快迷路！' : '');
@@ -273,8 +285,7 @@ function tick() {
         `90 秒到，你還在離燈圈 ${Math.round(distHome)}m 的森林裡，背著的 ${cans} 罐全丟。${bankedScore > 0 ? `已存 ${bankedScore} 分還在。` : '0 分。'}下次提早回頭存罐。`);
     }
   }
-  let dh = heading - camHeading; while (dh > Math.PI) dh -= Math.PI * 2; while (dh < -Math.PI) dh += Math.PI * 2;
-  camHeading += dh * Math.min(1, dt * 2.5);
+  // 鏡頭不自動追貓朝向（舊版搖桿方向被鏡頭旋轉帶著打轉）；右半邊拖曳手動轉
   if (cat) {
     const rawSpeed = dt > 0 ? Math.hypot(player.x - prevPlayer.x, player.z - prevPlayer.z) / dt : 0;
     prevPlayer.copy(player);
@@ -292,7 +303,7 @@ function tick() {
       cat.rotation.z += (clampA(Math.atan(right)) - cat.rotation.z) * Math.min(1, dt * 6);
     }
     if (poseOverride) catModel.update(dt, t, poseOverride.speed, poseOverride.cans, poseOverride.fog);
-    else catModel.update(dt, t, catSpeed / 9.5, cans, Math.min(1, fog / 100));
+    else catModel.update(dt, t, catSpeed / 7.2, cans, Math.min(1, fog / 100));
     if (camOverride) {
       const a = catYaw + camOverride.az;
       camera.position.set(player.x + Math.sin(a) * camOverride.dist,
@@ -300,7 +311,7 @@ function tick() {
       camera.lookAt(player.x, player.y + 0.85, player.z);
     } else {
       // 鏡頭碰撞：距離不縮（縮了貓塞滿畫面），改抬高越過坡面，永遠不鑽地/不進樹幹
-      const back = 8.6, up = 5.4;
+      const back = 9.2, up = 5.0;
       const cx = player.x - Math.sin(camHeading) * back, cz = player.z - Math.cos(camHeading) * back;
       let camY = player.y + up;
       for (let i = 2; i <= 8; i++) { // 視線段每點都要在地形上方 0.9m
@@ -313,23 +324,38 @@ function tick() {
       desired.y = Math.max(desired.y, groundY(desired.x, desired.z) + 1.1);
       camera.position.lerp(desired, 1 - Math.exp(-dt * 4.5));
       camera.position.y = Math.max(camera.position.y, groundY(camera.position.x, camera.position.z) + 0.8);
-      camera.lookAt(player.x, player.y + 1.15, player.z);
+      camera.lookAt(player.x + Math.sin(camHeading) * 2.6, player.y + 1.0, player.z + Math.cos(camHeading) * 2.6); // 視點在貓前方，看得到要去哪
     }
   }
   renderer.render(scene, camera);
 }
-// joystick
-const joy = $('joy'), knob = $('knob'); let joyId = null;
+// 操作（2026-12-20 重做）：左半邊任何位置按住拖 = 浮動搖桿走路；右半邊拖 = 轉鏡頭。雙指可同時。
+const joy = $('joy'), knob = $('knob');
+let joyId = null, joyCX = 0, joyCY = 0, camId = null, camLastX = 0;
+const joyHome = () => { joy.style.left = '22px'; joy.style.top = ''; joy.style.bottom = 'calc(env(safe-area-inset-bottom) + 24px)'; };
 function joyMove(e) {
-  const r = joy.getBoundingClientRect(), cx = r.left + 64, cy = r.top + 64;
-  let dx = (e.clientX - cx) / 48, dy = (e.clientY - cy) / 48;
+  let dx = (e.clientX - joyCX) / 52, dy = (e.clientY - joyCY) / 52;
   const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
   moveVec.set(dx, dy); knob.style.transform = `translate(${dx * 38}px,${dy * 38}px)`;
 }
-joy.addEventListener('pointerdown', e => { joyId = e.pointerId; joy.setPointerCapture(joyId); joyMove(e); });
-joy.addEventListener('pointermove', e => { if (e.pointerId === joyId) joyMove(e); });
-const joyEnd = e => { if (e.pointerId === joyId) { joyId = null; moveVec.set(0, 0); knob.style.transform = ''; } };
-joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
+addEventListener('pointerdown', e => {
+  if (state !== 'play' || e.target.closest('button')) return;
+  if (e.clientX < innerWidth * 0.45 && joyId === null) {
+    joyId = e.pointerId; joyCX = e.clientX; joyCY = e.clientY;
+    joy.style.left = (joyCX - 64) + 'px'; joy.style.top = (joyCY - 64) + 'px'; joy.style.bottom = 'auto';
+    moveVec.set(0, 0); knob.style.transform = '';
+  } else if (camId === null) { camId = e.pointerId; camLastX = e.clientX; }
+});
+addEventListener('pointermove', e => {
+  if (e.pointerId === joyId) joyMove(e);
+  else if (e.pointerId === camId) { camHeading -= (e.clientX - camLastX) * 0.006; camLastX = e.clientX; }
+});
+const ptrEnd = e => {
+  if (e.pointerId === joyId) { joyId = null; moveVec.set(0, 0); knob.style.transform = ''; joyHome(); }
+  if (e.pointerId === camId) camId = null;
+};
+addEventListener('pointerup', ptrEnd); addEventListener('pointercancel', ptrEnd);
+addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => keys[e.code] = true);
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('resize', () => { if (!camera || !renderer) return; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
