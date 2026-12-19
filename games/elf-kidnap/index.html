@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>小精靈不要綁我！｜焗米</title>
+<meta name="description" content="大家跟聖誕老人許願要一隻超棒的焗米，小精靈來打包了！躲開禮物緞帶圈、搶罐頭，被套中3次就被送走。貪吃，圈圈就變快。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="小精靈不要綁我！｜焗米">
+<meta property="og:description" content="大家跟聖誕老人許願要焗米，小精靈來打包了！躲緞帶圈、搶罐頭，被套中3次就被送給許願的人。">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/elf-kidnap/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/elf-kidnap.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="小精靈不要綁我！｜焗米">
+<meta name="twitter:description" content="躲緞帶圈、搶罐頭，被套中3次就被打包送走。貪吃，圈圈變快！">
+<meta name="twitter:image" content="https://jumi-games.pages.dev/assets/covers/elf-kidnap.webp">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden}
+  body{
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+    background:#7a0d12;color:#fff;user-select:none;-webkit-user-select:none;
+    touch-action:none;overscroll-behavior:none;
+  }
+  #stage{
+    position:relative;width:100%;height:100dvh;max-width:560px;margin:0 auto;
+    overflow:hidden;background:#0d5c34;
+  }
+  #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+  /* HUD */
+  #hud{position:absolute;top:0;left:0;right:0;z-index:30;display:flex;justify-content:space-between;align-items:flex-start;padding:10px 14px;pointer-events:none}
+  .hudBox{background:#fff;color:#141414;border:4px solid #141414;border-radius:14px;padding:4px 12px;box-shadow:4px 4px 0 #141414;font-weight:900;line-height:1.15}
+  #timer{font-size:30px}
+  #timer small{font-size:13px}
+  #scoreBox{text-align:right;font-size:20px}
+  #scoreBox small{display:block;font-size:12px;letter-spacing:1px}
+  #hits{margin-top:6px;font-size:17px;letter-spacing:2px}
+  #greedWrap{position:absolute;top:86px;left:14px;right:14px;z-index:30;pointer-events:none;display:flex;align-items:center;gap:8px}
+  #greedLabel{font-size:13px;font-weight:900;background:#e01e26;border:3px solid #141414;border-radius:999px;padding:2px 10px;box-shadow:3px 3px 0 #141414;white-space:nowrap}
+  #greedBar{flex:1;height:16px;background:#fff;border:3px solid #141414;border-radius:999px;overflow:hidden;box-shadow:3px 3px 0 #141414}
+  #greedFill{height:100%;width:0%;background:repeating-linear-gradient(45deg,#e01e26 0 12px,#ffb703 12px 24px);transition:width .25s}
+  /* 覆蓋層 */
+  .overlay{
+    position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:24px;gap:14px;
+    background:radial-gradient(90% 70% at 50% 42%,rgba(13,92,52,.25),rgba(60,4,8,.72));
+  }
+  .overlay.hidden{display:none}
+  h1{
+    font-size:clamp(38px,11vw,58px);font-weight:900;line-height:1.12;color:#fff;letter-spacing:1px;
+    text-shadow:4px 4px 0 #e01e26,8px 8px 0 #141414;transform:rotate(-2deg);
+  }
+  .sub{
+    font-size:clamp(16px,4.6vw,20px);font-weight:800;line-height:1.5;color:#141414;
+    background:#fff;border:4px solid #141414;border-radius:16px;padding:10px 16px;box-shadow:5px 5px 0 #141414;max-width:340px;
+  }
+  .sub b{color:#e01e26}
+  .btn{
+    font:inherit;font-size:24px;font-weight:900;color:#fff;background:#e01e26;
+    border:5px solid #141414;border-radius:999px;padding:12px 42px;cursor:pointer;
+    box-shadow:6px 6px 0 #141414;transform:rotate(-1deg);
+  }
+  .btn:active{transform:translate(4px,4px) rotate(-1deg);box-shadow:2px 2px 0 #141414}
+  .btn.green{background:#0d9b4d}
+  .btnRow{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+  .hint{font-size:14px;font-weight:800;color:#fff;text-shadow:2px 2px 0 #141414}
+  #endTitle{font-size:clamp(32px,9.5vw,48px)}
+  #endScore{font-size:clamp(20px,6vw,26px)}
+  #toast{
+    position:absolute;left:50%;bottom:26px;transform:translateX(-50%) rotate(-1deg);z-index:50;
+    background:#141414;color:#fff;font-weight:900;font-size:16px;border:3px solid #fff;border-radius:999px;
+    padding:8px 20px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;
+  }
+  #toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="hud">
+    <div class="hudBox" id="timer">40<small> 秒</small></div>
+    <div>
+      <div class="hudBox" id="scoreBox">罐頭 0<small>分數</small></div>
+      <div class="hudBox" id="hits">緞帶 ○○○</div>
+    </div>
+  </div>
+  <div id="greedWrap">
+    <div id="greedLabel">貪心值</div>
+    <div id="greedBar"><div id="greedFill"></div></div>
+  </div>
+
+  <div class="overlay" id="startOv">
+    <h1>小精靈<br>不要綁我！</h1>
+    <p class="sub">大家跟聖誕老人許願要焗米，小精靈來打包了！<br><b>躲開緞帶圈、搶罐頭</b>，被套中 3 次就被送走。<br>貪吃，圈圈就變快！</p>
+    <button class="btn" id="startBtn">開始逃跑！</button>
+    <p class="hint">拖曳 / 點按移動 · 鍵盤方向鍵也可以 · 撐滿 40 秒</p>
+  </div>
+
+  <div class="overlay hidden" id="endOv">
+    <h1 id="endTitle">被打包了！</h1>
+    <p class="sub" id="endText"></p>
+    <p class="sub" id="endScore"></p>
+    <div class="btnRow">
+      <button class="btn green" id="againBtn">再逃一次</button>
+      <button class="btn" id="shareBtn">複製分享連結</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+"use strict";
+/* ===== 純邏輯（可被 node 抽測） ===== */
+var GAME_SECONDS = 40;
+var MAX_HITS = 3;
+var SHARE_URL = "https://jumi-games.pages.dev/games/elf-kidnap/?utm_source=share&utm_medium=timely&utm_campaign=20261219-elf";
+
+function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+function dist2(ax, ay, bx, by) { var dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; }
+function collides(ax, ay, ar, bx, by, br) {
+  var r = ar + br;
+  return dist2(ax, ay, bx, by) < r * r;
+}
+/* 貪心代價：吃越多罐頭，緞帶圈投得越密、越快，小精靈還會增援 */
+function difficulty(greed) {
+  return {
+    throwInterval: clamp(1.45 - greed * 0.085, 0.52, 1.45),
+    ringSpeed: clamp(155 + greed * 15, 155, 345),
+    elfCount: greed >= 7 ? 3 : 2
+  };
+}
+function finalScore(cans, secondsSurvived, won) {
+  return cans * 10 + Math.floor(secondsSurvived) * 2 + (won ? 100 : 0);
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { clamp: clamp, collides: collides, difficulty: difficulty, finalScore: finalScore, GAME_SECONDS: GAME_SECONDS, MAX_HITS: MAX_HITS, SHARE_URL: SHARE_URL };
+}
+
+/* ===== 遊戲本體 ===== */
+if (typeof document !== "undefined") {
+(function () {
+  var stage = document.getElementById("stage");
+  var cv = document.getElementById("cv");
+  var ctx = cv.getContext("2d");
+  var timerEl = document.getElementById("timer");
+  var scoreEl = document.getElementById("scoreBox");
+  var hitsEl = document.getElementById("hits");
+  var greedFill = document.getElementById("greedFill");
+  var startOv = document.getElementById("startOv");
+  var endOv = document.getElementById("endOv");
+  var endTitle = document.getElementById("endTitle");
+  var endText = document.getElementById("endText");
+  var endScore = document.getElementById("endScore");
+  var toast = document.getElementById("toast");
+
+  var W = 390, H = 700, DPR = 1;
+  function resize() {
+    var r = stage.getBoundingClientRect();
+    W = r.width; H = r.height;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  /* --- 音效：WebAudio 合成，不假裝真喵 --- */
+  var AC = null;
+  function audio() {
+    if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+    if (AC && AC.state === "suspended") AC.resume();
+    return AC;
+  }
+  function tone(freq, dur, type, vol, slideTo) {
+    var ac = audio(); if (!ac) return;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(freq, ac.currentTime);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, ac.currentTime + dur);
+    g.gain.setValueAtTime(vol || 0.15, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(); o.stop(ac.currentTime + dur + 0.02);
+  }
+  function sfx(name) {
+    if (name === "can") { tone(880, 0.12, "triangle", 0.18, 1320); tone(1560, 0.16, "sine", 0.1); }
+    else if (name === "gold") { [880, 1174, 1568].forEach(function (f, i) { setTimeout(function () { tone(f, 0.16, "triangle", 0.16); }, i * 70); }); }
+    else if (name === "throw") tone(520, 0.18, "sine", 0.06, 240);
+    else if (name === "hit") { tone(160, 0.28, "square", 0.16, 70); tone(90, 0.32, "triangle", 0.2, 50); }
+    else if (name === "dodge") tone(660, 0.08, "sine", 0.05, 990);
+    else if (name === "win") { [523, 659, 784, 1046].forEach(function (f, i) { setTimeout(function () { tone(f, 0.24, "triangle", 0.16); }, i * 110); }); }
+    else if (name === "lose") { [392, 330, 262, 196].forEach(function (f, i) { setTimeout(function () { tone(f, 0.3, "triangle", 0.16); }, i * 150); }); }
+  }
+
+  /* --- 狀態 --- */
+  var state = "ready"; /* ready | playing | packed | done */
+  var cat, rings, cans, elves, particles, floaters;
+  var timeLeft, cansEaten, greed, hits, invuln, shake, flash, packT, elapsed, canTimer, throwFlip;
+  var keys = {};
+  var pointer = null; /* {x,y} 拖曳/點按目標 */
+
+  function elfSpots() {
+    return [
+      { x: 56, y: 208 }, { x: W - 56, y: 208 }, { x: W / 2, y: 196 }
+    ];
+  }
+  function reset() {
+    cat = { x: W / 2, y: H * 0.68, vx: 0, vy: 0, r: 30, face: 1, run: 0 };
+    rings = []; cans = []; particles = []; floaters = [];
+    elves = elfSpots().map(function (s, i) { return { x: s.x, y: s.y, cool: 0.9 + i * 0.7, windup: 0, bob: Math.random() * 6 }; });
+    timeLeft = GAME_SECONDS; cansEaten = 0; greed = 0; hits = 0;
+    invuln = 0; shake = 0; flash = 0; packT = 0; elapsed = 0; canTimer = 0.6; throwFlip = 0;
+    pointer = null;
+    updateHud();
+  }
+  function updateHud() {
+    timerEl.innerHTML = Math.max(0, Math.ceil(timeLeft)) + "<small> 秒</small>";
+    scoreEl.innerHTML = "罐頭 " + (cansEaten * 10) + "<small>分數</small>";
+    var s = "緞帶 ";
+    for (var i = 0; i < MAX_HITS; i++) s += i < hits ? "●" : "○";
+    hitsEl.textContent = s;
+    greedFill.style.width = clamp(greed * 8, 0, 100) + "%";
+  }
+
+  function spawnCan() {
+    if (cans.length >= 3) return;
+    for (var t = 0; t < 12; t++) {
+      var x = 44 + Math.random() * (W - 88);
+      var y = H * 0.43 + Math.random() * (H * 0.45);
+      if (dist2(x, y, cat.x, cat.y) < 120 * 120) continue; /* 罐頭不生在腳邊，要跑去搶 */
+      cans.push({ x: x, y: y, r: 20, gold: Math.random() < 0.16, life: 6, spin: Math.random() * 6 });
+      return;
+    }
+  }
+
+  function throwRing(elf) {
+    var d = difficulty(greed);
+    throwFlip++;
+    var isTag = throwFlip % 4 === 0; /* 每第4發是禮物標籤：慢一點、判定大一點 */
+    var speed = d.ringSpeed * (isTag ? 0.72 : 1);
+    /* 預判貓的移動方向，但留閃躲空間 */
+    var flight = Math.sqrt(dist2(elf.x, elf.y, cat.x, cat.y)) / speed;
+    var tx = cat.x + cat.vx * flight * 0.45 + (Math.random() - 0.5) * 46;
+    var ty = cat.y + cat.vy * flight * 0.45 + (Math.random() - 0.5) * 30;
+    var dx = tx - elf.x, dy = ty - elf.y;
+    var len = Math.sqrt(dx * dx + dy * dy) || 1;
+    rings.push({
+      x: elf.x, y: elf.y + 14, vx: dx / len * speed, vy: dy / len * speed,
+      r: isTag ? 26 : 24, tag: isTag, rot: Math.random() * 6, life: 4, passed: false
+    });
+    sfx("throw");
+  }
+
+  function burst(x, y, color, n) {
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 170;
+      particles.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, life: 0.55, color: color, r: 3 + Math.random() * 5 });
+    }
+  }
+  function floater(x, y, text, color) {
+    floaters.push({ x: x, y: y, text: text, color: color || "#fff", life: 0.95 });
+  }
+
+  function startGame() {
+    audio();
+    reset();
+    state = "playing";
+    startOv.classList.add("hidden");
+    endOv.classList.add("hidden");
+  }
+
+  function endGame(won) {
+    state = "done";
+    var survived = GAME_SECONDS - Math.max(0, timeLeft);
+    var score = finalScore(cansEaten, survived, won);
+    if (won) {
+      endTitle.textContent = "撐住了！沒被綁走！";
+      endText.innerHTML = "小精靈打包失敗，回去跟聖誕老人交差。<br>焗米留在家裡，罐頭也留下了。";
+      sfx("win");
+    } else {
+      endTitle.textContent = "被打包送走了！";
+      endText.innerHTML = "禮物盒蓋上，標籤寫著：<b>送給許願的人</b>。<br>家和罐頭，在盒子外面越來越遠……";
+      sfx("lose");
+    }
+    endScore.innerHTML = "罐頭 " + cansEaten + " 個 · 撐了 " + Math.floor(survived) + " 秒<br>總分 <b>" + score + "</b>";
+    endOv.classList.remove("hidden");
+  }
+
+  function update(dt) {
+    if (state === "packed") {
+      packT += dt;
+      updateParticles(dt);
+      if (packT > 1.7) endGame(false);
+      return;
+    }
+    if (state !== "playing") { updateParticles(dt); return; }
+
+    elapsed += dt;
+    timeLeft -= dt;
+    if (timeLeft <= 0) { timeLeft = 0; updateHud(); endGame(true); return; }
+    invuln = Math.max(0, invuln - dt);
+    shake = Math.max(0, shake - dt * 2.4);
+    flash = Math.max(0, flash - dt * 2.2);
+
+    /* --- 貓移動：鍵盤速度 + 拖曳/點按目標 --- */
+    var ax = 0, ay = 0, SPEED = 335;
+    if (keys.left) ax -= 1;
+    if (keys.right) ax += 1;
+    if (keys.up) ay -= 1;
+    if (keys.down) ay += 1;
+    if (ax || ay) {
+      var l = Math.sqrt(ax * ax + ay * ay);
+      cat.vx = ax / l * SPEED; cat.vy = ay / l * SPEED;
+      pointer = null;
+    } else if (pointer) {
+      var dx = pointer.x - cat.x, dy = pointer.y - cat.y;
+      var dd = Math.sqrt(dx * dx + dy * dy);
+      if (dd > 6) {
+        var sp = Math.min(SPEED, dd * 7);
+        cat.vx = dx / dd * sp; cat.vy = dy / dd * sp;
+      } else { cat.vx = 0; cat.vy = 0; }
+    } else { cat.vx *= 0.8; cat.vy *= 0.8; }
+    cat.x = clamp(cat.x + cat.vx * dt, 40, W - 40);
+    cat.y = clamp(cat.y + cat.vy * dt, H * 0.4, H - 56);
+    if (Math.abs(cat.vx) > 24) cat.face = cat.vx > 0 ? 1 : -1;
+    cat.run += Math.sqrt(cat.vx * cat.vx + cat.vy * cat.vy) * dt * 0.045;
+
+    /* --- 小精靈投擲 --- */
+    var d = difficulty(greed);
+    elves.forEach(function (elf, i) {
+      elf.bob += dt * 3;
+      if (i >= d.elfCount) return;
+      if (elf.windup > 0) {
+        elf.windup -= dt;
+        if (elf.windup <= 0) { throwRing(elf); elf.cool = d.throwInterval * (0.85 + Math.random() * 0.4); }
+      } else {
+        elf.cool -= dt;
+        if (elf.cool <= 0) elf.windup = 0.38; /* 舉手預告，看得見才躲得掉 */
+      }
+    });
+
+    /* --- 緞帶圈 / 標籤 --- */
+    rings = rings.filter(function (r) {
+      r.x += r.vx * dt; r.y += r.vy * dt; r.rot += dt * 5; r.life -= dt;
+      if (!r.passed && r.y > cat.y + 46) { r.passed = true; }
+      if (invuln <= 0 && collides(r.x, r.y, r.r - 6, cat.x, cat.y, cat.r - 6)) {
+        hits++;
+        invuln = 1.4; shake = 1; flash = 1;
+        burst(cat.x, cat.y, "#e01e26", 18);
+        floater(cat.x, cat.y - 58, hits >= MAX_HITS ? "打包！" : "被套中 " + hits + "/" + MAX_HITS + "！", "#ffb703");
+        sfx("hit");
+        updateHud();
+        if (hits >= MAX_HITS) { state = "packed"; packT = 0; }
+        return false;
+      }
+      return r.life > 0 && r.x > -50 && r.x < W + 50 && r.y > -60 && r.y < H + 60;
+    });
+
+    /* --- 罐頭 --- */
+    canTimer -= dt;
+    if (canTimer <= 0) { spawnCan(); canTimer = 2.1; }
+    cans = cans.filter(function (c) {
+      c.life -= dt; c.spin += dt * 2.4;
+      if (collides(c.x, c.y, c.r, cat.x, cat.y, cat.r + 4)) {
+        cansEaten += c.gold ? 3 : 1;
+        greed += c.gold ? 2 : 1; /* 貪心的代價：圈圈變密變快 */
+        burst(c.x, c.y, c.gold ? "#ffb703" : "#ffd23f", 14);
+        floater(c.x, c.y - 34, c.gold ? "金罐頭 +30！" : "+10", c.gold ? "#ffb703" : "#fff");
+        if (greed === 7) floater(W / 2, H * 0.3, "第三隻小精靈來了！", "#e01e26");
+        sfx(c.gold ? "gold" : "can");
+        updateHud();
+        return false;
+      }
+      return c.life > 0;
+    });
+
+    updateParticles(dt);
+    updateHud();
+  }
+  function updateParticles(dt) {
+    particles = particles.filter(function (p) {
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; p.life -= dt;
+      return p.life > 0;
+    });
+    floaters = floaters.filter(function (f) {
+      f.y -= 44 * dt; f.life -= dt;
+      return f.life > 0;
+    });
+  }
+
+  /* ===== 繪圖：普普藝術聖誕海報（紅綠對撞、網點、粗黑線） ===== */
+  function halftone(x0, y0, w, h, gap, r, color) {
+    ctx.fillStyle = color;
+    for (var y = y0; y < y0 + h; y += gap) {
+      for (var x = x0 + ((Math.round((y - y0) / gap) % 2) * gap / 2); x < x0 + w; x += gap) {
+        ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+      }
+    }
+  }
+  function drawBg(t) {
+    /* 綠底 + 紅色放射海報 */
+    ctx.fillStyle = "#0d5c34"; ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    ctx.translate(W / 2, H * 0.46);
+    for (var i = 0; i < 16; i++) {
+      ctx.fillStyle = i % 2 ? "rgba(224,30,38,.34)" : "rgba(255,255,255,.10)";
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      var a = i / 16 * Math.PI * 2 + t * 0.02;
+      ctx.arc(0, 0, Math.max(W, H), a, a + Math.PI / 16);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    halftone(0, 0, W, H * 0.34, 22, 3.4, "rgba(255,255,255,.28)");
+    /* 地板 */
+    ctx.fillStyle = "#e01e26";
+    ctx.fillRect(0, H - 92, W, 92);
+    ctx.fillStyle = "#141414"; ctx.fillRect(0, H - 96, W, 5);
+    halftone(0, H - 88, W, 84, 20, 3, "rgba(20,20,20,.35)");
+    /* 聖誕燈串 */
+    ctx.strokeStyle = "#141414"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-6, 118);
+    ctx.quadraticCurveTo(W / 2, 158, W + 6, 118); ctx.stroke();
+    var bulbColors = ["#ffb703", "#e01e26", "#4cc9f0", "#ff70a6"];
+    for (var b = 0; b < 9; b++) {
+      var bx = 18 + b * (W - 36) / 8;
+      var by = 122 + Math.sin(b / 8 * Math.PI) * 26;
+      ctx.fillStyle = bulbColors[b % 4];
+      ctx.strokeStyle = "#141414"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(bx, by + 8, 7, 0, 6.283); ctx.fill(); ctx.stroke();
+    }
+    /* 許願字條 */
+    ctx.save();
+    ctx.translate(W / 2, H * 0.345); ctx.rotate(-0.03);
+    ctx.fillStyle = "#fff"; ctx.strokeStyle = "#141414"; ctx.lineWidth = 4;
+    roundRect(-118, -20, 236, 40, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#141414"; ctx.font = "900 16px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("許願清單：要一隻超棒的焗米！", 0, 1);
+    ctx.restore();
+  }
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function ellipse(x, y, rx, ry, rot) {
+    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot || 0, 0, 6.283);
+  }
+
+  function drawElf(elf, active) {
+    var bobY = Math.sin(elf.bob) * 4;
+    ctx.save();
+    ctx.translate(elf.x, elf.y + bobY);
+    if (!active) ctx.globalAlpha = 0.35;
+    ctx.lineWidth = 4; ctx.strokeStyle = "#141414";
+    /* 身體 */
+    ctx.fillStyle = "#0d9b4d";
+    roundRect(-17, 12, 34, 34, 9); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#e01e26"; ctx.fillRect(-17, 26, 34, 8);
+    ctx.strokeRect(-17, 26, 34, 8);
+    /* 尖耳朵 */
+    ctx.fillStyle = "#ffd9b3";
+    ctx.beginPath(); ctx.moveTo(-14, -6); ctx.lineTo(-30, -16); ctx.lineTo(-13, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(14, -6); ctx.lineTo(30, -16); ctx.lineTo(13, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    /* 臉 */
+    ctx.fillStyle = "#ffd9b3";
+    ctx.beginPath(); ctx.arc(0, 0, 17, 0, 6.283); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#141414";
+    ctx.beginPath(); ctx.arc(-6, -1, 2.4, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.arc(6, -1, 2.4, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = "#141414"; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(0, 5, 6, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    ctx.fillStyle = "rgba(224,30,38,.55)";
+    ctx.beginPath(); ctx.arc(-11, 5, 4, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.arc(11, 5, 4, 0, 6.283); ctx.fill();
+    /* 帽子 */
+    ctx.fillStyle = "#0d9b4d"; ctx.strokeStyle = "#141414"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-18, -10); ctx.quadraticCurveTo(2, -46, 24, -34);
+    ctx.quadraticCurveTo(10, -26, 18, -10); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffb703";
+    ctx.beginPath(); ctx.arc(24, -33, 6, 0, 6.283); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#fff";
+    roundRect(-19, -15, 38, 9, 4); ctx.fill(); ctx.stroke();
+    /* 手臂：舉手預告時高舉緞帶圈 */
+    var raise = elf.windup > 0 ? -1 : 0.35;
+    ctx.strokeStyle = "#141414"; ctx.lineWidth = 7; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(14, 20); ctx.lineTo(30, 20 + raise * 26); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-14, 20); ctx.lineTo(-27, 34); ctx.stroke();
+    if (elf.windup > 0) {
+      ctx.strokeStyle = "#e01e26"; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(33, -12, 13, 0, 6.283); ctx.stroke();
+      ctx.strokeStyle = "#141414"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(33, -12, 16.5, 0, 6.283); ctx.stroke();
+      ctx.beginPath(); ctx.arc(33, -12, 9.5, 0, 6.283); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* 焗米：橘白、全身、不穿衣服、歪頭、兩眼都霧程度不同 */
+  function drawCat(x, y, opts) {
+    opts = opts || {};
+    var face = opts.face || 1, run = opts.run || 0, wraps = opts.wraps || 0;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(face, 1);
+    ctx.lineWidth = 4.5; ctx.strokeStyle = "#141414"; ctx.lineJoin = "round";
+    /* 尾巴 */
+    ctx.strokeStyle = "#f28c28"; ctx.lineWidth = 13; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-34, 16);
+    ctx.quadraticCurveTo(-58, 6, -52, -22 + Math.sin(run * 2) * 5); ctx.stroke();
+    ctx.strokeStyle = "#141414"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-58, -14 + Math.sin(run * 2) * 5); ctx.lineTo(-46, -12 + Math.sin(run * 2) * 5); ctx.stroke();
+    /* 腿 */
+    ctx.fillStyle = "#fff"; ctx.strokeStyle = "#141414"; ctx.lineWidth = 4;
+    var lp = Math.sin(run * 3) * 8, lp2 = Math.sin(run * 3 + Math.PI) * 8;
+    ellipse(-20 + lp * 0.5, 34, 11, 8); ctx.fill(); ctx.stroke();
+    ellipse(20 + lp2 * 0.5, 34, 11, 8); ctx.fill(); ctx.stroke();
+    /* 身體：橘背白肚 */
+    ctx.fillStyle = "#f28c28";
+    ellipse(0, 10, 40, 30); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#fff";
+    ellipse(6, 20, 26, 19); ctx.fill();
+    /* 背部橘色斑紋 */
+    ctx.strokeStyle = "#c25e10"; ctx.lineWidth = 5; ctx.lineCap = "round";
+    [-16, 0, 16].forEach(function (sx) {
+      ctx.beginPath(); ctx.moveTo(sx, -14); ctx.lineTo(sx + 3, -2); ctx.stroke();
+    });
+    /* 被套中的緞帶（每中一次多一條） */
+    for (var i = 0; i < wraps; i++) {
+      ctx.strokeStyle = "#e01e26"; ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.ellipse(0, 4 + i * 13, 41, 27 - i * 2, 0.12 - i * 0.1, 0.15 * Math.PI, 0.92 * Math.PI);
+      ctx.stroke();
+      ctx.fillStyle = "#e01e26"; ctx.strokeStyle = "#141414"; ctx.lineWidth = 3;
+      var bx = 34, by = 2 + i * 13;
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + 14, by - 9); ctx.lineTo(bx + 15, by + 7); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + 16, by + 10); ctx.lineTo(bx + 3, by + 14); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    /* 頭：歪頭 */
+    ctx.save();
+    ctx.translate(24, -22); ctx.rotate(-0.24);
+    /* 耳朵 */
+    ctx.fillStyle = "#f28c28"; ctx.strokeStyle = "#141414"; ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.moveTo(-24, -14); ctx.lineTo(-28, -38); ctx.lineTo(-4, -26); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(10, -27); ctx.lineTo(26, -40); ctx.lineTo(28, -13); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffb3c1";
+    ctx.beginPath(); ctx.moveTo(-21, -19); ctx.lineTo(-23, -31); ctx.lineTo(-11, -24); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(15, -26); ctx.lineTo(24, -34); ctx.lineTo(24, -19); ctx.closePath(); ctx.fill();
+    /* 臉：橘白 */
+    ctx.fillStyle = "#f28c28";
+    ctx.beginPath(); ctx.arc(0, 0, 30, 0, 6.283); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#fff";
+    ellipse(3, 13, 20, 15); ctx.fill();
+    ellipse(-14, -6, 10, 13, 0.4); ctx.fill();
+    /* 額頭紋 */
+    ctx.strokeStyle = "#c25e10"; ctx.lineWidth = 4; ctx.lineCap = "round";
+    [-8, 2, 12].forEach(function (sx) {
+      ctx.beginPath(); ctx.moveTo(sx, -27); ctx.lineTo(sx + 1, -18); ctx.stroke();
+    });
+    /* 眼睛：左眼很霧（藍白霧滿），右眼大多深色帶小霧斑——兩眼都霧、程度不同 */
+    ctx.strokeStyle = "#141414"; ctx.lineWidth = 3.4;
+    ctx.fillStyle = "#dceef7"; /* 很霧的那隻 */
+    ellipse(-11, -3, 6.4, 7.6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(140,190,220,.75)";
+    ellipse(-12, -5, 4.2, 5); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.9)";
+    ellipse(-9, 1, 2.6, 3.2); ctx.fill();
+    ctx.fillStyle = "#2b1a10"; /* 大多深色的那隻 */
+    ellipse(13, -3, 6.4, 7.6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(190,220,240,.92)"; /* 小霧斑（放大到截圖看得見） */
+    ellipse(16.5, -7, 3.8, 4.6); ctx.fill();
+    /* 鼻子嘴巴 */
+    ctx.fillStyle = "#e4577d"; ctx.strokeStyle = "#141414"; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(0, 7); ctx.lineTo(7, 7); ctx.lineTo(3.5, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "#141414"; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.arc(0, 12, 4.4, 0.1 * Math.PI, 0.95 * Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.arc(8, 12, 4.4, 0.05 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+    /* 鬍鬚 */
+    ctx.lineWidth = 2.4;
+    [[-26, 6, -40, 2], [-26, 12, -40, 14], [28, 6, 42, 2], [28, 12, 42, 14]].forEach(function (w) {
+      ctx.beginPath(); ctx.moveTo(w[0], w[1]); ctx.lineTo(w[2], w[3]); ctx.stroke();
+    });
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawCan(c) {
+    if (c.life < 1 && Math.floor(c.life * 8) % 2 === 0) return; /* 快消失時閃爍 */
+    var bobY = Math.sin(c.spin) * 3;
+    ctx.save();
+    ctx.translate(c.x, c.y + bobY); ctx.rotate(Math.sin(c.spin * 0.7) * 0.14);
+    ctx.lineWidth = 4; ctx.strokeStyle = "#141414";
+    ctx.fillStyle = c.gold ? "#ffb703" : "#c0c8d0";
+    roundRect(-17, -20, 34, 40, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = c.gold ? "#e01e26" : "#0d9b4d";
+    ctx.fillRect(-17, -8, 34, 20);
+    ctx.strokeRect(-17, -8, 34, 20);
+    /* 魚圖案 */
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.ellipse(-2, 2, 9, 5.5, 0, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(6, 2); ctx.lineTo(13, -4); ctx.lineTo(13, 8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#141414";
+    ctx.beginPath(); ctx.arc(-7, 0.5, 1.7, 0, 6.283); ctx.fill();
+    ctx.fillStyle = c.gold ? "#ffe29a" : "#e8eef2";
+    ellipse(0, -20, 17, 5); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    /* 閃光 */
+    if (Math.floor(c.spin * 2) % 3 === 0) {
+      ctx.save(); ctx.translate(c.x + 18, c.y - 22 + bobY);
+      ctx.fillStyle = "#fff"; ctx.strokeStyle = "#141414"; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -9); ctx.lineTo(2.6, -2.6); ctx.lineTo(9, 0); ctx.lineTo(2.6, 2.6);
+      ctx.lineTo(0, 9); ctx.lineTo(-2.6, 2.6); ctx.lineTo(-9, 0); ctx.lineTo(-2.6, -2.6);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawRing(r) {
+    ctx.save();
+    ctx.translate(r.x, r.y);
+    if (r.tag) {
+      ctx.rotate(Math.sin(r.rot) * 0.5);
+      ctx.strokeStyle = "#141414"; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(0, -14); ctx.quadraticCurveTo(10, -30, 20, -34); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.lineWidth = 4;
+      roundRect(-33, -15, 66, 32, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#e01e26";
+      ctx.beginPath(); ctx.arc(-25, 1, 4, 0, 6.283); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#141414"; ctx.font = "900 12px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("給許願的人", 7, 1);
+    } else {
+      ctx.rotate(r.rot);
+      ctx.strokeStyle = "#141414"; ctx.lineWidth = 11;
+      ctx.beginPath(); ctx.arc(0, 0, 19, 0, 6.283); ctx.stroke();
+      ctx.strokeStyle = "#e01e26"; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(0, 0, 19, 0, 6.283); ctx.stroke();
+      ctx.strokeStyle = "#ffb703"; ctx.lineWidth = 3;
+      ctx.setLineDash([7, 9]);
+      ctx.beginPath(); ctx.arc(0, 0, 19, 0, 6.283); ctx.stroke();
+      ctx.setLineDash([]);
+      /* 蝴蝶結 */
+      ctx.fillStyle = "#e01e26"; ctx.strokeStyle = "#141414"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(-11, -24, 11, 6.5, -0.55, 0, 6.283); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(11, -24, 11, 6.5, 0.55, 0, 6.283); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -21, 5, 0, 6.283); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawGiftBox(x, y, lidT) {
+    /* 打包結算：禮物盒蓋上 + 標籤 */
+    ctx.save(); ctx.translate(x, y);
+    ctx.lineWidth = 5; ctx.strokeStyle = "#141414";
+    ctx.fillStyle = "#0d9b4d";
+    roundRect(-74, -6, 148, 84, 8); ctx.fill(); ctx.stroke();
+    halftone(-70, 0, 140, 74, 18, 3, "rgba(255,255,255,.3)");
+    ctx.fillStyle = "#e01e26";
+    ctx.fillRect(-11, -6, 22, 84); ctx.strokeRect(-11, -6, 22, 84);
+    /* 尾巴還在盒子外面甩（被傳瞬間） */
+    ctx.strokeStyle = "#141414"; ctx.lineWidth = 13; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(70, 62); ctx.quadraticCurveTo(112, 58, 118, 22); ctx.stroke();
+    ctx.strokeStyle = "#f59b23"; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(70, 62); ctx.quadraticCurveTo(112, 58, 118, 22); ctx.stroke();
+    ctx.strokeStyle = "#141414"; ctx.lineWidth = 5;
+    /* 蓋子落下 */
+    var lidY = -150 + lidT * 128;
+    ctx.save(); ctx.translate(0, lidY); ctx.rotate((1 - lidT) * -0.16);
+    ctx.fillStyle = "#0d9b4d";
+    roundRect(-84, -26, 168, 30, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#e01e26";
+    ctx.fillRect(-11, -26, 22, 30); ctx.strokeRect(-11, -26, 22, 30);
+    ctx.beginPath(); ctx.ellipse(-18, -36, 18, 10, -0.5, 0, 6.283); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(18, -36, 18, 10, 0.5, 0, 6.283); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    /* 標籤 */
+    ctx.save(); ctx.translate(58, 34); ctx.rotate(0.18);
+    ctx.fillStyle = "#fff"; ctx.lineWidth = 4;
+    roundRect(-52, -17, 104, 34, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#e01e26";
+    ctx.beginPath(); ctx.arc(-42, 0, 4.5, 0, 6.283); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#141414"; ctx.font = "900 15px sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("送給許願的人", 6, 1);
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function draw(t) {
+    ctx.save();
+    if (shake > 0) {
+      ctx.translate((Math.random() - 0.5) * 14 * shake, (Math.random() - 0.5) * 10 * shake);
+    }
+    drawBg(t);
+    var d = difficulty(greed);
+    elves.forEach(function (elf, i) { if (i < d.elfCount) drawElf(elf, true); });
+    cans.forEach(drawCan);
+
+    var blink = invuln > 0 && Math.floor(t * 12) % 2 === 0;
+    if (state === "packed" || (state === "done" && hits >= MAX_HITS)) {
+      var lidT = state === "packed" ? clamp(packT / 0.9, 0, 1) : 1;
+      if (lidT < 0.85) drawCat(cat.x, cat.y - 6, { face: cat.face, run: 0, wraps: MAX_HITS });
+      drawGiftBox(cat.x, cat.y + 14, lidT * lidT);
+    } else if (!blink) {
+      drawCat(cat.x, cat.y, { face: cat.face, run: cat.run, wraps: hits });
+    }
+    rings.forEach(drawRing);
+
+    particles.forEach(function (p) {
+      ctx.globalAlpha = clamp(p.life * 1.8, 0, 1);
+      ctx.fillStyle = p.color; ctx.strokeStyle = "#141414"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill(); ctx.stroke();
+      ctx.globalAlpha = 1;
+    });
+    floaters.forEach(function (f) {
+      ctx.globalAlpha = clamp(f.life * 1.6, 0, 1);
+      ctx.font = "900 21px sans-serif"; ctx.textAlign = "center";
+      ctx.lineWidth = 5; ctx.strokeStyle = "#141414";
+      ctx.strokeText(f.text, f.x, f.y);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+      ctx.globalAlpha = 1;
+    });
+    ctx.restore();
+
+    if (flash > 0) {
+      var g = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.75);
+      g.addColorStop(0, "rgba(224,30,38,0)");
+      g.addColorStop(1, "rgba(224,30,38," + (0.55 * flash) + ")");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  var last = performance.now();
+  function loop(now) {
+    var dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    update(dt);
+    draw(now / 1000);
+    requestAnimationFrame(loop);
+  }
+  reset();
+  requestAnimationFrame(loop);
+
+  /* --- 輸入 --- */
+  function toLocal(e) {
+    var r = stage.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  stage.addEventListener("pointerdown", function (e) {
+    if (state !== "playing") return;
+    pointer = toLocal(e);
+  });
+  stage.addEventListener("pointermove", function (e) {
+    if (state !== "playing" || !pointer) return;
+    pointer = toLocal(e);
+  });
+  window.addEventListener("pointerup", function () { /* 點按目標保留，拖曳放開停在原地 */ });
+  var KEYMAP = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", a: "left", d: "right", w: "up", s: "down", A: "left", D: "right", W: "up", S: "down" };
+  window.addEventListener("keydown", function (e) {
+    var k = KEYMAP[e.key];
+    if (k) { keys[k] = true; e.preventDefault(); }
+    if ((e.key === " " || e.key === "Enter") && state !== "playing") startGame();
+  });
+  window.addEventListener("keyup", function (e) {
+    var k = KEYMAP[e.key];
+    if (k) keys[k] = false;
+  });
+
+  document.getElementById("startBtn").addEventListener("click", startGame);
+  document.getElementById("againBtn").addEventListener("click", startGame);
+  document.getElementById("shareBtn").addEventListener("click", function () {
+    var text = "小精靈不要綁我！大家許願要焗米，我躲緞帶圈搶罐頭，你也來逃：" + SHARE_URL;
+    function done() {
+      toast.textContent = "連結複製好了，去貼給朋友！";
+      toast.classList.add("show");
+      setTimeout(function () { toast.classList.remove("show"); }, 2200);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  });
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  /* 驗收/截圖鉤子：?shot=play 直接進遊戲畫面；?shot=packed 看打包結算 */
+  window.__ELF__ = {
+    start: startGame,
+    get state() { return state; },
+    get hits() { return hits; },
+    get greed() { return greed; },
+    get cansEaten() { return cansEaten; },
+    get timeLeft() { return timeLeft; }
+  };
+  var shot = new URLSearchParams(location.search).get("shot");
+  if (shot === "play" || shot === "packed") {
+    startGame();
+    greed = 4; cansEaten = 4; hits = shot === "packed" ? 3 : 1; timeLeft = 27;
+    cat.x = W * 0.42; cat.y = H * 0.64; cat.face = 1; cat.run = 2;
+    cans.push({ x: W * 0.78, y: H * 0.55, r: 20, gold: true, life: 6, spin: 1 });
+    cans.push({ x: W * 0.2, y: H * 0.8, r: 20, gold: false, life: 6, spin: 3 });
+    rings.push({ x: W * 0.66, y: H * 0.4, vx: -60, vy: 150, r: 24, tag: false, rot: 1, life: 4, passed: false });
+    rings.push({ x: W * 0.24, y: H * 0.34, vx: 40, vy: 110, r: 26, tag: true, rot: 2, life: 4, passed: false });
+    if (shot === "packed") { state = "packed"; packT = 1.2; }
+    updateHud();
+  }
+})();
+}
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>
