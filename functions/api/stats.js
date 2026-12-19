@@ -49,6 +49,17 @@ async function ensureTableOnce(db) {
   ]) {
     try { await db.prepare(`ALTER TABLE play_events ADD COLUMN ${col}`).run(); } catch { /* 已有此欄 */ }
   }
+  // 舊列回填（2026-12-19 稽核修復，冪等）：分類上線後、自家 referrer 排除
+  // 上線前被誤判 external 的列（referrer/utm 為自有域，可查證）改 internal。
+  // unknown 歷史列不動（無分類證據，不假裝）。清單同 _lib/traffic-class.js。
+  await db.prepare(
+    `UPDATE play_events SET traffic_class='internal'
+     WHERE traffic_class='external' AND (
+       lower(referrer_host) IN ('jumi-games.pages.dev','jumi-saas.pages.dev',
+         'jumi-street.pages.dev','jumi-quiz.pages.dev','jumi-pet.pages.dev',
+         'jumi-meme.pages.dev','jumi-open-world.pages.dev',
+         'jumi-mcp.catjimmy.workers.dev','jumi-chat.catjimmy.workers.dev')
+       OR lower(utm_source) LIKE 'jumi-%' OR lower(utm_source) = 'jumi')`).run();
   // 缺口標記：/api/play 熔斷停寫時寫入（bucket_hour 小時級，dropped 為下限）
   await db.prepare(
     `CREATE TABLE IF NOT EXISTS play_gaps (

@@ -143,5 +143,15 @@ check('bySourceEvent external scope only (no jumi-saas rows)',
   d.bySourceEvent.every(r => r.referrer_host !== 'jumi-saas.pages.dev'));
 check('external block excludes internal complete', d.external.complete === 1, JSON.stringify(d.external));
 
+// ---- play 舊列回填：誤判 external 的自家 referrer 列改 internal ----
+// fresh import（query string 繞 module cache）讓 ensureTable 重跑回填
+ins.run('hook', 'card_viewed', 'ipLegacy', '', 'jumi-saas.pages.dev', 'anonLegacy', 'external', now - 300);
+ins.run('hook', 'card_viewed', 'ipLegacy2', 'threads', 'www.threads.net', 'anonLegacy2', 'external', now - 300);
+const fresh = await import('../functions/api/play.js?backfill=1');
+await fresh.onRequestGet({ request: new Request('https://x/api/play?days=7'), env });
+const legacyCls = anon => raw.prepare('SELECT traffic_class FROM play_events WHERE anon_hash=?').get(anon).traffic_class;
+check('legacy own-referrer external -> internal backfill', legacyCls('anonLegacy') === 'internal');
+check('legacy threads external untouched', legacyCls('anonLegacy2') === 'external');
+
 console.log(`\n${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);
