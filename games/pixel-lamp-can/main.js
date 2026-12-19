@@ -247,7 +247,7 @@ function level(app) {
 
 const canvas = document.getElementById('view');
 const app = await createApp({ canvas, width: W, height: H, seed: B.seed, scenes: { level }, initial: 'level',
-  input: { preset: 'platformer' }, rendererOptions: { depth: B.stack.depth, quality: 'low' }, audio: { manifest: {}, storageKey: 'pixel-lamp.audio' } });
+  input: { preset: 'platformer' }, rendererOptions: { depth: B.stack.depth, quality: 'low', scale: Math.min(innerWidth / W, innerHeight / H) }, audio: { manifest: {}, storageKey: 'pixel-lamp.audio' } });
 const page = globalThis.__px;
 if (page) { page.life = () => lifeStats(); page.lights = () => LIGHTS; }
 app.start(); canvas.focus();
