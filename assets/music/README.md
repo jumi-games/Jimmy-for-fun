@@ -17,15 +17,18 @@ Gemini Apps 內建 Lyria 可生成音樂並下載 MP3、每首有 AI 浮水印�
 |---|---|---|---|
 | lyria-theme-night-market.mp3 | 62.5s | 主題曲《橘白貓夜市樂曲》150BPM，Gemini Lyria 3 生成 2026-12-16，授權待確認（AI 生成） | 首頁主題曲鈕 |
 | lyria-winter-solstice-tangyuan.mp3 | 60.9s | 冬至湯圓曲《橘貓冬至等湯圓》，Gemini Lyria 3 生成 2026-12-17，授權待確認（AI 生成） | 焗米廚房（開火後播放） |
-| lyria-christmas-foggy-gifts.mp3 | 66.8s | 聖誕霧眼送禮曲《橘貓夜市聖誕曲》，Gemini Lyria 3 生成 2026-12-17，授權待確認（AI 生成） | 霧眼送禮（季節版 BGM） |
+| lyria-christmas-foggy-gifts.mp3 | 66.8s | 聖誕霧眼送禮曲《橘貓夜市聖誕曲》，Gemini Lyria 3 生成 2026-12-17，授權待確認（AI 生成） | 霧眼送禮季節版（2026-12-19 起由專屬版取代，保留曲庫） |
 | lyria-new-year-countdown.mp3 | 63.4s | 跨年倒數曲《橘貓跨年狂想曲》，Gemini Lyria 3 生成 2026-12-17，授權待確認（AI 生成） | 焗米派對房（開局後播放） |
 | lyria-stretch-can-grab.mp3 | 74.9s | 《拉長搶罐頭》BGM《THE PANTRY DOOR MANEUVER》，Gemini Lyria 3 生成 2026-12-18，授權待確認（AI 生成） | 焗米拉長搶罐頭（開始後播放） |
 | lyria-smash-homepage.mp3 | 66.6s | 《拆我首頁》BGM《THE SPREADSHEET RAMPAGE》，Gemini Lyria 3 生成 2026-12-18，授權待確認（AI 生成） | 拆我首頁（開始後播放） |
 | lyria-call-jumi-wait.mp3 | 62.5s | 《喊他名字！焗米回頭嗎》BGM《The Tilted Head》，Gemini Lyria 3 生成 2026-12-18，授權待確認（AI 生成） | 喊他名字（首次按下後播放） |
+| lyria-foggy-gifts.mp3 | 67.5s | 《霧眼送禮》專屬 BGM《霧中橘貓冬夜曲 / Paws on the Frost》，Gemini Lyria 3 生成 2026-12-19，授權待確認（AI 生成） | 霧眼送禮（開局後播放，取代聖誕季節版） |
+| lyria-jingle-report-share.mp3 | 15.0s | 戰報分享 jingle《Gold Medal Pounce》（Lyria 全曲 64.8s 剪前 15s＋淡出），Gemini Lyria 3 生成 2026-12-19，授權待確認（AI 生成） | 待接（分享戰報按鈕） |
+| lyria-jingle-can-cup-fanfare.mp3 | 15.0s | 罐頭盃開賽號角《The Canned Food Cup》（Lyria 全曲 66.9s 剪前 15s＋淡出），Gemini Lyria 3 生成 2026-12-19，授權待確認（AI 生成） | 罐頭盃頁開賽號角鈕 |
 | theme-jumi-night-market.mp3 | 43.6s | 主題曲：夜市五聲音階＋合成喵呼應，吵餓貓 | 待接首頁/MV |
 | bgm-cheerful-loop.mp3 | 15.0s loop | 輕快 | 畫線餵焗米 |
 | bgm-tense-loop.mp3 | 13.7s loop | 緊張追逐 | 待接（競速/防守類） |
-| bgm-purr-healing-loop.mp3 | 26.7s loop | 療癒＋合成呼嚕底 | 霧眼送禮 |
+| bgm-purr-healing-loop.mp3 | 26.7s loop | 療癒＋合成呼嚕底 | 待接（霧眼送禮已換 Lyria 專屬版） |
 | jingle-opening.mp3 | 2.2s | 開場 | 霧眼送禮、畫線餵焗米 |
 | jingle-victory.mp3 | 3.8s | 勝利 | 霧眼送禮 |
 | jingle-fail.mp3 | 4.3s | 失敗 | 待接 |
