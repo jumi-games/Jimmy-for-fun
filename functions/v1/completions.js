@@ -1,6 +1,7 @@
-import { fakeJson, fakeOptions, chatCompletion, readBodyStats, guard } from '../_lib/fake-llm.js';
-export async function onRequestPost({ request }) {
+import { fakeJson, fakeOptions, chatCompletion, readBodyStats, guard, recordBait } from '../_lib/fake-llm.js';
+export async function onRequestPost(ctx) { const { request } = ctx;
   const blocked = await guard(request); if (blocked) return blocked;
+  recordBait(ctx, 'completions');
   const { chars, json } = await readBodyStats(request);
   const c = chatCompletion({ model: json?.model || '', chars });
   return fakeJson({ id: c.id, object: 'text_completion', created: c.created, model: c.model,

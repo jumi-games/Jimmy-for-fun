@@ -17,11 +17,11 @@ function req(body, headers = {}) {
   });
 }
 
-// models：全是貓自己的名字，owned_by=jumi-cat
+// models：正經名字不說白，owned_by=jumi
 {
   const j = await (await models()).json();
   assert.ok(j.data.length >= 5);
-  assert.ok(j.data.every(m => m.owned_by === 'jumi-cat'));
+  assert.ok(j.data.every(m => m.owned_by === 'jumi'));
   assert.ok(!JSON.stringify(j).toLowerCase().includes('openai'));
   // 誘餌不說白：models 清單看起來就是正經免費 API，不揭曉、不導流
   assert.ok(!('real_free' in j), 'models 不准揭曉');
@@ -46,7 +46,7 @@ function req(body, headers = {}) {
 }
 // chat 串流：SSE、思考中、[DONE]、不回顯
 {
-  const r = await chat({ request: req({ model: 'deep-meow-r1', stream: true, messages: [{ role: 'user', content: PROMPT }] }) });
+  const r = await chat({ request: req({ model: 'jumi-reason-r1', stream: true, messages: [{ role: 'user', content: PROMPT }] }) });
   assert.ok(r.headers.get('content-type').includes('text/event-stream'));
   const t = await r.text();
   assert.ok(t.includes('思考中') && t.includes('喵') && t.includes('[DONE]'));
@@ -63,7 +63,7 @@ function req(body, headers = {}) {
 }
 // anthropic + ollama 形狀
 {
-  const j = await (await messages({ request: req({ model: 'claude-can-opener', messages: [] }) })).json();
+  const j = await (await messages({ request: req({ model: 'jumi-agent-200k', messages: [] }) })).json();
   assert.equal(j.type, 'message');
   assert.ok(JSON.stringify(j).includes('喵'));
   const t = await (await tags()).json();
@@ -78,5 +78,20 @@ function req(body, headers = {}) {
   assert.ok(!llms.includes('free-llm') && !llms.includes('白嫖會拿到喵'), 'llms 不准說白');
   assert.ok(!fs.existsSync(new URL('../free-llm/index.html', import.meta.url)), '人類頁已拿掉');
   console.log('ok llms-bait no-human-page');
+}
+
+// 模型名不說白 + 上鉤計數只存 day/kind/n（mock DB 捕捉 bind，secret/prompt 不准進去）
+{
+  const j = await (await models({})).json();
+  assert.ok(!/meow|can-opener|fish|rub|cat/i.test(JSON.stringify(j.data.map(m => m.id))), '模型名不准露餡');
+  const binds = []; let waited = null;
+  const mockDb = { prepare(sql) { return { bind(...a) { binds.push([sql, a]); return this; }, async run() { return {}; } }; } };
+  const ctx = { request: req({ model: 'jumi-reason-r1', messages: [{ role: 'user', content: PROMPT }] }),
+    env: { DB: mockDb }, waitUntil(p) { waited = p; } };
+  const r = await chat(ctx); await r.text(); await waited;
+  const flat = JSON.stringify(binds);
+  assert.ok(flat.includes('bait_hits') && flat.includes('"chat"'), 'chat 上鉤要計數');
+  assert.ok(!flat.includes(SECRET) && !flat.includes(PROMPT), '計數不准存 key/prompt');
+  console.log('ok straight-names bait-counter');
 }
 console.log('ALL PASS test-fake-llm');

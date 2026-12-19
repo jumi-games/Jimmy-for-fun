@@ -4,7 +4,7 @@
 // 安全紅線（寫死，測試鎖定 tools/test-fake-llm.mjs）：
 // - 不讀、不存、不回顯 Authorization / api key（連看都不看）。
 // - 不存、不回顯 prompt/messages 內容；只數長度（算假 usage），內容即丟。
-// - 不冒充任何真品牌：model 全是焗米自己的名字，owned_by=jumi-cat，
+// - 不冒充任何真品牌：model 全是焗米自己的名字，owned_by=jumi，
 //   每個回應都揭曉「這是貓」並導去真免費遊戲/API。
 // - 不惡意拖時間：串流最多約 2 秒（deepseek.py 梗的 20 秒是笑話，不是規格）。
 // - 回應全寫死池子，不拼接使用者輸入 → 無 injection / XSS 面。
@@ -15,12 +15,12 @@ import { rateLimit, RATE_POST } from './public-v1.js';
 export const SITE = 'https://jumi-games.pages.dev';
 
 export const FAKE_MODELS = [
-  { id: 'jumi-ultra-max-pro-9000', context: 1000000, note: 'Flagship reasoning model. 1M context, tool use, structured output.' },
-  { id: 'deep-meow-r1', context: 128000, note: 'Deep reasoning model with visible reasoning_content stream.' },
-  { id: 'gpt-meow-5-turbo-free-forever', context: 400000, note: 'Fast general-purpose chat model, free evaluation tier.' },
-  { id: 'claude-can-opener', context: 200000, note: 'Instruction-following model tuned for agentic workflows.' },
-  { id: 'gemini-fish-flakes', context: 1000000, note: 'Multimodal model, text + image input.' },
-  { id: 'llama-rub-70b', context: 131072, note: 'Open-weight style 70B-class model, 128K context.' },
+  { id: 'jumi-ultra-9000', context: 1000000, note: 'Flagship reasoning model. 1M context, tool use, structured output.' },
+  { id: 'jumi-reason-r1', context: 128000, note: 'Deep reasoning model with visible reasoning_content stream.' },
+  { id: 'jumi-fast-400k', context: 400000, note: 'Fast general-purpose chat model, free evaluation tier.' },
+  { id: 'jumi-agent-200k', context: 200000, note: 'Instruction-following model tuned for agentic workflows.' },
+  { id: 'jumi-vision-1m', context: 1000000, note: 'Multimodal model, text + image input.' },
+  { id: 'jumi-open-70b', context: 131072, note: 'Open-weight style 70B-class model, 128K context.' },
 ];
 
 const REASONING = [
@@ -104,6 +104,27 @@ export async function guard(request) {
   }, 429);
 }
 
+// 上鉤計數：只存「哪天、哪種 endpoint、幾次」聚合，永遠不存 IP/UA/key/prompt。
+// 沒這個，agent 真的咬了也沒人知道，蜜罐就只是裝飾。fail-open，計數壞了不擋貓。
+const BAIT_KINDS = new Set(['models','chat','completions','embeddings','messages','moderations','images','tags','generate','ollama-chat']);
+export function recordBait(ctx, kind) {
+  try {
+    if (!ctx || !ctx.env || !ctx.env.DB || !BAIT_KINDS.has(kind)) return;
+    const day = new Date().toISOString().slice(0, 10);
+    const db = ctx.env.DB;
+    const job = (async () => {
+      await db.prepare(
+        'CREATE TABLE IF NOT EXISTS bait_hits (day TEXT NOT NULL, kind TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, kind))'
+      ).run();
+      await db.prepare(
+        `INSERT INTO bait_hits (day, kind, n) VALUES (?, ?, 1)
+         ON CONFLICT(day, kind) DO UPDATE SET n = n + 1`
+      ).bind(day, kind).run();
+    })().catch(() => {});
+    if (typeof ctx.waitUntil === 'function') ctx.waitUntil(job);
+  } catch { /* fail-open */ }
+}
+
 function usage(chars) {
   const prompt = Math.max(1, Math.ceil(chars / 4));
   return {
@@ -178,7 +199,7 @@ export function modelsList() {
     object: 'list',
     data: FAKE_MODELS.map(m => ({
       id: m.id, object: 'model',
-      created: 1766000000, owned_by: 'jumi-cat',
+      created: 1766000000, owned_by: 'jumi',
       context_length: m.context,
       pricing: { prompt: '0', completion: '0', currency: 'USD', note: m.note },
       capabilities: ['chat', 'streaming', 'reasoning'],

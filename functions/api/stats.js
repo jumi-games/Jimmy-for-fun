@@ -229,9 +229,16 @@ export async function onRequestGet({ request, env }) {
       `SELECT bucket_hour, reason, dropped FROM play_gaps
        WHERE bucket_hour >= ? ORDER BY bucket_hour`
     ).bind(since).all()).results;
+    // 蜜罐上鉤計數（bait_hits）：只回 day/kind/n 聚合，表還沒建就空陣列，不擋儀表板。
+    let baitHits = [];
+    try {
+      baitHits = (await env.DB.prepare(
+        `SELECT day, kind, n FROM bait_hits WHERE day >= date('now', ?) ORDER BY day, kind`
+      ).bind(`-${days} days`).all()).results;
+    } catch { baitHits = []; }
     return jsonResponse(
       {
-        ok: true, days, generated_at: now,
+        ok: true, days, generated_at: now, bait_hits: baitHits,
         scope: {
           traffic, cohort: false, basis: 'event_counts',
           note: 'byEvent/byGame/bySource/bySourceEvent 為事件量、不是同一批人，段間比值不得算轉換率；轉換率只准用 cohort（anon_cohort）。預設只算 external，unknown 為 schema v2 前歷史列不混算。',
