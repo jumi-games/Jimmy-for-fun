@@ -90,6 +90,8 @@ Claude / Grok / Gemini / ChatGPT / Codex 各平台接法：https://jumi-games.pa
 
 - [pixelcore](https://github.com/xikhar/pixelcore)（MIT）— 《像素焗米：燈快滅了》`games/pixel-lamp-can/` 直接用它的 skill 方法與 WebGL2 引擎做：plan.json 定義 planes/shapes/forms/materials/light/motion，引擎算 deferred 2D 光與 palette snap，焗米與影子貓是 quadruped body plan，路燈是 lamp kit（ignite/douse）。引擎原始碼在該遊戲資料夾 `engine/`，授權見 `games/pixel-lamp-can/ENGINE-LICENSE`；設計 spec 在 `games/pixel-lamp-can/DECISIONS.md`。
 
+- [Vision PCG](https://visionpcg.com)（Vision Party，Asset License：商用/遊戲/修改允許，禁止單獨轉售素材，署名可選）— 《霧眼森林：回家燈快滅了》`games/fog-forest/` 用它匯出的 Dark Forest 世界（seed 2068377897）做 3D 森林；匯出檔在 `games/fog-forest/world/`（含其 LICENSE.txt），geometry.bin 預壓 gzip。遊戲畫面不標工具名，出處只寫這裡。
+
 ## 📜 授權 License
 
 - 程式碼：MIT（見 [LICENSE](LICENSE)）
