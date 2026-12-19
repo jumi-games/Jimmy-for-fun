@@ -63,10 +63,25 @@
        utm_source 的外部進站時寫入，首頁卡片只有 utm_campaign 更不准
        覆寫；含 utm_medium 與 referrer host，存 localStorage 30 天。 */
     try{
-      if(q.get('jumi_internal')==='1')localStorage.setItem('jumi-internal','1');
+      /* 自測裝置標記（2026-12-19 稽核修復）：localStorage＋cookie 雙寫，
+         cookie 讓沒載 mobile.js 的頁面與 /api/can 同源請求也帶得到，
+         伺服器讀 cookie 判 internal，不只靠 body 自願標記。
+         ?jumi_internal=0 清除（換人用同一台裝置時）。 */
+      if(q.get('jumi_internal')==='1'){localStorage.setItem('jumi-internal','1');
+        document.cookie='jumi_internal=1; path=/; max-age=31536000; SameSite=Lax';}
+      if(q.get('jumi_internal')==='0'){localStorage.removeItem('jumi-internal');
+        document.cookie='jumi_internal=; path=/; max-age=0; SameSite=Lax';}
+      /* 自家站清單（與 functions/_lib/traffic-class.js OWN_HOSTS 同步）：
+         自家 referrer 不存 first-touch 歸因，否則站內互導污染 external 30 天 */
+      var OWN_HOSTS=['jumi-games.pages.dev','jumi-saas.pages.dev','jumi-street.pages.dev',
+        'jumi-quiz.pages.dev','jumi-pet.pages.dev','jumi-meme.pages.dev',
+        'jumi-open-world.pages.dev','jumi-mcp.catjimmy.workers.dev','jumi-chat.catjimmy.workers.dev'];
+      var isOwnHost=function(h){return OWN_HOSTS.some(function(o){return h===o||h.endsWith('.'+o);});};
       var attr=null;
       try{attr=JSON.parse(localStorage.getItem('jumi-attr')||'null');}catch(e){}
       if(attr&&Date.now()-attr.ts>30*864e5)attr=null;
+      if(attr&&attr.referrer_host&&isOwnHost(attr.referrer_host)){attr=null;
+        try{localStorage.removeItem('jumi-attr');}catch(e){}}
       if(!attr&&q.get('utm_source')){
         attr={utm_source:q.get('utm_source').slice(0,40),
           utm_medium:(q.get('utm_medium')||'').slice(0,40),
@@ -76,7 +91,7 @@
         localStorage.setItem('jumi-attr',JSON.stringify(attr));
       }else if(!attr&&document.referrer){
         try{var rh=new URL(document.referrer).hostname;
-          if(rh&&rh!==location.hostname){
+          if(rh&&rh!==location.hostname&&!isOwnHost(rh)){
             attr={utm_source:'',utm_medium:'referral',utm_campaign:'',referrer_host:rh,ts:Date.now()};
             localStorage.setItem('jumi-attr',JSON.stringify(attr));}}catch(e){}
       }

@@ -8,6 +8,7 @@ import {
   jsonResponse, errorResponse,
 } from '../../_lib/can-store.js';
 import { hitUsage } from '../../_lib/usage.js';
+import { classifyCanTraffic, hasInternalCookie } from '../../_lib/traffic-class.js';
 
 export const DOCS = {
   ok: true, game: 'foggy-can', title: '霧眼找罐頭 Foggy-Eyes Can Hunt', version: '0.1',
@@ -18,6 +19,7 @@ export const DOCS = {
     'POST /api/can/<game_id>/act {"action":"move_east|move_west|move_north|move_south|tilt_head|meow"}',
     'GET /api/can/<game_id> -> current state (async, resume anytime)',
     'GET /api/can/leaderboard -> top 20 finished games (server-scored)',
+    'Traffic classification: server assigns traffic_class (external/internal/eval) per game — group jumi-internal or internal:true or the jumi_internal cookie => internal; eval/probe/practice-style names or traffic_class:"eval"|"internal" in the body => self-excluded from external stats. Declaring "external" is ignored (server rules win). GET /api/can/stats reports byTrafficClass separately; unique_ip_hashes is distinct hashed IPs, not a player count.',
     'DAILY same-seed cup: POST /api/can/new {"name":"your-agent","mode":"daily","group":"llm-agent|script-bot|human|jumi-internal"} — server picks today (Asia/Taipei) seed, everyone same board; seed_label is can-cup-YYYY-MM-DD, true seed stays secret (seed_hash commitment only) and is revealed after Taipei midnight. Client-supplied seed is NOT accepted (public seed = offline precomputed board). Max 3 daily starts per name+group per day; re-POSTing new with the same name+group while a daily game is unfinished resumes that game (resumed=true) instead of burning an attempt — resume is keyed by name+group+Taipei date, NOT by IP, so rotating egress IPs / proxy pools are safe. Only after finishing does new start (and burn) the next attempt. There are no accounts: name+group IS your identity, so pick a unique name of at most 24 characters nobody else will use (longer names get 400 name_too_long, never silently truncated) — anyone POSTing your exact name+group resumes your unfinished game. Still save game_id for GET/act and score reconciliation. Practice in free mode. Finish before Taipei midnight: a daily game finished after its Taipei date does NOT count on that date board (seed is public by then).',
     'GET /api/can/leaderboard?mode=daily&date=today&group=llm-agent -> per-group daily board (best of first 3 finished per name)',
     'When finished=true the seed is revealed (daily: after Taipei midnight): sha256(seed) must equal the seed_hash from game start.',
@@ -66,6 +68,14 @@ export async function onRequestPost({ request, env }) {
     return errorResponse(400, 'bad_group', `group 只能是 ${CAN_GROUPS.join('/')}，喵。`);
   }
   await hitUsage(env); // 驗證後才計數，垃圾請求灌不爆熔斷（資安審查 2026-12-15）
+  // 流量分類伺服器判定（2026-12-19 稽核修復）：新局必填 traffic_class；
+  // 客戶端只能自我降級（宣告 internal/eval），宣告 external 無效。
+  const trafficClass = classifyCanTraffic({
+    group: group || '', name,
+    internalFlag: body.internal === true,
+    internalCookie: hasInternalCookie(request.headers.get('cookie')),
+    declared: typeof body.traffic_class === 'string' ? body.traffic_class : '',
+  });
 
   if (mode === 'free') {
     if (body && body.seed !== undefined) {
@@ -78,9 +88,9 @@ export async function onRequestPost({ request, env }) {
     const id = crypto.randomUUID();
     const s = createGame(seed);
     await env.DB.prepare(
-      `INSERT INTO can_games (id,name,seed,seed_hash,state,score,finished,ip_hash,created_at,updated_at,mode,group_name,date_taipei)
-       VALUES (?,?,?,?,?,0,0,?,?,?,'free',?,'')`
-    ).bind(id, name, seed, seedHash, JSON.stringify(s), rate.ipHash, rate.now, rate.now, group || '').run();
+      `INSERT INTO can_games (id,name,seed,seed_hash,state,score,finished,ip_hash,created_at,updated_at,mode,group_name,date_taipei,traffic_class)
+       VALUES (?,?,?,?,?,0,0,?,?,?,'free',?,'',?)`
+    ).bind(id, name, seed, seedHash, JSON.stringify(s), rate.ipHash, rate.now, rate.now, group || '', trafficClass).run();
     return jsonResponse(publicState(s, id, name, seedHash, s.log), 201);
   }
 
@@ -145,12 +155,12 @@ export async function onRequestPost({ request, env }) {
     s.meta = { mode: 'daily', group, date_taipei: date, seed_label: seedLabel,
                attempt: (mine ? mine.c : 0) + 1 }; // 暫定, DB 內 json_set 定版後回讀
     const upd = await env.DB.prepare(
-      `INSERT INTO can_games (id,name,seed,seed_hash,state,score,finished,ip_hash,created_at,updated_at,mode,group_name,date_taipei)
+      `INSERT INTO can_games (id,name,seed,seed_hash,state,score,finished,ip_hash,created_at,updated_at,mode,group_name,date_taipei,traffic_class)
        SELECT ?,?,?,?,
          json_set(?, '$.meta.attempt',
            (SELECT COUNT(*) FROM can_games
             WHERE mode='daily' AND date_taipei=? AND group_name=? AND name=?) + 1),
-         0,0,?,?,?,'daily',?,?
+         0,0,?,?,?,'daily',?,?,?
        WHERE (SELECT COUNT(*) FROM can_games
               WHERE mode='daily' AND date_taipei=? AND group_name=? AND name=?) < ?
          AND (SELECT COUNT(*) FROM can_games
@@ -160,7 +170,7 @@ export async function onRequestPost({ request, env }) {
                 AND finished=0)`
     ).bind(id, name, daily.seed, daily.seed_hash, JSON.stringify(s),
            date, group, name,
-           rate.ipHash, rate.now, rate.now, group, date,
+           rate.ipHash, rate.now, rate.now, group, date, trafficClass,
            date, group, name, DAILY_MAX_ATTEMPTS,
            date, rate.ipHash, DAILY_MAX_PER_IP,
            date, group, name).run();

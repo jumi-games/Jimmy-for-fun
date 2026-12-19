@@ -43,6 +43,23 @@ const db = {
         if (sql.includes('ip_hash = ? AND event = ?')) { // rate limit count
           return { c: rows.filter(r => r.ip_hash === args[0] && r.event === args[1] && r.created_at > args[2]).length };
         }
+        if (sql.includes('started_anons')) { // anon cohort（2026-12-19）
+          let rs = rows.filter(r => r.created_at >= args[0] && r.anon_hash);
+          if (sql.includes('traffic_class = ?')) rs = rs.filter(r => r.traffic_class === args[1]);
+          const byAnon = {};
+          rs.forEach(r => { (byAnon[r.anon_hash] ||= new Set()).add(r.event); });
+          const started = Object.values(byAnon).filter(e => e.has('game_started'));
+          return { started_anons: started.length,
+            stay30_anons: started.filter(e => e.has('stay30')).length,
+            complete_anons: started.filter(e => e.has('complete')).length,
+            share_anons: started.filter(e => e.has('share_clicked')).length,
+            stay30_complete_anons: started.filter(e => e.has('stay30') && e.has('complete')).length };
+        }
+        if (sql.includes("anon_hash = ''")) { // cohort 無 anon 缺口
+          let rs = rows.filter(r => r.created_at >= args[0] && r.event === 'game_started' && !r.anon_hash);
+          if (sql.includes('traffic_class = ?')) rs = rs.filter(r => r.traffic_class === args[1]);
+          return { c: rs.length };
+        }
         if (sql.includes('COUNT(DISTINCT')) {
           let rs = rows.filter(r => r.created_at >= args[0]);
           if (sql.includes('traffic_class = ?')) rs = rs.filter(r => r.traffic_class === args[1]);
@@ -64,6 +81,16 @@ const db = {
         }
         let rs = rows.filter(r => r.created_at >= args[0]);
         if (sql.includes('traffic_class = ?')) rs = rs.filter(r => r.traffic_class === args[1]);
+        if (sql.includes('GROUP BY utm_source, referrer_host, event')) { // bySourceEvent 交叉表
+          const g = {};
+          rs.forEach(r => { (g[[r.utm_source || '', r.referrer_host || '', r.event].join('|')] ||= []).push(r); });
+          return { results: Object.entries(g).map(([k, v]) => {
+            const [utm_source, referrer_host, event] = k.split('|');
+            return { utm_source, referrer_host, event, events: v.length,
+              ips: new Set(v.map(r => r.ip_hash)).size,
+              anons: new Set(v.map(r => r.anon_hash).filter(Boolean)).size };
+          }).sort((a, b) => b.events - a.events) };
+        }
         const key = sql.includes('GROUP BY game') ? 'game'
           : sql.includes('GROUP BY event') ? 'event'
           : sql.includes('GROUP BY traffic_class') ? 'traffic_class' : 'utm_source';

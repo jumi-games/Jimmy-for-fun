@@ -28,9 +28,26 @@ export async function ensureCanTables(db) {
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_can_act_ip ON can_act_log (ip_hash, created_at DESC)').run();
   // daily/group 分榜欄位 (舊表補欄, 已存在忽略; 同 agent-cat daily 做法)
   for (const col of ["mode TEXT NOT NULL DEFAULT 'free'", "group_name TEXT NOT NULL DEFAULT ''",
-                     "date_taipei TEXT NOT NULL DEFAULT ''", 'finished_at INTEGER NOT NULL DEFAULT 0']) {
+                     "date_taipei TEXT NOT NULL DEFAULT ''", 'finished_at INTEGER NOT NULL DEFAULT 0',
+                     // 流量分類（2026-12-19 稽核修復）：舊列預設 unknown，不假裝 external；
+                     // 新局由 classifyCanTraffic 寫 external/internal/eval。
+                     "traffic_class TEXT NOT NULL DEFAULT 'unknown'"]) {
     try { await db.prepare(`ALTER TABLE can_games ADD COLUMN ${col}`).run(); } catch { /* 已有欄位 */ }
   }
+  // 舊列回填（只動 unknown、可查證規則、冪等）：jumi-internal group→internal；
+  // eval 名稱（-/_ 分隔段，同 traffic-class.js EVAL_NAME_RE）→eval。
+  // 其餘舊列留 unknown：無證據不標 external，stats 分開回報。
+  await db.prepare(
+    `UPDATE can_games SET traffic_class='internal'
+     WHERE traffic_class='unknown' AND group_name='jumi-internal'`).run();
+  // LIKE 的 _ 是萬用字元：分隔底線必須 ESCAPE，否則 'retrieval-cat' 會被
+  // '%_eval%' 誤殺（回歸測試 test-traffic-class 抓到）。
+  const evalLikes = ['eval', 'probe', 'practice', 'test', 'smoke', 'bench']
+    .flatMap(w => ['%-', '%\\_', ''].flatMap(pre => ['-%', '\\_%', '']
+      .map(suf => `lower(name) LIKE '${pre}${w}${suf}' ESCAPE '\\'`))).join(' OR ');
+  await db.prepare(
+    `UPDATE can_games SET traffic_class='eval'
+     WHERE traffic_class='unknown' AND (${evalLikes})`).run();
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_can_daily ON can_games (mode, date_taipei, group_name, finished, score DESC)').run();
   // 每日同種子: 伺服器隨機生成、只存 D1、當日不外洩; 對外只有 seed_hash 承諾, 翻日後揭露。
   // 不用公開字串 (如 can-cup-2026-12-17) 當真種子: 引擎是公開確定性的, 知道字串就能離線算出整盤。
@@ -206,13 +223,32 @@ export async function canStats(db) {
     'SELECT COUNT(*) AS c FROM can_act_log WHERE created_at > ?'
   ).bind(now - 3600).first();
   const { results } = await db.prepare(
-    `SELECT name, score, finished, state, created_at FROM can_games
-     ORDER BY created_at DESC LIMIT 10`
+    `SELECT name, score, finished, state, created_at, mode, group_name, traffic_class
+     FROM can_games ORDER BY created_at DESC LIMIT 10`
   ).all();
+  // 依流量分類分開回（2026-12-19 稽核修復）：external 才是對外口徑，
+  // internal/eval/unknown（分類上線前舊列）不混入。byGroup 同理分榜口徑。
+  const byTrafficClass = (await db.prepare(
+    `SELECT traffic_class, COUNT(*) AS games, COALESCE(SUM(finished),0) AS finished_games,
+            COUNT(DISTINCT ip_hash) AS unique_ip_hashes,
+            COALESCE(SUM(created_at > ?),0) AS games_last_24h
+     FROM can_games GROUP BY traffic_class ORDER BY games DESC`
+  ).bind(now - 86400).all()).results;
+  const byGroup = (await db.prepare(
+    `SELECT group_name AS "group", mode, COUNT(*) AS games,
+            COALESCE(SUM(finished),0) AS finished_games,
+            COUNT(DISTINCT ip_hash) AS unique_ip_hashes
+     FROM can_games GROUP BY group_name, mode ORDER BY games DESC`
+  ).all()).results;
   return {
     ok: true, game: 'foggy-can',
     total_games: agg.total_games, finished_games: agg.finished_games,
+    // unique_ip_hashes 是正名（distinct ip_hash ≠ 人數）；unique_players
+    // 保留相容但已 deprecated，值同 unique_ip_hashes、全流量口徑含自測。
+    unique_ip_hashes: agg.unique_players,
     unique_players: agg.unique_players,
+    unique_players_deprecated: 'use unique_ip_hashes (distinct hashed IPs, all traffic incl. internal/eval/unknown — not a player count); per-class counts in byTrafficClass',
+    byTrafficClass, byGroup,
     games_last_hour: agg.games_last_hour, games_last_24h: agg.games_last_24h,
     acts_last_hour: acts ? acts.c : 0,
     best_score: best ? best.best_score : null,
@@ -220,9 +256,10 @@ export async function canStats(db) {
     recent: results.map(r => {
       let cans = null, ending = null;
       try { const st = JSON.parse(r.state); cans = st.cans_found; ending = st.ending; } catch {}
-      return { name: r.name, score: r.score, cans_found: cans, finished: !!r.finished, ending, at: r.created_at };
+      return { name: r.name, score: r.score, cans_found: cans, finished: !!r.finished, ending,
+               mode: r.mode, group: r.group_name, traffic_class: r.traffic_class, at: r.created_at };
     }),
-    note: 'unique_players = distinct hashed IPs (no personal data stored); recent names are self-chosen nicknames',
+    note: 'unique_ip_hashes = distinct hashed IPs (no personal data stored), all-traffic; external-only counts in byTrafficClass. unknown = games before traffic classification (2026-12-19), not counted as external. recent names are self-chosen nicknames',
   };
 }
 

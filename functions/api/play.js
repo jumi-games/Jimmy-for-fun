@@ -23,6 +23,7 @@
 import { jsonResponse, errorResponse, hashIp, readJsonBody, browserOriginBlocked } from '../_lib/validate.js';
 import { hitUsage } from '../_lib/usage.js';
 import { verifySession } from '../_lib/session.js';
+import { classifyPlayTraffic, hasInternalCookie } from '../_lib/traffic-class.js';
 
 // slug：games/<slug> 或全站路徑 slug（comics-ep1、home、en-home…），2–60 字
 const GAME_RE = /^[a-z0-9][a-z0-9-]{1,59}$/;
@@ -139,8 +140,12 @@ export async function onRequestPost({ request, env }) {
   }
 
   const ipHash = await hashIp(request.headers.get('cf-connecting-ip') || '');
-  // 流量分類（P0 自測/bot/外部未分離修復）：bot 看 UA，internal 看前端標記
-  // （webdriver 或 ?jumi_internal=1 持久標記），其餘 external。歷史列 unknown。
+  // 流量分類（P0＋2026-12-19 稽核修復）：bot 看 UA/webdriver；internal 看
+  // 前端標記、jumi_internal cookie（?jumi_internal=1 一次造訪後同源請求
+  // 自動帶，不只靠 body 自願標記）、自家 referrer/utm（站內互導非外部獲客，
+  // 清單見 _lib/traffic-class.js OWN_HOSTS）；其餘 external。歷史列 unknown。
+  // 限制：全新瀏覽器/無痕自測且無標記仍落 external（不做指紋，見該檔註解）。
+  const internalCookie = hasInternalCookie(request.headers.get('cookie'));
   const ua = request.headers.get('user-agent') || '';
   const isBotUa = /bot|crawler|spider|headless|playwright|puppeteer|selenium|curl|wget|python-requests|httpie/i.test(ua);
   const now = Math.floor(Date.now() / 1000);
@@ -158,7 +163,10 @@ export async function onRequestPost({ request, env }) {
       }
       const anonHash = e.anon_id ? await hashIp('anon:' + e.anon_id) : '';
       const window = DEDUP_WINDOW[e.event] || 3600;
-      const trafficClass = (isBotUa || e.webdriver) ? 'bot' : (e.internal ? 'internal' : 'external');
+      const trafficClass = classifyPlayTraffic({
+        isBotUa, webdriver: e.webdriver, internalFlag: e.internal,
+        internalCookie, referrerHost: e.referrer_host, utmSource: e.utm_source,
+      });
       // 原子去重（P1）：單一 INSERT ... WHERE NOT EXISTS，SELECT 後 INSERT 的
       // 競態（兩請求同時通過檢查各寫一筆）不存在。RETURNING id 無列 = 被去重。
       let dedupSql, dedupArgs;
@@ -247,14 +255,57 @@ export async function onRequestGet({ request, env }) {
               COALESCE(SUM(CASE WHEN event = 'complete' THEN 1 ELSE 0 END), 0) AS complete,
               COALESCE(SUM(CASE WHEN event = 'share_clicked' THEN 1 ELSE 0 END), 0) AS share_clicked
        FROM play_events WHERE created_at >= ? AND traffic_class = 'external'`).bind(since).first();
+    // anon cohort 漏斗（2026-12-19 稽核修復）：同 anon_hash 在窗內
+    // started→stay30→complete→share，只有這個口徑能算轉換率。
+    // 無 anon_hash 的事件不進 cohort（started_events_without_anon 明標缺口）；
+    // 窗前 started、窗內 stay30 的人不算（左截斷，note 明標）。
+    const cohortRow = await env.DB.prepare(
+      `SELECT COUNT(*) AS started_anons,
+              COALESCE(SUM(stay30),0) AS stay30_anons,
+              COALESCE(SUM(complete),0) AS complete_anons,
+              COALESCE(SUM(share_clicked),0) AS share_anons,
+              COALESCE(SUM(stay30 AND complete),0) AS stay30_complete_anons
+       FROM (
+         SELECT anon_hash,
+           MAX(event='game_started') AS started,
+           MAX(event='stay30') AS stay30,
+           MAX(event='complete') AS complete,
+           MAX(event='share_clicked') AS share_clicked
+         FROM play_events
+         WHERE created_at >= ? AND anon_hash <> ''${scopeSql}
+         GROUP BY anon_hash
+       ) WHERE started = 1`).bind(since, ...scopeArgs).first();
+    const noAnon = await env.DB.prepare(
+      `SELECT COUNT(*) AS c FROM play_events
+       WHERE created_at >= ? AND event='game_started' AND anon_hash = ''${scopeSql}`
+    ).bind(since, ...scopeArgs).first();
+    const cohort = {
+      basis: 'anon_cohort', traffic,
+      started_anons: cohortRow.started_anons,
+      stay30_anons: cohortRow.stay30_anons,
+      complete_anons: cohortRow.complete_anons,
+      share_anons: cohortRow.share_anons,
+      stay30_complete_anons: cohortRow.stay30_complete_anons,
+      started_events_without_anon: noAnon ? noAnon.c : 0,
+      note: '同 anon_hash 窗內 started 為分母，stay30/complete/share 為同批人子集，此口徑才可算轉換率。無 anon 事件不進 cohort；窗前 started 者左截斷不計。',
+    };
+    // 來源×事件交叉表：哪個來源帶來哪種事件（事件量口徑，非 cohort）
+    const bySourceEvent = (await env.DB.prepare(
+      `SELECT utm_source, referrer_host, event, COUNT(*) AS events,
+              COUNT(DISTINCT ip_hash) AS ips,
+              COUNT(DISTINCT NULLIF(anon_hash,'')) AS anons
+       FROM play_events WHERE created_at >= ?${scopeSql}
+       GROUP BY utm_source, referrer_host, event ORDER BY events DESC LIMIT 100`
+    ).bind(since, ...scopeArgs).all()).results;
     const gaps = (await env.DB.prepare(
       `SELECT bucket_hour, reason, dropped FROM play_gaps WHERE bucket_hour >= ? ORDER BY bucket_hour`
     ).bind(since).all()).results;
     return jsonResponse({
       ok: true, days, generated_at: now,
       scope: { traffic, cohort: false, basis: 'event_counts',
-        note: '漏斗各段為事件量、不是同一批人（cohort），段間比值不是轉換率。預設只算 external。' },
+        note: 'byEvent/byGame/bySource/bySourceEvent 為事件量、不是同一批人，段間比值不得算轉換率；轉換率只准用 cohort（anon_cohort）。預設只算 external。' },
       ...total, all_traffic: allTraffic, external, byTraffic, byEvent, byGame, bySource,
+      bySourceEvent, cohort,
       data_quality: { gaps, gap_dropped_min: gaps.reduce((a, g) => a + (g.dropped || 0), 0) },
     }, 200, { 'cache-control': 'public, max-age=60' });
   } catch { return errorResponse(500, 'db_error', '量測讀取失敗，喵。'); }

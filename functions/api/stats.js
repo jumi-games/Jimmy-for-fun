@@ -174,6 +174,46 @@ export async function onRequestGet({ request, env }) {
               CAST(created_at / 3600 AS INTEGER) * 3600 AS bucket_hour
        FROM play_events WHERE 1 = 1${scopeSql} ORDER BY created_at DESC, id DESC LIMIT 30`
     ).bind(...scopeArgs).all()).results;
+    // anon cohort 漏斗＋來源×事件交叉表（2026-12-19 稽核修復，同 /api/play
+    // 口徑）：cohort 同 anon_hash started→stay30→complete→share，只有此口徑
+    // 可算轉換率；bySourceEvent 為事件量交叉，非 cohort。
+    const cohortRow = await env.DB.prepare(
+      `SELECT COUNT(*) AS started_anons,
+              COALESCE(SUM(stay30),0) AS stay30_anons,
+              COALESCE(SUM(complete),0) AS complete_anons,
+              COALESCE(SUM(share_clicked),0) AS share_anons,
+              COALESCE(SUM(stay30 AND complete),0) AS stay30_complete_anons
+       FROM (
+         SELECT anon_hash,
+           MAX(event='game_started') AS started,
+           MAX(event='stay30') AS stay30,
+           MAX(event='complete') AS complete,
+           MAX(event='share_clicked') AS share_clicked
+         FROM play_events
+         WHERE created_at >= ? AND anon_hash <> ''${scopeSql}
+         GROUP BY anon_hash
+       ) WHERE started = 1`).bind(since, ...scopeArgs).first();
+    const noAnon = await env.DB.prepare(
+      `SELECT COUNT(*) AS c FROM play_events
+       WHERE created_at >= ? AND event='game_started' AND anon_hash = ''${scopeSql}`
+    ).bind(since, ...scopeArgs).first();
+    const cohort = {
+      basis: 'anon_cohort', traffic,
+      started_anons: cohortRow.started_anons,
+      stay30_anons: cohortRow.stay30_anons,
+      complete_anons: cohortRow.complete_anons,
+      share_anons: cohortRow.share_anons,
+      stay30_complete_anons: cohortRow.stay30_complete_anons,
+      started_events_without_anon: noAnon ? noAnon.c : 0,
+      note: '同 anon_hash 窗內 started 為分母，stay30/complete/share 為同批人子集，此口徑才可算轉換率。無 anon 事件不進 cohort；窗前 started 者左截斷不計。',
+    };
+    const bySourceEvent = (await env.DB.prepare(
+      `SELECT utm_source, referrer_host, event, COUNT(*) AS events,
+              COUNT(DISTINCT ip_hash) AS ips,
+              COUNT(DISTINCT NULLIF(anon_hash,'')) AS anons
+       FROM play_events WHERE created_at >= ?${scopeSql}
+       GROUP BY utm_source, referrer_host, event ORDER BY events DESC LIMIT 100`
+    ).bind(since, ...scopeArgs).all()).results;
     const gaps = (await env.DB.prepare(
       `SELECT bucket_hour, reason, dropped FROM play_gaps
        WHERE bucket_hour >= ? ORDER BY bucket_hour`
@@ -183,10 +223,11 @@ export async function onRequestGet({ request, env }) {
         ok: true, days, generated_at: now,
         scope: {
           traffic, cohort: false, basis: 'event_counts',
-          note: '漏斗各段為事件量、不是同一批人（cohort）；game_started 為頁面載入、stay30/visitor_returned 全站送，段間比值不是轉換率。預設只算 external，unknown 為 schema v2 前歷史列不混算。',
+          note: 'byEvent/byGame/bySource/bySourceEvent 為事件量、不是同一批人，段間比值不得算轉換率；轉換率只准用 cohort（anon_cohort）。預設只算 external，unknown 為 schema v2 前歷史列不混算。',
         },
         ...total, ...pulse,
         all_traffic: allTraffic, external, byTraffic, byEvent, byGame, byFactory, bySource,
+        bySourceEvent, cohort,
         returning, hourly, daily, recent,
         truncation: {
           by_game_limit: BY_GAME_LIMIT, by_game_total_games: total.games,
