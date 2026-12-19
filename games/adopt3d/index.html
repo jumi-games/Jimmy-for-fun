@@ -67,7 +67,8 @@ a{color:#c2185b;font-weight:900}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const MOA='https://data.moa.gov.tw/Service/OpenData/TransService.aspx?UnitId=QcbUEzN6E6DL&IsTransData=1&$top=600';
+const MOA='/cdn/adopt-cats';
+const MOA_DIRECT='https://data.moa.gov.tw/Service/OpenData/TransService.aspx?UnitId=QcbUEzN6E6DL&IsTransData=1&$top=600';
 let scene,camera,renderer,cats=[],cansFlying=[],heartsFx=[];
 let playing=false,timeLeft=75,cansLeft=12,seen=0,lastT=0,cooldown=0;
 let audioCtx=null;
@@ -83,7 +84,9 @@ function waitDays(c){const d=Date.parse(c.animal_opendate||c.animal_createtime||
   return isNaN(d)?0:Math.max(0,Math.floor((Date.now()-d)/86400000));}
 async function loadCats(){
   try{
-    const r=await fetch(MOA);if(!r.ok)throw 0;const data=await r.json();
+    let data=null;
+    for(const src of [MOA,MOA_DIRECT]){try{const r=await fetch(src);if(r.ok){data=await r.json();break}}catch(e){}}
+    if(!data)throw 0;
     let list=(Array.isArray(data)?data:[]).filter(c=>c.animal_kind==='貓'&&(!c.animal_status||c.animal_status==='OPEN')&&c.album_file);
     if(list.length<8)throw 0;
     list.sort((a,b)=>waitDays(b)-waitDays(a));
@@ -92,7 +95,7 @@ async function loadCats(){
     return [longest,...rest].map((c,i)=>({
       id:String(c.animal_subid||c.animal_id||('cat'+i)),
       name:(c.animal_colour||'')+(c.animal_Variety||'貓'),
-      photo:c.album_file,photoProxy:'/api/adopt-photo?u='+encodeURIComponent(c.album_file),shelter:c.shelter_name||c.animal_place||'',addr:c.shelter_address||'',
+      photo:c.album_file,photoProxy:'/cdn/adopt-photo?w=512&u='+encodeURIComponent(c.album_file),shelter:c.shelter_name||c.animal_place||'',addr:c.shelter_address||'',
       tel:c.shelter_tel||'',sex:c.animal_sex==='M'?'公':c.animal_sex==='F'?'母':'未明',
       age:c.animal_age==='CHILD'?'幼貓':'成貓',wait:waitDays(c),longest:i===0,real:true}));
   }catch(e){
@@ -135,12 +138,12 @@ function makeCat(data,i){
   if(data.photo){
     // 照片走同源代理（pet.gov.tw 無 CORS 直連貼圖會黑臉；海外邊緣也可能被擋）
     // 成功掛真照片臉；失敗掛手繪貓臉，永遠不留黑圓臉。卡片照片仍直連原圖。
-    const addFace=tex=>{const face=new THREE.Mesh(new THREE.CircleGeometry(.27,24),
+    let faceMesh=null;
+    const addFace=tex=>{if(faceMesh)g.remove(faceMesh);
+      faceMesh=new THREE.Mesh(new THREE.CircleGeometry(.27,24),
       new THREE.MeshBasicMaterial({map:tex}));
-      face.position.set(0,.78,.73);g.add(face);};
-    new THREE.TextureLoader().load(data.photoProxy||data.photo,t=>{
-      t.encoding=THREE.sRGBEncoding;addFace(t);
-    },undefined,()=>{
+      faceMesh.position.set(0,.78,.73);g.add(faceMesh);};
+    const handFace=()=>{
       const cv=document.createElement('canvas');cv.width=cv.height=256;
       const x=cv.getContext('2d');
       x.fillStyle='#'+mat.color.getHexString();x.fillRect(0,0,256,256);
@@ -152,7 +155,12 @@ function makeCat(data,i){
       [0,1,2].forEach(k=>{x.beginPath();x.moveTo(20,140+k*16);x.lineTo(92,152+k*8);x.stroke();
         x.beginPath();x.moveTo(236,140+k*16);x.lineTo(164,152+k*8);x.stroke();});
       addFace(new THREE.CanvasTexture(cv));
-    });
+    };
+    // 慢上游不卡臉:3 秒真圖沒到先手繪臉,到了再換真照片
+    const slowTimer=setTimeout(handFace,3000);
+    new THREE.TextureLoader().load(data.photoProxy||data.photo,t=>{
+      clearTimeout(slowTimer);t.encoding=THREE.sRGBEncoding;addFace(t);
+    },undefined,()=>{clearTimeout(slowTimer);handFace()});
   }
   const cat={...data,group:g,head,tail,trust:0,seen:false,
     kind:['shy','bold','greedy'][i%3],
@@ -232,7 +240,7 @@ function catSeen(cat){
     .then(r=>r.json()).then(showGlobal).catch(()=>{});
   if(cat.real){
     $('catCard').innerHTML=
-      (cat.photo?'<img class="catphoto" src="'+cat.photo.replace(/"/g,'')+'" alt="等家貓照片">':'')+
+      (cat.photo?'<img class="catphoto" decoding="async" src="'+cat.photoProxy.replace('w=512','w=640')+'" data-d="'+cat.photo.replace(/"/g,'')+'" alt="等家貓照片" onerror="if(this.dataset.d){this.src=this.dataset.d;this.removeAttribute(\'data-d\')}else this.remove()">':'')+
       '<h1>'+cat.name+' 被看見了 💗</h1><p>'+cat.sex+'・'+cat.age+'・等家約 '+cat.wait+' 天<br>'+
       cat.shelter+'<br>'+cat.addr+(cat.tel?'<br>☎ <a href="tel:'+cat.tel.replace(/[^0-9+]/g,'')+'">'+cat.tel+'</a>':'')+
       '<br>收容編號 '+cat.id+'</p><p>遊戲裡被看見不算數。真的想養，去現場看牠。</p>'+
