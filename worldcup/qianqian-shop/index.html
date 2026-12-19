@@ -272,9 +272,12 @@ function resolve(state, c, action, rng){
     r.cost=c.cost; r.pay=c.pay; r.food=c.food; r.rep=1;
     r.msg="照單全收！蹭好蹭滿";
   }else if(action==="discount"){
-    r.cost=Math.ceil(c.cost/2); r.pay=Math.ceil(c.pay/2); r.food=c.food;
+    /* 少蹭的真取捨（鉗鉗 2026-12-19 決賽修）：省一半額度、口碑+2 養大客臉色，
+       但客人沒蹭夠，食物只留一半、蹭也只收一半——養口碑就得餓肚子。
+       舊版食物照拿讓無腦全少蹭 avg 665 拿 B；修後 592（C），正常策略 717。 */
+    r.cost=Math.ceil(c.cost/2); r.pay=Math.ceil(c.pay/2); r.food=Math.ceil(c.food/2);
     r.rep = c.type==="aoker" ? 0 : 2;
-    r.msg = c.type==="aoker" ? "少蹭一點，他還在碎念" : "少蹭一點，客人超感動";
+    r.msg = c.type==="aoker" ? "少蹭一點，他還在碎念" : "少蹭一點，客人感動，但食物只留一半";
   }else if(action==="markup"){
     if(rng() < markupChance(c)){
       r.cost=c.cost; r.pay=c.pay+3; r.food=c.food; r.rep=0;
@@ -299,8 +302,8 @@ function legalActions(state,c){
 }
 function score(s){ return s.pay*10 + s.food*7 + s.rep*4; }
 function gradeOf(sc){
-  /* 門檻依打烊大客上線後 bot-sim 20000 局校準：balanced 中位 740=A、p90 835，
-     S=810 約前 15% 好局；無腦全收中位 590=C，亂按中位 561=C 底。 */
+  /* 門檻依 2026-12-19 少蹭修版 bot-sim 20000 局校準：balanced 中位 722=A、p90 811，
+     S=810 約前 11% 好局；無腦全少蹭中位 594=C（p90 628，摸不到 B），亂按中位 542=D 頂。 */
   if(sc>=810) return ["S","蹭蹭大亨，財務部封你為店長"];
   if(sc>=720) return ["A","額度分配大師，鉗鉗點頭"];
   if(sc>=640) return ["B","穩穩賺蹭，肚子也飽"];
@@ -351,14 +354,14 @@ function render(bubble, sub){
   const hint=$("hint"); hint.style.display="none";
   ["btnFull","btnDiscount","btnMarkup","btnRefuse"].forEach(id=>$(id).classList.remove("pulse"));
   if(idx===0){ hint.style.display="block"; hint.textContent="先試試看：點「照單全收」，看額度怎麼扣、蹭蹭怎麼進帳。"; $("btnFull").classList.add("pulse"); }
-  else if(idx===1){ hint.style.display="block"; hint.textContent="這位付的蹭少、食物多。「少蹭一點」只耗一半額度、食物照拿、口碑還更高——額度要留給後面的豪客。"; $("btnDiscount").classList.add("pulse"); }
+  else if(idx===1){ hint.style.display="block"; hint.textContent="「少蹭一點」省一半額度、口碑+2，但蹭和食物都只剩一半——養口碑就餓肚子。額度留給豪客跟打烊大客，還是先餵飽自己？"; $("btnDiscount").classList.add("pulse"); }
   else if(c.type==="aoker" && !seenAoker){ hint.style.display="block"; hint.textContent="奧客耗額度又不帶食物。送走他不扣口碑，其他客人還會鼓掌。"; }
   else if(idx===7 || idx===8){ hint.style.display="block";
     hint.textContent="打烊大客再 "+(9-idx)+" 位就到：留 6 額度、口碑衝 16（現在口碑 "+state.rep+"、額度 "+state.quota+"）。"; }
   // 按鈕說明與可用性
   const legal=legalActions(state,c);
   $("sFull").textContent="耗"+c.cost+"額度 · +"+c.pay+"蹭 +"+c.food+"飽足";
-  $("sDiscount").textContent="耗"+Math.ceil(c.cost/2)+"額度 · +"+Math.ceil(c.pay/2)+"蹭 +"+c.food+"飽足 口碑+"+(c.type==="aoker"?0:2);
+  $("sDiscount").textContent="耗"+Math.ceil(c.cost/2)+"額度 · +"+Math.ceil(c.pay/2)+"蹭 +"+Math.ceil(c.food/2)+"飽足 口碑+"+(c.type==="aoker"?0:2);
   $("sMarkup").textContent="多收3蹭 · 成功率"+Math.round(markupChance(c)*100)+"%";
   $("sRefuse").textContent=c.type==="aoker"?"口碑+1，省額度":c.type==="boss"?"口碑-2，整條街都知道":"口碑-1，省額度";
   $("btnFull").disabled=!legal.includes("full");

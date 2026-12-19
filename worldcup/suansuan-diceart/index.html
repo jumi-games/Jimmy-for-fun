@@ -86,6 +86,23 @@
   .hist .cnt{font-size:11px;opacity:.7}
   .note{font-size:13px; opacity:.8}
   footer{text-align:center; padding:0 16px 34px; font-size:13px; opacity:.75}
+  /* 首屏先玩再分享（2026-12-19 準決兩評審共同最傷點）：
+     主鈕「擲一筆」住畫布卡、首屏可見；分享平時是控制卡次要鈕，
+     100 筆結算才搬回畫布卡變主 CTA（updateUI 搬 #shareWrap）。 */
+  .stage button.primary{width:100%; margin-top:10px}
+  /* 結算（100 筆）主鈕已無事可做，藏起來讓分享接在指紋正下方 */
+  body[data-strokes="100"] .stage button.primary{display:none}
+  #shareWrap{margin-top:10px}
+  #shareBtn{width:100%; background:#fff; color:var(--ink); font-size:15px; padding:11px 16px}
+  #shareBtn.share-ready{background:var(--orange); color:#fff; font-size:17px; padding:14px 16px}
+  #shareFeedback{display:block; color:var(--teal); font-weight:800; font-size:14px; margin-top:6px}
+  @media(max-width:820px){
+    header{padding:12px 14px 2px}
+    h1{font-size:27px}
+    .sub{font-size:13.5px; margin-top:2px}
+    main{padding:8px 10px 32px; gap:10px}
+    .stage{padding:10px}
+  }
 </style>
 <link rel="stylesheet" href="../../assets/mobile.css">
 </head>
@@ -107,10 +124,8 @@
       <div class="barlabel"><span id="strokeLabel">0 / 100 筆</span><span id="pctLabel">完成度 0%</span></div>
       <div class="meow" id="meow">喵。紙是空的，骰子在等。飯呢？先畫我。</div>
       <div class="note" id="fingerprint" aria-live="polite">畫作指紋：—（擲了才有，同一種子同一指紋）</div>
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px">
-        <button type="button" id="shareBtn" style="background:var(--orange);color:#fff;font-size:17px;padding:13px 22px;min-height:48px;max-width:100%">📣 把這幅傳給朋友</button>
-        <span id="shareFeedback" aria-live="polite" style="color:var(--teal);font-weight:800;font-size:14px"></span>
-      </div>
+      <button class="primary" id="btnOne">🎲 擲一筆！</button>
+      <!-- 結算時 #shareWrap 會被搬到這裡（btnOne 之後）；平時住控制卡 -->
     </div>
   </section>
 
@@ -123,12 +138,17 @@
         <div class="lastroll" id="lastRoll">還沒擲。<br>第一顆定<b>筆觸</b>，第二顆定<b>粗細與偏移</b>。</div>
       </div>
       <div class="btns">
-        <button class="primary" id="btnOne">🎲 擲一筆！</button>
         <button id="btnTen">連擲 10 筆</button>
         <button id="btnAll">一口氣 100 筆</button>
         <button id="btnUndo">↩ 退一筆</button>
         <button id="btnReset">↺ 同種子重畫</button>
         <button class="go" id="btnPng" style="grid-column:1/-1">⬇ 下載 PNG（不含骨架線）</button>
+      </div>
+      <div id="shareHome">
+        <div id="shareWrap">
+          <button type="button" id="shareBtn">📣 把這幅傳給朋友</button>
+          <span id="shareFeedback" aria-live="polite"></span>
+        </div>
       </div>
       <label class="chk"><input type="checkbox" id="chkSkeleton" checked> 顯示構圖骨架（定貓形的隱形線）</label>
       <label class="chk"><input type="checkbox" id="chkSound" checked> 骰子聲 / 喵聲</label>
@@ -598,6 +618,14 @@ function updateUI(last){
       `「${BRUSH[last.d1-1]}」落在<b>${last.label}</b>`;
   }
   const done = n >= 100;
+  /* 分享鈕位置：未完成住控制卡（次要），100 筆結算搬回畫布卡當主 CTA；
+     退筆/重畫回到未完成就搬回去。只搬 DOM，不改分享邏輯。 */
+  const shareWrap = $("shareWrap");
+  if (shareWrap){
+    const home = done ? document.querySelector(".barwrap") : $("shareHome");
+    if (home && shareWrap.parentElement !== home) home.appendChild(shareWrap);
+    $("shareBtn").classList.toggle("share-ready", done);
+  }
   $("btnOne").disabled = $("btnTen").disabled = $("btnAll").disabled = done || busy;
   $("btnUndo").disabled = n === 0 || busy;
 }

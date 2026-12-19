@@ -25,7 +25,7 @@ const strategies = {
     const L = legalActions(s, c);
     return L.includes('full') ? 'full' : L.includes('discount') ? 'discount' : 'refuse';
   },
-  // 永遠少蹭一點：省額度、拿滿食物與口碑，但蹭收入低
+  // 永遠少蹭一點：省額度、口碑養滿，但蹭與食物都只剩一半（2026-12-19 修版後應落 C）
   discountAll: (s, c) => legalActions(s, c).includes('discount') ? 'discount' : 'refuse',
   // 臉色不差就加價：賭成功率
   markupHappy: (s, c) => {
@@ -45,8 +45,9 @@ const strategies = {
     const L = legalActions(s, c);
     return L.includes('full') ? 'full' : L.includes('discount') ? 'discount' : 'refuse';
   },
-  // 財務部平衡策略：奧客送走；食物多付蹭少就少蹭省額度；
-  // 眼睛發亮的豪客才加價；全收前先留額度給後面的客人（機會成本）
+  // 財務部平衡策略：奧客送走；眼睛發亮的豪客才加價；
+  // 全收前先留額度給後面的客人（機會成本）；少蹭只在「全收會吃掉大客預留、
+  // 少蹭保得住預留」或額度只夠少蹭時用（食物只剩一半，不再無腦用）
   balanced: (s, c, i, left) => {
     const L = legalActions(s, c);
     if (c.type === 'aoker') return 'refuse';
@@ -60,11 +61,9 @@ const strategies = {
     const reserve = Math.max(left * 2.2, left >= 1 ? 6 : 0);
     const density = (c.pay * 10 + c.food * 7) / c.cost;
     if (L.includes('markup') && markupChance(c) >= 0.8 && c.pay >= 7) return 'markup';
-    if (c.food >= 4 && c.pay <= 5 && L.includes('discount')) return 'discount';
     if (L.includes('full') && (s.quota - c.cost >= reserve || density >= 26 || left === 0)) return 'full';
-    if (L.includes('discount') && density >= 18) return 'discount';
-    if (left === 0 && L.includes('markup')) return 'markup';
-    return L.includes('discount') && s.quota > reserve ? 'discount' : 'refuse';
+    if (L.includes('discount') && (s.quota - Math.ceil(c.cost / 2) >= reserve || !L.includes('full'))) return 'discount';
+    return 'refuse';
   },
   // 亂按：下限基準，決策應該要明顯贏過它
   random: (s, c, i, left, rng) => {
