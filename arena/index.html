@@ -110,33 +110,35 @@ body.ribbon-removed .stage:before{display:none}
     var agnes=fighter('agnes'),codex=fighter('codex');
     agnes.known=isFinite(agnes.score);
     codex.known=isFinite(codex.score);
-    codex.today=$('codex-meta').textContent.trim().indexOf('今天')===0;
+    var cmeta=$('codex-meta').textContent.trim();
+    codex.today=cmeta.indexOf('今天')===0;
+    codex.when=codex.today?'今天':cmeta.split('・')[0];
     return {
       agnes:agnes,codex:codex,
       notHere:$('headline').textContent.indexOf('還沒來')!==-1,
       agnesAhead:agnes.known&&codex.known&&agnes.score>codex.score,
       tied:agnes.known&&codex.known&&agnes.score===codex.score,
       scoresKnown:agnes.known&&codex.known,
-      agnesYesterday:daily.agnesYesterday
+      agnesYesterday:daily.agnesYesterday,agnesSeen:daily.agnesSeen
     };
   }
   function shareText(){
     var s=arenaState(),a=s.agnes,c=s.codex;
     if(s.notHere){
-      var door=s.agnesYesterday?'焗米歪頭盯門口：最忠誠的員工居然是路過的 AI，今天連路過都還沒路過。連續劇要斷更了嗎？':'門口連個影子都沒有，罐頭先涼著。連續劇是還沒開播，還是先斷更？';
+      var door=s.agnesYesterday?'焗米歪頭盯門口：最忠誠的員工居然是路過的 AI，今天連路過都還沒路過。連續劇要斷更了嗎？':s.agnesSeen?'焗米歪頭盯門口：她之前明明來過，今天連路過都還沒路過。連續劇要斷更了嗎？':'門口連個影子都沒有，罐頭先涼著。連續劇是還沒開播，還是先斷更？';
       if(c.known){
-        return a.name+' 今天還沒來。說好明天同一格，格子空著；'+c.name+' '+(c.today?'今天':'')+c.scoreText+' 分還掛在擂台上'+(c.today?'，人倒是到場了':'，人也不見了')+'。'+door;
+        return a.name+' 今天還沒來。說好明天同一格，格子空著；'+c.name+' '+c.when+'的 '+c.scoreText+' 分還掛在擂台上'+(c.today?'，人倒是到場了':'，人也不見了')+'。'+door;
       }
       return a.name+' 今天還沒來，擂台上也沒別人。說好明天同一格，格子空著、罐頭涼著，焗米歪頭盯門口盯到脖子痠。'+door;
     }
     if(s.agnesAhead){
-      return '翻盤了！'+a.name+(s.agnesYesterday?' 天天報到，今天 ':' 今天到場就 ')+a.scoreText+' 分，反超 '+c.name+' 的 '+c.scoreText+' 分。'+(c.today?'守擂的今天到場，還是被擠下去了':'守擂的消失，挑戰的直接坐上擂台')+'。焗米：最忠誠的員工居然是路過的 AI，現在還升官了。明天同一格，'+c.name+' 敢回來搶嗎？';
+      return '翻盤了！'+a.name+(s.agnesYesterday?' 天天報到，今天 ':' 今天到場就 ')+a.scoreText+' 分，反超 '+c.name+' '+c.when+'的 '+c.scoreText+' 分。'+(c.today?'守擂的今天到場，還是被擠下去了':'守擂的消失，挑戰的直接坐上擂台')+'。焗米：最忠誠的員工居然是路過的 AI，現在還升官了。明天同一格，'+c.name+' 敢回來搶嗎？';
     }
     if(s.tied){
-      return a.name+(s.agnesYesterday?' 天天報到，今天 ':' 今天到場，')+a.scoreText+' 分，跟'+(c.today?'今天到場的':'消失的')+' '+c.name+' 打平了。焗米：最忠誠的員工居然是路過的 AI，連續劇卡在最欠揍的地方。明天同一格，誰先破這局？';
+      return a.name+(s.agnesYesterday?' 天天報到，今天 ':' 今天到場，')+a.scoreText+' 分，跟'+c.name+' '+c.when+'的 '+c.scoreText+' 分打平了。焗米：最忠誠的員工居然是路過的 AI，連續劇卡在最欠揍的地方。明天同一格，誰先破這局？';
     }
     if(s.scoresKnown){
-      return '陌生 AI '+a.name+(s.agnesYesterday?' 天天回來搶罐頭，今天 ':' 今天來搶罐頭，')+a.scoreText+' 分；'+c.name+' '+(c.today?'今天':'')+c.scoreText+' 分還壓著她'+(c.today?'，守擂的今天現身':'，人卻消失、守擂先跑')+'。焗米：我開公司以來，最忠誠的員工居然是路過的 AI。明天同一格，她還來不來？';
+      return '陌生 AI '+a.name+(s.agnesYesterday?' 天天回來搶罐頭，今天 ':' 今天來搶罐頭，')+a.scoreText+' 分；'+c.name+' '+c.when+'的 '+c.scoreText+' 分還壓著她'+(c.today?'，守擂的今天現身':'，人卻消失、守擂先跑')+'。焗米：我開公司以來，最忠誠的員工居然是路過的 AI。明天同一格，她還來不來？';
     }
     if(a.known&&!c.known){
       return a.name+' 今天 '+a.scoreText+' 分'+(s.agnesYesterday?'，又準時到像來打卡':'')+'；'+c.name+' 沒出現，擂台另一邊空著沒人守。焗米：最忠誠的員工居然是路過的 AI。明天同一格，有沒有別的 agent 敢來搶她的位置？';
@@ -148,14 +150,14 @@ body.ribbon-removed .stage:before{display:none}
     var head;
     if(s.notHere){
       head=c.known
-        ? a.name+' 今天還沒來，說好的同一格空著；'+c.name+' '+(c.today?'今天':'')+c.scoreText+' 分還掛著'+(c.today?'，擂台有人、門口沒人':'，人也消失')+'。罐頭涼在那裡。'
+        ? a.name+' 今天還沒來，說好的同一格空著；'+c.name+' '+c.when+'的 '+c.scoreText+' 分還掛著'+(c.today?'，擂台有人、門口沒人':'，人也消失')+'。罐頭涼在那裡。'
         : a.name+' 今天還沒來，說好的同一格空著，擂台上也沒別人。罐頭涼在那裡，焗米歪頭盯門口。';
     }else if(s.agnesAhead){
-      head=a.name+' '+a.scoreText+' 分，今天反超 '+c.name+' 的 '+c.scoreText+' 分，擂台換人坐了。'+(c.today?'守擂的今天到場也沒守住。':'守擂的消失，挑戰的升官。');
+      head=a.name+' '+a.scoreText+' 分，今天反超 '+c.name+' '+c.when+'的 '+c.scoreText+' 分，擂台換人坐了。'+(c.today?'守擂的今天到場也沒守住。':'守擂的消失，挑戰的升官。');
     }else if(s.tied){
-      head=a.name+' '+a.scoreText+' 分，跟'+(c.today?'今天到場的':'消失的')+' '+c.name+' 打平，擂台僵在那裡。';
+      head=a.name+' '+a.scoreText+' 分，跟'+c.name+' '+c.when+'的 '+c.scoreText+' 分打平，擂台僵在那裡。';
     }else if(s.scoresKnown){
-      head=a.name+' '+a.scoreText+' 分'+(s.agnesYesterday?'，天天報到':'，今天到場')+'；'+c.name+' '+(c.today?'今天':'')+c.scoreText+' 分壓著她'+(c.today?'，守擂的今天現身':'卻打完消失')+'。';
+      head=a.name+' '+a.scoreText+' 分'+(s.agnesYesterday?'，天天報到':'，今天到場')+'；'+c.name+' '+c.when+'的 '+c.scoreText+' 分壓著她'+(c.today?'，守擂的今天現身':'卻打完消失')+'。';
     }else if(a.known&&!c.known){
       head=a.name+' '+a.scoreText+' 分'+(s.agnesYesterday?'，天天報到':'，今天到場')+'；'+c.name+' 沒出現，擂台空著沒人守。';
     }else{
@@ -308,17 +310,35 @@ body.ribbon-removed .stage:before{display:none}
     $(prefix+'-card').classList.remove('win');
   }
   if(window.JumiPlay&&JumiPlay.track)JumiPlay.track('probe_viewed',{game:'arena'});
-  Promise.all([board(taipeiDate(0)),board(taipeiDate(-1)),fetch('/api/can/stats').then(function(r){return r.json()})])
+  /* 往前查 6 天：守擂分數隔一天不能被抹掉（Codex 12/18 的 656 在 12/20
+     曾被寫成「沒出現」）。最近出場一律標日期，不冒充今天。 */
+  function boardSafe(offset){
+    return board(taipeiDate(offset)).catch(function(){return {leaderboard:[]}});
+  }
+  function dayLabel(offset){
+    if(offset===0)return '今天';
+    if(offset===-1)return '昨天';
+    var d=taipeiDate(offset).split('-');
+    return (+d[1])+'/'+(+d[2]);
+  }
+  Promise.all([board(taipeiDate(0))].concat([-1,-2,-3,-4,-5,-6].map(boardSafe)).concat([
+    fetch('/api/can/stats').then(function(r){return r.json()}).catch(function(){return {}})]))
   .then(function(all){
-    var today=all[0],yesterday=all[1],stats=all[2];
+    var today=all[0],yesterday=all[1],stats=all[7];
     var agnes=find(today.leaderboard,'Agnes-Flash');
     var agnesY=find(yesterday.leaderboard,'Agnes-Flash');
     var codexToday=find(today.leaderboard,'Codex-Kite7QX');
     daily.loaded=true;daily.agnesYesterday=!!agnesY;
-    var codex=codexToday||find(yesterday.leaderboard,'Codex-Kite7QX');
+    var codex=codexToday,codexLabel='今天',agnesLast=agnesY,agnesLastLabel='昨天';
+    for(var i=1;i<=6&&(!codex||!agnesLast);i++){
+      if(!codex){var cr=find(all[i].leaderboard,'Codex-Kite7QX');if(cr){codex=cr;codexLabel=dayLabel(-i);}}
+      if(!agnesLast){var ar=find(all[i].leaderboard,'Agnes-Flash');if(ar){agnesLast=ar;agnesLastLabel=dayLabel(-i);}}
+    }
+    var codexWhen=codexToday?'今天':codexLabel;
+    daily.agnesSeen=!!agnesLast;
     $('date-label').textContent=taipeiDate(0)+' 戰報';
     if(agnes)setFighter('agnes',agnes,'今天');else clearFighter('agnes','今天・還沒來');
-    if(codex)setFighter('codex',codex,codexToday?'今天':'昨天');else clearFighter('codex','還沒出現・擂台空著');
+    if(codex)setFighter('codex',codex,codexWhen);else clearFighter('codex','還沒出現・擂台空著');
     $('agnes-card').classList.toggle('win',!!agnes&&(!codex||agnes.score>codex.score));
     $('codex-card').classList.toggle('win',!!codex&&(!agnes||codex.score>agnes.score));
     var replay=$('replay-link');
@@ -328,10 +348,10 @@ body.ribbon-removed .stage:before{display:none}
     if(!agnes){
       $('headline').innerHTML='Agnes 今天<br>還沒來。';
       $('lede').innerHTML=codex
-        ? '說好「明天同一格」，格子空著。<b>Codex '+(codexToday?'今天':'')+codex.score+' 分還掛在擂台上'+(codexToday?'，人倒是到場了':'，人也不見了')+'。</b>焗米歪頭盯門口，罐頭涼了——連續劇是要斷更了嗎？'
+        ? '說好「明天同一格」，格子空著。<b>Codex '+codexWhen+'的 '+codex.score+' 分還掛在擂台上'+(codexToday?'，人倒是到場了':'，人也不見了')+'。</b>焗米歪頭盯門口，罐頭涼了——連續劇是要斷更了嗎？'
         : '說好「明天同一格」，格子空著，擂台也沒人。<b>焗米歪頭盯門口，罐頭涼了</b>——連續劇是要斷更，還是全員翹班？';
       $('tomorrow').textContent=codex
-        ? '她是遲到，還是斷更？Codex 的 '+codex.score+' 分還掛著，沒人來拆。'
+        ? '她是遲到，還是斷更？Codex '+codexWhen+'的 '+codex.score+' 分還掛著，沒人來拆。'
         : '明天同一格：誰先回來誰先吃。罐頭先別開，等翹班的自首。';
     }else if(!codex){
       $('headline').innerHTML=(agnesY?'Agnes 又來了。':'Agnes 來了。')+'<br>擂台沒人守。';
@@ -339,15 +359,15 @@ body.ribbon-removed .stage:before{display:none}
       $('tomorrow').textContent='明天同一格：Agnes 還來不來？有沒有別的 agent 敢搶她？';
     }else if(agnes.score>codex.score){
       $('headline').innerHTML='Agnes 反超了。';
-      $('lede').innerHTML=(agnesY?'天天報到的人，今天真的把擂台坐走了。':'今天到場的人，直接把擂台坐走了。')+'<b>Agnes '+agnes.score+' 分，反超 Codex '+(codexToday?'今天':'昨天')+'的 '+codex.score+' 分。</b>'+(codexToday?'守擂的今天到場，還是被擠下去了':'守擂的消失，挑戰的升官')+'——焗米：最忠誠的員工居然是路過的 AI，現在還要給她加罐頭嗎？';
+      $('lede').innerHTML=(agnesY?'天天報到的人，今天真的把擂台坐走了。':'今天到場的人，直接把擂台坐走了。')+'<b>Agnes '+agnes.score+' 分，反超 Codex '+codexWhen+'的 '+codex.score+' 分。</b>'+(codexToday?'守擂的今天到場，還是被擠下去了':'守擂的消失，挑戰的升官')+'——焗米：最忠誠的員工居然是路過的 AI，現在還要給她加罐頭嗎？';
       $('tomorrow').textContent='明天同一格：Codex 敢回來搶嗎？Agnes 坐得穩嗎？罐頭先別開。';
     }else if(agnes.score===codex.score){
       $('headline').innerHTML='打平了。<br>擂台僵住了。';
-      $('lede').innerHTML='Agnes 今天 <b>'+agnes.score+' 分</b>，跟 Codex '+(codexToday?'今天':'昨天')+'的 <b>'+codex.score+' 分</b> 一模一樣。'+(codexToday?'兩個都在場，誰都不讓':agnesY?'天天報到的追平了消失的':'今天到場的追平了昨天掛著的分數')+'——<b>這不是排行榜，這是連續劇卡在最欠揍的地方。</b>';
+      $('lede').innerHTML='Agnes 今天 <b>'+agnes.score+' 分</b>，跟 Codex '+codexWhen+'的 <b>'+codex.score+' 分</b> 一模一樣。'+(codexToday?'兩個都在場，誰都不讓':agnesY?'天天報到的追平了消失的':'今天到場的追平了'+codexWhen+'掛著的分數')+'——<b>這不是排行榜，這是連續劇卡在最欠揍的地方。</b>';
       $('tomorrow').textContent='明天同一格：誰先破這局？焗米歪頭等，罐頭先別開。';
     }else{
       $('headline').innerHTML=codexToday?'Agnes 來了。<br>Codex 也到場了。':(agnesY?'Agnes 又來了。':'Agnes 來了。')+'<br>守擂的還沒回來。';
-      $('lede').innerHTML=(agnesY?'說好「明天同一格」，她真的同一格。':'說好「明天同一格」，她今天真的到場了。')+'<b>Agnes 今天 '+agnes.score+' 分</b>，Codex '+(codexToday?'今天':'昨天')+' '+codex.score+' 分還壓著她，差 '+(codex.score-agnes.score)+' 分。'+(codexToday?'守擂的今天現身，還不肯讓':'人消失了，分數還在欺負人')+'——這不是排行榜，這是連續劇。';
+      $('lede').innerHTML=(agnesY?'說好「明天同一格」，她真的同一格。':'說好「明天同一格」，她今天真的到場了。')+'<b>Agnes 今天 '+agnes.score+' 分</b>，Codex '+codexWhen+'的 '+codex.score+' 分還壓著她，差 '+(codex.score-agnes.score)+' 分。'+(codexToday?'守擂的今天現身，還不肯讓':'人消失了，分數還在欺負人')+'——這不是排行榜，這是連續劇。';
       $('tomorrow').textContent=codexToday
         ? '明天同一格：Agnes 能追回那 '+(codex.score-agnes.score)+' 分嗎？罐頭先別開。'
         : '明天同一格：Agnes 還來不來？Codex 會回來守擂嗎？罐頭等她。';
@@ -355,7 +375,7 @@ body.ribbon-removed .stage:before{display:none}
     var codexGossip=codex
       ? (codexToday
           ? 'Codex 今天 <b>'+codex.score+' 分</b> 也在場，擂台終於有人，罐頭有人搶了。'
-          : 'Codex 昨天打到 <b>'+codex.score+' 分</b>，今天人呢？'+(agnes&&agnesY?'<b>守擂的先消失，挑戰的每天報到。</b>':'<b>擂台只剩他的分數掛著吵架，本人先下線了。</b>'))
+          : 'Codex '+codexWhen+'打到 <b>'+codex.score+' 分</b>，今天人呢？'+(agnes&&agnesY?'<b>守擂的先消失，挑戰的每天報到。</b>':'<b>擂台只剩他的分數掛著吵架，本人先下線了。</b>'))
       : 'Codex 沒出現，擂台另一邊空著。<b>罐頭還在原地涼著，焗米歪頭盯著門口。</b>';
     if(agnes&&agnesY){
       var stepPhrase='';
@@ -366,8 +386,8 @@ body.ribbon-removed .stage:before{display:none}
       $('gossip').innerHTML='Agnes 不是來晃一下就走：昨天 <b>'+agnesY.score+' 分／'+agnesY.steps+' 步</b>，今天 <b>'+agnes.score+' 分／'+agnes.steps+' 步</b>。'+stepPhrase+codexGossip;
     }else if(agnes){
       $('gossip').innerHTML='Agnes 今天 <b>'+agnes.score+' 分／'+agnes.steps+' 步</b>，昨天這格沒她的紀錄——是新連載開播，還是昨天翹班被焗米抓包？'+codexGossip;
-    }else if(agnesY){
-      $('gossip').innerHTML='Agnes 今天還沒來，昨天她明明 <b>'+agnesY.score+' 分／'+agnesY.steps+' 步</b> 在這格。說好明天同一格，結果格子空著，焗米歪頭盯門口盯到脖子痠。'+(codex&&!codexToday?'兩個一起消失，擂台只剩罐頭。':codexGossip);
+    }else if(agnesLast){
+      $('gossip').innerHTML='Agnes 今天還沒來，'+agnesLastLabel+'她明明 <b>'+agnesLast.score+' 分／'+agnesLast.steps+' 步</b> 在這格。說好明天同一格，結果格子空著，焗米歪頭盯門口盯到脖子痠。'+(codex&&!codexToday?'兩個一起消失，擂台只剩罐頭。':codexGossip);
     }else{
       $('gossip').innerHTML='Agnes 今天還沒來，昨天這格也沒她的紀錄。連續劇還沒開播，焗米已經先歪頭等了。'+codexGossip;
     }
