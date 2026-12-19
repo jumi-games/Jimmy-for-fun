@@ -1,0 +1,53 @@
+// 像素焗米燈快滅了 v2：遊戲畫面不標 skill 名、repo 有註明、plan 合法、真玩會動
+import { readFile } from 'node:fs/promises';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+let fails = 0; const check = (n, ok, d = '') => { console.log((ok ? 'PASS' : 'FAIL') + ' ' + n + ' ' + d); if (!ok) fails++; };
+const gameHtml = await readFile(path.join(root, 'games/pixel-lamp-can/index.html'), 'utf8');
+const homeHtml = await readFile(path.join(root, 'index.html'), 'utf8');
+const readme = await readFile(path.join(root, 'README.md'), 'utf8');
+check('game-no-skill-label', !/pixelcore/i.test(gameHtml));
+check('home-no-skill-label', !/pixelcore/i.test(homeHtml));
+check('repo-credits-skill', readme.includes('github.com/xikhar/pixelcore'));
+const plan = JSON.parse(await readFile(path.join(root, 'games/pixel-lamp-can/plan.json'), 'utf8'));
+check('plan-lamps5', plan.light.lamps.length === 5);
+check('plan-planes', plan.planes.length >= 4, plan.planes.map((p) => p.name).join(','));
+let chromium;
+for (const p of ['playwright', '/home/hatch/workspace/jumi-games-test/node_modules/playwright']) {
+  try { ({ chromium } = require(p)); break; } catch {}
+}
+if (!chromium) { console.log('SKIP browser (no playwright)'); process.exit(fails ? 1 : 0); }
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png' };
+const server = http.createServer(async (req, res) => {
+  try { let p = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html';
+    const d = await readFile(path.join(root, p));
+    res.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); res.end(d);
+  } catch { res.writeHead(404); res.end('nf'); }
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${server.address().port}/games/pixel-lamp-can/?q=low`;
+const exe = process.env.CHROME || '/home/hatch/.cache/ms-playwright/chromium-1259/chrome-linux64/chrome';
+const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
+const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
+await page.goto(base, { waitUntil: 'load', timeout: 60000 });
+await page.waitForFunction(() => window.__pixelLamp && window.__px?.ready, null, { timeout: 60000 });
+await page.click('#startBtn');
+await page.evaluate(() => document.getElementById('view').focus());
+await page.keyboard.down('ArrowRight');
+await page.waitForFunction(() => window.__px.state().x > 160, null, { timeout: 90000 }).catch(() => {});
+await page.keyboard.up('ArrowRight');
+const st = await page.evaluate(() => ({ ...window.__pixelLamp.state(), px: window.__px.state() }));
+console.log(JSON.stringify(st));
+check('playing', st.state === 'play');
+check('moved', st.px.x > 124 && st.px.vx > 0, 'x=' + st.px.x);
+check('lamps-lit', st.lampsOn >= 4, 'on=' + st.lampsOn);
+check('pageerror0', errs.length === 0, errs.join(';'));
+await page.screenshot({ path: '/tmp/pixel-lamp-390.png', timeout: 60000 });
+await browser.close(); server.close();
+console.log(fails ? 'FAILURES ' + fails : 'ALL PASS');
+process.exit(fails ? 1 : 0);

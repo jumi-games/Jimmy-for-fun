@@ -13,128 +13,31 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#070b1d;color:#fff;font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;user-select:none;touch-action:none}
 #stage{position:relative;width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9));margin:auto;top:50%;transform:translateY(-50%);background:#101735;overflow:hidden;box-shadow:0 0 0 4px #000}
-canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;outline:none}
 #hud{position:absolute;z-index:5;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none;font-weight:900;text-shadow:2px 2px #000}
 .pill{background:#fff;color:#111;border:3px solid #111;border-radius:10px;padding:4px 10px;box-shadow:3px 3px #000}
-#darkWrap{position:absolute;z-index:5;left:12px;right:12px;top:58px;height:14px;background:#111;border:3px solid #fff;border-radius:99px;overflow:hidden}
+#darkWrap{position:absolute;z-index:5;left:66px;right:12px;top:58px;height:14px;background:#111;border:3px solid #fff;border-radius:99px;overflow:hidden}
 #darkFill{height:100%;width:0;background:repeating-linear-gradient(45deg,#7c3aed 0 10px,#111 10px 20px)}
 .overlay{position:absolute;z-index:8;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:linear-gradient(transparent 35%,rgba(3,5,20,.82))}
 .overlay.hidden{display:none}h1{font-size:clamp(36px,11vw,58px);line-height:1.05;text-shadow:4px 4px #e85d04,8px 8px #000;transform:rotate(-2deg)}
 .sub{background:#fff;color:#111;border:4px solid #111;border-radius:14px;padding:10px 14px;font-weight:850;line-height:1.5;box-shadow:5px 5px #000;max-width:330px}.sub b{color:#d90429}
 .btn{font:inherit;font-size:23px;font-weight:950;color:#fff;background:#e85d04;border:4px solid #111;border-radius:99px;padding:11px 34px;box-shadow:5px 5px #000;cursor:pointer}.btn:active{transform:translate(3px,3px);box-shadow:2px 2px #000}
-.hint{font-weight:850;text-shadow:2px 2px #000}#toast{position:absolute;z-index:9;left:50%;bottom:22px;transform:translateX(-50%);background:#111;border:3px solid #fff;border-radius:99px;padding:7px 16px;font-weight:900;opacity:0;transition:.2s;white-space:nowrap}#toast.show{opacity:1}
-.credit{position:absolute;z-index:6;right:8px;bottom:6px;font-size:11px;opacity:.75;text-shadow:1px 1px #000}.credit a{color:#ffd166}
+.hint{font-weight:850;text-shadow:2px 2px #000}#toast{position:absolute;z-index:9;left:50%;bottom:22px;transform:translateX(-50%);background:#111;border:3px solid #fff;border-radius:99px;padding:7px 16px;font-weight:900;opacity:0;transition:.2s;white-space:nowrap;pointer-events:none}#toast.show{opacity:1}
+#err{position:absolute;z-index:20;left:8px;bottom:8px;color:#f88;font:12px/1.4 monospace;white-space:pre-wrap}
 </style></head><body>
 <div id="stage">
-<canvas id="cv" width="270" height="480" aria-label="像素焗米遊戲畫面"></canvas>
-<div id="hud"><div class="pill" id="timer">60 秒</div><div class="pill" id="score">罐頭 0</div></div>
+<canvas id="view" tabindex="0" aria-label="像素焗米遊戲畫面"></canvas>
+<div id="hud"><div class="pill" id="timer">60 秒</div><div class="pill" id="darkLabel">黑暗 0%</div><div class="pill" id="score">罐頭 0</div></div>
+<button id="relightBtn" style="display:none;position:absolute;z-index:7;left:50%;bottom:64px;transform:translateX(-50%);font:inherit;font-weight:950;color:#111;background:#ffd166;border:4px solid #111;border-radius:99px;padding:8px 20px;box-shadow:4px 4px #000;cursor:pointer">花 3 罐重點這盞燈</button>
 <div id="darkWrap"><div id="darkFill"></div></div>
-<div class="overlay" id="startOv"><h1>像素焗米<br>燈快滅了</h1><p class="sub">路燈一盞盞熄滅，黑暗正在吃巷子。<br><b>搶罐頭，別被黑吞掉。</b><br>越黑的地方，罐頭兩倍分。<br>但影子貓也在黑裡偷罐，碰到你就搶走兩罐！</p><button class="btn" id="startBtn">衝進夜巷！</button><p class="hint">左右拖曳移動 · 點一下跳 · 回燈下退黑暗</p></div>
+<div class="overlay" id="startOv"><h1>像素焗米<br>燈快滅了</h1><p class="sub">路燈一盞盞熄滅，黑暗正在吃巷子。<br><b>搶罐頭，別被黑吞掉。</b><br>越黑的地方，罐頭兩倍分還連鎖。<br>影子貓也在黑裡偷罐，碰到就搶走兩罐！<br>站在死燈下按 E，花 3 罐重點。</p><button class="btn" id="startBtn">衝進夜巷！</button><p class="hint">按住左右半邊移動 · 點一下跳 · 回燈下退黑暗</p></div>
 <div class="overlay hidden" id="endOv"><h1 id="endTitle">天亮了？</h1><p class="sub" id="endText"></p><button class="btn" id="againBtn">再衝一次</button><button class="btn" id="shareBtn">複製戰報</button></div>
-<div id="toast"></div><div class="credit">像素光影方法致敬 <a href="https://github.com/xikhar/pixelcore" target="_blank" rel="noopener">pixelcore</a></div>
+<div id="toast"></div><pre id="err"></pre>
 </div>
 <script>
-"use strict";
-const W=270,H=480,GROUND=414,SECONDS=60;
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingEnabled=false;
-const $=id=>document.getElementById(id);
-let state='menu',t=0,last=0,timeLeft=SECONDS,score=0,cans=0,dark=0,camera=0,shake=0,audio=null;
-let cat={x:120,y:GROUND-24,vx:0,vy:0,face:1,onGround:true,step:0};
-let lamps=[],platforms=[],items=[],particles=[],keys={},pointer=null,spawnTimer=0,lampTimer=0,shadow={x:820,y:GROUND-24,vx:0,stealCd:0,stolen:0};
-function rng(seed){let s=seed>>>0;return()=>((s=(s*1664525+1013904223)>>>0)/4294967296)}
-const R=rng(20261219);const stars=Array.from({length:70},()=>({x:R()*900,y:R()*210,s:R()<.15?2:1,p:R()*6}));
-const far=Array.from({length:18},(_,i)=>({x:i*58+((i*37)%19),w:42+((i*23)%28),h:120+((i*53)%130)}));
-function reset(){t=0;timeLeft=SECONDS;score=0;cans=0;dark=0;camera=0;shake=0;spawnTimer=0;lampTimer=8;
- cat={x:120,y:GROUND-24,vx:0,vy:0,face:1,onGround:true,step:0};
- lamps=[70,270,470,670,870].map((x,i)=>({x,on:true,r:92-i*3,flick:0}));
- platforms=[{x:180,y:348,w:76},{x:350,y:310,w:82},{x:540,y:350,w:76},{x:720,y:302,w:88},{x:40,y:318,w:64}];
- items=[];particles=[];shadow={x:820,y:GROUND-24,vx:0,stealCd:0,stolen:0};for(let i=0;i<5;i++)spawnCan(true);updateHud()}
-function spawnCan(anywhere){const p=platforms[Math.floor(Math.random()*platforms.length)];const onPlat=Math.random()<.55;
- items.push({x:anywhere?40+Math.random()*860:(onPlat?p.x+8+Math.random()*(p.w-16):cat.x+(Math.random()<.5?-1:1)*(150+Math.random()*260)),y:onPlat?p.y-15:GROUND-15,bob:Math.random()*6,taken:false})}
-function litAt(x,y){let best=0;for(const l of lamps){if(!l.on)continue;const d=Math.hypot(x-l.x,y-(GROUND-112));best=Math.max(best,1-d/l.r)}return Math.max(0,best)}
-function start(){reset();state='play';$('startOv').classList.add('hidden');$('endOv').classList.add('hidden');beep(523,.08);setTimeout(()=>beep(784,.09),90)}
-function end(win){state='end';$('endTitle').textContent=win?'燈滅前搶完了！':'被黑暗吞了！';
- $('endText').innerHTML=`搶到 <b>${cans} 罐</b>，${score} 分。影子貓偷走 ${shadow.stolen} 罐。<br>${score>=18?'你在黑裡比燈還亮。':score>=10?'貪得剛剛好，焗米批准。':'太怕黑了，罐頭都被夜吃掉。'}`;
- $('endOv').classList.remove('hidden');beep(win?880:160,.25)}
-function updateHud(){$('timer').textContent=Math.ceil(timeLeft)+' 秒';$('score').textContent='罐頭 '+cans+' · '+score+'分';$('darkFill').style.width=(dark*100)+'%'}
-function toast(s){const e=$('toast');e.textContent=s;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1300)}
-function beep(f,d=.07){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.045,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
-function jump(){if(state==='play'&&cat.onGround){cat.vy=-285;cat.onGround=false;beep(330,.05)}}
-function burst(x,y,c){for(let i=0;i<14;i++)particles.push({x,y,vx:(Math.random()-.5)*130,vy:-Math.random()*130-20,life:.55,c})}
-function update(dt){t+=dt;if(state!=='play')return;timeLeft-=dt;if(timeLeft<=0){timeLeft=0;updateHud();end(true);return}
- let move=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);
- if(pointer){const target=pointer.x+camera;move=Math.abs(target-cat.x)>8?Math.sign(target-cat.x):0}
- cat.vx=move*132;if(move)cat.face=move;cat.x=Math.max(14,Math.min(946,cat.x+cat.vx*dt));cat.step+=Math.abs(cat.vx)*dt*.09;
- cat.vy+=720*dt;cat.y+=cat.vy*dt;cat.onGround=false;
- const floors=[{x:0,y:GROUND,w:960},...platforms];
- for(const p of floors){if(cat.x>p.x-10&&cat.x<p.x+p.w+10&&cat.vy>=0&&cat.y+24>=p.y&&cat.y+24<=p.y+18){cat.y=p.y-24;cat.vy=0;cat.onGround=true}}
- camera=Math.max(0,Math.min(690,cat.x-W/2));
- const lit=litAt(cat.x,cat.y+12);dark=Math.max(0,Math.min(1,dark+(lit>.28?-.34:.16+(1-lit)*.10)*dt));
- if(dark>=1){shake=8;end(false);return}
- lampTimer-=dt;if(lampTimer<=0){const on=lamps.filter(l=>l.on);if(on.length>1){const l=on[Math.floor(Math.random()*on.length)];l.flick=1.2;setTimeout(()=>{l.on=false;burst(l.x,GROUND-112,'#ffd166')},900);toast('一盞燈滅了！');beep(110,.2)}lampTimer=9}
- spawnTimer-=dt;if(spawnTimer<=0&&items.filter(i=>!i.taken).length<6){spawnCan();spawnTimer=2.2}
- for(const it of items){if(!it.taken&&Math.abs(it.x-cat.x)<22&&Math.abs(it.y-(cat.y+10))<28){it.taken=true;cans++;const inDark=litAt(it.x,it.y)<.25;const pts=inDark?2:1;score+=pts;burst(it.x,it.y,inDark?'#c77dff':'#ffd166');toast(inDark?'黑裡搶罐 +2！':'搶到罐頭 +1');beep(inDark?1046:784,.09);spawnCan()}}
- // 影子貓：只在黑暗裡加速，專偷最黑的罐；燈下會退開。恐懼不是文案，是有人跟你搶同一罐。
- shadow.stealCd-=dt;const shadowLit=litAt(shadow.x,shadow.y+12);
- const darkItems=items.filter(i=>!i.taken).sort((a,b)=>litAt(a.x,a.y)-litAt(b.x,b.y));
- const target=darkItems[0];
- if(target){const dir=Math.sign(target.x-shadow.x)||1;const speed=shadowLit>.35?38:96;shadow.x+=dir*speed*dt;shadow.y+=((target.y-10)-shadow.y)*Math.min(1,dt*3);
-  if(Math.abs(target.x-shadow.x)<18&&Math.abs(target.y-(shadow.y+10))<26){target.taken=true;shadow.stolen++;burst(target.x,target.y,'#a78bfa');toast('影子貓偷走一罐！');beep(196,.16);spawnCan()}}
- if(shadow.stealCd<=0&&Math.abs(shadow.x-cat.x)<30&&Math.abs(shadow.y-cat.y)<34&&litAt(cat.x,cat.y)<.35){
-   const lost=Math.min(2,cans);cans-=lost;score=Math.max(0,score-lost*2);shadow.stealCd=2.5;shake=7;burst(cat.x,cat.y,'#7c3aed');
-   toast(lost?'影子貓搶走你 '+lost+' 罐！':'影子貓撲空，沒罐可搶！');beep(98,.25);updateHud()}
- items=items.filter(i=>!i.taken);
- for(const p of particles){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=260*dt}particles=particles.filter(p=>p.life>0);
- shake=Math.max(0,shake-dt*22);updateHud()}
-function px(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
-function building(x,y,w,h,c,win){px(x,y,w,h,c);for(let yy=y+12;yy<y+h-10;yy+=18)for(let xx=x+7;xx<x+w-8;xx+=15)if(((xx*7+yy*13)%11)<4)px(xx,yy,6,8,win)}
-function drawLamp(l){const x=l.x-camera,y=GROUND;px(x-3,y-112,6,112,'#0f172a');px(x-3,y-112,2,112,'#64748b');px(x-13,y-116,26,5,'#1b263b');px(x-7,y-111,14,15,l.on?'#ffe8a3':'#334155');px(x-4,y-108,8,9,l.on?'#fff3c4':'#475569');
- if(l.on){const flick=l.flick>0&&Math.floor(t*18)%2?0.45:1;for(let r=l.r;r>12;r-=14){ctx.globalAlpha=.13*flick;ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(x,y-104,r,0,7);ctx.fill()}ctx.globalAlpha=1}}
-function drawCan(it){const x=it.x-camera,y=it.y+Math.sin(t*4+it.bob)*2;if(x<-30||x>W+30)return;const darkCan=litAt(it.x,it.y)<.25;
- px(x-8,y-8,16,17,'#c0c7ce');px(x-8,y-8,16,4,'#f1fa8c');px(x-6,y-2,12,9,darkCan?'#7b2cbf':'#e85d04');px(x-2,y,4,4,'#fff');if(darkCan){px(x-11,y-13,3,3,'#e0aaff');px(x+9,y-10,3,3,'#e0aaff')}}
-function drawShadow(){const x=shadow.x-camera,y=shadow.y;if(x<-60||x>W+60)return;ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale((shadow.x<cat.x?1:-1)*1.45,1.45);
- px(-20,8,14,5,'#17122b');px(-14,6,28,17,'#241b3a');px(4,-8,22,20,'#2d2148');px(5,-15,7,9,'#2d2148');px(18,-15,7,9,'#2d2148');
- px(10,-3,5,5,'#e0aaff');px(20,-3,5,5,'#e0aaff');px(15,6,5,2,'#e0aaff');ctx.restore()}
-function drawCat(){const x=cat.x-camera,y=cat.y,bob=cat.onGround&&Math.abs(cat.vx)>0?Math.abs(Math.sin(cat.step))*2:0;ctx.save();ctx.translate(Math.round(x),Math.round(y-bob));ctx.scale(cat.face*1.55,1.55);ctx.translate(0,-8);
- // tail, body: orange-white pixel cat, no clothes
- px(-20,8,14,5,'#e07a1f');px(-23,2,6,9,'#f4f1de');px(-14,6,28,17,'#f28c28');px(-8,14,18,9,'#fff7e6');px(-12,21,7,5,'#fff7e6');px(6,21,7,5,'#fff7e6');
- px(4,-8,22,20,'#f6a03c');px(5,-15,7,9,'#f6a03c');px(18,-15,7,9,'#f6a03c');px(7,-12,3,5,'#ffb4a2');px(20,-12,3,5,'#ffb4a2');
- px(10,3,15,9,'#fff7e6'); // muzzle
- // both eyes cloudy, different degrees: near eye mostly milky, far eye smaller cloudy patch
- px(9,-3,6,6,'#dbeafe');px(10,-2,4,4,'#f8fafc');px(19,-3,6,6,'#334155');px(20,-2,3,3,'#bfdbfe');
- px(16,5,4,3,'#e76f51');px(13,9,8,2,'#7f5539');px(2,-6,5,3,'#c75b12');px(-8,8,5,3,'#c75b12');
- ctx.restore()}
-function draw(){ctx.clearRect(0,0,W,H);const sx=shake?(Math.random()-.5)*shake:0;ctx.save();ctx.translate(sx,0);
- const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#172554');sky.addColorStop(.55,'#2b3a7a');sky.addColorStop(1,'#574b90');ctx.fillStyle=sky;ctx.fillRect(-10,0,W+20,H);
- for(const s of stars){const x=((s.x-camera*.08)%W+W)%W;if(Math.sin(t*2+s.p)>-.5)px(x,s.y,s.s,s.s,'#e0f2fe')}
- px(214,34,34,34,'#fef3c7');px(222,28,30,42,'#172554'); // crescent
- for(const b of far)building(b.x-camera*.28,GROUND-b.h-28,b.w,b.h+28,'#2e3d78','#fbbf24');
- for(let i=0;i<10;i++){const x=i*112-camera*.58;building(x,GROUND-118-((i*41)%58),92,150,'#5266a8','#fde68a');px(x-4,GROUND-124-((i*41)%58),100,8,'#0f172a')}
- // play plane: alley, signs, crates
- px(-10,GROUND,W+20,H-GROUND,'#46538a');for(let x=-((camera)%36);x<W;x+=36)px(x,GROUND+18,28,4,'#3b4666');
- for(const p of platforms){const x=p.x-camera;px(x,p.y,p.w,10,'#7c4a21');px(x,p.y,p.w,3,'#d69a4a');px(x+6,p.y+10,6,GROUND-p.y-10,'#4a2c14');px(x+p.w-12,p.y+10,6,GROUND-p.y-10,'#4a2c14')}
- const signs=['罐','喵','夜市','魚'];signs.forEach((s,i)=>{const x=90+i*230-camera;if(x>-50&&x<W+50){px(x,238,34,52,i%2?'#9d0208':'#005f73');ctx.fillStyle='#fff';ctx.font='bold 20px sans-serif';ctx.textAlign='center';ctx.fillText(s,x+17,272)}});
- lamps.forEach(drawLamp);items.forEach(drawCan);drawShadow();drawCat();
- for(const p of particles)px(p.x-camera,p.y,3,3,p.c);
- // computed darkness: quantized radial falloff around lit lamps, palette-banded
- const img=ctx.getImageData(0,0,W,H),d=img.data;
- for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2){const lit=litAt(x+camera,y);const shade=Math.round((1-lit)*5)/5;const a=shade*.34;
-  for(let yy=0;yy<2;yy++)for(let xx=0;xx<2;xx++){const i=((y+yy)*W+x+xx)*4;d[i]*=1-a;d[i+1]*=1-a;d[i+2]=d[i+2]*(1-a)+18*a}}
- ctx.putImageData(img,0,0);
- // near plane silhouettes
- ctx.fillStyle='rgba(2,4,16,.88)';ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(0,438);ctx.lineTo(42,452);ctx.lineTo(78,H);ctx.closePath();ctx.fill();
- ctx.beginPath();ctx.moveTo(W,H);ctx.lineTo(W,430);ctx.lineTo(W-48,450);ctx.lineTo(W-82,H);ctx.closePath();ctx.fill();
- ctx.restore()}
-function loop(ts){const dt=Math.min(.033,(ts-last)/1000||0);last=ts;update(dt);draw();requestAnimationFrame(loop)}
-reset();requestAnimationFrame(loop);if(new URLSearchParams(location.search).has('auto'))setTimeout(start,50);
-$('startBtn').onclick=start;$('againBtn').onclick=start;
-$('shareBtn').onclick=async()=>{const text=`像素焗米燈快滅了：我搶了${cans}罐、${score}分，黑暗沒吞掉我。 https://jumi-games.pages.dev/games/pixel-lamp-can/?utm_source=share&utm_campaign=pixel-lamp-can`;
- try{await navigator.clipboard.writeText(text);toast('戰報複製好了')}catch(e){toast(text)}};
-addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '||e.key==='ArrowUp')jump();if(['ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});
-addEventListener('keyup',e=>keys[e.key]=false);
-cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();pointer={x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H,t:Date.now()};cv.setPointerCapture(e.pointerId)});
-cv.addEventListener('pointermove',e=>{if(pointer){const r=cv.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*W}});
-cv.addEventListener('pointerup',()=>{if(pointer&&Date.now()-pointer.t<220)jump();pointer=null});
-cv.addEventListener('pointercancel',()=>pointer=null);
-window.__pixelLamp={start,state:()=>({state,score,cans,dark,timeLeft,cat:{...cat},shadow:{...shadow},lamps:lamps.map(l=>l.on)}),jump};
-</script><script src="../../assets/mobile.js" defer></script></body></html>
+addEventListener('error',e=>{document.getElementById('err').textContent=String(e.message||e)});
+addEventListener('unhandledrejection',e=>{document.getElementById('err').textContent=String(e.reason&&e.reason.stack||e.reason)});
+</script>
+<script type="module" src="bundle.js"></script>
+<script src="../../assets/mobile.js" defer></script>
+</body></html>

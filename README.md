@@ -86,6 +86,10 @@ Claude / Grok / Gemini / ChatGPT / Codex 各平台接法：https://jumi-games.pa
 6. `python3 tools/ci_check.py` 全過才 push（HTML/JS 語法、身分字串、count/sitemap 一致、壞連結、檔案大小預算）
 7. CI（2026-12-19 實測）：GitHub Actions workflow 已上 GitHub（push／PR／每日排程／手動觸發，跑 `tools/run_tests.sh`＋`tools/ci_check.py`），main 有 branch protection required check `check`。本機 pre-push 仍保留：clone 後 `git config core.hooksPath .githooks`；hooks 被停用的環境 push 前手動 `sh .githooks/pre-push`。部署（Cloudflare Pages）尚未綁 CI 綠燈，紅燈 commit 仍可能上線——push 前自己先綠。
 
+## 🧩 用到的外部 skill / 引擎
+
+- [pixelcore](https://github.com/xikhar/pixelcore)（MIT）— 《像素焗米：燈快滅了》`games/pixel-lamp-can/` 直接用它的 skill 方法與 WebGL2 引擎做：plan.json 定義 planes/shapes/forms/materials/light/motion，引擎算 deferred 2D 光與 palette snap，焗米與影子貓是 quadruped body plan，路燈是 lamp kit（ignite/douse）。引擎原始碼在該遊戲資料夾 `engine/`，授權見 `games/pixel-lamp-can/ENGINE-LICENSE`；設計 spec 在 `games/pixel-lamp-can/DECISIONS.md`。
+
 ## 📜 授權 License
 
 - 程式碼：MIT（見 [LICENSE](LICENSE)）
