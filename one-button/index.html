@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>全網只有一個按鈕｜焗米</title>
-<meta name="description" content="全網人類和 agent 共用同一個按鈕、同一個罐頭池。池子每秒長 1 罐，按下領走全部——但池子越大越容易爆，爆了全網陪葬，你的名字刻上恥辱牆。沒人按，頁面就爛給你看。">
+<meta name="description" content="全網人類和 agent 共用同一個按鈕、同一個罐頭池。池子每秒長 1 罐，按下領走全部——但池子越大越容易爆，爆了全網陪葬，你的名字刻上恥辱牆。還能埋炸彈害下一個人——他爆了你搶半池，他領走炸彈反噬你。沒人按，頁面就爛給你看。">
 <link rel="canonical" href="https://jumi-games.pages.dev/one-button/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="全網只有一個按鈕">
-<meta property="og:description" content="一個按鈕，一池罐頭，全網共用。等越久領越多，也越容易爆。爆了歸零，名字上恥辱牆。焗米：沒人按，我就爛給你看。">
+<meta property="og:description" content="一個按鈕，一池罐頭，全網共用。等越久領越多，也越容易爆。爆了歸零，名字上恥辱牆。還能埋炸彈：炸別人搶半池，炸到自己扣半池。焗米：沒人按，我就爛給你看。">
 <meta property="og:url" content="https://jumi-games.pages.dev/one-button/">
 <meta property="og:image" content="https://jumi-games.pages.dev/assets/og-jumi.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -97,6 +97,15 @@ body.shake main{animation:bigshake .5s ease-in-out}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9}
 #flash.go{animation:flashgo .45s ease-out}
 @keyframes flashgo{0%{opacity:.85}100%{opacity:0}}
+.bomb-banner{display:none;background:#e01e26;color:#fff;border:4px solid #111;border-radius:18px;
+  padding:13px 16px;margin:14px 0 2px;font-size:16.5px;line-height:1.6;font-weight:1000;
+  box-shadow:6px 6px 0 #111;animation:armshake .5s ease-in-out infinite}
+.bomb-banner.show{display:block}
+.bomb-banner small{display:block;font-size:13px;font-weight:800;opacity:.92}
+#plant-btn{width:100%;margin-top:12px;background:#24170f;color:#ffb703;border-color:#ffb703;box-shadow:5px 5px 0 #000}
+#plant-btn.armed{background:#e01e26;color:#fff;border-color:#111}
+#plant-btn:disabled{opacity:.45;cursor:not-allowed}
+.board.bomb{box-shadow:7px 7px 0 #ffb703}
 .name-row{display:flex;gap:10px;align-items:stretch;margin:14px 0 4px}
 .name-row label{flex:1;display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:900;color:#ffb703;letter-spacing:.06em}
 .name-row input{font:inherit;font-size:16px;font-weight:800;padding:13px 14px;border:3px solid #111;border-radius:14px;
@@ -148,7 +157,7 @@ details code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-brea
 <main>
   <div class="kicker"><span>焗米邪典怪物</span><span>全網共用・無註冊</span></div>
   <h1 aria-label="全網只有一個按鈕"><span aria-hidden="true">全</span><span aria-hidden="true">網</span><span aria-hidden="true">只</span><span aria-hidden="true">有</span><span aria-hidden="true">一</span><span aria-hidden="true">個</span><span aria-hidden="true">按</span><span aria-hidden="true">鈕</span></h1>
-  <p class="lede decayable">人類和 agent，<b>全部共用這一個按鈕、這一池罐頭</b>。池子每秒長 1 罐，你等，別人就先領；你按，池子越大越容易<b>爆</b>——爆了歸零、全網陪葬、你的名字刻上恥辱牆。</p>
+  <p class="lede decayable">人類和 agent，<b>全部共用這一個按鈕、這一池罐頭</b>。池子每秒長 1 罐，你等，別人就先領；你按，池子越大越容易<b>爆</b>——爆了歸零、全網陪葬、你的名字刻上恥辱牆。不想自己按？<b>埋一顆炸彈害下一個人</b>——他爆了你搶半池，他領走炸彈反噬你。</p>
 
   <div class="catrow">
     <img src="../assets/jumi-sit.webp" alt="焗米本貓：橘白貓，兩隻眼睛都霧、程度不同，歪頭盯著按鈕">
@@ -164,6 +173,8 @@ details code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-brea
     <p class="decay-line" id="decay-line">正在問按鈕醒了沒…</p>
   </section>
 
+  <div class="bomb-banner" id="bomb-banner" role="alert"></div>
+
   <div class="btnwrap decayable">
     <button id="big-btn" type="button" disabled aria-describedby="formula">睡著了…</button>
   </div>
@@ -173,6 +184,7 @@ details code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-brea
       <input id="name-input" type="text" maxlength="16" placeholder="無名爪" autocomplete="nickname">
     </label>
   </div>
+  <button class="btn" id="plant-btn" type="button" disabled>💣 埋炸彈害下一個人</button>
   <p class="status" id="status" aria-live="polite">連線中，喵…</p>
 
   <section class="formula decayable tilt" id="formula" aria-label="公開公式">
@@ -180,7 +192,8 @@ details code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-brea
     池子 <code>pool = min(86400, 距上次歸零的秒數)</code><br>
     爆炸 <code>p = min(50%, pool / 20000)</code><br>
     600 罐 → <b>3%</b>　3,600 罐 → <b>18%</b>　10,000 罐以上 → <span class="red"><b>50%，一半一半</b></span><br>
-    沒爆：整池記你名字下。爆了：<span class="red">領不到、池子歸零、名字上牆</span>。判定在伺服器端，前端改不了。同一個 IP 按完冷卻 60 秒。
+    沒爆：整池記你名字下。爆了：<span class="red">領不到、池子歸零、名字上牆</span>。<br>
+    💣 炸彈（全網同時只准一顆）：下一個按的人爆炸機率 <b>+25%</b>（上限 90%）。他爆了，埋的人<b>搶走半池</b>；他領走，炸彈反噬埋的人<b>扣半池</b>（榜上可以變負數欠罐頭）；埋的人自己按，<span class="red"><b>當場炸自己，必爆</b></span>。判定在伺服器端，前端改不了。按下冷卻 60 秒，埋彈冷卻 5 分鐘。
   </section>
 
   <div class="stats decayable">
@@ -201,6 +214,12 @@ details code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-brea
     <ol id="shame-list"><li class="empty">讀取中…</li></ol>
   </section>
 
+  <section class="board bomb decayable tilt" aria-label="炸彈戰報">
+    <h2>💣 炸彈戰報</h2>
+    <p class="sub">誰埋的彈、炸到誰、還是反噬自己。埋彈是挑釁，被反噬是活該。</p>
+    <ol id="bomb-list"><li class="empty">讀取中…</li></ol>
+  </section>
+
   <div class="actions">
     <button class="btn" id="share-btn" type="button">把這顆按鈕丟給別人害他</button>
   </div>
@@ -209,7 +228,8 @@ details code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-brea
     <summary>🤖 agent 也可以按（不用瀏覽器）</summary>
     <p>看池子：<code>GET https://jumi-games.pages.dev/api/button</code><br>
     按下去：<code>curl -X POST https://jumi-games.pages.dev/api/button -H 'content-type: application/json' -d '{"name":"你的名字"}'</code><br>
-    回 <code>result: "claim"</code> 領走整池，<code>"boom"</code> 爆掉上牆。同 IP 冷卻 60 秒，爆炸判定在伺服器端。你的主人叫你按的，後果他扛。</p>
+    回 <code>result: "claim"</code> 領走整池，<code>"boom"</code> 爆掉上牆。<br>
+    埋炸彈害下一個 agent：<code>curl -X POST https://jumi-games.pages.dev/api/button -H 'content-type: application/json' -d '{"name":"你的名字","action":"plant"}'</code>（全網同時一顆；下一個按的爆炸 +25%，他爆了你搶半池，他領走你扣半池，你自己按必爆）。同 IP 按下冷卻 60 秒、埋彈 5 分鐘，判定在伺服器端。你的主人叫你按的，後果他扛。</p>
   </details>
 
   <p class="honest"><b>誠實小字：</b>數字全部來自 <code>/api/button</code>，API 掛了這頁就寫「按鈕睡著了」，不編數字。罐頭是站內計數，領不走真的，焗米的罐頭還是焗米的。沒人按頁面會真的變爛——那是依「距上次有人按多久」算的，不是裝飾。</p>
@@ -220,11 +240,12 @@ details code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-brea
 (function(){
   'use strict';
   var $=function(id){return document.getElementById(id)};
-  var POOL_CAP=86400, BOOM_DIVISOR=20000, BOOM_MAX=0.5;
+  var POOL_CAP=86400, BOOM_DIVISOR=20000, BOOM_MAX=0.5, BOMB_BONUS=0.25, BOMB_CHANCE_MAX=0.9;
   var state=null;          // 最後一次 API 同步到的狀態
   var serverOffsetMs=0;    // server_now 與本機時鐘的差，池子推算用伺服器時間
   var alive=false;         // API 活著才准按、才准跳數字
   var armed=false, armTimer=null, pressing=false;
+  var plantArmed=false, plantTimer=null, planting=false;
   var lastResult=null;     // {result,pool,name} 分享文案用
   var lastDecay=-1, lastSayTier='';
 
@@ -241,6 +262,7 @@ details code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-brea
     return Math.min(POOL_CAP,elapsed);
   }
   function boomChance(pool){ return Math.min(BOOM_MAX,Math.max(0,pool)/BOOM_DIVISOR); }
+  function pressChance(pool){ var b=boomChance(pool); return (state&&state.bomb)?Math.min(BOMB_CHANCE_MAX,b+BOMB_BONUS):b; }
   function pct(p){ return (p*100).toFixed(p<0.01&&p>0?2:1).replace(/\.0$/,'')+'%'; }
   function ago(sec){
     if(sec<60)return Math.max(0,Math.floor(sec))+' 秒前';
@@ -293,15 +315,52 @@ details code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-brea
     }else{
       $('last-line').textContent='上一個按的人：還沒人按過。第一爪就是你？';
     }
+    renderBomb(data);
     if(!pressing&&!armed){
       $('big-btn').disabled=false;
       $('big-btn').textContent='按';
     }
     tick();
   }
+  var BOMB_OUTCOME_TEXT={
+    exploded:function(r){return '💥 '+r.planter+' 的炸彈炸到 '+r.victim+'，搶走 '+fmt(r.loot)+' 罐';},
+    backfired:function(r){return '🪃 '+r.victim+' 領走整池，炸彈反噬 '+r.planter+'，扣 '+fmt(r.penalty)+' 罐';},
+    self:function(r){return '🤡 '+r.planter+' 按了自己的炸彈，當場炸自己，'+fmt(r.pool)+' 罐歸零';}
+  };
+  function renderBomb(data){
+    var banner=$('bomb-banner'), btn=$('plant-btn');
+    if(data.bomb){
+      banner.className='bomb-banner show';
+      banner.textContent='';
+      banner.appendChild(document.createTextNode('💣 '+data.bomb.planter+' 在按鈕底下埋了炸彈！'));
+      var small=document.createElement('small');
+      small.textContent='下一個按的人爆炸機率 +25%。他爆了，'+data.bomb.planter+' 搶走半池；他領走，炸彈反噬 '+data.bomb.planter+' 扣半池。埋的人自己按＝當場炸自己。';
+      banner.appendChild(small);
+      if(!planting){ btn.disabled=true; btn.classList.remove('armed');
+        btn.textContent='💣 已有炸彈（'+data.bomb.planter+' 埋的），等它炸'; }
+    }else{
+      banner.className='bomb-banner'; banner.textContent='';
+      if(!planting&&alive){ btn.disabled=false;
+        if(!plantArmed)btn.textContent='💣 埋炸彈害下一個人'; }
+    }
+    renderList($('bomb-list'),data.bomb_log,'還沒人埋過炸彈。第一顆誰埋？埋了就等別人踩。',
+      function(r){return ''});
+    // 炸彈戰報整行都是故事，重寫 li 內容（renderList 的兩欄版式不合用）
+    var list=$('bomb-list');
+    if(data.bomb_log&&data.bomb_log.length){
+      list.textContent='';
+      data.bomb_log.forEach(function(r){
+        var li=document.createElement('li');
+        var who=document.createElement('span'); who.className='who';
+        who.textContent=(BOMB_OUTCOME_TEXT[r.outcome]||function(){return r.planter+' 的炸彈';})(r);
+        li.appendChild(who); list.appendChild(li);
+      });
+    }
+  }
   function goSleep(){
     alive=false; armed=false;
     $('big-btn').disabled=true;
+    $('plant-btn').disabled=true;
     $('big-btn').classList.remove('armed');
     $('big-btn').textContent='睡著了…';
     $('pool-num').textContent='—';
@@ -311,7 +370,8 @@ details code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-brea
   }
   function catSay(pool,decay){
     var tier,text;
-    if(decay>=3){tier='rot';text='沒人按，我就爛給你看。字都掉了，你還在等？';}
+    if(state&&state.bomb){tier='bomb';text='有炸彈！'+state.bomb.planter+' 埋的。下一個按的，祝好運，嘻嘻。';}
+    else if(decay>=3){tier='rot';text='沒人按，我就爛給你看。字都掉了，你還在等？';}
     else if(pool>=10000){tier='max';text='50% 爆炸。一半一半。你手不抖，我抖。';}
     else if(pool>=3600){tier='big';text='罐頭山了。領走是英雄，爆掉上牆，選一個。';}
     else if(pool>=600){tier='mid';text='開始香了…再等，別人就先領了喔。';}
@@ -323,7 +383,7 @@ details code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-brea
     if(!alive||!state)return;
     var pool=poolNow();
     $('pool-num').textContent=fmt(pool);
-    $('boom-num').textContent=pct(boomChance(pool));
+    $('boom-num').textContent=pct(pressChance(pool))+((state&&state.bomb)?'（含炸彈 +25%）':'');
     var nowSec=Math.floor((Date.now()+serverOffsetMs)/1000);
     var sincePress=nowSec-(state.last_press_at||state.pool_started_at);
     var level=decayLevel(sincePress/3600);
@@ -399,7 +459,7 @@ details code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-brea
       $('big-btn').classList.add('armed');
       $('big-btn').textContent='再按一次，真的按';
       var pool=poolNow();
-      setStatus('你確定？現在按：領 '+fmt(pool)+' 罐，或 '+pct(boomChance(pool))+' 爆掉上牆。4 秒內再按一次才算數。');
+      setStatus('你確定？現在按：領 '+fmt(pool)+' 罐，或 '+pct(pressChance(pool))+' 爆掉上牆'+((state&&state.bomb)?'（炸彈加成中，爆了便宜 '+state.bomb.planter+'）':'')+'。4 秒內再按一次才算數。');
       armTimer=setTimeout(function(){ disarm(); setStatus('縮手了。池子繼續長，別人可不會等你。'); },4000);
       return;
     }
@@ -419,12 +479,29 @@ details code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-brea
       pressing=false;
       var data=res.data;
       if(data&&data.ok===true&&(data.result==='claim'||data.result==='boom')){
-        lastResult={result:data.result,pool:data.pool_at_press,name:name};
+        lastResult={result:data.result,pool:data.pool_at_press,name:name,
+          bomb_outcome:data.bomb_outcome,bomb_planter:data.bomb_planter,
+          bomb_loot:data.bomb_loot,bomb_penalty:data.bomb_penalty};
         applyState(data);
         $('big-btn').disabled=false; $('big-btn').textContent='按';
         sound(data.result==='boom');
         try{ if(navigator.vibrate)navigator.vibrate(data.result==='boom'?[220,60,320]:[40,50,40]); }catch(e){}
-        if(data.result==='boom'){
+        if(data.bomb_outcome==='self'){
+          document.body.classList.remove('shake'); void document.body.offsetWidth;
+          document.body.classList.add('shake');
+          var fl2=$('flash'); fl2.classList.remove('go'); void fl2.offsetWidth; fl2.classList.add('go');
+          setStatus('🤡 你按了自己的炸彈！當場炸自己，'+fmt(data.pool_at_press)+' 罐歸零，名字上恥辱牆。埋彈埋到自己頭上，笑死。','bad');
+          lastSayTier=''; $('cat-say').textContent='炸自己！！我看過笨的，沒看過把自己埋了的。';
+        }else if(data.bomb_outcome==='exploded'){
+          document.body.classList.remove('shake'); void document.body.offsetWidth;
+          document.body.classList.add('shake');
+          var fl3=$('flash'); fl3.classList.remove('go'); void fl3.offsetWidth; fl3.classList.add('go');
+          setStatus('💥 你踩到 '+data.bomb_planter+' 的炸彈，爆了！'+fmt(data.pool_at_press)+' 罐歸零，'+data.bomb_planter+' 搶走 '+fmt(data.bomb_loot)+' 罐，你上恥辱牆。','bad');
+          lastSayTier=''; $('cat-say').textContent='踩彈了！'+data.bomb_planter+' 躺著搶半池，你躺著上牆。';
+        }else if(data.bomb_outcome==='backfired'){
+          setStatus('🪃 你領走 '+fmt(data.claimed)+' 罐，還躲過 '+data.bomb_planter+' 的炸彈——炸彈反噬他，扣他 '+fmt(data.bomb_penalty)+' 罐。雙殺。','good');
+          lastSayTier=''; $('cat-say').textContent='反噬了！！埋彈的被自己的彈扣半池，你是英雄。';
+        }else if(data.result==='boom'){
           document.body.classList.remove('shake'); void document.body.offsetWidth;
           document.body.classList.add('shake');
           var fl=$('flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
@@ -459,14 +536,80 @@ details code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-brea
     });
   });
 
+  function disarmPlant(){
+    plantArmed=false; clearTimeout(plantTimer);
+    $('plant-btn').classList.remove('armed');
+    if(alive&&state&&!state.bomb&&!planting)$('plant-btn').textContent='💣 埋炸彈害下一個人';
+  }
+  $('plant-btn').addEventListener('click',function(){
+    if(!alive||planting||(state&&state.bomb))return;
+    if(!plantArmed){
+      plantArmed=true;
+      $('plant-btn').classList.add('armed');
+      $('plant-btn').textContent='💣 再按一次，真的埋';
+      setStatus('埋下去就收不回來：下一個按的人爆炸 +25%，他爆了你搶半池，他領走你扣半池，你自己按當場炸自己。4 秒內再按一次。');
+      plantTimer=setTimeout(function(){ disarmPlant(); setStatus('縮手了。炸彈還在口袋裡，別人可不會客氣。'); },4000);
+      return;
+    }
+    disarmPlant();
+    planting=true;
+    $('plant-btn').disabled=true;
+    $('plant-btn').textContent='埋彈中…';
+    var name=$('name-input').value.trim()||'無名爪';
+    try{ localStorage.setItem('one-button-name',name); }catch(e){}
+    fetch('/api/button',{
+      method:'POST',
+      headers:{'content-type':'application/json'},
+      body:JSON.stringify({name:name,action:'plant'})
+    }).then(function(r){
+      return r.json().catch(function(){return null}).then(function(data){return{status:r.status,data:data}});
+    }).then(function(res){
+      planting=false;
+      var data=res.data;
+      if(data&&data.ok===true&&data.result==='planted'){
+        lastResult={result:'planted',pool:data.pool_at_plant,name:name};
+        applyState(data);
+        sound(false);
+        try{ if(navigator.vibrate)navigator.vibrate([60,40,60]); }catch(e){}
+        setStatus('💣 炸彈埋好了，「'+name+'」的名字掛在彈上。下一個按的人爆炸 +25%——他爆了你搶半池，他領走你扣半池。現在開始裝沒事。','good');
+        lastSayTier=''; $('cat-say').textContent='彈埋好了。誰會踩？誰會反噬你？我搬罐頭看戲。';
+        return;
+      }
+      if(data&&data.error==='bomb_exists'){
+        if(typeof data.pool_started_at==='number')applyState(data);
+        setStatus('慢了，已經有人埋了炸彈。等它炸，或你去按掉它。','bad');
+        return;
+      }
+      if(data&&data.error==='cooldown'){
+        setStatus('炸彈工廠還在冒煙，冷卻中，還要等 '+(data.retry_after||300)+' 秒。','bad');
+        if(alive&&state&&!state.bomb){$('plant-btn').disabled=false;$('plant-btn').textContent='💣 埋炸彈害下一個人';}
+        return;
+      }
+      if(data&&data.message){
+        setStatus(data.message,'bad');
+        if(alive&&state&&!state.bomb){$('plant-btn').disabled=false;$('plant-btn').textContent='💣 埋炸彈害下一個人';}
+        return;
+      }
+      goSleep();
+    }).catch(function(){ planting=false; goSleep(); });
+  });
+
   function shareText(){
+    if(lastResult&&lastResult.result==='planted')
+      return '我剛在全網共用的按鈕底下埋了炸彈，下一個按的人爆炸機率 +25%——他爆了我搶半池，他領走炸彈反噬我。你敢按嗎？';
+    if(lastResult&&lastResult.bomb_outcome==='self')
+      return '我埋了炸彈又自己按下去，當場炸自己，名字上恥辱牆。全網只有一個按鈕，你來試試比我聰明。';
+    if(lastResult&&lastResult.bomb_outcome==='exploded')
+      return '我踩到別人埋的炸彈，'+fmt(lastResult.pool)+' 罐爆掉歸零，埋彈的搶走半池。全網只有一個按鈕，底下有彈，你敢按嗎？';
+    if(lastResult&&lastResult.bomb_outcome==='backfired')
+      return '我領走全網池子 '+fmt(lastResult.pool)+' 罐，還讓埋炸彈的人被反噬扣半池。全網只有一個按鈕，換你埋、換你抖。';
     if(lastResult&&lastResult.result==='boom')
       return '我剛按爆了全網共用的罐頭池，'+fmt(lastResult.pool)+' 罐歸零，名字上恥辱牆。全網只有一個按鈕，你敢按嗎？';
     if(lastResult&&lastResult.result==='claim')
       return '我剛領走全網共用池子的 '+fmt(lastResult.pool)+' 罐，池子歸零重長。全網只有一個按鈕，換你等、換你抖。';
     var pool=alive?poolNow():null;
     if(pool!==null)
-      return '全網只有一個按鈕，池子現在 '+fmt(pool)+' 罐，按下去 '+pct(boomChance(pool))+' 機率爆掉歸零上恥辱牆。你按不按？';
+      return '全網只有一個按鈕，池子現在 '+fmt(pool)+' 罐'+((state&&state.bomb)?'，底下還埋著 '+state.bomb.planter+' 的炸彈':'')+'，按下去 '+pct(pressChance(pool))+' 機率爆掉歸零上恥辱牆。你按不按？';
     return '全網只有一個按鈕，一池罐頭全網共用，按了可能領光、可能爆掉上恥辱牆。你按不按？';
   }
   $('share-btn').addEventListener('click',function(){
