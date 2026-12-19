@@ -101,6 +101,7 @@ console.log('[5] 端點整合：play@70% 停寫、scores@90% 唯讀、health 曝
 function mockDb(seedUsage) {
   const usage = new Map([[utcDay(Date.now()), seedUsage]]);
   const playRows = [], scoreRows = [];
+  let ipHashSecret = null; // jumi_meta ip_hash_secret（2026-12-20 分表 HMAC）
   return {
     usage, playRows, scoreRows,
     prepare(sql) {
@@ -108,11 +109,13 @@ function mockDb(seedUsage) {
       const stmt = {
         bind(...a) { args = a; return stmt; },
         async run() {
+          if (sql.includes('INSERT OR IGNORE INTO jumi_meta')) ipHashSecret ??= args[0];
           if (sql.includes('INSERT INTO play_events')) playRows.push(args);
           if (sql.includes('INSERT INTO scores')) scoreRows.push(args);
           return { success: true };
         },
         async first() {
+          if (sql.includes('FROM jumi_meta')) return ipHashSecret ? { v: ipHashSecret } : null;
           // 原子去重 INSERT ... WHERE NOT EXISTS ... RETURNING id（mock 無重複列）
           if (sql.includes('INSERT INTO play_events')) { playRows.push(args); return { id: playRows.length }; }
           if (sql.includes('INSERT INTO usage_daily')) {

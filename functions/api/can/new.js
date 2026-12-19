@@ -55,7 +55,7 @@ export async function onRequestPost({ request, env }) {
       return errorResponse(400, 'invalid_body', 'body 要是 JSON 物件，喵。');
     }
   }
-  const rate = await checkNewRate(env.DB, request);
+  const rate = await checkNewRate(env.DB, env, request);
   if (rate.limited) return rate.limited;
   const name = cleanName(body.name);
   // mode 缺席 = free; 給了就只能是 daily/free (null/false/0/"" 不靜默當 free)

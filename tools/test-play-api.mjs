@@ -5,12 +5,16 @@ import { hashIp } from '../functions/_lib/validate.js';
 let rows = [];
 let gaps = [];
 let usageDaily = {};
+let jumiMeta = {}; // ip_hash_secret 自動生成（2026-12-20 分表 HMAC）
 const db = {
   prepare(sql) {
     let args = [];
     const stmt = {
       bind(...a) { args = a; return stmt; },
       async run() {
+        if (sql.includes('INSERT OR IGNORE INTO jumi_meta')) {
+          jumiMeta.ip_hash_secret ??= args[0];
+        }
         if (sql.includes('INSERT INTO play_gaps')) {
           const g = gaps.find(x => x.bucket_hour === args[0] && x.reason === 'usage_70');
           if (g) g.dropped += args[1]; else gaps.push({ bucket_hour: args[0], reason: 'usage_70', dropped: args[1] });
@@ -18,6 +22,9 @@ const db = {
         return { success: true };
       },
       async first() {
+        if (sql.includes('FROM jumi_meta')) {
+          return jumiMeta.ip_hash_secret ? { v: jumiMeta.ip_hash_secret } : null;
+        }
         if (sql.includes('usage_daily')) { // usage counter store
           if (sql.includes('INSERT')) usageDaily[args[0]] = (usageDaily[args[0]] || 0) + args[1];
           return { requests: usageDaily[args[0]] || 0 };

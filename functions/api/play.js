@@ -20,7 +20,7 @@
 //   anon_hash×event 1 小時去重擋重送（跨午夜 <1h 的邊界會被吃掉，罕見，接受）。
 // 限流同理依事件：card_viewed 一頁最多 106 張，舊的 60/h 全域上限會把
 //   第 61 張之後的曝光全打成 429，所以曝光給 300/h、點擊 120/h、其餘 60/h。
-import { jsonResponse, errorResponse, hashIp, readJsonBody, browserOriginBlocked } from '../_lib/validate.js';
+import { jsonResponse, errorResponse, hashIpScoped, readJsonBody, browserOriginBlocked } from '../_lib/validate.js';
 import { hitUsage } from '../_lib/usage.js';
 import { verifySession } from '../_lib/session.js';
 import { classifyPlayTraffic, hasInternalCookie } from '../_lib/traffic-class.js';
@@ -150,7 +150,6 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ ok: true, degraded: 'usage_70', accepted: 0, deduped: 0, gap_marked: true });
   }
 
-  const ipHash = await hashIp(request.headers.get('cf-connecting-ip') || '');
   // 流量分類（P0＋2026-12-19 稽核修復）：bot 看 UA/webdriver；internal 看
   // 前端標記、jumi_internal cookie（?jumi_internal=1 一次造訪後同源請求
   // 自動帶，不只靠 body 自願標記）、自家 referrer/utm（站內互導非外部獲客，
@@ -162,6 +161,9 @@ export async function onRequestPost({ request, env }) {
   const now = Math.floor(Date.now() / 1000);
   try {
     await ensureTable(env.DB);
+    // scope='play' 分表 HMAC（2026-12-20）：與 can_games 不可跨表 join、不可字典還原。
+    // 密鑰取不到就走下方 500，不退回舊固定前綴雜湊。
+    const ipHash = await hashIpScoped(env.DB, env, request.headers.get('cf-connecting-ip') || '', 'play');
     let accepted = 0, deduped = 0;
     for (const e of list) {
       const limit = RATE_LIMIT[e.event] || 60;
@@ -172,7 +174,8 @@ export async function onRequestPost({ request, env }) {
         if (!isBatch) return errorResponse(429, 'rate_limited', '太頻繁了，喵。');
         continue; // 批次超限的跳過，已接受的不回滾
       }
-      const anonHash = e.anon_id ? await hashIp('anon:' + e.anon_id) : '';
+      // domain='anon' 分域：anon 雜湊與同字串 IP 雜湊必然不同
+      const anonHash = e.anon_id ? await hashIpScoped(env.DB, env, e.anon_id, 'play', 'anon') : '';
       const window = DEDUP_WINDOW[e.event] || 3600;
       const trafficClass = classifyPlayTraffic({
         isBotUa, webdriver: e.webdriver, internalFlag: e.internal,
@@ -314,7 +317,8 @@ export async function onRequestGet({ request, env }) {
     return jsonResponse({
       ok: true, days, generated_at: now,
       scope: { traffic, cohort: false, basis: 'event_counts',
-        note: 'byEvent/byGame/bySource/bySourceEvent 為事件量、不是同一批人，段間比值不得算轉換率；轉換率只准用 cohort（anon_cohort）。預設只算 external。' },
+        note: 'byEvent/byGame/bySource/bySourceEvent 為事件量、不是同一批人，段間比值不得算轉換率；轉換率只准用 cohort（anon_cohort）。預設只算 external。IP hash era break 2026-12-20: can/play ip_hash switched to per-table HMAC (play scope here), legacy rows keep old fixed-prefix hashes and were not migrated, so distinct ip_hash counts (ips) across the break double-count the same IP once per era, and play/can ip_hash must not be joined/compared across tables.' },
+      ip_hash_era: 'hmac-scoped-v2 since 2026-12-20 (play scope); pre-2026-12-20 rows keep legacy fixed-prefix SHA-256, not migrated; anon_hash also rotated to scoped HMAC at the same break (cohort/visitor_returned split across it)',
       ...total, all_traffic: allTraffic, external, byTraffic, byEvent, byGame, bySource,
       bySourceEvent, cohort,
       data_quality: { gaps, gap_dropped_min: gaps.reduce((a, g) => a + (g.dropped || 0), 0) },

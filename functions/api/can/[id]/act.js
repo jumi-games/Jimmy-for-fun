@@ -13,5 +13,5 @@ export async function onRequestPost({ request, params, env }) {
   const parsed = await readJsonBody(request, 4096);
   if (!parsed.ok) return errorResponse(parsed.status, parsed.error, parsed.message);
   const body = parsed.body;
-  return handleAct(env.DB, request, params.id, body && body.action);
+  return handleAct(env.DB, env, request, params.id, body && body.action);
 }

@@ -1,7 +1,7 @@
 // 《霧眼找罐頭》D1 存局 + 限流（工程部壩壩）
 // 免費額度保護：同 IP 雜湊開局 240/小時、動作 6000/小時、全域開局 3000/小時，
 // 爆紅先回 429 限流不燒額度。不收個資：只存暱稱 + IP SHA-256 雜湊。
-import { jsonResponse, errorResponse, hashIp } from './validate.js';
+import { jsonResponse, errorResponse, hashIpScoped } from './validate.js';
 import { applyAction, publicState, ACTIONS, ACTION_ALIASES, taipeiToday } from './can-game.js';
 
 export const CAN_GROUPS = ['llm-agent', 'script-bot', 'human', 'jumi-internal'];
@@ -109,8 +109,9 @@ export async function dailySeedInfo(db, date) {
            ...(held ? { reveal_pending: true } : { seed: row.seed }) };
 }
 
-export async function checkNewRate(db, request) {
-  const ipHash = await hashIp(request.headers.get('cf-connecting-ip') || '');
+export async function checkNewRate(db, env, request) {
+  // scope='can' 分表 HMAC（2026-12-20）：與 play_events 不可跨表 join
+  const ipHash = await hashIpScoped(db, env, request.headers.get('cf-connecting-ip') || '', 'can');
   const now = Math.floor(Date.now() / 1000);
   const mine = await db.prepare(
     'SELECT COUNT(*) AS c FROM can_games WHERE ip_hash = ? AND created_at > ?'
@@ -127,8 +128,8 @@ export async function checkNewRate(db, request) {
   return { ipHash, now };
 }
 
-export async function checkActRate(db, request) {
-  const ipHash = await hashIp(request.headers.get('cf-connecting-ip') || '');
+export async function checkActRate(db, env, request) {
+  const ipHash = await hashIpScoped(db, env, request.headers.get('cf-connecting-ip') || '', 'can');
   const now = Math.floor(Date.now() / 1000);
   const recent = await db.prepare(
     'SELECT COUNT(*) AS c FROM can_act_log WHERE ip_hash = ? AND created_at > ?'
@@ -259,7 +260,8 @@ export async function canStats(db) {
       return { name: r.name, score: r.score, cans_found: cans, finished: !!r.finished, ending,
                mode: r.mode, group: r.group_name, traffic_class: r.traffic_class, at: r.created_at };
     }),
-    note: 'unique_ip_hashes = distinct hashed IPs (no personal data stored), all-traffic; external-only counts in byTrafficClass. unknown = games before traffic classification (2026-12-19), not counted as external. recent names are self-chosen nicknames',
+    ip_hash_era: 'hmac-scoped-v2 since 2026-12-20 (can scope); pre-2026-12-20 rows keep legacy fixed-prefix SHA-256, not migrated',
+    note: 'unique_ip_hashes = distinct hashed IPs (no personal data stored), all-traffic; external-only counts in byTrafficClass. unknown = games before traffic classification (2026-12-19), not counted as external. recent names are self-chosen nicknames. IP hash era break 2026-12-20: can/play ip_hash switched to per-table HMAC, legacy rows keep old hashes (not migrated), so unique_ip_hashes across the break double-counts the same IP once per era, and can/play ip_hash must not be joined/compared across tables.',
   };
 }
 
@@ -273,7 +275,7 @@ async function boardFor(db, s) {
 }
 
 // 共用動作處理：POST /api/can/:id/act 與 MCP 別名 POST /api/can/act 都走這裡
-export async function handleAct(db, request, id, rawAction) {
+export async function handleAct(db, env, request, id, rawAction) {
   const action = ACTION_ALIASES[rawAction] || rawAction;
   if (!ACTIONS.includes(action)) {
     return jsonResponse({
@@ -290,7 +292,7 @@ export async function handleAct(db, request, id, rawAction) {
     out.leaderboard = await boardFor(db, s);
     return jsonResponse(out);
   }
-  const rate = await checkActRate(db, request);
+  const rate = await checkActRate(db, env, request);
   if (rate.limited) return rate.limited;
   const prevStep = s.step;
   const r = applyAction(s, action);

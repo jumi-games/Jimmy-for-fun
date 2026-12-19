@@ -223,10 +223,59 @@ export function errorResponse(status, error, message) {
 }
 
 // IP 只存 SHA-256 雜湊，不存原始 IP（隱私 + 頻率限制夠用）
+// 舊式固定前綴雜湊：scores/session/public-v1/ai/agent-cat/ugc/button 等表仍在用
+// （不在 2026-12-20 分表範圍，動 session 會讓在途 token 全失效）。
+// can_games / play_events 已改用下方 hashIpScoped，不再與其他表共用同一雜湊。
 export async function hashIp(ip) {
   const data = new TextEncoder().encode('jumi-scores:' + (ip || 'unknown'));
   const digest = await crypto.subtle.digest('SHA-256', data);
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// 分表 HMAC IP 雜湊（2026-12-20，TRAFFIC-AUDIT-2026-12-19 修復4）：
+// 舊 hashIp 固定前綴、can/play 共用同一值 → 可跨表 join、IPv4 可字典還原。
+// 改 HMAC-SHA256 + scope 分表鹽：同 IP 在 can 與 play 是兩個無關的值，
+// 無密鑰者也算不出對照表。輸出 hex 64 字，與舊 ip_hash 欄位相容。
+// domain 再分 ip/anon：anon id 與同字串 IP 的雜湊必然不同，不可互相冒充對照。
+// scope/domain 白名單外直接 throw，不默默落到某個預設桶。
+//
+// 密鑰解析：env.IP_HASH_SECRET 優先（密鑰與資料分離，較強）。
+// 沒有 env 時比照 session.js getSecret 既有模式：在 D1 jumi_meta
+// 以 k='ip_hash_secret' 首次自動生成 32 bytes 隨機並快取——這是無
+// wrangler/無法設 env 時的既有做法（同 session_secret），誠實講：
+// DB 外洩時密鑰跟著外洩，保護弱於純 env，不要假裝等同。
+// 密鑰絕不進 repo/chat/log；程式碼無硬編碼密鑰、無 fallback 固定字串，
+// 無 env 又無 db 直接 throw（寧可 500 吵出來，不准退回可字典還原的雜湊）。
+const IP_HASH_SCOPES = new Set(['can', 'play']);
+const IP_HASH_DOMAINS = new Set(['ip', 'anon']);
+const ipHashSecretCache = new WeakMap(); // per-db 快取，避免跨 DB 串密鑰
+
+async function getIpHashSecret(db, env) {
+  if (env && env.IP_HASH_SECRET) return env.IP_HASH_SECRET;
+  if (!db) throw new Error('ip_hash_secret_unavailable: no env.IP_HASH_SECRET and no db');
+  if (ipHashSecretCache.has(db)) return ipHashSecretCache.get(db);
+  await db.prepare('CREATE TABLE IF NOT EXISTS jumi_meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)').run();
+  const row = await db.prepare("SELECT v FROM jumi_meta WHERE k = 'ip_hash_secret'").first();
+  if (row && row.v) { ipHashSecretCache.set(db, row.v); return row.v; }
+  const fresh = [...crypto.getRandomValues(new Uint8Array(32))]
+    .map(b => b.toString(16).padStart(2, '0')).join('');
+  await db.prepare("INSERT OR IGNORE INTO jumi_meta (k, v) VALUES ('ip_hash_secret', ?)").bind(fresh).run();
+  const again = await db.prepare("SELECT v FROM jumi_meta WHERE k = 'ip_hash_secret'").first();
+  if (!again || !again.v) throw new Error('ip_hash_secret_unavailable: jumi_meta write failed');
+  ipHashSecretCache.set(db, again.v);
+  return again.v;
+}
+
+export async function hashIpScoped(db, env, ip, scope, domain = 'ip') {
+  if (!IP_HASH_SCOPES.has(scope)) throw new Error(`invalid ip hash scope: ${scope}`);
+  if (!IP_HASH_DOMAINS.has(domain)) throw new Error(`invalid ip hash domain: ${domain}`);
+  const secret = await getIpHashSecret(db, env);
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key,
+    enc.encode(`jumi-ip:v2:${scope}:${domain}:${ip || 'unknown'}`));
+  return [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
 // 有上限地讀 JSON body（資安審查 2026-12-15）：request.json() 無大小上限，
