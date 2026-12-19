@@ -15,6 +15,18 @@ function jsonErr(status, obj) {
   });
 }
 
+let tableReady = false;
+async function db(ctx) {
+  const d = ctx.env && ctx.env.DB;
+  if (!d) return null;
+  if (!tableReady) {
+    await d.prepare(`CREATE TABLE IF NOT EXISTS adopt_photo_cache
+      (k TEXT PRIMARY KEY, content_type TEXT, body BLOB, at INTEGER)`).run();
+    tableReady = true;
+  }
+  return d;
+}
+
 async function fetchUpstream(variant, width, resize) {
   const cf = { cacheEverything: true, cacheTtl: 2592000 };
   if (resize) cf.image = { width, quality: 70, format: 'webp', fit: 'scale-down' };
@@ -26,7 +38,7 @@ async function fetchUpstream(variant, width, resize) {
       'accept-language': 'zh-TW,zh;q=0.9',
     },
     cf,
-    signal: AbortSignal.timeout(resize?5000:6000),
+    signal: AbortSignal.timeout(6000),
   });
   const type = r.headers.get('content-type') || '';
   if (!r.ok || !type.startsWith('image/')) throw new Error(variant.split('/')[2] + ':' + r.status + ':' + type);
@@ -58,6 +70,28 @@ export async function onRequestGet(ctx) {
     }
   }
 
+  // D1 全球共享快取：任一 colo 抓到一次，全世界都吃這份（邊緣快取只是各 colo 本地）
+  const d1 = await db(ctx).catch(() => null);
+  const d1Key = path + '?w=' + width;
+  if (d1) {
+    try {
+      const row = await d1.prepare('SELECT content_type, body, at FROM adopt_photo_cache WHERE k=?').bind(d1Key).first();
+      if (row && row.content_type === 'neg' && Date.now() - row.at < 60000) {
+        return new Response(JSON.stringify({ error: 'photo upstream failed (cached)' }), {
+          status: 502, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'x-jumi-cache': 'D1-NEG' } });
+      }
+      if (row && row.body) {
+        const res = new Response(row.body, { status: 200, headers: {
+          'content-type': row.content_type, 'access-control-allow-origin': '*',
+          'cache-control': 'public, max-age=' + YEAR + ', s-maxage=' + YEAR + ', immutable',
+          'x-jumi-cache': 'D1-HIT',
+          'x-jumi-resized': row.content_type === 'image/webp' ? 'webp-' + width : 'original' } });
+        if (cache && ctx.waitUntil) ctx.waitUntil(cache.put(cacheKey, res.clone()));
+        return res;
+      }
+    } catch (e) { /* D1 掛了就走上游 */ }
+  }
+
   const variants = [
     'https://www.pet.gov.tw' + path,
     'https://pet.gov.tw' + path,
@@ -65,16 +99,15 @@ export async function onRequestGet(ctx) {
   ];
   let upstream = null;
   const errs = [];
-  // 先試邊緣壓縮版（成功就是 WebP 小圖）；失敗快速退回原圖競速
+  // 壓縮版與原圖平行競速，誰先回來用誰（上游慢，串行等不起）
   try {
-    upstream = await fetchUpstream(variants[0], width, true);
+    upstream = await Promise.any([
+      fetchUpstream(variants[0], width, true),
+      fetchUpstream(variants[0], width, false),
+      fetchUpstream(variants[1], width, false),
+    ]);
   } catch (e) {
-    errs.push('resize:' + String(e && e.message || e).slice(0, 80));
-  }
-  if (!upstream) {
-    try {
-      upstream = await Promise.any(variants.map(v => fetchUpstream(v, width, false)));
-    } catch (e) {
+    {
       const list = (e && e.errors) || [e];
       list.forEach(x => errs.push(String(x && x.message || x).slice(0, 80)));
       const neg = new Response(JSON.stringify({ error: 'photo upstream failed', detail: errs }), {
@@ -83,12 +116,20 @@ export async function onRequestGet(ctx) {
           'cache-control': 'public, max-age=60', 'x-cached-at': String(Date.now()), 'x-jumi-cache': 'MISS' },
       });
       if (cache && ctx.waitUntil) ctx.waitUntil(cache.put(cacheKey, neg.clone()));
+      if (d1 && ctx.waitUntil) ctx.waitUntil(d1.prepare(
+        'INSERT OR REPLACE INTO adopt_photo_cache(k,content_type,body,at) VALUES(?,?,NULL,?)')
+        .bind(d1Key, 'neg', Date.now()).run().catch(() => {}));
       return neg;
     }
   }
 
   const type = upstream.headers.get('content-type') || 'image/jpeg';
-  const res = new Response(upstream.body, {
+  const bytes = await upstream.arrayBuffer();
+  if (d1 && bytes.byteLength <= 2 * 1024 * 1024 && ctx.waitUntil) {
+    ctx.waitUntil(d1.prepare('INSERT OR REPLACE INTO adopt_photo_cache(k,content_type,body,at) VALUES(?,?,?,?)')
+      .bind(d1Key, type, new Uint8Array(bytes), Date.now()).run().catch(() => {}));
+  }
+  const res = new Response(bytes, {
     status: 200,
     headers: {
       'content-type': type,

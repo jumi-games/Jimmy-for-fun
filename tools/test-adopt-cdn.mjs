@@ -67,4 +67,20 @@ r = await cats(ctx(new Request('https://x/cdn/adopt-cats')));
 assert.equal(r.headers.get('x-jumi-cache'), 'HIT');
 assert.equal(upstreamCalls, before + 1, '第二次不准再打農業部');
 
+// D1 全球共享快取：邊緣清掉後仍 D1-HIT、不打上游
+const d1rows = new Map();
+const fakeDB = { prepare(sql) { return { bind(...a) { this.a = a; return this; },
+  async first() { return d1rows.get(this.a[0]) || null; },
+  async run() { if (sql.startsWith('INSERT')) d1rows.set(this.a[0], { content_type: this.a[1], body: this.a[2], at: this.a[3] }); return {}; } }; } };
+const ctxDB = req => ({ request: req, env: { DB: fakeDB }, waitUntil: p => p });
+const u2 = 'https://www.pet.gov.tw/upload/pic/789.png';
+r = await photo(ctxDB(new Request('https://x/cdn/adopt-photo?w=512&u=' + encodeURIComponent(u2))));
+assert.equal(r.headers.get('x-jumi-cache'), 'MISS');
+await new Promise(res => setTimeout(res, 10));
+store.clear();
+const callsBeforeD1 = upstreamCalls;
+r = await photo(ctxDB(new Request('https://x/cdn/adopt-photo?w=512&u=' + encodeURIComponent(u2))));
+assert.equal(r.headers.get('x-jumi-cache'), 'D1-HIT');
+assert.equal(upstreamCalls, callsBeforeD1, 'D1-HIT 不准打上游');
+
 console.log('test-adopt-cdn PASS');

@@ -35,6 +35,18 @@ function buildResponse(cats, cacheState) {
   });
 }
 
+let tableReady = false;
+async function db(ctx) {
+  const d = ctx.env && ctx.env.DB;
+  if (!d) return null;
+  if (!tableReady) {
+    await d.prepare(`CREATE TABLE IF NOT EXISTS adopt_cats_cache
+      (k TEXT PRIMARY KEY, body TEXT, at INTEGER)`).run();
+    tableReady = true;
+  }
+  return d;
+}
+
 export async function onRequestGet(ctx) {
   const cache = typeof caches !== 'undefined' ? caches.default : null;
   const cacheKey = new Request('https://jumi-games.pages.dev/cdn/adopt-cats');
@@ -51,10 +63,34 @@ export async function onRequestGet(ctx) {
       stale = hit;
     }
   }
+  const d1 = await db(ctx).catch(() => null);
+  if (!stale && d1) {
+    try {
+      const row = await d1.prepare('SELECT body, at FROM adopt_cats_cache WHERE k=?').bind('cats').first();
+      if (row && row.body) {
+        const res = new Response(row.body, { status: 200, headers: {
+          'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*',
+          'cache-control': 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400',
+          'x-jumi-cache': Date.now() - row.at < FRESH_MS ? 'D1-HIT' : 'D1-STALE',
+          'x-cached-at': String(row.at) } });
+        if (cache && ctx.waitUntil) ctx.waitUntil(cache.put(cacheKey, res.clone()));
+        if (Date.now() - row.at >= FRESH_MS && ctx.waitUntil) {
+          ctx.waitUntil((async () => {
+            const cats = await fetchSlim();
+            await d1.prepare('INSERT OR REPLACE INTO adopt_cats_cache(k,body,at) VALUES(?,?,?)')
+              .bind('cats', JSON.stringify(cats), Date.now()).run();
+          })().catch(() => {}));
+        }
+        return res;
+      }
+    } catch (e) { /* 走上游 */ }
+  }
   const refresh = async () => {
     const cats = await fetchSlim();
     const res = buildResponse(cats, 'MISS');
     if (cache) await cache.put(cacheKey, res.clone());
+    if (d1) await d1.prepare('INSERT OR REPLACE INTO adopt_cats_cache(k,body,at) VALUES(?,?,?)')
+      .bind('cats', JSON.stringify(cats), Date.now()).run().catch(() => {});
     return res;
   };
   if (stale) {
