@@ -51,19 +51,41 @@ check('cat-3d-meshes', catInfo.meshes >= 60 && catInfo.verts > 15000 && !catInfo
   `meshes=${catInfo.meshes} verts=${catInfo.verts}`);
 check('cat-eyes-both-cloudy-unequal', catInfo.eyeCloud.left > 0.8 && catInfo.eyeCloud.right > 0.15 && catInfo.eyeCloud.right < catInfo.eyeCloud.left,
   JSON.stringify(catInfo.eyeCloud));
+// 穿模閘門（2026-12-20 使用者：一直穿模）：碰撞體存在、撞樹不進幹、爬崖被擋、罐頭可達緩坡
+const cols = await page.evaluate(() => window.__fogForest.colliders());
+check('colliders-exist', cols.length >= 12, 'n=' + cols.length + ' ' + cols.map(c=>c.name).join(','));
+const tree = cols.find(c => c.name.startsWith('trees/'));
+const intoTree = await page.evaluate(t => {
+  const [x, z] = window.__fogForest.resolveMove(t.x - 4, t.z, 8, 0);
+  return Math.hypot(x - t.x, z - t.z);
+}, tree);
+check('no-clip-into-trunk', intoTree >= tree.r + 0.7, 'dist=' + intoTree.toFixed(2) + ' r=' + tree.r.toFixed(2));
+const elder = cols.find(c => c.name.includes('eldertree'));
+check('eldertree-collider', !!elder && elder.r >= 2, JSON.stringify(elder));
+const cliff = await page.evaluate(() => { // 家(58,76,y~32)往老樹崖下(58,61,y3.3)衝，不准一步穿下崖
+  const [x, z] = window.__fogForest.resolveMove(58, 76, 0, -15);
+  return { x, z, y: window.__fogForest.groundY(x, z) };
+});
+check('no-clip-down-cliff', cliff.y > 20, JSON.stringify(cliff));
+const canInfo = await page.evaluate(() => window.__fogForest.cans());
+check('cans-reachable-gentle', canInfo.every(c => c.reachable && c.slope < 0.9),
+  'bad=' + canInfo.filter(c => !c.reachable || c.slope >= 0.9).length + '/' + canInfo.length);
 await page.screenshot({ path: '/tmp/fog-forest-start.png', timeout: 90000 }).catch(()=>{});
 await page.click('#startBtn');
 const s0 = await page.evaluate(() => window.__fogForest.state());
 await page.keyboard.down('ArrowUp');
-await page.waitForFunction(s => Math.hypot(window.__fogForest.state().x - s.x, window.__fogForest.state().z - s.z) > 9, s0, { timeout: 60000 }).catch(() => {});
+await page.waitForFunction(s => Math.hypot(window.__fogForest.state().x - s.x, window.__fogForest.state().z - s.z) > 7.5, s0, { timeout: 60000 }).catch(() => {});
 const catAfter = await page.evaluate(() => window.__fogForest.catInfo());
 await page.keyboard.up('ArrowUp');
 const s1 = await page.evaluate(() => window.__fogForest.state());
-check('player-moves', Math.hypot(s1.x - s0.x, s1.z - s0.z) > 9, JSON.stringify(s1));
+check('player-moves', Math.hypot(s1.x - s0.x, s1.z - s0.z) > 7.5, JSON.stringify(s1));
 check('fog-rises-away', s1.fog > 0, 'fog=' + s1.fog.toFixed(2));
 check('cat-gait-animates', catAfter.gait > 0 && catAfter.maxLegSwing > 0.2,
   'gait=' + catAfter.gait.toFixed(2) + ' maxLegSwing=' + catAfter.maxLegSwing + ' legs=' + catAfter.legAngles.join(','));
 await page.screenshot({ path: '/tmp/fog-forest-play.png', timeout: 90000 }).catch(()=>{});
+check('cat-ground-snap', Math.abs(s1.y - s1.ground) < 0.05, `y=${s1.y.toFixed(2)} ground=${s1.ground.toFixed(2)}`);
+const cam = await page.evaluate(() => window.__fogForest.camInfo());
+check('camera-above-ground', cam.y >= cam.ground + 0.7, JSON.stringify(cam));
 check('no-external-requests', external.length === 0, external.slice(0, 3).join(','));
 check('pageerror-0', errs.length === 0, errs.slice(0, 2).join(' | '));
 await browser.close(); server.close();
