@@ -92,7 +92,7 @@ async function loadCats(){
     return [longest,...rest].map((c,i)=>({
       id:String(c.animal_subid||c.animal_id||('cat'+i)),
       name:(c.animal_colour||'')+(c.animal_Variety||'貓'),
-      photo:c.album_file,shelter:c.shelter_name||c.animal_place||'',addr:c.shelter_address||'',
+      photo:'/api/adopt-photo?u='+encodeURIComponent(c.album_file),shelter:c.shelter_name||c.animal_place||'',addr:c.shelter_address||'',
       tel:c.shelter_tel||'',sex:c.animal_sex==='M'?'公':c.animal_sex==='F'?'母':'未明',
       age:c.animal_age==='CHILD'?'幼貓':'成貓',wait:waitDays(c),longest:i===0,real:true}));
   }catch(e){
@@ -133,11 +133,13 @@ function makeCat(data,i){
   const tail=new THREE.Mesh(new THREE.CylinderGeometry(.05,.07,.7,8),mat);
   tail.position.set(0,.62,-.55);tail.rotation.x=-.9;g.add(tail);
   if(data.photo){
-    const tex=new THREE.TextureLoader().setCrossOrigin('anonymous').load(data.photo,
-      t=>{t.encoding=THREE.sRGBEncoding;},undefined,()=>{});
-    const face=new THREE.Mesh(new THREE.CircleGeometry(.27,24),
-      new THREE.MeshBasicMaterial({map:tex}));
-    face.position.set(0,.78,.73);g.add(face);
+    // 同源代理照片；載入成功才掛臉，失敗不留黑圓臉
+    new THREE.TextureLoader().load(data.photo,t=>{
+      t.encoding=THREE.sRGBEncoding;
+      const face=new THREE.Mesh(new THREE.CircleGeometry(.27,24),
+        new THREE.MeshBasicMaterial({map:t}));
+      face.position.set(0,.78,.73);g.add(face);
+    },undefined,()=>{});
   }
   const cat={...data,group:g,head,tail,trust:0,seen:false,
     kind:['shy','bold','greedy'][i%3],
