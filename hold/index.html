@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>先不要傳｜焗米陪你待著</title>
+<meta name="description" content="想傳給前任的話，先封存在自己的手機裡。焗米陪你撐過最想傳的那十分鐘。">
+<meta property="og:title" content="先不要傳｜焗米陪你待著">
+<meta property="og:description" content="哭可以，罵可以。先不要傳。">
+<meta property="og:url" content="https://jumi-games.pages.dev/hold/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/heartbreak-cat.webp">
+<link rel="stylesheet" href="../assets/mobile.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:#171126;color:#fff}
+main{max-width:560px;margin:auto;min-height:100dvh;padding:24px 18px 40px;background:radial-gradient(90% 55% at 50% 0,#4d2350,#171126 70%)}
+h1{font-size:clamp(42px,13vw,64px);line-height:1.05;margin:8px 0}.sub{font-size:19px;line-height:1.65;color:#ffe3ef}
+.cat{display:block;width:min(220px,58vw);margin:8px auto;filter:drop-shadow(0 12px 18px #0008)}
+.card{background:#fff;color:#2b1b4d;border-radius:22px;padding:18px;box-shadow:0 8px 0 #e84a7f}
+textarea{width:100%;min-height:150px;border:3px solid #ffd0df;border-radius:16px;padding:14px;font:inherit;font-size:18px;line-height:1.55;resize:vertical}
+button{font:inherit;font-weight:900;border:0;border-radius:999px;padding:14px 20px;cursor:pointer}
+.primary{width:100%;background:#e84a7f;color:#fff;font-size:22px;margin-top:14px}.primary:disabled{opacity:.45}
+.ghost{background:#eee7ff;color:#2b1b4d}.danger{background:#ffe1e1;color:#8f2449}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.row button{flex:1}
+.note{font-size:14px;line-height:1.6;color:#d9cfee;margin-top:16px}.hidden{display:none!important}
+#count{font-size:34px;font-weight:1000;text-align:center;margin:10px 0}.breath{width:150px;height:150px;border-radius:50%;margin:22px auto;background:radial-gradient(circle,#ffd9e8,#e84a7f);display:grid;place-items:center;color:#2b1b4d;font-weight:1000;animation:breathe 8s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(.82)}45%,55%{transform:scale(1.08)}}
+@media(prefers-reduced-motion:reduce){.breath{animation:none}}
+#sealedText{white-space:pre-wrap;word-break:break-word;background:#fff7fa;border-radius:14px;padding:14px;line-height:1.65}
+.status{font-weight:900;color:#ffd9e8;min-height:1.5em}
+</style></head><body><main>
+<p class="status" id="lineStatus">不用註冊。文字只留在這支手機。</p>
+<h1>先不要傳</h1>
+<p class="sub">想說的話先寫給焗米封存。<br>哭可以，罵可以。先陪你撐過十分鐘。</p>
+<img class="cat" src="../assets/jumi-sit-trim.webp" alt="焗米，橘白貓，兩眼都霧程度不同，歪頭陪你">
+
+<section class="card" id="writeBox">
+<label for="msg"><b>你本來想傳什麼？</b></label>
+<textarea id="msg" maxlength="2000" placeholder="寫下來就好，不會送出去。"></textarea>
+<button class="primary" id="sealBtn">封存 12 小時</button>
+<p class="note" style="color:#665">不計分、不排行、不上傳伺服器。封存後看不到內容；你隨時可以刪掉。</p>
+</section>
+
+<section class="card hidden" id="waitBox">
+<h2>封好了。我在。</h2>
+<div class="breath" id="breathText">吸氣</div>
+<div id="count">10:00</div>
+<p>先喝水。肩膀放下來。手機不用交給我，你待著就好。</p>
+<div class="row">
+<button class="ghost" id="purrBtn">聽焗米呼嚕</button>
+<button class="ghost" id="waterBtn">我喝水了</button>
+</div>
+<p class="note" style="color:#665" id="unlockNote"></p>
+<div class="row"><button class="danger" id="deleteBtn">現在就刪掉</button></div>
+</section>
+
+<section class="card hidden" id="doneBox">
+<h2>時間到了。</h2>
+<p>先看一眼。你現在還想傳嗎？</p>
+<div id="sealedText"></div>
+<div class="row">
+<button class="danger" id="deleteBtn2">刪掉</button>
+<button class="ghost" id="tomorrowBtn">明天再看</button>
+</div>
+<button class="primary" id="friendBtn">改傳給朋友</button>
+<p class="note" style="color:#665">按下去會開 LINE 選人畫面。請選朋友，不要選他；最後送出前還能取消。</p>
+</section>
+<p class="note">如果你有傷害自己的念頭，請立刻找身邊的人陪你，或撥 1925 安心專線。焗米是貓，不能取代真人。</p>
+<audio id="purr" src="../assets/meow/purr-01.mp3" loop preload="none"></audio>
+</main>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+'use strict';
+const KEY='jumi-hold-v1', H12=12*60*60*1000, M10=10*60*1000;
+const $=id=>document.getElementById(id);
+let liffReady=false;
+const params=new URLSearchParams(location.search);
+const LIFF_ID=params.get('liffId')||'';
+async function initLiff(){
+  if(!LIFF_ID||!window.liff)return;
+  try{await liff.init({liffId:LIFF_ID});liffReady=true;
+    $('lineStatus').textContent=liff.isInClient()?'在 LINE 裡。文字只留在這支手機。':'已連上 LINE。文字只留在這支手機。';
+  }catch(e){$('lineStatus').textContent='LINE 連接沒成功，仍可先封存。';}
+}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function save(x){localStorage.setItem(KEY,JSON.stringify(x))}
+function clear(){localStorage.removeItem(KEY);location.reload()}
+function fmt(ms){const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function show(){
+  const x=load();$('writeBox').classList.toggle('hidden',!!x);
+  $('waitBox').classList.add('hidden');$('doneBox').classList.add('hidden');
+  if(!x)return;
+  const now=Date.now();
+  if(now>=x.unlockAt){$('doneBox').classList.remove('hidden');$('sealedText').textContent=x.text;return}
+  $('waitBox').classList.remove('hidden');
+  $('count').textContent=fmt(Math.min(M10,x.unlockAt-now));
+  $('unlockNote').textContent='封存到 '+new Date(x.unlockAt).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+'。十分鐘後可以先離開，明天再回來。';
+}
+$('msg').addEventListener('input',()=>$('sealBtn').disabled=!$('msg').value.trim());
+$('sealBtn').disabled=true;
+$('sealBtn').onclick=()=>{const text=$('msg').value.trim();if(!text)return;save({text,createdAt:Date.now(),unlockAt:Date.now()+H12});$('msg').value='';show()};
+$('deleteBtn').onclick=clear;$('deleteBtn2').onclick=clear;
+$('tomorrowBtn').onclick=()=>{const x=load();if(x){x.unlockAt=Date.now()+H12;save(x);show()}};
+$('waterBtn').onclick=e=>{e.currentTarget.textContent='好。焗米也喝一口';};
+$('purrBtn').onclick=async e=>{const a=$('purr');if(a.paused){await a.play().catch(()=>{});e.currentTarget.textContent='停下呼嚕'}else{a.pause();e.currentTarget.textContent='聽焗米呼嚕'}};
+$('friendBtn').onclick=async()=>{
+  const x=load();if(!x)return;
+  const text='我先不要傳給他。你陪我看一下就好，不用回得很厲害。\n\n'+x.text;
+  if(liffReady&&window.liff&&liff.isApiAvailable&&liff.isApiAvailable('shareTargetPicker')){
+    try{await liff.shareTargetPicker([{type:'text',text}],{isMultiple:false});return}catch(e){}
+  }
+  location.href='https://line.me/R/share?text='+encodeURIComponent(text);
+};
+setInterval(()=>{show();const s=Math.floor(Date.now()/1000)%8;$('breathText').textContent=s<4?'吸氣':'吐氣'},1000);
+initLiff();show();
+</script></body></html>
