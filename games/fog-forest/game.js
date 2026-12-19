@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import { VisionPCG } from './world/VisionPCG.js';
+import { createJumi3D } from './jumi3d.js';
 
 const $ = id => document.getElementById(id);
 const HOME = new THREE.Vector2(58, 76); // lamp ring south of eldertree (58,61)
-let renderer, scene, camera, world, cat, clock;
+let renderer, scene, camera, world, cat, catModel, clock;
+let catSpeed = 0, catYaw = Math.PI, camOverride = null, poseOverride = null;
+const prevPlayer = new THREE.Vector3();
 let state = 'loading', timeLeft = 90, fog = 0, cans = 0, score = 0, lampsOn = 5;
 let camHeading = Math.PI, player = new THREE.Vector3(HOME.x, 40, HOME.y), heading = 0, moveVec = new THREE.Vector2();
 const keys = {}, heightCache = new Map(), canMeshes = [], lampLights = [], lampMeshes = [];
@@ -38,6 +41,7 @@ async function init() {
   // night: no day sky, dark background + fog is the fog-eye mechanic
 
   player.y = groundY(HOME.x, HOME.y);
+  camera.position.set(player.x, player.y + 5.4, player.z + 8.6); camera.lookAt(player.x, player.y + 1.15, player.z);
   // home lamp ring: 5 lamps that die one by one
   for (let i = 0; i < 5; i++) {
     const a = i / 5 * Math.PI * 2, x = HOME.x + Math.cos(a) * 5, z = HOME.y + Math.sin(a) * 5, y = groundY(x, z);
@@ -66,17 +70,20 @@ async function init() {
     m.position.set(x, groundY(x, z) + 0.8, z); m.userData = { taken: false, value: far ? 3 : 1, baseY: m.position.y };
     scene.add(m); canMeshes.push(m);
   }
-  // Jumi billboard sprite (real sprite, eyes untouched)
-  const tex = new THREE.TextureLoader().load('../../assets/sprites/jumi-jump.webp');
-  tex.colorSpace = THREE.SRGBColorSpace;
-  cat = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
-  cat.scale.set(2.2, 2.2, 1); cat.position.copy(player).y += 1.4; scene.add(cat);
+  // 焗米真 3D 模型（骨架+頂點色花紋+雙霧眼，見 jumi3d.js；不用貼圖交差）
+  catModel = createJumi3D(THREE);
+  cat = catModel.group;
+  cat.position.copy(player); cat.rotation.y = catYaw; cat.scale.setScalar(1.35); scene.add(cat);
+  prevPlayer.copy(player);
 
   clock = new THREE.Clock();
   state = 'ready';
   $('loadTxt').textContent = '森林長好了。燈還亮著，衝！';
   const b = $('startBtn'); b.disabled = false; b.textContent = '進森林搶罐頭';
-  window.__fogForest = { meshes: () => { const a = []; world.traverse(o => { if (o.isMesh) a.push([o.name, o.geometry?.attributes?.position?.count, o.userData?.layer, !!o.userData?.scenery]); }); return a.sort((x, y) => y[1] - x[1]).slice(0, 12); }, groundY, state: () => ({ state, timeLeft, fog, cans, score, lampsOn, x: player.x, z: player.z, y: player.y }) };
+  window.__fogForest = { catInfo: () => catModel.info(),
+    catView: (az = 0.6, dist = 5.2, height = 2.0) => { camOverride = { az, dist, height }; },
+    catPose: (speed = 0, poseCans = 0, poseFog = 0) => { poseOverride = { speed, cans: poseCans, fog: poseFog }; },
+    meshes: () => { const a = []; world.traverse(o => { if (o.isMesh) a.push([o.name, o.geometry?.attributes?.position?.count, o.userData?.layer, !!o.userData?.scenery]); }); return a.sort((x, y) => y[1] - x[1]).slice(0, 12); }, groundY, state: () => ({ state, timeLeft, fog, cans, score, lampsOn, x: player.x, z: player.z, y: player.y }) };
   renderer.setAnimationLoop(tick);
 }
 function start() {
@@ -156,11 +163,26 @@ function tick() {
   let dh = heading - camHeading; while (dh > Math.PI) dh -= Math.PI * 2; while (dh < -Math.PI) dh += Math.PI * 2;
   camHeading += dh * Math.min(1, dt * 2.5);
   if (cat) {
-    cat.position.set(player.x, player.y + 1.5 + Math.abs(Math.sin(t * 6)) * 0.18, player.z);
-    const back = 14, up = 9;
-    camera.position.lerp(new THREE.Vector3(
-      player.x - Math.sin(camHeading) * back, player.y + up, player.z - Math.cos(camHeading) * back), 0.08);
-    camera.lookAt(player.x, player.y + 1.6, player.z);
+    const rawSpeed = dt > 0 ? Math.hypot(player.x - prevPlayer.x, player.z - prevPlayer.z) / dt : 0;
+    prevPlayer.copy(player);
+    catSpeed += (Math.min(rawSpeed, 12) - catSpeed) * Math.min(1, dt * 7);
+    let dy = heading - catYaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
+    catYaw += dy * Math.min(1, dt * 9);
+    cat.position.set(player.x, player.y, player.z);
+    cat.rotation.y = catYaw;
+    if (poseOverride) catModel.update(dt, t, poseOverride.speed, poseOverride.cans, poseOverride.fog);
+    else catModel.update(dt, t, catSpeed / 9.5, cans, Math.min(1, fog / 100));
+    if (camOverride) {
+      const a = catYaw + camOverride.az;
+      camera.position.set(player.x + Math.sin(a) * camOverride.dist,
+        player.y + camOverride.height, player.z + Math.cos(a) * camOverride.dist);
+      camera.lookAt(player.x, player.y + 0.85, player.z);
+    } else {
+      const back = 8.6, up = 5.4;
+      camera.position.lerp(new THREE.Vector3(
+        player.x - Math.sin(camHeading) * back, player.y + up, player.z - Math.cos(camHeading) * back), 1 - Math.exp(-dt * 4.5));
+      camera.lookAt(player.x, player.y + 1.15, player.z);
+    }
   }
   renderer.render(scene, camera);
 }
@@ -178,7 +200,7 @@ const joyEnd = e => { if (e.pointerId === joyId) { joyId = null; moveVec.set(0, 
 joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
 addEventListener('keydown', e => keys[e.code] = true);
 addEventListener('keyup', e => keys[e.code] = false);
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+addEventListener('resize', () => { if (!camera || !renderer) return; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 $('startBtn').addEventListener('click', start);
 $('againBtn').addEventListener('click', start);
 $('shareBtn').addEventListener('click', () => {

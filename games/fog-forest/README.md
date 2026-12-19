@@ -14,3 +14,6 @@
 - Three.js 0.187（MIT）vendor 在本目錄，CSP `default-src 'self'` 鎖本遊戲。
 - geometry 切兩塊 gzip（15.1MB→7.6MB，每塊 <5MB 檔案預算），
   `sw.js` Service Worker 攔截 geometry.bin 請求、解壓組裝後回傳。
+- 焗米是真 3D 程序化模型（`jumi3d.js`）：骨架階層（頭/耳/四腿三關節/七節尾巴鏈）、
+  頂點色橘虎斑+白胸白臉白爪、雙眼都霧程度不同（左眼整顆奶霧、右眼小塊霧斑）、
+  對角小跑步態、歪頭、眨眼、耳抖、背上罐頭堆隨負重長高。不是 billboard 貼圖。
