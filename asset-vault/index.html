@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>焗米素材存庫 | Jumi Asset Vault</title>
+<meta name="description" content="全站素材存庫：生成一次、存進來、跨遊戲重用。搜尋、看誰用過、複製 URL 直接嵌進新遊戲。">
+<link rel="canonical" href="https://jumi-games.pages.dev/asset-vault/">
+<link rel="icon" href="../assets/favicon.png"><link rel="stylesheet" href="../assets/mobile.css">
+<style>*{box-sizing:border-box}body{font-family:system-ui,"PingFang TC",sans-serif;background:#fff6e3;color:#4a2c10;margin:0;line-height:1.6}
+.wrap{max-width:1100px;margin:auto;padding:20px 16px 80px}h1{font-size:clamp(1.8rem,6vw,2.8rem);margin:.2em 0}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}select,input{min-height:52px;padding:8px 12px;border:3px solid #4a2c10;border-radius:12px;font-size:1rem;background:#fffdf7}
+input{flex:1;min-width:180px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+.item{background:#fffdf7;border:2px solid #4a2c10;border-radius:14px;padding:10px;text-align:center;box-shadow:3px 3px 0 #ffd9a0}
+.item img{width:100%;height:110px;object-fit:contain;background:repeating-conic-gradient(#f3e2c2 0 25%,#fff6e3 0 50%) 0 0/18px 18px;border-radius:8px}
+.item audio{width:100%}.nm{font-size:.82rem;font-weight:800;word-break:break-all}.meta{font-size:.75rem;color:#8a6238}
+.idle{color:#b3541e;font-weight:900}.item button{min-height:48px;width:100%;margin-top:6px;border:2px solid #4a2c10;border-radius:999px;background:#ffe1a8;font-weight:900;cursor:pointer}
+pre{background:#2b1a08;color:#ffe9c4;padding:12px;border-radius:12px;overflow:auto;font-size:.85rem}</style></head>
+<body><div class="wrap"><p><a href="../">← 首頁</a> · <a href="../asset-pack/">公開素材包</a></p>
+<h1>🗄️ 焗米素材存庫</h1>
+<p>素材生成一次就存進來，之後每一款遊戲直接拿，不要重畫重生。<b id="stats">載入中…喵</b></p>
+<pre>新遊戲先查庫（找不到才生成，生成完入庫）：
+python3 tools/asset_vault.py suggest --brief "夜市 敵人 罐頭"
+python3 tools/asset_vault.py import &lt;檔案或3D世界目錄&gt; --category world --tags forest,bridge --source visionpcg</pre>
+<div class="bar"><select id="cat" aria-label="分類"><option value="">全部分類</option></select>
+<select id="use" aria-label="使用狀態"><option value="">全部</option><option value="idle">躺著沒用（先救這些）</option><option value="used">被用過</option></select>
+<input id="q" type="search" placeholder="搜尋：夜市 / 罐頭 / enemy / 霧" aria-label="搜尋素材"></div>
+<p id="state"></p><div class="grid" id="grid"></div></div>
+<script>
+const grid=document.getElementById('grid'),state=document.getElementById('state');let all=[];
+const IMG=/\.(png|webp|jpg|jpeg|gif|svg)$/i,AUD=/\.(mp3|wav|ogg)$/i;
+function render(){
+ const cat=document.getElementById('cat').value,use=document.getElementById('use').value,
+ q=document.getElementById('q').value.trim().toLowerCase();
+ const list=all.filter(a=>(!cat||a.category===cat)&&(!use||(use==='idle')===(a.used_by.length===0))&&
+   (!q||(a.id+' '+a.tags.join(' ')).toLowerCase().includes(q)));
+ state.textContent='顯示 '+Math.min(list.length,240)+' / '+list.length+' 件'+(list.length>240?'（縮小搜尋看更多）':'');
+ grid.innerHTML=list.slice(0,240).map(a=>{
+  const media=IMG.test(a.name)?`<img loading="lazy" src="../${a.id}" alt="${a.name}">`:
+   AUD.test(a.name)?`<audio controls preload="none" src="../${a.id}"></audio>`:'<div style="font-size:2.4rem">🧩</div>';
+  return `<div class="item">${media}<div class="nm">${a.name}</div>
+  <div class="meta">${a.category} · ${Math.max(1,Math.round(a.bytes/1024))}KB · ${a.license}</div>
+  <div class="meta">${a.used_by.length?'用過：'+a.used_by.slice(0,4).join('、'):'<span class="idle">躺著沒用</span>'}</div>
+  <button data-url="${a.url}">複製 URL</button></div>`}).join('');
+ grid.querySelectorAll('button').forEach(b=>b.onclick=async()=>{
+  try{await navigator.clipboard.writeText(b.dataset.url);b.textContent='複製好了喵 ✓'}
+  catch(e){b.textContent=b.dataset.url}});}
+fetch('../assets/vault/catalog.json').then(r=>r.json()).then(c=>{
+ all=c.items;
+ document.getElementById('stats').textContent=`共 ${c.total} 件，被引用 ${c.used} 件，躺著沒用 ${c.idle} 件。`;
+ const sel=document.getElementById('cat');
+ Object.entries(c.categories).forEach(([k,v])=>{const o=document.createElement('option');o.value=k;o.textContent=k+' ('+v+')';sel.appendChild(o)});
+ ['cat','use','q'].forEach(id=>document.getElementById(id).addEventListener('input',render));render();
+}).catch(e=>{state.textContent='catalog 載入失敗：'+e});
+</script>
+<script src="../assets/mobile.js"></script></body></html>

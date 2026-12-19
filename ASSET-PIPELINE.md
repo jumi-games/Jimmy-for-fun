@@ -51,3 +51,28 @@ plasticbag 塑膠袋、mirror 魔鏡、alarmclock 鬧鐘、ceilingfan 吊扇。
 不同遊戲不同風格：古典到後現代超抽象、普普藝術全在 `assets/STYLE-BIBLE.md` 圖鑑（18 種）。
 派工第一欄先寫美術方向（流派+理由+錨點保留法），缺欄不生成。跨遊戲可完全不同，
 同一款內焗米/配角/電器/背景/UI 必須同一世界；禁止無意識預設風（泛用 AI 插畫/兒童繪本/3D塑膠/emoji/cute cartoon）。
+
+## 6. 素材存庫：生成一次，跨遊戲重用（2026-12-19）
+
+全站素材（sprite/背景/敵人/材質/音樂/喵聲/共用 lib/pixelcore 世界 plan）
+統一入庫 `assets/vault/catalog.json`，畫廊 https://jumi-games.pages.dev/asset-vault/
+（搜尋、分類、誰用過、躺著沒用、複製 URL）。
+
+新遊戲流程改成：**先查庫，缺的才生成，生成完入庫**。
+
+```bash
+python3 tools/asset_vault.py suggest --brief "夜市 敵人 罐頭"   # 派工前先跑
+python3 tools/asset_vault.py search 霧 背景
+python3 tools/asset_vault.py import <檔案> --category prop --tags 夜市,攤位 --source gemini
+python3 tools/asset_vault.py import <3D世界目錄> --category world --tags forest,bridge --source visionpcg --license "free commercial (export)"
+python3 tools/asset_vault.py check   # 重複/遺失/超大/躺著沒用統計
+```
+
+- import 以 sha256 擋重複：已在庫就回既有路徑，直接重用，不存第二份。
+- 3D 世界（Vision PCG 匯出）、pixelcore plan 這類整包素材用目錄 import，
+  落 `assets/worlds/<name>/`，meta 記來源/授權/標籤，下次換皮換機制重用。
+- catalog 記 used_by（哪幾款引用過）與 idle（躺著沒用）：下款優先救 idle，
+  不要在已有 94 張焗米 sprite 時再生成第 95 張同姿勢。
+- 授權欄位入庫必填：焗米角色 jumi-limited、其餘預設 cc-by-4.0、
+  真照片/真錄音/Lyria 標 identity/excluded，不進公開包。
+- CI：`tools/test-asset-vault.mjs`（scan 後驗 catalog、suggest、重複擋下）。
