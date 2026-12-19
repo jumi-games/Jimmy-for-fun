@@ -50,6 +50,23 @@ const db = {
         if (sql.includes('ip_hash = ? AND event = ?')) { // rate limit count
           return { c: rows.filter(r => r.ip_hash === args[0] && r.event === args[1] && r.created_at > args[2]).length };
         }
+        if (sql.includes('external_share_clicked')) { // summary=share 輕量摘要
+          // arena 謂詞從 SQL 原文解析：SQL 退回 game='arena' 時 mock 跟著退，
+          // 測試會真的紅，不准 mock 自己寫死正確答案掩護 SQL。
+          const inMatch = sql.match(/game IN \(([^)]+)\)/);
+          const arenaGames = inMatch
+            ? inMatch[1].split(',').map(x => x.trim().replace(/^'|'$/g, ''))
+            : (sql.includes("game = 'arena'") ? ['arena'] : []);
+          const rs = rows.filter(r => r.created_at >= args[0] && r.traffic_class === 'external');
+          const shares = rs.filter(r => r.event === 'share_clicked');
+          const arenaShares = shares.filter(r => arenaGames.includes(r.game));
+          return {
+            external_share_clicked: shares.length,
+            arena_share_clicked: arenaShares.length,
+            external_first_share_at: shares.length ? Math.min(...shares.map(r => r.created_at)) : null,
+            arena_first_share_at: arenaShares.length ? Math.min(...arenaShares.map(r => r.created_at)) : null,
+          };
+        }
         if (sql.includes('started_anons')) { // anon cohort（2026-12-19）
           let rs = rows.filter(r => r.created_at >= args[0] && r.anon_hash);
           if (sql.includes('traffic_class = ?')) rs = rs.filter(r => r.traffic_class === args[1]);
@@ -293,6 +310,69 @@ check('GET byGame per-event split',
   check('GET data_quality surfaces gap', aggGap.data_quality.gap_dropped_min === 2,
     JSON.stringify(aggGap.data_quality));
   _resetUsageForTests();
+}
+
+// summary=share：固定起點 2026-12-19 00:00 台北、只算 external、
+// arena 算三 slug（arena/arena-report/challenge-letter）、internal/bot/unknown 不進。
+// 種子用四顆分享鈕的真實落點 arena-report／challenge-letter 各一，
+// 合成 arena 不當證據；12/19 前 external 列驗證不計入（固定起點，非滾動窗）。
+{
+  const SINCE = 1797609600; // 2026-12-18T16:00:00Z = 2026-12-19 00:00 Asia/Taipei
+  // 12/19 前的 external share（arena-report）：固定起點下總數與 arena 都不准計
+  rows.push({ game: 'arena-report', event: 'share_clicked', medium: 'battle-report', ip_hash: 'presincehash',
+    utm_source: '', utm_campaign: '', traffic_class: 'external', created_at: SINCE - 3600 });
+  check('summary arena-report external share (real slug) -> 201',
+    (await post({ game: 'arena-report', event: 'share_clicked', medium: 'battle-report' }, '8.8.8.1')).status === 201);
+  check('summary challenge-letter external share (real slug) -> 201',
+    (await post({ game: 'challenge-letter', event: 'share_clicked', medium: 'agent-challenge' }, '8.8.8.2')).status === 201);
+  check('summary other-page external share -> 201',
+    (await post({ game: 'pixel-lamp-can', event: 'share_clicked', medium: 'page' }, '8.8.8.3')).status === 201);
+  await post({ game: 'arena-report', event: 'share_clicked', medium: 'battle-card', internal: true }, '8.8.8.4');
+  await post({ game: 'challenge-letter', event: 'share_clicked', medium: 'agent-challenge' }, '8.8.8.5',
+    'Mozilla/5.0 (compatible; SomeBot/1.0)');
+  rows.push({ game: 'arena-report', event: 'share_clicked', medium: 'legacy', ip_hash: 'legacyhash',
+    utm_source: '', utm_campaign: '', traffic_class: 'unknown', created_at: Math.floor(Date.now() / 1000) });
+  const sr = await onRequestGet({ request: new Request('http://x/api/play?summary=share&since=2026-12-19'), env });
+  const sj = await sr.json();
+  // 既有 external share：draw-feed-jumi 2 筆（起點後）；本段 external 新增
+  // arena-report 1 + challenge-letter 1 + pixel-lamp-can 1 = 5。
+  // 12/19 前那列若被計入會變 6，internal/bot/unknown 計入也會超。
+  check('summary=share external total excludes internal/bot/unknown + pre-2026-12-19 row',
+    sr.status === 200 && sj.external_share_clicked === 5, JSON.stringify(sj));
+  check('summary=share arena = arena-report + challenge-letter (real slugs, other pages excluded)',
+    sj.arena_share_clicked === 2, JSON.stringify(sj));
+  check('summary=share fixed since + scope honest (3 slugs, start labeled), no days window, no ip/anon leak',
+    sj.ok === true && sj.summary === 'share' && sj.days === undefined &&
+    sj.since === SINCE && sj.since_taipei === '2026-12-19 00:00 Asia/Taipei' &&
+    Number.isInteger(sj.generated_at) && sj.scope.traffic === 'external' &&
+    JSON.stringify(sj.scope.arena_games) === JSON.stringify(['arena', 'arena-report', 'challenge-letter']) &&
+    sj.scope.since === SINCE &&
+    Number.isInteger(sj.external_first_share_at) && sj.external_first_share_at >= SINCE &&
+    Number.isInteger(sj.arena_first_share_at) && sj.arena_first_share_at >= SINCE &&
+    !('byGame' in sj) && !JSON.stringify(sj).includes('ip_hash') &&
+    !JSON.stringify(sj).includes('anon') && !JSON.stringify(sj).includes(rows[0].ip_hash),
+    JSON.stringify(sj));
+  // 參數攻擊：改早灌水／改晚縮窗／亂寫 since、帶滾動窗 days 一律 400；
+  // traffic=all/internal 繞不動固定 external 口徑，數字不變。
+  for (const [name, qs] of [
+    ['since earlier (inflate) -> 400', 'summary=share&since=2026-12-01'],
+    ['since later (shrink) -> 400', 'summary=share&since=2026-12-25'],
+    ['since garbage -> 400', 'summary=share&since=nope'],
+    ['days rolling window -> 400', 'summary=share&days=30'],
+    ['days=8 old rolling window -> 400', 'summary=share&days=8'],
+  ]) {
+    check('summary attack: ' + name,
+      (await onRequestGet({ request: new Request('http://x/api/play?' + qs), env })).status === 400);
+  }
+  for (const t of ['all', 'internal', 'bot', 'unknown']) {
+    const tj = await (await onRequestGet({
+      request: new Request('http://x/api/play?summary=share&since=2026-12-19&traffic=' + t), env })).json();
+    check(`summary attack: traffic=${t} cannot bypass external scope`,
+      tj.external_share_clicked === 5 && tj.arena_share_clicked === 2 &&
+      tj.scope.traffic === 'external', JSON.stringify(tj));
+  }
+  check('summary invalid -> 400',
+    (await onRequestGet({ request: new Request('http://x/api/play?summary=nope'), env })).status === 400);
 }
 
 console.log(`\n${pass} pass / ${fail} fail`);

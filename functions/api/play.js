@@ -8,6 +8,16 @@
 //   probe_viewed（探針落地頁曝光，如 /web3/；game=web3）
 // GET /api/play?days=7 → 聚合（不回 ip_hash/anon_hash 明細）：
 //   總量、byEvent（依事件分組）、byGame（每款拆各事件數）、bySource。
+// GET /api/play?summary=share&since=2026-12-19 → 輕量分享摘要（arena 戰報頁用）：
+//   固定起點 2026-12-19 00:00 台北（2026-12-18T16:00Z）起算，不用滾動窗
+//   （滾動窗會讓 12/19 前的 share 誤觸、12/26 後滑出窗翻態）。起點寫死在
+//   伺服器：since 參數只驗證必須等於 2026-12-19、值不進 SQL，改早灌水、
+//   改晚縮窗、帶 days 一律 400。只回 external 口徑的 external_share_clicked
+//   （全站）與 arena_share_clicked（game IN ('arena','arena-report',
+//   'challenge-letter')——戰報頁四顆分享鈕實際落 arena-report×3＋
+//   challenge-letter×1，挑戰書複製也算從這頁傳出）；internal/bot/unknown
+//   不進，不回 ip/anon 明細，另回兩者的 first_share_at（epoch 或 null）
+//   供頁面判斷緞帶是否真的拆過又掛回。既有聚合回應形狀不變。
 // 只存 IP 雜湊與 anon id 雜湊，不存原始 IP / anon id。
 //
 // 去重設計（依事件，鍵含 game 是關鍵）：
@@ -33,6 +43,11 @@ const EVENTS = new Set([
   'stay30', 'complete', 'share_clicked', 'visitor_returned', 'probe_viewed',
 ]);
 const RATE_LIMIT = { card_viewed: 300, card_clicked: 120 }; // 其餘 60/h
+// share 摘要固定起點：2026-12-19 00:00 Asia/Taipei = 2026-12-18T16:00:00Z。
+// 寫死不讀參數值，任何人改參數都繞不動起點（見 onRequestGet summary 分支）。
+const SHARE_SUMMARY_SINCE = 1797609600;
+const SHARE_SUMMARY_SINCE_PARAM = '2026-12-19';
+const ARENA_SHARE_GAMES = ['arena', 'arena-report', 'challenge-letter'];
 const DEDUP_WINDOW = { share_clicked: 600 }; // 其餘 3600s
 const clean = (v, n) => (typeof v === 'string' ? v.slice(0, n).replace(/[^\w\-./ ]/g, '') : '');
 
@@ -226,8 +241,50 @@ export async function onRequestGet({ request, env }) {
   const scopeArgs = traffic === 'all' ? [] : [traffic];
   const now = Math.floor(Date.now() / 1000);
   const since = now - days * 86400;
+  const summary = params.get('summary');
+  if (summary !== null && summary !== 'share') {
+    return errorResponse(400, 'invalid_summary', 'summary 只准 share，喵。');
+  }
+  if (summary === 'share') {
+    // 固定起點防繞：since 只准等於起跑日（值不進 SQL、起點寫死），
+    // 改早灌水／改晚縮窗／亂寫一律 400；滾動窗 days 已廢除，帶了也 400。
+    // traffic 參數在此分支完全不採用（固定 external，?traffic=all 繞不動）。
+    const sinceParam = params.get('since');
+    if (sinceParam !== null && sinceParam !== SHARE_SUMMARY_SINCE_PARAM) {
+      return errorResponse(400, 'invalid_since', 'summary=share 起點固定 2026-12-19（台北），不准改，喵。');
+    }
+    if (params.has('days')) {
+      return errorResponse(400, 'invalid_days', 'summary=share 不用滾動窗，days 不收，喵。');
+    }
+  }
   try {
     await ensureTable(env.DB);
+    if (summary === 'share') {
+      // 證據門控：固定 external 口徑＋固定起點，不受 ?traffic/?days/?since
+      // 值影響；arena 另拆三個 slug（戰報頁四顆分享鈕的實際落點），讓戰報
+      // 頁能分清「別頁有人傳」與「這頁真的傳出去」。first_share_at 供頁面
+      // 判斷緞帶拆過沒有，不回 ip/anon 明細。
+      const row = await env.DB.prepare(
+        `SELECT COALESCE(SUM(CASE WHEN event = 'share_clicked' THEN 1 ELSE 0 END), 0) AS external_share_clicked,
+                COALESCE(SUM(CASE WHEN event = 'share_clicked' AND game IN ('arena','arena-report','challenge-letter') THEN 1 ELSE 0 END), 0) AS arena_share_clicked,
+                MIN(CASE WHEN event = 'share_clicked' THEN created_at END) AS external_first_share_at,
+                MIN(CASE WHEN event = 'share_clicked' AND game IN ('arena','arena-report','challenge-letter') THEN created_at END) AS arena_first_share_at
+         FROM play_events WHERE created_at >= ? AND traffic_class = 'external'`).bind(SHARE_SUMMARY_SINCE).first();
+      return jsonResponse({
+        ok: true, summary: 'share', generated_at: now,
+        since: SHARE_SUMMARY_SINCE,
+        since_taipei: '2026-12-19 00:00 Asia/Taipei',
+        scope: {
+          traffic: 'external', arena_games: ARENA_SHARE_GAMES,
+          since: SHARE_SUMMARY_SINCE, since_taipei: '2026-12-19 00:00 Asia/Taipei',
+          note: '固定起點 2026-12-19 00:00 台北起算、只算 external；arena_share_clicked 算 game IN (arena, arena-report, challenge-letter)，即戰報頁四顆分享鈕的落點。',
+        },
+        external_share_clicked: row ? row.external_share_clicked : 0,
+        arena_share_clicked: row ? row.arena_share_clicked : 0,
+        external_first_share_at: row && row.external_first_share_at != null ? row.external_first_share_at : null,
+        arena_first_share_at: row && row.arena_first_share_at != null ? row.arena_first_share_at : null,
+      }, 200, { 'cache-control': 'public, max-age=60' });
+    }
     const total = await env.DB.prepare(
       `SELECT COUNT(*) AS events,
               COUNT(DISTINCT ip_hash) AS ips,

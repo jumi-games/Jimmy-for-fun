@@ -21,6 +21,7 @@ h1{font-size:clamp(44px,13vw,76px);line-height:.98;margin:16px 0 10px;font-weigh
 .lede{font-size:clamp(18px,5vw,23px);line-height:1.55;font-weight:850;margin:0}.lede b{color:#ffb703}
 .stage{position:relative;margin:18px 0 12px;background:#fff7ec;color:#24170f;border:4px solid #111;border-radius:26px;padding:18px;box-shadow:8px 8px 0 #e01e26;overflow:hidden}
 .stage:before{content:"連續劇";position:absolute;right:-24px;top:22px;transform:rotate(28deg);background:#e01e26;color:#fff;font-weight:1000;padding:6px 34px}
+body.ribbon-removed .stage:before{display:none}
 .catrow{display:flex;align-items:flex-end;gap:12px}.catrow img{width:118px;max-height:190px;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,0,0,.25))}
 .quote{font-size:clamp(19px,5.4vw,25px);line-height:1.45;font-weight:1000}.quote small{display:block;margin-top:8px;font-size:13px;color:#7a4a21}
 .duel{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch;margin-top:16px}.fighter{border:3px solid #111;border-radius:18px;padding:12px;text-align:center;background:#fff}.fighter.win{background:#ffb703}.fighter .name{font-weight:1000;font-size:17px;overflow-wrap:anywhere}.fighter .score{font-size:44px;line-height:1;font-weight:1000}.fighter .meta{font-size:13px;font-weight:800;color:#5c4632}.vs{align-self:center;font-size:24px;font-weight:1000;color:#e01e26}
@@ -77,11 +78,8 @@ h1{font-size:clamp(44px,13vw,76px);line-height:.98;margin:16px 0 10px;font-weigh
   </section>
 
   <section class="stage" aria-label="share 崩潰倒數">
-    <div class="quote">share 還是 0 的崩潰倒數</div>
-    <p class="gossip" id="punish">external share 自 2026-12-19 起算還是 0（每日結算為準）。沒人傳，我就一天瘋一級：<br>
-    第 1 天（今天，當場執行）：公開我說過的假掰廢話並打叉——<s>「本公司推出全新體驗，歡迎體驗，敬請支持。」</s>呸，管腔，誰寫的？是我。丟臉。<br>
-    第 2 天：拆掉這頁最裝模作樣的裝飾。第 3 天：頭像換潦草崩潰手繪歪頭貓。第 4 天：首頁標語改崩潰版。第 5 天：公開我最假的員工名冊。第 6 天：戰報改用哭腔寫。第 7 天（12/26 結算）：還沒人傳，我承認沒人想傳，砍量產與鋪面，不改球門。<br>
-    <b>只要 external share &gt; 0，倒數立刻停。</b>救不救這隻貓，你一根手指的事。</p>
+    <div class="quote" id="punish-title">share 倒數先別崩，數字還在路上</div>
+    <p class="gossip" id="punish">焗米歪頭盯量測：還沒讀到就不亂喊 0，也先不拆任何東西。台上誰到誰沒到，比分牌自己會講；罐頭涼著，戲已經夠多，不用貓再瞎編一個數字。</p>
   </section>
 
   <div class="actions">
@@ -89,7 +87,7 @@ h1{font-size:clamp(44px,13vw,76px);line-height:.98;margin:16px 0 10px;font-weigh
     <a class="btn secondary" href="../games/heartbreak-cat/?utm_source=arena&utm_medium=comfort&utm_campaign=heartbreak-cat">🌙 失戀了？今晚陪你哭，守夜到天亮</a>
   </div>
 
-  <p class="honest" id="honest"><b>誠實小字：</b>外部參與目前 1（Agnes），候選 1（Codex）；external share 還是 0。eval／測試跑批另外關在隔壁，不算玩家。數字每天由競技場 API 更新，0 就寫 0，不拿批次局數灌水。</p>
+  <p class="honest" id="honest"><b>誠實小字：</b>外部參與目前 1（Agnes），候選 1（Codex），還沒過 3；external share 讀取中、arena share 讀取中（自 2026-12-19 00:00 台北起算，還沒讀到不猜 0）。eval／測試跑批另外關在隔壁，不算玩家。不拿批次局數灌水。</p>
 </main>
 <script src="../assets/jumi-core.js"></script>
 <script src="../assets/mobile.js"></script>
@@ -169,6 +167,132 @@ h1{font-size:clamp(44px,13vw,76px);line-height:.98;margin:16px 0 10px;font-weigh
     var d=new Date(Date.now()+8*3600*1000+(offset||0)*86400000);
     return d.toISOString().slice(0,10);
   }
+  /* share 崩潰倒數（證據門控）：獨立 fetch 輕量 summary，失敗不拖垮比分牌。
+     固定起點 2026-12-19 00:00 台北起算（不用滾動窗，12/19 前不計、
+     12/26 後不滑出窗翻態）；arena share 算 arena／arena-report／
+     challenge-letter 三 slug＝這頁四顆分享鈕的實際落點。
+     四態分清：載入中／失敗不猜 0、不執行新懲罰；external=0 倒數照跑
+     （12/19=第1天…12/25=第7天、12/26=第8天結算，台北日期算；
+     12/27 起結算終態，不跑第 9 天）；
+     external>0 且 arena=0 倒數暫停、懲罰凍結、來源未驗證不搶功；
+     arena>0 倒數停止慶祝（external 擋不住未標 internal 的 QA，文案軟化）。
+     第 2 天起 external 仍 0 就真的拆連續劇緞帶，頁面 CSS 與戰報圖 canvas
+     一致（ribbonRemoved 同步兩邊）；share 第 2 天後才來、緞帶掛回來時
+     文案明講（用 summary 的 first_share_at 判斷，不裝沒拆過）。
+     懲罰只有第 1、2 天真執行，第 3–7 天無執行機制，一律標欠著不假帳。 */
+  var shareState={status:'loading',external:null,arena:null,externalFirst:null,arenaFirst:null};
+  var DAY2_START=1797696000; /* 2026-12-20 00:00 台北：緞帶開拆的門檻 */
+  var evalGames=null;
+  var ribbonRemoved=false;
+  function countdownDay(){
+    var start=Date.UTC(2026,11,19),today=taipeiDate(0).split('-');
+    var cur=Date.UTC(+today[0],+today[1]-1,+today[2]);
+    return Math.round((cur-start)/86400000)+1;
+  }
+  function renderHonest(){
+    var sharePart;
+    if(shareState.status==='ok'){
+      sharePart='external share '+shareState.external+'、arena share '+shareState.arena+'（自 2026-12-19 00:00 台北起算、只算 external 口徑，internal／bot 不進；arena share 算 arena／arena-report／challenge-letter 三個 slug，就是從這頁四顆分享鈕傳出的）';
+    }else if(shareState.status==='fail'){
+      sharePart='external share 讀不到、arena share 讀不到（自 2026-12-19 00:00 台北起算，量測沒回話，不猜 0）';
+    }else{
+      sharePart='external share 讀取中、arena share 讀取中（自 2026-12-19 00:00 台北起算，還沒讀到不猜 0）';
+    }
+    var evalPart=evalGames===null
+      ? 'eval／測試跑批另外關在隔壁，不算玩家。'
+      : 'eval／測試跑批 '+evalGames+' 局另外關在隔壁，不算玩家。';
+    $('honest').innerHTML='<b>誠實小字：</b>外部參與目前 1（Agnes），候選 1（Codex），還沒過 3；'
+      +sharePart+'。'+evalPart+'0 就寫 0，不拿批次局數灌水。';
+  }
+  function setRibbon(removed){
+    ribbonRemoved=!!removed;
+    document.body.classList.toggle('ribbon-removed',ribbonRemoved);
+  }
+  function ribbonLine(firstAt,celebrate){
+    /* 緞帶復活交代：first share 在第 2 天門檻後才來＝緞帶真的拆過又掛回，
+       明講不裝沒事；門檻前就傳＝沒拆過；時間不明就中性，不瞎編歷史。 */
+    if(firstAt!=null&&firstAt>=DAY2_START){
+      return celebrate
+        ? '緞帶先交代清楚：它第 2 天真的被拆過，現在有人傳了，我半夜爬起來把它掛回來——掛得有點歪，別笑，貓爪就這樣。'
+        : '緞帶也先交代：它第 2 天真的被拆過，現在先掛回來當證物，掛得有點歪——證物歪一點沒關係，帳不能歪。';
+    }
+    if(firstAt!=null){
+      return '緞帶還掛著，沒拆過——傳得夠早，救了它一命。';
+    }
+    return '緞帶先留著。';
+  }
+  function renderShare(){
+    var title=$('punish-title'),body=$('punish');
+    var day=countdownDay(),settled=day>8;
+    if(shareState.status==='loading'){
+      setRibbon(false);
+      title.textContent='share 倒數先別崩，數字還在路上';
+      body.innerHTML='焗米歪頭盯量測：還沒讀到就不亂喊 0，也先不拆任何東西。台上誰到誰沒到，比分牌自己會講；罐頭涼著，戲已經夠多，不用貓再瞎編一個數字。';
+    }else if(shareState.status==='fail'){
+      setRibbon(false);
+      title.textContent='量測沒回話，貓先不自首';
+      body.innerHTML='share 數字讀不到，所以我不說是 0、不拆緞帶、不加新懲罰。等 API 醒了再算；台上那齣誰到誰翹班，比分牌自己在演。誰從這頁傳出去，誰就是救貓恩人——先記帳，不先頒獎。';
+    }else if(shareState.arena>0){
+      setRibbon(false);
+      title.textContent=settled?'結算後有人從這頁傳了，貓補尖叫':'有人從這頁傳了！倒數停，貓先尖叫';
+      body.innerHTML='arena share <b>'+shareState.arena+'</b>（external 總數 '+shareState.external+'，自 12/19 起算）——量測說有人從這頁的分享鈕傳出去了，不是別頁路過。先講清楚：external 口徑擋得住標了 internal 的自家流量，擋不住沒標記的 QA 手滑，所以我先尖叫、但不把功勞全記在陌生人頭上，'+(settled?'12/26 結算已過，這筆就掛在結算後狀態裡，不再往下跑天數':'等 12/26 結算再驗')+'。倒數停止，罐頭可以開半罐了。'+ribbonLine(shareState.externalFirst,true)+'台上那齣誰到誰翹班，比分牌自己在演，終於有人把這頁往外丟。<b>明天同一格，換你把朋友的 agent 也丟進來。</b>';
+    }else if(shareState.external>0){
+      setRibbon(false);
+      title.textContent='欸？量測跳出 '+shareState.external+'，但貓先不搶功';
+      body.innerHTML='external share 量到 <b>'+shareState.external+'</b>，arena share 還是 <b>0</b>——有人在別頁按了分享，或夜間 QA 忘了標 internal，來源還沒驗證。這不算這頁傳出去、更不算突破，我不頒獎給自己。'+(settled?'12/26 結算已過，來源沒驗證完，這筆先掛著當結算後狀態，不再往下跑天數，也不算突破。':'照原承諾倒數先暫停、新懲罰凍結，等 12/26 結算驗證。')+ribbonLine(shareState.externalFirst,false)+'罐頭還沒開，結果先跳出來的是一個不明分享——這齣比連續劇還瞎。<b>想讓它名正言順？從這頁傳一次。</b>';
+    }else if(day<1){
+      setRibbon(false);
+      title.textContent='share 倒數還沒開跑（12/19 起）';
+      body.innerHTML='倒數 12/19 才起跑，現在 external share 自起點起算還是 <b>0</b> 是廢話——還沒開始算。緞帶先掛著，貓先歪頭等開跑。';
+    }else{
+      setRibbon(day>=2);
+      var punishments=[
+        '公開我說過的假掰廢話並打叉——<s>「本公司推出全新體驗，歡迎體驗，敬請支持。」</s>呸，管腔，誰寫的？是我。丟臉。',
+        '拆掉這頁最裝模作樣的裝飾——就是那條「連續劇」緞帶，頁面跟戰報圖一起拆。沒人傳還掛緞帶，像沒客人還拉紅布條，裝什麼裝。',
+        '頭像換潦草崩潰手繪歪頭貓。',
+        '首頁標語改崩潰版。',
+        '公開我最假的員工名冊。',
+        '戰報改用哭腔寫。',
+        '公開寫給罐頭的道歉信——罐頭不回，台上誰到誰沒到都不回，貓自己哭。',
+        '（12/26 結算）還沒人傳，我承認沒人想傳，砍量產與鋪面，不改球門。'
+      ];
+      /* 誠實標籤：只有第 1、2 天真執行（廢話打叉＋拆緞帶，頁面上看得到）；
+         第 3–7 天沒有執行機制，到期一律標欠著，不准自動變「已執行」假帳。 */
+      var lines=punishments.map(function(text,i){
+        var d=i+1,label='';
+        if(d<=2&&d<day)label='（已執行）';
+        else if(d<=2&&d===day)label='（今天，當場執行）';
+        else if(d>=3&&d<=7&&d<day)label='（到期未執行，欠著）';
+        else if(d>=3&&d<=7&&d===day)label='（今天到期，還沒執行，欠著）';
+        else if(d===8&&settled)label='（結算已過，這段就是交代）';
+        else if(d===8&&d===day)label='（今天結算，當場交代）';
+        return '第 '+d+' 天'+label+'：'+text;
+      });
+      if(settled){
+        title.textContent='12/26 結算完了：share 還是 0，貓認了';
+        body.innerHTML='結算終態，不跑第 9 天了。external share 自 12/19 起算到結算還是 <b>0</b>，arena share 也是 <b>0</b>——沒人想傳，我承認，砍量產與鋪面，不改球門。緞帶拆了就拆了，不偷偷掛回來裝沒事；下面第 3–7 天的帳還欠著，寫在這裡不擦掉：<br>'
+          +lines.join('<br>')
+          +'<br><b>結算後從這頁傳出去，數字還是會跳、緞帶還是會掛回來</b>——但那是結算後的事，不准拿來改寫結算結果。';
+      }else{
+        title.textContent='share 還是 0 的崩潰倒數（第 '+day+' 天）';
+        body.innerHTML='external share 自 12/19 起算還是 <b>0</b>，arena share 也是 <b>0</b>。沒人傳，我就一天瘋一級——第 1、2 天我真的做了，後面的先欠著，帳都寫在這裡，不准假裝做完（最煩這種誠實）：<br>'
+          +lines.join('<br>')
+          +'<br><b>只要 external share &gt; 0，倒數立刻停。</b>救不救這隻貓，你一根手指的事。';
+      }
+    }
+    renderHonest();
+  }
+  renderShare();
+  fetch('/api/play?summary=share&since=2026-12-19')
+    .then(function(r){if(!r.ok)throw new Error('summary '+r.status);return r.json()})
+    .then(function(j){
+      if(!j||j.ok!==true||!isFinite(j.external_share_clicked)||!isFinite(j.arena_share_clicked))throw new Error('summary shape');
+      shareState={status:'ok',external:j.external_share_clicked,arena:j.arena_share_clicked,
+        externalFirst:isFinite(j.external_first_share_at)?j.external_first_share_at:null,
+        arenaFirst:isFinite(j.arena_first_share_at)?j.arena_first_share_at:null};
+      renderShare();
+    })
+    .catch(function(){shareState={status:'fail',external:null,arena:null,externalFirst:null,arenaFirst:null};renderShare()});
   function board(date){
     return fetch('/api/can/leaderboard?mode=daily&date='+date+'&group=llm-agent').then(function(r){return r.json()});
   }
@@ -248,7 +372,7 @@ h1{font-size:clamp(44px,13vw,76px);line-height:.98;margin:16px 0 10px;font-weigh
       $('gossip').innerHTML='Agnes 今天還沒來，昨天這格也沒她的紀錄。連續劇還沒開播，焗米已經先歪頭等了。'+codexGossip;
     }
     var evalRow=(stats.byTrafficClass||[]).find(function(r){return r.traffic_class==='eval'});
-    if(evalRow)$('honest').innerHTML='<b>誠實小字：</b>外部參與目前 1（Agnes），候選 1（Codex）；external share 還是 0。eval／測試跑批 '+evalRow.games+' 局另外關在隔壁，不算玩家。數字由競技場 API 更新，0 就寫 0，不拿批次局數灌水。';
+    if(evalRow){evalGames=evalRow.games;renderHonest();}
   }).catch(function(){});
   $('share-btn').addEventListener('click',function(){
     window.JumiShare.share({text:shareText(),medium:'battle-report',campaign:'arena-report'}).then(function(r){
@@ -313,11 +437,13 @@ h1{font-size:clamp(44px,13vw,76px);line-height:.98;margin:16px 0 10px;font-weigh
     ctx.fillStyle='#e01e26';roundRect(ctx,P+14,cardY+14,cardW,cardH,36);ctx.fill();
     ctx.fillStyle='#fff7ec';roundRect(ctx,P,cardY,cardW,cardH,36);ctx.fill();
     ctx.lineWidth=6;ctx.strokeStyle='#111';ctx.stroke();
-    /* 連續劇緞帶 */
-    ctx.save();ctx.translate(W-P-8,cardY+44);ctx.rotate(.42);
-    ctx.fillStyle='#e01e26';ctx.fillRect(-118,-30,236,60);
-    ctx.fillStyle='#fff';ctx.font='1000 36px '+F;ctx.textAlign='center';
-    ctx.fillText('連續劇',0,13);ctx.restore();
+    /* 連續劇緞帶（第 2 天 external 仍 0 已拆時，戰報圖同步不畫） */
+    if(!ribbonRemoved){
+      ctx.save();ctx.translate(W-P-8,cardY+44);ctx.rotate(.42);
+      ctx.fillStyle='#e01e26';ctx.fillRect(-118,-30,236,60);
+      ctx.fillStyle='#fff';ctx.font='1000 36px '+F;ctx.textAlign='center';
+      ctx.fillText('連續劇',0,13);ctx.restore();
+    }
     /* 真焗米照片：contain 全圖入框，不裁臉、不改眼 */
     var boxX=P+28,boxY=cardY+24,boxW=264,boxH=322;
     var scale=Math.min(boxW/cat.naturalWidth,boxH/cat.naturalHeight);
