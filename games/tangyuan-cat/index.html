@@ -37,7 +37,7 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
 #startBtn{margin-top:16px;background:#ff2e88;color:#fff;font-size:28px;padding:16px 34px}
 #againBtn{margin-top:20px;background:#ffe600;font-size:26px;padding:14px 30px}
 #shareBtn{margin-top:12px;background:#00c2ff;color:#fff;font-size:17px;padding:11px 20px}
-#shareBtn.grace{opacity:.45;pointer-events:none}
+#shareBtn.grace,#againBtn.grace{opacity:.45;pointer-events:none}
 .hidden{display:none!important}
 footer{text-align:center;font-size:12px;font-weight:700;margin-top:12px;color:#cdd8ff}
 .tw-q{position:absolute;right:20px;bottom:16px;text-align:right}
@@ -48,14 +48,18 @@ footer{text-align:center;font-size:12px;font-weight:700;margin-top:12px;color:#c
 .bob{animation:bob 1.1s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.bob{animation:none}}
 @media(max-height:500px){
-  .wrap{max-width:min(480px,calc((100dvh - 128px)*0.6094 + 24px))}
-  #cv{width:min(100%,calc((100dvh - 128px)*0.6094))}
+  .wrap{max-width:min(480px,calc((100dvh - 126px)*0.6094 + 24px))}
+  #cv{width:min(100%,calc((100dvh - 126px)*0.6094))}
   .hud{font-size:12px;padding-bottom:4px;white-space:nowrap}
   .hud span{padding:2px 8px}
   #potBtn{font-size:20px;padding:8px;margin-top:6px}
   footer{display:none}
-  .overlay h1{font-size:34px}.overlay .sub{font-size:16px;margin-top:6px}
-  #startBtn{font-size:20px;padding:10px 24px;margin-top:8px}
+  .overlay{padding:10px}
+  .overlay h1{font-size:28px}.overlay .sub{font-size:15px;margin-top:6px;padding:4px 12px}
+  .overlay .big{font-size:26px}.overlay .detail{font-size:15px;margin-top:6px}
+  #startBtn{font-size:19px;padding:8px 22px;margin-top:8px}
+  #againBtn{font-size:19px;padding:8px 22px;margin-top:10px}
+  #shareBtn{font-size:15px;padding:8px 16px;margin-top:8px}
 }
 </style>
 <link rel="stylesheet" href="../../assets/mobile.css">
@@ -73,7 +77,7 @@ footer{text-align:center;font-size:12px;font-weight:700;margin-top:12px;color:#c
       <h1 class="bob">搓湯圓！</h1>
       <p class="sub">畫圈搓圓，別黏手！</p>
       <button id="startBtn">開始搓 ▶</button>
-      <details class="tw-q"><summary>?</summary><div>手指繞著湯圓畫圈：搓得圓、變大顆，就按「下鍋」得分。搓太快或搓太大會黏手破皮，整顆沒了。60 秒搓越多分越高。</div></details>
+      <details class="tw-q"><summary>?</summary><div>手指繞著湯圓畫圈：搓得圓、變大顆，就按「下鍋」得分。搓太快或搓太大會黏手破皮，整顆沒了；快黏手時放手休息，黏手會退，但時鐘在走。60 秒搓越多分越高。</div></details>
     </div>
     <div class="overlay hidden" id="screenOver">
       <p class="big" id="overTitle">冬至快樂！</p>
@@ -111,26 +115,28 @@ let score=0,banked=0,burstCount=0,bestBall=0,timeLeft=GAME_SEC;
 let ball=null,phaseT=0,popup=null,particles=[],warned=false;
 let best=0;try{best=+localStorage.getItem(BEST_KEY)||0}catch(e){}
 let simMode=false;
-const pointer={down:false,id:null,x:CX,y:CY,lastTheta:null,dir:0,revCool:0};
+const pointer={down:false,id:null,x:CX,y:CY,lastTheta:null,dir:0,dirAcc:0,revCool:0};
 let travelTotal=0,halfRevAcc=0;
 
 function newBall(){
   const raw=[];for(let i=0;i<24;i++)raw.push(rand()*2-1);
   const noise=raw.map((v,i)=>(raw[(i+23)%24]+v*2+raw[(i+1)%24])/4);
   ball={r:R0,round:0.45,risk:0,noise:noise,travel:0};
-  warned=false;pointer.lastTheta=null;pointer.dir=0;halfRevAcc=0;
+  warned=false;pointer.lastTheta=null;pointer.dir=0;pointer.dirAcc=0;halfRevAcc=0;
 }
 newBall();
 
 function pointsFor(b){
   return Math.round(Math.pow(Math.max(0,b.r-26),1.7)*(0.22+0.78*b.round*b.round));
 }
-function speedFactor(w){ /* 角速度甜區 2.2~5.5 rad/s */
+function speedFactor(w){ /* 角速度甜區 2.2~4.6 rad/s（2026-12-19 修：舊甜區到 5.5，
+   成長正比於行程＝貼著甜區上限搓無代價最優，sim 7669 分碾壓 careful 6103；
+   收窄後快搓要付圓度代價） */
   if(w<0.8)return w/0.8*0.35;
   if(w<2.2)return 0.35+(w-0.8)/1.4*0.65;
-  if(w<=5.5)return 1;
-  if(w<9)return 1-(w-5.5)/3.5*0.75;
-  return 0.1;
+  if(w<=4.6)return 1;
+  if(w<7.5)return 1-(w-4.6)/2.9*0.8;
+  return 0.12;
 }
 function wrapAngle(a){while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a}
 
@@ -144,20 +150,27 @@ function rub(dt){
   if(Math.abs(dTheta)>1.2||dt<=0)return; /* 瞬移不算搓 */
   const w=Math.abs(dTheta)/dt;
   const inZone=d>0.4*ball.r&&d<2.1*ball.r;
-  if(!inZone||Math.abs(dTheta)<0.0001){ball.risk=Math.max(0,ball.risk-0.025*dt);return}
+  if(!inZone||Math.abs(dTheta)<0.0001){ball.risk=Math.max(0,ball.risk-0.09*dt);return}
   const radiusFactor=Math.exp(-Math.pow((d-1.12*ball.r)/(0.6*ball.r),2));
   let dirFactor=1;
   const sign=Math.sign(dTheta);
+  /* 方向鎖：同向累積 0.8 rad 才鎖定，之後反向行程打折，要持續反向搓滿
+     1.6 rad 才換鎖。舊版每幀就把 dir 改成當下方向，反向懲罰只生效一幀，
+     來回搓（oscillate）sim 4025 分＝careful 的 66%，退化策略沒被擋（2026-12-19 修）。 */
+  if(w>1){
+    pointer.dirAcc=Math.max(-0.8,Math.min(0.8,pointer.dirAcc+dTheta));
+    if(pointer.dirAcc>=0.8)pointer.dir=1;
+    else if(pointer.dirAcc<=-0.8)pointer.dir=-1;
+  }
   if(pointer.dir!==0&&sign!==pointer.dir&&w>1){
-    dirFactor=0.35; /* 反向搓：圓度打折、黏手加一筆（有冷卻防抖） */
+    dirFactor=0.25; /* 反向搓：圓度打折、黏手加一筆（有冷卻防抖） */
     if(pointer.revCool<=0){ball.risk+=0.012;pointer.revCool=0.25}
   }
-  if(w>1)pointer.dir=sign;
   const q=speedFactor(w)*radiusFactor*dirFactor;
   const travel=Math.abs(dTheta);
   ball.travel+=travel;travelTotal+=travel;
   ball.r=Math.min(R_MAX,ball.r+GROW*travel*q/(1+(ball.r-R0)/30));
-  ball.round=Math.max(0.05,Math.min(1,ball.round+0.075*travel*(q-0.42)));
+  ball.round=Math.max(0.05,Math.min(1,ball.round+0.11*travel*(q-0.5))); /* 圓度反應加快：亂搓真的變不圓，好搓照樣飽和 */
   /* 黏手風險：越大越黏、太快更黏、亂搓（低 q 高速）也黏 */
   ball.risk+=dt*(Math.max(0,(ball.r-48)/40)*0.46*(0.5+w/8)
                 +Math.max(0,w-6.5)*0.045
@@ -190,7 +203,7 @@ function tick(dt){
     timeLeft-=dt;
     if(state==="play"){
       if(pointer.down)rub(dt);
-      else ball.risk=Math.max(0,ball.risk-0.025*dt); /* 放手休息退黏，但時鐘在走 */
+      else ball.risk=Math.max(0,ball.risk-0.09*dt); /* 放手休息退黏（2026-12-19 由 0.025 提高：舊值退 0.7 要 28 秒，休息決策不存在），但時鐘在走 */
     }else{
       phaseT-=dt;
       if(phaseT<=0&&timeLeft>0){newBall();state="play"}
@@ -213,12 +226,18 @@ function gameOver(){
   if(window.JumiPlay&&!simMode)JumiPlay.complete(); /* 漏斗 complete（game_started 由 mobile.js 載入時送） */
   const isNew=score>best;
   if(isNew&&!simMode){best=score;try{localStorage.setItem(BEST_KEY,best)}catch(e){}}
-  $("overTitle").textContent=score>=3000?"湯圓大師！🏆":score>=1500?"冬至快樂！🍡":"湯圓黏手啦！";
+  /* 評級照 2026-12-19 sim 校準：熟手 ~5550、普通 ~5000、新手 ~4000、來回搓退化 <2500。
+     舊門檻 3000 讓小顆連下鍋（3060）都變大師，評級沒意義。 */
+  $("overTitle").textContent=score>=5400?"湯圓大師！🏆":score>=4200?"冬至快樂！🍡":
+    score>=2200?"有吃湯圓，有長一歲！":"湯圓黏手啦！";
   $("overDetail").innerHTML="下鍋 "+banked+" 顆 · 破皮 "+burstCount+" 顆"+
+    (banked>0?" · 最大顆 "+bestBall+" 分":"")+
     "<br>得分 "+score+" · 最高 "+Math.max(best,score)+(isNew&&score>0&&!simMode?" 🏆 新紀錄！":"");
   $("screenOver").classList.remove("hidden");
   const sb=$("shareBtn");sb.textContent="📤 分享戰績";
-  sb.classList.add("grace");setTimeout(()=>sb.classList.remove("grace"),900);
+  /* 結算瞬間玩家還在連點畫面，兩顆鈕都擋 0.9 秒防誤觸跳過結算/分享 */
+  const ab=$("againBtn");sb.classList.add("grace");ab.classList.add("grace");
+  setTimeout(()=>{sb.classList.remove("grace");ab.classList.remove("grace")},900);
 }
 function updateHud(){
   const tTxt=Math.ceil(timeLeft)+" 秒";if($("hudTime").textContent!==tTxt)$("hudTime").textContent=tTxt;
@@ -238,7 +257,7 @@ function burst(x,y,color,n){for(let i=0;i<n;i++){const a=rand()*Math.PI*2,s=1+ra
 function muted(){try{return localStorage.getItem("jumi-sfx-mute")==="1"}catch(e){return false}}
 let AC=null;
 function tone(freq,dur,type,vol){
-  if(muted())return;
+  if(simMode||muted())return;
   try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
     if(AC.state==="suspended")AC.resume();
     const o=AC.createOscillator(),g=AC.createGain();
@@ -251,7 +270,7 @@ function tone(freq,dur,type,vol){
 function pop(r){tone(300+(r-R0)*7,0.09,"sine",0.05)}       /* 越大顆音越高 */
 function splash(){tone(520,0.16,"triangle",0.08);setTimeout(()=>tone(780,0.14,"triangle",0.06),90)}
 function squeak(){tone(900,0.2,"sawtooth",0.04)}
-function buzz(ms){if(navigator.vibrate)navigator.vibrate(ms)}
+function buzz(ms){if(!simMode&&navigator.vibrate)navigator.vibrate(ms)} /* sim 不震：bot 掃描曾噴 18 萬條 vibrate 被擋的 console error */
 
 /* ===== 畫面 ===== */
 function px(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
@@ -484,7 +503,7 @@ cv.addEventListener("pointermove",e=>{
 });
 function pointerUp(e){
   if(e&&pointer.id!==null&&e.pointerId!==pointer.id)return;
-  pointer.down=false;pointer.id=null;pointer.lastTheta=null;pointer.dir=0;
+  pointer.down=false;pointer.id=null;pointer.lastTheta=null;pointer.dir=0;pointer.dirAcc=0;
 }
 cv.addEventListener("pointerup",pointerUp);
 cv.addEventListener("pointercancel",pointerUp);
@@ -503,8 +522,20 @@ $("shareBtn").addEventListener("click",async e=>{
   const text="我搓了 "+banked+" 顆湯圓、"+score+" 分！冬至來搓湯圓，超過 "+score+" 分算你贏：";
   let r="failed";
   if(window.JumiShare)r=await JumiShare.share({text:text,medium:"result",campaign:"tangyuan-cat",url:url});
+  else{ /* core 沒載到（被擋/離線）也要真的試：系統分享→剪貼簿→textarea */
+    try{
+      if(navigator.share){await navigator.share({title:document.title,text:text,url:url});r="shared"}
+      else if(navigator.clipboard&&navigator.clipboard.writeText){
+        await navigator.clipboard.writeText(text+" "+url);r="copied"}
+      else{const ta=document.createElement("textarea");ta.value=text+" "+url;
+        document.body.appendChild(ta);ta.select();
+        r=document.execCommand("copy")?"copied":"failed";ta.remove()}
+    }catch(err){r=(err&&err.name==="AbortError")?"cancelled":"failed"}
+  }
   if(r==="copied")$("shareBtn").textContent="✅ 已複製連結！";
-  else if(r==="failed")$("shareBtn").textContent="複製失敗，長按網址分享";
+  else if(r==="shared")$("shareBtn").textContent="✅ 已分享！";
+  else if(r==="cancelled")$("shareBtn").textContent="📤 分享戰績";
+  else $("shareBtn").textContent="複製失敗，長按網址分享";
 });
 
 /* ===== bot 實測：同一條 tick、合成手指軌跡、快轉 60 秒 ===== */
