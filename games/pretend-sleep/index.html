@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>裝睡！焗米偷吃中 | 焗米</title>
+<meta name="description" content="主人去洗手了，桌上有一條魚。按住偷吃、放開裝睡。腳步聲有真有假，讀錯線索就被抓包拍羞辱照。60 秒你能偷吃幾％？">
+<link rel="icon" href="../../assets/favicon.png">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<meta property="og:title" content="裝睡！焗米偷吃中">
+<meta property="og:description" content="按住偷吃、放開裝睡。主人腳步有真假，被抓包魚沒收。你敢貪到幾％？">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/og-jumi.jpg">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#1a0f14;color:#fff;min-height:100dvh;overflow-x:hidden}
+#app{max-width:560px;margin:0 auto;padding:14px 12px calc(12px + env(safe-area-inset-bottom))}
+h1{font-size:1.7rem;line-height:1.15}h1 .hl{color:#ffd400}
+.sub{opacity:.9;margin:5px 0 10px;font-weight:700;font-size:.95rem}
+#hud{display:flex;gap:8px;font-weight:900;margin-bottom:10px}
+#hud div{flex:1;background:rgba(255,255,255,.09);border:2px solid rgba(255,255,255,.16);border-radius:12px;padding:7px 4px;text-align:center;font-size:.95rem}
+#stage{position:relative;border-radius:22px;overflow:hidden;border:3px solid #0a0f16;box-shadow:0 14px 36px rgba(0,0,0,.55);background:#2b1608}
+canvas{display:block;width:100%;height:auto;touch-action:none}
+#banner{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.72);border:2px solid #ffd400;color:#ffd400;font-weight:900;padding:7px 16px;border-radius:999px;font-size:1.02rem;white-space:nowrap;pointer-events:none}
+#banner.danger{border-color:#ff4757;color:#ff6b81;animation:pulse .4s infinite alternate}
+@keyframes pulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.07)}}
+#noisewrap{display:flex;align-items:center;gap:8px;margin:10px 2px 2px;font-weight:900;font-size:.9rem}
+#noisebar{flex:1;height:16px;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);border-radius:999px;overflow:hidden}
+#noise{height:100%;width:0%;background:linear-gradient(90deg,#2ecc71,#ffd400 60%,#ff4757);transition:width .08s linear}
+#msg{min-height:2.5em;font-weight:800;text-align:center;padding:6px 4px}
+.row{display:flex;gap:10px;margin-top:6px}
+button{font:inherit;font-weight:900;border:3px solid #111;border-radius:16px;padding:16px;cursor:pointer;box-shadow:0 5px 0 #111;touch-action:none}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #111}
+#eat{flex:1;background:#ffd400;color:#111;font-size:1.45rem}
+#eat.eating{background:#ff9f1a}
+#eat.sleeping{background:#5b7db1;color:#fff}
+#start{flex:1;background:#2ecc71;color:#063;font-size:1.3rem}
+#share{width:100%;margin-top:10px;background:#111;color:#ffd400;font-size:1.05rem;display:none}
+#again{width:100%;margin-top:10px;background:#fff;color:#111;display:none}
+.honest{opacity:.65;font-size:.82rem;margin-top:12px;line-height:1.6}
+.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-9px) rotate(-1deg)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>裝睡！<span class="hl">焗米偷吃中</span></h1>
+  <p class="sub">主人去洗手了，桌上有一條魚。按住偷吃，放開裝睡。腳步聲有真有假——讀線索，別貪到被抓。</p>
+  <div id="hud">
+    <div>🐟 偷吃 <span id="pct">0.0</span>%</div>
+    <div>⏰ <span id="time">60</span> 秒</div>
+    <div>⭐ <span id="score">0</span></div>
+  </div>
+  <div id="stage">
+    <canvas id="cv" width="780" height="900"></canvas>
+    <div id="banner">主人去洗手了…</div>
+  </div>
+  <div id="noisewrap"><span>🔊 咀嚼聲</span><div id="noisebar"><div id="noise"></div></div></div>
+  <div id="msg">真腳步：拖鞋啪搭＋門縫有腳。假腳步：電視笑聲、影子沒動。</div>
+  <div class="row">
+    <button id="start" type="button">開始偷吃</button>
+    <button id="eat" type="button" disabled>按住偷吃 🐟</button>
+  </div>
+  <button id="share" type="button">⚔️ 下戰書：你敢貪到幾％</button>
+  <button id="again" type="button">再偷吃一次</button>
+  <p class="honest">每天同一位主人、同一串腳步。被抓包魚沒收分數砍半；太膽小魚被收走。</p>
+</div>
+<script src="../../assets/mobile.js"></script>
+<script src="../../assets/share-card.js"></script>
+<script src="logic.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var cv=$('cv'),ctx=cv.getContext('2d');
+var params=new URLSearchParams(location.search);
+var today=new Date(Date.now()+8*3600*1000).toISOString().slice(0,10);
+var seed=params.get('seed')||today;
+var L=window.PretendSleep;
+var s=null,holding=false,playing=false,lastTs=0,raf=0,audio=null,particles=[],flash=0;
+var catImg=new Image();catImg.src='../../assets/jumi-ref-front.png';
+function beep(f,d,type,vol){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+  var o=audio.createOscillator(),g=audio.createGain();o.type=type||'sine';o.frequency.value=f;
+  g.gain.setValueAtTime(vol||.14,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);
+  o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d);}catch(e){}}
+function chewSnd(){beep(180+Math.random()*120,.07,'triangle',.10)}
+function stepSnd(real){beep(real?140:520,.12,real?'sine':'square',real?.16:.05);setTimeout(function(){beep(real?120:620,.12,real?'sine':'square',real?.16:.05)},220)}
+function caughtSnd(){beep(880,.2,'square',.18);setTimeout(function(){beep(440,.35,'square',.18)},180);if(navigator.vibrate)navigator.vibrate([80,40,160])}
+
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+
+function draw(now){
+  var W=780,H=900;
+  // 廚房牆＋暖光
+  var g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#4a2410');g.addColorStop(.55,'#6b3a17');g.addColorStop(1,'#2b1608');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  var lamp=ctx.createRadialGradient(300,120,40,300,120,560);
+  lamp.addColorStop(0,'rgba(255,214,120,.55)');lamp.addColorStop(1,'rgba(255,214,120,0)');
+  ctx.fillStyle=lamp;ctx.fillRect(0,0,W,H);
+  // 磁磚
+  ctx.strokeStyle='rgba(255,255,255,.07)';ctx.lineWidth=2;
+  for(var ty=60;ty<470;ty+=68){ctx.beginPath();ctx.moveTo(0,ty);ctx.lineTo(520,ty);ctx.stroke()}
+  for(var tx=40;tx<520;tx+=86){ctx.beginPath();ctx.moveTo(tx,0);ctx.lineTo(tx,470);ctx.stroke()}
+  // 吊燈
+  ctx.strokeStyle='#111';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(300,0);ctx.lineTo(300,72);ctx.stroke();
+  ctx.fillStyle='#ffd400';ctx.beginPath();ctx.moveTo(238,128);ctx.lineTo(362,128);ctx.lineTo(326,72);ctx.lineTo(274,72);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#fff3b0';ctx.beginPath();ctx.arc(300,136,20,0,7);ctx.fill();
+
+  var seg=s?L.segAt(s.segs,s.t):{phase:'safe'};
+  var phase=seg.phase;
+  // 門（右）＋門縫光＋主人影子
+  var doorX=560,doorY=90,doorW=190,doorH=470;
+  ctx.fillStyle='#201006';rr(doorX-12,doorY-12,doorW+24,doorH+24,14);ctx.fill();
+  var dg=ctx.createLinearGradient(doorX,0,doorX+doorW,0);
+  var open=(phase==='peek')?0.85:(phase==='warn'&&!seg.fake?0.4:(phase==='warn'?0.15:0.06));
+  dg.addColorStop(0,'rgba(255,220,150,'+(0.25+open*0.75)+')');dg.addColorStop(1,'#7a4a1e');
+  ctx.fillStyle=dg;rr(doorX,doorY,doorW,doorH,10);ctx.fill();
+  // 主人剪影：warn 真=靠近變大，peek=探頭，假=衣帽架不動
+  ctx.save();ctx.beginPath();rr(doorX,doorY,doorW,doorH,10);ctx.clip();
+  var shScale=phase==='peek'?1.25:(phase==='warn'&&!seg.fake?0.95:(phase==='warn'?0.55:0.4));
+  var shX=doorX+doorW/2,shY=doorY+doorH;
+  ctx.fillStyle='rgba(20,8,2,.88)';
+  ctx.beginPath();ctx.arc(shX,shY-300*shScale,52*shScale,0,7);ctx.fill();           // 頭
+  rr(shX-78*shScale,shY-252*shScale,156*shScale,252*shScale,60*shScale);ctx.fill(); // 身
+  if(phase==='peek'){ // 眼睛盯著你
+    ctx.fillStyle='#fff';
+    ctx.beginPath();ctx.arc(shX-24,shY-308*shScale,13,0,7);ctx.arc(shX+24,shY-308*shScale,13,0,7);ctx.fill();
+    ctx.fillStyle='#111';
+    ctx.beginPath();ctx.arc(shX-24,shY-306*shScale,6,0,7);ctx.arc(shX+24,shY-306*shScale,6,0,7);ctx.fill();
+  }
+  if(phase==='warn'&&!seg.fake){ // 門縫的腳（真線索）
+    ctx.fillStyle='rgba(20,8,2,.95)';
+    rr(shX-58,doorY+doorH-26,52,20,9);ctx.fill();rr(shX+8,doorY+doorH-26,52,20,9);ctx.fill();
+  }
+  ctx.restore();
+  ctx.fillStyle='#ffd400';ctx.beginPath();ctx.arc(doorX+26,doorY+doorH/2,10,0,7);ctx.fill();
+
+  // 桌子（透視）
+  ctx.fillStyle='#8a5524';ctx.beginPath();ctx.moveTo(30,560);ctx.lineTo(750,560);ctx.lineTo(780,900);ctx.lineTo(0,900);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(60,30,5,.5)';ctx.lineWidth=3;
+  for(var i=0;i<6;i++){ctx.beginPath();ctx.moveTo(90+i*120,560);ctx.lineTo(40+i*140,900);ctx.stroke()}
+  ctx.fillStyle='rgba(255,220,150,.16)';ctx.fillRect(30,560,720,14);
+
+  var eaten=s?s.eaten:0;
+  // 盤子＋魚（被吃掉的部分真的消失，露出魚骨）
+  var px=470,py=720;
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(px,py+34,190,42,0,0,7);ctx.fill();
+  ctx.fillStyle='#f4f6f8';ctx.beginPath();ctx.ellipse(px,py,196,58,0,0,7);ctx.fill();
+  ctx.fillStyle='#dbe4ea';ctx.beginPath();ctx.ellipse(px,py-4,168,46,0,0,7);ctx.fill();
+  var remain=1-eaten/100;
+  if(remain>0.02){
+    ctx.save();
+    ctx.beginPath();ctx.rect(px-170,py-90,340*remain,150);ctx.clip(); // 從尾巴那端被吃掉
+    // 魚身
+    var fg=ctx.createLinearGradient(px-160,py-60,px+160,py+30);
+    fg.addColorStop(0,'#ffb347');fg.addColorStop(.55,'#ff7b39');fg.addColorStop(1,'#e6511d');
+    ctx.fillStyle=fg;
+    ctx.beginPath();ctx.ellipse(px,py-18,158,52,0,0,7);ctx.fill();
+    // 魚尾
+    ctx.beginPath();ctx.moveTo(px+140,py-18);ctx.lineTo(px+196,py-66);ctx.lineTo(px+196,py+30);ctx.closePath();ctx.fill();
+    // 魚鰭＋紋
+    ctx.fillStyle='rgba(180,60,10,.65)';
+    ctx.beginPath();ctx.moveTo(px-30,py-64);ctx.lineTo(px+26,py-96);ctx.lineTo(px+58,py-58);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=5;
+    for(var a=-90;a<130;a+=44){ctx.beginPath();ctx.arc(px+a,py-18,30,-1.1,1.1);ctx.stroke()}
+    // 魚眼（頭在左邊，最後才被吃）
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(px-118,py-34,15,0,7);ctx.fill();
+    ctx.fillStyle='#111';ctx.beginPath();ctx.arc(px-118,py-34,7.5,0,7);ctx.fill();
+    ctx.restore();
+  }
+  // 魚骨（吃掉的證據）
+  if(eaten>4){
+    ctx.strokeStyle='#fff8e6';ctx.lineWidth=7;ctx.lineCap='round';
+    var boneFrom=px-170+340*remain;
+    ctx.beginPath();ctx.moveTo(Math.max(px-150,boneFrom-8),py-18);ctx.lineTo(px+150,py-18);ctx.stroke();
+    ctx.lineWidth=5;
+    for(var bx=Math.max(px-130,boneFrom);bx<px+140;bx+=34){
+      ctx.beginPath();ctx.moveTo(bx,py-18);ctx.lineTo(bx+12,py-48);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(bx,py-18);ctx.lineTo(bx+12,py+12);ctx.stroke();
+    }
+  }
+  // 蔥花
+  ctx.fillStyle='#37c978';
+  [[-60,-52],[10,-70],[70,-46],[-110,-30]].forEach(function(o){
+    if(px+o[0]<px-170+340*remain){ctx.beginPath();ctx.arc(px+o[0],py+o[1],7,0,7);ctx.fill()}});
+
+  // 焗米（參考 sprite，不拉伸；吃=咀嚼彈跳，裝睡=歪頭閉眼感＋Zzz）
+  var eating=playing&&holding, sleeping=playing&&!holding;
+  var bob=eating?Math.abs(Math.sin(now/70))*14:(sleeping?Math.sin(now/600)*4:Math.sin(now/500)*5);
+  var squash=eating?1+Math.sin(now/70)*0.05:1;
+  var catH=430,catW=catH*(293/442);
+  var catX=58,catY=880-catH-bob;
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(catX+catW/2,884,120,20,0,0,7);ctx.fill();
+  if(catImg.complete&&catImg.naturalWidth){
+    ctx.save();
+    ctx.translate(catX+catW/2,catY+catH);
+    ctx.rotate(sleeping?-0.10:(eating?Math.sin(now/70)*0.035:-0.03));
+    ctx.scale(1,squash);
+    ctx.drawImage(catImg,-catW/2,-catH,catW,catH);
+    ctx.restore();
+  }
+  if(sleeping&&playing){
+    ctx.fillStyle='#bcd7ff';ctx.font='900 44px sans-serif';
+    var zz=(now/500)%1;
+    ctx.globalAlpha=1-zz;ctx.fillText('Z',catX+catW-6,catY+70-zz*56);
+    ctx.font='900 30px sans-serif';ctx.fillText('z',catX+catW+30,catY+96-zz*44);
+    ctx.globalAlpha=1;
+  }
+  if(eating&&Math.random()<0.5){
+    particles.push({x:px-120+Math.random()*180,y:py-40,vx:-40-Math.random()*70,vy:-70-Math.random()*90,life:1,r:4+Math.random()*6});
+  }
+  particles=particles.filter(function(p){return p.life>0});
+  particles.forEach(function(p){
+    p.x+=p.vx/60;p.y+=p.vy/60;p.vy+=260/60;p.life-=0.022;
+    ctx.fillStyle='rgba(255,180,90,'+Math.max(0,p.life)+')';
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();
+  });
+  if(flash>0){ctx.fillStyle='rgba(255,255,255,'+(flash*0.75)+')';ctx.fillRect(0,0,W,H);flash-=0.06}
+  if(s&&s.done&&s.result==='caught'){
+    ctx.strokeStyle='#ff4757';ctx.lineWidth=16;ctx.strokeRect(8,8,W-16,H-16);
+    ctx.save();ctx.translate(W/2,300);ctx.rotate(-0.16);
+    ctx.fillStyle='rgba(224,30,38,.92)';rr(-190,-52,380,104,16);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='900 58px sans-serif';ctx.textAlign='center';
+    ctx.fillText('抓 包 ！',0,20);ctx.restore();ctx.textAlign='left';
+  }
+}
+function hud(){
+  if(!s)return;
+  $('pct').textContent=s.eaten.toFixed(1);
+  $('time').textContent=Math.ceil(L.DURATION-s.t);
+  $('score').textContent=L.score(s);
+  $('noise').style.width=s.noise+'%';
+}
+function bannerFor(seg){
+  var b=$('banner');
+  if(!playing){b.textContent='主人去洗手了…';b.className='';return}
+  b.textContent=seg.tell;
+  b.className=(seg.phase==='peek'||(seg.phase==='warn'&&!seg.fake))?'danger':'';
+  b.id='banner';
+}
+var chewAcc=0;
+function loop(ts){
+  if(!playing)return;
+  var dt=Math.min(0.05,(ts-lastTs)/1000||0.016);lastTs=ts;
+  var ev=L.step(s,dt,holding);
+  ev.forEach(function(e){
+    if(e.type==='phase'){
+      bannerFor(L.segAt(s.segs,s.t));
+      if(e.phase==='warn')stepSnd(!e.fake);
+      if(e.phase==='dog')beep(620,.14,'square',.12);
+      if(e.phase==='retreat')$('msg').textContent='假的！剛才裝睡白浪費了，快吃回來！';
+      if(e.phase==='peek')$('msg').textContent='主人探頭——裝睡！不要動！';
+    }
+    if(e.type==='stage')$('msg').textContent='吃掉 '+(e.stage*20)+'%！主人腳步變快了…';
+  });
+  if(holding){chewAcc+=dt;if(chewAcc>0.24){chewAcc=0;chewSnd()}}
+  draw(ts);hud();
+  if(s.done){finish();return}
+  raf=requestAnimationFrame(loop);
+}
+function finish(){
+  playing=false;holding=false;
+  $('eat').disabled=true;$('eat').textContent='按住偷吃 🐟';$('eat').className='';
+  draw(performance.now());hud();
+  var v=L.verdict(s);
+  $('banner').textContent=s.eaten.toFixed(1)+'%';$('banner').className=s.result==='caught'?'danger':'';
+  $('msg').textContent=v+' 分數 '+L.score(s)+'。';
+  if(s.result==='caught'){caughtSnd();flash=1;(function fade(){draw(performance.now());if(flash>0)requestAnimationFrame(fade)})();
+    $('stage').classList.remove('shake');void $('stage').offsetWidth;$('stage').classList.add('shake');}
+  else beep(784,.25);setTimeout(function(){beep(988,.35)},200);
+  try{var best=parseFloat(localStorage.getItem('pretend-sleep-best')||'0');
+    if(s.eaten>best)localStorage.setItem('pretend-sleep-best',String(s.eaten));}catch(e){}
+  fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({game:'pretend-sleep',name:'焗米',score:L.score(s)})}).catch(function(){});
+  $('share').style.display='block';$('again').style.display='block';
+}
+function start(){
+  s=L.createGame(seed);playing=true;holding=false;particles=[];flash=0;
+  $('start').style.display='none';$('share').style.display='none';$('again').style.display='none';
+  $('eat').disabled=false;$('msg').textContent='按住偷吃！聽到拖鞋聲就放開裝睡。';
+  bannerFor(L.segAt(s.segs,0));lastTs=performance.now();
+  cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+}
+function setHold(v){
+  if(!playing)return;
+  holding=v;
+  var b=$('eat');
+  b.textContent=v?'偷吃中…嚼嚼嚼':'裝睡中…Zzz';
+  b.className=v?'eating':'sleeping';b.id='eat';
+}
+var eatBtn=$('eat');
+eatBtn.addEventListener('pointerdown',function(e){e.preventDefault();try{eatBtn.setPointerCapture(e.pointerId)}catch(err){}setHold(true)});
+['pointerup','pointercancel','lostpointercapture'].forEach(function(t){
+  eatBtn.addEventListener(t,function(){setHold(false)})});
+cv.addEventListener('pointerdown',function(e){e.preventDefault();setHold(true)});
+window.addEventListener('pointerup',function(){setHold(false)});
+window.addEventListener('keydown',function(e){if(e.code==='Space'){e.preventDefault();if(!playing&&!s)start();else setHold(true)}});
+window.addEventListener('keyup',function(e){if(e.code==='Space')setHold(false)});
+$('start').addEventListener('click',start);
+$('again').addEventListener('click',start);
+$('share').addEventListener('click',function(){
+  if(!s)return;
+  var url='https://jumi-games.pages.dev/games/pretend-sleep/?seed='+encodeURIComponent(seed);
+  var text=s.result==='caught'
+    ?'我偷吃到 '+s.eaten.toFixed(1)+'% 就被主人抓包拍羞辱照。你敢貪到幾％？'
+    :'我偷吃掉 '+s.eaten.toFixed(1)+'% 的魚還沒被抓。你敢貪到幾％？';
+  if(window.JumiCard&&JumiCard.share){
+    JumiCard.share({text:text,title:'裝睡！焗米偷吃中',game:'裝睡！焗米偷吃中',url:url,
+      lines:[s.eaten.toFixed(1)+'%','被抓就沒收','換你偷吃'],stamp:s.result==='caught'?'抓包':'沒被抓'});
+  }else if(navigator.share){navigator.share({title:'裝睡！焗米偷吃中',text:text,url:url}).catch(function(){})}
+});
+s=L.createGame(seed);draw(0);hud();
+if(catImg.complete)draw(0);else catImg.onload=function(){draw(0)};
+})();
+</script>
+</body>
+</html>
