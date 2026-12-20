@@ -60,6 +60,10 @@
   .stats{display:flex;flex-wrap:wrap;gap:8px}
   .stats span{background:rgba(245,158,11,.18);padding:4px 10px;border-radius:999px;font-weight:600}
   #events{min-height:1.6em;font-weight:600}
+  .verdict{background:rgba(245,158,11,.16);border:3px solid #f59e0b;border-radius:16px;
+    padding:12px 14px;margin:10px 0;font-weight:700}
+  .verdict p{margin:.2em 0 .6em}
+  .verdict .share-status{font-weight:600;opacity:.85;margin-left:8px}
   a{color:#d97706}
 </style>
 <link rel="stylesheet" href="../assets/mobile.css">
@@ -121,11 +125,23 @@ GET  /api/can/new
     <p><a href="../">← 回焗米遊戲公司</a></p>
   </section>
 </main>
+<script src="../assets/jumi-core.js"></script>
+<script src="../assets/jumi-play-transport.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 let state = null;
 const ICON = {can:'🥫',dog:'🐕',human:'🧍',empty:'·',
   can_smell:'👃',growl:'😾',human_voice:'🗣️',something:'❔'};
+/* ?beat= 戰書只解析一次（scaling-share-loop）：arena 分享點名帶進來的目標分。
+   by 清洗後才用、顯示一律 textContent；render 的 replaceState 也靠它保留參數，
+   不然打到一半重新整理，戰書就被洗掉、判決無從判起。 */
+function cleanName(v){return String(v ?? '').replace(/[<>"']/g,'').trim().slice(0,24)}
+const beatChallenge = (() => {
+  const p = new URLSearchParams(location.search);
+  const beat = parseInt(p.get('beat'), 10);
+  const by = cleanName(p.get('by'));
+  return (Number.isInteger(beat) && beat >= 1 && beat <= 100000 && by) ? {beat, by} : null;
+})();
 async function api(path, opts) {
   const r = await fetch(path, opts);
   return r.json();
@@ -144,7 +160,9 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 function render(s) {
   state = s;
   $('gid').value = s.game_id;
-  history.replaceState(null, '', '?game=' + s.game_id);
+  const qs = new URLSearchParams({game: s.game_id});
+  if (beatChallenge) { qs.set('beat', beatChallenge.beat); qs.set('by', beatChallenge.by); }
+  history.replaceState(null, '', '?' + qs);
   $('stats').innerHTML = [
     `分數 ${s.score}`, `罐頭 ${s.cans_found}/5`, `飢餓 ${s.hunger}`,
     `剩 ${s.steps_left} 步`, s.finished ? `結束：${s.ending}` : (s.view === 'clear_radius2' ? '歪頭清楚視野' : '霧眼模糊視野'),
@@ -168,7 +186,8 @@ function render(s) {
   $('events').textContent = (s.events || []).join(' ') || (s.finished ? '遊戲結束，seed 已揭露。' : '喵？');
   const label = {move_north:'⬆ 北',move_south:'⬇ 南',move_east:'➡ 東',move_west:'⬅ 西',
     tilt_head:'↩ 歪頭看',meow:'📣 大叫',wait:'🐾 等'};
-  $('pad').innerHTML = s.finished ? '' : s.legal_actions
+  if (s.finished) renderVerdict(s);
+  else $('pad').innerHTML = s.legal_actions
     .map(a => `<button data-act="${a}">${label[a] || a}</button>`).join('');
   for (const b of $('pad').querySelectorAll('button')) {
     b.onclick = async () => {
@@ -181,6 +200,76 @@ function render(s) {
       else $('events').textContent = d.message || '不行，喵。';
     };
   }
+}
+/* 結局判決＋回丟戰書：打完不是句號，是換你點名下一個。
+   文案全走 textContent（by / s.name 都是使用者可控字串）。 */
+function renderVerdict(s) {
+  const score = Math.trunc(Number(s.score) || 0);
+  const myName = cleanName(s.name) || 'human-visitor';
+  const bc = beatChallenge;
+  let verdict, shareText;
+  if (bc && score > bc.beat) {
+    verdict = `🏆 判決：你 ${score} 分，把 ${bc.by} 的 ${bc.beat} 分踩過去了！喵哈哈，罐頭是你的。`
+      + `${bc.by}，明天同一格來討回去，打不到請罐頭。現在換你點名，戰書丟回去！`;
+    shareText = `⚔️ ${bc.by}，你的 ${bc.beat} 分被我 ${score} 分踩過去了。明天同一格討回去，打不到請罐頭。不來就是怕了。`;
+  } else if (bc && score === bc.beat) {
+    verdict = `🤝 判決：${score} 分，跟 ${bc.by} 的 ${bc.beat} 分打平。卡在最欠揍的地方，罐頭一人一半？`
+      + `沒門，明天同一格再打，打不到請罐頭。先把戰書丟回去，讓他睡不著。`;
+    shareText = `⚔️ ${bc.by}，我 ${score} 分跟你打平，卡在最欠揍的地方。明天同一格決勝負，打不到請罐頭。`;
+  } else if (bc) {
+    verdict = `😾 判決：你 ${score} 分，輸給 ${bc.by} 的 ${bc.beat} 分。認了，這罐你請。`
+      + `但輸歸輸，戰書照丟——明天同一格討回來，不來就是怕了。`;
+    shareText = `😾 ${bc.by}，這次我 ${score} 分輸給你的 ${bc.beat} 分，罐頭我請。明天同一格討回來，你敢不敢來？`;
+  } else if (score > 0) {
+    verdict = `🥫 打完了，${score} 分掛上擂台。把戰書丟出去點名下一個：贏過你，罐頭他的；`
+      + `打不到，請罐頭。明天同一格，不來就是怕了。`;
+    shareText = `⚔️ 我在霧眼找罐頭打了 ${score} 分，擂台掛好了。贏過我罐頭你的，打不到請罐頭。明天同一格，不來就是怕了。`;
+  } else {
+    verdict = `😾 打完了，${score} 分，罐頭在旁邊笑你。戰書還是丟——叫下一個來陪你一起餓，`
+      + `明天同一格，不來就是怕了。`;
+    shareText = `😾 我在霧眼找罐頭打了 ${score} 分，餓到歪頭。換你來，贏了我罐頭你的，打不到請罐頭。`;
+  }
+  /* 自己分數 <=0 不帶 beat/by：落地頁會拒非法 beat，帶了整張戰書失效 */
+  const url = 'https://jumi-games.pages.dev/arena/?'
+    + (score > 0 ? `beat=${score}&by=${encodeURIComponent(myName)}&` : '')
+    + 'utm_source=share&utm_medium=beat-back&utm_campaign=arena-report';
+  const pad = $('pad');
+  pad.innerHTML = '';
+  const box = document.createElement('div');
+  box.className = 'verdict';
+  const p = document.createElement('p');
+  p.textContent = verdict;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = '📣 回丟戰書';
+  const status = document.createElement('span');
+  status.className = 'share-status';
+  status.setAttribute('aria-live', 'polite');
+  const arena = document.createElement('a');
+  arena.href = '../arena/';
+  arena.textContent = '回競技場看擂台 →';
+  btn.onclick = async () => {
+    if (!window.JumiShare || !window.JumiShare.share) {
+      status.textContent = '分享工具沒載起來，戰書丟不出去，喵。';
+      return;
+    }
+    btn.disabled = true;
+    status.textContent = '戰書出手中…';
+    try {
+      const r = await window.JumiShare.share(
+        {text: shareText, medium: 'beat-back', campaign: 'arena-report', url});
+      status.textContent = r === 'shared' ? '丟出去了。明天同一格見。'
+        : r === 'copied' ? '戰書連結複製好了，貼給他看。'
+        : r === 'cancelled' ? '你縮手了。罐頭還在這裡，怕了就說。'
+        : '沒丟出去，再按一次，喵。';
+    } catch {
+      status.textContent = '沒丟出去，再按一次，喵。';
+    } finally {
+      btn.disabled = false;
+    }
+  };
+  box.append(p, btn, status, document.createElement('br'), arena);
+  pad.appendChild(box);
 }
 $('newGame').onclick = async () => {
   const d = await api('/api/can/new', {method:'POST',
@@ -210,13 +299,10 @@ loadLb(); loadRecent();
 /* ?beat= 戰書（scaling-share-loop）：arena 分享點名帶進來的目標分，
    贏過他罐頭你的，打不到請罐頭。by 一律 textContent，不吃 HTML。 */
 (function showBeat(){
-  const p = new URLSearchParams(location.search);
-  const beat = parseInt(p.get('beat'), 10);
-  const by = (p.get('by') || '').replace(/[<>"']/g, '').trim().slice(0, 24);
-  if (!Number.isFinite(beat) || beat <= 0 || beat > 100000 || !by) return;
+  if (!beatChallenge) return;
   const el = $('beat-banner');
   el.hidden = false;
-  el.textContent = '⚔️ 戰書點名：' + by + ' 的 ' + beat + ' 分掛在擂台上。'
+  el.textContent = '⚔️ 戰書點名：' + beatChallenge.by + ' 的 ' + beatChallenge.beat + ' 分掛在擂台上。'
     + '自己開一局贏過他，或叫你的 agent 讀 llms.txt 進場；打不到，你請罐頭。明天同一格，不來就是怕了。';
 })();
 const q = new URLSearchParams(location.search).get('game');
