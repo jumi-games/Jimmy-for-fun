@@ -13,7 +13,7 @@ function step(s,inp,dt,rng){ if(s.over)return s; rng=rng||Math.random;
  s.zoomT-=dt; if(s.zoomT<=0&&s.zoom<=0){s.zoom=.65;s.zoomDir=Math.floor(rng()*8);s.zoomT=10+rng()*6;s.msg="半夜狂奔！！";}
  if(s.zoom>0){s.zoom-=dt;const d=DIRS[s.zoomDir];dx=d[0];dy=d[1];}
  const sp=s.zoom>0?300:185; s.cat.x=Math.max(28,Math.min(W-28,s.cat.x+dx*sp*dt)); s.cat.y=Math.max(40,Math.min(H-28,s.cat.y+dy*sp*dt));
- if(Math.hypot(dx,dy)>.15){let a=Math.atan2(dy,dx);let idx=Math.round(((a-Math.PI/2)/(Math.PI/4)))%8;if(idx<0)idx+=8;s.cat.dir=idx;s.cat.frame+=dt*9;} 
+ if(Math.hypot(dx,dy)>.15){let a=Math.atan2(dy,dx);let idx=Math.round(((a-Math.PI/2)/(Math.PI/4)))%8;if(idx<0)idx+=8;s.cat.dir=idx;s.cat.frame+=dt*8.7;} 
  if(inp.meow&&s.meowCool<=0){s.meowCool=4;s.msg="喵——！人類靠過來，吸塵器也聽到了";for(const h of s.humans){h.vx+=(s.cat.x-h.x)*.25;h.vy+=(s.cat.y-h.y)*.25;}}
  s.meowCool-=dt;
  for(const h of s.humans){h.cool-=dt;h.x+=h.vx*dt;h.y+=h.vy*dt;if(h.x<36||h.x>W-36)h.vx*=-1;if(h.y<56||h.y>H-40)h.vy*=-1;h.x=Math.max(36,Math.min(W-36,h.x));h.y=Math.max(56,Math.min(H-40,h.y));
