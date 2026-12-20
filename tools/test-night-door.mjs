@@ -46,4 +46,13 @@ for (let i = 0; i < 50; i++) {
   if (play('r' + i, () => rnd() < 0.5).won) wins++;
 }
 assert.ok(wins < 25, 'random should usually lose, wins=' + wins);
+// 不洩題：決策前顯示的 look 不得含真身字眼，且同外觀要跨好壞（看名字猜不到）
+for (const v of ND.POOL) {
+  assert.ok(v.look, v.id + ' missing look');
+  assert.ok(!/假|影子|小偷|壞|淋濕|沒叮咚|沒戴/.test(v.look), v.id + ' look leaks: ' + v.look);
+}
+for (const look of ['阿嬤', '外送員', '小孩']) {
+  const kinds = new Set(ND.POOL.filter(v => v.look === look).map(v => v.kind));
+  assert.deepEqual([...kinds].sort(), ['bad', 'good'], look + ' must span good+bad');
+}
 console.log('test-night-door ALL PASS (random wins ' + wins + '/50)');
