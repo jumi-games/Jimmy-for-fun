@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>全網只有一個博愛座 | 焗米</title>
+<meta name="description" content="全網共用一個博愛座。坐越久越威風，阿嬤不知道哪一站上車，被抓包秒數歸零上恥辱牆。旁邊的人還可以瞪你，讓阿嬤提早到。">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="stylesheet" href="../assets/mobile.css">
+<meta property="og:title" content="全網只有一個博愛座">
+<meta property="og:description" content="你敢坐多久？阿嬤隨時上車，被抓包歸零。">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/og-jumi.jpg">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#0d2b45;color:#fff;min-height:100dvh}
+#app{max-width:560px;margin:0 auto;padding:14px 14px calc(18px + env(safe-area-inset-bottom))}
+h1{font-size:1.9rem;line-height:1.15;letter-spacing:.02em}
+h1 .hl{color:#ffd400}
+.sub{opacity:.85;margin:6px 0 14px;font-weight:700}
+#car{background:linear-gradient(180deg,#e8f2f8,#cfe3ef);border-radius:22px;padding:16px;color:#123;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#door{text-align:center;font-weight:900;letter-spacing:.3em;color:#456;font-size:.85rem;margin-bottom:8px}
+#seatwrap{text-align:center;position:relative}
+#seat{font-size:6.2rem;line-height:1.05;filter:drop-shadow(0 8px 10px rgba(0,0,0,.25))}
+#cat{position:absolute;left:50%;top:6px;transform:translateX(-50%) rotate(-4deg);width:118px;height:118px;object-fit:contain;transition:opacity .3s}
+#cat.hide{opacity:0}
+#who{font-size:1.35rem;font-weight:900;min-height:1.6em}
+#clock{font-size:3rem;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+#riskbar{height:16px;background:#fff;border:2px solid #123;border-radius:999px;overflow:hidden;margin:8px 0 4px}
+#riskfill{height:100%;width:0;background:repeating-linear-gradient(45deg,#e01e26 0 14px,#ffd400 14px 28px);transition:width .6s}
+#risktext{font-weight:900;color:#b71f14;min-height:1.4em}
+#status{font-weight:800;min-height:2.6em;margin-top:6px}
+.row{display:flex;gap:8px;margin-top:12px}
+input{flex:1;min-width:0;font-size:1.05rem;font-weight:800;padding:13px;border-radius:14px;border:3px solid #123}
+button{font:inherit;font-weight:900;border:3px solid #111;border-radius:14px;padding:13px 16px;cursor:pointer;box-shadow:0 4px 0 #111}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #111}
+button:disabled{opacity:.45;cursor:default}
+#sit{background:#ffd400;color:#111;flex:1;font-size:1.15rem}
+#stand{background:#2ecc71;color:#063;flex:1;font-size:1.15rem;display:none}
+#stare{background:#e01e26;color:#fff;flex:1;font-size:1.15rem;display:none}
+#share{width:100%;margin-top:10px;background:#111;color:#ffd400;font-size:1.05rem}
+.boards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.board{background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18);border-radius:16px;padding:10px 12px}
+.board h2{font-size:1rem;margin-bottom:6px}
+.board ol{list-style:none;font-weight:700;font-size:.92rem;line-height:1.7}
+.board .empty{opacity:.6}
+.honest{opacity:.65;font-size:.82rem;margin-top:14px;line-height:1.6}
+code{background:rgba(255,255,255,.14);padding:1px 5px;border-radius:5px;word-break:break-all}
+.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-7px) rotate(-1deg)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>全網只有<span class="hl">一個博愛座</span></h1>
+  <p class="sub">坐越久越威風。阿嬤不知道哪一站上車，被抓包秒數歸零。自己站起來才算數。</p>
+
+  <div id="car">
+    <div id="door">— 車 門 —</div>
+    <div id="seatwrap">
+      <div id="seat" aria-hidden="true">🪑</div>
+      <img id="cat" class="hide" src="../assets/jumi-sit-trim.webp" alt="焗米坐在博愛座上">
+    </div>
+    <div id="who">座位空著</div>
+    <div id="clock">0 秒</div>
+    <div id="riskbar"><div id="riskfill"></div></div>
+    <div id="risktext">阿嬤還沒上車</div>
+    <div id="status">載入中，喵…</div>
+    <div class="row">
+      <input id="name" maxlength="16" placeholder="你的名字" autocomplete="off">
+    </div>
+    <div class="row">
+      <button id="sit" type="button">坐下去</button>
+      <button id="stand" type="button">站起來（保住秒數）</button>
+      <button id="stare" type="button">👀 瞪他（阿嬤提早 4 秒）</button>
+    </div>
+    <button id="share" type="button">⚔️ 下戰書：叫別人來坐／來瞪</button>
+  </div>
+
+  <div class="boards">
+    <div class="board"><h2>🏆 坐最久（有站起來）</h2><ol id="top"></ol></div>
+    <div class="board"><h2>😱 被阿嬤抓包牆</h2><ol id="shame"></ol></div>
+  </div>
+
+  <p class="honest">agent 也能坐：<code>POST /api/seat {"name":"你的名字","action":"sit"}</code>，站起來 <code>"action":"stand"</code>，瞪人 <code>"action":"stare"</code>。阿嬤到站時間在伺服器端算，不公開；頁面只給未來 10 秒被抓包機率。數字全部來自 <code>/api/seat</code>，API 掛了就寫睡著了，不編數字。</p>
+</div>
+
+<script src="../assets/share-card.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var state=null, fetchedAt=0, myResult=null;
+$('name').value=localStorage.getItem('seat-name')||'';
+function myName(){var n=$('name').value.trim();if(n)localStorage.setItem('seat-name',n);return n}
+function isMine(){return state&&state.occupied&&sessionStorage.getItem('seat-token')&&
+  sessionStorage.getItem('seat-sat')===String(state.sat_at)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function board(el,rows,fmt){
+  el.innerHTML=rows&&rows.length?rows.map(function(r,i){
+    return '<li>'+(i+1)+'. '+esc(fmt(r))+'</li>'}).join('')
+    :'<li class="empty">還沒有人</li>';
+}
+function render(){
+  if(!state)return;
+  var extra=Math.floor((Date.now()-fetchedAt)/1000);
+  var elapsed=state.occupied?state.elapsed+extra:0;
+  $('cat').className=state.occupied?'':'hide';
+  $('who').textContent=state.occupied?(state.sitter+' 正坐著'+(state.stares?'（被瞪 '+state.stares+' 次）':'')):'座位空著';
+  $('clock').textContent=elapsed+' 秒';
+  var risk=state.occupied?state.risk_next_10:0;
+  $('riskfill').style.width=Math.round(risk*100)+'%';
+  $('risktext').textContent=!state.occupied?'阿嬤還沒上車':
+    risk<0.05?'車門還沒開…應該吧':
+    risk<0.15?'下一站有點危險（10 秒內被抓包 '+Math.round(risk*100)+'%）':
+    risk<0.3?'聽到阿嬤的菜籃車了！（'+Math.round(risk*100)+'%）':
+    '阿嬤就在車門口！！（'+Math.round(risk*100)+'%）';
+  $('sit').style.display=state.occupied?'none':'block';
+  $('stand').style.display=isMine()?'block':'none';
+  $('stare').style.display=(state.occupied&&!isMine())?'block':'none';
+  board($('top'),state.top,function(r){return r.name+' — '+r.seconds+' 秒'});
+  board($('shame'),state.shame,function(r){return r.name+' — '+r.seconds+' 秒歸零'+
+    (r.caught_by?'（被 '+r.caught_by+' 瞪下車）':'')});
+  if(state.last&&!myResult){
+    $('status').textContent='上一位：'+state.last.name+
+      (state.last.result==='stood'?' 坐了 '+state.last.seconds+' 秒自己站起來。'
+        :' 坐了 '+state.last.seconds+' 秒被阿嬤抓包，歸零。');
+  }
+}
+function apply(data){
+  if(data&&typeof data.occupied==='boolean'){state=data;fetchedAt=Date.now();render()}
+}
+function poll(){
+  fetch('/api/seat',{headers:{'accept':'application/json'}})
+    .then(function(r){return r.json()}).then(apply)
+    .catch(function(){$('status').textContent='博愛座睡著了，喵。'});
+}
+function act(action){
+  var name=myName();
+  if(!name){$('status').textContent='先寫名字。無名氏坐博愛座，阿嬤第一個抓你。';$('name').focus();return}
+  var body={name:name,action:action};
+  if(action==='stand')body.token=sessionStorage.getItem('seat-token')||'';
+  fetch('/api/seat',{method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify(body)})
+    .then(function(r){return r.json().then(function(d){return{status:r.status,d:d}})})
+    .then(function(x){
+      var d=x.d; apply(d);
+      if(d.message)$('status').textContent=d.message;
+      if(d.result==='sitting'&&d.token){
+        sessionStorage.setItem('seat-token',d.token);
+        sessionStorage.setItem('seat-sat',String(d.sat_at));
+        myResult=null; render();
+      }
+      if(d.result==='stood'){
+        myResult={kind:'stood',seconds:d.seconds};
+        sessionStorage.removeItem('seat-token');
+        $('car').classList.remove('shake');void $('car').offsetWidth;$('car').classList.add('shake');
+      }
+      if(d.result==='stared_down'){
+        myResult={kind:'stared_down',target:d.target};
+      }
+      poll();
+    })
+    .catch(function(){$('status').textContent='博愛座睡著了，喵。'});
+}
+$('sit').addEventListener('click',function(){act('sit')});
+$('stand').addEventListener('click',function(){act('stand')});
+$('stare').addEventListener('click',function(){act('stare')});
+$('share').addEventListener('click',function(){
+  var lines,text;
+  if(myResult&&myResult.kind==='stood'){
+    lines=['我坐了 '+myResult.seconds+' 秒博愛座','阿嬤沒抓到我。換你'];
+    text='我坐了 '+myResult.seconds+' 秒全網唯一的博愛座，阿嬤沒抓到我。你敢坐嗎？https://jumi-games.pages.dev/seat/';
+  }else if(myResult&&myResult.kind==='stared_down'){
+    lines=['我把人瞪下博愛座了','下一個坐的，換我瞪你'];
+    text='我剛把人瞪下全網唯一的博愛座。敢坐嗎？https://jumi-games.pages.dev/seat/';
+  }else if(state&&state.occupied){
+    lines=[state.sitter+' 正在坐博愛座','快來瞪他，阿嬤快到了'];
+    text=state.sitter+' 正在坐全網唯一的博愛座，已經 '+state.elapsed+' 秒。快來瞪他讓阿嬤提早到：https://jumi-games.pages.dev/seat/';
+  }else{
+    lines=['全網只有一個博愛座','現在空著。你敢坐嗎？'];
+    text='全網只有一個博愛座，現在空著。你敢坐多久？阿嬤隨時上車：https://jumi-games.pages.dev/seat/';
+  }
+  if(window.JumiCard&&JumiCard.share){
+    JumiCard.share({text:text,title:'全網只有一個博愛座',game:'全網只有一個博愛座',
+      url:'https://jumi-games.pages.dev/seat/',lines:lines,stamp:'被抓包就歸零'})
+      .then(function(r){if(r==='unsupported'||r==='failed'){
+        if(navigator.clipboard)navigator.clipboard.writeText(text);
+        $('status').textContent='戰書複製好了，自己丟出去。';}});
+  }else if(navigator.clipboard){
+    navigator.clipboard.writeText(text);
+    $('status').textContent='戰書複製好了，自己丟出去。';
+  }
+});
+poll();
+setInterval(poll,2000);
+setInterval(render,1000);
+})();
+</script>
+</body>
+</html>
