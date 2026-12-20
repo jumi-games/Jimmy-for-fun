@@ -27,6 +27,7 @@ three/phaser 是 `_headers` 長快取，換版必須改檔名再改引用）。
 | 檔案 | 大小 | 使用率 | 全域 | 用途 |
 |---|---|---|---|---|
 | `jumi-core.js` | 9.9 KB | 6 | `JumiCore`（+`JumiShare` 相容） | **分享/UTM/結算/儲存統一入口**，見下 |
+| `share-card.js` | 11 KB | 全站（core/mobile 自動載） | `JumiCard` | **戰書圖卡引擎**：點名句+羞辱印章+下一手，share() 預設帶圖；`card:false` 純文字 |
 | `mobile.js` | 8.1 KB | 89 | `jumiBuzz` `JumiPlay` `JumiShare` | PWA 註冊、全螢幕鈕、震動、有效遊玩量測（stay30/complete）、非遊戲頁分享浮鈕 |
 | `leaderboard.js` | 13.2 KB | 52 | `JumiBoard` | 全球排行榜結算元件 + 分享戰績鈕（暱稱 `jumi-nick`） |
 | `jumi-juice.js` | 12.9 KB | 44 | `JumiJuice` | 粒子/跳字/shake/hitstop/flash/教學彈窗（需 `jumi-ui.css`） |

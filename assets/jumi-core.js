@@ -29,7 +29,10 @@
  *
  *   // 分享：navigator.share → clipboard → textarea 三段降級，永遠 resolve
  *   JumiCore.copy(text)                    // → Promise<bool>
- *   JumiCore.share({text, title, medium, campaign, url, via})
+ *   JumiCore.share({text, title, medium, campaign, url, via, score, card})
+ *                                          // 預設帶戰書圖卡（share-card.js 自動載入，
+ *                                          // 點名句+羞辱印章）；card:false 純文字，
+ *                                          // via:'copy' 永遠純文字（挑戰書複製用）
  *                                          // → Promise<'shared'|'copied'|'cancelled'|'failed'>
  *                                          // via:'copy' 跳過 share sheet 直接複製（複製鈕用，
  *                                          // 事件仍由本支送，頁面不要自己呼叫 shareClicked）
@@ -159,6 +162,26 @@
     }
     return result;
   }
+  /* 戰書圖卡引擎懶載入：core 同目錄 share-card.js，載好前分享走純文字不擋路 */
+  var cardReady = null;
+  function loadCard() {
+    if (global.JumiCard) return Promise.resolve(global.JumiCard);
+    if (cardReady) return cardReady;
+    cardReady = new Promise(function (resolve) {
+      try {
+        var me = document.querySelector && document.querySelector('script[src*="jumi-core.js"]');
+        var src = me ? me.src.replace(/jumi-core\.js.*$/, 'share-card.js') : '/assets/share-card.js';
+        var el = document.createElement('script');
+        el.src = src; el.async = true;
+        el.onload = function () { resolve(global.JumiCard || null); };
+        el.onerror = function () { resolve(null); };
+        (document.head || document.body).appendChild(el);
+        setTimeout(function () { resolve(global.JumiCard || null); }, 1500);
+      } catch (e) { resolve(null); }
+    });
+    return cardReady;
+  }
+  loadCard(); /* 進頁就載，結算按分享時圖卡引擎+貓圖都已就緒 */
   function share(opts) {
     opts = opts || {};
     var url = opts.url || utm.url(opts.medium, opts.campaign);
@@ -166,7 +189,18 @@
     /* 文案已內嵌同一條 url 就不再 append，防雙連結（one-tap-truck 曾中招） */
     var copyText = text.indexOf(url) >= 0 ? text : text + ' ' + url;
     if (opts.via !== 'copy' && global.navigator && navigator.share) {
-      return navigator.share({ title: opts.title || document.title, text: text, url: url })
+      /* 戰書圖卡優先（2026-12-20）：長文（挑戰書）與 card:false 不帶圖；
+         圖卡不支援/失敗退回純文字，取消不送事件的規則不變 */
+      var wantCard = opts.card !== false && text.length <= 180 &&
+        navigator.canShare && global.JumiCard;
+      var cardAttempt = wantCard
+        ? global.JumiCard.share({ text: text, title: opts.title, score: opts.score,
+            campaign: opts.campaign || slug(), url: url })
+        : Promise.resolve('unsupported');
+      return cardAttempt.then(function (r) {
+        if (r === 'shared') return trackShare(opts, 'shared');
+        if (r === 'cancelled') return 'cancelled';
+        return navigator.share({ title: opts.title || document.title, text: text, url: url })
         .then(function () { return trackShare(opts, 'shared'); })
         .catch(function (e) {
           if (e && e.name === 'AbortError') return 'cancelled'; /* 自己取消：不送事件 */
@@ -174,6 +208,7 @@
             return trackShare(opts, ok ? 'copied' : 'failed');
           });
         });
+      });
     }
     return copy(copyText).then(function (ok) {
       return trackShare(opts, ok ? 'copied' : 'failed');
@@ -212,7 +247,8 @@
         extra = extra || {};
         var name = (document.title || '焗米小遊戲').split(/[｜|]/)[0].trim();
         return share({
-          text: extra.text || ('我在《' + name + '》拿到 ' + fmt(score) + ' 分！來挑戰焗米，喵！'),
+          text: extra.text || ('我在《' + name + '》' + fmt(score) + ' 分。你呢？打不到就請罐頭。'),
+          score: score, card: extra.card,
           title: extra.title, medium: extra.medium || 'result', campaign: extra.campaign || game,
           url: extra.url
         });

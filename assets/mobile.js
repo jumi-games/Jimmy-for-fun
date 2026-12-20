@@ -239,6 +239,15 @@
   if(window.__jumiShareInit)return; window.__jumiShareInit=1;
   /* 有 jumi-core.js 就用它的實作（同一套分享/UTM），這裡只負責浮鈕；沒載 core 才用下面備援 */
   var core=window.JumiCore||null;
+  /* 戰書圖卡引擎（2026-12-20）：沒載 core 的頁面也帶圖；core 頁由 core 自己載 */
+  if(!core&&!window.JumiCard){
+    try{
+      var me=document.querySelector('script[src*="mobile.js"]');
+      var el=document.createElement('script');el.async=true;
+      el.src=me?me.src.replace(/mobile\.js.*$/,'share-card.js'):'/assets/share-card.js';
+      (document.head||document.body).appendChild(el);
+    }catch(e){}
+  }
   function slug(){ if(core)return core.slug();
     var m=location.pathname.match(/\/games\/([a-z0-9-]+)\//);
     if(m)return m[1];
@@ -281,13 +290,23 @@
     var url=opts.url||shareUrl(opts.medium,opts.campaign);
     var text=opts.text||document.title;
     if(navigator.share){
-      return navigator.share({title:opts.title||document.title,text:text,url:url})
+      var wantCard=opts.via!=='copy'&&opts.card!==false&&text.length<=180&&
+        navigator.canShare&&window.JumiCard;
+      var attempt=wantCard
+        ?window.JumiCard.share({text:text,title:opts.title,score:opts.score,
+            campaign:opts.campaign||slug(),url:url})
+        :Promise.resolve('unsupported');
+      return attempt.then(function(r){
+        if(r==='shared')return trackShare(opts,'shared');
+        if(r==='cancelled')return 'cancelled';
+        return navigator.share({title:opts.title||document.title,text:text,url:url})
         .then(function(){return trackShare(opts,'shared');})
         .catch(function(e){
           if(e&&e.name==='AbortError')return 'cancelled'; /* 使用者自己取消，不送事件 */
           return copyText(text.indexOf(url)>=0?text:text+' '+url)
             .then(function(ok){return trackShare(opts,ok?'copied':'failed');});
         });
+      });
     }
     return copyText(text.indexOf(url)>=0?text:text+' '+url)
       .then(function(ok){return trackShare(opts,ok?'copied':'failed');});
@@ -308,12 +327,12 @@
        /en/ 頁面標籤英文化（舊版英文首頁也寫「分享焗米」）。 */
     var isEn=/(^|\/)en(\/|$)/.test(location.pathname);
     var small=window.matchMedia&&matchMedia('(max-width:640px)').matches;
-    var label=small?'📤':(isEn?'📤 Share':'📤 分享焗米');
+    var label=small?'⚔️':(isEn?'⚔️ Challenge':'⚔️ 下戰書');
     var copiedLabel=small?'✓':(isEn?'Link copied ✓':'已複製連結 ✓');
     var b=document.createElement('button');
     b.id='jumi-share';b.type='button';b.textContent=label;
-    b.setAttribute('aria-label',isEn?'Share this page':'分享這一頁');
-    b.title=isEn?'Share this page':'分享這一頁';
+    b.setAttribute('aria-label',isEn?'Challenge a friend':'下戰書給朋友');
+    b.title=isEn?'Challenge a friend':'下戰書給朋友';
     b.style.cssText='position:fixed;left:calc(10px + env(safe-area-inset-left));'+
       'bottom:calc(10px + env(safe-area-inset-bottom));z-index:9999;'+
       (small?'width:48px;height:48px;padding:0;border-radius:50%;font-size:20px;'

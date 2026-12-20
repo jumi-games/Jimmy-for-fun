@@ -150,7 +150,7 @@
       shareBtn = document.createElement('button');
       shareBtn.type = 'button';
       shareBtn.className = 'jumi-board-share';
-      shareBtn.textContent = '📤 分享戰績，找人來挑戰';
+      shareBtn.textContent = '⚔️ 傳戰書，輸的請罐頭';
       board.appendChild(shareBtn);
     }
 
@@ -265,7 +265,7 @@
         var done = function (r) {
           if (r === 'copied') {
             shareBtn.textContent = '已複製分享文 ✓ 貼給朋友吧';
-            setTimeout(function () { shareBtn.textContent = '📤 分享戰績，找人來挑戰'; }, 2000);
+            setTimeout(function () { shareBtn.textContent = '⚔️ 傳戰書，輸的請罐頭'; }, 2000);
           }
         };
         if (window.JumiShare) {

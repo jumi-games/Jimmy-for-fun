@@ -7,7 +7,7 @@ for f in \
   tools/test-adopt-cdn.mjs tools/test-agent-cat-daily.mjs tools/test-api-security.mjs tools/test-api-v1.mjs \
   tools/test-asset-pack.mjs tools/test-asset-vault.mjs tools/test-can-cup-page.mjs tools/test-can-daily.mjs tools/test-fake-llm.mjs \
   tools/test-jumi-core.mjs tools/test-jumi-model.mjs tools/test-line-webhook.mjs \
-  tools/test-play-api.mjs tools/test-stats-api.mjs tools/test-traffic-class.mjs tools/test-ugc.mjs tools/test-usage.mjs
+  tools/test-play-api.mjs tools/test-share-card.mjs tools/test-stats-api.mjs tools/test-traffic-class.mjs tools/test-ugc.mjs tools/test-usage.mjs
 do echo "== $f"; node "$f" > /tmp/jumi-test.log 2>&1 || { cat /tmp/jumi-test.log; echo "FAIL $f"; exit 1; }; tail -1 /tmp/jumi-test.log; done
 echo "== tools/test_deploy_sweep.py"; python3 tools/test_deploy_sweep.py
 echo "ALL TESTS PASS"
