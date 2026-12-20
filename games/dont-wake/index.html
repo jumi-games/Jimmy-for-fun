@@ -91,7 +91,7 @@ details.tw-fold:not([open])>*:not(summary){display:none!important}
  <button class="big" id="shareResultBtn" type="button" style="background:#2563eb;box-shadow:0 6px 0 #1e40af">📤 分享戰績</button>
  <a href="../../" style="color:#ffd166;font-weight:800">回首頁玩別的</a>
 </div>
-<script src="../../assets/sfx.js"></script>
+<script src="../../assets/sfx.js"></script><script src="../../assets/jumi-motion.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 let quiet=0,score=0,wake=0,combo=0,playing=true;
@@ -149,6 +149,7 @@ function tap(){
    $('msg').textContent='爆發大叫！！人類快醒了喵！！';
    setTimeout(()=>{if(playing&&wake<100){$('cat').src='../../assets/sprites/jumi4-meow.webp'}},800);
  }
+ if(window.JumiMotion){if(wake>=66&&!window.__stareStop){window.__stareStop=JumiMotion.play($('cat'),'stare',{base:'../../assets/sprites/',fps:5,loop:true});$('msg').textContent='人類快醒了——焗米盯著你，不敢動喵…';}else if(wake<40&&window.__stareStop){window.__stareStop();window.__stareStop=null;$('cat').src='../../assets/sprites/jumi4-meow.webp';}}
  $('score').textContent='分數 '+score;
  $('prog').textContent='小聲喵 '+quiet+'/10';
  $('wakeBar').style.width=Math.min(100,wake)+'%';
@@ -157,7 +158,7 @@ function tap(){
  else if(wake<40){$('human').textContent='😴';$('zzz').textContent='Z z z'}
 }
 function finish(win){
- playing=false;if(window.JumiPlay)JumiPlay.complete();
+ playing=false;if(window.__stareStop){window.__stareStop();window.__stareStop=null;}if(window.JumiPlay)JumiPlay.complete();
  if(win)score+=Math.max(0,100-wake)*10;
  $('score').textContent='分數 '+score;
  const best=Math.max(score,+(localStorage.getItem('jumi-dont-wake-best')||0));
@@ -171,6 +172,7 @@ function finish(win){
  $('endScr').classList.remove('hidden');sfx(win?'fanfare':'fail');
 }
 function start(){
+ if(window.__stareStop){window.__stareStop();window.__stareStop=null;}
  quiet=0;score=0;wake=0;combo=0;louds=0;playing=true;pos=0;dir=1;
  $('score').textContent='分數 0';$('prog').textContent='小聲喵 0/10';
  $('wakeBar').style.width='0%';$('wakeTxt').textContent='快醒了 0%';

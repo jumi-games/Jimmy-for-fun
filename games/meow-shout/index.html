@@ -148,7 +148,7 @@ details.tw-fold:not([open])>*:not(summary){display:none!important}
   </div>
 </div>
 <script src="../../assets/jumi-core.js"></script>
-<script src="../../assets/meow.js"></script>
+<script src="../../assets/meow.js"></script><script src="../../assets/jumi-motion.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -156,6 +156,7 @@ const stage=$("stage"),jumiWrap=$("jumiWrap"),jumi=$("jumi"),bubble=$("bubble"),
 const A="../../assets/sprites/";
 const SPR={roar:A+"jumi2-roar.webp",hungry:A+"jumi-motion-reach.webp",eat:A+"jumi2-eatcan.webp",cheer:A+"jumi4-long.webp",dizzy:A+"jumi2-dizzy.webp"};
 Object.values(SPR).forEach(s=>{const i=new Image();i.src=s;});
+function hungryPose(){if(window.JumiMotion){JumiMotion.preload("reach",A);JumiMotion.frame(jumi,"reach",shouts,A);}else jumi.src=SPR.hungry;}
 const FURN=[
  {src:A+"furn2-sofa.webp",w:118,h:79,name:"沙發",hp:2,pts:120},
  {src:A+"furn2-lamp.webp",w:56,h:96,name:"檯燈",hp:1,pts:100},
@@ -342,7 +343,7 @@ function startGame(){
   seed();state="playing";
   $("end").classList.remove("show");
   $("hint").classList.remove("gone");
-  bubble.textContent="飯呢？";jumi.src=SPR.hungry;
+  bubble.textContent="飯呢？";hungryPose();
   btn.disabled=false;updateHUD();setVol(0);
 }
 function endGame(){
@@ -386,7 +387,7 @@ function pressEnd(e){
     banner("💥 放開大絕招！");
     shout(Math.max(80,power));
   }
-  if(state==="playing"&&eatPose<=0)jumi.src=SPR.hungry;
+  if(state==="playing"&&eatPose<=0)hungryPose();
   setVol(0);
 }
 btn.addEventListener("pointerdown",pressStart);
@@ -412,7 +413,7 @@ function step(ts){
     else updateHUD();
     if(comboTimer>0){comboTimer-=dt;if(comboTimer<=0){combo=0;updateHUD();}}
     if(stun>0)stun-=dt;
-    if(eatPose>0){eatPose-=dt;if(eatPose<=0&&!held)jumi.src=SPR.hungry;}
+    if(eatPose>0){eatPose-=dt;if(eatPose<=0&&!held)hungryPose();}
     // 按住連喊：越喊越大聲
     if(held&&stun<=0){
       holdTime+=dt;pulseAcc+=dt;

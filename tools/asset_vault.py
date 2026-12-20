@@ -101,7 +101,8 @@ def usage_map() -> dict:
     used = {}
     text_files = []
     for pat in ("games/**/*.html", "games/**/*.js", "*.html", "asset-pack/*.html",
-                "functions/**/*.js", "arena/*.html", "adopt/*.html", "can-cup/*.html"):
+                "functions/**/*.js", "arena/*.html", "adopt/*.html", "can-cup/*.html",
+                "assets/*.js"):
         text_files += list(ROOT.glob(pat))
     for tf in text_files:
         if tf.name in ("bundle.js",) or tf.name.endswith(".min.js"): continue
@@ -114,7 +115,14 @@ def usage_map() -> dict:
         if owner == "jumi-games": owner = "homepage"
         for m in re.findall(r"assets/([A-Za-z0-9_./-]+\.(?:png|webp|jpg|jpeg|gif|svg|mp3|wav|ogg|js|css))", txt):
             used.setdefault("assets/" + m, set()).add(owner)
-        # 動態拼路徑 sprites/ + 變數：記在目錄層級，不假裝知道哪張
+        # 動態拼路徑 sprites/' + stem + '.webp'：引號包住、且真的是 sprite 檔名的 stem 就是真引用
+        # （舊版不算，害一堆在用的 sprite 被報成躺著）
+        if "sprites" in txt:
+            for stem in re.findall(r"['\"]([a-z][a-z0-9-]*)(?:\.(?:webp|png|gif))?['\"]", txt):
+                for ext in (".webp", ".png", ".gif"):
+                    rel = "assets/sprites/" + stem + ext
+                    if (ROOT / rel).exists():
+                        used.setdefault(rel, set()).add(owner)
     return {k: sorted(v) for k, v in used.items()}
 
 def load_meta() -> dict:

@@ -18,7 +18,7 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
 .wrap{max-width:680px;margin:auto;padding:0 10px 14px}
 h1{font-size:1.45rem;text-align:center}
 #hint{text-align:center;font-weight:900;font-size:1.1rem;margin:4px 0 8px;color:#b91c1c}
-#stage{position:relative;height:min(52dvh,460px);min-height:340px;background:linear-gradient(180deg,#fff7ed,#ffedd5 72%,#d6a05a 72.2%);border:4px solid #92400e;border-radius:22px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;cursor:pointer}
+#stage{position:relative;height:min(43dvh,420px);min-height:300px;background:linear-gradient(180deg,#fff7ed,#ffedd5 72%,#d6a05a 72.2%);border:4px solid #92400e;border-radius:22px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;cursor:pointer}
 #box{position:absolute;left:50%;top:2%;width:190px;max-width:52vw;transform:translateX(-50%);text-align:center;z-index:2}
 #box img.boximg{width:100%;display:block;filter:drop-shadow(0 10px 8px rgba(0,0,0,.3))}
 #box .want{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);background:#fff;border:3px solid #92400e;border-radius:14px;padding:2px 10px;font-weight:900;font-size:1.05rem;white-space:nowrap}
@@ -29,12 +29,12 @@ h1{font-size:1.45rem;text-align:center}
 #fx.show{animation:pop .8s forwards}
 @keyframes pop{0%{opacity:0;scale:.4}30%{opacity:1;scale:1.25}100%{opacity:0;scale:1}}
 #msg{text-align:center;font-weight:900;font-size:1.12rem;min-height:1.7em;margin-top:10px}
-#tapBtn{width:100%;min-height:76px!important;margin-top:8px;border:0;border-radius:20px;background:#d97706;color:#fff;font-size:1.55rem;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #92400e;touch-action:manipulation}
+#tapBtn{width:100%;min-height:64px!important;margin-top:8px;border:0;border-radius:20px;background:#d97706;color:#fff;font-size:1.55rem;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #92400e;touch-action:manipulation}
 #tapBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #92400e}
-.poses{display:flex;gap:8px;margin-top:10px}
-.poses div{flex:1;background:rgba(255,255,255,.75);border:3px solid #d6a05a;border-radius:14px;text-align:center;font-weight:900;padding:6px 2px}
+.poses{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.poses div{flex:1 1 21%;background:rgba(255,255,255,.75);border:3px solid #d6a05a;border-radius:14px;text-align:center;font-weight:900;padding:3px 2px;font-size:.92rem}
 .poses div.on{border-color:#b91c1c;background:#fff;transform:scale(1.05)}
-.poses img{width:54px;height:54px;object-fit:contain;display:block;margin:auto}
+.poses img{width:38px;height:38px;object-fit:contain;display:block;margin:auto}
 .screen{position:fixed;inset:0;background:rgba(69,26,3,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;z-index:5;color:#fff}
 .screen img{width:210px;max-width:60vw}.screen p{line-height:1.8;max-width:480px;font-size:1.08rem}
 .big{background:#d97706;color:#fff;border:0;border-radius:99px;padding:16px 42px;font-size:1.25rem;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #92400e;min-height:64px}
@@ -80,15 +80,19 @@ details.tw-fold:not([open])>*:not(summary){display:none!important}
 <script>/* tw31 首次互動恢復 HUD,點 ? 摺疊不恢復 */
 (function(){function done(e){if(e.target&&e.target.closest&&e.target.closest('details.tw-fold'))return;document.body.classList.remove('tw-pre31');removeEventListener('pointerdown',done,true);removeEventListener('keydown',done,true);}addEventListener('pointerdown',done,true);addEventListener('keydown',done,true);})();
 </script>
-<script src="../../assets/sfx.js"></script>
+<script src="../../assets/sfx.js"></script><script src="../../assets/jumi-motion.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const POSES=[
  {name:'麵包姿勢',img:'../../assets/sprites/jumi3-loaf.webp'},
  {name:'劈腿姿勢',img:'../../assets/sprites/jumi3-sploot.webp'},
  {name:'翻滾姿勢',img:'../../assets/sprites/jumi3-roll.webp'},
- {name:'倒立姿勢',img:'../../assets/sprites/jumi4-upside.webp'}];
-let pose=0,want=0,fits=0,bonks=0,score=0,playing=true,boxY=0,fallMs=2150,roundStart=0,t0=Date.now(),resolving=false;
+ {name:'倒立姿勢',img:'../../assets/sprites/jumi4-upside.webp'},
+ {name:'踩奶姿勢',img:'../../assets/sprites/jumi3-knead.png'},
+ {name:'伸懶腰姿勢',img:'../../assets/sprites/jumi3-stretch.png'},
+ {name:'探頭姿勢',img:'../../assets/sprites/jumi6-peekbox.png'},
+ {name:'曬肚姿勢',img:'../../assets/sprites/jumi6-sunbathe.png'}];
+let pose=0,want=0,fits=0,bonks=0,score=0,playing=true,boxY=0,fallMs=2700,roundStart=0,t0=Date.now(),resolving=false;
 const bestKey='jumi-box-fit-best';
 function sfx(n){try{if(window.JumiSFX)JumiSFX.play(n)}catch(e){}}
 // pose chips
@@ -106,7 +110,7 @@ function newBox(){
   let w;do{w=Math.floor(Math.random()*POSES.length)}while(w===want&&Math.random()<.8);
   want=w;
   $('wantImg').src=POSES[want].img;$('wantName').textContent=POSES[want].name;
-  fallMs=Math.max(1450,2150-fits*170-bonks*60);
+  fallMs=Math.max(1800,2700-fits*220-bonks*80);
   boxY=0;roundStart=performance.now();
   $('box').style.top='2%';$('box').style.opacity=1;
 }
@@ -150,7 +154,8 @@ function finish(win){
   if(win)score+=Math.max(0,300-Math.round(sec)*12);
   const best=+localStorage.getItem(bestKey)||0;
   if(score>best)localStorage.setItem(bestKey,score);
-  $('endImg').src=win?'../../assets/sprites/jumi3-loaf.webp':'../../assets/sprites/jumi4-flat.webp';
+  if(window.JumiMotion)JumiMotion.play($('endImg'),win?'peek':'tumble',{base:'../../assets/sprites/',fps:7,loop:true});
+  else $('endImg').src=win?'../../assets/sprites/jumi3-loaf.webp':'../../assets/sprites/jumi4-flat.webp';
   $('endTitle').textContent=win?'四個箱子全塞滿！':'被箱子壓扁了喵…';
   $('endTxt').innerHTML=win
     ?`${sec} 秒塞進 4 個箱子！<br>分數 <b>${score}</b>（最高 ${Math.max(best,score)}）<br>箱子比罐頭好玩？……都好玩喵！`

@@ -78,7 +78,7 @@ body.tw-pre .tw-start{display:flex;position:fixed;inset:0;z-index:60;flex-direct
 <h1><span class="tw-bob">🏰</span> 罐頭塔，守住喵！！</h1>
 <p class="lede">守住罐頭塔，別讓牠們抱走罐罐！🥫</p>
 <div class="hud"><span>波次 <b id="h-wave">0/10</b></span><span>魚乾 <b id="h-gold">180</b></span><span>罐頭 <b id="h-lives">20</b></span><span>分數 <b id="h-score">0</b></span><span id="h-next">下一波：狗</span></div>
-<div class="enemy-intel" style="display:flex;gap:12px;align-items:center;justify-content:center;background:rgba(255,248,236,.92);border:2px dashed #f39c3c;border-radius:14px;padding:6px 10px;margin:8px 0;font-weight:900"><span>⚠️新敵：</span><img src="../../assets/sprites/enemy3-crow.webp" alt="烏鴉敵人" width="56" height="48" style="object-fit:contain"><span>烏鴉</span><img src="../../assets/sprites/enemy3-drone.webp" alt="無人機敵人" width="72" height="48" style="object-fit:contain"><span>無人機</span></div><canvas id="cv" width="800" height="500" aria-label="守塔戰場"></canvas>
+<div class="enemy-intel" style="display:flex;gap:12px;align-items:center;justify-content:center;background:rgba(255,248,236,.92);border:2px dashed #f39c3c;border-radius:14px;padding:6px 10px;margin:8px 0;font-weight:900"><span>⚠️新敵：</span><img src="../../assets/sprites/enemy-plasticbag.png" alt="塑膠袋敵人" width="48" height="48" style="object-fit:contain"><span>塑膠袋・飛快</span><img src="../../assets/sprites/enemy-boxtrap.png" alt="紙箱怪敵人" width="56" height="48" style="object-fit:contain"><span>紙箱怪・超硬</span><img src="../../assets/sprites/enemy-thundercloud.png" alt="雷雲敵人" width="64" height="48" style="object-fit:contain"><span>雷雲・飛坦</span></div><canvas id="cv" width="800" height="500" aria-label="守塔戰場"></canvas>
 <div id="msg">選塔→點草地蓋→開始！</div>
 <div class="shop" id="shop"></div>
 <div class="actions">
@@ -109,7 +109,13 @@ var TOWERS={
 var ENEMIES={
  dog:{hp:50,speed:78,reward:8,leak:1,img:'../../assets/sprites/dog-fighter.webp',r:22},
  vacuum:{hp:255,speed:36,reward:30,leak:3,img:'../../assets/sprites/vacuum.webp',r:28},
- seagull:{hp:60,speed:92,reward:12,leak:1,img:'../../assets/sprites/seagull.webp',r:22,fly:true}};
+ seagull:{hp:60,speed:92,reward:12,leak:1,img:'../../assets/sprites/seagull.webp',r:22,fly:true},
+ plasticbag:{hp:38,speed:128,reward:10,leak:1,img:'../../assets/sprites/enemy-plasticbag.png',r:20,fly:true},
+ boxtrap:{hp:420,speed:30,reward:42,leak:3,img:'../../assets/sprites/enemy-boxtrap.png',r:30},
+ thundercloud:{hp:190,speed:58,reward:26,leak:2,img:'../../assets/sprites/enemy-thundercloud.png',r:28,fly:true},
+ laserbot:{hp:130,speed:66,reward:20,leak:2,img:'../../assets/sprites/enemy-laserbot.png',r:24},
+ tape:{hp:95,speed:74,reward:16,leak:1,img:'../../assets/sprites/enemy-tape.png',r:22},
+ dust:{hp:34,speed:104,reward:8,leak:1,img:'../../assets/sprites/dust-monster.png',r:18}};
 var imgs={};
 Object.keys(TOWERS).concat(Object.keys(ENEMIES)).forEach(function(k){var im=new Image();im.src=(TOWERS[k]||ENEMIES[k]).img;imgs[k]=im;});
 var jumiSit=new Image();jumiSit.src='../../assets/sprites/jumi-sit.webp';
@@ -120,8 +126,14 @@ function msg(t){document.getElementById('msg').textContent=t;}
 function waveComp(w){var hp=1+0.18*(w-1),c=[['dog',4+w,hp]];
  if(w>=2)c.push(['vacuum',1+Math.floor(w/2),hp]);
  if(w>=3)c.push(['seagull',2+Math.floor(w/2),hp]);
- if(w===10)c.push(['vacuum',1,4.2]);return c;}
-function nextDesc(w){return waveComp(w).map(function(c){return {dog:'狗',vacuum:'吸塵器',seagull:'海鷗'}[c[0]]+'x'+c[1];}).join(' ');}
+ if(w>=4)c.push(['plasticbag',2+Math.floor(w/3),hp]);
+ if(w>=5)c.push(['boxtrap',1+Math.floor(w/4),hp]);
+ if(w>=6)c.push(['thundercloud',1+Math.floor(w/4),hp]);
+ if(w>=7)c.push(['laserbot',2+Math.floor(w/4),hp]);
+ if(w>=8)c.push(['tape',2+Math.floor(w/4),hp]);
+ if(w>=9)c.push(['dust',3+Math.floor(w/3),hp]);
+ if(w===10){c.push(['vacuum',1,4.2]);c.push(['boxtrap',1,3.0]);}return c;}
+function nextDesc(w){return waveComp(w).map(function(c){return {dog:'狗',vacuum:'吸塵器',seagull:'海鷗',plasticbag:'塑膠袋',boxtrap:'紙箱怪',thundercloud:'雷雲',laserbot:'雷射機器人',tape:'膠帶怪',dust:'灰塵怪'}[c[0]]+'x'+c[1];}).join(' ');}
 function sync(){document.getElementById('h-wave').textContent=wave+'/10';
  document.getElementById('h-gold').textContent=gold;document.getElementById('h-lives').textContent=lives;
  document.getElementById('h-score').textContent=score;
@@ -184,7 +196,7 @@ function endGame(win){over=true;playing=false;
  document.getElementById('best-pill').textContent='最高分：'+best;
  document.getElementById('end-title').textContent=win?'守住了喵！！':'罐頭被偷光了…';
  document.getElementById('end-desc').textContent=win?'10波全守！剩'+lives+'罐。焗米今晚吃飽飽，飯呢？有！':
-  '倒在第'+wave+'波。記住：海鷗要貓爪/喵聲波、吸塵器要罐頭炮、狗要減速。混搭才活。';
+  '倒在第'+wave+'波。記住：飛的（海鷗/塑膠袋/雷雲）要貓爪/喵聲波、硬的（吸塵器/紙箱怪）要罐頭炮、快的要減速。混搭才活。';
  document.getElementById('final-score').textContent=score;
  document.getElementById('end-screen').style.display='block';sync();}
 var last=performance.now();

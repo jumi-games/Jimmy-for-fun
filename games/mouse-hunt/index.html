@@ -21,6 +21,7 @@
   #speech{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#fff;color:#263238;
     font-weight:900;font-size:19px;padding:6px 16px;border-radius:999px;border:2px solid #ffd27a;
     display:none;white-space:nowrap;pointer-events:none;z-index:3}
+  #swatFx{position:absolute;right:8px;bottom:86px;width:118px;height:150px;object-fit:contain;pointer-events:none;z-index:4;display:none;filter:drop-shadow(0 8px 8px rgba(0,0,0,.45))}
   #mode{font-size:19px;font-weight:900;min-height:1.4em;color:#ffd27a}
   #pounce-btn{display:block;margin:6px auto 0;border:0;border-radius:16px;background:#ff8c1a;color:#3a2a1a;
     font-weight:900;font-size:24px;padding:14px 44px;min-height:60px;cursor:pointer;font-family:inherit;
@@ -74,6 +75,7 @@ details.tw-fold:not([open])>*:not(summary){display:none!important}
 <div id="wrap">
   <canvas id="cv" width="560" height="560"></canvas>
   <div id="speech"></div>
+  <img id="swatFx" alt="" aria-hidden="true">
   <div id="mode">🐾 蹲伏中…安靜</div>
   <div style="display:flex;gap:8px;justify-content:center;align-items:stretch">
   <button id="bait-btn" type="button" style="border:0;border-radius:16px;background:#2e7d4f;color:#fff;font-weight:900;font-size:17px;padding:10px 14px;min-height:60px;cursor:pointer;font-family:inherit">🌿 誘餌×<b id="bait-n">2</b></button>
@@ -98,7 +100,7 @@ details.tw-fold:not([open])>*:not(summary){display:none!important}
 </div>
 
 <script src="../../assets/jumi-core.js"></script>
-<script src="../../assets/jumi-sprite.js"></script>
+<script src="../../assets/jumi-sprite.js"></script><script src="../../assets/jumi-motion.js"></script>
 <script>
 'use strict';
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
@@ -234,6 +236,7 @@ function pounce(){
     combo++;comboT=12;const pts=TYPE_PTS[best.type]+stealth+(combo-1)*60;
     score+=pts;caught++;sfx.catch();if(window.JumiSprite)JumiSprite.impact(best.x,best.y,best.alert<25?2:1.3,{sfx:null});if(window.__catSprite)__catSprite.celebrate();if(window.JumiJuice){var _r=cv.getBoundingClientRect();JumiJuice.hit(_r.left+best.x/560*_r.width,_r.top+best.y/560*_r.height,{text:'+'+pts,power:best.alert<25?2:1.2,sfx:null,vibrate:true});}
     say(best.alert<25?'完美潛行！+'+pts:'抓到了！+'+pts);
+    if(window.JumiMotion){const fx=$('swatFx');fx.style.display='block';if(window.__swatStop)window.__swatStop();window.__swatStop=JumiMotion.play(fx,'swat',{base:'../../assets/sprites/',fps:10,onDone:()=>{fx.style.display='none';}});}
     burst(best.x,best.y,['star','heart','paw'],16);
     mice.splice(mice.indexOf(best),1);
     if(caught>0&&caught%4===0)nextRoom();else mice.push(spawnMouse());

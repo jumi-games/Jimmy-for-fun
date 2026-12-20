@@ -22,7 +22,7 @@ h1{font-size:1.45rem;text-align:center}
 #bulbs .b{filter:grayscale(1) brightness(.55);transition:filter .3s,transform .3s;display:inline-block}
 #bulbs .b.on{filter:none;transform:scale(1.25);text-shadow:0 0 26px #fde047}
 #stage{position:relative;height:min(46dvh,420px);min-height:300px;background:radial-gradient(circle at 50% 38%,#6d28d9,#3b1470 75%);border:4px solid #a78bfa;border-radius:22px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab}
-#cat{position:absolute;left:50%;bottom:4%;width:270px;max-width:72vw;object-fit:contain;transform:translateX(-50%);filter:drop-shadow(0 12px 10px rgba(0,0,0,.5));pointer-events:none}
+#cat{position:absolute;left:50%;bottom:4%;width:290px;height:min(42dvh,380px);max-width:78vw;object-fit:contain;transform:translateX(-50%);filter:drop-shadow(0 12px 10px rgba(0,0,0,.5));pointer-events:none}
 #purr{position:absolute;left:50%;top:6%;transform:translateX(-50%) rotate(-5deg);font-size:2rem;font-weight:900;color:#fde047;text-shadow:2px 2px 0 rgba(0,0,0,.4);opacity:0;white-space:nowrap}
 #purr.show{animation:pop .7s forwards}
 @keyframes pop{0%{opacity:0;scale:.5}30%{opacity:1;scale:1.2}100%{opacity:0;scale:1}}
@@ -79,7 +79,7 @@ details.tw-fold:not([open])>*:not(summary){display:none!important}
 <script>/* tw31 首次互動恢復 HUD,點 ? 摺疊不恢復 */
 (function(){function done(e){if(e.target&&e.target.closest&&e.target.closest('details.tw-fold'))return;document.body.classList.remove('tw-pre31');removeEventListener('pointerdown',done,true);removeEventListener('keydown',done,true);}addEventListener('pointerdown',done,true);addEventListener('keydown',done,true);})();
 </script>
-<script src="../../assets/sfx.js"></script>
+<script src="../../assets/sfx.js"></script><script src="../../assets/jumi-motion.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const NEED=100,PER_RUB=7;               // ~15 good rubs to full
@@ -99,7 +99,8 @@ function render(){
 }
 function rub(x,y){
   if(!playing)return;
-  rubs++;power=Math.min(NEED,power+PER_RUB);score+=30;
+  rubs++;
+  if(window.JumiMotion){JumiMotion.preload('roll','../../assets/sprites/');JumiMotion.frame($('cat'),'roll',rubs-1,'../../assets/sprites/');}power=Math.min(NEED,power+PER_RUB);score+=30;
   const before=litCount();
   if(rubs%3===0){const p=$('purr');p.textContent=['呼嚕呼嚕～','呼嚕嚕嚕！','喵～發電中！'][Math.floor(Math.random()*3)];
     p.classList.remove('show');void p.offsetWidth;p.classList.add('show');sfx('purr');}
@@ -149,7 +150,7 @@ addEventListener('keydown',e=>{
   const d=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;
   if(d&&d!==keyDir){keyDir=d;rub();}
 });
-$('againBtn').onclick=()=>{power=0;score=0;rubs=0;playing=true;t0=Date.now();
+$('againBtn').onclick=()=>{$('cat').src='../../assets/sprites/jumi2-belly.webp';power=0;score=0;rubs=0;playing=true;t0=Date.now();
   $('msg').textContent='肚子又來了。滑我喵。';$('endScr').classList.add('hidden');render();};
 render();requestAnimationFrame(loop);
 </script><script src="../../assets/jumi-core.js"></script><script src="../../assets/mobile.js"></script>
