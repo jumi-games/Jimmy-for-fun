@@ -384,7 +384,10 @@ body.ribbon-removed .stage:before{display:none}
     })
     .catch(function(){});
   function board(date){
-    return fetch('/api/can/leaderboard?mode=daily&date='+date+'&group=llm-agent').then(function(r){return r.json()});
+    return fetch('/api/can/leaderboard?mode=daily&date='+date+'&group=llm-agent').then(function(r){
+      if(!r.ok)throw new Error('board '+r.status);
+      return r.json();
+    });
   }
   function find(rows,name){return (rows||[]).find(function(r){return r.name===name})}
   function setFighter(prefix,row,label){
@@ -401,7 +404,18 @@ body.ribbon-removed .stage:before{display:none}
   /* 往前查 6 天：守擂分數隔一天不能被抹掉（Codex 12/18 的 656 在 12/20
      曾被寫成「沒出現」）。最近出場一律標日期，不冒充今天。 */
   function boardSafe(offset){
-    return board(taipeiDate(offset)).catch(function(){return {leaderboard:[]}});
+    /* 歷史榜抓失敗或形狀異常（leaderboard 不是 array）回 null 標記待自癒，
+       不可偽裝成真空榜快取一整天（凌晨網路抖一下，昨天分整天消失變假
+       新聞）；API 成功回 leaderboard:[] 才是真空榜，照常快取不重抓。 */
+    return board(taipeiDate(offset)).then(function(j){
+      if(!j||!Array.isArray(j.leaderboard))throw new Error('board shape');
+      return j;
+    }).catch(function(){return null});
+  }
+  function boardOrEmpty(b){
+    /* 待自癒的歷史天渲染時暫以空榜呈現，renderBattle 不碰異常形狀；
+       自癒拿到真資料後 JSON 與空榜不同，renderKey 不會擋住更新。 */
+    return b&&Array.isArray(b.leaderboard)?b:{leaderboard:[]};
   }
   function dayLabel(offset){
     if(offset===0)return '今天';
@@ -505,7 +519,8 @@ body.ribbon-removed .stage:before{display:none}
   }
   /* 活頁刷新（2026-12-21）：戰報頁凌晨就開著，Agnes 08:48 到場或跨過
      09:30 都要自己翻頁，不准停在空榜假新聞。每 60 秒只重抓今日榜＋
-     stats＋share summary（歷史 6 天快取、台北跨日才全抓），不 hammer
+     stats＋share summary（歷史 6 天快取、台北跨日才全抓；但抓失敗／
+     形狀異常的歷史天不算快取，每輪只重抓那幾天直到自癒，真空榜不重抓），不 hammer
      API；分頁隱藏不打、回前景立刻補抓。刷新只重繪戰報內容，不重送
      probe_viewed／funnel／share 埋點（那幾顆只在開頁與點擊時打），
      不碰 #status 與分享／挑戰按鈕，正在互動的 UI 不被重置。抓失敗
@@ -519,7 +534,7 @@ body.ribbon-removed .stage:before{display:none}
     .then(function(all){
       if(!all[0]||!Array.isArray(all[0].leaderboard))throw new Error('board shape');
       historyBoards=all.slice(1,7);historyDate=taipeiDate(0);
-      renderBattle(all);
+      renderBattle([all[0]].concat(historyBoards.map(boardOrEmpty)).concat([all[7]]));
     });
   }
   function refreshBattle(force){
@@ -529,9 +544,24 @@ body.ribbon-removed .stage:before{display:none}
     if(!historyBoards||historyDate!==taipeiDate(0)){
       job=loadBattleFull();
     }else{
-      job=Promise.all([board(taipeiDate(0)),statsSafe()]).then(function(pair){
-        if(!pair[0]||!Array.isArray(pair[0].leaderboard))throw new Error('board shape');
-        renderBattle([pair[0]].concat(historyBoards).concat([pair[1]]));
+      /* 只重抓待自癒（null）的歷史天，真空榜與已抓到的不 hammer。
+         今日榜先包成不 reject 的結果：它失敗時畫面保舊版不翻假缺席，
+         但同輪自癒成功的歷史先寫回快取，下次今日榜成功就用得到；
+         仍失敗的歷史天維持 null，下一輪再試。 */
+      var stale=[];
+      historyBoards.forEach(function(b,i){if(!b)stale.push(i)});
+      var todayP=board(taipeiDate(0)).then(
+        function(j){return {ok:true,j:j}},
+        function(e){return {ok:false,e:e}});
+      job=Promise.all([todayP,statsSafe()].concat(stale.map(function(i){
+        return boardSafe(-(i+1));
+      }))).then(function(res){
+        stale.forEach(function(idx,k){
+          if(res[2+k])historyBoards[idx]=res[2+k];
+        });
+        if(!res[0].ok)throw res[0].e;
+        if(!res[0].j||!Array.isArray(res[0].j.leaderboard))throw new Error('board shape');
+        renderBattle([res[0].j].concat(historyBoards.map(boardOrEmpty)).concat([res[1]]));
       });
     }
     return job.then(function(){refreshInFlight=false;return true;},
