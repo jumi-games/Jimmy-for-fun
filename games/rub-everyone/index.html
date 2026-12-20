@@ -1,0 +1,60 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>蹭不到不准睡 | 焗米</title><meta name="description" content="75 秒蹭滿 8 次人類的腳。喵一聲人類靠過來，吸塵器也聽到了。半夜還會突然狂奔，不受你控制。">
+<link rel="icon" href="../../assets/favicon.png"><link rel="stylesheet" href="../../assets/mobile.css">
+<meta property="og:title" content="蹭不到不准睡"><meta property="og:description" content="蹭滿 8 次才准睡。喵叫引人也引吸塵器，半夜狂奔不受控。"><meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/rub-everyone.webp">
+<style>*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none}body{font-family:"PingFang TC",system-ui,sans-serif;background:#241423;color:#fff;min-height:100dvh}
+#app{max-width:430px;margin:0 auto;padding:10px}h1{font-size:1.55rem}h1 b{color:#ffd400}.sub{font-weight:700;opacity:.92;margin:4px 0 8px}
+#hud{display:flex;gap:8px;margin:8px 0}#hud div{flex:1;background:#ffffff1c;border:2px solid #ffffff33;border-radius:12px;text-align:center;padding:6px;font-weight:900}
+canvas{display:block;width:100%;border-radius:18px;touch-action:none;background:#7a4a2b}
+#row{display:flex;gap:10px;margin-top:10px}button{flex:1;padding:15px;border:0;border-radius:14px;font-size:1.1rem;font-weight:900;background:#ffd400;color:#241423}
+#msg{min-height:1.5em;font-weight:900;text-align:center;margin-top:8px;color:#ffd400}</style></head><body><div id="app">
+<h1>🐾 蹭不到<b>不准睡</b></h1><p class="sub">拖曳移動焗米，蹭人類的腳 8 次。躲吸塵器！</p>
+<div id="hud"><div>蹭 <span id="rubs">0</span>/8</div><div>⏱ <span id="time">75</span></div><div>嚇 <span id="hits">0</span>/3</div></div>
+<canvas id="c" width="390" height="520"></canvas><div id="msg">喵——開始蹭！</div>
+<div id="row"><button id="meow">喵！引人類</button><button id="again" hidden>再蹭一晚</button><button id="share" hidden>⚔️ 下戰書</button></div>
+<p class="sub">喵叫：人類靠過來，吸塵器也加速。半夜狂奔不受你控制。</p></div>
+<script src="../../assets/jumi-core.js"></script><script src="../../assets/mobile.js"></script><script src="logic.js"></script><script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
+const sheet=new Image();sheet.src='../../assets/jumi-iso8/jumi-iso8-walk.png';
+let seed=+(new URLSearchParams(location.search).get('seed'))||20261220;
+let s=RubLogic.create(seed),keys={},joy=null,meow=false,last=performance.now(),started=false;
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=1);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+function pos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*390/r.width,y:(e.clientY-r.top)*520/r.height}}
+cv.addEventListener('pointerdown',e=>{joy=pos(e);cv.setPointerCapture(e.pointerId);started=true});
+cv.addEventListener('pointermove',e=>{if(joy)joy=pos(e)});cv.addEventListener('pointerup',()=>joy=null);
+document.getElementById('meow').onclick=()=>{meow=true;started=true;try{new Audio('../../assets/meow/meow-01.mp3').play()}catch(e){}};
+document.getElementById('again').onclick=()=>{seed++;s=RubLogic.create(seed);started=false;document.getElementById('again').hidden=document.getElementById('share').hidden=true};
+document.getElementById('share').onclick=()=>{const t=s.win?`我蹭滿 8 次了，你呢？`:`我只蹭到 ${s.rubs}/8 就被吸塵器嚇跑，換你。`;const u=location.origin+location.pathname+'?seed='+seed;
+ if(window.JumiCore&&JumiCore.share)JumiCore.share({title:'蹭不到不准睡',text:t+' 輸的請罐頭。',url:u});else navigator.clipboard&&navigator.clipboard.writeText(t+' '+u);};
+function isoTile(x,y,w,c){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x,y-w/4);ctx.lineTo(x+w/2,y);ctx.lineTo(x,y+w/4);ctx.lineTo(x-w/2,y);ctx.fill()}
+let T0=performance.now();
+function draw(){const step=Math.floor((performance.now()-T0)/143); // stepped ~7fps water
+ ctx.fillStyle='#3d6b35';ctx.fillRect(0,0,390,520);
+ for(let r=0;r<14;r++)for(let c=-1;c<8;c++){const x=c*64+(r%2)*32,y=r*32;isoTile(x,y,64,(r+c)%2?'#4a7d3f':'#558a47')}
+ // pond (stepped pixel water, equivalent implementation)
+ for(let r=0;r<5;r++)for(let c=0;c<4;c++){const x=18+c*30,y=392+r*24;ctx.fillStyle=['#1f7fa8','#27a3c4','#35bcd6'][(c+r+step)%3];ctx.fillRect(x,y,28,20);
+  ctx.fillStyle='#bff3ff';if((c*3+r+step)%4===0)ctx.fillRect(x+4+((step+c)%3)*7,y+5,9,3)}
+ ctx.fillStyle='#8a5a33';ctx.fillRect(58,378,26,132);ctx.fillStyle='#a06a3d';for(let y=382;y<505;y+=16)ctx.fillRect(58,y,26,4); // bridge
+ // house eave back layer
+ ctx.fillStyle='#7a4a5e';ctx.fillRect(238,18,138,74);ctx.fillStyle='#a33b3b';ctx.beginPath();ctx.moveTo(228,30);ctx.lineTo(307,2);ctx.lineTo(386,30);ctx.lineTo(386,48);ctx.lineTo(228,48);ctx.fill();
+ ctx.fillStyle='#ffe9a8';ctx.fillRect(262,52,30,28);ctx.fillRect(322,52,30,28);
+ const ents=[];
+ for(const h of s.humans)ents.push({y:h.y,f:()=>{ctx.fillStyle=`hsl(${h.hue} 65% 55%)`;ctx.beginPath();ctx.arc(h.x,h.y-24,17,0,7);ctx.fill();ctx.fillRect(h.x-13,h.y-8,26,42);ctx.fillStyle='#222';ctx.fillRect(h.x-15,h.y+30,12,8);ctx.fillRect(h.x+4,h.y+30,12,8);if(h.cool>0){ctx.font='20px sans-serif';ctx.fillText('💛',h.x+12,h.y-34)}}});
+ ents.push({y:s.vac.y+10,f:()=>{ctx.fillStyle='#333';ctx.beginPath();ctx.arc(s.vac.x,s.vac.y,24,0,7);ctx.fill();ctx.fillStyle='#e33';ctx.beginPath();ctx.arc(s.vac.x,s.vac.y,9,0,7);ctx.fill()}});
+ ents.push({y:s.cat.y,f:()=>{const f=Math.floor(s.cat.frame)%4;if(sheet.complete)ctx.drawImage(sheet,f*96,s.cat.dir*96,96,96,s.cat.x-42,s.cat.y-72,84,84)}});
+ // trees: trunk depth-sorted, canopy foreground occludes cat behind (2.5D)
+ for(const t of [[52,150],[340,300],[120,300]]){ents.push({y:t[1],f:()=>{ctx.fillStyle='#6b4423';ctx.fillRect(t[0]-6,t[1]-46,12,46);
+   ctx.globalAlpha=(Math.abs(s.cat.x-t[0])<52&&s.cat.y<t[1]&&s.cat.y>t[1]-90)?.55:1;ctx.fillStyle='#2e7d32';
+   for(const o of [[0,-78,38],[-30,-58,28],[30,-58,28],[0,-48,32]]){ctx.beginPath();ctx.arc(t[0]+o[0],t[1]+o[1],o[2],0,7);ctx.fill()}ctx.globalAlpha=1}})}
+ ents.sort((a,b)=>a.y-b.y).forEach(e=>e.f());
+ if(joy){ctx.strokeStyle='#ffd400';ctx.lineWidth=3;ctx.beginPath();ctx.arc(joy.x,joy.y,24,0,7);ctx.stroke()}
+ if(s.over){ctx.fillStyle='#000a';ctx.fillRect(0,180,390,150);ctx.fillStyle='#ffd400';ctx.font='900 30px sans-serif';ctx.textAlign='center';ctx.fillText(s.win?'蹭滿了，睡。':'沒蹭滿…',195,240);ctx.fillStyle='#fff';ctx.font='900 19px sans-serif';ctx.fillText(s.msg,195,278);ctx.textAlign='left';}}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;let inp={x:(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),y:(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),meow};
+ if(joy){inp.x=(joy.x-s.cat.x)/45;inp.y=(joy.y-s.cat.y)/45} if(inp.x||inp.y)started=true;
+ if(started&&!s.over)RubLogic.step(s,inp,dt); meow=false;
+ document.getElementById('rubs').textContent=s.rubs;document.getElementById('time').textContent=Math.ceil(s.t);document.getElementById('hits').textContent=s.hits;
+ if(s.msg)document.getElementById('msg').textContent=s.msg;
+ if(s.over)document.getElementById('again').hidden=document.getElementById('share').hidden=false;
+ draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+if(window.JumiCore&&JumiCore.track)JumiCore.track('game_started','rub-everyone');
+</script></body></html>
