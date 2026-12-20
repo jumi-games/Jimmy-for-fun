@@ -357,7 +357,9 @@ body.ribbon-removed .stage:before{display:none}
     renderHonest();
   }
   renderShare();
-  fetch('/api/play?summary=share&since=2026-12-19')
+  function refreshShare(force){
+    if(document.hidden&&!force)return;
+    fetch('/api/play?summary=share&since=2026-12-19')
     .then(function(r){if(!r.ok)throw new Error('summary '+r.status);return r.json()})
     .then(function(j){
       if(!j||j.ok!==true||!isFinite(j.external_share_clicked)||!isFinite(j.arena_share_clicked))throw new Error('summary shape');
@@ -366,7 +368,12 @@ body.ribbon-removed .stage:before{display:none}
         arenaFirst:isFinite(j.arena_first_share_at)?j.arena_first_share_at:null};
       renderShare();
     })
-    .catch(function(){shareState={status:'fail',external:null,arena:null,externalFirst:null,arenaFirst:null};renderShare()});
+    .catch(function(){
+      /* 活頁刷新失敗保留上次讀到的數，不把已知翻成未知、不亂拆緞帶。 */
+      if(shareState.status!=='ok'){shareState={status:'fail',external:null,arena:null,externalFirst:null,arenaFirst:null};renderShare();}
+    });
+  }
+  refreshShare(true);
   /* 按鈕池活數：Agnes 12/20 糾正死數會變笑柄，只顯示拉取當下的活數，
      拉不到就留「還在漲」不猜。 */
   fetch('/api/button')
@@ -402,9 +409,12 @@ body.ribbon-removed .stage:before{display:none}
     var d=taipeiDate(offset).split('-');
     return (+d[1])+'/'+(+d[2]);
   }
-  Promise.all([board(taipeiDate(0))].concat([-1,-2,-3,-4,-5,-6].map(boardSafe)).concat([
-    fetch('/api/can/stats').then(function(r){return r.json()}).catch(function(){return {}})]))
-  .then(function(all){
+  var lastRenderKey='';
+  function renderBattle(all){
+    /* 內容＋到點狀態都沒變就不重繪：活頁刷新不閃爍、不打斷互動。 */
+    var renderKey=taipeiDate(0)+'|'+isNotYetTime()+'|'+JSON.stringify(all);
+    if(renderKey===lastRenderKey)return;
+    lastRenderKey=renderKey;
     var today=all[0],yesterday=all[1],stats=all[7];
     var agnes=find(today.leaderboard,'Agnes-Flash');
     var agnesY=find(yesterday.leaderboard,'Agnes-Flash');
@@ -492,7 +502,47 @@ body.ribbon-removed .stage:before{display:none}
     }
     var evalRow=(stats.byTrafficClass||[]).find(function(r){return r.traffic_class==='eval'});
     if(evalRow){evalGames=evalRow.games;renderHonest();}
-  }).catch(function(){});
+  }
+  /* 活頁刷新（2026-12-21）：戰報頁凌晨就開著，Agnes 08:48 到場或跨過
+     09:30 都要自己翻頁，不准停在空榜假新聞。每 60 秒只重抓今日榜＋
+     stats＋share summary（歷史 6 天快取、台北跨日才全抓），不 hammer
+     API；分頁隱藏不打、回前景立刻補抓。刷新只重繪戰報內容，不重送
+     probe_viewed／funnel／share 埋點（那幾顆只在開頁與點擊時打），
+     不碰 #status 與分享／挑戰按鈕，正在互動的 UI 不被重置。抓失敗
+     保留舊版，寧可舊一分鐘也不翻假缺席。 */
+  var historyBoards=null,historyDate=null,refreshInFlight=false;
+  function statsSafe(){
+    return fetch('/api/can/stats').then(function(r){return r.json()}).catch(function(){return {}});
+  }
+  function loadBattleFull(){
+    return Promise.all([board(taipeiDate(0))].concat([-1,-2,-3,-4,-5,-6].map(boardSafe)).concat([statsSafe()]))
+    .then(function(all){
+      if(!all[0]||!Array.isArray(all[0].leaderboard))throw new Error('board shape');
+      historyBoards=all.slice(1,7);historyDate=taipeiDate(0);
+      renderBattle(all);
+    });
+  }
+  function refreshBattle(force){
+    if((document.hidden&&!force)||refreshInFlight)return Promise.resolve(false);
+    refreshInFlight=true;
+    var job;
+    if(!historyBoards||historyDate!==taipeiDate(0)){
+      job=loadBattleFull();
+    }else{
+      job=Promise.all([board(taipeiDate(0)),statsSafe()]).then(function(pair){
+        if(!pair[0]||!Array.isArray(pair[0].leaderboard))throw new Error('board shape');
+        renderBattle([pair[0]].concat(historyBoards).concat([pair[1]]));
+      });
+    }
+    return job.then(function(){refreshInFlight=false;return true;},
+      function(){refreshInFlight=false;return false;});
+  }
+  refreshBattle(true);
+  setInterval(function(){refreshBattle();refreshShare();},60000);
+  document.addEventListener('visibilitychange',function(){
+    if(!document.hidden){refreshBattle();refreshShare();}
+  });
+  window.__arenaLiveRefresh={refresh:refreshBattle,intervalMs:60000};
   $('share-btn').addEventListener('click',function(){
     window.JumiShare.share({text:shareText(),medium:'battle-report',campaign:'arena-report',url:beatUrl()}).then(function(r){
       $('status').textContent=r==='copied'?'戰報連結複製好了，丟給朋友笑。':r==='shared'?'丟出去了。明天同一格見。':'沒傳出去，罐頭還在這裡。';
