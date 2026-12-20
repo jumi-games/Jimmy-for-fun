@@ -10,7 +10,7 @@ import {
   shapeRect, formFlat, paintSurface,
   createQuadruped, createCamera, createWind, createLife, createLamp, createCollider, makeStyle,
 } from './engine/pixelcore.js';
-import { makeJumi, JUMI_RAMPS } from './jumi.js';
+import { makeJumi } from './jumi.js'; // sprite 貓，色票不用註冊 JUMI_RAMPS（palette 會爆 256）
 
 const [W, H] = plan.size, S = setFrame(W, H), px = S.px;
 const B = blockoutScene(plan, { view: [W, H], figures: false });
@@ -22,7 +22,7 @@ const BELLY = rampFrom([0x8a7a68, 0xcbb9a0, 0xf3e6d0, 0xfff7e6], 5);
 const FOGEYE = rampFrom([0x9db8d8, 0xdbeafe, 0xf8fafc], 3);
 const SIGN = rampFrom([0x7a3b12, 0xd98a2b, 0xffd166, 0xffe45e], 5);
 const lampCore = hexToLinear(0xffb36b).map((c) => c * 3);
-registerPalette('plan', buildPalette({ colors: B.colors, ramps: [...JUMI_RAMPS, COAT, BELLY, SIGN, FOGEYE, rampFrom([0x9e3d5c, 0xe77a9b, 0xffc2d1], 3),
+registerPalette('plan', buildPalette({ colors: B.colors, ramps: [COAT, BELLY, SIGN, FOGEYE, rampFrom([0x9e3d5c, 0xe77a9b, 0xffc2d1], 3),
   ...mixRamps([COAT.slice(1, 5), BELLY.slice(1, 4)], [lampCore], { steps: 5, from: 0, to: 1, fill: [0.05, 0.05, 0.08], litClamp: 0.75 })] }));
 
 const ENV = withUrlEnv(B.stack.apply({ ...B.env, palette: 'plan', areas: [], bloom: { halo: 0 }, lights: { dither: 0.02 },

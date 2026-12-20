@@ -22,7 +22,7 @@ const slab = plan.shapes.filter(isSlab).sort((a, b) => b.shape.box?.[2] * b.shap
 const GROUND = (slab && plan.palette.ramps[slab.material.ramp]) || [0x2b313c, 0x454d5a, 0x5f6878, 0x848e9d, 0xa9b3c2];
 const GBODY = Math.min(GROUND.length - 2, Math.max(1, slab?.material.body ?? GROUND.length >> 1));
 
-// 焗米角色 v4 見 jumi.js（照真照片量測）
+// 焗米是參考圖 sprite，見 jumi.js（引擎貓已退役）
 const SHADOWCOAT = rampFrom([0x0d0a1e, 0x241b3a, 0x3a2a5e, 0x55407e], 5);
 const CAN = rampFrom([0x4a4a52, 0x9aa0a8, 0xd8dde2, 0xf1fa8c], 5);
 const lampCore = hexToLinear(0xffb36b).map((c) => c * 3);

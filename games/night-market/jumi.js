@@ -1,10 +1,10 @@
-// 焗米 pixelcore 角色 v6 — 正面+側面全重做（2026-12-20 使用者判 v5「側面超級噁心、正面也噁心」）。
-// v5 病根：引擎橢圓身+IK 蜘蛛腿+脫節頭球+肋骨條紋+浮空白腹，參數怎麼調都是變異體。
-// v6：引擎只當骨架/pose（walk/free/sit/lie/curl/yaw），整隻貓的輪廓在 add() 手繪覆蓋——
-// 自己的直前腿、大腿後腿、粗尾上揚、厚頸連頭、軟斷虎斑、白胸貼胸口、正面坐姿梨形身。
-// 身分照真照片+使用者參考圖：奶橘虎斑、白鼻樑窄三角、白口鼻/下巴、大白胸、白爪（腿橘）、
-// 粉鼻粉內耳、雙眼都霧程度不同（近/看者右大奶霧、遠/看者左小深琥珀帶霧斑）、歪頭、不穿衣服。
-import { rampFrom, createQuadruped } from './engine/pixelcore.js';
+// 焗米 sprite 版（2026-12-20 使用者判引擎貓正面側面都噁心，令換參考 sprite、四款退役引擎貓）。
+// 圖源：使用者給的角色參考圖（front/side），去灰底裁切後縮到本款尺寸，量化色 + RLE 編進本檔；
+// 原始裁切存 repo assets/jumi-ref-front.png / jumi-ref-side.png。引擎只負責場景光影，
+// 貓是 sprite 以 batch rect 畫進同一光影管線（會被路燈/夜色照），不再用 createQuadruped 畫焗米。
+// 身分照參考圖：奶橘虎斑、白鼻樑、白口鼻、大白胸、白爪、粉鼻粉內耳、雙眼都霧程度不同
+// （看者右大奶霧藍、看者左小深琥珀）、不穿衣服。正面不翻面（翻了霧眼左右就錯），側面參考圖朝左。
+import { rampFrom, liveStyle, Z, actorBox } from './engine/pixelcore.js';
 
 export const COAT = rampFrom([0x8a4d1c, 0xc47a34, 0xe79f52, 0xf6c07a, 0xfbe0b0], 5);
 export const STRIPE = rampFrom([0xc07c38, 0xdd9a50, 0xf0bc7a], 3);
@@ -14,302 +14,62 @@ export const FOGFAR = rampFrom([0x3d2812, 0x6e4e22, 0xa8895a, 0xd9c69e], 3);
 export const PINK = rampFrom([0x9e5560, 0xd98a92, 0xf4c2c4], 3);
 export const JUMI_RAMPS = [COAT, BELLY, FOGNEAR, FOGFAR, PINK, STRIPE];
 
+const CS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+,-.:;<=>?@[]^_{|}~';
+const PALETTE = [0x8fb4c8,0x5a3d22,0xe88a96,0x6b3d1e,0xf7f2e4,0xf3ecdb,0xf5e8d6,0xeee6d4,0xefe0c8,0xe9dfcc,0xeed6b9,0xe2d3bf,0xedc69e,0xe0c8ad,0xebbc8a,0xe1bb92,0xd9c8b1,0xd3c3b1,0xd1bba3,0xe7b375,0xe3b272,0xe2b274,0xe0b37a,0xe1b06e,0xe5ac6f,0xe0ab6a,0xdeaa6a,0xdbae7e,0xdca86c,0xdba46a,0xd2aa83,0xc1ac99,0xdc9f63,0xd89d61,0xd79d60,0xd39d72,0xd59b5e,0xd7965f,0xd39457,0xd1945d,0xcc9c6e,0xcc9462,0xcc905f,0xcc8d52,0xc09674,0xc28d63,0xb09583,0xc68855,0xc9864c,0xc4824d,0xc27d4a,0xb9835a,0xb97c4c,0xad805c,0x9e816f,0xb4774b,0xaf7247,0xa7734f,0x99735a,0xa66941,0x9b6849,0x8d593c];
+const SPRITES = {"side": {"w": 46, "h": 38, "rows": ["f!040B0H04", "e!0C09170I", "6!1ZV!0h0R0B0V0!", "3!0t0b040Z0i0OT!0U0F0h0j1!", "2!040j0x0y1U0pT!0F0A0I0C1!", "2!040v0t0p1U0p0vS!0n0Z0U2!", "2!0f0c0W0M0F0U0j0x0zR!0o0n0t2!", "1!0Z0S0Q0P0Q0L0F0j0x1uQ!0Q0N0r2!", "0!040F0R0S0K2P0Q0h0m0o0CO!0C0m0L0i2!", "0!04081s0Z0d0W0a0Q0W0c0a0tO!0b1n0r2!", "0!070A0s0V0L0Y0n0c0d0a0W0T0qO!0j0N0e0i2!", "0807080F0d0Y0M0E0f0o0X0T0a0c0xM!0p0o0N0F0C2!", "020B05080R0T1d0l0a0M0T0W0Y0q0x0u1O0J0q0t0u0t0o0n0l0n0q0b0E5!0l1m0c0r3!", "0!0H29080C0T0a0M0F0P1a2h0x1o0h0c0o1c0o0h0Y1m0h0t0n0E0!0E0q0n0c0P0j0C3!", "1!0V0G1B0G1A0D0R0N0P0c0a0c0W0q0n0m0o0W1m0a0m0o0Y1h0W0h0c0n0x0u0h0T0a0e0i4!", "4!0k0V0H0G080C0E0T0N0c0Q0P0d0n0c0o1P0h0P0c0m1W0c0Y1a0m1o0m0Y0i0U5!", "4!0C0V0G0B05080S0Q0W0a0P0Y0W0c0W0h0P0K0m1P0m1c0T0Q0a0P0c0h0o0u0v7!", "5!0I0G07050C0a0N0W0P0N0c0W1N0c0Q0N0a0W0Y0P0W0m0a0Q0c0P0c0a0m0x0V7!", "5!0I150D0a0M0K0P0c0Q0a0N0K0W0Q0N0a0P0W0h0P0c0m0h0P0Q0P0W0Q0a0t0i7!", "5!0B05061C0L0N0K0c0P0W0Y0K0W0K0P0h0P0Y0m0P0h0n0c0Y0P0a0N0c0Y0l0o7!", "5!0B15080E1P0a0N0a0W0m1Q0Y0P0m0N0Q0h0Q0c0o0W0Y0Q0a0P0Q0c0q0l7!", "5!0D05060A0P0N0Q0P0c0a0Y0o0a0N0c0K0c1N1c1m0T0P0Q0N0h0W0Y0o0l7!", "6!0H090A0M0Q0a0Q0a0P0c0u0c0N0a0K0X0K0N0Q0c0o0Y0d0K0N0X0m0h1o0C7!", "6!0D0G0B0R0c0P0N0P0c0h0q0h0W1Q0P0Q0T0Y0h0m0W0T0c0Q0c1N0c0x8!", "7!2I0M0Q0W1P0T0u0U0e0a0d0X0W0c0a1T0L0c0a0N0P0Y0h0o0v8!", "8!0y0V0i0n1m1a0j0V0I0U0e0Z0e0U0F0I0U0F0a0N0a0m0c0W0h0p8!", "8!0p0v0y0T1P0N0Q0l0k0V3I1H0G0V0D0N0c0m0Y0P0Y0q0p8!", "8!0O0t0x0l0P0c0h0m0y0s0k2C0s0k1V0k0s0R0c0Q0a0h0W0l0r8!", "9!0x0u0v0d0W0Q0h0U6!0w1y0x0r0M0m0l0W0K0c0x8!", "9!0q0t0y0T1N0p8!0t0u0x0y0w0Z0M0X0h0X0m0l7!", "9!0v0q0v0N0c0d0p9!0r0p0v0u0y0k0R0N0W0Y0t7!", "9!0r0g0v0X0N0T0J9!0D0r0j0q0r0!040F0M0S0r7!", "9!0r0f0r0a0c0gA!0H0p0j0p2!0k0E0F0R7!", "9!0r0f0r1J0eA!0V0I0e0j2!0k040A0C7!", "9!0i0e0r1E0j9!1V0I0V3!0V0!098!", "7!041I0V0H1A0C8!1V0I0V3!060B0!0H8!", "7!0A1k19060BA!0F0C3!04090B0!088!", "A!2k06H!080A049!"]}, "front": {"w": 35, "h": 53, "rows": ["C!0A0v0eC!0k0r0j2!", "C!0p0U1jA!0C0j0i0Z2!", "C!0p0U0I0j0p8!0E0j1U0i2!", "C!0p0U0D0I0j0f6!0R0f0U0I0U0i2!", "C!0p0U0V0D0I0j0p0q0l0q0n0l0r0f0i0D0I0U0i2!", "C!0r0Z0I0D0I0e0N0d0c0m1n0W0L0Z1D0U0i2!", "C!0s0i0U0F0M0L0M0h0a0g0d0m0T0M0L0F1U0r2!", "C!0s0i0U0M0N0M0E0d0g0d0X0g0T0M1L0F0U0w2!", "C!0s0j0M0K0Q0T0M0T1e0g0M0e0M0a0N0L0Z0w2!", "C!0s0g0K0N0L0M0E0S0M0A0R0E0R0F0S0L0N0X0v2!", "C!0r0L0P0M0r1w0F0C050A0E0U0s0w0Z0M0P0g2!", "C!0j0d0q0e030V010r0A05070F0s0H000s0q0n0d0Z1!", "C!0f0n0X0E2z0w0A05070U0s000V0U0P0n0l0r1!", "C!0q0Z0T0X0R1i0j0609070U0i1V0T0f0M0q0v1!", "C!0v1E0L0c0T0D080905090A0D0R0c0X1E0f0E1!", "C!0j0Z1g0e0D140I0F0U0B05080Z0e0l0g0v2!", "D!0i0e0F0D060705090i0V0509050A0F0U0i0k2!", "D!0w1I0G1705070k0905190G1D0i0k2!", "D!0w0i3G0H3V1H1G0I0w0k2!", "D!0i0I0H0G1I0H0B07090H0V0I1H0I0U0w2!", "D!0Z0F090G0H0I0V2k0V1I0H0B0I0e0i2!", "C!0r0R0D190G0H4V0I1G1B0U0p2!", "C!0y0R0915081G0H1I2G0705090D0q2!", "0!0H0B9!0v0f0D15071B3G0B090605080Z0n0Z1!", "0I150G8!0u0a0S082507050B0817250C0m0l0z1!", "0s170G7!0f0x0S0Y0M06950A0a0X0l0z1!", "0s0G080I7!0v0x0a0L0T0C75060A1L0S0l0z1!", "0k0U0R0Q0S6!0p0x1W0M0C0A65080C0M0L0W0l0z0w0!", "0W0n0a0F0U6!0o0x1N0O0D05075507080M0S0J0g0z0y0!", "0!0p0F0D0F0j4!0j0l0x0W0E1M0A0517150906080F0L0M0N0n0z0v0!", "0!0i0U0F0g0h0f3!0y0d0x0d0X1M0E0D080906190A0F0M0L0S0a0n0y0t0U", "1!0r1n0T0N0n0x0v0z0g0h0x0T0N0W0d0Z0D0G0817090D0F1d0S0L0u0x0q0y", "2!0x0q0d0c0q0o0m0z0X0c0u0g0J0L0K0N0R0H0B07090G0D0L0N0K0L0T0x0t0n0y", "3!0y0u0t0u1o0z0Y0b0q0g0a0X1N0L0I0H090B0G0F1N0P0c0W0x0q0g0y", "4!0Z0y0x0u0t0z1h1q0Y0n1h0T0F1G1H0R0a0h0m0c0T0z0q0l0y", "7!0Z0t0z0q0n0u0t0N0Q0c0o0l0U0G1H0V0Z0q0n0W0N0T0z0t0q0y", "A!0z0o1u0h0P0K0P0n0i0I0H0I0V0j0f0K0N0a0l0z1t0f", "A!0z0x0u0z0m0a1J0S0r0k0V0k0i0l0J0L0Q0h0z1u0y0!", "A!0E0x0u0z0l0d0Y1X0l0s1k0v0d0X1Y0a0y1u0y0!", "B!0y0u0x0p0T1n0q0t0w1k0z0t1n0h0R0z0u0x1!", "C!0z0u0z0M1L0l0x0y0w0s0z0u0W1K0j0x0t0r1!", "C!0j0x0y0g0T0M0N0u0z0!0i0z0g0K0N0g0t0v0y2!", "D!1z0l2K0f0E1!0y2N0W1z062!", "D!0w0x0v0X0h0Q0e0E1!0w0L0d0a0g0z0y042!", "D!0w0q0z0n0W0N0e0E1!0w0M0Q0c0x0z0y042!", "D!0w0i0z0Y0a0T0e0E1!0w0M0a0Y0v0r0w062!", "D!0k0V0s0f0S0L0T0C1!0v1M0T0v1k0F2!", "C!0k1V0s0f0L0M0S0U1!0j0L1M0v1V0k2!", "C!0V0G0I0k0e1E0S0r1!0e0M1E0r1H0I0k1!", "B!060k0I0k0s1D0C0R0r1!0e0F0D0B1k1V0k1!", "C!0k0i0z0H26070s1!0I070507051s0k2!", "F!0V0706080B0V1!0V0H070H0B0s4!", "G!0s0k0w0k3!0s0V2s4!"]}};
+export const JUMI_SPRITE = { source: 'reference-sheet', side: [SPRITES.side.w, SPRITES.side.h],
+  front: [SPRITES.front.w, SPRITES.front.h], palette: PALETTE.length };
+
 const TAU = Math.PI * 2;
-export const catParts = { parts: {
-    farCoat: { ramp: COAT, dim: 2, layer: 'body', flat: true, seam: false },
-    farWhite: { ramp: BELLY, dim: 2, layer: 'body', flat: true, seam: false, base: 3 },
-    coatBody: { ramp: COAT, layer: 'body', flat: true, seam: false },
-    white: { ramp: BELLY, layer: 'body', flat: true, seam: false, base: 3 },
-    stripe: { ramp: STRIPE, layer: 'body', flat: true, seam: false, base: 0 },
-    earFar: { ramp: COAT, dim: 1, layer: 'head', flat: true, seam: false },
-    ear: { ramp: COAT, layer: 'head', flat: true, seam: false },
-    headCoat: { ramp: COAT, layer: 'head', flat: true, seam: false },
-    headStripe: { ramp: STRIPE, layer: 'head', flat: true, seam: false, base: 0 },
-    faceWhite: { ramp: BELLY, layer: 'head', flat: true, seam: false, base: 3 },
-    pink: { ramp: PINK, layer: 'head', flat: true },
-    lid: { ramp: COAT, layer: 'head', flat: true, base: 0 },
-    fogNear: { ramp: FOGNEAR, layer: 'head', flat: true, base: 1 },
-    fogFar: { ramp: FOGFAR, layer: 'head', flat: true } },
-  add(fig, J, layer) { drawJumi(fig, J, layer, null); } };
-
-function drawJumi(fig, J, layer, pose) {
-  const L = J.L, P = fig.part, front = fig.front;
-  const mode = pose?.mode ?? 'stand';
-  const pitch = mode === 'free' ? (pose.pitch ?? 0) : 0;
-  const lift = mode === 'free' ? (pose.lift ?? 0) : 0;
-  const headUp = (pose?.head ?? 0) * 0.07 * L;
-  const tailSwing = (pose?.tail ?? 0) * 0.06 * L;
-  const earTwitch = (pose?.ear ?? 0) * 0.03 * L;
-  const breath = (pose?.breath ?? 0) * 0.008 * L;
-  // 身體點變換：free pitch 繞 (0,0.55L) 轉 + lift；其餘模式原地
-  const cp = Math.cos(pitch), sp = Math.sin(pitch);
-  const X = (u, v) => (u * cp - (v - 0.55 * L) * sp);
-  const Y = (u, v) => (0.55 * L + u * sp + (v - 0.55 * L) * cp + lift);
-  const cap = (u0, v0, u1, v1, r0, r1, part) => fig.capsule(X(u0, v0), Y(u0, v0), X(u1, v1), Y(u1, v1), r0, r1, part);
-  const ell = (u, v, ru, rv, part, tilt = 0) => fig.ellipse(X(u, v), Y(u, v), ru, rv, part, tilt - pitch);
-  const poly = (pts, part) => fig.poly(pts.map(p => X(p[0], p[1])), pts.map(p => Y(p[0], p[1])), pts.length, part);
-  const line = (u0, v0, u1, v1, part) => fig.line(X(u0, v0), Y(u0, v0), X(u1, v1), Y(u1, v1), part);
-
-  // 腳掌位置（stand 基準 + walk 步態 / free feet 目標）
-  const feet = [[0.37, 0.035], [0.29, 0.035], [-0.33, 0.035], [-0.25, 0.035]]; // 前近 前遠 後近 後遠 (L 單位)
-  if (mode === 'walk' && pose) {
-    const ph = [0.25, 0.75, 0, 0.5];
-    for (let i = 0; i < 4; i++) {
-      const a = TAU * ((pose.stride ?? 0) + ph[i]);
-      feet[i][0] += Math.sin(a) * 0.13; feet[i][1] += Math.max(0, Math.cos(a)) * 0.07;
-    }
-  } else if (mode === 'free' && pose?.feet) {
-    for (let i = 0; i < 4; i++) { feet[i][0] += pose.feet[i * 2] / L; feet[i][1] += pose.feet[i * 2 + 1] / L; }
-  }
-  const paw = (fx, fy, part) => ell(fx * L + 0.02 * L, Math.max(fy, 0.03) * L, 0.075 * L, 0.034 * L, part);
-  const frontLeg = (i, part, pawPart) => {
-    const [fx, fy] = feet[i], sx = (i === 0 ? 0.37 : 0.30) * L, sy = 0.54 * L;
-    const ex = (sx + fx * L) / 2 - 0.035 * L, ey = (sy + fy * L) / 2;   // 肘微後，不是膝前折
-    cap(sx, sy, ex, ey, 0.072 * L, 0.052 * L, part);
-    cap(ex, ey, fx * L, Math.max(fy, 0.05) * L, 0.05 * L, 0.042 * L, part);
-    paw(fx, fy, pawPart);
-  };
-  const hindLeg = (i, part, pawPart) => {
-    const [fx, fy] = feet[i], hx = (i === 2 ? -0.33 : -0.26) * L;
-    ell(hx - 0.02 * L, 0.47 * L, 0.155 * L, 0.20 * L, part, 0.25);        // 大腿
-    const kx = hx + 0.05 * L, ky = 0.30 * L;                               // 膝在腹下
-    const ax = fx * L - 0.04 * L, ay = Math.max(fy + 0.10, 0.14) * L;     // 踝/飛節在後
-    cap(kx, ky, ax, ay, 0.062 * L, 0.046 * L, part);
-    cap(ax, ay, fx * L, Math.max(fy, 0.05) * L, 0.046 * L, 0.042 * L, part);
-    paw(fx, fy, pawPart);
-  };
-  const tailUp = (baseU, baseV, tipU, tipV) => {
-    const pts = [[baseU, baseV], [baseU - 0.13 * L, baseV + 0.16 * L],
-      [tipU - 0.03 * L + tailSwing * 0.5, (baseV + tipV) / 2], [tipU + tailSwing, tipV]];
-    const parts = [P.coatBody, P.stripe, P.coatBody, P.white];
-    for (let i = 0; i < 3; i++)
-      cap(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], (0.060 - i * 0.006) * L, (0.054 - i * 0.006) * L, parts[i]);
-    cap(pts[3][0], pts[3][1], pts[3][0] + 0.015 * L, pts[3][1] + 0.06 * L, 0.046 * L, 0.038 * L, P.white); // 白尾尖
-  };
-  const softStripes = () => {
-    // 軟斷虎斑：短、淡、斜、不到腹，不畫肋骨
-    const rows = [[-0.34, 0.73, 0.64], [-0.20, 0.76, 0.65], [-0.06, 0.77, 0.68], [0.08, 0.76, 0.66],
-      [0.20, 0.74, 0.65], [0.30, 0.71, 0.64]];
-    for (const [u, v0, v1] of rows)
-      cap(u * L, (v0) * L + breath, (u + 0.05) * L, v1 * L, 0.011 * L, 0.009 * L, P.stripe);
-    cap(-0.40 * L, 0.56 * L, -0.30 * L, 0.48 * L, 0.013 * L, 0.011 * L, P.stripe);  // 臀紋
-    cap(0.30 * L, 0.40 * L, 0.38 * L, 0.40 * L, 0.011 * L, 0.011 * L, P.stripe);    // 前腿橫紋
-    cap(0.31 * L, 0.30 * L, 0.38 * L, 0.30 * L, 0.011 * L, 0.011 * L, P.stripe);
-  };
-
-  if (layer === 'body') {
-    fig.z(0);
-    if (front > 0.85) return frontBody(fig, J, P, mode, pose);
-    if (front < -0.85) return backBody(fig, J, P, mode, tailSwing);
-    if (mode === 'sit') {
-      // 側面坐：臀落地、胸挺起、前腿直柱、尾巴繞到前爪
-      cap(-0.34 * L, 0.05 * L, 0.05 * L, 0.04 * L, 0.045 * L, 0.042 * L, P.coatBody);
-      cap(0.05 * L, 0.04 * L, 0.34 * L, 0.05 * L, 0.042 * L, 0.038 * L, P.stripe);
-      ell(0.38 * L, 0.05 * L, 0.06 * L, 0.035 * L, P.white);
-      ell(-0.24 * L, 0.28 * L, 0.24 * L, 0.30 * L, P.coatBody, -0.15);       // 臀+後腿團
-      poly([[-0.38 * L, 0.10 * L], [-0.10 * L, 0.62 * L], [0.22 * L, 0.80 * L], [0.40 * L, 0.72 * L],
-        [0.42 * L, 0.34 * L], [0.30 * L, 0.08 * L], [-0.05 * L, 0.05 * L]], P.coatBody);
-      ell(0.36 * L, 0.54 * L, 0.07 * L, 0.22 * L, P.white, 0.08);            // 白胸貼胸口
-      ell(-0.02 * L, 0.07 * L, 0.11 * L, 0.04 * L, P.white);                // 後爪白
-      cap(0.24 * L, 0.46 * L, 0.25 * L, 0.06 * L, 0.055 * L, 0.045 * L, P.farCoat);
-      ell(0.28 * L, 0.04 * L, 0.07 * L, 0.033 * L, P.farWhite);
-      cap(0.36 * L, 0.46 * L, 0.37 * L, 0.06 * L, 0.06 * L, 0.048 * L, P.coatBody);
-      ell(0.40 * L, 0.04 * L, 0.075 * L, 0.034 * L, P.white);
-      cap(-0.30 * L, 0.52 * L, -0.20 * L, 0.40 * L, 0.013 * L, 0.011 * L, P.stripe);
-      cap(-0.14 * L, 0.60 * L, -0.06 * L, 0.48 * L, 0.013 * L, 0.011 * L, P.stripe);
-      return;
-    }
-    if (mode === 'lie' || mode === 'curl') {
-      const curl = mode === 'curl';
-      tailUp(-0.42 * L, 0.22 * L, -0.58 * L, 0.30 * L);
-      ell(0, (curl ? 0.30 : 0.26) * L, (curl ? 0.44 : 0.50) * L, (curl ? 0.30 : 0.24) * L, P.coatBody);
-      ell(-0.30 * L, 0.24 * L, 0.20 * L, 0.22 * L, P.coatBody, 0.2);
-      if (!curl) {
-        cap(0.34 * L, 0.14 * L, 0.62 * L, 0.06 * L, 0.055 * L, 0.045 * L, P.coatBody);  // 前腿伸直
-        ell(0.66 * L, 0.045 * L, 0.07 * L, 0.033 * L, P.white);
-        ell(0.40 * L, 0.30 * L, 0.09 * L, 0.16 * L, P.white, 0.3);
+export function makeJumi(L) {
+  const pose = { mode: 'stand', stride: 0, halfStride: L * 0.13, breath: 0, ear: 0, tail: 0,
+    head: 0, headTilt: 0, look: 0, blink: 0, turn: 1, dx: 0, sy: 1, yaw: NaN,
+    feet: new Float64Array(8), pitch: 0, lift: 0, air: 0 };
+  const J = { L, bodyU: 0, bodyV: L * 0.45, headU: L * 0.42, headV: L * 0.72, headR: L * 0.2,
+    tailU: -L * 0.45, tailV: L * 0.55, backV: L * 0.8 };
+  const style = liveStyle({ z: Z.ACTOR, occ: 0, emis: 0, shade: 'flat' });
+  const shadowStyle = liveStyle({ z: Z.ACTOR, occ: 0, emis: 0, shade: 'flat' });
+  let lastW = SPRITES.side.w, lastH = SPRITES.side.h;
+  function build() { /* sprite 不用 build，pose 在 draw 當下讀 */ }
+  function draw(r, x, y, z, name) {
+    const sit = pose.mode === 'sit' || pose.mode === 'lie' || pose.mode === 'curl';
+    const sp = sit ? SPRITES.front : SPRITES.side;
+    const flip = !sit && pose.turn > 0; // 參考側面朝左，turn +1 朝右要翻
+    const sy = Math.max(0.7, Math.min(1.3, pose.sy || 1));
+    const sx = Math.max(0.8, Math.min(1.25, 2 - sy));
+    const w = sp.w * sx, h = sp.h * sy;
+    lastW = w; lastH = h;
+    let bob = 0, rock = 0;
+    if (pose.mode === 'walk') { const a = TAU * (pose.stride || 0); bob = -Math.abs(Math.sin(a)) * 2; rock = Math.sin(a) * 0.035; }
+    else if (sit) { bob = Math.round((pose.breath || 0) * 0.5); rock = (pose.headTilt || 0) * 0.12; }
+    else bob = Math.round((pose.breath || 0) * 0.5);
+    const pitch = pose.mode === 'free' ? (pose.pitch || 0) : 0;
+    const rot = rock - pitch * (pose.turn < 0 ? -1 : 1);
+    const rx = Math.round(x), ry = Math.round(y - (pose.lift || 0) * 0.5);
+    const zn = z === undefined ? Z.ACTOR : z;
+    if (r.batch) {
+      shadowStyle.z = zn + 0.004; r.batch.style(shadowStyle);
+      r.batch.ellipse(rx, ry + 1, w * 0.34, 3, 0, 0x14101e);
+      style.z = zn; r.batch.style(style);
+      const cos = Math.cos(rot), sin = Math.sin(rot), ax = rx, ay = ry - h * 0.45;
+      for (let row = 0; row < sp.h; row++) {
+        const s = sp.rows[row]; let cx = 0;
+        for (let i = 0; i < s.length; i += 2) {
+          const len = CS.indexOf(s[i]) + 1, ci = CS.indexOf(s[i + 1]);
+          if (ci < PALETTE.length) {
+            const px0 = flip ? sp.w - cx - len : cx;
+            let ccx = rx + (px0 + len / 2 - sp.w / 2) * sx;
+            let ccy = ry - h + (row + 0.5) * sy + bob;
+            if (rot !== 0) { const dx = ccx - ax, dy = ccy - ay; ccx = ax + dx * cos - dy * sin; ccy = ay + dx * sin + dy * cos; }
+            r.batch.rect(ccx - len * sx / 2, ccy - sy / 2, len * sx, sy, PALETTE[ci], rot);
+          }
+          cx += len;
+        }
       }
-      softStripesLie(L, P, cap);
-      return;
     }
-    // 側面站/走/free：尾→遠腿→軀幹→近腿→胸腹紋
-    tailUp(-0.43 * L, 0.64 * L, -0.52 * L, 1.08 * L);
-    frontLeg(1, P.farCoat, P.farWhite);
-    hindLeg(3, P.farCoat, P.farWhite);
-    // 軀幹：背平、胸深、臀圓、腹收
-    poly([[-0.45 * L, 0.60 * L], [-0.40 * L, 0.74 * L], [-0.16 * L, 0.79 * L + breath], [0.14 * L, 0.79 * L + breath],
-      [0.34 * L, 0.75 * L], [0.45 * L, 0.62 * L], [0.44 * L, 0.47 * L], [0.32 * L, 0.41 * L],
-      [0.04 * L, 0.43 * L], [-0.26 * L, 0.43 * L], [-0.42 * L, 0.48 * L]], P.coatBody);
-    ell(-0.34 * L, 0.59 * L, 0.16 * L, 0.19 * L, P.coatBody);                 // 臀
-    ell(0.32 * L, 0.57 * L, 0.15 * L, 0.20 * L, P.coatBody);                  // 肩/胸
-    poly([[0.26 * L, 0.77 * L], [0.48 * L, 0.90 * L + headUp], [0.60 * L, 0.72 * L + headUp],
-      [0.45 * L, 0.46 * L], [0.32 * L, 0.52 * L]], P.coatBody);               // 厚頸連頭
-    hindLeg(2, P.coatBody, P.white);
-    frontLeg(0, P.coatBody, P.white);
-    softStripes();
-    return;
+    if (name) actorBox(name, rx - w / 2, ry - h + bob, w, h, r.time ?? 0);
   }
-  if (layer !== 'head') return;
-  fig.z(0);
-  if (front > 0.85) return frontHead(fig, J, P, pose, headUp, earTwitch);
-  if (front < -0.85) return backHead(fig, J, P, earTwitch);
-  // 側面頭（sit/lie/curl 位置不同）
-  let hx = 0.54 * L, hy = 0.86 * L + headUp;
-  if (mode === 'sit') { hx = 0.34 * L; hy = 0.94 * L + headUp; }
-  if (mode === 'lie') { hx = 0.56 * L; hy = 0.56 * L + headUp; }
-  if (mode === 'curl') { hx = 0.34 * L; hy = 0.34 * L; }
-  const hr = 0.165 * L;
-  ell(hx - hr * 0.10, hy - hr * 0.55, hr * 1.02, hr * 0.92, P.coatBody);  // 蓋引擎頭球的頰/頸團
-  if (mode !== 'lie' && mode !== 'curl') {   // 頸+白胸在 head layer 重畫，蓋引擎脖子膠囊
-    poly([[0.26 * L, 0.77 * L], [0.48 * L, 0.90 * L + headUp], [0.60 * L, 0.72 * L + headUp],
-      [0.45 * L, 0.46 * L], [0.32 * L, 0.52 * L]], P.coatBody);
-    if (mode === 'sit') ell(0.36 * L, 0.54 * L, 0.07 * L, 0.22 * L, P.white, 0.08);
-    else ell((0.42 + front * 0.02) * L, 0.58 * L, (0.055 + front * 0.045) * L, 0.155 * L, P.white, 0.12);
-  }
-  // 遠耳
-  poly([[hx - hr * 0.72, hy + hr * 0.42], [hx - hr * 0.10, hy + hr * 0.62], [hx - hr * 0.52 - earTwitch, hy + hr * 1.52]], P.earFar);
-  // 近耳：寬三角、尖微後
-  poly([[hx - hr * 0.48, hy + hr * 0.55], [hx + hr * 0.38, hy + hr * 0.68], [hx - hr * 0.02 - earTwitch, hy + hr * 1.72]], P.ear);
-  // 頭骨+臉頰（圓寬，不是楔形球）
-  ell(hx - hr * 0.06, hy + hr * 0.08, hr * 0.92, hr * 0.88, P.headCoat, -0.05);
-  poly([[hx + hr * 0.30, hy + hr * 0.72], [hx + hr * 0.86, hy + hr * 0.34], [hx + hr * 0.92, hy - hr * 0.10],
-    [hx + hr * 0.72, hy - hr * 0.62], [hx + hr * 0.18, hy - hr * 0.58]], P.headCoat);  // 額→短鼻
-  poly([[hx - hr * 0.14, hy + hr * 0.82], [hx + hr * 0.10, hy + hr * 0.88], [hx - hr * 0.01 - earTwitch, hy + hr * 1.40]], P.pink);
-  for (const off of [-0.30, -0.06, 0.18])
-    line(hx + hr * off, hy + hr * 0.86, hx + hr * (off + 0.03), hy + hr * 0.60, P.headStripe);
-  if (front < -0.2) return;
-  // 白鼻樑窄條 + 白口鼻/下巴
-  poly([[hx + hr * 0.60, hy + hr * 0.58], [hx + hr * 0.88, hy + hr * 0.10], [hx + hr * 0.82, hy - hr * 0.30],
-    [hx + hr * 0.60, hy - hr * 0.08]], P.faceWhite);
-  ell(hx + hr * 0.68, hy - hr * 0.40, hr * 0.24, hr * 0.21, P.faceWhite);
-  ell(hx + hr * 0.48, hy - hr * 0.70, hr * 0.28, hr * 0.14, P.faceWhite);
-  // 近眼大奶霧（杏仁、眼眶深色墊底）；眨眼變線
-  if (pose?.blink) {
-    line(hx + hr * 0.14, hy + hr * 0.16, hx + hr * 0.48, hy + hr * 0.12, P.lid);
-  } else {
-    ell(hx + hr * 0.30, hy + hr * 0.12, hr * 0.23, hr * 0.26, P.lid);
-    ell(hx + hr * 0.30, hy + hr * 0.11, hr * 0.19, hr * 0.22, P.fogNear);
-    ell(hx + hr * 0.37, hy + hr * 0.21, hr * 0.055, hr * 0.055, P.faceWhite);
-  }
-  if (front > 0.25 && !pose?.blink) {   // 3/4 遠眼小深琥珀+霧斑，貼鼻樑
-    ell(hx + hr * 0.62, hy + hr * 0.15, hr * 0.12, hr * 0.20, P.lid);
-    ell(hx + hr * 0.62, hy + hr * 0.14, hr * 0.085, hr * 0.16, P.fogFar);
-    ell(hx + hr * 0.65, hy + hr * 0.20, hr * 0.045, hr * 0.08, P.fogNear);
-  }
-  ell(hx + hr * 0.90, hy - hr * 0.20, hr * 0.12, hr * 0.085, P.pink);       // 粉鼻
-  line(hx + hr * 0.84, hy - hr * 0.38, hx + hr * 0.68, hy - hr * 0.50, P.lid);
-  line(hx + hr * 0.66, hy - hr * 0.34, hx + hr * 1.18, hy - hr * 0.24, P.faceWhite);  // 鬍鬚短
-  line(hx + hr * 0.66, hy - hr * 0.48, hx + hr * 1.12, hy - hr * 0.62, P.faceWhite);
-}
-function softStripesLie(L, P, cap) {
-  for (const u of [-0.30, -0.16, -0.02, 0.12, 0.26])
-    cap(u * L, 0.48 * L, (u + 0.03) * L, 0.36 * L, 0.013 * L, 0.011 * L, P.stripe);
-}
-// 正面身：梨形坐姿/站姿，z 分左右、solid 給寬度
-function frontBody(fig, J, P, mode, pose) {
-  const L = J.L, sit = mode === 'sit' || mode === 'lie' || mode === 'curl';
-  // 尾巴繞側邊到前面
-  fig.z(0.30 * L); fig.capsule(0, 0.10 * L, 0, 0.05 * L, 0.045 * L, 0.042 * L, P.coatBody);
-  fig.z(0.22 * L); fig.capsule(0, 0.05 * L, 0, 0.045 * L, 0.042 * L, 0.038 * L, P.stripe);
-  fig.z(0.13 * L); fig.ellipse(0, 0.045 * L, 0.06 * L, 0.034 * L, P.white);
-  fig.z(0);
-  for (const side of [-1, 1]) {   // 後腿臀團
-    fig.z(side * 0.18 * L); fig.solid(0.85);
-    fig.ellipse(0, (sit ? 0.24 : 0.30) * L, 0.15 * L, (sit ? 0.26 : 0.30) * L, P.coatBody);
-    fig.solid(0);
-  }
-  fig.z(0); fig.solid(1.0);
-  fig.ellipse(0, (sit ? 0.50 : 0.54) * L, 0.24 * L, (sit ? 0.36 : 0.34) * L, P.coatBody);  // 軀幹
-  fig.solid(0);
-  // 白胸倒三角：上寬下尖
-  fig.solid(0.9); fig.ellipse(0, 0.62 * L, 0.16 * L, 0.20 * L, P.white);
-  fig.ellipse(0, 0.40 * L, 0.10 * L, 0.18 * L, P.white); fig.solid(0);
-  for (const side of [-1, 1]) {   // 前腿直柱 + 白爪
-    fig.z(side * 0.135 * L);
-    fig.capsule(0, 0.44 * L, 0, 0.07 * L, 0.058 * L, 0.048 * L, P.coatBody);
-    fig.solid(1.1); fig.ellipse(0, 0.04 * L, 0.068 * L, 0.034 * L, P.white); fig.solid(0);
-    fig.z(side * 0.24 * L);       // 側腹軟紋
-    fig.capsule(0, 0.58 * L, 0, 0.44 * L, 0.012 * L, 0.010 * L, P.stripe);
-  }
-  fig.z(0);
-  fig.capsule(0, 0.42 * L, 0, 0.10 * L, 0.010 * L, 0.010 * L, P.stripe);  // 兩前腿之間的縫
-  fig.z(0);
-}
-function frontHead(fig, J, P, pose, headUp, earTwitch) {
-  const L = J.L, hy = 0.94 * L + headUp, hr = 0.21 * L;
-  fig.z(0); fig.solid(0.9);   // 白胸在 head layer 重畫，蓋引擎脖子
-  fig.ellipse(0, 0.62 * L, 0.16 * L, 0.20 * L, P.white);
-  fig.ellipse(0, 0.40 * L, 0.10 * L, 0.18 * L, P.white); fig.solid(0);
-  for (const side of [-1, 1]) {   // 耳：寬三角
-    fig.z(side * 0.13 * L);
-    fig.capsule(0, hy + hr * 0.55, 0, hy + hr * 1.45 - earTwitch, hr * 0.42, hr * 0.07, side < 0 ? P.earFar : P.ear);
-    fig.capsule(0, hy + hr * 0.82, 0, hy + hr * 1.22 - earTwitch, hr * 0.18, hr * 0.04, P.pink);
-  }
-  fig.z(0); fig.solid(1.0);
-  fig.ellipse(0, hy, hr * 1.02, hr * 0.94, P.headCoat);                    // 圓寬頭
-  fig.ellipse(0, hy - hr * 0.42, hr * 0.88, hr * 0.60, P.headCoat);        // 臉頰
-  fig.solid(0);
-  for (const off of [-0.36, -0.13, 0.13, 0.36]) {
-    fig.z(off * hr); fig.line(0, hy + hr * 0.92, 0, hy + hr * 0.64, P.headStripe);
-  }
-  fig.z(0); fig.solid(0.55);
-  fig.ellipse(0, hy + hr * 0.10, hr * 0.30, hr * 0.66, P.faceWhite);       // 窄白鼻樑
-  fig.solid(0.85);
-  fig.ellipse(0, hy - hr * 0.52, hr * 0.46, hr * 0.32, P.faceWhite);       // 白口鼻/下巴
-  fig.solid(0);
-  // 雙眼都霧不等：看者右（z 負？照真照片右奶霧）大奶霧、左小深琥珀
-  const eye = (side, ramp, r) => {
-    fig.z(side * hr * 0.46); fig.solid(1);
-    fig.ellipse(0, hy + hr * 0.16, hr * r, hr * 0.27, P.lid);
-    fig.ellipse(0, hy + hr * 0.15, hr * (r - 0.05), hr * 0.23, ramp);
-    fig.solid(0); fig.z(0);
-  };
-  if (pose?.blink) {
-    for (const side of [-1, 1]) { fig.z(side * hr * 0.46); fig.line(0, hy + hr * 0.14, 0, hy + hr * 0.14, P.lid); }
-    fig.z(0);
-  } else { eye(-1, P.fogNear, 0.26); eye(1, P.fogFar, 0.23); }
-  fig.solid(1); fig.ellipse(0, hy - hr * 0.42, hr * 0.15, hr * 0.10, P.pink); fig.solid(0);
-  fig.line(0, hy - hr * 0.54, 0, hy - hr * 0.66, P.lid);
-}
-function backBody(fig, J, P, mode, tailSwing) {
-  const L = J.L;
-  fig.z(0.14 * L + tailSwing); fig.capsule(0, 0.62 * L, 0, 1.04 * L, 0.05 * L, 0.04 * L, P.coatBody);
-  fig.ellipse(0, 1.08 * L, 0.045 * L, 0.06 * L, P.white); fig.z(0);
-  for (const side of [-1, 1]) {
-    fig.z(side * 0.17 * L); fig.solid(0.85);
-    fig.ellipse(0, 0.34 * L, 0.16 * L, 0.30 * L, P.coatBody); fig.solid(0);
-    fig.capsule(0, 0.30 * L, 0, 0.07 * L, 0.055 * L, 0.046 * L, P.coatBody);
-    fig.solid(1.1); fig.ellipse(0, 0.04 * L, 0.066 * L, 0.033 * L, P.white); fig.solid(0);
-  }
-  fig.z(0); fig.solid(1.0);
-  fig.ellipse(0, 0.58 * L, 0.26 * L, 0.30 * L, P.coatBody); fig.solid(0);
-  for (const off of [-0.14, 0, 0.14]) {
-    fig.z(off * L); fig.capsule(0, 0.80 * L, 0, 0.62 * L, 0.012 * L, 0.010 * L, P.stripe);
-  }
-  fig.z(0);
-}
-function backHead(fig, J, P, earTwitch) {
-  const L = J.L, hy = 0.94 * L, hr = 0.21 * L;
-  for (const side of [-1, 1]) {
-    fig.z(side * 0.13 * L);
-    fig.capsule(0, hy + hr * 0.55, 0, hy + hr * 1.45 - earTwitch, hr * 0.42, hr * 0.07, side < 0 ? P.earFar : P.ear);
-  }
-  fig.z(0); fig.solid(1.0);
-  fig.ellipse(0, hy, hr * 1.02, hr * 0.94, P.headCoat); fig.solid(0);
-  for (const off of [-0.3, 0, 0.3]) {
-    fig.z(off * hr); fig.capsule(0, hy + hr * 0.8, 0, hy + hr * 0.3, 0.012 * L, 0.010 * L, P.headStripe);
-  }
-  fig.z(0);
-}
-
-/** @param {number} L body length px (chest→rump); ratios fixed, only L changes per game */
-export function makeJumi(L = 54, extra = {}) {
-  let rig = null;
-  rig = createQuadruped({ L, girth: 0.36, coat: COAT, belly: COAT, dark: BELLY, outline: 0x4a2c14,
-    legs: 0.42, neck: 0.06, snout: 0.0, headSize: 0.19, tailW: 0.05, tailLen: 0, ears: 'none',
-    name: 'jumi', parts: catParts.parts,
-    add(fig, J, layer) { drawJumi(fig, J, layer, rig?.pose); }, ...extra });
-  const build0 = rig.build;
-  rig.build = () => { build0(); rig.eye.on = false; rig.eyeFar.on = false; };  // 引擎黑點眼不要，霧眼自己畫
-  return rig;
+  const bounds = (x, y) => [x - lastW / 2, y - lastH, lastW, lastH];
+  const at = (u, v, out) => { out[0] = u; out[1] = -v; return out; };
+  return { pose, J, L, build, draw, at, bounds, H: SPRITES.front.h };
 }
