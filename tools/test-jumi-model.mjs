@@ -34,13 +34,14 @@ const num = (block, key) => { const m = block.match(new RegExp(key + '\\s*:\\s*(
 for (const game of (await readdir(gamesDir)).sort()) {
   let src;
   try { src = await readFile(path.join(gamesDir, game, 'main.js'), 'utf8'); } catch { continue; }
+  try { src += await readFile(path.join(gamesDir, game, 'jumi.js'), 'utf8'); } catch {}
   for (const block of quadrupedBlocks(src)) {
     if (!/name\s*:\s*'jumi'/.test(block)) continue; // shadow 等敵人不在此閘門內
     checked++;
     const headSize = num(block, 'headSize'), snout = num(block, 'snout');
     const ears = block.match(/ears\s*:\s*'([^']*)'/)?.[1] ?? null;
-    check(`jumi-model:${game}:headSize>=0.4`, headSize !== null && headSize >= 0.4, `headSize=${headSize}`);
-    check(`jumi-model:${game}:snout<=0.1`, snout !== null && snout <= 0.1, `snout=${snout}`);
+    check(`jumi-model:${game}:headSize-0.3-0.42`, headSize !== null && headSize >= 0.3 && headSize <= 0.42, `headSize=${headSize} (v4=0.32 真貓比例，>0.42 大頭球)`);
+    check(`jumi-model:${game}:snout<=0.15`, snout !== null && snout <= 0.15, `snout=${snout}`);
     check(`jumi-model:${game}:ears-none`, ears === 'none', `ears=${ears} (長耳=兔子/羊駝，短寬三角耳走 catParts)`);
   }
 }

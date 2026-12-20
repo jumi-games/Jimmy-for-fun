@@ -10,6 +10,7 @@ import {
   createHero, createQuadruped, quadrupedPlan, createWind, createLife, createLamp, createCollider,
   createParticles, defineEmitters, createWeather, makeStyle,
 } from './engine/pixelcore.js';
+import { makeJumi, COAT, BELLY, JUMI_RAMPS } from './jumi.js';
 
 const [W, H] = plan.size, S = setFrame(W, H), px = S.px;
 const PLAY = (plan.planes.find((/** @type {any} */ p) => p.depth === 0 && p.name !== 'sky') ?? {}).name;
@@ -21,14 +22,12 @@ const slab = plan.shapes.filter(isSlab).sort((a, b) => b.shape.box?.[2] * b.shap
 const GROUND = (slab && plan.palette.ramps[slab.material.ramp]) || [0x2b313c, 0x454d5a, 0x5f6878, 0x848e9d, 0xa9b3c2];
 const GBODY = Math.min(GROUND.length - 2, Math.max(1, slab?.material.body ?? GROUND.length >> 1));
 
-// 焗米：橘白貓，雙眼霧程度不同（近眼整顆奶霧、遠眼小塊霧），不穿衣服
-const COAT = rampFrom([0x5a2c10, 0xa85418, 0xe07a1f, 0xf6a03c, 0xffc98a], 6);
-const BELLY = rampFrom([0x8a7a68, 0xcbb9a0, 0xf3e6d0, 0xfff7e6], 5);
+// 焗米角色 v4 見 jumi.js（照真照片量測）
 const SHADOWCOAT = rampFrom([0x0d0a1e, 0x241b3a, 0x3a2a5e, 0x55407e], 5);
 const CAN = rampFrom([0x4a4a52, 0x9aa0a8, 0xd8dde2, 0xf1fa8c], 5);
 const lampCore = hexToLinear(0xffb36b).map((c) => c * 3);
-registerPalette('plan', buildPalette({ colors: B.colors, ramps: [COAT, BELLY, SHADOWCOAT, CAN, rampFrom([0x9db8d8, 0xdbeafe, 0xf8fafc], 3), rampFrom([0x9e3d5c, 0xe77a9b, 0xffc2d1], 3), rampFrom([0x7b2cbf, 0xc77dff, 0xe0aaff], 3),
-  ...mixRamps([COAT.slice(1, 5), BELLY.slice(1, 4)], [lampCore], { steps: 5, from: 0, to: 1, fill: [0.05, 0.05, 0.08], litClamp: 0.75 })] }));
+registerPalette('plan', buildPalette({ colors: B.colors, ramps: [...JUMI_RAMPS, SHADOWCOAT, CAN, rampFrom([0x7b2cbf, 0xc77dff, 0xe0aaff], 3),
+  ...mixRamps([COAT.slice(1, 5), BELLY.slice(1, 4)], [lampCore], { steps: 3, from: 0, to: 1, fill: [0.05, 0.05, 0.08], litClamp: 0.75 })] }));
 
 const ENV = withUrlEnv(B.stack.apply({ ...B.env, palette: 'plan', areas: [], bloom: { halo: 0 }, lights: { dither: 0.02 },
   sky: { top: [0.02, 0.03, 0.10], bottom: [0.10, 0.13, 0.30] }, litClamp: 0.75 }));
@@ -71,52 +70,11 @@ const detail = { name: 'detail', paint(ctx) {
 
 const END = 20;
 const MAP = createTilemap(GRID, { inset: END });
-const FOGEYE = rampFrom([0x9db8d8, 0xdbeafe, 0xf8fafc], 3);
 const GLOWEYE = rampFrom([0x7b2cbf, 0xc77dff, 0xe0aaff], 3);
 const eyePart = (ramp) => ({ parts: { fogEye: { ramp, layer: 'head', flat: true } },
   add(fig, J, layer) { if (layer !== 'head') return;
     fig.ellipse(J.headU + J.headR * 0.42, J.headV + J.headR * 0.14, 2.2, 2.6, fig.part.fogEye); } });
-const PINK = rampFrom([0x9e3d5c, 0xe77a9b, 0xffc2d1], 3);
-const catParts = { parts: {
-    fogEye: { ramp: FOGEYE, layer: 'head', flat: true },
-    white: { ramp: BELLY, layer: 'body', flat: true },
-    stripe: { ramp: COAT, dim: 1, layer: 'body', flat: true },
-    ear: { ramp: COAT, layer: 'head', flat: true },
-    headCoat: { ramp: COAT, layer: 'head', flat: true },
-    eyeRim: { ramp: COAT, dim: 3, layer: 'head', flat: true },
-    faceWhite: { ramp: BELLY, layer: 'head', flat: true },
-    pink: { ramp: PINK, layer: 'head', flat: true } },
-  add(fig, J, layer) {
-    if (layer === 'body') {
-      // 白胸脯只在胸前一小塊（整片白肚子會像掛了個袋子）；虎斑細而短，不是老虎
-      fig.ellipse(J.bodyU + J.L * 0.38, J.bodyV - J.L * 0.02, J.L * 0.11, J.L * 0.2, fig.part.white, -0.2);
-      for (const off of [-0.28, -0.08, 0.12]) fig.capsule(J.bodyU + J.L * off, J.bodyV + J.L * 0.3,
-        J.bodyU + J.L * (off + 0.04), J.bodyV + J.L * 0.17, Math.max(0.9, J.L * 0.022), Math.max(0.9, J.L * 0.022), fig.part.stripe);
-      return;
-    }
-    if (layer !== 'head') return;
-    const hu = J.headU, hv = J.headV, hr = J.headR;
-    // 自繪抬高的圓頭蓋掉引擎低垂的頭：貓頭要坐在肩膀上、歪一點看路（霧眼看不清就歪頭）
-    const cx = hu + hr * 0.05, cy = hv + hr * 0.42;
-    // 寬三角耳：耳根寬、耳尖鈍，兩耳都看得到（不用引擎長耳）
-    fig.poly([cx - hr * 0.95, cx - hr * 0.15, cx - hr * 0.72], [cy + hr * 0.45, cy + hr * 0.78, cy + hr * 1.42], 3, fig.part.ear);
-    fig.poly([cx - hr * 0.35, cx + hr * 0.48, cx + hr * 0.12], [cy + hr * 0.72, cy + hr * 0.82, cy + hr * 1.58], 3, fig.part.ear);
-    fig.ellipse(cx, cy, hr * 1.02, hr * 0.94, fig.part.headCoat, -0.08);
-    fig.poly([cx - hr * 0.16, cx + hr * 0.3, cx + hr * 0.12], [cy + hr * 0.84, cy + hr * 0.9, cy + hr * 1.34], 3, fig.part.pink);
-    // 白口鼻只占臉下前方一小塊，不吞掉半張臉
-    fig.ellipse(cx + hr * 0.62, cy - hr * 0.4, hr * 0.38, hr * 0.28, fig.part.faceWhite);
-    for (const off of [-0.3, -0.05, 0.2]) fig.line(cx + hr * off, cy + hr * 0.86, cx + hr * (off + 0.04), cy + hr * 0.62, fig.part.stripe);
-    // 雙眼都霧、程度不同：近眼整顆奶霧、遠眼小塊霧；先墊深色眼眶，霧眼才不會變兩顆白燈泡黏在臉上
-    fig.ellipse(cx + hr * 0.22, cy + hr * 0.08, hr * 0.21, hr * 0.27, fig.part.eyeRim);
-    fig.ellipse(cx + hr * 0.22, cy + hr * 0.08, hr * 0.16, hr * 0.22, fig.part.fogEye);
-    fig.ellipse(cx + hr * 0.66, cy + hr * 0.14, hr * 0.14, hr * 0.19, fig.part.eyeRim);
-    fig.ellipse(cx + hr * 0.66, cy + hr * 0.14, hr * 0.1, hr * 0.15, fig.part.fogEye);
-    fig.ellipse(cx + hr * 0.96, cy - hr * 0.32, hr * 0.15, hr * 0.11, fig.part.pink);
-    fig.line(cx + hr * 0.78, cy - hr * 0.42, cx + hr * 1.45, cy - hr * 0.3, fig.part.faceWhite);
-    fig.line(cx + hr * 0.78, cy - hr * 0.54, cx + hr * 1.4, cy - hr * 0.66, fig.part.faceWhite);
-  } };
-const Q = createQuadruped({ L: 54, girth: 0.72, coat: COAT, belly: BELLY, dark: BELLY, outline: 0x2a1408,
-  legs: 0.26, neck: 0.02, snout: 0.04, headSize: 0.4, tailW: 0.09, tailLen: 0.9, ears: 'none', name: 'jumi', ...catParts });
+const Q = makeJumi(54);
 const HERO = createHero({ rig: Q, plan: quadrupedPlan(Q), name: 'jumi', z: Z.HERO, ground: (x, y) => MAP.groundBelow(x, y - 2, H) });
 const QS = createQuadruped({ L: 40, coat: SHADOWCOAT, belly: SHADOWCOAT, dark: SHADOWCOAT[0], outline: 0x07051a, legs: 0.38, snout: 0.35, headSize: 0.24, tailLen: 0.6, ears: 'up', name: 'shadow', ...eyePart(GLOWEYE) });
 const IDLE = createVirtualInput(['left', 'right', 'up', 'down', 'jump']);
