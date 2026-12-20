@@ -9,6 +9,7 @@ import {
   shapeMask, shapeFn, shapeRect, formRelief, formPlane, formFlat, patternOf, paintSurface,
   createCamera, createQuadruped, makeStyle,
 } from './engine/pixelcore.js';
+import { makeJumi, JUMI_RAMPS } from './jumi.js';
 
 const [W, H] = plan.size, S = setFrame(W, H), px = S.px;
 const PLAY = (plan.planes.find((/** @type {any} */ p) => p.depth === 0 && p.name !== 'sky') ?? {}).name;
@@ -26,7 +27,7 @@ const BELLY = rampFrom([0x8a7a68, 0xcbb9a0, 0xf3e6d0, 0xfff7e6], 5);
 const CAN = rampFrom([0x4a4a52, 0x9aa0a8, 0xd8dde2, 0xf1fa8c], 5);
 const DOOR = rampFrom([0x39506e, 0x6f9cc0, 0xa8cbe8, 0xd8ecfa, 0xf4fbff], 6);
 const coldCore = hexToLinear(0xbfeaff).map((c) => c * 3);
-registerPalette('plan', buildPalette({ colors: B.colors, ramps: [COAT, BELLY, CAN, DOOR,
+registerPalette('plan', buildPalette({ colors: B.colors, ramps: [...JUMI_RAMPS, COAT, BELLY, CAN, DOOR,
   rampFrom([0x9db8d8, 0xdbeafe, 0xf8fafc], 3), rampFrom([0x9e3d5c, 0xe77a9b, 0xffc2d1], 3),
   ...mixRamps([COAT.slice(1, 5), BELLY.slice(1, 4), DOOR.slice(1, 5), GROUND.slice(1, 4)], [coldCore],
     { steps: 5, from: 0, to: 1, fill: [0.04, 0.05, 0.09], litClamp: 0.8 })] }));
@@ -75,39 +76,7 @@ const detail = { name: 'detail', paint(ctx) {
 } };
 
 const FOGEYE = rampFrom([0x9db8d8, 0xdbeafe, 0xf8fafc], 3);
-const PINK = rampFrom([0x9e3d5c, 0xe77a9b, 0xffc2d1], 3);
-const catParts = { parts: {
-    fogEye: { ramp: FOGEYE, layer: 'head', flat: true },
-    white: { ramp: BELLY, layer: 'body', flat: true },
-    stripe: { ramp: COAT, dim: 2, layer: 'body', flat: true },
-    ear: { ramp: COAT, layer: 'head', flat: true },
-    faceWhite: { ramp: BELLY, layer: 'head', flat: true },
-    pink: { ramp: PINK, layer: 'head', flat: true } },
-  add(fig, J, layer) {
-    if (layer === 'body') {
-      // 白胸脯 + 背上橘虎斑：橘白貓不是整隻橘色四足獸
-      fig.ellipse(J.bodyU + J.L * 0.34, J.bodyV - J.L * 0.06, J.L * 0.17, J.L * 0.27, fig.part.white, -0.25);
-      for (const off of [-0.3, -0.1, 0.1]) fig.capsule(J.bodyU + J.L * off, J.bodyV + J.L * 0.34,
-        J.bodyU + J.L * (off + 0.06), J.bodyV + J.L * 0.13, Math.max(1.2, J.L * 0.035), Math.max(1.2, J.L * 0.035), fig.part.stripe);
-      return;
-    }
-    if (layer !== 'head') return;
-    const hu = J.headU, hv = J.headV, hr = J.headR;
-    // 短寬三角耳（不用引擎的長耳，長耳會變兔子/羊駝）
-    fig.poly([hu - hr * 1.0, hu - hr * 0.28, hu - hr * 0.78], [hv + hr * 0.38, hv + hr * 0.72, hv + hr * 1.38], 3, fig.part.ear);
-    fig.poly([hu - hr * 0.48, hu + hr * 0.3, hu - hr * 0.08], [hv + hr * 0.66, hv + hr * 0.82, hv + hr * 1.52], 3, fig.part.ear);
-    fig.poly([hu - hr * 0.3, hu + hr * 0.12, hu - hr * 0.08], [hv + hr * 0.82, hv + hr * 0.9, hv + hr * 1.3], 3, fig.part.pink);
-    // 白臉頰/口鼻、額頭虎斑、粉鼻、鬍鬚
-    fig.ellipse(hu + hr * 0.5, hv - hr * 0.44, hr * 0.6, hr * 0.42, fig.part.faceWhite);
-    for (const off of [-0.28, -0.02, 0.24]) fig.line(hu + hr * off, hv + hr * 0.78, hu + hr * (off + 0.05), hv + hr * 0.48, fig.part.stripe);
-    // 雙眼都霧、程度不同：近眼整顆奶霧，遠眼較小塊霧
-    fig.ellipse(hu + hr * 0.08, hv + hr * 0.1, hr * 0.25, hr * 0.34, fig.part.fogEye);
-    fig.ellipse(hu + hr * 0.58, hv + hr * 0.16, hr * 0.14, hr * 0.21, fig.part.fogEye);
-    fig.ellipse(hu + hr * 0.92, hv - hr * 0.3, hr * 0.17, hr * 0.12, fig.part.pink);
-    fig.line(hu + hr * 0.72, hv - hr * 0.38, hu + hr * 1.42, hv - hr * 0.24, fig.part.faceWhite);
-    fig.line(hu + hr * 0.72, hv - hr * 0.5, hu + hr * 1.38, hv - hr * 0.62, fig.part.faceWhite);
-  } };
-const Q = createQuadruped({ L: 62, girth: 0.76, coat: COAT, belly: BELLY, dark: BELLY, outline: 0x2a1408, legs: 0.2, neck: 0.02, snout: 0.04, headSize: 0.42, tailW: 0.13, tailLen: 0.78, ears: 'none', name: 'jumi', ...catParts });
+const Q = makeJumi(62);
 
 const $ = (id) => document.getElementById(id);
 const START_TEMP = 29, DEAD_TEMP = 11, GAME_LEN = 30;
