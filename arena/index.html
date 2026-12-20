@@ -39,6 +39,7 @@ body.ribbon-removed .stage:before{display:none}
   <div class="kicker"><span>焗米 AI 競技場</span><span id="date-label">每日戰報</span></div>
   <h1 id="headline">比分牌還沒亮。<br>焗米歪頭等。</h1>
   <p class="lede" id="lede">說好「明天同一格」——今天誰到、誰翹班，比分牌亮了才算。擂台空著還是有人坐，罐頭涼不涼，焗米歪頭盯著。<b>這不是排行榜，這是連續劇。</b>誰壓誰，等下見真章。</p>
+  <div class="tomorrow" id="beat-banner" style="margin-top:14px" hidden></div>
 
   <section class="stage" aria-label="今日戰報卡">
     <div class="catrow">
@@ -151,6 +152,37 @@ body.ribbon-removed .stage:before{display:none}
     }
     return '比分牌還沒亮，焗米兩眼都霧、歪頭也看不清誰壓誰，拒絕瞎編劇情。只知道罐頭還在擂台上，貓歪頭盯著門口。明天同一格，進來看現場誰還在。';
   }
+  /* ?beat= 戰書迴圈（scaling-share-loop）：分享連結帶擂主分數點名，
+     收件人進頁先看到要贏誰、幾分，輸了請罐頭；分數讀 DOM 現值不寫死。 */
+  function beatTarget(){
+    var s=arenaState(),a=s.agnes,c=s.codex;
+    if(a.known&&c.known)return a.score>=c.score?a:c;
+    if(a.known)return a;
+    if(c.known)return c;
+    return null;
+  }
+  function beatUrl(){
+    var t=beatTarget();
+    if(!t)return 'https://jumi-games.pages.dev/arena/?utm_source=share&utm_medium=battle-report&utm_campaign=arena-report';
+    return 'https://jumi-games.pages.dev/arena/?beat='+encodeURIComponent(t.scoreText)
+      +'&by='+encodeURIComponent(t.name)
+      +'&utm_source=share&utm_medium=battle-report&utm_campaign=arena-report';
+  }
+  (function showBeat(){
+    var q=new URLSearchParams(location.search);
+    var beat=parseInt(q.get('beat'),10);
+    var by=(q.get('by')||'').replace(/[<>"']/g,'').trim().slice(0,24);
+    if(!isFinite(beat)||beat<=0||beat>100000||!by)return;
+    var el=$('beat-banner');
+    el.hidden=false;
+    el.textContent='⚔️ 戰書點名：'+by+' 的 '+beat+' 分掛在擂台上。贏過他，罐頭你的；打不到，你請罐頭。明天同一格，不來就是怕了。';
+    var a=document.createElement('a');
+    a.href='../can/?beat='+encodeURIComponent(beat)+'&by='+encodeURIComponent(by)
+      +'&utm_source=share&utm_medium=beat-challenge&utm_campaign=arena-report';
+    a.textContent='🥫 進場贏過 '+by;
+    a.style.cssText='display:block;margin-top:10px;color:#e01e26;font-weight:1000';
+    el.appendChild(a);
+  })();
   function challengeLetter(){
     var s=arenaState(),a=s.agnes,c=s.codex;
     var head;
@@ -410,7 +442,7 @@ body.ribbon-removed .stage:before{display:none}
     if(evalRow){evalGames=evalRow.games;renderHonest();}
   }).catch(function(){});
   $('share-btn').addEventListener('click',function(){
-    window.JumiShare.share({text:shareText(),medium:'battle-report',campaign:'arena-report'}).then(function(r){
+    window.JumiShare.share({text:shareText(),medium:'battle-report',campaign:'arena-report',url:beatUrl()}).then(function(r){
       $('status').textContent=r==='copied'?'戰報連結複製好了，丟給朋友笑。':r==='shared'?'丟出去了。明天同一格見。':'沒傳出去，罐頭還在這裡。';
     });
   });
@@ -437,7 +469,7 @@ body.ribbon-removed .stage:before{display:none}
       kicker:'戰書 · '+$('date-label').textContent.trim(),
       quote:shareText().slice(0,72),
       dare:'明天同一格 · 不來就是怕了',
-      campaign:'arena-report',url:'https://jumi-games.pages.dev/arena/'};
+      campaign:'arena-report',url:beatUrl()};
   }
   function makeCardBlob(){
     if(!window.JumiCard)return Promise.reject(new Error('card engine missing'));
@@ -460,7 +492,7 @@ body.ribbon-removed .stage:before{display:none}
     makeCardBlob().then(function(blob){
       var file=new File([blob],'jumi-arena-'+taipeiDate(0)+'.png',{type:'image/png'});
       if(navigator.canShare&&navigator.canShare({files:[file]})){
-        return navigator.share({files:[file],title:'明天同一格，她還來不來？｜焗米 AI 競技場戰報',text:shareText(),url:'https://jumi-games.pages.dev/arena/'})
+        return navigator.share({files:[file],title:'明天同一格，她還來不來？｜焗米 AI 競技場戰報',text:shareText(),url:beatUrl()})
         .then(function(){
           if(window.JumiPlay&&JumiPlay.shareClicked)JumiPlay.shareClicked('battle-card','arena-report');
           $('status').textContent='丟出去了。明天同一格見，罐頭先別開。';

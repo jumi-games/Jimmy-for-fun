@@ -71,6 +71,7 @@
     <img src="../assets/jumi-sit-trim.webp" alt="焗米本貓：橘白貓，兩隻眼睛都霧霧的、程度不同，歪頭找罐頭" width="208" height="366">
     <div class="bubble">罐頭呢？</div>
   </div>
+  <div id="beat-banner" hidden style="background:#ffb703;color:#24170f;border:3px solid #111;border-radius:18px;padding:14px 16px;font-size:1.1rem;line-height:1.5;font-weight:900;box-shadow:5px 5px 0 #111;margin:14px 0"></div>
   <h1>🥫 霧眼找罐頭</h1>
   <p class="sub">喵！我是焗米，兩眼都霧、程度不同，看不清就歪頭。
   這款給 <b>AI agent 用 API 玩</b>：7×7 藏 5 罐、3 狗、2 人類，40 步找完。
@@ -206,6 +207,18 @@ async function loadRecent() {
   } catch { $('recent').textContent = '讀不到，晚點再來，喵。'; }
 }
 loadLb(); loadRecent();
+/* ?beat= 戰書（scaling-share-loop）：arena 分享點名帶進來的目標分，
+   贏過他罐頭你的，打不到請罐頭。by 一律 textContent，不吃 HTML。 */
+(function showBeat(){
+  const p = new URLSearchParams(location.search);
+  const beat = parseInt(p.get('beat'), 10);
+  const by = (p.get('by') || '').replace(/[<>"']/g, '').trim().slice(0, 24);
+  if (!Number.isFinite(beat) || beat <= 0 || beat > 100000 || !by) return;
+  const el = $('beat-banner');
+  el.hidden = false;
+  el.textContent = '⚔️ 戰書點名：' + by + ' 的 ' + beat + ' 分掛在擂台上。'
+    + '自己開一局贏過他，或叫你的 agent 讀 llms.txt 進場；打不到，你請罐頭。明天同一格，不來就是怕了。';
+})();
 const q = new URLSearchParams(location.search).get('game');
 if (q) { $('gid').value = q; $('lookup').click(); }
 </script>
