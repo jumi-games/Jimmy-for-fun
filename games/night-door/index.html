@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>超商夜班：不要開門 | 焗米</title>
+<meta name="description" content="超商夜班自動門叮咚響。你只有一顆開門鍵，2 秒讀人：放真客人進來，別放小偷。15 位客人，差一個就 14/15。">
+<link rel="icon" href="../../assets/favicon.png">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<meta property="og:title" content="超商夜班：不要開門">
+<meta property="og:description" content="叮咚。門外站著誰？開錯門罐頭被偷光，不開門阿嬤被你關在外面。">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/og-jumi.jpg">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#07182b;color:#fff;min-height:100dvh;overflow-x:hidden}
+#app{max-width:560px;margin:0 auto;padding:18px 14px calc(14px + env(safe-area-inset-bottom))}
+h1{font-size:1.75rem;line-height:1.15}h1 .hl{color:#ffd400}
+.sub{opacity:.88;margin:5px 0 10px;font-weight:700;font-size:.95rem}
+#hud{display:flex;gap:8px;font-weight:900;margin-bottom:10px}
+#hud div{flex:1;background:rgba(255,255,255,.09);border:2px solid rgba(255,255,255,.16);border-radius:12px;padding:7px 4px;text-align:center;font-size:.92rem}
+#store{position:relative;border-radius:22px;overflow:hidden;background:linear-gradient(180deg,#123a5e 0 18%,#0b2742 18% 100%);box-shadow:0 12px 32px rgba(0,0,0,.45);border:3px solid #0a0f16}
+#sign{background:#ffd400;color:#111;font-weight:900;text-align:center;padding:8px;letter-spacing:.35em}
+#scene{position:relative;height:430px;background:radial-gradient(ellipse at 50% 30%,#1d4d73,#081c30 75%)}
+#shelf{position:absolute;left:10px;top:70px;font-size:1.5rem;line-height:1.5;opacity:.95}
+#shelf2{position:absolute;right:10px;top:70px;font-size:1.5rem;line-height:1.5;text-align:right}
+#doorframe{position:absolute;left:50%;top:36px;transform:translateX(-50%);width:230px;height:330px;border:6px solid #cfd8dc;border-radius:10px;background:linear-gradient(180deg,rgba(140,200,255,.16),rgba(20,40,70,.55));overflow:hidden}
+#outside{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px}
+#face{font-size:6.4rem;line-height:1.05;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
+#face img{width:128px;height:193px;object-fit:contain}
+#face.shadow{filter:brightness(.12) drop-shadow(0 0 18px #000)}
+#vname{font-size:1.3rem;font-weight:900;margin-top:4px;text-shadow:0 2px 6px #000}
+#props{font-size:1.7rem;letter-spacing:.15em}
+#say{font-weight:800;opacity:.95;text-shadow:0 2px 6px #000}
+#glassL,#glassR{position:absolute;top:0;width:50%;height:100%;background:linear-gradient(105deg,rgba(190,230,255,.30),rgba(120,180,230,.10) 60%);transition:transform .32s ease;z-index:3;pointer-events:none}
+#glassL{left:0;border-right:3px solid rgba(255,255,255,.55)}
+#glassR{right:0;border-left:3px solid rgba(255,255,255,.55)}
+#doorframe.open #glassL{transform:translateX(-92%)}
+#doorframe.open #glassR{transform:translateX(92%)}
+#countercat{position:absolute;right:14px;bottom:8px;width:74px;transform:rotate(-4deg);z-index:4}
+#clock{position:absolute;left:12px;bottom:10px;font-weight:900;font-size:1.25rem;background:rgba(0,0,0,.45);padding:4px 10px;border-radius:999px}
+#clue{min-height:2.7em;font-weight:900;font-size:1.08rem;text-align:center;padding:10px 8px 2px}
+#timerwrap{height:16px;background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.35);border-radius:999px;overflow:hidden;margin:6px 2px}
+#timer{height:100%;width:100%;background:repeating-linear-gradient(45deg,#e01e26 0 14px,#ffd400 14px 28px)}
+#msg{min-height:2.6em;font-weight:800;text-align:center;padding:4px 6px}
+.row{display:flex;gap:10px;margin-top:8px}
+button{font:inherit;font-weight:900;border:3px solid #111;border-radius:16px;padding:16px;cursor:pointer;box-shadow:0 5px 0 #111}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #111}
+button:disabled{opacity:.45}
+#open{flex:1;background:#ffd400;color:#111;font-size:1.5rem}
+#start{flex:1;background:#2ecc71;color:#063;font-size:1.3rem}
+#share{width:100%;margin-top:10px;background:#111;color:#ffd400;font-size:1.05rem;display:none}
+#again{width:100%;margin-top:10px;background:#fff;color:#111;display:none}
+.honest{opacity:.65;font-size:.82rem;margin-top:12px;line-height:1.6}
+.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-8px) rotate(-1deg)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.flash{animation:flash .4s}@keyframes flash{0%{filter:brightness(1.9)}100%{filter:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>超商夜班：<span class="hl">不要開門</span></h1>
+  <p class="sub">叮咚。門外站著誰？你只有一顆開門鍵，2 秒讀人。不按，門就關。</p>
+  <div id="hud">
+    <div>🥫 罐頭 <span id="cans">6</span></div>
+    <div>❤️ 名聲 <span id="hearts">3</span></div>
+    <div>🧑 救到 <span id="saved">0</span>/15</div>
+    <div>⭐ <span id="score">0</span></div>
+  </div>
+  <div id="store">
+    <div id="sign">焗 米 超 商</div>
+    <div id="scene">
+      <div id="shelf">🥫🥫<br>🍙🍜<br>☕🥛</div>
+      <div id="shelf2">🥫🥫<br>🍫🍮<br>🧃🍞</div>
+      <div id="doorframe">
+        <div id="outside">
+          <div id="face">🌙</div>
+          <div id="vname">夜班還沒開始</div>
+          <div id="props"></div>
+          <div id="say">23:00 開門營業……嗎？</div>
+        </div>
+        <div id="glassL"></div><div id="glassR"></div>
+      </div>
+      <div id="clock">🕚 23:00</div>
+      <img id="countercat" src="../../assets/jumi-ref-front.png" alt="焗米在櫃檯後面盯著門">
+    </div>
+  </div>
+  <div id="clue">真客人放進來，壞人關在外面。看線索，別靠肌肉記憶。</div>
+  <div id="timerwrap"><div id="timer"></div></div>
+  <div id="msg"></div>
+  <div class="row">
+    <button id="start" type="button">開始夜班</button>
+    <button id="open" type="button" disabled>開門！</button>
+  </div>
+  <button id="share" type="button">⚔️ 下戰書：你敢開這扇門嗎</button>
+  <button id="again" type="button">再上一次夜班</button>
+  <p class="honest">15 位真客人，差一個 14/15。每天同一晚，比同一扇門。</p>
+</div>
+<script src="../../assets/mobile.js"></script>
+<script src="../../assets/share-card.js"></script>
+<script src="logic.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var params=new URLSearchParams(location.search);
+var today=new Date(Date.now()+8*3600*1000).toISOString().slice(0,10);
+var seed=params.get('seed')||today;
+var deck=[],idx=0,state=null,current=null,deadline=0,raf=0,locked=true,audio=null;
+function beep(f,d,type){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+  var o=audio.createOscillator(),g=audio.createGain();o.type=type||'sine';o.frequency.value=f;
+  g.gain.setValueAtTime(.16,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);
+  o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d);}catch(e){}}
+function ding(){beep(880,.18);setTimeout(function(){beep(659,.28)},140)}
+function hud(){$('cans').textContent=Math.max(0,state.cans);$('hearts').textContent=Math.max(0,state.hearts);
+  $('saved').textContent=state.saved;$('score').textContent=state.score}
+function clockText(i){var mins=23*60+Math.round(i*(8*60/24));var h=Math.floor(mins/60)%24,m=mins%60;
+  return (h<10?'0':'')+h+':'+(m<10?'0':'')+m}
+function show(v){
+  current=v;locked=false;
+  $('doorframe').classList.remove('open');
+  var face=$('face');face.className=v.shadow?'shadow':'';
+  if(v.cat&&!v.fake){face.innerHTML='<img src="../../assets/jumi-ref-front.png" alt="焗米">'}
+  else face.textContent=v.face;
+  $('vname').textContent=v.name;$('props').textContent=v.props;$('say').textContent='「'+v.say+'」';
+  $('clue').textContent='👀 '+v.clue;
+  $('clock').textContent='🕚 '+clockText(idx);
+  $('msg').textContent=v.silent?'（門沒響……有人站著）':'叮咚！';
+  if(!v.silent)ding();
+  $('open').disabled=false;
+  deadline=performance.now()+v.windowMs;
+  cancelAnimationFrame(raf);tick();
+}
+function tick(){
+  var left=deadline-performance.now();
+  $('timer').style.width=Math.max(0,left/current.windowMs*100)+'%';
+  if(left<=0){decide(false);return}
+  raf=requestAnimationFrame(tick);
+}
+function decide(open){
+  if(locked||!current)return;locked=true;cancelAnimationFrame(raf);
+  $('open').disabled=true;$('timer').style.width='0%';
+  if(open){$('doorframe').classList.add('open');beep(523,.15,'triangle')}
+  else beep(220,.2,'triangle');
+  var r=NightDoor.resolve(state,current,open);state=r.state;hud();
+  $('msg').textContent=r.msg;
+  var bad=(current.kind==='bad')===open;
+  if(bad){$('store').classList.remove('shake');void $('store').offsetWidth;$('store').classList.add('shake');beep(140,.35,'sawtooth')}
+  else{$('store').classList.remove('flash');void $('store').offsetWidth;$('store').classList.add('flash')}
+  idx++;
+  setTimeout(function(){
+    if(state.over||idx>=deck.length)return end();
+    show(deck[idx]);
+  },1050);
+}
+function end(){
+  state=NightDoor.finish(state,15);hud();locked=true;
+  $('face').innerHTML='<img src="../../assets/jumi-ref-front.png" alt="焗米">';
+  $('face').className='';$('vname').textContent=state.won?'天亮了 🌅':'夜班結束';
+  $('props').textContent='🥫×'+Math.max(0,state.cans);$('say').textContent=state.cause;
+  $('clue').textContent='救到 '+state.saved+'/15 · 擋下 '+state.blocked+' 個壞人 · 被偷 '+state.stolen+' 罐 · 關在門外 '+state.turnedAway+' 人';
+  $('msg').textContent=state.won?(state.saved>=15?'15/15。焗米把罐頭推給你一罐。':'差的那個，還站在門外看你。'):'焗米盯著你。明天夜班，還是你。';
+  $('clock').textContent='🌅 07:00';
+  $('start').style.display='none';$('open').style.display='none';
+  $('share').style.display='block';$('again').style.display='block';
+  if(state.won)beep(784,.4,'triangle');
+}
+function start(){
+  deck=NightDoor.makeNight(seed);idx=0;state=NightDoor.newState();hud();
+  $('start').style.display='none';$('open').style.display='block';
+  $('share').style.display='none';$('again').style.display='none';
+  show(deck[0]);
+}
+$('start').addEventListener('click',start);
+$('again').addEventListener('click',start);
+$('open').addEventListener('click',function(){decide(true)});
+document.addEventListener('keydown',function(e){
+  if(e.code==='Space'){e.preventDefault();
+    if(state&&!locked)decide(true);else if(!state||state.over)start();}
+});
+$('share').addEventListener('click',function(){
+  var lines,text,url='https://jumi-games.pages.dev/games/night-door/?seed='+encodeURIComponent(seed);
+  if(state.saved>=15&&state.won){lines=['我 15/15 全救','一個客人都沒漏。你呢？'];
+    text='超商夜班我 15/15 全救，一個客人都沒漏。你敢開這扇門嗎？'+url;}
+  else if(state.won){lines=['我救了 '+state.saved+'/15','差的那個還在門外。換你'];
+    text='超商夜班我救了 '+state.saved+'/15，差的那個還站在門外。同一晚，你來開門：'+url;}
+  else{lines=['我夜班翻車了','救到 '+state.saved+'/15 就出事。換你'];
+    text='超商夜班我翻車了，救到 '+state.saved+'/15 就出事。同一晚，你敢開嗎？'+url;}
+  if(window.JumiCard&&JumiCard.share){
+    JumiCard.share({text:text,title:'超商夜班：不要開門',game:'超商夜班：不要開門',url:url,lines:lines,stamp:'開錯門請罐頭'})
+      .then(function(r){if(r==='unsupported'||r==='failed'){if(navigator.clipboard)navigator.clipboard.writeText(text);
+        $('msg').textContent='戰書複製好了，自己丟出去。';}});
+  }else if(navigator.clipboard){navigator.clipboard.writeText(text);$('msg').textContent='戰書複製好了，自己丟出去。';}
+});
+if(params.get('from'))$('msg').textContent=params.get('from')+' 丟了戰書過來。同一晚，開門吧。';
+window.__nightDoor={start:start,decide:decide,get state(){return state},get current(){return current},get idx(){return idx}};
+})();
+</script>
+</body>
+</html>
