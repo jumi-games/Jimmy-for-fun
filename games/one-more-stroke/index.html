@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>再摸一下就好 | 焗米</title>
+<meta name="description" content="滑摸焗米賺愛心，讀尾巴和耳朵，翻臉咬人前收手——被咬，未收的愛心全歸零。">
+<link rel="canonical" href="https://jumi-games.pages.dev/games/one-more-stroke/">
+<meta property="og:title" content="再摸一下就好"><meta property="og:description" content="再摸一下就好——貓奴的著名遺言。被咬愛心全歸零，你敢摸幾下？">
+<meta property="og:type" content="website"><meta property="og:url" content="https://jumi-games.pages.dev/games/one-more-stroke/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/og-jumi.jpg">
+<link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#7c2d12"><link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#431407,#7c2d12);min-height:100dvh;color:#fff7ed;overflow:hidden}
+.top{max-width:560px;margin:auto;padding:8px 12px 2px;display:flex;justify-content:space-between;align-items:center}
+.top a{color:#fdba74;text-decoration:none;font-weight:900}
+h1{font-size:1.35rem;text-align:center;letter-spacing:1px}
+#hint{text-align:center;font-weight:800;color:#fed7aa;font-size:.98rem;padding:2px 10px 6px}
+#hud{max-width:560px;margin:auto;display:flex;gap:4px;justify-content:center;padding:0 8px 6px;flex-wrap:wrap}
+#hud span{background:rgba(0,0,0,.35);border:2px solid rgba(253,186,116,.5);padding:4px 7px;border-radius:99px;font-weight:900;font-size:.82rem;white-space:nowrap}
+#hud.un{color:#fda4af;border-color:#fb7185}
+#hud.un.hot{animation:pulse.45s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.1);background:rgba(190,18,60,.55)}}
+.wrap{max-width:560px;margin:auto;padding:0 10px}
+#stage{position:relative;border:4px solid #fdba74;border-radius:22px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;background:#ffedd5}
+#stage:active{cursor:grabbing}
+canvas{display:block;width:100%;height:min(56dvh,520px);min-height:340px}
+#tell{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:rgba(255,247,237,.92);color:#7c2d12;font-weight:900;padding:4px 14px;border-radius:99px;font-size:1rem;white-space:nowrap;pointer-events:none}
+#bank{display:block;width:calc(100% - 20px);max-width:540px;margin:10px auto 4px;padding:16px;border:0;border-radius:18px;background:linear-gradient(180deg,#f43f5e,#be123c);color:#fff;font-size:1.45rem;font-weight:900;letter-spacing:2px;box-shadow:0 6px 0 #881337;cursor:pointer;font-family:inherit}
+#bank:active{transform:translateY(4px);box-shadow:0 2px 0 #881337}
+#bank:disabled{filter:grayscale(.8) brightness(.7);box-shadow:0 6px 0 #444}
+.sub{text-align:center;color:#fed7aa;font-size:.85rem;font-weight:700;padding-bottom:8px}
+#over{position:fixed;inset:0;background:rgba(30,10,2,.82);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+#over.card{background:#fff7ed;color:#431407;border-radius:24px;padding:24px 20px;max-width:400px;width:100%;text-align:center;border:4px solid #fb923c}
+#over.score{font-size:3rem;font-weight:900;color:#be123c;line-height:1.1}
+#over p{font-weight:800;margin:6px 0}
+#over button{display:block;width:100%;margin-top:10px;padding:14px;border:0;border-radius:14px;font-size:1.15rem;font-weight:900;cursor:pointer;font-family:inherit}
+#again{background:#ea580c;color:#fff}
+#share{background:#ffedd5;color:#9a3412;border:2px solid #fb923c!important}
+</style></head><body>
+<div class="top"><a href="../../">← 焗米遊戲</a><span>🐱 焗米出品</span></div>
+<h1>再摸一下就好</h1>
+<div id="hint">在焗米身上來回滑摸賺♥，翻臉咬人前按收手！<br>被咬，未收的♥全歸零，還少一隻手。</div>
+<div id="hud">
+<span>已收 ♥<b id="banked">0</b></span>
+<span class="un" id="unWrap">未收 ♥<b id="unbanked">0</b></span>
+<span>手 <b id="hands">✋✋✋</b></span>
+<span>第 <b id="round">1</b>/10 輪</span>
+</div>
+<div class="wrap"><div id="stage"><canvas id="cv"></canvas><div id="tell">呼嚕呼嚕…摸我摸我</div></div></div>
+<button id="bank" disabled>先摸她幾下</button>
+<div class="sub">慢慢摸，急摸她會煩 · 看尾巴甩速和耳朵</div>
+<div id="over"><div class="card">
+<div style="font-weight:900">收成</div><div class="score">♥<span id="final">0</span></div>
+<p id="verdict"></p><p id="stats" style="color:#9a3412"></p>
+<button id="again">再摸一次</button>
+<button id="share">複製戰書，點名下一個奴才</button>
+</div></div>
+<script src="logic.js"></script>
+<script>
+'use strict';
+var L = window.OneMoreStroke;
+var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+var stage = document.getElementById('stage');
+var s, particles = [], floats = [], shake = 0, flash = 0, squash = 0;
+var rubT = 0, biteT = 0, hand = null, lastStrokeTime = 0, moodTell = '';
+var W = 0, H = 0, DPR = 1;
+
+function resize() {
+DPR = Math.min(2, window.devicePixelRatio || 1);
+W = cv.clientWidth; H = cv.clientHeight;
+cv.width = W * DPR; cv.height = H * DPR;
+}
+window.addEventListener('resize', resize);
+
+function newGame(seed) {
+s = L.createGame(seed || ('run-' + Date.now() + '-' + Math.random()));
+particles = []; floats = []; shake = flash = squash = rubT = biteT = 0;
+lastStrokeTime = 0; moodTell = '';
+document.getElementById('over').style.display = 'none';
+syncHud();
+}
+function syncHud() {
+document.getElementById('banked').textContent = s.banked;
+document.getElementById('unbanked').textContent = s.unbanked;
+document.getElementById('hands').textContent = '✋'.repeat(Math.max(0, s.hands)) || '沒手了';
+document.getElementById('round').textContent = Math.min(10, s.round + 1);
+document.getElementById('unWrap').classList.toggle('hot', s.signal > 0.7 && s.unbanked > 0);
+var b = document.getElementById('bank');
+b.disabled = s.done || s.strokes === 0;
+b.textContent = s.strokes === 0? '先摸她幾下': '收手！♥' + s.unbanked + ' 入袋';
+var tell = document.getElementById('tell');
+if (biteT > 0) tell.textContent = moodTell;
+else if (rubT > 0) tell.textContent = '歪頭蹭蹭～♥';
+else if (s.strokes === 0) tell.textContent = '呼嚕呼嚕…摸我摸我';
+else if (s.signal < 0.35) tell.textContent = '呼嚕呼嚕…';
+else if (s.signal < 0.6) tell.textContent = '尾巴開始甩了…';
+else if (s.signal < 0.85) tell.textContent = '耳朵壓平了！';
+else tell.textContent = '她在盯你的手！！';
+}
+
+/* ---------- 聲音：呼嚕→低吼、蹭的喵、咬的慘叫 ---------- */
+var AC = null;
+function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)();} catch (e) {}} if (AC && AC.state === 'suspended') AC.resume(); return AC;}
+function tone(f0, f1, dur, type, vol) {
+var ac = audio(); if (!ac) return;
+var o = ac.createOscillator(), g = ac.createGain();
+o.type = type; o.frequency.setValueAtTime(f0, ac.currentTime);
+o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), ac.currentTime + dur);
+g.gain.setValueAtTime(vol, ac.currentTime);
+g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + dur);
+}
+function purr(signal) { tone(52 + signal * 55, 44 + signal * 40, 0.32, 'sawtooth', 0.05 + signal * 0.05); if (signal > 0.72) tone(96, 78, 0.4, 'square', 0.035);}
+function meowHappy() { tone(720, 1080, 0.16, 'sine', 0.16); setTimeout(function(){ tone(1080, 640, 0.22, 'sine', 0.14);}, 130);}
+function meowBite() { tone(1250, 320, 0.45, 'square', 0.16); tone(2100, 700, 0.3, 'sawtooth', 0.08);}
+
+/* ---------- 動作 ---------- */
+function burst(x, y, n, ch, col) {
+for (var i = 0; i < n; i++) particles.push({ x: x, y: y, vx: (Math.random() -.5) * 160, vy: -60 - Math.random() * 140, life: 1, ch: ch, col: col, size: 14 + Math.random() * 16});
+}
+function floatText(x, y, txt, col) { floats.push({ x: x, y: y, txt: txt, col: col, life: 1});}
+
+function doStroke(x, y) {
+if (s.done) return;
+audio();
+var now = performance.now();
+var ev = L.stroke(s, lastStrokeTime? now - lastStrokeTime: 9999);
+lastStrokeTime = now;
+if (ev.type === 'bite') {
+biteT = 1.4; shake = 14; flash = 0.55; meowBite();
+moodTell = ev.mood === 'sneaky'? '笑面虎！剛剛還很安靜！': ev.mood === 'bluff'? '這次是真的翻臉！': '咬！♥' + ev.lost + ' 全沒了！';
+if (ev.mood!== 'normal' && ev.lost > 0) moodTell += ' ♥' + ev.lost + ' 歸零';
+burst(x, y, 10, '💢', '#dc2626');
+floatText(W / 2, H * 0.3, '咬！！', '#dc2626');
+if (navigator.vibrate) navigator.vibrate(120);
+} else if (ev.type === 'stroke') {
+squash = 1; purr(ev.signal);
+burst(x, y, ev.fast? 2: 4, '♥', ev.fast? '#a8a29e': '#f43f5e');
+floatText(x, y - 24, '+' + ev.pts + (ev.fast? ' 太急!': ''), ev.fast? '#78716c': '#be123c');
+}
+syncHud(); checkOver();
+}
+function doBank() {
+if (s.done || s.strokes === 0) return;
+audio();
+var ev = L.bank(s);
+if (ev.type === 'bank') {
+rubT = 1.1; meowHappy();
+burst(W / 2, H * 0.42, 14, '♥', '#f43f5e');
+floatText(W / 2, H * 0.26, '蹭！♥' + ev.got + (ev.bonus? '（獎金+' + ev.bonus + '）': ''), '#be123c');
+if (navigator.vibrate) navigator.vibrate(30);
+}
+syncHud(); checkOver();
+}
+function checkOver() {
+if (!s.done) return;
+setTimeout(function () {
+document.getElementById('final').textContent = s.banked;
+document.getElementById('verdict').textContent = L.verdict(s);
+document.getElementById('stats').textContent = '被咬 ' + s.bites + ' 次 · 單次最高入袋 ♥' + s.bestBank + ' · 總共摸了 ' + s.totalStrokes + ' 下';
+document.getElementById('over').style.display = 'flex';
+}, 900);
+}
+document.getElementById('bank').addEventListener('click', doBank);
+document.getElementById('again').addEventListener('click', function () { newGame();});
+document.getElementById('share').addEventListener('click', function () {
+var txt = '我摸焗米收成 ♥' + s.banked + '，被咬 ' + s.bites + ' 次。「再摸一下就好」是貓奴的遺言——你敢摸幾下？ ' + location.href;
+if (navigator.clipboard) navigator.clipboard.writeText(txt);
+this.textContent = '已複製！傳給下一個奴才';
+});
+
+/* 滑摸：累積橫向行程，每 80px 一下，來回滑就是摸 */
+var dragging = false, acc = 0, lastX = 0;
+stage.addEventListener('pointerdown', function (e) {
+dragging = true; acc = 0; lastX = e.clientX;
+var r = cv.getBoundingClientRect(); hand = { x: e.clientX - r.left, y: e.clientY - r.top};
+stage.setPointerCapture(e.pointerId);
+});
+stage.addEventListener('pointermove', function (e) {
+var r = cv.getBoundingClientRect();
+hand = { x: e.clientX - r.left, y: e.clientY - r.top};
+if (!dragging) return;
+acc += Math.abs(e.clientX - lastX); lastX = e.clientX;
+if (acc > 160) acc = 160;
+if (acc >= 110 && performance.now() - lastStrokeTime >= 360) { acc = 0; doStroke(hand.x, hand.y); }
+});
+function endDrag() { dragging = false;}
+stage.addEventListener('pointerup', endDrag);
+stage.addEventListener('pointercancel', endDrag);
+window.addEventListener('keydown', function (e) {
+if (e.code === 'Space') { e.preventDefault(); doStroke(W / 2, H * 0.45);}
+if (e.code === 'Enter') doBank();
+});
+
+/* ---------- 畫焗米：橘白、雙眼都霧程度不同、歪頭 ---------- */
+function ellipse(x, y, rx, ry, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.fill();}
+function drawCat(t) {
+var sig = Math.min(1, s.signal);
+var cx = W / 2, baseY = H * 0.86;
+var breathe = Math.sin(t * 2.2) * 3;
+var sq = squash > 0? Math.sin(squash * Math.PI) * 0.05: 0;
+var puff = 1 + sig * 0.045;
+var bodyW = Math.min(W * 0.8, 350) * puff, bodyH = bodyW * 0.5;
+var rub = rubT > 0? Math.sin(Math.min(1, rubT) * Math.PI): 0;
+var bite = biteT > 0? Math.sin(Math.min(1, biteT / 1.4) * Math.PI): 0;
+
+var wag = Math.sin(t * (2.5 + sig * 15)) * (0.1 + sig * 0.36);
+
+// 身體（香箱座）：橘背白胸
+ellipse(cx, baseY - bodyH / 2 + breathe *.4, bodyW / 2 * (1 + sq), bodyH / 2 * (1 - sq), '#f97316');
+ellipse(cx, baseY - bodyH * 0.26, bodyW * 0.27, bodyH * 0.26, '#fff7ed');
+ctx.strokeStyle = 'rgba(154,52,18,.5)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+[-0.32, -0.16, 0.16, 0.32].forEach(function (k) {
+ctx.beginPath(); ctx.moveTo(cx + bodyW * k, baseY - bodyH * 0.92);
+ctx.quadraticCurveTo(cx + bodyW * k * 1.15, baseY - bodyH * 0.72, cx + bodyW * k, baseY - bodyH * 0.58); ctx.stroke();
+});
+// 尾巴：甩速與幅度 = 主要線索，畫在身體外側不被擋
+ctx.save();
+ctx.translate(cx + bodyW * 0.4, baseY - 14);
+ctx.rotate(wag);
+ctx.strokeStyle = '#ea580c'; ctx.lineCap = 'round';
+ctx.lineWidth = 25 + sig * 9;
+ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(38, -52, 16, -128); ctx.stroke();
+ctx.strokeStyle = '#fff7ed'; ctx.lineWidth = 23 + sig * 9;
+ctx.beginPath(); ctx.moveTo(20, -108); ctx.quadraticCurveTo(17, -120, 16, -132); ctx.stroke();
+ctx.strokeStyle = 'rgba(154,52,18,.55)'; ctx.lineWidth = 7;
+ctx.beginPath(); ctx.moveTo(16, -58); ctx.lineTo(42, -66); ctx.stroke();
+ctx.beginPath(); ctx.moveTo(18, -84); ctx.lineTo(42, -90); ctx.stroke();
+ctx.restore();
+// 前腳
+ellipse(cx - bodyW * 0.17, baseY - 8, 30, 15, '#fff7ed');
+ellipse(cx + bodyW * 0.17, baseY - 8, 30, 15, '#fff7ed');
+
+// 頭：歪頭角度隨煩躁增加（霧眼要歪著才看清你的手）；收手時歪頭蹭過來
+var headR = Math.min(W * 0.255, 110);
+var hx = cx + rub * 26 + bite * 14, hy = baseY - bodyH - headR * 0.52 + breathe + rub * 22;
+ctx.save();
+ctx.translate(hx, hy);
+ctx.rotate(-0.1 - sig * 0.24 + rub * 0.38);
+var hs = 1 + rub * 0.1 + bite * 0.08; ctx.scale(hs, hs);
+
+// 耳朵：越煩越壓平
+var earFlat = sig * 0.55;
+[-1, 1].forEach(function (dir) {
+ctx.save();
+ctx.translate(dir * headR * 0.62, -headR * 0.72);
+ctx.rotate(dir * (0.25 + earFlat));
+ctx.fillStyle = '#ea580c';
+ctx.beginPath(); ctx.moveTo(-headR *.34, 0); ctx.lineTo(0, -headR *.72); ctx.lineTo(headR *.36, 0); ctx.closePath(); ctx.fill();
+ctx.fillStyle = '#fda4af';
+ctx.beginPath(); ctx.moveTo(-headR *.17, -headR *.06); ctx.lineTo(0, -headR *.44); ctx.lineTo(headR *.18, -headR *.06); ctx.closePath(); ctx.fill();
+ctx.restore();
+});
+
+// 臉：橘頂白臉
+ellipse(0, 0, headR, headR * 0.88, '#f97316');
+ellipse(0, headR * 0.34, headR * 0.78, headR * 0.56, '#fff7ed');
+ctx.strokeStyle = 'rgba(154,52,18,.55)'; ctx.lineWidth = 5;
+[-0.3, 0, 0.3].forEach(function (k) {
+ctx.beginPath(); ctx.moveTo(headR * k, -headR * 0.86); ctx.lineTo(headR * k, -headR * 0.58); ctx.stroke();
+});
+
+/* 眼睛（身分錨點）：兩眼都霧、程度不同。
+左眼（看圖左）整顆濃霧幾乎看不到瞳孔；右眼琥珀虹膜還看得見，
+但有一小塊霧蓋住上半。煩躁時瞇眼，霧不消失。 */
+var blink = (sig < 0.4 && (t % 3.7) > 3.55)? 0.12: 1;
+var open = Math.max(0.18, (1 - sig * 0.55)) * blink;
+var ey = -headR * 0.08, ex = headR * 0.4, er = headR * 0.17;
+// 左眼：濃霧
+ctx.save(); ctx.beginPath(); ctx.ellipse(-ex, ey, er, er * open, 0, 0, 7); ctx.clip();
+ellipse(-ex, ey, er, er, '#cbd5e1');
+ellipse(-ex - er *.3, ey - er *.35, er *.75, er *.6, '#e8eef4');
+ellipse(-ex + er *.35, ey + er *.3, er *.65, er *.55, '#aebfd0');
+ellipse(-ex, ey, er *.34, er *.34, 'rgba(100,116,139,.35)'); // 霧後隱約的瞳孔影
+ctx.restore();
+// 右眼：琥珀＋小塊霧
+ctx.save(); ctx.beginPath(); ctx.ellipse(ex, ey, er, er * open, 0, 0, 7); ctx.clip();
+ellipse(ex, ey, er, er, '#d97706');
+ellipse(ex, ey, er *.38, er *.78, '#1c0a00'); // 直瞳孔，煩躁時更細
+ellipse(ex - er *.15, ey - er *.5, er *.85, er *.62, 'rgba(203,213,225,.88)'); // 小塊霧
+ellipse(ex + er *.4, ey - er *.72, er *.5, er *.4, 'rgba(232,238,244,.8)');
+ctx.restore();
+ctx.strokeStyle = 'rgba(124,45,18,.7)'; ctx.lineWidth = 3;
+[-ex, ex].forEach(function (x) { ctx.beginPath(); ctx.ellipse(x, ey, er, er * open, 0, 0, 7); ctx.stroke();});
+
+// 鼻子嘴巴：放鬆是 ω，煩躁露牙，咬人張大嘴
+ctx.fillStyle = '#f472b6';
+ctx.beginPath(); ctx.moveTo(-9, headR *.3); ctx.lineTo(9, headR *.3); ctx.lineTo(0, headR *.42); ctx.closePath(); ctx.fill();
+if (bite > 0.25 || sig > 0.82) {
+ellipse(0, headR *.58, headR *.2, headR * (.12 + bite *.14), '#7f1d1d');
+ctx.fillStyle = '#fff';
+[-0.13, 0.13].forEach(function (k) {
+ctx.beginPath(); ctx.moveTo(headR * k - 6, headR *.47); ctx.lineTo(headR * k + 6, headR *.47); ctx.lineTo(headR * k, headR *.66); ctx.closePath(); ctx.fill();
+});
+} else {
+ctx.strokeStyle = '#9a3412'; ctx.lineWidth = 3.5;
+ctx.beginPath(); ctx.arc(-headR *.11, headR *.44, headR *.11, 0.15 * Math.PI, 0.95 * Math.PI); ctx.stroke();
+ctx.beginPath(); ctx.arc(headR *.11, headR *.44, headR *.11, 0.05 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+}
+// 鬍鬚
+ctx.strokeStyle = 'rgba(120,80,50,.65)'; ctx.lineWidth = 2.5;
+[-1, 1].forEach(function (dir) {
+[-0.06, 0.08, 0.22].forEach(function (k) {
+ctx.beginPath(); ctx.moveTo(dir * headR *.42, headR * (0.34 + k));
+ctx.lineTo(dir * headR * 1.08, headR * (0.22 + k * 1.7)); ctx.stroke();
+});
+});
+ctx.restore();
+}
+
+function drawHand() {
+if (!hand ||!dragging) return;
+ctx.save(); ctx.translate(hand.x, hand.y); ctx.rotate(-0.4);
+ctx.fillStyle = '#fcd9b8'; ctx.strokeStyle = 'rgba(146,64,14,.6)'; ctx.lineWidth = 2;
+[-18, -6, 6, 18].forEach(function (dx, i) {
+ctx.beginPath(); ctx.ellipse(dx, -22 - (i === 1 || i === 2? 6: 0), 7, 17, dx * 0.012, 0, 7); ctx.fill(); ctx.stroke();
+});
+ctx.beginPath(); ctx.ellipse(0, 2, 26, 24, 0, 0, 7); ctx.fill(); ctx.stroke();
+ctx.restore();
+}
+
+var lastT = 0;
+function frame(ts) {
+var t = ts / 1000, dt = Math.min(0.05, t - lastT || 0.016); lastT = t;
+if (shake > 0) shake = Math.max(0, shake - dt * 40);
+if (flash > 0) flash = Math.max(0, flash - dt * 1.6);
+if (squash > 0) squash = Math.max(0, squash - dt * 4);
+if (rubT > 0) { rubT = Math.max(0, rubT - dt); if (rubT === 0) syncHud();}
+if (biteT > 0) { biteT = Math.max(0, biteT - dt); if (biteT === 0) syncHud();}
+
+ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+if (shake) ctx.translate((Math.random() -.5) * shake, (Math.random() -.5) * shake);
+var g = ctx.createLinearGradient(0, 0, 0, H);
+g.addColorStop(0, '#ffedd5'); g.addColorStop(0.72, '#fed7aa'); g.addColorStop(0.73, '#d97706'); g.addColorStop(1, '#b45309');
+ctx.fillStyle = g; ctx.fillRect(-20, -20, W + 40, H + 40);
+ellipse(W / 2, H * 0.88, W * 0.44, H * 0.075, '#be123c'); // 地毯
+ellipse(W / 2, H * 0.88, W * 0.36, H * 0.055, '#e11d48');
+
+drawCat(t);
+drawHand();
+
+particles = particles.filter(function (p) { return p.life > 0;});
+particles.forEach(function (p) {
+p.life -= dt * 0.9; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 130 * dt;
+ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.col;
+ctx.font = '900 ' + p.size + 'px sans-serif'; ctx.textAlign = 'center';
+ctx.fillText(p.ch, p.x, p.y);
+});
+ctx.globalAlpha = 1;
+floats = floats.filter(function (f) { return f.life > 0;});
+floats.forEach(function (f) {
+f.life -= dt * 0.75; f.y -= dt * 46;
+ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.6));
+ctx.font = '900 24px "PingFang TC",sans-serif'; ctx.textAlign = 'center';
+ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,247,237,.9)';
+ctx.strokeText(f.txt, f.x, f.y); ctx.fillStyle = f.col; ctx.fillText(f.txt, f.x, f.y);
+});
+ctx.globalAlpha = 1;
+if (flash > 0) { ctx.fillStyle = 'rgba(220,38,38,' + flash * 0.5 + ')'; ctx.fillRect(-20, -20, W + 40, H + 40);}
+requestAnimationFrame(frame);
+}
+
+resize();
+newGame();
+/* QA 截圖用：?qa=angry 預置煩躁狀態看尾巴/耳朵/霧眼，?qa=calm 預置放鬆 */
+if (location.search.indexOf('qa=') >= 0) {
+var angry = location.search.indexOf('qa=angry') >= 0;
+s.banked = 640; s.strokes = angry? 7: 3; s.unbanked = angry? 286: 84;
+s.signal = angry? 0.86: 0.22; syncHud();
+}
+window.__game = function () { return s;};
+requestAnimationFrame(frame);
+</script>
+</body></html>

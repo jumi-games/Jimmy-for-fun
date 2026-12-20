@@ -13,20 +13,22 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#07182b;color:#fff;min-height:100dvh;overflow-x:hidden}
-#app{max-width:560px;margin:0 auto;padding:18px 14px calc(14px + env(safe-area-inset-bottom))}
+#app{max-width:560px;margin:0 auto;padding:12px 14px calc(10px + env(safe-area-inset-bottom))}
 h1{font-size:1.75rem;line-height:1.15}h1 .hl{color:#ffd400}
 .sub{opacity:.88;margin:5px 0 10px;font-weight:700;font-size:.95rem}
-#hud{display:flex;gap:8px;font-weight:900;margin-bottom:10px}
-#hud div{flex:1;background:rgba(255,255,255,.09);border:2px solid rgba(255,255,255,.16);border-radius:12px;padding:7px 4px;text-align:center;font-size:.92rem}
+#hud{display:flex;gap:6px;font-weight:900;margin-bottom:8px}
+/* 全螢幕圓鈕固定左上 top:124 會壓 HUD 第一格；390px 下開門鈕原本掉到摺頁下（bottom 867>844），整頁壓縮 */
+@media (max-width:700px){#hud{margin-left:54px}}
+#hud div{flex:1;background:rgba(255,255,255,.09);border:2px solid rgba(255,255,255,.16);border-radius:12px;padding:6px 2px;text-align:center;font-size:.86rem;white-space:nowrap}
 #store{position:relative;border-radius:22px;overflow:hidden;background:linear-gradient(180deg,#123a5e 0 18%,#0b2742 18% 100%);box-shadow:0 12px 32px rgba(0,0,0,.45);border:3px solid #0a0f16}
 #sign{background:#ffd400;color:#111;font-weight:900;text-align:center;padding:8px;letter-spacing:.35em}
-#scene{position:relative;height:430px;background:radial-gradient(ellipse at 50% 30%,#1d4d73,#081c30 75%)}
+#scene{position:relative;height:372px;background:radial-gradient(ellipse at 50% 30%,#1d4d73,#081c30 75%)}
 #shelf{position:absolute;left:10px;top:70px;font-size:1.5rem;line-height:1.5;opacity:.95}
 #shelf2{position:absolute;right:10px;top:70px;font-size:1.5rem;line-height:1.5;text-align:right}
-#doorframe{position:absolute;left:50%;top:36px;transform:translateX(-50%);width:230px;height:330px;border:6px solid #cfd8dc;border-radius:10px;background:linear-gradient(180deg,rgba(140,200,255,.16),rgba(20,40,70,.55));overflow:hidden}
+#doorframe{position:absolute;left:50%;top:26px;transform:translateX(-50%);width:230px;height:306px;border:6px solid #cfd8dc;border-radius:10px;background:linear-gradient(180deg,rgba(140,200,255,.16),rgba(20,40,70,.55));overflow:hidden}
 #outside{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px}
-#face{font-size:6.4rem;line-height:1.05;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
-#face img{width:128px;height:193px;object-fit:contain}
+#face{font-size:5.4rem;line-height:1.05;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
+#face img{width:108px;height:163px;object-fit:contain}
 #face.shadow{filter:brightness(.12) drop-shadow(0 0 18px #000)}
 #vname{font-size:1.3rem;font-weight:900;margin-top:4px;text-shadow:0 2px 6px #000}
 #props{font-size:1.7rem;letter-spacing:.15em}
@@ -38,10 +40,10 @@ h1{font-size:1.75rem;line-height:1.15}h1 .hl{color:#ffd400}
 #doorframe.open #glassR{transform:translateX(92%)}
 #countercat{position:absolute;right:14px;bottom:8px;width:74px;transform:rotate(-4deg);z-index:4}
 #clock{position:absolute;left:12px;bottom:10px;font-weight:900;font-size:1.25rem;background:rgba(0,0,0,.45);padding:4px 10px;border-radius:999px}
-#clue{min-height:2.7em;font-weight:900;font-size:1.08rem;text-align:center;padding:10px 8px 2px}
+#clue{min-height:2.3em;font-weight:900;font-size:1.08rem;text-align:center;padding:10px 8px 2px}
 #timerwrap{height:16px;background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.35);border-radius:999px;overflow:hidden;margin:6px 2px}
 #timer{height:100%;width:100%;background:repeating-linear-gradient(45deg,#e01e26 0 14px,#ffd400 14px 28px)}
-#msg{min-height:2.6em;font-weight:800;text-align:center;padding:4px 6px}
+#msg{min-height:2.3em;font-weight:800;text-align:center;padding:4px 6px}
 .row{display:flex;gap:10px;margin-top:8px}
 button{font:inherit;font-weight:900;border:3px solid #111;border-radius:16px;padding:16px;cursor:pointer;box-shadow:0 5px 0 #111}
 button:active{transform:translateY(3px);box-shadow:0 2px 0 #111}
@@ -105,7 +107,7 @@ var $=function(id){return document.getElementById(id)};
 var params=new URLSearchParams(location.search);
 var today=new Date(Date.now()+8*3600*1000).toISOString().slice(0,10);
 var seed=params.get('seed')||today;
-var deck=[],idx=0,state=null,current=null,deadline=0,raf=0,locked=true,audio=null;
+var deck=[],idx=0,state=null,current=null,deadline=0,raf=0,locked=true,audio=null,phase='menu',pausedLeft=0;
 function beep(f,d,type){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();
   var o=audio.createOscillator(),g=audio.createGain();o.type=type||'sine';o.frequency.value=f;
   g.gain.setValueAtTime(.16,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);
@@ -116,10 +118,10 @@ function hud(){$('cans').textContent=Math.max(0,state.cans);$('hearts').textCont
 function clockText(i){var mins=23*60+Math.round(i*(8*60/24));var h=Math.floor(mins/60)%24,m=mins%60;
   return (h<10?'0':'')+h+':'+(m<10?'0':'')+m}
 function show(v){
-  current=v;locked=false;
+  current=v;locked=false;phase='playing';
   $('doorframe').classList.remove('open');
   var face=$('face');face.className=v.shadow?'shadow':'';
-  if(v.cat&&!v.fake){face.innerHTML='<img src="../../assets/jumi-ref-front.png" alt="焗米">'}
+  if(v.cat){face.innerHTML='<img src="../../assets/jumi-ref-front.png" alt="焗米">'}
   else face.textContent=v.face;
   $('vname').textContent=v.look||'門外的人';$('props').textContent=v.props;$('say').textContent='「'+v.say+'」';
   $('clue').textContent='👀 '+v.clue;
@@ -131,13 +133,14 @@ function show(v){
   cancelAnimationFrame(raf);tick();
 }
 function tick(){
+  if(document.hidden)return; // 切分頁不偷跑計時，回來由 visibilitychange 續跑
   var left=deadline-performance.now();
   $('timer').style.width=Math.max(0,left/current.windowMs*100)+'%';
   if(left<=0){decide(false);return}
   raf=requestAnimationFrame(tick);
 }
 function decide(open){
-  if(locked||!current)return;locked=true;cancelAnimationFrame(raf);
+  if(locked||!current)return;locked=true;phase='transition';cancelAnimationFrame(raf);
   $('open').disabled=true;$('timer').style.width='0%';
   if(open){$('doorframe').classList.add('open');beep(523,.15,'triangle')}
   else beep(220,.2,'triangle');
@@ -154,7 +157,7 @@ function decide(open){
   },1050);
 }
 function end(){
-  state=NightDoor.finish(state,15);hud();locked=true;
+  state=NightDoor.finish(state,15);hud();locked=true;phase='ended';
   $('face').innerHTML='<img src="../../assets/jumi-ref-front.png" alt="焗米">';
   $('face').className='';$('vname').textContent=state.won?'天亮了 🌅':'夜班結束';
   $('props').textContent='🥫×'+Math.max(0,state.cans);$('say').textContent=state.cause;
@@ -166,6 +169,7 @@ function end(){
   if(state.won)beep(784,.4,'triangle');
 }
 function start(){
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   deck=NightDoor.makeNight(seed);idx=0;state=NightDoor.newState();hud();
   $('start').style.display='none';$('open').style.display='block';
   $('share').style.display='none';$('again').style.display='none';
@@ -175,8 +179,16 @@ $('start').addEventListener('click',start);
 $('again').addEventListener('click',start);
 $('open').addEventListener('click',function(){decide(true)});
 document.addEventListener('keydown',function(e){
-  if(e.code==='Space'){e.preventDefault();
-    if(state&&!locked)decide(true);else if(!state||state.over)start();}
+  if(e.code==='Space'){e.preventDefault();if(e.repeat)return;
+    /* 只在選單/結算畫面用空白鍵開局：舊版轉場中 state.over 就重開跳過結算，
+       按住空白鍵的 repeat 還會順手把第一位客人的門打開 */
+    if(phase==='playing'&&!locked)decide(true);
+    else if(phase==='menu'||phase==='ended')start();}
+});
+document.addEventListener('visibilitychange',function(){
+  if(phase!=='playing'||locked||!current)return;
+  if(document.hidden){pausedLeft=Math.max(0,deadline-performance.now());cancelAnimationFrame(raf);}
+  else{deadline=performance.now()+pausedLeft;cancelAnimationFrame(raf);tick();}
 });
 $('share').addEventListener('click',function(){
   var lines,text,url='https://jumi-games.pages.dev/games/night-door/?seed='+encodeURIComponent(seed);

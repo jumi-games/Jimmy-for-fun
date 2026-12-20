@@ -55,4 +55,10 @@ for (const look of ['阿嬤', '外送員', '小孩']) {
   const kinds = new Set(ND.POOL.filter(v => v.look === look).map(v => v.kind));
   assert.deepEqual([...kinds].sort(), ['bad', 'good'], look + ' must span good+bad');
 }
+// 貓不洩題：真/假焗米外觀名必須相同，頁面渲染也不得分真假（舊版真貓照片、假貓 emoji，一眼分）
+const catLooks = new Set(ND.POOL.filter(v => v.cat).map(v => v.look));
+assert.equal(catLooks.size, 1, 'cat visitors must share one look: ' + [...catLooks]);
+import { readFileSync } from 'node:fs';
+const nightHtml = readFileSync(new URL('../games/night-door/index.html', import.meta.url), 'utf8');
+assert.ok(!/v\.cat&&!v\.fake/.test(nightHtml), 'cat rendering must not branch on fake');
 console.log('test-night-door ALL PASS (random wins ' + wins + '/50)');

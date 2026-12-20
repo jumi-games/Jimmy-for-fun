@@ -43,7 +43,7 @@
     return segs[segs.length-1];
   }
   function createGame(seedStr){
-    return {seed:String(seedStr||''),segs:makeTimeline(seedStr),t:0,eaten:0,noise:0,
+    return {seed:String(seedStr||''),segs:makeTimeline(seedStr),t:0,eaten:0,noise:0,hot:0,caughtBy:null,
       chew:0,holding:false,toggles:0,caught:false,done:false,result:null,stage:0,events:[]};
   }
   /* step(state, dt, holding) — 回傳本步事件陣列（phase 變化/抓包/結算） */
@@ -69,9 +69,16 @@
       s.chew=Math.max(0,s.chew-dt*2.2);
       s.noise=Math.max(0,s.noise-34*dt);
     }
-    // 被抓：探頭時還在吃，或聲音爆表時主人直接衝進來
-    if(seg.phase==='peek'&&holding){ s.caught=true; }
-    if(holding&&s.noise>=100&&(seg.phase==='warn'||seg.phase==='peek')&&!seg.fake){ s.caught=true; }
+    // 被抓：探頭時還在吃（即死，線索早就給了）；或聲音爆表還硬吃。
+    // 聲音爆表給 0.6 秒反應窗並先警告：舊版在 safe→真 warn 轉換那一幀
+    // noise=100 就即死，玩家連放開的機會都沒有，死得不明不白（QA 實測
+    // 讀線索的 smart 策略 13% 全死在這個轉換幀）。
+    if(seg.phase==='peek'&&holding){ s.caught=true; s.caughtBy='peek'; }
+    if(holding&&s.noise>=100&&seg.phase!=='dog'){
+      if(s.hot===0) ev.push({type:'noise'});
+      s.hot+=dt;
+      if(s.hot>=0.6){ s.caught=true; s.caughtBy='noise'; }
+    }else s.hot=0;
     if(s.caught){ s.done=true; s.result='caught'; ev.push({type:'caught'}); return ev; }
     if(s.eaten>=100){ s.done=true; s.result='perfect'; ev.push({type:'perfect'}); return ev; }
     if(s.t>=DURATION){ s.done=true; s.result=s.eaten>=85?'feast':(s.eaten>=45?'full':'hungry'); ev.push({type:'timeup'}); }
@@ -84,6 +91,7 @@
     return Math.round(base);
   }
   function verdict(s){
+    if(s.result==='caught'&&s.caughtBy==='noise') return '咀嚼聲太大，主人衝進來了！魚沒收，羞辱照已拍。';
     if(s.result==='caught') return '被抓包！魚沒收，羞辱照已拍。';
     if(s.result==='perfect') return '整條魚消失。主人以為是狗吃的。';
     if(s.eaten>=85) return '只剩魚骨。主人盯著狗看。';

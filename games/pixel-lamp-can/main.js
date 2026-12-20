@@ -77,7 +77,7 @@ const eyePart = (ramp) => ({ parts: { fogEye: { ramp, layer: 'head', flat: true 
 const Q = makeJumi(54);
 const HERO = createHero({ rig: Q, plan: quadrupedPlan(Q), name: 'jumi', z: Z.HERO, ground: (x, y) => MAP.groundBelow(x, y - 2, H) });
 const QS = createQuadruped({ L: 40, coat: SHADOWCOAT, belly: SHADOWCOAT, dark: SHADOWCOAT[0], outline: 0x07051a, legs: 0.38, snout: 0.35, headSize: 0.24, tailLen: 0.6, ears: 'up', name: 'shadow', ...eyePart(GLOWEYE) });
-const IDLE = createVirtualInput(['left', 'right', 'up', 'down', 'jump']);
+const IDLE = createVirtualInput(['left', 'right', 'up', 'down', 'jump', 'interact']);
 function standAt(x) {
   for (let e = (END >> 3) + 1, tx = Math.max(e, Math.min(GRID.w - 1 - e, x >> 3)); tx < GRID.w - e; tx++)
     for (let ty = 1; ty < GRID.h; ty++) if (GRID.kinds[ty * GRID.w + tx] === 1 && GRID.kinds[(ty - 1) * GRID.w + tx] === 0) return [tx * 8 + 4, ty * 8];
@@ -98,7 +98,7 @@ function createSim(app) {
   const cam = createCamera({ viewW: W, viewH: H, seed });
   const R = seeded(seed ^ 0x9e3779b9);
   const sim = { cam, goal, done: false, stuck: 0, world: null, ctl: null, pilot: null, life: null, wind: null,
-    state: 'menu', timeLeft: 60, score: 0, cans: 0, dark: 0, chain: 0, lampTimer: 8, spawnTimer: 0,
+    state: 'menu', timeLeft: 60, score: 0, cans: 0, grabbed: 0, dark: 0, chain: 0, lampTimer: 8, spawnTimer: 0,
     lamps: [], items: [], shadow: { x: 820, y: 400, stolen: 0, cd: 0, face: -1, stride: 0 }, toastT: 0,
     litAt(x, y) { let best = 0; for (let i = 0; i < 5; i++) { if (!sim.lamps[i]?.lit) continue;
       const d = Math.hypot((x - LAMPX[i]) / 150, (y - 288) / 215); best = Math.max(best, 1 - d); } return Math.max(0, best); },
@@ -116,20 +116,20 @@ function createSim(app) {
       const vig = $('darkVig'); if (vig) vig.style.opacity = sim.state === 'play' ? String(Math.min(1, sim.dark * 1.15)) : '0'; },
     relight() { const i = sim.deadNear; if (i === undefined || sim.cans < 3 || sim.lamps[i]?.lit) return;
       sim.cans -= 3; sim.lamps[i].ignite(); sim.toast('花 3 罐，燈重點了！', true); beep(1046, 0.15); sim.hud(); },
-    start() { sim.reset(); sim.state = 'play'; $('startOv')?.classList.add('hidden'); $('endOv')?.classList.add('hidden');
+    start() { TOUCH.left = TOUCH.right = TOUCH.jump = false; TOUCH.jumpBuffer = 0; sim.reset(); sim.state = 'play'; $('startOv')?.classList.add('hidden'); $('endOv')?.classList.add('hidden');
       beep(523, 0.08); setTimeout(() => beep(784, 0.09), 90); },
     end(win) { sim.state = 'end'; sim.done = win; sim.lastWin = win; sim.hud(); try { window.JumiPlay?.complete(); } catch (e) {} const rb = $('relightBtn'); if (rb) rb.style.display = 'none';
-      if ($('endTitle')) { $('endTitle').textContent = win ? '燈滅前搶完了！' : '被黑暗吞了！';
+      if ($('endTitle')) { $('endTitle').textContent = win ? (sim.grabbed ? '燈滅前搶完了！' : '躲到天亮了…') : '被黑暗吞了！';
         $('endText').innerHTML = (win ? '' : `<b>死因：黑暗條滿 100%</b>——你在燈光外連續待了約 ${Math.round(sim.darkStreak || 0)} 秒，被夜吞掉。<br>下次條變紅、畫面變紫，就衝回燈下退黑暗。<br>`) +
-          `搶到 <b>${sim.cans} 罐</b>，${sim.score} 分。影子貓偷走 ${sim.shadow.stolen} 罐。<br>` +
+          `搶到 <b>${sim.grabbed} 罐</b>（手上剩 ${sim.cans} 罐），${sim.score} 分。影子貓偷走 ${sim.shadow.stolen} 罐。<br>` +
           (sim.score >= 30 ? '你在黑裡比燈還亮。' : sim.score >= 18 ? '貪得剛剛好，焗米批准。' : '太怕黑了，罐頭都被夜吃掉。');
         $('endOv').classList.remove('hidden'); } beep(win ? 880 : 160, 0.25); },
     reset() {
       sim.world = createMoverWorld(MAP);
       sim.ctl = createPlatformer(sim.world, sx - 4, sy - 16, { feel: { GRAVITY: 1150, JUMP_SPEED: 500, JUMP_CUT_MULT: 0.55 }, onEvent: (type, e) => app.events.emit(type, e) });
       sim.pilot = createPilot(sim.ctl, [{ to: goal }], { onEvent: (type) => { if (type === 'stuck') sim.stuck++; } });
-      sim.done = false; sim.stuck = 0; sim.timeLeft = 60; sim.score = 0; sim.cans = 0; sim.dark = 0; sim.chain = 0;
-      sim.lampTimer = 8; sim.darkStreak = 0; sim.warned = {}; sim.heartT = 0; sim.safe = true; sim.lampOrder = [4, 0, 3, 1]; sim.douseWarn = null; sim.spawnTimer = 0; sim.items = []; sim.shadow = { x: 820, y: 400, stolen: 0, cd: 0, face: -1, stride: 0 };
+      sim.done = false; sim.stuck = 0; sim.timeLeft = 60; sim.score = 0; sim.cans = 0; sim.grabbed = 0; sim.dark = 0; sim.chain = 0;
+      sim.lampTimer = 8; sim.darkStreak = 0; sim.warned = {}; sim.heartT = 0; sim.safe = true; sim.lampOrder = [4, 0, 3, 1, 2]; sim.douseWarn = null; sim.spawnTimer = 0; sim.items = []; sim.shadow = { x: 820, y: 400, stolen: 0, cd: 0, face: -1, stride: 0 };
       HERO.reset(sim.ctl.anim.x, sim.ctl.anim.y, 1);
       sim.wind = createWind({ x: S.len(10), gust: S.len(16), seed });
       ENV.areas.length = 0;
@@ -181,7 +181,7 @@ function createSim(app) {
       if (sim.lampTimer <= 0 && !sim.douseWarn) { const i = sim.lampOrder?.shift();
         if (i !== undefined && sim.lamps[i]?.lit) { sim.douseWarn = { i, t: 2.2 };
           sim.toast((LAMPX[i] < ax ? '左邊' : '右邊') + '的燈快滅了！', true); beep(110, 0.2); }
-        sim.lampTimer = sim.timeLeft < 15 ? 7 : 11; }
+        sim.lampTimer = sim.timeLeft < 15 ? 7 : 10; }
       // 花 3 罐重點死燈：站在死燈下按 E 或點按鈕（手機）
       const deadNear = sim.lamps.map((l, i) => (!l.lit && Math.abs(ax - LAMPX[i]) < 44) ? i : -1).filter((i) => i >= 0)[0];
       sim.deadNear = deadNear;
@@ -191,7 +191,7 @@ function createSim(app) {
       if (sim.spawnTimer <= 0 && sim.items.length < 6) { sim.spawnCan(false); sim.spawnTimer = 2.2; }
       sim.items = sim.items.filter((it) => {
         if (Math.abs(it.x - ax) < 24 && Math.abs(it.y - (ay - 14)) < 30) {
-          sim.cans++; const inDark = sim.litAt(it.x, it.y) < 0.25;
+          sim.cans++; sim.grabbed++; const inDark = sim.litAt(it.x, it.y) < 0.25;
           if (inDark) sim.chain++; const pts = inDark ? 2 + Math.min(3, sim.chain - 1) : 1;
           sim.score += pts; sim.toast(inDark ? `黑裡搶罐 +${pts}！` : '搶到罐頭 +1'); beep(inDark ? 1046 : 784, 0.09);
           sim.spawnCan(false); return false; } return true; });
@@ -272,7 +272,9 @@ function bindHold(id, key, onDown) { const el = $(id); if (!el) return;
   const on = (e) => { e.preventDefault(); TOUCH[key] = true; onDown?.(); try { el.setPointerCapture(e.pointerId); } catch (err) {} };
   const off = (e) => { e.preventDefault(); TOUCH[key] = false; };
   el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off);
-  el.addEventListener('pointercancel', off); el.addEventListener('contextmenu', (e) => e.preventDefault()); }
+  el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off);
+  el.addEventListener('contextmenu', (e) => e.preventDefault()); }
+addEventListener('blur', () => { TOUCH.left = TOUCH.right = TOUCH.jump = false; TOUCH.jumpBuffer = 0; });
 bindHold('leftBtn', 'left'); bindHold('rightBtn', 'right');
 bindHold('jumpBtn', 'jump', () => { TOUCH.jumpBuffer = 0.25; });
 $('startBtn')?.addEventListener('click', () => SIM.start());

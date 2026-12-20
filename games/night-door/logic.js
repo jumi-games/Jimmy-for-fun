@@ -33,7 +33,7 @@
     { id:'mask-bag', kind:'bad', look:'戴口罩的人', face:'😷', name:'口罩＋空袋', props:'🛍️🧤', clue:'戴手套，空袋張開著', say:'……（不講話）' },
     // 陷阱壞人：看起來像好人
     { id:'fake-grandma', kind:'bad', trap:true, look:'阿嬤', face:'👵', name:'假阿嬤', props:'🧺', clue:'菜籃是空的，鞋子是跑鞋', say:'買罐頭啦，快開門！' },
-    { id:'fake-jumi', kind:'bad', trap:true, look:'橘貓', face:'🐱', name:'假焗米', props:'🥫', clue:'橘貓沒錯，但雙眼清澈、白胸是假的', say:'喵。（太標準了）', cat:true, fake:true },
+    { id:'fake-jumi', kind:'bad', trap:true, look:'橘白貓', face:'🐱', name:'假焗米', props:'🥫', clue:'橘白沒錯，但雙眼清澈、白胸是假的', say:'喵。（太標準了）', cat:true, fake:true },
     { id:'kid-bag', kind:'bad', trap:true, look:'小孩', face:'🧒', name:'背大袋的小孩', props:'🎒🛍️', clue:'袋子比人還大，眼睛一直看貨架', say:'我幫媽媽買東西……' },
     { id:'uniform', kind:'bad', trap:true, look:'穿制服的人', face:'👮', name:'穿制服的人', props:'🔦', clue:'制服沒名牌，拿手電筒照貨架', say:'例行檢查，開門。' }
   ];

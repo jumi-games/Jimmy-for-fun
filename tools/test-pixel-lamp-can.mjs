@@ -66,6 +66,15 @@ check('phone-view-fills-width', st.viewFill >= 0.98 && st.viewFill <= 1.02, 'fil
 check('spawn-not-dying', st.dark < 0.2, 'dark=' + st.dark + ' lit=' + st.lit);
 const bundle = await readFile(path.join(root, 'games/pixel-lamp-can/main.js'), 'utf8');
 check('death-cause-in-bundle', bundle.includes('死因') && bundle.includes('快被吞了'));
+// 五盞燈全要滅（舊順序漏中間那盞，蹲燈下躺贏）；結算罐數要算總搶到
+check('all-five-lamps-douse', /lampOrder = \[4, 0, 3, 1, 2\]/.test(bundle));
+check('grabbed-counted', bundle.includes('sim.grabbed'));
+// 真玩到結尾：出生點不動 55 秒，燈逐盞滅完後必須被黑暗吞（蹲點不是安全屋）
+await page.evaluate(() => window.__px.time(55));
+const endSt = await page.evaluate(() => window.__pixelLamp.state());
+console.log('idle55', JSON.stringify(endSt));
+check('idle-camp-not-safe', endSt.state === 'end' && endSt.dark >= 1, 'state=' + endSt.state + ' dark=' + endSt.dark + ' lampsOn=' + endSt.lampsOn);
+check('idle-death-explained', endSt.endText.includes('死因'), endSt.endText.slice(0, 40));
 check('pageerror0', errs.length === 0, errs.join(';'));
 await page.screenshot({ path: '/tmp/pixel-lamp-390.png', timeout: 60000 });
 await browser.close(); server.close();

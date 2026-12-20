@@ -17,6 +17,8 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
 h1{font-size:1.7rem;line-height:1.15}h1 .hl{color:#ffd400}
 .sub{opacity:.9;margin:5px 0 10px;font-weight:700;font-size:.95rem}
 #hud{display:flex;gap:8px;font-weight:900;margin-bottom:10px}
+/* 全螢幕圓鈕固定在左上 top:124，會壓住 HUD 第一格；讓 HUD 避開它 */
+@media (max-width:700px){#hud{margin-left:54px}}
 #hud div{flex:1;background:rgba(255,255,255,.09);border:2px solid rgba(255,255,255,.16);border-radius:12px;padding:7px 4px;text-align:center;font-size:.95rem}
 #stage{position:relative;border-radius:22px;overflow:hidden;border:3px solid #0a0f16;box-shadow:0 14px 36px rgba(0,0,0,.55);background:#2b1608}
 canvas{display:block;width:100%;height:auto;touch-action:none}
@@ -240,9 +242,13 @@ function bannerFor(seg){
 var chewAcc=0;
 function loop(ts){
   if(!playing)return;
-  var dt=Math.min(0.05,(ts-lastTs)/1000||0.016);lastTs=ts;
-  var ev=L.step(s,dt,holding);
+  // 落後時用子步追上真實時間（上限 0.25 秒防切分頁回來即死）：
+  // 舊版 dt 上限 0.05，低幀率裝置上整局變慢動作、60 秒拖成好幾分鐘。
+  var dtReal=Math.min(0.25,(ts-lastTs)/1000||0.016);lastTs=ts;
+  var steps=Math.max(1,Math.ceil(dtReal/(1/30))),dt=dtReal/steps,ev=[];
+  for(var i=0;i<steps&&!s.done;i++)ev=ev.concat(L.step(s,dt,holding));
   ev.forEach(function(e){
+    if(e.type==='noise'){$('msg').textContent='🔊 咀嚼聲太大了！主人要衝進來了，快放開裝睡！';beep(196,.18,'square',.14)}
     if(e.type==='phase'){
       bannerFor(L.segAt(s.segs,s.t));
       if(e.phase==='warn')stepSnd(!e.fake);
@@ -252,7 +258,7 @@ function loop(ts){
     }
     if(e.type==='stage')$('msg').textContent='吃掉 '+(e.stage*20)+'%！主人腳步變快了…';
   });
-  if(holding){chewAcc+=dt;if(chewAcc>0.24){chewAcc=0;chewSnd()}}
+  if(holding){chewAcc+=dtReal;if(chewAcc>0.24){chewAcc=0;chewSnd()}}
   draw(ts);hud();
   if(s.done){finish();return}
   raf=requestAnimationFrame(loop);
@@ -274,27 +280,35 @@ function finish(){
   $('share').style.display='block';$('again').style.display='block';
 }
 function start(){
-  s=L.createGame(seed);playing=true;holding=false;particles=[];flash=0;
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  s=L.createGame(seed);playing=true;holding=false;holdSrc={};particles=[];flash=0;
   $('start').style.display='none';$('share').style.display='none';$('again').style.display='none';
   $('eat').disabled=false;$('msg').textContent='按住偷吃！聽到拖鞋聲就放開裝睡。';
   bannerFor(L.segAt(s.segs,0));lastTs=performance.now();
   cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
 }
-function setHold(v){
+/* 按住來源逐一記：多指時第二根手指放開不該把第一根的按住也取消 */
+var holdSrc={};
+function setHold(src,v){
   if(!playing)return;
-  holding=v;
+  if(v)holdSrc[src]=true;else delete holdSrc[src];
+  holding=Object.keys(holdSrc).length>0;
   var b=$('eat');
-  b.textContent=v?'偷吃中…嚼嚼嚼':'裝睡中…Zzz';
-  b.className=v?'eating':'sleeping';b.id='eat';
+  b.textContent=holding?'偷吃中…嚼嚼嚼':'裝睡中…Zzz';
+  b.className=holding?'eating':'sleeping';b.id='eat';
 }
 var eatBtn=$('eat');
-eatBtn.addEventListener('pointerdown',function(e){e.preventDefault();try{eatBtn.setPointerCapture(e.pointerId)}catch(err){}setHold(true)});
+eatBtn.addEventListener('pointerdown',function(e){e.preventDefault();try{eatBtn.setPointerCapture(e.pointerId)}catch(err){}setHold('p'+e.pointerId,true)});
 ['pointerup','pointercancel','lostpointercapture'].forEach(function(t){
-  eatBtn.addEventListener(t,function(){setHold(false)})});
-cv.addEventListener('pointerdown',function(e){e.preventDefault();setHold(true)});
-window.addEventListener('pointerup',function(){setHold(false)});
-window.addEventListener('keydown',function(e){if(e.code==='Space'){e.preventDefault();if(!playing&&!s)start();else setHold(true)}});
-window.addEventListener('keyup',function(e){if(e.code==='Space')setHold(false)});
+  eatBtn.addEventListener(t,function(e){setHold('p'+e.pointerId,false)})});
+cv.addEventListener('pointerdown',function(e){e.preventDefault();setHold('p'+e.pointerId,true)});
+window.addEventListener('pointerup',function(e){setHold('p'+e.pointerId,false)});
+window.addEventListener('pointercancel',function(e){setHold('p'+e.pointerId,false)});
+window.addEventListener('blur',function(){holdSrc={};if(playing)setHold('blur',false)});
+window.addEventListener('keydown',function(e){if(e.code==='Space'){e.preventDefault();if(e.repeat)return;
+  /* s 開頁就預建了，舊條件 !s 永遠不成立，空白鍵開不了局也重開不了 */
+  if(!playing){start();setHold('space',true)}else setHold('space',true)}});
+window.addEventListener('keyup',function(e){if(e.code==='Space'){e.preventDefault();setHold('space',false)}});
 $('start').addEventListener('click',start);
 $('again').addEventListener('click',start);
 $('share').addEventListener('click',function(){
