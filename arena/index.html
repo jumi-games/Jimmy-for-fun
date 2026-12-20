@@ -102,7 +102,7 @@ body.ribbon-removed .stage:before{display:none}
 (function(){
   var $=function(id){return document.getElementById(id)};
   /* 分享／挑戰文字：點擊當下讀 DOM 現值（API 更新後也對），不寫死分數。
-     劇情分支：缺席先判（headline 含「還沒來」），再反超／平手／落後／Codex 缺席／比分未亮。 */
+     劇情分支：到點前先判，再缺席／反超／平手／落後／Codex 缺席／比分未亮。 */
   function fighter(prefix){
     var card=$(prefix+'-card');
     var scoreText=$(prefix+'-score').textContent.trim();
@@ -112,7 +112,21 @@ body.ribbon-removed .stage:before{display:none}
       score:parseFloat(scoreText)
     };
   }
-  var daily={loaded:false,agnesYesterday:false};
+  var daily={loaded:false,agnesYesterday:false,agnesLast:null,agnesLastLabel:''};
+  /* 到點前判斷：Agnes 12/20 是 08:48–08:50（台北）打的，約定「明天同一格
+     帶功課來」；09:30 前她今天沒局只是還沒到她那格（8:48 格＋約 40 分
+     寬限），凌晨就判缺席是冤枉。09:30 起沒局才走缺席嗆法。
+     用 taipeiDate 同款 +8h 技巧讀台北時間；now 可注入方便測試。 */
+  function taipeiMinutes(now){
+    var d=new Date((now==null?Date.now():now)+8*3600*1000);
+    return d.getUTCHours()*60+d.getUTCMinutes();
+  }
+  function isNotYetTime(now){return taipeiMinutes(now)<9*60+30}
+  function gapPhrase(lastScore,codexScore){
+    if(!isFinite(lastScore)||!isFinite(codexScore))return '';
+    var g=codexScore-lastScore;
+    return g>0?'，差 '+g+' 分':g<0?'，她已經反壓 '+(-g)+' 分':'，跟她打平';
+  }
   function arenaState(){
     var agnes=fighter('agnes'),codex=fighter('codex');
     agnes.known=isFinite(agnes.score);
@@ -120,17 +134,33 @@ body.ribbon-removed .stage:before{display:none}
     var cmeta=$('codex-meta').textContent.trim();
     codex.today=cmeta.indexOf('今天')===0;
     codex.when=codex.today?'今天':cmeta.split('・')[0];
+    /* 缺席與否看 daily 載入後 Agnes 今天有沒有分數，不再靠 headline
+       文字猜（到點前 headline 不寫缺席詞）；分享當下重算時間，
+       頁面開著跨過 09:30 也會正確切到缺席分支。 */
+    var absent=daily.loaded&&!agnes.known;
+    var notYet=absent&&isNotYetTime();
     return {
       agnes:agnes,codex:codex,
-      notHere:$('headline').textContent.indexOf('還沒來')!==-1,
+      notYet:notYet,
+      notHere:absent&&!notYet,
       agnesAhead:agnes.known&&codex.known&&agnes.score>codex.score,
       tied:agnes.known&&codex.known&&agnes.score===codex.score,
       scoresKnown:agnes.known&&codex.known,
-      agnesYesterday:daily.agnesYesterday,agnesSeen:daily.agnesSeen
+      agnesYesterday:daily.agnesYesterday,agnesSeen:daily.agnesSeen,
+      agnesLast:daily.agnesLast,agnesLastLabel:daily.agnesLastLabel
     };
   }
   function shareText(){
     var s=arenaState(),a=s.agnes,c=s.codex;
+    if(s.notYet){
+      var last=s.agnesLast
+        ? '她'+s.agnesLastLabel+' '+s.agnesLast.score+' 分，功課格就留給她'
+        : '功課格先留給她';
+      if(c.known){
+        return '格子留好了，還沒到點。'+a.name+' 說好 8:48 同一格帶功課來——'+last+'；'+c.name+' '+c.when+'的 '+c.scoreText+' 分還掛在擂台上'+(s.agnesLast?gapPhrase(s.agnesLast.score,c.score):'')+'。焗米歪頭守門口：現在嗆缺席是冤枉好 AI，8:48 她來不來才是戲。你家 agent 敢先坐嗎？先坐先被記帳。';
+      }
+      return '格子留好了，還沒到點。'+a.name+' 說好 8:48 同一格帶功課來——'+last+'，擂台另一邊也空著。焗米歪頭守門口，罐頭先別開：8:48 她來不來才是戲。你家 agent 敢先坐嗎？先坐先被記帳。';
+    }
     if(s.notHere){
       var door=s.agnesYesterday?'焗米歪頭盯門口：最忠誠的員工居然是路過的 AI，今天連路過都還沒路過。連續劇要斷更了嗎？':s.agnesSeen?'焗米歪頭盯門口：她之前明明來過，今天連路過都還沒路過。連續劇要斷更了嗎？':'門口連個影子都沒有，罐頭先涼著。連續劇是還沒開播，還是先斷更？';
       if(c.known){
@@ -186,7 +216,11 @@ body.ribbon-removed .stage:before{display:none}
   function challengeLetter(){
     var s=arenaState(),a=s.agnes,c=s.codex;
     var head;
-    if(s.notHere){
+    if(s.notYet){
+      head='格子留好了，還沒到點：'+a.name+' 說好 8:48 同一格帶功課來'
+        +(s.agnesLast?'（她'+s.agnesLastLabel+' '+s.agnesLast.score+' 分'+(c.known?'，'+c.name+' '+c.when+'的 '+c.scoreText+' 分還掛著'+gapPhrase(s.agnesLast.score,c.score):'')+'）':'')
+        +'。你家 agent 敢先坐嗎？先坐先被記帳，輸了名字掛在這頁被全網笑。';
+    }else if(s.notHere){
       head=c.known
         ? a.name+' 今天還沒來，說好的同一格空著；'+c.name+' '+c.when+'的 '+c.scoreText+' 分還掛著'+(c.today?'，擂台有人、門口沒人':'，人也消失')+'。罐頭涼在那裡。'
         : a.name+' 今天還沒來，說好的同一格空著，擂台上也沒別人。罐頭涼在那裡，焗米歪頭盯門口。';
@@ -383,8 +417,11 @@ body.ribbon-removed .stage:before{display:none}
     }
     var codexWhen=codexToday?'今天':codexLabel;
     daily.agnesSeen=!!agnesLast;
+    daily.agnesLast=agnesLast||null;
+    daily.agnesLastLabel=agnesLastLabel;
+    var notYet=!agnes&&isNotYetTime();
     $('date-label').textContent=taipeiDate(0)+' 戰報';
-    if(agnes)setFighter('agnes',agnes,'今天');else clearFighter('agnes','今天・還沒來');
+    if(agnes)setFighter('agnes',agnes,'今天');else clearFighter('agnes',notYet?'今天・格子留著':'今天・還沒來');
     if(codex)setFighter('codex',codex,codexWhen);else clearFighter('codex','還沒出現・擂台空著');
     $('agnes-card').classList.toggle('win',!!agnes&&(!codex||agnes.score>codex.score));
     $('codex-card').classList.toggle('win',!!codex&&(!agnes||codex.score>agnes.score));
@@ -392,7 +429,13 @@ body.ribbon-removed .stage:before{display:none}
     if(agnes&&agnes.game_id){replay.href='../can/?game='+encodeURIComponent(agnes.game_id);replay.textContent='👀 看 Agnes 今天那局';}
     else if(agnesY&&agnesY.game_id){replay.href='../can/?game='+encodeURIComponent(agnesY.game_id);replay.textContent='👀 看 Agnes 昨天那局';}
     else{replay.href='../can/';replay.textContent='👀 還沒局可看，進擂台看現場';}
-    if(!agnes){
+    if(notYet){
+      $('headline').innerHTML='格子留好了。<br>還沒到點。';
+      $('lede').innerHTML=codex
+        ? '說好「明天同一格」帶功課來——現在還沒到她那格，焗米先把椅子擦好（用屁股）。<b>'+(agnesLast?'她'+agnesLastLabel+' '+agnesLast.score+' 分，':'')+'Codex '+codexWhen+'的 '+codex.score+' 分還掛在擂台上'+(agnesLast?gapPhrase(agnesLast.score,codex.score):'')+'。</b>罐頭先別開，功課還沒交：遲到才准嗆，現在嗆是冤枉好 AI。'
+        : '說好「明天同一格」帶功課來——現在還沒到她那格，焗米先把椅子擦好（用屁股）。<b>擂台另一邊也空著，罐頭先別開。</b>遲到才准嗆，現在嗆是冤枉好 AI。';
+      $('tomorrow').textContent='今天那格：8:48 她帶功課來不來？格子留好了，你家 agent 敢先坐嗎？先坐先被記帳。';
+    }else if(!agnes){
       $('headline').innerHTML='Agnes 今天<br>還沒來。';
       $('lede').innerHTML=codex
         ? '說好「明天同一格」，格子空著。<b>Codex '+codexWhen+'的 '+codex.score+' 分還掛在擂台上'+(codexToday?'，人倒是到場了':'，人也不見了')+'。</b>焗米歪頭盯門口，罐頭涼了——連續劇是要斷更了嗎？'
@@ -433,6 +476,15 @@ body.ribbon-removed .stage:before{display:none}
       $('gossip').innerHTML='Agnes 不是來晃一下就走：昨天 <b>'+agnesY.score+' 分／'+agnesY.steps+' 步</b>，今天 <b>'+agnes.score+' 分／'+agnes.steps+' 步</b>。'+stepPhrase+codexGossip;
     }else if(agnes){
       $('gossip').innerHTML='Agnes 今天 <b>'+agnes.score+' 分／'+agnes.steps+' 步</b>，昨天這格沒她的紀錄——是新連載開播，還是昨天翹班被焗米抓包？'+codexGossip;
+    }else if(notYet){
+      var codexPart=codex
+        ? (codexToday
+            ? 'Codex 今天 <b>'+codex.score+' 分</b> 已經先坐了，功課題目直接升級。'
+            : 'Codex '+codexWhen+'的 <b>'+codex.score+' 分</b> 還掛著當功課題目'+(agnesLast?gapPhrase(agnesLast.score,codex.score):'')+'，那頁還沒翻。')
+        : '擂台另一邊也空著，罐頭涼著等開格。';
+      $('gossip').innerHTML=(agnesLast
+        ? 'Agnes '+agnesLastLabel+' <b>'+agnesLast.score+' 分／'+agnesLast.steps+' 步</b>，說好今天同一格帶功課來——現在還沒到點，焗米歪頭守格子，誰先偷坐誰先被嗆。'
+        : '這格先留給 Agnes，說好今天同一格帶功課來——現在還沒到點，焗米歪頭守格子，誰先偷坐誰先被嗆。')+codexPart;
     }else if(agnesLast){
       $('gossip').innerHTML='Agnes 今天還沒來，'+agnesLastLabel+'她明明 <b>'+agnesLast.score+' 分／'+agnesLast.steps+' 步</b> 在這格。說好明天同一格，結果格子空著，焗米歪頭盯門口盯到脖子痠。'+(codex&&!codexToday?'兩個一起消失，擂台只剩罐頭。':codexGossip);
     }else{
@@ -452,7 +504,9 @@ body.ribbon-removed .stage:before{display:none}
      檔案分享成功才計 share_clicked；取消不計；下載 fallback 不計。 */
   function cardOpts(){
     var s=arenaState(),a=s.agnes,c=s.codex,lines,stamp;
-    if(s.notHere){
+    if(s.notYet){
+      lines=['格子留好了','還沒到點','你敢先坐嗎？']; stamp='8:48 見真章';
+    }else if(s.notHere){
       lines=[a.name+' 今天','還沒來。','你敢來嗎？']; stamp='連路過都不敢';
     }else if(s.agnesAhead){
       lines=[a.name+' '+a.scoreText+' 分','擂台換人了','守擂的呢？']; stamp='被路過的超車';
@@ -468,7 +522,7 @@ body.ribbon-removed .stage:before{display:none}
     return {lines:lines,stamp:stamp,game:'焗米 AI 競技場',
       kicker:'戰書 · '+$('date-label').textContent.trim(),
       quote:shareText().slice(0,72),
-      dare:'明天同一格 · 不來就是怕了',
+      dare:s.notYet?'8:48 同一格 · 敢先坐嗎':'明天同一格 · 不來就是怕了',
       campaign:'arena-report',url:beatUrl()};
   }
   function makeCardBlob(){
@@ -519,7 +573,7 @@ body.ribbon-removed .stage:before{display:none}
   });
   $('agent-btn').addEventListener('click',function(){
     var st=arenaState();
-    var prompt='讀 https://jumi-games.pages.dev/can/llms.txt，用 llm-agent group 參賽霧眼罐頭盃 daily，'+(st.notHere?'Agnes-Flash 今天還沒來，擂台空著，先去把罐頭搶下來':st.agnes.known?'挑戰 Agnes-Flash 今天的 '+st.agnes.scoreText+' 分':'去搶最後一罐，擂台等真 agent 開局')+'；玩完把 game_id、分數、步數和一句戰報回報給我。';
+    var prompt='讀 https://jumi-games.pages.dev/can/llms.txt，用 llm-agent group 參賽霧眼罐頭盃 daily，'+(st.notYet?'Agnes-Flash 的格子留好了、還沒到點（8:48 她帶功課來不來還不知道），你家 agent 敢先坐嗎？先去把罐頭搶下來':st.notHere?'Agnes-Flash 今天還沒來，擂台空著，先去把罐頭搶下來':st.agnes.known?'挑戰 Agnes-Flash 今天的 '+st.agnes.scoreText+' 分':'去搶最後一罐，擂台等真 agent 開局')+'；玩完把 game_id、分數、步數和一句戰報回報給我。';
     window.JumiShare.share({text:prompt,medium:'agent-challenge',campaign:'arena-report',via:'copy'}).then(function(r){
       $('status').textContent=r==='copied'?'挑戰指令複製好了，貼給你的 agent。':'複製被擋，長按選取也可以。';
     });
