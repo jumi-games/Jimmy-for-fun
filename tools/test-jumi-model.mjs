@@ -1,9 +1,9 @@
 // 焗米模型閘門（2026-12-19 使用者判「焗米模型很失敗」後立）：
 // 掃 games/*/main.js 裡 name:'jumi' 的 createQuadruped，比例不合就 FAIL 並點名遊戲。
 // 正確 preset 見 pixelcore skill references/characters.md §0.4 焗米一節。
-// v5（2026-12-20 使用者判 v4「超怪、哪裡像、側面超慘、正面也慘」+ 參考圖照比例）：
-// headSize 是頭半徑/L、girth 是身深直徑/L、tailW 是尾半徑/L——v4 誤讀成大頭球+桶身+香腸尾。
-// 正確：headSize 0.17–0.23（頭寬 0.34–0.46L）、girth 0.5–0.65、legs 0.4–0.52、tailW<=0.055、ears none。
+// v6（2026-12-20 使用者判 v5「側面超級噁心、正面也噁心」）：引擎只當骨架/pose，整隻貓在
+// add() 手繪覆蓋。骨架比例只決定 grid 與藏身：girth 0.32–0.42、legs 0.38–0.46、
+// headSize 0.17–0.21、snout 0（引擎鼻子黑點）、tailLen 0（自己的尾巴）、ears none。
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -44,10 +44,12 @@ for (const game of (await readdir(gamesDir)).sort()) {
     const girth = num(block, 'girth'), legs = num(block, 'legs'), tailW = num(block, 'tailW');
     const ears = block.match(/ears\s*:\s*'([^']*)'/)?.[1] ?? null;
     check(`jumi-model:${game}:headSize-0.17-0.23`, headSize !== null && headSize >= 0.17 && headSize <= 0.23, `headSize=${headSize} (半徑/L，v5=0.2，>0.23 大頭球)`);
-    check(`jumi-model:${game}:girth-0.5-0.65`, girth !== null && girth >= 0.5 && girth <= 0.65, `girth=${girth} (身深直徑/L，>0.65 桶身)`);
-    check(`jumi-model:${game}:legs-0.4-0.52`, legs !== null && legs >= 0.4 && legs <= 0.52, `legs=${legs}`);
+    check(`jumi-model:${game}:girth-0.32-0.42`, girth !== null && girth >= 0.32 && girth <= 0.42, `girth=${girth} (骨架身深/L，v6=0.36)`);
+    check(`jumi-model:${game}:legs-0.38-0.46`, legs !== null && legs >= 0.38 && legs <= 0.46, `legs=${legs}`);
     check(`jumi-model:${game}:tailW<=0.055`, tailW !== null && tailW <= 0.055, `tailW=${tailW} (半徑/L，>0.055 香腸尾)`);
-    check(`jumi-model:${game}:snout<=0.3`, snout !== null && snout <= 0.3, `snout=${snout}`);
+    check(`jumi-model:${game}:snout-0`, snout === 0, `snout=${snout} (引擎鼻子黑點)`);
+    const tailLen = num(block, 'tailLen');
+    check(`jumi-model:${game}:tailLen-0`, tailLen === 0, `tailLen=${tailLen} (自己的尾巴)`);
     check(`jumi-model:${game}:ears-none`, ears === 'none', `ears=${ears} (長耳=兔子/羊駝，三角耳走 catParts)`);
   }
 }
