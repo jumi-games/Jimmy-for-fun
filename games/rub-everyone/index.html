@@ -2,12 +2,12 @@
 <title>蹭不到不准睡 | 焗米</title><meta name="description" content="75 秒蹭滿 8 次人類的腳。喵一聲人類靠過來，吸塵器也聽到了。半夜還會突然狂奔，不受你控制。">
 <link rel="icon" href="../../assets/favicon.png"><link rel="stylesheet" href="../../assets/mobile.css">
 <meta property="og:title" content="蹭不到不准睡"><meta property="og:description" content="蹭滿 8 次才准睡。喵叫引人也引吸塵器，半夜狂奔不受控。"><meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/rub-everyone.webp">
-<style>*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none}body{font-family:"PingFang TC",system-ui,sans-serif;background:#241423;color:#fff;min-height:100dvh}
-#app{max-width:430px;margin:0 auto;padding:10px}h1{font-size:1.55rem}h1 b{color:#ffd400}.sub{font-weight:700;opacity:.92;margin:4px 0 8px}
-#hud{display:flex;gap:8px;margin:8px 0}#hud div{flex:1;background:#ffffff1c;border:2px solid #ffffff33;border-radius:12px;text-align:center;padding:6px;font-weight:900}
-canvas{display:block;width:100%;border-radius:18px;touch-action:none;background:#7a4a2b}
-#row{display:flex;gap:10px;margin-top:10px}button{flex:1;padding:15px;border:0;border-radius:14px;font-size:1.1rem;font-weight:900;background:#ffd400;color:#241423}
-#msg{min-height:1.5em;font-weight:900;text-align:center;margin-top:8px;color:#ffd400}</style></head><body><div id="app">
+<style>*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none}body{font-family:"PingFang TC",system-ui,sans-serif;background:#fdf3e0;color:#3a2a1c;min-height:100dvh}
+#app{max-width:430px;margin:0 auto;padding:10px}h1{font-size:1.55rem}h1 b{color:#e07b1f}.sub{font-weight:700;opacity:.92;margin:4px 0 8px}
+#hud{display:flex;gap:8px;margin:8px 0}#hud div{flex:1;background:#fffdf6;border:2px solid #ecd9b8;border-radius:12px;text-align:center;padding:6px;font-weight:900}
+canvas{display:block;width:100%;border-radius:18px;touch-action:none;background:#a8d08a}
+#row{display:flex;gap:10px;margin-top:10px}button{flex:1;padding:15px;border:0;border-radius:14px;font-size:1.1rem;font-weight:900;background:#ffb703;color:#3a2a1c}
+#msg{min-height:1.5em;font-weight:900;text-align:center;margin-top:8px;color:#c25e10}</style></head><body><div id="app">
 <h1>🐾 蹭不到<b>不准睡</b></h1><p class="sub">拖曳移動焗米，蹭人類的腳 8 次。躲吸塵器！</p>
 <div id="hud"><div>蹭 <span id="rubs">0</span>/8</div><div>⏱ <span id="time">75</span></div><div>嚇 <span id="hits">0</span>/3</div></div>
 <canvas id="c" width="390" height="520"></canvas><div id="msg">喵——開始蹭！</div>
@@ -27,28 +27,83 @@ document.getElementById('again').onclick=()=>{seed++;s=RubLogic.create(seed);sta
 document.getElementById('share').onclick=()=>{const t=s.win?`我蹭滿 8 次了，你呢？`:`我只蹭到 ${s.rubs}/8 就被吸塵器嚇跑，換你。`;const u=location.origin+location.pathname+'?seed='+seed;
  if(window.JumiCore&&JumiCore.share)JumiCore.share({title:'蹭不到不准睡',text:t+' 輸的請罐頭。',url:u});else navigator.clipboard&&navigator.clipboard.writeText(t+' '+u);};
 function isoTile(x,y,w,c){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x,y-w/4);ctx.lineTo(x+w/2,y);ctx.lineTo(x,y+w/4);ctx.lineTo(x-w/2,y);ctx.fill()}
+function shadow(x,y,rx){ctx.fillStyle='rgba(60,80,30,.25)';ctx.beginPath();ctx.ellipse(x,y,rx,rx*.32,0,0,7);ctx.fill()}
+// fixed decor so the yard does not flicker between frames
+const FLOWERS=[];{let r=7;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647};
+ for(let i=0;i<70;i++)FLOWERS.push([14+rnd()*362,20+rnd()*480,['#fff','#ffd6e8','#ffe28a','#ffb3a0'][i%4]]);}
+const GRASS=[];{let r=13;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647};
+ for(let i=0;i<160;i++)GRASS.push([8+rnd()*374,14+rnd()*492]);}
 let T0=performance.now();
 function draw(){const step=Math.floor((performance.now()-T0)/143); // stepped ~7fps water
- ctx.fillStyle='#3d6b35';ctx.fillRect(0,0,390,520);
- for(let r=0;r<14;r++)for(let c=-1;c<8;c++){const x=c*64+(r%2)*32,y=r*32;isoTile(x,y,64,(r+c)%2?'#4a7d3f':'#558a47')}
- // pond (stepped pixel water, equivalent implementation)
- for(let r=0;r<5;r++)for(let c=0;c<4;c++){const x=18+c*30,y=392+r*24;ctx.fillStyle=['#1f7fa8','#27a3c4','#35bcd6'][(c+r+step)%3];ctx.fillRect(x,y,28,20);
-  ctx.fillStyle='#bff3ff';if((c*3+r+step)%4===0)ctx.fillRect(x+4+((step+c)%3)*7,y+5,9,3)}
- ctx.fillStyle='#8a5a33';ctx.fillRect(58,378,26,132);ctx.fillStyle='#a06a3d';for(let y=382;y<505;y+=16)ctx.fillRect(58,y,26,4); // bridge
- // house eave back layer
- ctx.fillStyle='#7a4a5e';ctx.fillRect(238,18,138,74);ctx.fillStyle='#a33b3b';ctx.beginPath();ctx.moveTo(228,30);ctx.lineTo(307,2);ctx.lineTo(386,30);ctx.lineTo(386,48);ctx.lineTo(228,48);ctx.fill();
- ctx.fillStyle='#ffe9a8';ctx.fillRect(262,52,30,28);ctx.fillRect(322,52,30,28);
+ // bright iso lawn
+ ctx.fillStyle='#9ccb7e';ctx.fillRect(0,0,390,520);
+ for(let r=0;r<18;r++)for(let c=-1;c<8;c++){const x=c*64+(r%2)*32,y=r*30;
+  isoTile(x,y,64,(r+c)%2?'#a8d48c':'#97c677')}
+ ctx.strokeStyle='rgba(90,140,60,.55)';ctx.lineWidth=1.4;
+ for(const g of GRASS){ctx.beginPath();ctx.moveTo(g[0],g[1]);ctx.lineTo(g[0]-2,g[1]-5);
+  ctx.moveTo(g[0]+3,g[1]);ctx.lineTo(g[0]+5,g[1]-6);ctx.stroke()}
+ // stone path from house to pond
+ for(let i=0;i<9;i++){const x=300-i*24,y=104+i*36;
+  ctx.fillStyle='#e8dcc4';ctx.beginPath();ctx.ellipse(x,y,17,9,(i%2?.2:-.2),0,7);ctx.fill();
+  ctx.fillStyle='#d9c9a8';ctx.beginPath();ctx.ellipse(x-3,y-2,11,5,0,0,7);ctx.fill()}
+ for(const f of FLOWERS){if(f[0]<150&&f[1]>370)continue; // keep pond clear
+  ctx.fillStyle=f[2];for(const o of [[-3,0],[3,0],[0,-3],[0,3]]){ctx.beginPath();ctx.arc(f[0]+o[0],f[1]+o[1],2.6,0,7);ctx.fill()}
+  ctx.fillStyle='#f4a825';ctx.beginPath();ctx.arc(f[0],f[1],2,0,7);ctx.fill()}
+ // pond with sandy rim + stepped living water + lily pads
+ ctx.fillStyle='#ecd9a8';ctx.beginPath();ctx.ellipse(76,448,82,62,0,0,7);ctx.fill();
+ ctx.save();ctx.beginPath();ctx.ellipse(76,448,72,53,0,0,7);ctx.clip();
+ ctx.fillStyle='#4fb3cf';ctx.fillRect(0,390,160,120);
+ for(let r=0;r<6;r++)for(let c=0;c<6;c++){const x=c*28,y=396+r*20;
+  ctx.fillStyle=['#5cc0da','#45a9c9','#6fcbe2'][(c+r+step)%3];ctx.fillRect(x,y,26,18);
+  ctx.fillStyle='rgba(255,255,255,.75)';if((c*3+r+step)%4===0)ctx.fillRect(x+4+((step+c)%3)*6,y+5,9,3)}
+ ctx.fillStyle='#3e9e57';
+ for(const l of [[34,428,11],[112,466,13],[66,486,9]]){ctx.beginPath();ctx.arc(l[0],l[1],l[2],.5,6.6);ctx.lineTo(l[0],l[1]);ctx.fill()}
+ ctx.fillStyle='#ffb7d5';ctx.beginPath();ctx.arc(112,462,4,0,7);ctx.fill();
+ ctx.restore();
+ // wooden bridge over pond edge
+ ctx.fillStyle='#b07a45';ctx.fillRect(56,384,30,128);
+ ctx.fillStyle='#96633a';for(let y=388;y<508;y+=15)ctx.fillRect(56,y,30,3);
+ ctx.fillStyle='#7d522c';ctx.fillRect(56,384,4,128);ctx.fillRect(82,384,4,128);
+ // cream house with terracotta roof
+ shadow(310,102,74);
+ ctx.fillStyle='#fff4dc';ctx.fillRect(244,34,132,66);
+ ctx.fillStyle='#f3e2c2';ctx.fillRect(244,88,132,12);
+ ctx.fillStyle='#d96f4e';ctx.beginPath();ctx.moveTo(232,40);ctx.lineTo(310,4);ctx.lineTo(388,40);ctx.lineTo(376,52);ctx.lineTo(244,52);ctx.fill();
+ ctx.fillStyle='#c25a3a';for(let x=252;x<372;x+=16){ctx.beginPath();ctx.arc(x,44,7,0,3.2);ctx.fill()}
+ ctx.fillStyle='#8a5a33';ctx.fillRect(298,62,26,38);
+ ctx.fillStyle='#ffe9a8';ctx.fillRect(258,58,26,24);ctx.fillRect(338,58,26,24);
+ ctx.strokeStyle='#b07a45';ctx.lineWidth=3;ctx.strokeRect(258,58,26,24);ctx.strokeRect(338,58,26,24);
+ ctx.fillStyle='#e2607a';for(const x of [252,368]){ctx.fillRect(x,84,22,10);
+  ctx.fillStyle='#ff8fab';for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(x+4+i*5,82,3,0,7);ctx.fill()}ctx.fillStyle='#e2607a'}
  const ents=[];
- for(const h of s.humans)ents.push({y:h.y,f:()=>{ctx.fillStyle=`hsl(${h.hue} 65% 55%)`;ctx.beginPath();ctx.arc(h.x,h.y-24,17,0,7);ctx.fill();ctx.fillRect(h.x-13,h.y-8,26,42);ctx.fillStyle='#222';ctx.fillRect(h.x-15,h.y+30,12,8);ctx.fillRect(h.x+4,h.y+30,12,8);if(h.cool>0){ctx.font='20px sans-serif';ctx.fillText('💛',h.x+12,h.y-34)}}});
- ents.push({y:s.vac.y+10,f:()=>{ctx.fillStyle='#333';ctx.beginPath();ctx.arc(s.vac.x,s.vac.y,24,0,7);ctx.fill();ctx.fillStyle='#e33';ctx.beginPath();ctx.arc(s.vac.x,s.vac.y,9,0,7);ctx.fill()}});
- ents.push({y:s.cat.y,f:()=>{const f=Math.floor(s.cat.frame)%8;if(sheet.complete)ctx.drawImage(sheet,f*64,s.cat.dir*64,64,64,s.cat.x-42,s.cat.y-72,84,84)}});
- // trees: trunk depth-sorted, canopy foreground occludes cat behind (2.5D)
- for(const t of [[52,150],[340,300],[120,300]]){ents.push({y:t[1],f:()=>{ctx.fillStyle='#6b4423';ctx.fillRect(t[0]-6,t[1]-46,12,46);
-   ctx.globalAlpha=(Math.abs(s.cat.x-t[0])<52&&s.cat.y<t[1]&&s.cat.y>t[1]-90)?.55:1;ctx.fillStyle='#2e7d32';
-   for(const o of [[0,-78,38],[-30,-58,28],[30,-58,28],[0,-48,32]]){ctx.beginPath();ctx.arc(t[0]+o[0],t[1]+o[1],o[2],0,7);ctx.fill()}ctx.globalAlpha=1}})}
+ for(const h of s.humans)ents.push({y:h.y,f:()=>{shadow(h.x,h.y+40,20);
+   ctx.fillStyle='#3d4a6b';ctx.fillRect(h.x-11,h.y+8,9,26);ctx.fillRect(h.x+3,h.y+8,9,26); // legs
+   ctx.fillStyle='#333';ctx.fillRect(h.x-14,h.y+32,13,7);ctx.fillRect(h.x+2,h.y+32,13,7); // shoes = rub target
+   ctx.fillStyle=`hsl(${h.hue} 65% 55%)`;ctx.beginPath();ctx.roundRect(h.x-15,h.y-16,30,30,9);ctx.fill(); // sweater
+   ctx.fillStyle='#f2c79b';ctx.beginPath();ctx.arc(h.x,h.y-28,13,0,7);ctx.fill(); // head
+   ctx.fillStyle=['#4a3220','#222','#7a4a21','#555','#2e2e2e'][Math.floor(h.hue/72)%5];
+   ctx.beginPath();ctx.arc(h.x,h.y-33,13,3.4,6.1);ctx.fill(); // hair
+   if(h.cool>0){ctx.font='20px sans-serif';ctx.fillText('💛',h.x+12,h.y-40)}}});
+ ents.push({y:s.vac.y+10,f:()=>{shadow(s.vac.x,s.vac.y+22,24);
+   ctx.fillStyle='#5b6472';ctx.beginPath();ctx.arc(s.vac.x,s.vac.y,23,0,7);ctx.fill();
+   ctx.fillStyle='#39404c';ctx.beginPath();ctx.arc(s.vac.x,s.vac.y,16,0,7);ctx.fill();
+   ctx.fillStyle='#e63946';ctx.beginPath();ctx.arc(s.vac.x,s.vac.y,7,0,7);ctx.fill();
+   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s.vac.x-3,s.vac.y-3,2.4,0,7);ctx.fill()}});
+ ents.push({y:s.cat.y,f:()=>{shadow(s.cat.x,s.cat.y+8,26);
+   const f=Math.floor(s.cat.frame)%8;if(sheet.complete)ctx.drawImage(sheet,f*64,s.cat.dir*64,64,64,s.cat.x-42,s.cat.y-72,84,84)}});
+ // trees: trunk depth-sorted, layered canopy occludes cat behind (2.5D)
+ for(const t of [[52,150],[340,300],[120,300]]){ents.push({y:t[1],f:()=>{shadow(t[0],t[1]+4,34);
+   ctx.fillStyle='#8a5a33';ctx.fillRect(t[0]-6,t[1]-46,12,46);
+   ctx.fillStyle='#754a28';ctx.fillRect(t[0]-6,t[1]-46,4,46);
+   ctx.globalAlpha=(Math.abs(s.cat.x-t[0])<52&&s.cat.y<t[1]&&s.cat.y>t[1]-90)?.55:1;
+   for(const o of [[0,-82,36,'#57a65a'],[-30,-60,27,'#4c9950'],[30,-60,27,'#62b364'],[0,-52,30,'#6fbf6a'],[-14,-76,20,'#83cc7c'],[16,-70,18,'#83cc7c']]){
+     ctx.fillStyle=o[3];ctx.beginPath();ctx.arc(t[0]+o[0],t[1]+o[1],o[2],0,7);ctx.fill()}
+   ctx.fillStyle='#e2607a';for(const o of [[-18,-66],[12,-88],[24,-54],[-4,-48]]){
+     ctx.beginPath();ctx.arc(t[0]+o[0],t[1]+o[1],3.2,0,7);ctx.fill()}
+   ctx.globalAlpha=1}})}
  ents.sort((a,b)=>a.y-b.y).forEach(e=>e.f());
- if(joy){ctx.strokeStyle='#ffd400';ctx.lineWidth=3;ctx.beginPath();ctx.arc(joy.x,joy.y,24,0,7);ctx.stroke()}
- if(s.over){ctx.fillStyle='#000a';ctx.fillRect(0,180,390,150);ctx.fillStyle='#ffd400';ctx.font='900 30px sans-serif';ctx.textAlign='center';ctx.fillText(s.win?'蹭滿了，睡。':'沒蹭滿…',195,240);ctx.fillStyle='#fff';ctx.font='900 19px sans-serif';ctx.fillText(s.msg,195,278);ctx.textAlign='left';}}
+ if(joy){ctx.strokeStyle='#e07b1f';ctx.lineWidth=3;ctx.beginPath();ctx.arc(joy.x,joy.y,24,0,7);ctx.stroke()}
+ if(s.over){ctx.fillStyle='rgba(58,42,28,.82)';ctx.fillRect(0,180,390,150);ctx.fillStyle='#ffd400';ctx.font='900 30px sans-serif';ctx.textAlign='center';ctx.fillText(s.win?'蹭滿了，睡。':'沒蹭滿…',195,240);ctx.fillStyle='#fff';ctx.font='900 19px sans-serif';ctx.fillText(s.msg,195,278);ctx.textAlign='left';}}
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;let inp={x:(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),y:(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),meow};
  if(joy){inp.x=(joy.x-s.cat.x)/45;inp.y=(joy.y-s.cat.y)/45} if(inp.x||inp.y)started=true;
  if(started&&!s.over)RubLogic.step(s,inp,dt); meow=false;
