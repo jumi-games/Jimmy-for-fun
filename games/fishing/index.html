@@ -19,21 +19,21 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#1c1a3a;color:#fff;font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;user-select:none;touch-action:none}
-#stage{position:relative;width:100dvw;height:100dvh;margin:auto;background:linear-gradient(#2b2a5e,#e88a7a 46%,#14324e 47%);overflow:hidden}
-@media (min-aspect-ratio:9/16){#stage{width:min(100dvw,calc(100dvh*9/16));height:100dvh;box-shadow:0 0 0 4px #000}}
+#game{position:relative;width:100dvw;height:100dvh;margin:auto;background:linear-gradient(#2b2a5e,#e88a7a 46%,#14324e 47%);overflow:hidden}
+@media (min-aspect-ratio:9/16){#game{width:min(100dvw,calc(100dvh*9/16));height:100dvh;box-shadow:0 0 0 4px #000}}
 canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;outline:none}
 #hud{position:absolute;z-index:5;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:6px;pointer-events:none;font-weight:900}
 .pill{background:#fff;color:#111;border:3px solid #111;border-radius:10px;padding:4px 8px;box-shadow:3px 3px #000;font-size:clamp(13px,4vw,17px);white-space:nowrap}
-#timer.danger{background:#ff2244;color:#fff;animation:dpulse .5s infinite alternate}
+#time.danger{background:#ff2244;color:#fff;animation:dpulse .5s infinite alternate}
 @keyframes dpulse{from{transform:scale(1)}to{transform:scale(1.12)}}
 #timeWrap{position:absolute;z-index:5;left:12px;right:12px;top:56px;height:12px;background:#111;border:3px solid #fff;border-radius:99px;overflow:hidden}
 #timeFill{height:100%;width:100%;background:repeating-linear-gradient(45deg,#ffb36b 0 10px,#e85d04 10px 20px);transition:width .2s linear}
 #prompt{position:absolute;z-index:6;left:50%;top:15%;transform:translateX(-50%);background:rgba(17,17,34,.82);border:3px solid #fff;border-radius:99px;padding:7px 18px;font-weight:950;font-size:clamp(16px,5vw,21px);white-space:nowrap;pointer-events:none}
 #prompt.hot{background:#ffd32a;color:#7a2c00;border-color:#111;animation:dpulse .35s infinite alternate}
 #prompt:empty{display:none}
-#reelBtn{position:absolute;z-index:7;left:50%;bottom:26px;transform:translateX(-50%);font:inherit;font-size:26px;font-weight:950;color:#fff;background:#e85d04;border:4px solid #111;border-radius:99px;padding:13px 46px;box-shadow:5px 5px #000;cursor:pointer;letter-spacing:2px}
-#reelBtn:active{transform:translateX(-50%) translateY(3px);box-shadow:2px 2px #000}
-#reelBtn.ready{background:#ffd32a;color:#7a2c00;animation:rpulse .4s infinite alternate}
+#reel-btn{position:absolute;z-index:7;left:50%;bottom:26px;transform:translateX(-50%);font:inherit;font-size:26px;font-weight:950;color:#fff;background:#e85d04;border:4px solid #111;border-radius:99px;padding:13px 46px;box-shadow:5px 5px #000;cursor:pointer;letter-spacing:2px}
+#reel-btn:active{transform:translateX(-50%) translateY(3px);box-shadow:2px 2px #000}
+#reel-btn.ready{background:#ffd32a;color:#7a2c00;animation:rpulse .4s infinite alternate}
 @keyframes rpulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.09)}}
 .overlay{position:absolute;z-index:8;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:linear-gradient(transparent 30%,rgba(10,8,32,.85))}
 .overlay.hidden{display:none}h1{font-size:clamp(38px,12vw,60px);line-height:1.05;text-shadow:4px 4px #e85d04,8px 8px #000;transform:rotate(-2deg)}
@@ -45,15 +45,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelate
 #err{position:absolute;z-index:20;left:8px;bottom:8px;color:#f88;font:12px/1.4 monospace;white-space:pre-wrap}
 #home{position:absolute;z-index:6;left:10px;bottom:26px;background:#fff;color:#111;border:3px solid #111;border-radius:99px;padding:7px 13px;font-weight:900;text-decoration:none;box-shadow:3px 3px #000}
 </style></head><body>
-<div id="stage">
+<div id="game">
 <canvas id="view" tabindex="0" aria-label="焗米抓魚高手遊戲畫面"></canvas>
-<div id="hud"><div class="pill" id="timer">90 秒</div><div class="pill" id="combo">連擊 0</div><div class="pill" id="caught">0 條</div><div class="pill" id="score">0 分</div></div>
+<div id="hud"><div class="pill" id="time">90 秒</div><div class="pill" id="combo">連擊 0</div><div class="pill" id="caught">0 條</div><div class="pill" id="score">0 分</div></div>
 <div id="timeWrap"><div id="timeFill"></div></div>
 <div id="prompt"></div>
 <a id="home" href="../../">← 首頁</a>
-<button id="reelBtn">拉竿！</button>
-<div class="overlay" id="startOv"><h1>焗米<br>抓魚高手</h1><p class="sub">黎明池塘，焗米餓了。<br>浮標<b>晃</b>是魚在試探，別急；<br>浮標<b>沉下去</b>，1.5 秒內快拉竿！<br>金魚 10 分 · 鯉魚 30 分<br><b>金色大魚 100 分，一局只來一次</b><br>連中 3 條起，每條再 +10</p><button class="btn" id="startBtn">開始釣魚</button><p class="hint">點畫面或按拉竿鈕都可以 · 90 秒</p></div>
-<div class="overlay hidden" id="endOv"><h1 id="endTitle">時間到！</h1><p class="sub" id="endText"></p><button class="btn" id="againBtn">再釣一次</button><button class="btn" id="shareBtn">分享戰報</button></div>
+<button id="reel-btn">拉竿！</button>
+<div class="overlay" id="start-screen"><h1>焗米<br>抓魚高手</h1><p class="sub">黎明池塘，焗米餓了。<br>浮標<b>晃</b>是魚在試探，別急；<br>浮標<b>沉下去</b>，1.5 秒內快拉竿！<br>金魚 10 分 · 鯉魚 30 分<br><b>金色大魚 100 分，一局只來一次</b><br>連中 3 條起，每條再 +10</p><button class="btn" id="start-btn">開始釣魚</button><p class="hint">點畫面或按拉竿鈕都可以 · 90 秒</p></div>
+<div class="overlay hidden" id="end-screen"><h1 id="endTitle">時間到！</h1><p class="sub" id="endText"></p><button class="btn" id="restart-btn">再釣一次</button><button class="btn" id="share-btn">分享戰報</button></div>
 <div id="toast"></div><pre id="err"></pre>
 </div>
 <script>

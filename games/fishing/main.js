@@ -83,12 +83,14 @@ function createSim(app) {
     happyT: 0, toastT: 0, lastWin: false,
     toast(s, pri) { const e = $('toast'); if (e) { e.textContent = s; e.classList.add('show'); } sim.toastT = pri ? 2.4 : 1.5; },
     prompt(s, hot) { const e = $('prompt'); if (e) { e.textContent = s; e.classList.toggle('hot', !!hot); }
-      $('reelBtn')?.classList.toggle('ready', !!hot); },
+      const rb = $('reel-btn'); if (rb) { rb.classList.toggle('ready', !!hot); rb.classList.toggle('toy', !!hot); if (hot) rb.dataset.target = '1'; else delete rb.dataset.target; } },
     hud() { if (!$('score')) return;
-      $('score').textContent = sim.score + ' 分'; $('timer').textContent = Math.ceil(sim.timeLeft) + ' 秒';
+      const key = [sim.score, Math.ceil(sim.timeLeft), sim.combo, sim.caught, sim.state].join('|');
+      if (sim._hudKey === key) return; sim._hudKey = key;
+      $('score').textContent = sim.score + ' 分'; $('time').textContent = Math.ceil(sim.timeLeft) + ' 秒';
       $('combo').textContent = '連擊 ' + sim.combo; $('caught').textContent = sim.caught + ' 條';
       const bar = $('timeFill'); if (bar) bar.style.width = (sim.timeLeft / TOTAL * 100) + '%';
-      $('timer')?.classList.toggle('danger', sim.state === 'play' && sim.timeLeft <= 10); },
+      $('time')?.classList.toggle('danger', sim.state === 'play' && sim.timeLeft <= 10); },
     placeBobber() { sim.bob.x = Math.round(152 + R() * 96); sim.bob.y = Math.round(268 + R() * 118); },
     ripple(x, y, big) { sim.ripples.push({ x, y, t: 0, big: !!big }); },
     pickFish() { sim.bites++;
@@ -99,7 +101,7 @@ function createSim(app) {
       sim.caught = 0; sim.bites = 0; sim.goldenDone = false; sim.goldenMissed = false;
       sim.goldenBiteAt = 3 + Math.floor(R() * 5); sim.fails = { early: 0, late: 0, idle: 0 };
       sim.fly = null; sim.ripples = []; sim.placeBobber(); sim.schedule(true);
-      $('startOv')?.classList.add('hidden'); $('endOv')?.classList.add('hidden');
+      $('start-screen')?.classList.add('hidden'); $('end-screen')?.classList.add('hidden');
       beep(523, 0.08); setTimeout(() => beep(784, 0.09), 90); sim.hud(); },
     end() { sim.state = 'end'; sim.lastWin = sim.score >= 200; sim.prompt('', false);
       let best = 0; try { best = parseInt(localStorage.getItem('jumi-fishing-best') || '0', 10) || 0; } catch (e) {}
@@ -112,7 +114,7 @@ function createSim(app) {
           (sim.goldenMissed ? '<b>金色大魚來過，但跑掉了</b>（一局只來一次，100 分飛了）。<br>' : '') +
           leak + `<br>最高分 ${best} 分。` +
           (sim.score >= 300 ? '<br>焗米今晚吃到撐。' : sim.score >= 150 ? '<br>焗米批准，再來一局？' : '<br>焗米還餓著，再試一次。');
-        $('endOv').classList.remove('hidden'); }
+        $('end-screen').classList.remove('hidden'); }
       try { window.JumiPlay?.complete(); } catch (e) {} sim.hud(); },
     reel() { if (sim.state !== 'play') return;
       if (sim.sub === 'bite') { const f = FISH[sim.curFish];
@@ -170,7 +172,7 @@ function level(app) {
   return { camera: sim.cam,
     enter() { app.renderer.setEnvironment(ENV); app.renderer.preloadPalette('plan'); app.setLayers(baked);
       app.renderer.setAutoQuality?.(true); },
-    update(dt) { sim.step(dt); },
+    update(dt) { /* sim 由下方真實時間 interval 驅動，渲染慢不拖慢遊戲時鐘 */ },
     time(t) { sim.start(); for (let i = 0, n = Math.round(t / STEP); i < n; i++) sim.step(STEP); },
     render(r) {
       const t = r.time;
@@ -226,18 +228,36 @@ function level(app) {
 const canvas = document.getElementById('view');
 function fitScale() { const r = canvas.getBoundingClientRect();
   return Math.max(0.1, Math.min(r.width / W, r.height / H)); }
+// 軟體渲染器（SwiftShader/llvmpipe/WARP，無 GPU 的機器）跑 deferred 光照只有 ~0.3fps，
+// 遊戲時間幾乎凍結；偵測到就關光照 pass（畫面變平；渲染仍慢，但下方真實時間時鐘讓局能打完）。真 GPU 不受影響。
+function isSoftwareRenderer() { try {
+  const probe = document.createElement('canvas').getContext('webgl2');
+  if (!probe) return true;
+  const ext = probe.getExtension('WEBGL_debug_renderer_info');
+  const name = ext ? String(probe.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : '';
+  probe.getExtension('WEBGL_lose_context')?.loseContext();
+  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+} catch (e) { return false; } }
+const SOFTWARE_GL = isSoftwareRenderer();
 const app = await createApp({ canvas, width: W, height: H, seed: B.seed, scenes: { level }, initial: 'level',
-  input: { preset: 'platformer' }, rendererOptions: { depth: B.stack.depth, quality: 'low', letterbox: [0.10, 0.09, 0.28], scale: fitScale() } });
+  input: { preset: 'platformer' }, rendererOptions: { depth: B.stack.depth, quality: 'low', letterbox: [0.10, 0.09, 0.28], scale: fitScale(),
+    ...(SOFTWARE_GL ? { nopasses: true } : {}) } });
 app.start(); canvas.focus();
+// 遊戲時鐘走真實時間：引擎 loop 每幀最多補 5 步，軟體渲染 ~4fps 時遊戲會變 0.38 倍速、
+// 90 秒局永遠打不完。sim 本身很便宜，用 interval 按真實 elapsed 推進（單次上限 250ms 防切分頁跳局）。
+let lastSimMs = performance.now();
+setInterval(() => { const now = performance.now();
+  let el = Math.min(250, Math.max(0, now - lastSimMs)) / 1000; lastSimMs = now;
+  while (el > 0) { const d = Math.min(1 / 60, el); SIM.step(d); el -= d; } }, 50);
 const refit = () => app.renderer.setScale(fitScale());
 addEventListener('resize', refit); addEventListener('orientationchange', () => setTimeout(refit, 60));
 window.visualViewport?.addEventListener('resize', refit); refit();
-$('startBtn')?.addEventListener('click', () => SIM.start());
-$('againBtn')?.addEventListener('click', () => SIM.start());
-$('reelBtn')?.addEventListener('click', () => SIM.reel());
+$('start-btn')?.addEventListener('click', () => SIM.start());
+$('restart-btn')?.addEventListener('click', () => SIM.start());
+$('reel-btn')?.addEventListener('click', () => SIM.reel());
 canvas.addEventListener('pointerdown', () => SIM.reel());
 addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); SIM.reel(); } });
-$('shareBtn')?.addEventListener('click', async () => {
+$('share-btn')?.addEventListener('click', async () => {
   const text = `焗米抓魚高手：我 90 秒釣了 ${SIM.caught} 條、${SIM.score} 分，最高連擊 ${SIM.maxCombo}${SIM.goldenMissed ? '，金色大魚還被我放跑了' : ''}。浮標沉下 1.5 秒，你拉得及嗎？`;
   try { if (window.JumiShare) { const r = await JumiShare.share({ text, medium: 'endcard', campaign: 'fishing' });
       SIM.toast(r === 'cancelled' ? '沒分享也沒關係' : '戰報送出去了'); }
@@ -247,7 +267,7 @@ $('shareBtn')?.addEventListener('click', async () => {
 window.__fishing = { start: () => SIM.start(), reel: () => SIM.reel(),
   state: () => SIM && ({ state: SIM.state, sub: SIM.sub, score: SIM.score, combo: SIM.combo, caught: SIM.caught,
     timeLeft: Math.ceil(SIM.timeLeft), fish: SIM.curFish, fails: { ...SIM.fails },
-    viewFill: app.renderer.layout.canvasW ? +(app.renderer.layout.w / app.renderer.layout.canvasW).toFixed(3) : 0,
+    softwareGL: SOFTWARE_GL, viewFill: app.renderer.layout.canvasW ? +(app.renderer.layout.w / app.renderer.layout.canvasW).toFixed(3) : 0,
     endText: document.getElementById('endText')?.textContent || '' }),
   forceFish(kind) { if (FISH[kind]) SIM.curFish = kind; },
   forceBite(kind) { if (SIM.state !== 'play') SIM.start(); if (FISH[kind]) SIM.curFish = kind; SIM.sub = 'bite'; SIM.t = BITE_T; SIM.prompt('沉下去了！快拉竿！', true); },
