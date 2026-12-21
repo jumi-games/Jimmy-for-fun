@@ -10,4 +10,5 @@ for f in \
   tools/test-play-api.mjs tools/test-seat.mjs tools/test-share-card.mjs tools/test-stats-api.mjs tools/test-traffic-class.mjs tools/test-ugc.mjs tools/test-usage.mjs
 do echo "== $f"; node "$f" > /tmp/jumi-test.log 2>&1 || { cat /tmp/jumi-test.log; echo "FAIL $f"; exit 1; }; tail -1 /tmp/jumi-test.log; done
 echo "== tools/test_deploy_sweep.py"; python3 tools/test_deploy_sweep.py
+echo "== tools/test-firestore-mirror.py"; python3 tools/test-firestore-mirror.py
 echo "ALL TESTS PASS"
