@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>屁股倒車入庫！焗米尖峰捷運搶座位</title>
+<meta name="description" content="尖峰捷運，座位就是停車格。焗米用屁股倒車入庫搶位，包包也會搶。坐到博愛座？需要座位的人上車時，你讓座、裝睡，還是硬裝到底被全車拍？">
+<meta property="og:type" content="website">
+<meta property="og:title" content="屁股倒車入庫！焗米尖峰捷運搶座位">
+<meta property="og:description" content="座位是停車格，屁股是車。搶到普通座得分，坐博愛座裝睡連擊賭沒人拍，被抓包還能蹭人道歉補救。輸的請罐頭。">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/butt-parking/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/jumi-sit-trim.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#101820;color:#fff;user-select:none;-webkit-user-select:none}
+#app{position:relative;width:100%;max-width:480px;height:100dvh;margin:0 auto;overflow:hidden;display:flex;flex-direction:column;
+background:linear-gradient(180deg,#dfe9f2 0%,#c9d8e6 30%,#aebfd2 55%,#8fa3ba 100%);color:#16222e}
+/* 車廂晃動 */
+#app.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px) rotate(-.6deg)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}}
+/* 頂欄 */
+#top{padding:10px 12px 4px;display:flex;align-items:center;gap:8px;z-index:12}
+#title{font-size:21px;font-weight:900;letter-spacing:.5px;color:#0d3b66;text-shadow:0 1px 0 #fff}
+#station-pill{margin-left:auto;background:#0d3b66;color:#fff;font-weight:800;font-size:13px;padding:6px 10px;border-radius:99px;white-space:nowrap}
+#station-pill b{color:#ffd94d}
+/* 量表 */
+#meters{display:flex;gap:8px;padding:6px 12px 8px;z-index:12}
+.meter{flex:1;background:rgba(255,255,255,.82);border:1.5px solid rgba(13,59,102,.25);border-radius:12px;padding:5px 9px 7px}
+.meter .lab{font-size:12.5px;font-weight:800;display:flex;justify-content:space-between;color:#24384c}
+.bar{height:11px;border-radius:99px;background:rgba(22,34,46,.15);margin-top:4px;overflow:hidden}
+.fill{height:100%;width:0%;border-radius:99px;transition:width .3s}
+#legs-fill{background:linear-gradient(90deg,#ffb03d,#ff5a3d)}
+#shame-fill{background:linear-gradient(90deg,#c86bff,#ff3d7e)}
+#score-box{flex:.72;text-align:center;background:#0d3b66;color:#fff;border-radius:12px;padding:4px 6px 6px}
+#score-box .lab{font-size:11.5px;font-weight:800;opacity:.85}
+#score{font-size:21px;font-weight:900;line-height:1.05;color:#ffd94d}
+#combo{font-size:11px;font-weight:800;color:#8be9ff;min-height:14px}
+/* 車廂場景 */
+#scene{position:relative;flex:1;min-height:0;overflow:hidden}
+/* 車窗 */
+#window{position:absolute;left:0;right:0;top:0;height:92px;background:linear-gradient(180deg,#7fb2dd,#bfe0f7 60%,#e8f6ff);border-bottom:6px solid #5d7d9c;overflow:hidden}
+#window::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 86px,rgba(30,60,90,.5) 86px 96px);animation:pass .55s linear infinite}
+#window.stopped::before{animation-play-state:paused}
+@keyframes pass{from{transform:translateX(0)}to{transform:translateX(-96px)}}
+#window .sign{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#0d3b66;color:#fff;font-size:12.5px;font-weight:800;padding:4px 12px;border-radius:6px;white-space:nowrap;z-index:2}
+#window .sign b{color:#ffd94d}
+/* 吊環 */
+#straps{position:absolute;top:98px;left:0;right:0;height:44px;z-index:3;pointer-events:none}
+.strap{position:absolute;top:0;width:3px;height:26px;background:#54687e;transform-origin:top center;animation:sway 2.6s ease-in-out infinite alternate}
+.strap::after{content:"";position:absolute;left:50%;top:24px;transform:translateX(-50%);width:17px;height:17px;border:4px solid #f2a81d;border-radius:50%;background:transparent}
+@keyframes sway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+#straps.brake .strap{animation-duration:.32s}
+/* 座位排＝停車格 */
+#seats{position:absolute;top:150px;left:6px;right:6px;display:flex;gap:5px;z-index:4}
+.seat{position:relative;flex:1;background:none;border:none;padding:0;cursor:pointer;font-family:inherit}
+.seat .spot{position:relative;height:104px;border:2.5px dashed rgba(255,255,255,.85);border-top:none;border-radius:0 0 8px 8px;background:rgba(40,70,100,.18)}
+.seat .back{position:absolute;left:3px;right:3px;top:4px;height:62px;border-radius:11px 11px 5px 5px;background:linear-gradient(180deg,#2e9e8f,#1f7a6e);box-shadow:inset 0 -8px 0 rgba(0,0,0,.18),0 3px 5px rgba(0,0,0,.25)}
+.seat.priority .back{background:linear-gradient(180deg,#2b5fb8,#1c4390)}
+.seat .cushion{position:absolute;left:1px;right:1px;top:64px;height:20px;border-radius:6px;background:linear-gradient(180deg,#37b8a6,#268578);box-shadow:0 4px 5px rgba(0,0,0,.3)}
+.seat.priority .cushion{background:linear-gradient(180deg,#386fc9,#244f9e)}
+.seat .spotno{position:absolute;left:0;right:0;bottom:1px;text-align:center;font-size:10.5px;font-weight:900;color:rgba(255,255,255,.95);text-shadow:0 1px 2px rgba(0,0,0,.5);letter-spacing:1px}
+.seat .tag{margin-top:3px;text-align:center;font-size:12px;font-weight:900;color:#24384c;min-height:16px}
+.seat.priority .tag{color:#1c4390}
+.seat.free .spot{border-color:#ffd94d;background:rgba(255,217,77,.20);animation:spotpulse .8s ease-in-out infinite alternate}
+.seat.free .tag{color:#8a5b00}
+@keyframes spotpulse{from{box-shadow:0 0 0 0 rgba(255,217,77,.0)}to{box-shadow:0 0 14px 3px rgba(255,217,77,.75)}}
+.seat.claimwarn .spot{border-color:#ff5a3d;background:rgba(255,90,61,.25)}
+.seat.target .spot{border-color:#ff3d7e;background:rgba(255,61,126,.22)}
+/* 乘客與包包（CSS 小人，不畫貓） */
+.occ{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:2;pointer-events:none}
+.person{width:34px;text-align:center}
+.person .head{width:19px;height:19px;border-radius:50%;background:#f2c79b;margin:0 auto;box-shadow:inset -3px -3px 0 rgba(0,0,0,.12)}
+.person .body{width:34px;height:38px;border-radius:13px 13px 6px 6px;margin:-2px auto 0;box-shadow:inset 0 -7px 0 rgba(0,0,0,.16)}
+.bagocc{width:36px;height:40px;margin-top:16px;border-radius:9px 9px 7px 7px;position:relative;box-shadow:inset 0 -8px 0 rgba(0,0,0,.2)}
+.bagocc::before{content:"";position:absolute;left:50%;top:-11px;transform:translateX(-50%);width:18px;height:14px;border:4px solid rgba(0,0,0,.45);border-bottom:none;border-radius:10px 10px 0 0}
+.bagocc::after{content:"";position:absolute;left:6px;right:6px;top:12px;height:12px;border-radius:4px;background:rgba(255,255,255,.35)}
+/* 地板 */
+#floor{position:absolute;left:0;right:0;top:288px;bottom:0;background:linear-gradient(180deg,#7e93ab,#5d728c 55%,#46586e);z-index:1}
+#floor::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 62px,rgba(255,255,255,.14) 62px 64px),repeating-linear-gradient(0deg,transparent 0 44px,rgba(0,0,0,.14) 44px 46px)}
+#floor .arrow{position:absolute;left:50%;top:128px;opacity:.55;transform:translateX(-50%);color:rgba(255,217,77,.8);font-size:15px;font-weight:900;letter-spacing:3px;white-space:nowrap}
+
+.crowd{position:absolute;z-index:2;opacity:.5;pointer-events:none;text-align:center}
+.crowd-head{width:24px;height:24px;border-radius:50%;background:#e8bd92;margin:0 auto}
+.crowd-body{width:44px;height:74px;border-radius:17px 17px 8px 8px;margin:-3px auto 0}
+/* 需要座位的人 */
+#needy{position:absolute;right:4px;top:292px;width:78px;z-index:6;text-align:center;opacity:0;transform:translateX(46px);transition:all .5s;pointer-events:none}
+#needy.show{opacity:1;transform:translateX(0)}
+#needy .person{margin:0 auto;transform:scale(1.25)}
+#needy .cane{position:absolute;right:8px;top:34px;width:4px;height:52px;background:#7a4a21;border-radius:2px;transform:rotate(9deg)}
+#needy .cane::before{content:"";position:absolute;top:-8px;left:-6px;width:13px;height:11px;border:4px solid #7a4a21;border-bottom:none;border-left:none;border-radius:0 9px 0 0}
+#needy .nlab{margin-top:20px;white-space:nowrap;background:#fff;color:#1c4390;font-size:11.5px;font-weight:900;border-radius:8px;padding:3px 4px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+/* 焗米（真貓素材，未改眼睛） */
+#jumi{position:absolute;z-index:7;pointer-events:none;filter:drop-shadow(0 7px 8px rgba(0,0,0,.45));transition:left .45s cubic-bezier(.3,1.3,.5,1),top .45s cubic-bezier(.3,1.3,.5,1),width .45s}
+#jumi img{width:100%;display:block}
+#jumi.tilt img{transform:rotate(-7deg)}
+#jumi.zzz::after{content:"Z z z";position:absolute;right:-30px;top:-8px;font-size:17px;font-weight:900;color:#1c4390;animation:zfloat 1s ease-in-out infinite alternate}
+@keyframes zfloat{from{transform:translateY(2px);opacity:.6}to{transform:translateY(-5px);opacity:1}}
+#bubble{position:absolute;left:10px;top:300px;max-width:62%;z-index:8;background:#fff;color:#26202e;border-radius:15px;padding:8px 12px;font-size:15px;font-weight:800;line-height:1.35;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+#bubble::after{content:"";position:absolute;right:26px;bottom:-9px;border:6px solid transparent;border-top:10px solid #fff;border-right:0}
+/* 手機閃光 */
+.phone{position:absolute;width:30px;height:52px;background:#1a1a22;border:2.5px solid #444;border-radius:6px;z-index:9;opacity:0;pointer-events:none}
+.phone::before{content:"";position:absolute;left:4px;right:4px;top:6px;bottom:9px;background:#cfe8ff;border-radius:3px}
+.phone::after{content:"";position:absolute;left:50%;bottom:2px;transform:translateX(-50%);width:7px;height:7px;border-radius:50%;background:#888}
+.phone.flash{animation:phoneflash .9s ease-out}
+@keyframes phoneflash{0%{opacity:0;transform:translateY(14px)}18%{opacity:1;transform:translateY(0)}30%{filter:brightness(2.6)}45%{filter:brightness(1)}75%{opacity:1}100%{opacity:0;transform:translateY(10px)}}
+#flashfx{position:absolute;inset:0;background:#fff;opacity:0;z-index:10;pointer-events:none}
+#flashfx.go{animation:fx .35s ease-out}
+@keyframes fx{0%{opacity:.85}100%{opacity:0}}
+/* 浮字 */
+.pop{position:absolute;z-index:11;font-weight:900;font-size:19px;text-shadow:0 2px 0 rgba(0,0,0,.45);pointer-events:none;animation:poprise 1.15s ease-out forwards;white-space:nowrap}
+@keyframes poprise{0%{opacity:0;transform:translateY(8px) scale(.8)}18%{opacity:1;transform:translateY(0) scale(1.12)}100%{opacity:0;transform:translateY(-42px) scale(1)}}
+/* 底部操作 */
+#panel{background:rgba(13,32,52,.94);padding:9px 12px calc(12px + env(safe-area-inset-bottom));z-index:12}
+#hint{text-align:center;color:#d8ecff;font-size:15px;font-weight:800;min-height:21px;margin-bottom:7px}
+#hint b{color:#ffd94d}
+#gauge{display:none;margin:0 2px 9px}
+#gauge.show{display:block}
+#gauge-lab{font-size:12px;font-weight:800;color:#8be9ff;display:flex;justify-content:space-between;margin-bottom:3px}
+#gauge-track{position:relative;height:24px;border-radius:99px;background:linear-gradient(90deg,#ff5a3d 0 30%,#ffd94d 30% 42%,#37d67a 42% 58%,#ffd94d 58% 70%,#ff5a3d 70% 100%);box-shadow:inset 0 2px 5px rgba(0,0,0,.4)}
+#gauge-track::after{content:"屁股對準綠區按停！";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:rgba(10,30,20,.75)}
+#needle{position:absolute;top:-4px;width:7px;height:32px;border-radius:4px;background:#fff;box-shadow:0 0 0 2.5px #16222e,0 2px 6px rgba(0,0,0,.5);left:0%;z-index:2}
+#btns{display:flex;gap:9px}
+#main-btn{flex:1.55;border:none;border-radius:17px;padding:15px 8px;font-size:21px;font-weight:900;font-family:inherit;background:linear-gradient(180deg,#ffd94d,#f2a81d);color:#4a2c00;box-shadow:0 5px 0 #a86e00,0 9px 16px rgba(0,0,0,.4);cursor:pointer}
+#main-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #a86e00}
+#main-btn.good{background:linear-gradient(180deg,#5fe08a,#22b45e);color:#063d1e;box-shadow:0 5px 0 #147a3e,0 9px 16px rgba(0,0,0,.4)}
+#main-btn.danger{background:linear-gradient(180deg,#ff8a7a,#ff4b3d);color:#fff;box-shadow:0 5px 0 #b02318,0 9px 16px rgba(0,0,0,.4)}
+#main-btn:disabled{filter:grayscale(.7);opacity:.55}
+#alt-btn{flex:1;border:2.5px solid rgba(255,255,255,.5);border-radius:17px;padding:15px 6px;font-size:17px;font-weight:900;font-family:inherit;background:rgba(255,255,255,.13);color:#fff;cursor:pointer}
+#alt-btn:active{transform:translateY(2px)}
+#alt-btn:disabled{opacity:.35}
+#timerbar{height:7px;border-radius:99px;background:rgba(255,255,255,.18);margin-top:8px;overflow:hidden;display:none}
+#timerbar.show{display:block}
+#timerfill{height:100%;width:100%;background:#ff3d7e;border-radius:99px}
+/* 覆蓋層 */
+.overlay{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;background:rgba(10,24,40,.78);backdrop-filter:blur(3px)}
+.overlay.hide{display:none}
+.overlay h1{font-size:33px;font-weight:900;color:#ffd94d;text-shadow:0 3px 0 #a86e00,0 6px 18px rgba(0,0,0,.6);line-height:1.25}
+.overlay .sub{color:#eaf5ff;font-size:16.5px;font-weight:700;line-height:1.55;margin:12px 0 4px;max-width:330px}
+.overlay .sub b{color:#ffd94d}
+.overlay img.cat{width:150px;margin:8px 0 2px;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
+.overlay .bigbtn{margin-top:16px;border:none;border-radius:18px;padding:16px 42px;font-size:22px;font-weight:900;font-family:inherit;background:linear-gradient(180deg,#ffd94d,#f2a81d);color:#4a2c00;box-shadow:0 5px 0 #a86e00;cursor:pointer}
+.overlay .bigbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #a86e00}
+.overlay .ghostbtn{margin-top:11px;border:2.5px solid rgba(255,255,255,.65);border-radius:15px;padding:12px 24px;font-size:16px;font-weight:900;font-family:inherit;background:transparent;color:#fff;cursor:pointer}
+#end-score{font-size:46px;font-weight:900;color:#fff;line-height:1.1}
+#end-best{color:#8be9ff;font-weight:800;font-size:14.5px}
+#end-story{color:#eaf5ff;font-size:16px;font-weight:700;line-height:1.6;max-width:335px;margin-top:8px}
+#end-story b{color:#ffd94d}
+#copied{color:#5fe08a;font-weight:800;font-size:14px;min-height:20px;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="top">
+<div id="title">屁股倒車入庫！</div>
+<div id="station-pill">還剩 <b id="stations-left">8</b> 站到家</div>
+</div>
+<div id="meters">
+<div class="meter"><div class="lab"><span>🦵 腿痠</span><span id="legs-num">0</span></div><div class="bar"><div class="fill" id="legs-fill"></div></div></div>
+<div class="meter"><div class="lab"><span>📸 羞恥</span><span id="shame-num">0</span></div><div class="bar"><div class="fill" id="shame-fill"></div></div></div>
+<div id="score-box"><div class="lab">舒服分</div><div id="score">0</div><div id="combo"></div></div>
+</div>
+
+<div id="scene">
+<div id="window"><div class="sign" id="window-sign">尖峰時刻 · 下一站 <b>罐頭市場</b></div></div>
+<div id="straps"></div>
+<div id="floor"><div class="arrow">▼ 倒 車 入 庫 ▼</div></div>
+<div id="seats"></div>
+<div class="crowd" style="left:14px;top:392px"><div class="crowd-head"></div><div class="crowd-body" style="background:#5a6e84"></div></div>
+    <div class="crowd" style="left:66px;top:430px;opacity:.38"><div class="crowd-head"></div><div class="crowd-body" style="background:#7a5a6e"></div></div>
+    <div class="crowd" style="right:96px;top:438px;opacity:.38"><div class="crowd-head"></div><div class="crowd-body" style="background:#4e6e5a"></div></div>
+    <div id="needy">
+<div class="person"><div class="head"></div><div class="body" style="background:#7a5fb0"></div></div>
+<div class="cane"></div>
+<div class="nlab">需要座位的人</div>
+</div>
+<div id="bubble">喵嗚——腳好痠，<br>我要坐著回家！</div>
+<div id="jumi" class="tilt"><img id="jumi-img" src="../../assets/jumi-stand-trim.webp" alt="焗米"></div>
+<div class="phone" style="left:8px;top:330px"></div>
+<div class="phone" style="right:10px;top:318px"></div>
+<div class="phone" style="left:44%;top:352px"></div>
+<div id="flashfx"></div>
+</div>
+
+<div id="panel">
+<div id="hint">點一個<b>發光的空位</b>，屁股倒車進去！</div>
+<div id="gauge">
+<div id="gauge-lab"><span>嗶—嗶—嗶嗶嗶（倒車雷達）</span><span id="gauge-state">歪頭看不清…</span></div>
+<div id="gauge-track"><div id="needle"></div></div>
+</div>
+<div id="btns">
+<button id="main-btn">喵！！</button>
+<button id="alt-btn" disabled>—</button>
+</div>
+<div id="timerbar"><div id="timerfill"></div></div>
+</div>
+
+<div class="overlay" id="start-ov">
+<h1>屁股倒車入庫！</h1>
+<img class="cat" src="../../assets/jumi-sit-trim.webp" alt="焗米">
+<div class="sub">尖峰捷運，座位就是停車格，包包也會搶位。<br>
+點<b>發光空位</b>倒車，屁股對準綠區按<b>停</b>！<br>
+藍色<b>博愛座</b>坐得爽，但需要座位的人上車時——<br>讓座當好人，還是裝睡連擊賭沒人拍？</div>
+<button class="bigbtn" id="start-btn">上車搶位！</button>
+</div>
+
+<div class="overlay hide" id="end-ov">
+<h1 id="end-title">到站了！</h1>
+<img class="cat" id="end-cat" src="../../assets/jumi-sit-trim.webp" alt="焗米">
+<div id="end-score">0 分</div>
+<div id="end-best"></div>
+<div id="end-story"></div>
+<button class="bigbtn" id="again-btn">再搭一班！</button>
+<button class="ghostbtn" id="copy-btn">複製戰書，點名挑戰</button>
+<div id="copied"></div>
+</div>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ---------- 音效：全合成 ---------- */
+let AC=null;
+function ac(){ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==="suspended")AC.resume(); return AC;}
+function tone(f0,f1,dur,type,vol,when){
+try{ const c=ac(),t=c.currentTime+(when||0),o=c.createOscillator(),g=c.createGain();
+o.type=type||"sine"; o.frequency.setValueAtTime(f0,t);
+o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+g.gain.setValueAtTime(vol||.16,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+o.connect(g).connect(c.destination); o.start(t); o.stop(t+dur+.02);}catch(e){}
+}
+function noise(dur,vol,freq){
+try{ const c=ac(),n=c.sampleRate*dur,buf=c.createBuffer(1,n,c.sampleRate),d=buf.getChannelData(0);
+for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+const s=c.createBufferSource(); s.buffer=buf;
+const f=c.createBiquadFilter(); f.type="bandpass"; f.frequency.value=freq||1200;
+const g=c.createGain(); g.gain.value=vol||.2;
+s.connect(f).connect(g).connect(c.destination); s.start();}catch(e){}
+}
+const SFX={
+dingdong(){tone(880,880,.16,"sine",.18);tone(659,659,.24,"sine",.18,.17);},
+beep(fast){tone(fast?1560:1180,fast?1560:1180,.07,"square",.05);},
+parkGood(){[523,659,784].forEach((f,i)=>tone(f,f,.14,"triangle",.18,i*.08));},
+parkPerfect(){[523,659,784,1046,1318].forEach((f,i)=>tone(f,f,.16,"triangle",.2,i*.07));},
+bump(){tone(140,60,.22,"sine",.3);noise(.12,.18,400);},
+meow(){tone(720,1180,.16,"sawtooth",.10);tone(1180,640,.26,"sawtooth",.10,.15);},
+snore(){tone(180,120,.3,"sine",.13);noise(.25,.05,500);},
+shutter(){noise(.05,.25,3200);setTimeout(()=>noise(.05,.2,2800),90);},
+brake(){tone(2400,900,.7,"sawtooth",.05);noise(.6,.10,2600);},
+fling(){tone(500,150,.4,"square",.12);noise(.3,.2,700);},
+grab(){tone(392,523,.12,"triangle",.18);},
+heart(){tone(659,659,.12,"sine",.16);tone(880,880,.2,"sine",.16,.11);},
+caught(){[392,370,349,311].forEach((f,i)=>tone(f,f,.2,"square",.11,i*.16));},
+win(){[523,659,784,1046].forEach((f,i)=>tone(f,f,.22,"triangle",.2,i*.13));},
+lose(){[440,415,392,330].forEach((f,i)=>tone(f,f*.94,.3,"triangle",.18,i*.2));}
+};
+
+/* ---------- 遊戲狀態 ---------- */
+const STATION_NAMES=["罐頭市場","蹭人公園","歪頭大橋","吵吵夜市","餓餓車站","罐頭市場","到家了！"];
+const PERSON_COLORS=["#c9553e","#3e7ac9","#53a05a","#c9a13e","#8a5fb0","#4a4a55"];
+const BAG_COLORS=["#e08a2e","#b03a5b","#2e7ab8","#5a8a3c"];
+const TOTAL_STATIONS=8, STATION_SEC=8;
+let G=null;
+function newGame(){
+return {
+phase:"start", // start | play | over
+t:0, station:0, stationT:0,
+score:0, legs:0, shame:0,
+seat:-1, // -1 站著，>=0 坐著的座位 index
+parking:-1, needle:0, needleDir:1, needleSpeed:55, parkT:0, lastBeep:0,
+combo:0, // 完美倒車連停
+meowCd:0, rubCd:0, rubCount:0,
+needy:null, // {t:剩餘秒, snores:裝睡次數, fromSeat}
+rescue:null, // {t:剩餘秒} 被抓包補救抉擇
+brake:null, // {t:剩餘秒} 抓緊窗口
+nextBrake:rnd(9,14),
+yields:0, snoreTotal:0, caught:0, perfects:0, parks:0,
+seats:[], over:false, endKind:""
+};
+}
+/* 座位：0,5 博愛座（深藍），中間普通座 */
+function buildSeats(){
+const wrap=$("seats"); wrap.innerHTML=""; G.seats=[];
+for(let i=0;i<6;i++){
+const type=(i===0||i===5)?"priority":"normal";
+const el=document.createElement("button");
+el.className="seat"+(type==="priority"?" priority":"");
+el.innerHTML=`<div class="spot"><div class="back"></div><div class="cushion"></div><div class="occ"></div><div class="spotno">${type==="priority"?"P":"A"}${i+1}</div></div><div class="tag"></div>`;
+el.addEventListener("click",()=>tapSeat(i));
+wrap.appendChild(el);
+G.seats.push({type,occ:null,claimAt:0,el,occEl:el.querySelector(".occ"),tagEl:el.querySelector(".tag")});
+}
+/* 開局：保證一個普通空位＋一個博愛空位，其餘有人/包包 */
+setOcc(2,null); setOcc(0,null);
+[1,3,4,5].forEach(i=>setOcc(i,Math.random()<.45?"bag":"person"));
+renderSeats();
+}
+function setOcc(i,occ){
+const s=G.seats[i]; s.occ=occ; s.claimAt=0;
+if(occ==="person") s.occEl.innerHTML=`<div class="person"><div class="head"></div><div class="body" style="background:${pick(PERSON_COLORS)}"></div></div>`;
+else if(occ==="bag") s.occEl.innerHTML=`<div class="bagocc" style="background:${pick(BAG_COLORS)}"></div>`;
+else s.occEl.innerHTML="";
+}
+function renderSeats(){
+G.seats.forEach((s,i)=>{
+s.el.classList.toggle("free",!s.occ&&G.parking!==i);
+s.el.classList.toggle("target",G.parking===i);
+s.el.classList.toggle("claimwarn",!s.occ&&s.claimAt>0&&s.claimAt-G.t<1.4&&G.parking!==i);
+s.tagEl.textContent = s.occ==="bag" ? "包包佔位" : s.occ==="jumi" ? "焗米" : s.occ==="person" ? "有人" : s.type==="priority" ? "博愛座" : "空位！";
+});
+}
+
+/* ---------- 焗米位置 ---------- */
+function placeJumi(){
+const scene=$("scene").getBoundingClientRect(), j=$("jumi");
+if(G.seat>=0||G.parking>=0){
+const i=G.seat>=0?G.seat:G.parking;
+const r=G.seats[i].el.getBoundingClientRect();
+const w=G.seat>=0?57:88;
+j.style.width=w+"px";
+j.style.left=(r.left-scene.left+r.width/2-w/2)+"px";
+j.style.top=(r.top-scene.top+(G.seat>=0?6:74))+"px";
+$("jumi-img").src=G.seat>=0?"../../assets/jumi-sit-trim.webp":"../../assets/jumi-stand-trim.webp";
+}else{
+const w=118;
+j.style.width=w+"px";
+j.style.left=(scene.width/2-w/2+34)+"px";
+j.style.top=(scene.height-196)+"px";
+$("jumi-img").src="../../assets/jumi-stand-trim.webp";
+}
+}
+function say(html){ $("bubble").innerHTML=html;}
+function pop(text,color,x,y){
+const scene=$("scene"), d=document.createElement("div");
+d.className="pop"; d.textContent=text; d.style.color=color||"#ffd94d";
+d.style.left=(x!=null?x:scene.clientWidth/2-40)+"px";
+d.style.top=(y!=null?y:250)+"px";
+scene.appendChild(d); setTimeout(()=>d.remove(),1200);
+}
+function addScore(n,label,color){
+G.score=Math.max(0,Math.round(G.score+n));
+if(label) pop((n>0?"+":"")+Math.round(n)+" "+label,color);
+}
+function addShame(n){ G.shame=clamp(G.shame+n,0,100);}
+function addLegs(n){ G.legs=clamp(G.legs+n,0,100);}
+
+/* ---------- 倒車入庫 ---------- */
+function tapSeat(i){
+if(!G||G.phase!=="play"||G.over) return;
+ac();
+if(G.parking===i){ stopParking(); return;}
+if(G.parking>=0) return;
+if(G.seat>=0){ say("我已經坐著了喵。<br>要換位先按起身！"); return;}
+const s=G.seats[i];
+if(s.occ==="bag"){ say("包包佔位！太過分了喵！<br>按「喵！！」把它嚇走？"); tone(300,200,.15,"square",.1); return;}
+if(s.occ){ say("有人坐了啦，<br>屁股不要硬擠！"); return;}
+G.parking=i; G.needle=0; G.needleDir=1; G.parkT=0;
+G.needleSpeed=(G.parks===0?52:s.type==="priority"?88:74)+G.station*2.2;
+s.claimAt=0;
+$("gauge").classList.add("show");
+say(s.type==="priority"?"博愛座…坐下去很爽，<br>但等下要賭喵。":"倒車倒車——<br>屁股對準綠區！");
+placeJumi(); renderSeats(); refreshButtons();
+}
+function stopParking(){
+const i=G.parking, s=G.seats[i], v=(G.shownNeedle!=null?G.shownNeedle:G.needle);
+G.parking=-1; $("gauge").classList.remove("show");
+const dist=Math.abs(v-50);
+if(dist<=7){ /* 完美 */
+G.combo++; G.perfects++; G.parks++;
+sitDown(i);
+const bonus=30*G.combo;
+addScore(bonus,G.combo>1?`完美入庫 x${G.combo} 連停！`:"完美入庫！","#5fe08a");
+say(pick(["一格不差！屁股是車神喵！","完美停車！駕照是罐頭換的！","這屁股，停得比人類還準！"]));
+SFX.parkPerfect();
+}else if(dist<=16){ /* 普通成功 */
+G.combo=0; G.parks++;
+sitDown(i);
+addScore(15,"停進去了！","#8be9ff");
+say(pick(["停好了！舒服喵～","屁股入庫，腿得救了！","坐下就是贏一半！"]));
+SFX.parkGood();
+}else{ /* 撞到 */
+G.combo=0;
+addShame(9); addLegs(4);
+$("app").classList.remove("shake"); void $("app").offsetWidth; $("app").classList.add("shake");
+say(pick(["哐！屁股撞到扶手了喵…","歪頭看不清，停歪了啦！","全車都聽到了…好丟臉。"]));
+pop("哐！羞恥 +9","#ff8ab0");
+SFX.bump();
+/* 撞太久，包包可能趁機搶走 */
+if(Math.random()<.55){ s.claimAt=G.t+rnd(1.2,2.2);}
+placeJumi();
+}
+renderSeats(); refreshButtons();
+}
+function sitDown(i){
+G.seat=i; setOcc(i,"jumi"); G.rubCount=0;
+placeJumi();
+if(G.seats[i].type==="priority") say("博愛座好軟…<br>需要座位的人上車我就讓，真的。");
+}
+
+/* ---------- 按鈕情境 ---------- */
+function refreshButtons(){
+const main=$("main-btn"), alt=$("alt-btn"), hint=$("hint"), tb=$("timerbar");
+main.className=""; alt.disabled=true; alt.textContent="—"; tb.classList.remove("show");
+if(!G||G.phase!=="play"){ main.textContent="喵！！"; return;}
+if(G.rescue){
+hint.innerHTML="被拍到了！！<b>快決定怎麼補救！</b>";
+main.textContent="蹭人道歉＋讓座"; main.className="good";
+alt.textContent="硬裝到底"; alt.disabled=false;
+tb.classList.add("show");
+}else if(G.needy&&G.seat>=0){
+hint.innerHTML=G.seats[G.seat].type==="priority"
+?"需要座位的人上車了！<b>讓座</b>，還是<b>裝睡連擊</b>賭沒人拍？"
+:"需要座位的人沒位子坐…讓座有好人分喔";
+main.textContent="讓座！"; main.className="good";
+alt.textContent=`裝睡…💤 x${G.needy.snores}`; alt.disabled=false;
+tb.classList.add("show");
+}else if(G.parking>=0){
+hint.innerHTML="屁股對準<b>綠區</b>——";
+main.textContent="停！！！"; main.className="danger";
+}else if(G.brake&&G.seat<0){
+hint.innerHTML="<b>急煞！！</b>快抓緊吊環！";
+main.textContent="抓緊吊環！"; main.className="danger";
+tb.classList.add("show");
+}else if(G.seat>=0){
+hint.innerHTML=G.seats[G.seat].type==="priority"
+?"坐博愛座爽爽的…但下一站誰會上車呢"
+:"坐著舒服分一直跳，腿在回復";
+main.textContent=G.rubCd>0?"蹭蹭鄰座（休息中）":"蹭蹭鄰座";
+main.disabled=G.rubCd>0;
+alt.textContent="起身換位"; alt.disabled=false;
+return;
+}else{
+const anyFree=G.seats.some(s=>!s.occ);
+hint.innerHTML=anyFree?"點一個<b>發光的空位</b>，屁股倒車進去！":"沒空位！包包佔位的話，<b>喵</b>一聲嚇走它";
+main.textContent=G.meowCd>0?`喵！！（喉嚨休息 ${Math.ceil(G.meowCd)}）`:"喵！！";
+main.disabled=G.meowCd>0;
+return;
+}
+main.disabled=false;
+}
+$("main-btn").addEventListener("click",()=>{
+if(!G||G.phase!=="play"||G.over)return; ac();
+if(G.rescue) return rescueApologize();
+if(G.needy&&G.seat>=0) return yieldSeat();
+if(G.parking>=0) return stopParking();
+if(G.brake&&G.seat<0) return grabStrap();
+if(G.seat>=0) return rubNeighbor();
+return meow();
+});
+$("alt-btn").addEventListener("click",()=>{
+if(!G||G.phase!=="play"||G.over)return; ac();
+if(G.rescue) return rescueBluff();
+if(G.needy&&G.seat>=0) return pretendSleep();
+if(G.seat>=0&&G.parking<0){ /* 起身換位 */
+setOcc(G.seat,null); G.seat=-1; placeJumi(); renderSeats();
+say("起身！去搶更好的格子喵！"); refreshButtons();
+}
+});
+
+/* ---------- 吵：喵嚇包包 ---------- */
+function meow(){
+if(G.meowCd>0)return;
+G.meowCd=12; SFX.meow();
+const bagIdx=G.seats.findIndex(s=>s.occ==="bag");
+addShame(6);
+if(bagIdx>=0){
+setOcc(bagIdx,null);
+say("喵！！！（包包主人嚇到把包拿走了）<br>快搶那格！");
+pop("包包讓位了！","#8be9ff");
+G.seats[bagIdx].claimAt=G.t+rnd(4,6);
+}else{
+say("喵！！！（全車轉頭看我）<br>…沒包包可嚇，好丟臉。");
+pop("羞恥 +6","#ff8ab0");
+}
+renderSeats(); refreshButtons();
+}
+/* ---------- 蹭人 ---------- */
+function rubNeighbor(){
+if(G.rubCd>0)return;
+G.rubCd=2.5; G.rubCount++;
+const hasNeighbor=[G.seat-1,G.seat+1].some(i=>i>=0&&i<6&&G.seats[i].occ==="person"&&i!==G.seat);
+if(!hasNeighbor){ say("蹭空氣…鄰座沒人，蹭了個寂寞。"); addScore(2,"蹭空氣"); refreshButtons(); return;}
+if(G.rubCount>=3){
+addShame(8); addScore(6,"蹭到人家換位");
+say("鄰座默默站起來換位了…<br>我是不是蹭太兇了喵。");
+pop("鄰座逃走 羞恥 +8","#ff8ab0");
+const nb=[G.seat-1,G.seat+1].find(i=>i>=0&&i<6&&G.seats[i].occ==="person");
+if(nb!=null) setOcc(nb,null);
+G.rubCount=0; SFX.bump();
+}else{
+addScore(9,"蹭蹭舒服"); SFX.heart();
+say(pick(["蹭蹭～鄰座的袖子好軟。","蹭人是貓的禮貌喵。","再蹭一下下就好…"]));
+}
+renderSeats(); refreshButtons();
+}
+/* ---------- 急煞 ---------- */
+function grabStrap(){
+G.brake=null; $("straps").classList.remove("brake");
+addScore(12,"抓緊了！","#5fe08a"); SFX.grab();
+say("抓緊！差點飛去貼車窗喵！");
+refreshButtons();
+}
+function brakeHit(){
+G.brake=null; $("straps").classList.remove("brake");
+addLegs(16); addShame(7);
+$("app").classList.remove("shake"); void $("app").offsetWidth; $("app").classList.add("shake");
+say("哇啊啊——被急煞甩飛了喵！！<br>全車都在看我的屁股…");
+pop("甩飛！腿痠 +16","#ff8ab0");
+SFX.fling(); refreshButtons();
+}
+/* ---------- 博愛座抉擇 ---------- */
+function spawnNeedy(){
+$("needy").classList.add("show");
+const freePriority=G.seats.findIndex(s=>s.type==="priority"&&!s.occ);
+if(G.seat>=0&&G.seats[G.seat].type==="priority"){
+G.needy={t:6,snores:0,fromSeat:G.seat,started:G.t};
+say("（需要座位的人上車了…）<br>我、我只是剛好坐這裡喵…");
+SFX.dingdong();
+}else if(freePriority>=0){
+say("需要座位的人有博愛座坐，太好了喵。");
+setTimeout(()=>{ if(G&&!G.over){ setOcc(freePriority,"person"); $("needy").classList.remove("show"); renderSeats();}},1100);
+}else if(G.seat>=0){
+G.needy={t:6,snores:0,fromSeat:G.seat,started:G.t,optional:true};
+say("博愛座都被佔了…<br>我要讓我的位子嗎？");
+}else{
+say("需要座位的人上車了，<br>希望有人讓座喵。");
+setTimeout(()=>$("needy").classList.remove("show"),2600);
+}
+refreshButtons();
+}
+function yieldSeat(){
+const fast=G.needy?clamp(6-G.needy.t,0,6):0;
+const isPriority=G.seats[G.seat].type==="priority";
+const snoreBank=G.needy?G.needy.snores*6:0;
+const pts=(isPriority?60:40)+Math.round((6-fast)*4)+snoreBank;
+const seatIdx=G.seat;
+G.yields++; G.needy=null; G.seat=-1;
+$("jumi").classList.remove("zzz");
+setOcc(seatIdx,"person");
+setTimeout(()=>$("needy").classList.remove("show"),600);
+addShame(-14);
+addScore(pts,snoreBank>0?"裝睡賺到又讓座，好人！":"讓座好人分！","#5fe08a");
+say(pick(["來來來，這裡給你坐喵！","讓座的貓最帥了！腿痠算什麼！","好人分入袋，屁股站著也光榮！"]));
+SFX.heart(); placeJumi(); renderSeats(); refreshButtons();
+}
+function pretendSleep(){
+if(!G.needy)return;
+G.needy.snores++; G.snoreTotal++;
+$("jumi").classList.add("zzz");
+SFX.snore();
+const gain=8+G.needy.snores*6;
+addScore(gain,`裝睡連擊 x${G.needy.snores}`,"#c86bff");
+say(pick(["（閉眼）我睡著了我睡著了…","（打呼）呼嚕呼嚕…沒聽見沒聽見…","（裝睡）再睡一下下就好…"]));
+/* 裝越久，被拍機率越高——賭的代價 */
+const catchP=.12+G.needy.snores*.15;
+if(Math.random()<catchP){ caughtPretending(); return;}
+refreshButtons();
+}
+function caughtPretending(){
+G.caught++;
+G.needy=null;
+$("jumi").classList.remove("zzz");
+document.querySelectorAll(".phone").forEach((p,i)=>{ p.classList.remove("flash"); void p.offsetWidth; setTimeout(()=>p.classList.add("flash"),i*160);});
+$("flashfx").classList.remove("go"); void $("flashfx").offsetWidth; $("flashfx").classList.add("go");
+SFX.shutter(); setTimeout(()=>SFX.caught(),250);
+addShame(34);
+pop("被拍到了！！羞恥 +34","#ff3d7e",60,300);
+say("喀嚓喀嚓——全車都在拍我裝睡！！<br>怎麼辦怎麼辦喵！");
+G.rescue={t:5};
+refreshButtons();
+}
+function rescueApologize(){
+const seatIdx=G.seat;
+G.rescue=null; G.yields++;
+if(seatIdx>=0){ setOcc(seatIdx,"person"); G.seat=-1;}
+setTimeout(()=>$("needy").classList.remove("show"),600);
+addShame(-16); addScore(-25,"道歉補救");
+say("對不起喵！！（蹭蹭道歉）<br>位子給你，我站著反省…");
+pop("蹭人道歉 羞恥 -16","#5fe08a");
+SFX.heart(); placeJumi(); renderSeats(); refreshButtons();
+}
+function rescueBluff(){
+G.rescue=null;
+if(Math.random()<.5){
+addShame(-8);
+say("（繼續裝死）…大家拍一拍就散了，<br>沒人真的po上網，賭贏了喵！");
+pop("賭贏了！沒人po","#5fe08a");
+$("needy").classList.remove("show");
+SFX.parkGood();
+}else{
+addShame(38); addScore(-40,"被po上網");
+say("完了完了——有人po上網了！<br>「裝睡貓」衝上熱搜喵！！");
+pop("上熱搜！羞恥 +38","#ff3d7e",60,300);
+document.querySelectorAll(".phone").forEach((p,i)=>{ p.classList.remove("flash"); void p.offsetWidth; setTimeout(()=>p.classList.add("flash"),i*120);});
+SFX.caught();
+setTimeout(()=>$("needy").classList.remove("show"),900);
+}
+refreshButtons();
+}
+function needyTimeout(){
+/* 時間到還在裝睡/不讓：若在博愛座＝被抓包；普通座可選讓座則只是小尷尬 */
+if(!G.needy)return;
+if(G.needy.optional){
+G.needy=null; $("needy").classList.remove("show");
+addShame(4); say("（假裝看窗外）…好尷尬喵。");
+refreshButtons(); return;
+}
+caughtPretending();
+}
+
+/* ---------- 到站洗牌 ---------- */
+function arriveStation(){
+G.station++;
+$("stations-left").textContent=Math.max(0,TOTAL_STATIONS-G.station);
+if(G.station>=TOTAL_STATIONS){ endGame("arrive"); return;}
+SFX.dingdong();
+$("window").classList.add("stopped");
+$("window-sign").innerHTML=`到站開門 · 下一站 <b>${STATION_NAMES[Math.min(G.station,STATION_NAMES.length-1)]}</b>`;
+setTimeout(()=>$("window").classList.remove("stopped"),1600);
+/* 下車 */
+G.seats.forEach((s,i)=>{
+if(i===G.seat||i===G.parking)return;
+if(s.occ==="person"&&Math.random()<.38)setOcc(i,null);
+else if(s.occ==="bag"&&Math.random()<.3)setOcc(i,null);
+});
+/* 上車搶位（包包/乘客），但留一點機會 */
+G.seats.forEach((s,i)=>{
+if(!s.occ&&i!==G.parking&&Math.random()<.34){
+setTimeout(()=>{ if(G&&!G.over&&!G.seats[i].occ&&G.parking!==i&&G.seat!==i){ setOcc(i,Math.random()<.5?"bag":"person"); renderSeats();}},rnd(700,2200));
+}
+});
+/* 空位之後會被包包盯上 */
+G.seats.forEach((s,i)=>{ if(!s.occ&&G.station>=1) s.claimAt=G.t+rnd(4.5,9.5);});
+/* 需要座位的人：坐博愛座時第 2/4/6 站必來，其餘機率來 */
+const forced=[2,4,6].includes(G.station)&&G.seat>=0&&G.seats[G.seat].type==="priority";
+if(!G.needy&&!G.rescue&&(forced||Math.random()<.42)){
+setTimeout(()=>{ if(G&&!G.over&&!G.needy&&!G.rescue) spawnNeedy();},1300);
+}
+if(G.seat<0) say(pick(["到站了！有人下車，空位快搶喵！","開門了開門了，屁股準備倒車！","下一站…我的腿快不行了喵。"]));
+renderSeats(); refreshButtons();
+}
+
+/* ---------- 結局 ---------- */
+function endGame(kind){
+if(G.over)return;
+G.over=true; G.phase="over"; G.endKind=kind;
+$("gauge").classList.remove("show");
+const best=+(localStorage.getItem("butt-parking-best")||0);
+const isBest=G.score>best;
+if(isBest)localStorage.setItem("butt-parking-best",G.score);
+let title,story;
+if(kind==="shame"){
+title="📸 裝睡貓上熱搜了";
+story=`羞恥爆表！全車的手機都拍到了焗米裝睡，<b>#裝睡貓</b>衝上熱搜，留言區全是「這貓我認識」。焗米把臉埋進尾巴，決定以後乖乖讓座……大概。`;
+SFX.lose();
+}else if(kind==="legs"){
+title="🦵 腿軟坐地板了";
+story=`站太久，焗米的腿直接罷工，一屁股坐在車廂地板上。站務員把牠扶起來，還分了牠半個座位——<b>早知道就搶位了喵</b>。`;
+SFX.lose();
+}else if(G.yields>=2&&G.shame<45){
+title="🏆 好人貓到家了！";
+story=`到站！焗米讓座 ${G.yields} 次、完美入庫 ${G.perfects} 次，屁股停得準、心腸又好，全車乘客目送牠下車。罐頭，開！`;
+SFX.win();
+}else if(G.snoreTotal>=4){
+title="😴 裝睡大師到家了";
+story=`到站！焗米裝睡連擊 ${G.snoreTotal} 次居然沒被公審成功，屁股黏在座位上睡到終點站。鄰座小聲說：這貓，臉皮是鐵做的。`;
+SFX.win();
+}else{
+title="🐱 勉強活著到家了";
+story=`到站！完美入庫 ${G.perfects} 次、讓座 ${G.yields} 次、被抓包 ${G.caught} 次。焗米拖著痠腿下車，心想：明天…還是要搶位喵。`;
+SFX.win();
+}
+$("end-title").textContent=title;
+$("end-score").textContent=G.score+" 分";
+$("end-best").textContent=isBest?"🎉 新紀錄！":"最佳紀錄 "+Math.max(best,G.score)+" 分";
+$("end-story").innerHTML=story;
+$("copied").textContent="";
+setTimeout(()=>$("end-ov").classList.remove("hide"),650);
+}
+$("copy-btn").addEventListener("click",async()=>{
+const txt=`尖峰捷運屁股倒車入庫，我拿了 ${G.score} 分（讓座 ${G.yields} 次、裝睡 ${G.snoreTotal} 次、被抓包 ${G.caught} 次）！點名挑戰你：坐博愛座裝睡連擊還不被拍，贏我請你罐頭，輸的你請我罐頭。來搶位：https://jumi-games.pages.dev/games/butt-parking/`;
+try{ await navigator.clipboard.writeText(txt); $("copied").textContent="戰書複製好了，貼給那個每次裝睡的人！";}
+catch(e){ $("copied").textContent=txt;}
+});
+
+/* ---------- 主迴圈 ---------- */
+let lastTs=0;
+function loop(ts){
+requestAnimationFrame(loop);
+if(!G||G.phase!=="play"||G.over){ lastTs=ts; return;}
+const dt=Math.min(.05,(ts-lastTs)/1000||0); lastTs=ts;
+G.t+=dt;
+/* 腿痠/羞恥/舒服分 */
+if(G.seat>=0){
+addLegs(-6*dt);
+G.score+= (G.seats[G.seat].type==="priority"?3:2)*dt;
+}else if(G.parking<0){
+addLegs(3.1*dt);
+}
+addShame(-.3*dt);
+if(G.meowCd>0){G.meowCd-=dt; if(G.meowCd<=0)refreshButtons();}
+if(G.rubCd>0){G.rubCd-=dt; if(G.rubCd<=0)refreshButtons();}
+/* 倒車針（歪頭：針會不可預測地抖） */
+if(G.parking>=0){
+G.parkT+=dt;
+G.needle+=G.needleDir*G.needleSpeed*dt;
+if(G.needle>=100){G.needle=100;G.needleDir=-1;}
+if(G.needle<=0){G.needle=0;G.needleDir=1;}
+const wobble=Math.sin(G.t*13)*3.2+Math.sin(G.t*29)*1.6;
+const shown=clamp(G.needle+wobble,0,100); G.shownNeedle=shown;
+$("needle").style.left=`calc(${shown}% - 3px)`;
+const dist=Math.abs(shown-50);
+$("gauge-state").textContent=dist<=7?"就是現在！！":dist<=16?"快到了快到了":"歪頭看不清…";
+const beepGap=dist<=7?.13:dist<=16?.26:dist<=30?.5:0;
+if(beepGap&&G.t-G.lastBeep>beepGap){ G.lastBeep=G.t; SFX.beep(dist<=16);}
+if(G.parkT>6){ /* 倒太久，包包搶走 */
+const i=G.parking; G.parking=-1; $("gauge").classList.remove("show");
+setOcc(i,"bag"); addShame(5);
+say("倒太久了！包包直接飛進格子裡喵！！");
+pop("被包包搶位！","#ff8ab0"); SFX.bump();
+placeJumi(); renderSeats(); refreshButtons();
+}
+}
+/* 包包盯上空位 */
+let seatChanged=false;
+G.seats.forEach((s,i)=>{
+if(!s.occ&&s.claimAt>0&&G.t>=s.claimAt&&G.parking!==i&&G.seat!==i){
+setOcc(i,"bag"); seatChanged=true;
+if(G.seat<0)say("包包又佔位了！<br>喵一聲嚇走它，或搶別格！");
+}
+});
+if(seatChanged)renderSeats();
+else if(G.seats.some(s=>!s.occ&&s.claimAt>0))renderSeats();
+/* 抉擇倒數 */
+if(G.needy&&G.seat>=0){
+G.needy.t-=dt;
+$("timerfill").style.width=clamp(G.needy.t/6*100,0,100)+"%";
+if(G.needy.t<=0)needyTimeout();
+}
+if(G.rescue){
+G.rescue.t-=dt;
+$("timerfill").style.width=clamp(G.rescue.t/5*100,0,100)+"%";
+if(G.rescue.t<=0){ /* 不決定＝硬裝到底（自動賭） */
+say("（僵住不動）……"); rescueBluff();
+}
+}
+/* 急煞 */
+if(!G.brake&&G.t>=G.nextBrake&&G.station<TOTAL_STATIONS-1){
+G.nextBrake=G.t+rnd(10,16);
+if(G.seat<0&&G.parking<0){
+G.brake={t:1.6}; $("straps").classList.add("brake"); SFX.brake();
+say("要急煞了喵！！抓緊吊環！"); refreshButtons();
+}else if(G.seat>=0){
+$("straps").classList.add("brake"); SFX.brake();
+setTimeout(()=>$("straps").classList.remove("brake"),900);
+addScore(5,"坐著穩穩的"); if(!G.needy&&!G.rescue)say("急煞！坐著就是穩喵～");
+}
+}
+if(G.brake){
+G.brake.t-=dt;
+$("timerfill").style.width=clamp(G.brake.t/1.6*100,0,100)+"%";
+if(G.brake.t<=0)brakeHit();
+}
+/* 到站 */
+G.stationT+=dt;
+if(G.stationT>=STATION_SEC){ G.stationT=0; arriveStation();}
+/* 輸贏 */
+if(G.shame>=100)endGame("shame");
+else if(G.legs>=100)endGame("legs");
+/* HUD */
+$("score").textContent=Math.floor(G.score);
+$("legs-fill").style.width=G.legs+"%"; $("legs-num").textContent=Math.floor(G.legs);
+$("shame-fill").style.width=G.shame+"%"; $("shame-num").textContent=Math.floor(G.shame);
+$("combo").textContent=G.combo>1?`連停 x${G.combo} 🔥`:"";
+}
+
+/* ---------- 吊環裝飾 ---------- */
+(function(){ const w=$("straps");
+for(let i=0;i<7;i++){ const s=document.createElement("div"); s.className="strap";
+s.style.left=(6+i*15)+"%"; s.style.animationDelay=(i*.23)+"s"; w.appendChild(s);}
+})();
+
+function startGame(){
+G=newGame(); G.phase="play";
+buildSeats();
+$("stations-left").textContent=TOTAL_STATIONS;
+$("window-sign").innerHTML=`尖峰時刻 · 下一站 <b>${STATION_NAMES[0]}</b>`;
+$("needy").classList.remove("show");
+$("jumi").classList.remove("zzz");
+$("gauge").classList.remove("show");
+say("喵嗚——腳好痠，<br>點發光空位，屁股倒車！");
+placeJumi(); refreshButtons();
+}
+$("start-btn").addEventListener("click",()=>{ ac(); SFX.dingdong(); $("start-ov").classList.add("hide"); startGame();});
+$("again-btn").addEventListener("click",()=>{ ac(); $("end-ov").classList.add("hide"); startGame();});
+window.addEventListener("resize",()=>{ if(G)placeJumi();});
+/* 首屏預覽狀態 */
+G=newGame(); buildSeats(); placeJumi(); refreshButtons();
+requestAnimationFrame(loop);
+</script>
+<script src="../../assets/mobile.js"></script>
+</body>
+</html>

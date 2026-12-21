@@ -86,7 +86,7 @@ const PATTERNS=[
  {id:'moon',name:'月亮',color:'#6d597a',who:'老鼠',img:'mouse.webp'},
  {id:'paw',name:'肉球',color:'#bc6c25',who:'蒼蠅王',img:'fly.webp'},
  {id:'tree',name:'聖誕樹',color:'#1b4332',who:'吸塵器',img:'vacuum.webp'}];
-let order=[],idx=0,score=0,sweet=0,clarity=0,t0=0,timer=null,wrong=0,playing=false,lock=false;
+let order=[],idx=0,score=0,sweet=0,clarity=0,t0=0,timer=null,wrong=0,wrongThis=0,playing=false,lock=false;
 const $=id=>document.getElementById(id),gift=$('gift'),g=gift.getContext('2d');
 function shuffle(a){return a.sort(()=>Math.random()-.5)}
 function drawGift(p,blur){
@@ -107,6 +107,7 @@ function drawGift(p,blur){
 }
 function current(){return order[idx]}
 function newGift(){
+ wrongThis=0;
  sweet=(Math.random()<.5?-1:1)*(14+Math.round(Math.random()*18)); /* 不准一開始就清楚:一定要歪頭 */$('tilt').value=0;updateTilt();
  $('msg').textContent=`第 ${idx+1} 份…糊的喵，歪頭！`; 
  $('prog').textContent=`禮物 ${idx}/8`;
@@ -131,34 +132,40 @@ function buildPeople(){
 function deliver(p,btn){
  if(!playing||lock||btn.classList.contains('done'))return;
  if(p.id===current().id){
-  const pts=200+Math.round(clarity*800);score+=pts;
+  /* 分數靠清晰度；同一份禮物每送錯一次，這份分數打對折——逐個亂點排除法賺不到分 */
+  const pts=Math.round((100+clarity*900)*Math.pow(0.5,wrongThis));score+=pts;
   btn.classList.add('done');JumiSFX.play('meow-happy');
   $('msg').textContent=`對！${p.who} 的 ${p.name} 禮物 +${pts}`;try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}
   idx++;$('score').textContent='分數 '+score;$('prog').textContent=`禮物 ${idx}/8`;
   if(idx>=8)return end();
   lock=true;setTimeout(()=>{lock=false;newGift()},900);
  }else{
-  wrong++;score=Math.max(0,score-150);$('score').textContent='分數 '+score;
+  /* 同一份連續送錯，扣分逐次加重（150、300、450…） */
+  const pen=150+150*wrongThis;wrong++;wrongThis++;score=Math.max(0,score-pen);$('score').textContent='分數 '+score;
   btn.classList.add('wrong');setTimeout(()=>btn.classList.remove('wrong'),450);
   JumiSFX.play('meow-angry');
-  $('msg').textContent=`喵嗚！不是${p.who}的，-150。再歪頭看！`;try{navigator.vibrate&&navigator.vibrate([40,30,40])}catch(e){}
+  $('msg').textContent=`喵嗚！不是${p.who}的，-${pen}，這份分數打對折。再歪頭看！`;try{navigator.vibrate&&navigator.vibrate([40,30,40])}catch(e){}
  }
 }
 function end(){
  playing=false;clearInterval(timer);
  const sec=Math.round((Date.now()-t0)/1000);
- score+=Math.max(0,300-sec)*2;
+ /* 速度獎金明標、且送錯越多獎金越少：亂點衝快拿不到獎金，帳目在結局逐項列出 */
+ const giftScore=score;
+ const timeBonus=Math.round(Math.max(0,180-sec)*2*Math.max(0,1-wrong/12));
+ score=giftScore+timeBonus;
  const _st=window.JumiCore?JumiCore.settle({game:'foggy-gifts',score:score,bestKey:'jumi-foggy-gifts-best'}):null;
  window.__jumiSettle=_st;
  if(!_st&&window.JumiPlay)JumiPlay.complete(); /* 有效遊玩:完成1局 */
  const best=_st?_st.best:Math.max(score,+(localStorage.getItem('jumi-foggy-gifts-best')||0));
  if(!_st)localStorage.setItem('jumi-foggy-gifts-best',best);
- $('endTxt').innerHTML=`8 份全送到！${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}・送錯 ${wrong} 次<br><b>${score} 分</b>（最高 ${best}）<br>${wrong===0?'一次沒錯？眼睛比我好喵。':'眼睛霧，腦子沒霧喵。'}`;
+ $('endTitle').textContent=wrong===0?'全部送到！':wrong<=2?'送得不錯喵':wrong<=6?'送到了…有點亂喵':'亂送一通喵！';
+ $('endTxt').innerHTML=`8 份全送到！${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}・送錯 ${wrong} 次<br>送禮 ${giftScore} 分＋速度獎金 ${timeBonus} 分＝<b>${score} 分</b>（最高 ${best}）<br>${wrong===0?'一次沒錯？眼睛比我好喵。':wrong<=2?'眼睛霧，腦子沒霧喵。':wrong<=6?'歪頭歪得不夠認真喵。':'你根本沒歪頭看花紋吧？亂點的不算喵！'}`;
  $('endScr').classList.remove('hidden');JumiSFX.play('fanfare');if(window.JumiMusic)JumiMusic.jingle('victory');
 }
 function start(){
  if(window.JumiMusic){JumiMusic.mountButton();JumiMusic.jingle('opening');JumiMusic.play('lyria-foggy-gifts',0.4);}
- order=shuffle([...PATTERNS]);idx=0;score=0;wrong=0;playing=true;lock=false;
+ order=shuffle([...PATTERNS]);idx=0;score=0;wrong=0;wrongThis=0;playing=true;lock=false;
  $('score').textContent='分數 0';buildPeople();
  $('startScr').classList.add('hidden');$('endScr').classList.add('hidden');
  t0=Date.now();clearInterval(timer);
@@ -180,7 +187,7 @@ function snowLoop(){sn.width=sn.offsetWidth;sn.height=sn.offsetHeight;
  flakes.forEach(f=>{f.y+=f.s;f.x+=Math.sin(f.y/30)*.4;if(f.y>sn.height)f.y=0;sc.beginPath();sc.arc(f.x,f.y,f.r,0,7);sc.fill()});
  requestAnimationFrame(snowLoop)}
 snowLoop();order=[...PATTERNS];drawGift(PATTERNS[0],14);
-window.__foggy={start,deliver:()=>deliver(current(),document.querySelector(`[data-id="${current().id}"]`)),state:()=>({idx,score,clarity,playing})};
+window.__foggy={start,deliver:()=>deliver(current(),document.querySelector(`[data-id="${current().id}"]`)),state:()=>({idx,score,clarity,playing,wrong,wrongThis})};
 </script>
 <script>/* tw31 */
 ['startBtn'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('click',function(){document.body.classList.remove('tw-pre31');});});

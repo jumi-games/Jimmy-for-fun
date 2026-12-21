@@ -39,7 +39,7 @@ canvas{display:block;width:100%;height:min(56dvh,520px);min-height:340px}
 </style><link rel="stylesheet" href="../../assets/mobile.css"></head><body>
 <div class="top"><a href="../../">← 焗米遊戲</a><span>🐱 焗米出品</span></div>
 <h1>再摸一下就好</h1>
-<div id="hint">在焗米身上來回滑摸賺♥，翻臉咬人前按收手！<br>被咬，未收的♥全歸零，還少一隻手。</div>
+<div id="hint">在焗米身上來回滑摸賺♥，翻臉咬人前按收手！<br>被咬，未收的♥全歸零、已收的扣♥100，還少一隻手。</div>
 <div id="hud">
 <span>已收 ♥<b id="banked">0</b></span>
 <span class="un" id="unWrap">未收 ♥<b id="unbanked">0</b></span>
@@ -48,7 +48,7 @@ canvas{display:block;width:100%;height:min(56dvh,520px);min-height:340px}
 </div>
 <div class="wrap"><div id="stage"><canvas id="cv"></canvas><div id="tell">呼嚕呼嚕…摸我摸我</div></div></div>
 <button id="bank" disabled>先摸她幾下</button>
-<div class="sub">慢慢摸，急摸她會煩 · 看尾巴甩速和耳朵</div>
+<div class="sub">慢慢摸、每下停一下，急摸她煩得快分也少 · 看尾巴甩速和耳朵</div>
 <div id="over"><div class="card">
 <div style="font-weight:900">收成</div><div class="score">♥<span id="final">0</span></div>
 <p id="verdict"></p><p id="stats" style="color:#9a3412"></p>
@@ -130,13 +130,14 @@ if (ev.type === 'bite') {
 biteT = 1.4; shake = 14; flash = 0.55; meowBite();
 moodTell = ev.mood === 'sneaky'? '笑面虎！剛剛還很安靜！': ev.mood === 'bluff'? '這次是真的翻臉！': '咬！♥' + ev.lost + ' 全沒了！';
 if (ev.mood!== 'normal' && ev.lost > 0) moodTell += ' ♥' + ev.lost + ' 歸零';
+if (ev.penalty > 0) moodTell += ' 已收的再扣 ♥' + ev.penalty;
 burst(x, y, 10, '💢', '#dc2626');
 floatText(W / 2, H * 0.3, '咬！！', '#dc2626');
 if (navigator.vibrate) navigator.vibrate(120);
 } else if (ev.type === 'stroke') {
 squash = 1; purr(ev.signal);
-burst(x, y, ev.fast? 2: 4, '♥', ev.fast? '#a8a29e': '#f43f5e');
-floatText(x, y - 24, '+' + ev.pts + (ev.fast? ' 太急!': ''), ev.fast? '#78716c': '#be123c');
+burst(x, y, ev.hurry > 0.15? 2: 4, '♥', ev.hurry > 0.15? '#a8a29e': '#f43f5e');
+floatText(x, y - 24, '+' + ev.pts + (ev.hurry > 0.15? ' 太急!': ''), ev.hurry > 0.15? '#78716c': '#be123c');
 }
 syncHud(); checkOver();
 }
@@ -157,7 +158,7 @@ if (!s.done) return;
 setTimeout(function () {
 document.getElementById('final').textContent = s.banked;
 document.getElementById('verdict').textContent = L.verdict(s);
-document.getElementById('stats').textContent = '被咬 ' + s.bites + ' 次 · 單次最高入袋 ♥' + s.bestBank + ' · 總共摸了 ' + s.totalStrokes + ' 下';
+document.getElementById('stats').textContent = '被咬 ' + s.bites + ' 次 · 急摸 ' + Math.round(L.fastRatio(s) * 100) + '% · 單次最高入袋 ♥' + s.bestBank + ' · 總共摸了 ' + s.totalStrokes + ' 下';
 document.getElementById('over').style.display = 'flex';
 }, 900);
 }
