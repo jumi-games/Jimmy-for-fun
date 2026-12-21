@@ -42,8 +42,8 @@ export function marketPrice(pool) {
 export function nightMarketPrice(pool) { return Math.max(1, marketPrice(pool) - 2); }
 // 班次結算：server 算幸福變化與稅收，不信 client 自報 delta
 export function rubSettlement(satisfied, left) {
-  const s = Math.max(0, Math.min(40, Math.floor(satisfied) || 0));
-  const l = Math.max(0, Math.min(40, Math.floor(left) || 0));
+  const s = Math.max(0, Math.min(26, Math.floor(satisfied) || 0));
+  const l = Math.max(0, Math.min(20, Math.floor(left) || 0));
   return {
     satisfied: s, left: l,
     happiness_delta: Math.max(-10, Math.min(10, s * 2 - l * 3)),
@@ -59,7 +59,7 @@ export function cleanCityName(raw) {
   const c = buttonCleanName(raw);
   if (!c.ok) return c;
   const lower = c.name.toLowerCase();
-  if (RESERVED_NAMES.some(w => lower === w || lower.startsWith(w + ' '))) {
+  if (RESERVED_NAMES.some(w => lower.startsWith(w))) {
     return { ok: false, error: 'reserved_name', message: '這個名字是市長的，換一個，喵。' };
   }
   return c;
@@ -109,13 +109,17 @@ async function readCityState(db, now) {
 
 // 套用城市指標變化（幸福先衰減再加減、稅收累計、停電截止、version+1）
 async function applyCityDelta(db, now, { happiness = 0, tax = 0, blackoutUntil = undefined } = {}) {
-  const row = await readCityState(db, now);
-  const h = Math.max(0, Math.min(100, decayHappiness(row.happiness, row.updated_at, now) + happiness));
-  const blackout = blackoutUntil === undefined ? row.blackout_until : blackoutUntil;
-  await db.prepare(
-    `UPDATE city_state SET happiness = ?, tax_cans = tax_cans + ?, blackout_until = ?,
-       version = version + 1, updated_at = ? WHERE id = 1 AND version = ?`
-  ).bind(h, tax, blackout, now, row.version).run();
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const row = await readCityState(db, now);
+    const h = Math.max(0, Math.min(100, decayHappiness(row.happiness, row.updated_at, now) + happiness));
+    const blackout = blackoutUntil === undefined ? row.blackout_until : blackoutUntil;
+    const r = await db.prepare(
+      `UPDATE city_state SET happiness = ?, tax_cans = tax_cans + ?, blackout_until = ?,
+         version = version + 1, updated_at = ? WHERE id = 1 AND version = ?`
+    ).bind(h, tax, blackout, now, row.version).run();
+    if (r && r.meta && r.meta.changes > 0) return readCityState(db, now);
+    // version 被別人搶先改了：重讀重算，不假裝 delta 已套用
+  }
   return readCityState(db, now);
 }
 
@@ -129,13 +133,13 @@ async function logEvent(db, now, type, actor, district, detail, ipHash, idemKey)
 
 async function lastEventAt(db, actor, type) {
   const row = await db.prepare(
-    'SELECT created_at FROM city_events WHERE actor = ? AND type = ? ORDER BY created_at DESC LIMIT 1'
+    'SELECT created_at FROM city_events WHERE LOWER(actor) = LOWER(?) AND type = ? ORDER BY created_at DESC LIMIT 1'
   ).bind(actor, type).first();
   return row ? row.created_at : 0;
 }
 async function todayCount(db, actor, type, dayStart) {
   const row = await db.prepare(
-    'SELECT COUNT(*) AS n FROM city_events WHERE actor = ? AND type = ? AND created_at >= ?'
+    'SELECT COUNT(*) AS n FROM city_events WHERE LOWER(actor) = LOWER(?) AND type = ? AND created_at >= ?'
   ).bind(actor, type, dayStart).first();
   return row ? row.n : 0;
 }
@@ -146,13 +150,15 @@ function taipeiDayStart(now) {
 
 async function upsertCitizen(db, now, name, kind, district) {
   const key = name.toLowerCase();
+  const prev = await db.prepare('SELECT * FROM city_citizens WHERE name_key = ?').bind(key).first();
   await db.prepare(
     `INSERT INTO city_citizens (name_key, name, kind, visits, district, first_seen_at, last_seen_at)
      VALUES (?, ?, ?, 1, ?, ?, ?)
-     ON CONFLICT(name_key) DO UPDATE SET name = excluded.name,
-       kind = excluded.kind, district = excluded.district, last_seen_at = excluded.last_seen_at`
+     ON CONFLICT(name_key) DO UPDATE SET
+       district = excluded.district, last_seen_at = excluded.last_seen_at`
   ).bind(key, name, kind, district || 'vault', now, now).run();
-  return db.prepare('SELECT * FROM city_citizens WHERE name_key = ?').bind(key).first();
+  const citizen = await db.prepare('SELECT * FROM city_citizens WHERE name_key = ?').bind(key).first();
+  return { citizen, prevLastSeen: prev ? prev.last_seen_at : null };
 }
 
 async function subJson(handler, request, env) {
@@ -239,6 +245,23 @@ export async function onRequestGet({ request, env }) {
   } catch { return errorResponse(500, 'db_error', '城市睡著了，喵。'); }
 }
 
+export async function onRequestOptions({ request }) {
+  if (browserOriginBlocked(request)) {
+    return errorResponse(403, 'origin_blocked', '別站的網頁不准借你的爪子進城，喵。');
+  }
+  const origin = request.headers.get('origin');
+  return new Response(null, {
+    status: 204,
+    headers: {
+      'access-control-allow-origin': origin || '*',
+      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-headers': 'content-type',
+      'access-control-max-age': '86400',
+      'vary': 'Origin',
+    },
+  });
+}
+
 const FORWARD = {
   vault_press: { handler: buttonPost, url: 'https://city.internal/api/button', body: n => ({ name: n }), district: 'vault' },
   vault_plant: { handler: buttonPost, url: 'https://city.internal/api/button', body: n => ({ name: n, action: 'plant' }), district: 'vault' },
@@ -246,7 +269,7 @@ const FORWARD = {
   seat_stand: { handler: seatPost, url: 'https://city.internal/api/seat', body: n => ({ name: n, action: 'stand' }), district: 'station' },
   seat_stare: { handler: seatPost, url: 'https://city.internal/api/seat', body: n => ({ name: n, action: 'stare' }), district: 'station' },
 };
-const ACTIONS = ['enter', 'leave', 'heartbeat', 'rub', 'fish', 'market_buy',
+const ACTIONS = ['enter', 'leave', 'heartbeat', 'shift_start', 'rub', 'fish', 'market_buy',
   'nightmarket_buy', 'nest_sleep', 'house_visit', ...Object.keys(FORWARD)];
 
 export async function onRequestPost({ request, env }) {
@@ -285,11 +308,24 @@ export async function onRequestPost({ request, env }) {
   try {
     await ensureTable(env.DB);
     const db = env.DB;
-    if (idem) {
-      const prev = await db.prepare('SELECT response FROM city_idem WHERE key = ?').bind(idem).first();
-      if (prev) {
-        const data = JSON.parse(prev.response);
-        return jsonResponse({ ...data, duplicate: true }, data._status || 200);
+    if (idem && action !== 'heartbeat') {
+      // 先佔位再執行：同鍵併發只有一個能進結算；鍵綁 actor+action，跨人/跨動作重用回 409
+      const claim = await db.prepare(
+        'INSERT OR IGNORE INTO city_idem (key, response, created_at) VALUES (?, ?, ?)'
+      ).bind(idem, JSON.stringify({ _pending: true, _actor: name, _action: action }), now).run();
+      if (!claim || !claim.meta || claim.meta.changes === 0) {
+        const prev = await db.prepare('SELECT response FROM city_idem WHERE key = ?').bind(idem).first();
+        const data = prev ? JSON.parse(prev.response) : {};
+        if (data._actor && (data._actor.toLowerCase() !== name.toLowerCase() || data._action !== action)) {
+          return jsonResponse({ ok: false, error: 'idempotency_key_conflict',
+            message: '這把冪等鍵已經用在別的動作上了，換一把，喵。' }, 409);
+        }
+        if (data._pending) {
+          return jsonResponse({ ok: false, error: 'idempotency_in_progress',
+            message: '同一個請求還在結算，等等再查，喵。', retry_after: 2 }, 409);
+        }
+        const { _status, _actor, _action, _pending, ...replay } = data;
+        return jsonResponse({ ...replay, duplicate: true }, _status || 200);
       }
     }
     const ipHash = await hashIp(request.headers.get('cf-connecting-ip') || '');
@@ -300,15 +336,22 @@ export async function onRequestPost({ request, env }) {
     if (ipRecent && ipRecent.n >= 30) {
       return jsonResponse({ ok: false, error: 'rate_limited', message: '爪子太快了，休息一下，喵。', retry_after: 60 }, 429);
     }
-    const citizen = await upsertCitizen(db, now, name, kind, district);
+    let citizen = null; let prevLastSeen = null;
+    if (action === 'heartbeat') {
+      citizen = await db.prepare('SELECT * FROM city_citizens WHERE name_key = ?')
+        .bind(name.toLowerCase()).first();
+    } else {
+      ({ citizen, prevLastSeen } = await upsertCitizen(db, now, name, kind, district));
+    }
     const dayStart = taipeiDayStart(now);
     const tp = taipeiParts(now);
     let result = null; let status = 200;
 
+    const COOLDOWN_EVENT = { enter: 'citizen_entered', leave: 'citizen_left' };
     const cooldownCheck = async (type) => {
       const cd = COOLDOWNS[type];
       if (!cd) return 0;
-      const last = await lastEventAt(db, name, type);
+      const last = await lastEventAt(db, name, COOLDOWN_EVENT[type] || type);
       return last && now - last < cd ? cd - (now - last) : 0;
     };
     const cooldownReply = (retry) => {
@@ -317,12 +360,24 @@ export async function onRequestPost({ request, env }) {
     };
 
     if (action === 'heartbeat') {
-      result = { ok: true, action, present: true };
+      if (!citizen) {
+        status = 409;
+        result = { ok: false, action, error: 'not_entered', message: '先進城報名字再心跳，喵。' };
+      } else if (now - citizen.last_seen_at < 10 && citizen.district === district) {
+        result = { ok: true, action, present: true, throttled: true };
+      } else {
+        await db.prepare('UPDATE city_citizens SET last_seen_at = ?, district = ? WHERE name_key = ?')
+          .bind(now, district, name.toLowerCase()).run();
+        result = { ok: true, action, present: true };
+      }
+    } else if (action === 'shift_start') {
+      const eventId = await logEvent(db, now, 'shift_start', name, district, {}, ipHash, idem);
+      result = { ok: true, action, event_id: eventId, settle_after_seconds: 50 };
     } else if (action === 'enter' || action === 'leave') {
       const retry = await cooldownCheck(action);
       if (retry) { result = { ok: true, action, throttled: true, retry_after: retry }; }
       else {
-        if (action === 'enter' && citizen.last_seen_at < now - 1800) {
+        if (action === 'enter' && prevLastSeen !== null && prevLastSeen < now - 1800) {
           await db.prepare('UPDATE city_citizens SET visits = visits + 1 WHERE name_key = ?')
             .bind(name.toLowerCase()).run();
         }
@@ -332,12 +387,19 @@ export async function onRequestPost({ request, env }) {
       }
     } else if (action === 'rub') {
       const retry = await cooldownCheck('rub');
+      const shiftStartAt = await lastEventAt(db, name, 'shift_start');
+      const lastRubAt = await lastEventAt(db, name, 'rub');
       if (retry) result = cooldownReply(retry);
-      else {
+      else if (!shiftStartAt || shiftStartAt <= lastRubAt || now - shiftStartAt < 50) {
+        status = 409;
+        result = { ok: false, error: 'shift_not_ready',
+          message: '班次要先開工（shift_start）滿 50 秒才能結算，喵。',
+          retry_after: shiftStartAt && shiftStartAt > lastRubAt ? 50 - (now - shiftStartAt) : 50 };
+      } else {
         const settle = rubSettlement(body.satisfied, body.left);
         const earnedToday = await db.prepare(
           `SELECT COALESCE(SUM(CAST(json_extract(detail,'$.cans') AS INTEGER)),0) AS n
-           FROM city_events WHERE actor = ? AND type = 'rub' AND created_at >= ?`
+           FROM city_events WHERE LOWER(actor) = LOWER(?) AND type = 'rub' AND created_at >= ?`
         ).bind(name, dayStart).first();
         const room = Math.max(0, DAILY_CAPS.rub_cans - (earnedToday ? earnedToday.n : 0));
         const cans = Math.min(settle.cans, room);
@@ -383,12 +445,14 @@ export async function onRequestPost({ request, env }) {
           const price = isNight ? nightMarketPrice(pool) : marketPrice(pool);
           const fresh = await db.prepare('SELECT cans FROM city_citizens WHERE name_key = ?')
             .bind(name.toLowerCase()).first();
-          if (!fresh || fresh.cans < price) {
+          const paid = fresh && fresh.cans >= price
+            ? await db.prepare('UPDATE city_citizens SET cans = cans - ? WHERE name_key = ? AND cans >= ?')
+              .bind(price, name.toLowerCase(), price).run()
+            : null;
+          if (!paid || !paid.meta || paid.meta.changes === 0) {
             status = 409;
             result = { ok: false, error: 'not_enough_cans', message: `要 ${price} 罐，你只有 ${fresh ? fresh.cans : 0} 罐。先去蹭市民賺，喵。`, price };
           } else {
-            await db.prepare('UPDATE city_citizens SET cans = cans - ? WHERE name_key = ?')
-              .bind(price, name.toLowerCase()).run();
             const eventId = await logEvent(db, now, action, name, isNight ? 'nightmarket' : 'market',
               { price, pool }, ipHash, idem);
             const st = await applyCityDelta(db, now, { happiness: isNight ? 2 : 1, tax: 1 });
@@ -471,9 +535,9 @@ export async function onRequestPost({ request, env }) {
     const me = await db.prepare('SELECT name, kind, cans, visits, rubs, district FROM city_citizens WHERE name_key = ?')
       .bind(name.toLowerCase()).first();
     const payload = { ...result, me, server_now: now };
-    if (idem) {
-      await db.prepare('INSERT OR IGNORE INTO city_idem (key, response, created_at) VALUES (?, ?, ?)')
-        .bind(idem, JSON.stringify({ ...payload, _status: status }), now).run();
+    if (idem && action !== 'heartbeat') {
+      await db.prepare('UPDATE city_idem SET response = ? WHERE key = ?')
+        .bind(JSON.stringify({ ...payload, _status: status, _actor: name, _action: action }), idem).run();
       // 冪等鍵保留 7 天，順手清舊的（小量，不另開排程）
       await db.prepare('DELETE FROM city_idem WHERE created_at < ?').bind(now - 7 * 86400).run();
     }

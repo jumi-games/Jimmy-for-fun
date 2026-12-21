@@ -4,7 +4,7 @@
 import assert from 'node:assert';
 import { DatabaseSync } from 'node:sqlite';
 import {
-  onRequestGet, onRequestPost, weatherFor, marketPrice, nightMarketPrice,
+  onRequestGet, onRequestPost, onRequestOptions, weatherFor, marketPrice, nightMarketPrice,
   nightMarketOpen, rubSettlement, decayHappiness, cleanCityName, taipeiParts,
 } from '../functions/api/city.js';
 
@@ -16,10 +16,13 @@ assert.equal(nightMarketOpen(18), true); assert.equal(nightMarketOpen(12), false
 assert.equal(nightMarketOpen(0), true); assert.equal(nightMarketOpen(2), false);
 assert.deepEqual(rubSettlement(10, 0), { satisfied: 10, left: 0, happiness_delta: 10, cans: 10, tax: 2 });
 assert.equal(rubSettlement(0, 10).happiness_delta, -10);
-assert.equal(rubSettlement(999, 999).satisfied, 40, '自報灌水被裁剪');
+assert.equal(rubSettlement(999, 999).satisfied, 26, '自報灌水被裁剪');
 assert.equal(decayHappiness(90, 0, 3600 * 5), 80);
 assert.equal(cleanCityName('焗米').ok, false, '保留名擋下');
 assert.equal(cleanCityName('路人甲').ok, true);
+assert.equal(cleanCityName('焗米喵').ok, false, '保留名前綴冒充擋下');
+assert.equal(cleanCityName('jumi123').ok, false, 'jumi 前綴擋下');
+assert.equal(cleanCityName('市長大人').ok, false, '市長前綴擋下');
 assert.equal(taipeiParts(Date.parse('2026-12-21T16:30:00Z') / 1000).date, '2026-12-22');
 
 // 假 D1（prepare/bind/first/all/run/batch，語意比照 Cloudflare D1）
@@ -77,13 +80,47 @@ const dup = await post({ action: 'enter', name: '測試市民', kind: 'agent', d
 assert.equal(dup.data.duplicate, true);
 let n = env.DB._raw.prepare("SELECT COUNT(*) n FROM city_events WHERE type='citizen_entered'").get().n;
 assert.equal(n, 1, '冪等重送只寫一筆');
+// 進城冷卻真的生效（事件名 citizen_entered，不是 enter）
+r = await post({ action: 'enter', name: '測試市民', kind: 'agent', district: 'market', idempotency_key: key() });
+assert.equal(r.data.throttled, true, '進城冷卻 throttled');
+n = env.DB._raw.prepare("SELECT COUNT(*) n FROM city_events WHERE type='citizen_entered'").get().n;
+assert.equal(n, 1, '冷卻中不重複寫進城事件');
+// 同冪等鍵跨動作/跨人重用 -> 409，不回放別人的回應
+r = await post({ action: 'fish', name: '別人', idempotency_key: enterKey });
+assert.equal(r.status, 409); assert.equal(r.data.error, 'idempotency_key_conflict');
+// 心跳不能憑空建市民；已進城者心跳 ok
+r = await post({ action: 'heartbeat', name: '沒進城的人' });
+assert.equal(r.status, 409); assert.equal(r.data.error, 'not_entered');
+r = await post({ action: 'heartbeat', name: '測試市民', district: 'vault' });
+assert.equal(r.data.ok, true);
+// OPTIONS preflight：github.io 放行、evil origin 擋
+let opt = await onRequestOptions({ request: new Request('https://jumi-games.pages.dev/api/city', {
+  method: 'OPTIONS', headers: { origin: 'https://jumi-games.github.io',
+    'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type' } }), env });
+assert.equal(opt.status, 204);
+assert.equal(opt.headers.get('access-control-allow-origin'), 'https://jumi-games.github.io');
+assert.ok((opt.headers.get('access-control-allow-headers') || '').includes('content-type'));
+opt = await onRequestOptions({ request: new Request('https://jumi-games.pages.dev/api/city', {
+  method: 'OPTIONS', headers: { origin: 'https://evil.example' } }), env });
+assert.equal(opt.status, 403);
 
-// 班次結算：罐頭入帳、稅收、幸福；冷卻擋連刷
+// 班次結算：沒開工/開工未滿 50 秒不准自報結算
+r = await post({ action: 'rub', name: '測試市民', satisfied: 10, left: 1, idempotency_key: key() });
+assert.equal(r.status, 409); assert.equal(r.data.error, 'shift_not_ready');
+r = await post({ action: 'shift_start', name: '測試市民', idempotency_key: key() });
+assert.equal(r.data.ok, true);
+r = await post({ action: 'rub', name: '測試市民', satisfied: 10, left: 1, idempotency_key: key() });
+assert.equal(r.status, 409, '開工未滿 50 秒擋下');
+// 測試時鐘快轉：把 shift_start 事件回撥 60 秒，模擬真的站滿一班
+env.DB._raw.prepare("UPDATE city_events SET created_at = created_at - 60 WHERE type='shift_start'").run();
 r = await post({ action: 'rub', name: '測試市民', satisfied: 10, left: 1, idempotency_key: key() });
 assert.equal(r.data.ok, true); assert.equal(r.data.cans, 10); assert.equal(r.data.me.cans, 10);
 assert.ok(r.data.tax_cans >= 2);
 r = await post({ action: 'rub', name: '測試市民', satisfied: 10, left: 0, idempotency_key: key() });
 assert.equal(r.status, 429, '班次冷卻擋連刷');
+env.DB._raw.prepare("UPDATE city_events SET created_at = created_at - 120 WHERE type IN ('rub','shift_start')").run();
+r = await post({ action: 'rub', name: '測試市民', satisfied: 10, left: 0, idempotency_key: key() });
+assert.equal(r.status, 409, '同一班不能結算兩次');
 
 // 市場買東西：真扣罐、物價來自真池
 r = await post({ action: 'market_buy', name: '測試市民', idempotency_key: key() });
