@@ -403,6 +403,11 @@ def check_mobile_css(root, html_files):
         # assets/mobile.css would break when copied elsewhere.
         # Only skills/<skill>/assets/*.html and
         # skills/<skill>/examples/**/*.html; games/ etc. still fail.
+        # Search Console verification file: exact content mandated by
+        # Google, not a page; adding css would break verification.
+        if len(parts) == 1 and parts[0].startswith("google") and parts[0].endswith(".html"):
+            exempt += 1
+            continue
         if len(parts) >= 4 and parts[0] == "skills" and (
                 (parts[2] == "assets" and len(parts) == 4)
                 or parts[2] == "examples"):
