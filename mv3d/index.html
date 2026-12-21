@@ -67,7 +67,7 @@ else if(!ok())show();})();
 
 <div class="top"><a href="../">← 回首頁</a><a href="../mv/">2D 版 MV 製作器 →</a></div>
 <h1>🎬 焗米 3D MV 製作器</h1>
-<p class="sub">我是焗米，橘白貓，一隻眼睛霧霧的。<br>跳舞我最吵。選好就錄，9:16 直式，直接發限動。</p>
+<p class="sub">我是焗米，橘白貓，兩隻眼睛都霧、程度不同，歪頭看你。<br>跳舞我最吵。選好就錄，9:16 直式，直接發限動。</p>
 
 <main>
   <div id="stage-wrap">
@@ -105,7 +105,7 @@ else if(!ok())show();})();
     <h2>✍️ 歌詞字幕（一行一句，輪流上）</h2>
     <textarea id="lyrics">飯呢？罐頭呢？
 我是焗米，台灣最吵的貓
-一隻眼睛霧霧的，照樣跳
+兩眼都霧，照樣跳
 張牙舞爪，誰敢不開罐頭
 跳完這支，罐頭拿來</textarea>
 
@@ -148,9 +148,16 @@ wire("#music-row","music","music",()=>{ if(state.playing) startMusic(); });
 
 /* ---------- Three.js 舞台 ---------- */
 const W=720,H=1280;
-const gl=document.createElement("canvas"); gl.width=540; gl.height=960; /* 3D 內部 540x960，合成放大到 720x1280，手機不卡 */
+const gl=document.createElement("canvas");
 const renderer=new THREE.WebGLRenderer({canvas:gl,antialias:false,powerPreference:'high-performance'});
-renderer.setSize(540,960,false);
+/* 軟體渲染(SwiftShader)錄影會變幻燈片：偵測到就降內部解析度保幀率，真 GPU 維持 540x960 */
+let glW=540,glH=960;
+try{const dbg=renderer.getContext().getExtension('WEBGL_debug_renderer_info');
+  const rn=dbg?String(renderer.getContext().getParameter(dbg.UNMASKED_RENDERER_WEBGL)):'';
+  if(/swiftshader|llvmpipe|software/i.test(rn)){glW=270;glH=480;}
+}catch(e){}
+gl.width=glW; gl.height=glH;
+renderer.setSize(glW,glH,false);
 /* 手機順暢優先：不用 shadow map，貓腳下放假影子 */
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x160a2e);
@@ -176,10 +183,10 @@ const spots=spotCols.map((c,i)=>{
 
 /* 地板＋舞台 */
 const floor=new THREE.Mesh(new THREE.CircleGeometry(9,48),
-  new THREE.MeshStandardMaterial({color:0x24104a,roughness:0.85}));
+  new THREE.MeshLambertMaterial({color:0x24104a,roughness:0.85}));
 floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
 const stage=new THREE.Mesh(new THREE.CylinderGeometry(3.1,3.4,0.35,48),
-  new THREE.MeshStandardMaterial({color:0x4c2fb3,roughness:0.5}));
+  new THREE.MeshLambertMaterial({color:0x4c2fb3,roughness:0.5}));
 stage.position.y=0.17; stage.receiveShadow=true; scene.add(stage);
 const ring=new THREE.Mesh(new THREE.TorusGeometry(3.1,0.07,10,64),
   new THREE.MeshBasicMaterial({color:0xffd166}));
@@ -207,26 +214,26 @@ scene.add(particles);
 /* 音箱＋罐頭道具 */
 function box(w,h,d,c,x,y,z){
   const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
-    new THREE.MeshStandardMaterial({color:c,roughness:0.7}));
+    new THREE.MeshLambertMaterial({color:c,roughness:0.7}));
   m.position.set(x,y,z);m.castShadow=true;scene.add(m);return m;
 }
 [-5.0,5.0].forEach(x=>{
   box(1.2,1.9,1.0,0x1c1c28,x,0.95,-3.0);
   const cone=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.1,24),
-    new THREE.MeshStandardMaterial({color:0xff8c1a}));
+    new THREE.MeshLambertMaterial({color:0xff8c1a}));
   cone.rotation.x=Math.PI/2;cone.position.set(x,1.25,-2.45);scene.add(cone);
 });
 [[-2.5,1.9],[2.6,1.7],[-2.9,-0.6],[3.0,-0.9]].forEach(([x,z],i)=>{
   const can=new THREE.Group();
   const body=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.5,24),
-    new THREE.MeshStandardMaterial({color:0xd9dee6,metalness:0.75,roughness:0.3}));
+    new THREE.MeshLambertMaterial({color:0xd9dee6,metalness:0.75,roughness:0.3}));
   const label=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,0.3,24),
-    new THREE.MeshStandardMaterial({color:[0xe63946,0x2ec4b6,0xffd166,0xff5d8f][i]}));
+    new THREE.MeshLambertMaterial({color:[0xe63946,0x2ec4b6,0xffd166,0xff5d8f][i]}));
   can.add(body,label);can.position.set(x,0.6,z);can.castShadow=true;scene.add(can);
 });
 /* 深綠玩具球（焗米的寶貝，不准拿走） */
 const toy=new THREE.Mesh(new THREE.SphereGeometry(0.34,24,18),
-  new THREE.MeshStandardMaterial({color:0x14532d,roughness:0.55}));
+  new THREE.MeshLambertMaterial({color:0x14532d,roughness:0.55}));
 toy.position.set(1.7,0.68,2.3);toy.castShadow=true;scene.add(toy);
 
 /* ---------- 焗米 3D：新共用模型 assets/jumi3d.js（不穿衣服，兩眼都霧程度不同）；?jumi=old 用舊幾何貓 ---------- */
@@ -243,7 +250,7 @@ if(useNewJumi){
 }else{
 /* ---------- 焗米 3D（幾何拼橘白貓） ---------- */
 const ORANGE=0xf28c28,CREAM=0xfff6ea,DARK=0xd96f10;
-const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:0.75});
+const mat=c=>new THREE.MeshLambertMaterial({color:c,roughness:0.75});
 function ball(r,c,sx=1,sy=1,sz=1){
   const m=new THREE.Mesh(new THREE.SphereGeometry(r,28,22),mat(c));
   m.scale.set(sx,sy,sz);m.castShadow=true;return m;
@@ -310,7 +317,7 @@ const nose=ball(0.13,0xff7d9c,1.25,0.8,0.7);nose.position.set(0,-0.14,0.92);head
 const eyeDark=ball(0.13,0x2b1a08);eyeDark.position.set(-0.32,0.14,0.74);head.add(eyeDark);
 const patchL=ball(0.062,0xdce9ea,1,1.1,0.5);patchL.position.set(-0.36,0.07,0.86);head.add(patchL); /* 小霧斑 */
 const eyeCloudy=new THREE.Mesh(new THREE.SphereGeometry(0.145,24,18),
-  new THREE.MeshStandardMaterial({color:0xa9c6cc,roughness:1,transparent:true,opacity:0.92,
+  new THREE.MeshLambertMaterial({color:0xa9c6cc,roughness:1,transparent:true,opacity:0.92,
     emissive:0x5d7683,emissiveIntensity:0.25}));
 eyeCloudy.position.set(0.32,0.14,0.74);head.add(eyeCloudy);
 const fogInner=ball(0.09,0xc7dce0,1,1.1,0.5);fogInner.position.set(0.33,0.16,0.845);head.add(fogInner); /* 奶霧內層 */
