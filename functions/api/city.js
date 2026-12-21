@@ -4,6 +4,12 @@
 // 結果寫進城市事件帳本，全城看得到後果（停電、熱鬧、刻名）。
 // 寫入一律要 idempotency_key（heartbeat 除外）；同鍵重送回放原回應、不重複結算。
 // 冷卻與每日上限在 server 強制；IP 只存雜湊。
+// M4 身分：action=claim 首次綁定回傳 citizen_key 一次，DB 只存 SHA-256 hash；
+// 已綁定市民之後所有寫入（含 heartbeat）必須帶 citizen_key（body 或
+// x-citizen-key header），否則 401。未綁定舊市民可被 claim——先到先得，
+// 誠實講：舊名字在被綁定前仍是名字即身分，誰先 claim 誰拿走。
+// M4 戰書：challenge 扣 escrow 下戰書、challenge_accept 扣同額 server 定勝負
+// （贏家 2*stake-1、1 罐入城市稅）、challenge_decline/過期退回 escrow。
 import { jsonResponse, errorResponse, hashIp, readJsonBody, browserOriginBlocked } from '../_lib/validate.js';
 import { onRequestPost as buttonPost, onRequestGet as buttonGet, cleanName as buttonCleanName } from './button.js';
 import { onRequestPost as seatPost, onRequestGet as seatGet } from './seat.js';
@@ -15,8 +21,28 @@ export const RESERVED_NAMES = ['焗米', '市長', 'jumi', 'admin', 'official', 
 export const COOLDOWNS = { // 秒，同市民同動作
   enter: 300, leave: 60, rub: 45, fish: 25, market_buy: 15,
   nightmarket_buy: 15, nest_sleep: 600, house_visit: 3600, vault_press: 600, vault_plant: 3600,
+  challenge: 300,
 };
-export const DAILY_CAPS = { rub_cans: 60, fish: 24, market_buy: 20, nightmarket_buy: 20, house_visit: 10 };
+export const DAILY_CAPS = { rub_cans: 60, fish: 24, market_buy: 20, nightmarket_buy: 20, house_visit: 10, challenge: 10, claim_per_ip: 5 };
+// 戰書嗆聲白名單：只收索引，不收自由文字（防髒話/廣告/注入進帳本）
+export const TAUNTS = [
+  '敢不敢來一局，喵？',
+  '罐頭拿出來，別躲！',
+  '輸的請全城看笑話，喵。',
+  '我歪頭都看得出你會輸。',
+  '來，爪子說話。',
+  '不敢接就直說，喵嗚。',
+];
+export const CHALLENGE_TTL_SECONDS = 24 * 3600;
+// 戰書勝率：雙方基礎權重 100，rubs/visits 微調（各封頂），總加成封頂 50
+// → 勝率落在 40%–60%，老市民有優勢但不碾壓。回傳挑戰者勝率。
+export function challengeWinChance(challenger, acceptor) {
+  const bonus = c => Math.min(50,
+    Math.min(30, Math.max(0, Math.floor(c && c.rubs) || 0))
+    + Math.min(20, Math.max(0, Math.floor(c && c.visits) || 0) * 2));
+  const a = bonus(challenger), b = bonus(acceptor);
+  return (100 + a) / (200 + a + b);
+}
 
 export function taipeiParts(nowSec) {
   const d = new Date((nowSec + 8 * 3600) * 1000);
@@ -78,7 +104,26 @@ async function ensureTableOnce(db) {
     kind TEXT NOT NULL DEFAULT 'human' CHECK (kind IN ('human','agent')),
     cans INTEGER NOT NULL DEFAULT 0, visits INTEGER NOT NULL DEFAULT 0,
     rubs INTEGER NOT NULL DEFAULT 0, district TEXT NOT NULL DEFAULT 'vault',
-    first_seen_at INTEGER NOT NULL, last_seen_at INTEGER NOT NULL)`).run();
+    first_seen_at INTEGER NOT NULL, last_seen_at INTEGER NOT NULL,
+    key_hash TEXT)`).run();
+  // M4 migration：舊表補 key_hash 欄（已存在就吞掉錯誤，容錯）
+  try { await db.prepare('ALTER TABLE city_citizens ADD COLUMN key_hash TEXT').run(); } catch {}
+  await db.prepare(`CREATE TABLE IF NOT EXISTS city_challenges (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    from_key TEXT NOT NULL, from_name TEXT NOT NULL,
+    to_key TEXT NOT NULL, to_name TEXT NOT NULL,
+    pair_key TEXT NOT NULL,
+    stake INTEGER NOT NULL CHECK (stake BETWEEN 1 AND 20),
+    taunt INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'open'
+      CHECK (status IN ('open','settled','declined','expired')),
+    winner_key TEXT, winner_name TEXT,
+    created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL,
+    settled_at INTEGER)`).run();
+  // 同一對市民同時只能有一封未結戰書（pair_key 排序後組合，不分方向）
+  await db.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS idx_city_challenges_open_pair
+    ON city_challenges (pair_key) WHERE status = 'open'`).run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_city_challenges_open_expires ON city_challenges (status, expires_at)').run();
   await db.prepare(`CREATE TABLE IF NOT EXISTS city_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL,
     actor TEXT NOT NULL DEFAULT '', district TEXT NOT NULL DEFAULT '',
@@ -148,6 +193,37 @@ function taipeiDayStart(now) {
   return Math.floor(Date.parse(date + 'T00:00:00+08:00') / 1000);
 }
 
+async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function timingSafeEqualStr(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+// 戰書過期 lazy 退款：GET/POST 時掃描。先原子改狀態、改到才退款，
+// 併發掃描/接受/拒絕只有一方能結掉同一封戰書，不重複退款。
+async function sweepExpiredChallenges(db, now) {
+  const expired = (await db.prepare(
+    `SELECT id, from_key, from_name, to_name, stake FROM city_challenges
+     WHERE status = 'open' AND expires_at <= ? ORDER BY id LIMIT 50`
+  ).bind(now).all()).results;
+  for (const ch of expired) {
+    const r = await db.prepare(
+      `UPDATE city_challenges SET status = 'expired', settled_at = ?
+       WHERE id = ? AND status = 'open'`
+    ).bind(now, ch.id).run();
+    if (!r || !r.meta || r.meta.changes === 0) continue;
+    await db.prepare('UPDATE city_citizens SET cans = cans + ? WHERE name_key = ?')
+      .bind(ch.stake, ch.from_key).run();
+    await logEvent(db, now, 'challenge_expired', ch.from_name, 'arena',
+      { challenge_id: ch.id, target: ch.to_name, stake: ch.stake, refunded: true }, '', null);
+  }
+}
+
 async function upsertCitizen(db, now, name, kind, district) {
   const key = name.toLowerCase();
   const prev = await db.prepare('SELECT * FROM city_citizens WHERE name_key = ?').bind(key).first();
@@ -205,6 +281,36 @@ async function buildState(db, env, request, now) {
   ).bind(taipeiDayStart(now)).first();
   const champOf = r => (r.data && r.data.leaderboard && r.data.leaderboard[0])
     ? { name: r.data.leaderboard[0].name, score: r.data.leaderboard[0].score } : null;
+  // M4：在場市民（10 分鐘內有心跳/動作）——只給公開欄位，key_hash 永不外洩
+  const present = (await db.prepare(
+    `SELECT name, kind, district, cans, last_seen_at FROM city_citizens
+     WHERE last_seen_at >= ? ORDER BY last_seen_at DESC LIMIT 50`
+  ).bind(now - 600).all()).results;
+  const openChallenges = (await db.prepare(
+    `SELECT id, from_name, to_name, stake, taunt, created_at, expires_at
+     FROM city_challenges WHERE status = 'open' AND expires_at > ?
+     ORDER BY expires_at ASC LIMIT 50`
+  ).bind(now).all()).results;
+  // 今日結算：全部從事件帳本算，不自報。稅收 = rub 稅 + 市場/夜市每筆 1
+  // + 戰書結算每封 1（與 applyCityDelta 實際入帳規則一致）。
+  const dayStart = taipeiDayStart(now);
+  const settleAgg = await db.prepare(
+    `SELECT COUNT(*) AS events,
+       COALESCE(SUM(CASE WHEN type = 'challenge_settled' THEN 1 ELSE 0 END), 0) AS challenges_settled,
+       COALESCE(SUM(CASE WHEN type = 'challenge_issued' THEN 1 ELSE 0 END), 0) AS challenges_issued,
+       COALESCE(SUM(CASE WHEN type = 'citizen_claimed' THEN 1 ELSE 0 END), 0) AS claims,
+       COALESCE(SUM(CASE
+         WHEN type = 'rub' THEN CAST(COALESCE(json_extract(detail, '$.tax'), 0) AS INTEGER)
+         WHEN type IN ('market_buy', 'nightmarket_buy', 'challenge_settled') THEN 1
+         ELSE 0 END), 0) AS tax_cans
+     FROM city_events WHERE created_at >= ?`
+  ).bind(dayStart).first();
+  const enteredAgg = await db.prepare(
+    `SELECT COUNT(DISTINCT LOWER(actor)) AS citizens,
+       COUNT(DISTINCT CASE WHEN json_extract(detail, '$.kind') = 'agent'
+         THEN LOWER(actor) END) AS agents
+     FROM city_events WHERE type = 'citizen_entered' AND created_at >= ?`
+  ).bind(dayStart).first();
   return {
     ok: true, server_now: now, date_taipei: tp.date, taipei_hour: tp.hour,
     seed_label: `jumi-city-${tp.date}`,
@@ -232,6 +338,25 @@ async function buildState(db, env, request, now) {
       present: now - c.last_seen_at < 600,
     })),
     events_today: todayEvents ? todayEvents.n : 0,
+    citizens_present: present.map(c => ({
+      name: c.name, kind: c.kind, district: c.district, cans: c.cans,
+      last_seen_at: c.last_seen_at,
+    })),
+    challenges_open: openChallenges.map(ch => ({
+      id: ch.id, from: ch.from_name, to: ch.to_name, stake: ch.stake,
+      taunt: ch.taunt, taunt_text: TAUNTS[ch.taunt] || TAUNTS[0],
+      created_at: ch.created_at, expires_at: ch.expires_at,
+    })),
+    settlement_today: {
+      date_taipei: tp.date,
+      events: settleAgg ? settleAgg.events : 0,
+      entered_citizens: enteredAgg ? enteredAgg.citizens : 0,
+      entered_agents: enteredAgg ? enteredAgg.agents : 0,
+      challenges_issued: settleAgg ? settleAgg.challenges_issued : 0,
+      challenges_settled: settleAgg ? settleAgg.challenges_settled : 0,
+      claims: settleAgg ? settleAgg.claims : 0,
+      tax_cans: settleAgg ? settleAgg.tax_cans : 0,
+    },
     recent_events: events,
   };
 }
@@ -241,6 +366,7 @@ export async function onRequestGet({ request, env }) {
   const now = Math.floor(Date.now() / 1000);
   try {
     await ensureTable(env.DB);
+    await sweepExpiredChallenges(env.DB, now);
     return jsonResponse(await buildState(env.DB, env, request, now));
   } catch { return errorResponse(500, 'db_error', '城市睡著了，喵。'); }
 }
@@ -255,7 +381,7 @@ export async function onRequestOptions({ request }) {
     headers: {
       'access-control-allow-origin': origin || '*',
       'access-control-allow-methods': 'GET, POST, OPTIONS',
-      'access-control-allow-headers': 'content-type',
+      'access-control-allow-headers': 'content-type, x-citizen-key',
       'access-control-max-age': '86400',
       'vary': 'Origin',
     },
@@ -270,7 +396,9 @@ const FORWARD = {
   seat_stare: { handler: seatPost, url: 'https://city.internal/api/seat', body: n => ({ name: n, action: 'stare' }), district: 'station' },
 };
 const ACTIONS = ['enter', 'leave', 'heartbeat', 'shift_start', 'rub', 'fish', 'market_buy',
-  'nightmarket_buy', 'nest_sleep', 'house_visit', ...Object.keys(FORWARD)];
+  'nightmarket_buy', 'nest_sleep', 'house_visit',
+  'claim', 'challenge', 'challenge_accept', 'challenge_decline',
+  ...Object.keys(FORWARD)];
 
 export async function onRequestPost({ request, env }) {
   if (!env.DB) return errorResponse(503, 'db_not_bound', '城市睡著了，喵。');
@@ -308,6 +436,49 @@ export async function onRequestPost({ request, env }) {
   try {
     await ensureTable(env.DB);
     const db = env.DB;
+    await sweepExpiredChallenges(db, now);
+    const ipHash = await hashIp(request.headers.get('cf-connecting-ip') || '');
+    const existingCitizen = await db.prepare('SELECT * FROM city_citizens WHERE name_key = ?')
+      .bind(name.toLowerCase()).first();
+    const bound = !!(existingCitizen && existingCitizen.key_hash);
+    // 冪等回放共用：claim 的回放永不含 citizen_key（只發一次，DB 也沒存明文）
+    const replayResponse = (data) => {
+      const { _status, _actor, _action, _pending, citizen_key, ...replay } = data;
+      const extra = _action === 'claim'
+        ? { citizen_key_replay_unavailable: true,
+            message: '鑰匙只在首次 claim 回傳一次，這次是冪等回放，沒有鑰匙，喵。' }
+        : {};
+      return jsonResponse({ ...replay, ...extra, duplicate: true }, _status || 200);
+    };
+    if (action === 'claim' && bound) {
+      // 已綁定：同冪等鍵重送回放原回應（無鑰匙），新鍵重複 claim 回 409
+      const prev = await db.prepare('SELECT response FROM city_idem WHERE key = ?').bind(idem).first();
+      const data = prev ? JSON.parse(prev.response) : null;
+      if (data && data._actor && data._actor.toLowerCase() === name.toLowerCase()
+          && data._action === 'claim' && !data._pending) return replayResponse(data);
+      if (data && data._pending && data._actor
+          && data._actor.toLowerCase() === name.toLowerCase() && data._action === 'claim') {
+        return jsonResponse({ ok: false, error: 'idempotency_in_progress',
+          message: '同一個請求還在結算，等等再查，喵。', retry_after: 2 }, 409);
+      }
+      return jsonResponse({ ok: false, action, error: 'already_claimed',
+        message: '這個名字已經綁定鑰匙了，拿鑰匙來，喵。' }, 409);
+    }
+    if (action !== 'claim' && bound) {
+      // 已綁定市民所有寫入（含 heartbeat）必須帶鑰匙；先驗身分再佔冪等鍵，
+      // 冒名者不能用 401 毒化主人的冪等鍵。鑰匙不進事件/回應/GET。
+      const presented = (typeof body.citizen_key === 'string' && body.citizen_key)
+        || request.headers.get('x-citizen-key') || '';
+      if (!presented) {
+        return jsonResponse({ ok: false, action, error: 'citizen_key_required',
+          message: '這個名字綁了鑰匙，寫入要帶 citizen_key，喵。' }, 401);
+      }
+      const presentedHash = await sha256Hex(presented.slice(0, 200));
+      if (!timingSafeEqualStr(presentedHash, existingCitizen.key_hash)) {
+        return jsonResponse({ ok: false, action, error: 'citizen_key_invalid',
+          message: '鑰匙不對，這不是你的名字，喵。' }, 401);
+      }
+    }
     if (idem && action !== 'heartbeat') {
       // 先佔位再執行：同鍵併發只有一個能進結算；鍵綁 actor+action，跨人/跨動作重用回 409
       const claim = await db.prepare(
@@ -324,22 +495,24 @@ export async function onRequestPost({ request, env }) {
           return jsonResponse({ ok: false, error: 'idempotency_in_progress',
             message: '同一個請求還在結算，等等再查，喵。', retry_after: 2 }, 409);
         }
-        const { _status, _actor, _action, _pending, ...replay } = data;
-        return jsonResponse({ ...replay, duplicate: true }, _status || 200);
+        return replayResponse(data);
       }
     }
-    const ipHash = await hashIp(request.headers.get('cf-connecting-ip') || '');
     // 濫用上限：同 IP 一分鐘最多 30 筆城市事件
     const ipRecent = await db.prepare(
       'SELECT COUNT(*) AS n FROM city_events WHERE ip_hash = ? AND created_at > ?'
     ).bind(ipHash, now - 60).first();
     if (ipRecent && ipRecent.n >= 30) {
+      // 釋放剛佔的冪等鍵，別讓 pending 卡死重試
+      if (idem && action !== 'heartbeat') {
+        await db.prepare('DELETE FROM city_idem WHERE key = ?').bind(idem).run();
+      }
       return jsonResponse({ ok: false, error: 'rate_limited', message: '爪子太快了，休息一下，喵。', retry_after: 60 }, 429);
     }
     let citizen = null; let prevLastSeen = null;
-    if (action === 'heartbeat') {
-      citizen = await db.prepare('SELECT * FROM city_citizens WHERE name_key = ?')
-        .bind(name.toLowerCase()).first();
+    if (['heartbeat', 'claim', 'challenge_accept', 'challenge_decline'].includes(action)) {
+      // 這些動作不憑空建市民：claim 自己建、accept/decline 必須是既有被挑戰者
+      citizen = existingCitizen;
     } else {
       ({ citizen, prevLastSeen } = await upsertCitizen(db, now, name, kind, district));
     }
@@ -347,7 +520,7 @@ export async function onRequestPost({ request, env }) {
     const tp = taipeiParts(now);
     let result = null; let status = 200;
 
-    const COOLDOWN_EVENT = { enter: 'citizen_entered', leave: 'citizen_left' };
+    const COOLDOWN_EVENT = { enter: 'citizen_entered', leave: 'citizen_left', challenge: 'challenge_issued' };
     const cooldownCheck = async (type) => {
       const cd = COOLDOWNS[type];
       if (!cd) return 0;
@@ -359,7 +532,201 @@ export async function onRequestPost({ request, env }) {
       return { ok: false, error: 'cooldown', message: '冷卻中，等等再來，喵。', retry_after: retry };
     };
 
-    if (action === 'heartbeat') {
+    if (action === 'claim') {
+      // 每 IP 每日 claim 上限（事件計數）：防批量佔名
+      const claimsToday = await db.prepare(
+        `SELECT COUNT(*) AS n FROM city_events
+         WHERE type = 'citizen_claimed' AND ip_hash = ? AND created_at >= ?`
+      ).bind(ipHash, dayStart).first();
+      if (claimsToday && claimsToday.n >= DAILY_CAPS.claim_per_ip) {
+        status = 429;
+        result = { ok: false, action, error: 'claim_daily_cap',
+          message: '今天這個 IP 佔的名夠多了，明天再來，喵。' };
+      } else {
+        const citizenKey = [...crypto.getRandomValues(new Uint8Array(32))]
+          .map(b => b.toString(16).padStart(2, '0')).join('');
+        const keyHash = await sha256Hex(citizenKey);
+        const claimDistrict = DISTRICTS.includes(body.district) ? body.district
+          : (existingCitizen ? existingCitizen.district : 'vault');
+        await db.prepare(
+          `INSERT OR IGNORE INTO city_citizens
+             (name_key, name, kind, visits, district, first_seen_at, last_seen_at)
+           VALUES (?, ?, ?, 1, ?, ?, ?)`
+        ).bind(name.toLowerCase(), name, kind, claimDistrict, now, now).run();
+        // 原子綁定：只有還沒綁的人能寫入 hash，併發 claim 只有一個贏
+        const bind = await db.prepare(
+          `UPDATE city_citizens SET key_hash = ?, kind = ?, district = ?, last_seen_at = ?
+           WHERE name_key = ? AND (key_hash IS NULL OR key_hash = '')`
+        ).bind(keyHash, kind, claimDistrict, now, name.toLowerCase()).run();
+        if (!bind || !bind.meta || bind.meta.changes === 0) {
+          status = 409;
+          result = { ok: false, action, error: 'already_claimed',
+            message: '這個名字已經綁定鑰匙了，拿鑰匙來，喵。' };
+        } else {
+          const boundExisting = !!existingCitizen;
+          const eventId = await logEvent(db, now, 'citizen_claimed', name, claimDistrict,
+            { kind, bound_existing_citizen: boundExisting }, ipHash, idem);
+          result = { ok: true, action, event_id: eventId, claimed: true,
+            citizen_key: citizenKey,
+            bound_existing_citizen: boundExisting,
+            message: boundExisting
+              ? '綁好了。誠實講：舊市民先到先得，你先 claim 這個名字就是你的。鑰匙只顯示這一次，存好，喵。'
+              : '綁好了。鑰匙只顯示這一次，存好，之後寫入都要帶，喵。' };
+        }
+      }
+    } else if (action === 'challenge') {
+      const targetClean = cleanCityName(typeof body.target === 'string' ? body.target.slice(0, 40) : '');
+      const stake = body.stake;
+      const taunt = body.taunt === undefined ? 0 : body.taunt;
+      if (!targetClean.ok) {
+        status = 400; result = { ok: false, action, error: 'invalid_target', message: '戰書要寫對手名字，喵。' };
+      } else if (targetClean.name.toLowerCase() === name.toLowerCase()) {
+        status = 400; result = { ok: false, action, error: 'self_challenge', message: '自己打自己不算，喵。' };
+      } else if (!Number.isInteger(stake) || stake < 1 || stake > 20) {
+        status = 400; result = { ok: false, action, error: 'invalid_stake', message: '賭注要 1–20 罐的整數，喵。' };
+      } else if (!Number.isInteger(taunt) || taunt < 0 || taunt >= TAUNTS.length) {
+        status = 400; result = { ok: false, action, error: 'invalid_taunt', message: `嗆聲句只收索引 0–${TAUNTS.length - 1}，不收自由文字，喵。` };
+      } else {
+        const targetRow = await db.prepare('SELECT * FROM city_citizens WHERE name_key = ?')
+          .bind(targetClean.name.toLowerCase()).first();
+        const pairKey = JSON.stringify([name.toLowerCase(), targetClean.name.toLowerCase()].sort());
+        const openPair = targetRow ? await db.prepare(
+          `SELECT id FROM city_challenges WHERE pair_key = ? AND status = 'open' LIMIT 1`
+        ).bind(pairKey).first() : null;
+        const retry = await cooldownCheck('challenge');
+        if (!targetRow) {
+          status = 404; result = { ok: false, action, error: 'target_not_found', message: '城裡沒這位市民，先叫他進城，喵。' };
+        } else if (openPair) {
+          status = 409; result = { ok: false, action, error: 'duplicate_challenge',
+            message: '你們之間已經有一封未結戰書了，先結那封，喵。', challenge_id: openPair.id };
+        } else if (retry) {
+          result = cooldownReply(retry);
+        } else if (await todayCount(db, name, 'challenge_issued', dayStart) >= DAILY_CAPS.challenge) {
+          status = 429; result = { ok: false, action, error: 'daily_cap', message: '今天戰書下夠了，喵。' };
+        } else {
+          // escrow：原子扣罐，餘額不足不扣
+          const deduct = await db.prepare(
+            'UPDATE city_citizens SET cans = cans - ? WHERE name_key = ? AND cans >= ?'
+          ).bind(stake, name.toLowerCase(), stake).run();
+          if (!deduct || !deduct.meta || deduct.meta.changes === 0) {
+            const fresh = await db.prepare('SELECT cans FROM city_citizens WHERE name_key = ?')
+              .bind(name.toLowerCase()).first();
+            status = 409;
+            result = { ok: false, action, error: 'not_enough_cans',
+              message: `要押 ${stake} 罐，你只有 ${fresh ? fresh.cans : 0} 罐。先去賺，喵。`, stake };
+          } else {
+            const expiresAt = now + CHALLENGE_TTL_SECONDS;
+            let challengeId = null;
+            try {
+              const ins = await db.prepare(
+                `INSERT INTO city_challenges
+                   (from_key, from_name, to_key, to_name, pair_key, stake, taunt, created_at, expires_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+              ).bind(name.toLowerCase(), name, targetRow.name_key, targetRow.name,
+                pairKey, stake, taunt, now, expiresAt).run();
+              challengeId = ins && ins.meta ? ins.meta.last_row_id : null;
+            } catch {
+              // 併發撞上同對未結唯一索引：退回 escrow，不吞罐
+              await db.prepare('UPDATE city_citizens SET cans = cans + ? WHERE name_key = ?')
+                .bind(stake, name.toLowerCase()).run();
+              status = 409;
+              result = { ok: false, action, error: 'duplicate_challenge',
+                message: '你們之間已經有一封未結戰書了，先結那封，喵。' };
+            }
+            if (challengeId !== null) {
+              const eventId = await logEvent(db, now, 'challenge_issued', name, 'arena',
+                { challenge_id: challengeId, target: targetRow.name, stake, taunt, expires_at: expiresAt },
+                ipHash, idem);
+              result = { ok: true, action, event_id: eventId,
+                challenge: { id: challengeId, from: name, to: targetRow.name, stake,
+                  taunt, taunt_text: TAUNTS[taunt], expires_at: expiresAt, status: 'open' } };
+            }
+          }
+        }
+      }
+    } else if (action === 'challenge_accept' || action === 'challenge_decline') {
+      const challengeId = body.challenge_id;
+      const ch = Number.isInteger(challengeId) && challengeId > 0
+        ? await db.prepare('SELECT * FROM city_challenges WHERE id = ?').bind(challengeId).first()
+        : null;
+      if (!Number.isInteger(challengeId) || challengeId <= 0) {
+        status = 400; result = { ok: false, action, error: 'invalid_challenge_id', message: '戰書編號不對，喵。' };
+      } else if (!ch) {
+        status = 404; result = { ok: false, action, error: 'challenge_not_found', message: '沒這封戰書，喵。' };
+      } else if (ch.status !== 'open') {
+        status = 409; result = { ok: false, action, error: 'challenge_not_open',
+          message: '這封戰書已經結了（或過期退款了），喵。', challenge_status: ch.status };
+      } else if (ch.to_key !== name.toLowerCase()) {
+        status = 403; result = { ok: false, action, error: 'not_challenge_target',
+          message: '這封戰書不是下給你的，別亂接，喵。' };
+      } else if (action === 'challenge_decline') {
+        const upd = await db.prepare(
+          `UPDATE city_challenges SET status = 'declined', settled_at = ?
+           WHERE id = ? AND status = 'open'`
+        ).bind(now, ch.id).run();
+        if (!upd || !upd.meta || upd.meta.changes === 0) {
+          status = 409; result = { ok: false, action, error: 'challenge_not_open', message: '這封戰書已經結了，喵。' };
+        } else {
+          await db.prepare('UPDATE city_citizens SET cans = cans + ? WHERE name_key = ?')
+            .bind(ch.stake, ch.from_key).run();
+          const eventId = await logEvent(db, now, 'challenge_declined', name, 'arena',
+            { challenge_id: ch.id, from: ch.from_name, stake: ch.stake, refunded: true }, ipHash, idem);
+          result = { ok: true, action, event_id: eventId, challenge_id: ch.id,
+            refunded_to: ch.from_name, stake: ch.stake, status: 'declined' };
+        }
+      } else {
+        // accept：先原子扣被挑戰者同額 escrow
+        const deduct = await db.prepare(
+          'UPDATE city_citizens SET cans = cans - ? WHERE name_key = ? AND cans >= ?'
+        ).bind(ch.stake, name.toLowerCase(), ch.stake).run();
+        if (!deduct || !deduct.meta || deduct.meta.changes === 0) {
+          const fresh = await db.prepare('SELECT cans FROM city_citizens WHERE name_key = ?')
+            .bind(name.toLowerCase()).first();
+          status = 409;
+          result = { ok: false, action, error: 'not_enough_cans',
+            message: `接戰要押 ${ch.stake} 罐，你只有 ${fresh ? fresh.cans : 0} 罐。戰書還留著，喵。`,
+            stake: ch.stake, challenge_id: ch.id };
+        } else {
+          const challenger = await db.prepare('SELECT * FROM city_citizens WHERE name_key = ?')
+            .bind(ch.from_key).first();
+          const acceptor = await db.prepare('SELECT * FROM city_citizens WHERE name_key = ?')
+            .bind(ch.to_key).first();
+          const winChanceFrom = challengeWinChance(challenger, acceptor);
+          const buf = new Uint32Array(1); crypto.getRandomValues(buf);
+          const challengerWins = (buf[0] / 4294967296) < winChanceFrom;
+          const winnerKey = challengerWins ? ch.from_key : ch.to_key;
+          const winnerName = challengerWins ? ch.from_name : ch.to_name;
+          const loserName = challengerWins ? ch.to_name : ch.from_name;
+          const payout = 2 * ch.stake - 1;
+          // 原子結算：只有一個 accept/decline/過期能結掉這封
+          const upd = await db.prepare(
+            `UPDATE city_challenges SET status = 'settled', winner_key = ?, winner_name = ?,
+               settled_at = ? WHERE id = ? AND status = 'open'`
+          ).bind(winnerKey, winnerName, now, ch.id).run();
+          if (!upd || !upd.meta || upd.meta.changes === 0) {
+            await db.prepare('UPDATE city_citizens SET cans = cans + ? WHERE name_key = ?')
+              .bind(ch.stake, name.toLowerCase()).run();
+            status = 409;
+            result = { ok: false, action, error: 'challenge_not_open', message: '這封戰書已經結了，押金退你，喵。' };
+          } else {
+            await db.prepare('UPDATE city_citizens SET cans = cans + ? WHERE name_key = ?')
+              .bind(payout, winnerKey).run();
+            const st = await applyCityDelta(db, now, { tax: 1 });
+            const eventId = await logEvent(db, now, 'challenge_accepted', name, 'arena',
+              { challenge_id: ch.id, from: ch.from_name, stake: ch.stake }, ipHash, idem);
+            await logEvent(db, now, 'challenge_settled', winnerName, 'arena',
+              { challenge_id: ch.id, from: ch.from_name, to: ch.to_name, stake: ch.stake,
+                winner: winnerName, loser: loserName, payout, tax: 1,
+                win_chance_from: Math.round(winChanceFrom * 1000) / 1000 }, ipHash, null);
+            result = { ok: true, action, event_id: eventId, challenge_id: ch.id,
+              stake: ch.stake, winner: winnerName, loser: loserName,
+              you_won: winnerKey === name.toLowerCase(),
+              payout, tax: 1, win_chance_from: Math.round(winChanceFrom * 1000) / 1000,
+              tax_cans: st.tax_cans, status: 'settled' };
+          }
+        }
+      }
+    } else if (action === 'heartbeat') {
       if (!citizen) {
         status = 409;
         result = { ok: false, action, error: 'not_entered', message: '先進城報名字再心跳，喵。' };
@@ -536,8 +903,10 @@ export async function onRequestPost({ request, env }) {
       .bind(name.toLowerCase()).first();
     const payload = { ...result, me, server_now: now };
     if (idem && action !== 'heartbeat') {
+      // citizen_key 明文永不落 DB：冪等回放也拿不到鑰匙（只發一次）
+      const { citizen_key: _issuedKey, ...storable } = payload;
       await db.prepare('UPDATE city_idem SET response = ? WHERE key = ?')
-        .bind(JSON.stringify({ ...payload, _status: status, _actor: name, _action: action }), idem).run();
+        .bind(JSON.stringify({ ...storable, _status: status, _actor: name, _action: action }), idem).run();
       // 冪等鍵保留 7 天，順手清舊的（小量，不另開排程）
       await db.prepare('DELETE FROM city_idem WHERE created_at < ?').bind(now - 7 * 86400).run();
     }
