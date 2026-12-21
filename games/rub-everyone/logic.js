@@ -1,32 +1,108 @@
-// 蹭不到不准睡 — pure logic (browser + node test share this)
+// 蹭不到不准睡 v2 — pure logic (browser + node test share this)
+// Mindset: 核心好玩=蹭出愛心後見好就收的貪心抉擇; 差異化=三個人類三種下場
+// (阿嬤剪指甲/宅男過敏噴嚏/怕貓的尖叫引吸塵器); 核心循環=選人→蹭→讀耐心條→跑去入袋→再選;
+// 決策=蹭誰、蹭多久、何時喵、何時躲巡邏; 風險=耐心歸零下場+吸塵器巡邏路線;
+// 進程=入袋愛心 0→10, 貪心攜帶越多耐心掉越快; 真實恐懼=被抱去剪指甲/被噴嚏噴飛/
+// 尖叫把吸塵器引來——貓真的怕的事; 可輸後果=攜帶愛心全掉、被嚇 3 次躲床底、羞辱結算;
+// 灰盒驗證=tools/test-rub-everyone.mjs 退化策略模擬; 分享時刻=結算羞辱圖下戰書。
 (function(g){
-const W=390,H=520;
-function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function create(seed){const rng=mulberry(seed||20261220);const humans=[];
- for(let i=0;i<5;i++)humans.push({x:50+rng()*290,y:70+rng()*380,vx:(rng()-.5)*46,vy:(rng()-.5)*46,rubbed:0,cool:0,hue:[18,200,330,120,45][i]});
- return{t:75,cat:{x:195,y:430,vx:0,vy:0,dir:0,frame:0},humans,vac:{x:40,y:40},rubs:0,hits:0,invuln:0,zoomT:9+ (seed%5),zoom:0,zoomDir:0,meowCool:0,over:false,win:false,msg:"",rngState:seed||20261220};}
-const DIRS=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]]; // S SE E NE N NW W SW
-function step(s,inp,dt,rng){ if(s.over)return s; rng=rng||Math.random;
- s.t-=dt; if(s.t<=0){s.t=0;s.over=true;s.win=s.rubs>=8;s.msg=s.win?"蹭滿了，睡。":"沒蹭滿，餓著睡。";return s;}
- let dx=inp.x||0,dy=inp.y||0; const m=Math.hypot(dx,dy); if(m>1){dx/=m;dy/=m;}
- // zoomies: unpredictable burst, cat overrides you briefly
- s.zoomT-=dt; if(s.zoomT<=0&&s.zoom<=0){s.zoom=.65;s.zoomDir=Math.floor(rng()*8);s.zoomT=10+rng()*6;s.msg="半夜狂奔！！";}
- if(s.zoom>0){s.zoom-=dt;const d=DIRS[s.zoomDir];dx=d[0];dy=d[1];}
- const sp=s.zoom>0?300:185; s.cat.x=Math.max(28,Math.min(W-28,s.cat.x+dx*sp*dt)); s.cat.y=Math.max(40,Math.min(H-28,s.cat.y+dy*sp*dt));
- if(Math.hypot(dx,dy)>.15){let a=Math.atan2(dy,dx);let idx=Math.round(((a-Math.PI/2)/(Math.PI/4)))%8;if(idx<0)idx+=8;s.cat.dir=idx;s.cat.frame+=dt*8.7;} 
- if(inp.meow&&s.meowCool<=0){s.meowCool=4;s.msg="喵——！人類靠過來，吸塵器也聽到了";for(const h of s.humans){h.vx+=(s.cat.x-h.x)*.25;h.vy+=(s.cat.y-h.y)*.25;}}
+const W=390,H=520,WIN_HEARTS=10,TIME=90;
+function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TYPES=[
+ {id:'grandma',name:'阿嬤',row:0,speed:26,patience:100,drain:6.5,charge:.52,conseq:'nails',conseqFrame:6,
+  warn:'阿嬤摸出剪指甲刀了…',boom:'被阿嬤抓去剪指甲！愛心全掉'},
+ {id:'otaku',name:'宅男',row:1,speed:44,patience:72,drain:11,charge:.85,conseq:'sneeze',conseqFrame:5,
+  warn:'宅男鼻子在癢了…',boom:'哈啾！！被噴嚏噴飛，愛心全掉'},
+ {id:'scared',name:'怕貓的',row:2,speed:38,patience:58,drain:9,charge:.68,conseq:'scream',conseqFrame:5,
+  warn:'她快尖叫了…',boom:'尖叫！！吸塵器衝過來了'}];
+const PATROL=[[70,120],[325,120],[325,255],[205,335],[330,465],[185,478],[120,360],[70,255]];
+function create(seed){const rng=mulberry(seed||20261221);
+ const humans=TYPES.map((t,i)=>({type:t.id,name:t.name,row:t.row,x:[110,285,200][i],y:[205,215,385][i],
+  tx:0,ty:0,wait:rng()*2,patience:t.patience,cool:0,state:'idle',frame:0,anim:rng()*9,happy:0,attract:0,flee:0,face:1}));
+ humans.forEach(h=>{h.tx=h.x;h.ty=h.y});
+ return{t:TIME,cat:{x:195,y:455,vx:0,vy:0,dir:0,frame:0,speed:0,stun:0},humans,
+  vac:{x:PATROL[0][0],y:PATROL[0][1],wp:1,alert:0},
+  banked:0,carry:0,charge:0,session:-1,hits:0,invuln:0,meowCool:0,shames:0,lastShame:'',
+  over:false,win:false,msg:'選一個人類，蹭出💛就跑！貪心會出事',rngState:seed||20261221};}
+const DIRS=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]];
+function inPond(x,y){const dx=(x-76)/72,dy=(y-448)/53;return dx*dx+dy*dy<1&&!(x>52&&x<90)}
+function consequence(s,h,rng){const t=TYPES[h.row];s.shames++;s.lastShame=t.conseq;
+ s.msg=t.boom+(s.carry?`（-${s.carry}💛）`:'');s.carry=0;s.charge=0;s.session=-1;
+ h.cool=7;h.state='conseq';h.patience=t.patience;
+ if(t.conseq==='nails'){s.cat.stun=1.4}
+ if(t.conseq==='sneeze'){s.vac.alert=3.5;const d=Math.hypot(s.cat.x-h.x,s.cat.y-h.y)||1;
+  s.cat.x+=(s.cat.x-h.x)/d*55;s.cat.y+=(s.cat.y-h.y)/d*55}
+ if(t.conseq==='scream'){s.vac.alert=4.5;for(const o of s.humans)o.flee=1.6}
+ s.cat.x=Math.max(26,Math.min(W-26,s.cat.x));s.cat.y=Math.max(118,Math.min(H-24,s.cat.y));}
+function step(s,inp,dt,rng){if(s.over)return s;rng=rng||Math.random;
+ s.t-=dt;if(s.t<=0){s.t=0;s.over=true;s.win=s.banked>=WIN_HEARTS;
+  s.msg=s.win?'蹭滿了，睡。':(s.lastShame==='nails'?'指甲被剪光，還沒蹭滿…':s.lastShame==='sneeze'?'滿臉噴嚏，還沒蹭滿…':'沒蹭滿，餓著睡。');return s}
+ let dx=inp.x||0,dy=inp.y||0;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}
+ if(s.cat.stun>0){s.cat.stun-=dt;dx=dy=0}
+ const inWater=inPond(s.cat.x,s.cat.y),sp=inWater?105:195;
+ s.cat.x=Math.max(26,Math.min(W-26,s.cat.x+dx*sp*dt));
+ s.cat.y=Math.max(118,Math.min(H-24,s.cat.y+dy*sp*dt));
+ s.cat.speed=Math.hypot(dx,dy)*sp;
+ if(Math.hypot(dx,dy)>.15){let a=Math.atan2(dy,dx);let idx=Math.round((a-Math.PI/2)/(Math.PI/4))%8;if(idx<0)idx+=8;
+  s.cat.dir=idx;s.cat.frame+=dt*8.7}
+ if(inp.meow&&s.meowCool<=0){s.meowCool=5;s.vac.alert=Math.max(s.vac.alert,3);
+  s.msg='喵——！阿嬤宅男靠過來，吸塵器也聽到了';
+  for(const h of s.humans){if(h.type==='scared'){if(Math.hypot(h.x-s.cat.x,h.y-s.cat.y)<150){h.flee=1.8;h.patience-=14}}else h.attract=2.6}}
  s.meowCool-=dt;
- for(const h of s.humans){h.cool-=dt;h.x+=h.vx*dt;h.y+=h.vy*dt;if(h.x<36||h.x>W-36)h.vx*=-1;if(h.y<56||h.y>H-40)h.vy*=-1;h.x=Math.max(36,Math.min(W-36,h.x));h.y=Math.max(56,Math.min(H-40,h.y));
-  if(rng()<dt*.25){h.vx=(rng()-.5)*70;h.vy=(rng()-.5)*70;}
-  const d=Math.hypot(h.x-s.cat.x,h.y-s.cat.y);
-  if(d<46&&h.cool<=0){h.cool=2.2;h.rubbed++;s.rubs++;s.msg="蹭到！"+s.rubs+"/8";h.vx=(rng()-.5)*90;h.vy=(rng()-.5)*90;
-   if(s.rubs>=8){s.over=true;s.win=true;s.msg="全家都蹭過了，焗米睡了。";}}}
- // vacuum hunts, faster when you meow recently
- const vd=Math.hypot(s.cat.x-s.vac.x,s.cat.y-s.vac.y)||1, vs=s.meowCool>2.5?118:82;
- s.vac.x+=(s.cat.x-s.vac.x)/vd*vs*dt; s.vac.y+=(s.cat.y-s.vac.y)/vd*vs*dt; s.invuln-=dt;
- if(vd<40&&s.invuln<=0){s.hits++;s.invuln=2;s.msg="被吸塵器嚇到！"+s.hits+"/3";s.vac.x=30;s.vac.y=40;
-  if(s.hits>=3){s.over=true;s.win=false;s.msg="嚇到躲床底，今晚沒人蹭。";}}
- return s;}
-g.RubLogic={create,step,DIRS,W,H,mulberry};
+ // humans wander / attract / flee
+ for(const h of s.humans){const t=TYPES[h.row];h.anim+=dt;h.happy-=dt;h.cool-=dt;h.attract-=dt;h.flee-=dt;
+  if(h.cool>0){h.state='conseq';h.frame=t.conseqFrame;continue}
+  const dCat=Math.hypot(h.x-s.cat.x,h.y-s.cat.y);
+  const rubbing=dCat<54&&s.cat.stun<=0;
+  if(rubbing){h.state='pet';h.frame=(Math.floor(h.anim*2.4)%2)?4:3;h.face=s.cat.x>=h.x?1:-1;continue}
+  if(h.patience<t.patience)h.patience=Math.min(t.patience,h.patience+7*dt);
+  let tx=h.tx,ty=h.ty,spd=t.speed;
+  if(h.flee>0){tx=h.x+(h.x-s.cat.x);ty=h.y+(h.y-s.cat.y);spd=t.speed*2.1}
+  else if(h.attract>0&&dCat>70){tx=s.cat.x;ty=s.cat.y;spd=t.speed*1.7}
+  else{h.wait-=dt;if(h.wait<=0||Math.hypot(tx-h.x,ty-h.y)<8){h.tx=55+rng()*285;h.ty=155+rng()*310;h.wait=2+rng()*3;tx=h.tx;ty=h.ty}}
+  const d=Math.hypot(tx-h.x,ty-h.y);
+  if(d>6){const vx=(tx-h.x)/d*spd,vy=(ty-h.y)/d*spd;h.x+=vx*dt;h.y+=vy*dt;h.face=vx>=0?1:-1;
+   h.state='walk';h.frame=(Math.floor(h.anim*3.2)%2)?2:1}
+  else{h.state=h.happy>0?'happy':'idle';h.frame=h.happy>0?7:0}
+  h.x=Math.max(42,Math.min(W-42,h.x));h.y=Math.max(140,Math.min(H-36,h.y));
+  if(inPond(h.x,h.y)){h.y=448-58;h.ty=300}}
+ // rubbing session: greed vs bank
+ let near=-1,nd=1e9;
+ s.humans.forEach((h,i)=>{const d=Math.hypot(h.x-s.cat.x,h.y-s.cat.y);if(d<nd){nd=d;near=i}});
+ const h=near>=0?s.humans[near]:null;
+ if(h&&nd<54&&h.cool<=0&&s.cat.stun<=0){
+  if(s.session!==near){s.session=near;s.charge=0}
+  const t=TYPES[h.row];
+  // scared startles if you charge in fast
+  if(h.type==='scared'&&s.cat.speed>150&&nd<60){h.patience-=26*dt*4}
+  s.charge+=t.charge*dt;
+  h.patience-=t.drain*(1+s.carry*.6)*(s.carry>=4?1.8:1)*dt;
+  if(s.charge>=1){s.charge=0;s.carry++;h.happy=1;
+   s.msg=s.carry>=4?'💛塞滿了！快跑去入袋！':`蹭出💛 x${s.carry}，再蹭還是跑？`}
+  else if(h.patience<t.patience*.38)s.msg='⚠️ '+t.warn;
+  if(h.patience<=0)consequence(s,h,rng);
+ }else if(s.session>=0){const sh=s.humans[s.session];
+  if(Math.hypot(sh.x-s.cat.x,sh.y-s.cat.y)>82){ // bank: 見好就收
+   if(s.carry>0){s.banked+=s.carry;s.msg=`入袋！💛 ${s.banked}/${WIN_HEARTS}`;sh.happy=1.2;
+    if(s.banked>=WIN_HEARTS){s.over=true;s.win=true;s.msg='蹭滿了，焗米睡了。'}}
+   s.carry=0;s.charge=0;s.session=-1}}
+ // vacuum: readable patrol, alert chase
+ const vac=s.vac;vac.alert-=dt;
+ let vtx,vty,vsp;
+ if(vac.alert>0){vtx=s.cat.x;vty=s.cat.y;vsp=104}
+ else{const wp=PATROL[vac.wp];vtx=wp[0];vty=wp[1];vsp=60;
+  if(Math.hypot(vtx-vac.x,vty-vac.y)<10)vac.wp=(vac.wp+1)%PATROL.length}
+ const vd=Math.hypot(vtx-vac.x,vty-vac.y)||1;
+ if(!(inPond(vac.x+(vtx-vac.x)/vd*vsp*dt,vac.y+(vty-vac.y)/vd*vsp*dt))){
+  vac.x+=(vtx-vac.x)/vd*vsp*dt;vac.y+=(vty-vac.y)/vd*vsp*dt}
+ else vac.wp=(vac.wp+1)%PATROL.length;
+ s.invuln-=dt;
+ const cd=Math.hypot(s.cat.x-vac.x,s.cat.y-vac.y);
+ if(cd<38&&s.invuln<=0&&s.cat.stun<=0){s.hits++;s.invuln=2.5;s.vac.alert=0;
+  s.msg=`被吸塵器嚇到！${s.hits}/3`+(s.carry?` 💛-${s.carry}`:'');s.carry=0;s.charge=0;s.session=-1;
+  vac.x=PATROL[0][0];vac.y=PATROL[0][1];vac.wp=1;
+  if(s.hits>=3){s.over=true;s.win=false;s.lastShame='vacuum';s.msg='嚇到躲床底，今晚沒人蹭。'}}
+ return s}
+g.RubLogic={create,step,DIRS,W,H,mulberry,TYPES,PATROL,WIN_HEARTS,TIME,inPond};
 if(typeof module!=="undefined")module.exports=g.RubLogic;
 })(typeof window!=="undefined"?window:globalThis);
