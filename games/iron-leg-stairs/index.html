@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>鐵腿下樓梯｜焗米</title>
+<meta name="description" content="台北馬隔天，全城鐵腿。焗米四隻腳都在抖，還要下 20 階趕打卡。指針到綠區落腳，紅區軟腳跪下——跪滿 3 次變同事的表情包。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="鐵腿下樓梯｜焗米">
+<meta property="og:description" content="馬拉松隔天最難的不是跑，是下樓梯。抖著腿下完 20 階趕打卡，跪滿 3 次變表情包。">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/iron-leg-stairs/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/jumi-sit-trim.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="鐵腿下樓梯｜焗米">
+<meta name="twitter:description" content="指針到綠區落腳，貪快綠區變窄，紅區膝蓋罷工。跪滿 3 次變表情包。">
+<meta name="twitter:image" content="https://jumi-games.pages.dev/assets/jumi-sit-trim.webp">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    background:#ffd400;
+    background-image:radial-gradient(rgba(0,0,0,.16) 2.2px, transparent 2.6px);
+    background-size:16px 16px;
+    color:#141414;min-height:100dvh;
+    display:flex;justify-content:center;
+  }
+  #app{width:100%;max-width:430px;padding:10px 12px calc(14px + env(safe-area-inset-bottom));}
+  h1{
+    margin:2px 0 0;font-size:34px;font-weight:900;letter-spacing:2px;line-height:1.1;
+    text-shadow:3px 3px 0 #ff4d6d;
+  }
+  .sub{font-weight:800;font-size:14px;margin:4px 0 8px}
+  .sub b{background:#141414;color:#ffd400;padding:1px 6px}
+  /* HUD */
+  #hud{display:flex;gap:8px;margin-bottom:8px}
+  .hudbox{
+    flex:1;background:#fff;border:3px solid #141414;border-radius:10px;
+    box-shadow:3px 3px 0 #141414;padding:4px 8px;text-align:center;
+  }
+  .hudbox .lab{font-size:11px;font-weight:900;letter-spacing:2px}
+  .hudbox .val{font-size:22px;font-weight:900;line-height:1.15}
+  #timeVal.danger{color:#d90429}
+  .kneelDots{display:flex;justify-content:center;gap:5px;padding:5px 0 3px}
+  .kneelDots span{
+    width:18px;height:18px;border-radius:50%;border:3px solid #141414;background:#fff;
+    font-size:11px;font-weight:900;line-height:13px;color:#fff;
+  }
+  .kneelDots span.hit{background:#d90429}
+  #shakeWrap{margin-bottom:8px}
+  #shakeWrap .lab{font-size:12px;font-weight:900;letter-spacing:2px;display:flex;justify-content:space-between}
+  #shakeBar{height:16px;border:3px solid #141414;border-radius:8px;background:#fff;overflow:hidden}
+  #shakeFill{height:100%;width:0%;background:repeating-linear-gradient(45deg,#ff4d6d 0 10px,#d90429 10px 20px);transition:width .15s}
+  /* 舞台 */
+  #stage{
+    position:relative;height:300px;border:4px solid #141414;border-radius:14px;overflow:hidden;
+    background:#4cc9f0;
+    background-image:radial-gradient(rgba(255,255,255,.5) 2px, transparent 2.6px);
+    background-size:18px 18px;
+    box-shadow:5px 5px 0 #141414;
+  }
+  #stage .bigpain{
+    position:absolute;right:2px;top:-26px;font-size:150px;font-weight:900;color:rgba(255,255,255,.35);
+    transform:rotate(8deg);pointer-events:none;line-height:1;
+  }
+  .tread{
+    position:absolute;width:19%;height:26px;background:#fff;border:3px solid #141414;border-radius:5px;
+    box-shadow:0 5px 0 #141414;
+  }
+  .tread .num{position:absolute;right:3px;top:0;font-size:11px;font-weight:900;color:#888}
+  .tread.done{background:#ffe45e}
+  .tread.now{background:#ff8fa3}
+  #floor{
+    position:absolute;left:0;bottom:0;width:100%;height:34px;background:#141414;color:#ffd400;
+    font-weight:900;font-size:15px;letter-spacing:3px;display:flex;align-items:center;justify-content:center;
+  }
+  #cat{
+    position:absolute;width:104px;z-index:5;pointer-events:none;
+    filter:drop-shadow(3px 4px 0 rgba(0,0,0,.35));
+    transition:left .34s ease, top .34s ease;
+  }
+  #cat img{width:100%;display:block;transform:rotate(-4deg)}
+  #cat.trembling img{animation:tremble .09s infinite alternate}
+  @keyframes tremble{from{transform:rotate(-4deg) translateX(calc(var(--tremble,2px) * -1))}to{transform:rotate(-3deg) translateX(var(--tremble,2px))}}
+  #cat.kneel img{animation:kneelDrop .3s forwards}
+  @keyframes kneelDrop{0%{transform:rotate(-4deg) translateY(0)}60%{transform:rotate(7deg) translateY(14px)}100%{transform:rotate(4deg) translateY(10px)}}
+  #burst{
+    position:absolute;left:50%;top:38%;z-index:8;pointer-events:none;
+    transform:translate(-50%,-50%) rotate(-6deg) scale(0);
+    font-size:44px;font-weight:900;white-space:nowrap;
+    color:#fff;-webkit-text-stroke:2px #141414;text-shadow:4px 4px 0 #141414;
+  }
+  #burst.pop{animation:burstPop .75s ease forwards}
+  @keyframes burstPop{0%{transform:translate(-50%,-50%) rotate(-6deg) scale(0)}35%{transform:translate(-50%,-50%) rotate(-6deg) scale(1.25)}55%{transform:translate(-50%,-50%) rotate(-6deg) scale(1)}100%{transform:translate(-50%,-62%) rotate(-6deg) scale(1);opacity:0}}
+  #colleague{
+    position:absolute;left:8px;bottom:40px;z-index:6;display:none;
+    background:#fff;border:3px solid #141414;border-radius:10px;box-shadow:3px 3px 0 #141414;
+    font-size:13px;font-weight:900;padding:4px 8px;transform:rotate(-2deg);
+  }
+  #colleague.show{display:block;animation:watchBob .5s infinite alternate}
+  @keyframes watchBob{from{transform:rotate(-2deg) translateY(0)}to{transform:rotate(-1deg) translateY(-3px)}}
+  /* 節奏條 */
+  #barWrap{margin:12px 0 4px}
+  #bar{
+    position:relative;height:40px;border:4px solid #141414;border-radius:10px;overflow:hidden;
+    box-shadow:4px 4px 0 #141414;background:#d90429;
+  }
+  .zone{position:absolute;top:0;height:100%}
+  #zoneYellowL,#zoneYellowR{background:#ffb703}
+  #zoneGreen{background:#2ec4b6}
+  #needle{
+    position:absolute;top:-2px;width:8px;height:44px;background:#141414;border:2px solid #fff;
+    border-radius:4px;transform:translateX(-50%);z-index:3;
+  }
+  #barLabels{display:flex;justify-content:space-between;font-size:12px;font-weight:900;margin-top:3px}
+  #barLabels .g{color:#0a7c6e}#barLabels .y{color:#9a6a00}#barLabels .r{color:#d90429}
+  #hint{min-height:22px;text-align:center;font-weight:900;font-size:15px;margin:2px 0 6px}
+  /* 按鈕 */
+  #controls{display:flex;gap:10px}
+  button{
+    font-family:inherit;font-weight:900;border:4px solid #141414;border-radius:14px;cursor:pointer;
+    box-shadow:4px 4px 0 #141414;color:#141414;background:#fff;
+  }
+  button:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #141414}
+  button:disabled{opacity:.45;cursor:default}
+  #stepBtn{flex:1.6;min-height:76px!important;font-size:30px;background:#ff4d6d;color:#fff;letter-spacing:3px}
+  .sideBtns{flex:1;display:flex;flex-direction:column;gap:10px}
+  .sideBtns button{flex:1;font-size:17px;min-height:33px!important}
+  #rubBtn{background:#ffe45e}
+  #railBtn{background:#caf0f8}
+  #railBtn.on{background:#141414;color:#4cc9f0}
+  .keys{text-align:center;font-size:12px;font-weight:700;margin-top:8px;opacity:.75}
+  /* 覆蓋層 */
+  .overlay{
+    position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
+    background:rgba(20,20,20,.55);padding:16px;
+  }
+  .overlay[hidden]{display:none}
+  .card{
+    width:100%;max-width:380px;background:#fff;border:4px solid #141414;border-radius:16px;
+    box-shadow:7px 7px 0 #141414;padding:18px 18px 16px;text-align:center;
+    background-image:radial-gradient(rgba(255,77,109,.18) 2px, transparent 2.6px);background-size:16px 16px;
+  }
+  .card h2{margin:0 0 6px;font-size:30px;font-weight:900;text-shadow:2px 2px 0 #ffd400}
+  .card p{margin:6px 0;font-weight:700;font-size:15px;line-height:1.55;text-align:left}
+  .card p.center{text-align:center}
+  .card .bigbtn{width:100%;min-height:64px;font-size:24px;background:#ff4d6d;color:#fff;margin-top:10px;letter-spacing:2px}
+  .card .subbtn{width:100%;min-height:52px;font-size:17px;background:#ffe45e;margin-top:10px}
+  #resultStats{font-size:19px;font-weight:900;text-align:center;background:#ffd400;border:3px solid #141414;border-radius:10px;padding:8px;margin:10px 0}
+  #challenge{font-size:14px;background:#141414;color:#fff;border-radius:10px;padding:10px;line-height:1.6}
+  .stamp{
+    display:inline-block;border:4px solid #d90429;color:#d90429;font-weight:900;font-size:20px;
+    padding:2px 12px;border-radius:8px;transform:rotate(-6deg);letter-spacing:3px;margin:4px 0;
+  }
+  .stamp.win{border-color:#0a7c6e;color:#0a7c6e}
+  @media (max-width:360px){ h1{font-size:29px} #stage{height:270px} #cat{width:92px} }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>鐵腿下樓梯</h1>
+  <div class="sub">台北馬隔天 · <b>下完 20 階趕打卡</b> · 跪滿 3 次變表情包</div>
+
+  <div id="hud">
+    <div class="hudbox"><div class="lab">打卡倒數</div><div class="val" id="timeVal">40.0</div></div>
+    <div class="hudbox"><div class="lab">樓梯</div><div class="val" id="stepVal">0/20</div></div>
+    <div class="hudbox"><div class="lab">軟腳跪</div><div class="kneelDots" id="kneelDots"><span></span><span></span><span></span></div></div>
+  </div>
+
+  <div id="shakeWrap">
+    <div class="lab"><span>抖動</span><span id="shakeTxt">還穩得住</span></div>
+    <div id="shakeBar"><div id="shakeFill"></div></div>
+  </div>
+
+  <div id="stage">
+    <div class="bigpain">痛</div>
+    <div id="treads"></div>
+    <div id="cat"><img id="catImg" src="../../assets/jumi-actions/walk2.png" alt="焗米：橘白貓，兩眼都霧、程度不同，歪頭抖腿站在樓梯上"></div>
+    <div id="colleague">同事在樓下看（手機已舉起）</div>
+    <div id="burst"></div>
+    <div id="floor">1F · 打卡機在那邊</div>
+  </div>
+
+  <div id="barWrap">
+    <div id="bar">
+      <div class="zone" id="zoneYellowL"></div>
+      <div class="zone" id="zoneGreen"></div>
+      <div class="zone" id="zoneYellowR"></div>
+      <div id="needle"></div>
+    </div>
+    <div id="barLabels"><span class="r">紅＝軟腳跪</span><span class="y">黃＝抖</span><span class="g">綠＝穩</span><span class="y">黃＝抖</span><span class="r">紅＝軟腳跪</span></div>
+  </div>
+
+  <div id="hint">指針到綠區，按「落腳！」</div>
+
+  <div id="controls">
+    <button id="stepBtn" type="button">落腳！</button>
+    <div class="sideBtns">
+      <button id="rubBtn" type="button">揉腿 2 秒</button>
+      <button id="railBtn" type="button">扶扶手：關</button>
+    </div>
+  </div>
+  <div class="keys">空白鍵＝落腳 · R＝揉腿 · H＝扶扶手</div>
+</div>
+
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <h2>鐵腿下樓梯</h2>
+    <p>昨天台北馬 2.8 萬人跑完，焗米偷跟跑蹭早餐市集。今天週一，四隻腳都在抖，還要下樓趕打卡。</p>
+    <p><b>玩法：</b>指針掃到<b>綠區</b>按「落腳！」，下完 <b>20 階</b>。黃區會抖、紅區直接軟腳跪下，<b>跪滿 3 次</b>被同事拍成表情包，輸。40 秒沒到也輸。</p>
+    <p>貪快連踩，抖動累積、綠區變窄。<b>揉腿</b>清抖動但吃 2 秒；<b>扶扶手</b>綠區變寬，但每階都慢。第 10 階起，同事在樓下看你。</p>
+    <button class="bigbtn" id="startBtn" type="button">開始下樓</button>
+  </div>
+</div>
+
+<div class="overlay" id="resultOverlay" hidden>
+  <div class="card">
+    <h2 id="resultTitle">結算</h2>
+    <div><span class="stamp" id="resultStamp">表情包誕生</span></div>
+    <div id="resultStats"></div>
+    <p id="challenge"></p>
+    <button class="subbtn" id="copyBtn" type="button">複製戰書</button>
+    <button class="bigbtn" id="againBtn" type="button">再下一趟</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+const TOTAL = 20, TIME_LIMIT = 40, MAX_SHAKE = 12;
+const $ = id => document.getElementById(id);
+const els = {
+  time: $("timeVal"), step: $("stepVal"), kneelDots: $("kneelDots").children,
+  shakeFill: $("shakeFill"), shakeTxt: $("shakeTxt"), stage: $("stage"),
+  treads: $("treads"), cat: $("cat"), catImg: $("catImg"), burst: $("burst"),
+  colleague: $("colleague"), needle: $("needle"), hint: $("hint"),
+  zoneGreen: $("zoneGreen"), zoneYellowL: $("zoneYellowL"), zoneYellowR: $("zoneYellowR"),
+  stepBtn: $("stepBtn"), rubBtn: $("rubBtn"), railBtn: $("railBtn"),
+  startOverlay: $("startOverlay"), resultOverlay: $("resultOverlay"),
+};
+const SPRITES = {
+  walk: "../../assets/jumi-actions/walk2.png",
+  walkAlt: "../../assets/jumi-actions/walk4.png",
+  crouch: "../../assets/jumi-actions/crouch.png",
+  fall: "../../assets/jumi-actions/fall.png",
+  sit: "../../assets/jumi-actions/sit.png",
+  dance: "../../assets/jumi-actions/dance.png",
+};
+Object.values(SPRITES).forEach(src => { const i = new Image(); i.src = src; });
+
+let S = null;
+function freshState() {
+  return {
+    playing: false, over: false, step: 0, kneels: 0, shake: 0,
+    pos: 8, dir: 1, timeLeft: TIME_LIMIT, elapsed: 0,
+    lockUntil: 0, lockKind: "", handrail: false, pressure: false,
+    lastStepAt: -9, walkFlip: false, result: "",
+  };
+}
+S = freshState();
+
+/* ---------- 音效（WebAudio 合成） ---------- */
+let AC = null;
+function audio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+  if (AC && AC.state === "suspended") AC.resume();
+  return AC;
+}
+function tone(freq, dur, type, slideTo, vol, delay) {
+  const ac = audio(); if (!ac) return;
+  const t0 = ac.currentTime + (delay || 0);
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || "square"; o.frequency.setValueAtTime(freq, t0);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t0 + dur);
+  g.gain.setValueAtTime(vol || 0.12, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+const sfx = {
+  green() { tone(660, .12, "square", 990, .10); tone(1320, .1, "sine", null, .08, .05); },
+  yellow() { tone(300, .18, "sawtooth", 220, .07); tone(340, .14, "sawtooth", 260, .05, .07); },
+  red() { tone(420, .5, "sawtooth", 70, .16); tone(90, .35, "square", 45, .18, .12); },
+  rub() { tone(500, .3, "sine", 760, .08); tone(620, .3, "sine", 900, .07, .25); },
+  rush() { tone(200, .07, "square", 160, .06); },
+  win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .22, "square", null, .11, i * .13)); },
+  lose() { [392, 370, 349, 311].forEach((f, i) => tone(f, .3, "triangle", f * .94, .13, i * .24)); },
+  tick() { tone(1100, .05, "square", null, .05); },
+};
+
+/* ---------- 機制 ---------- */
+function greenWidth() {
+  if (S.shake >= 9) return 0; // 抖到沒綠區：先揉腿
+  let w = 38 - S.step * 0.45 - S.shake * 2.6 - (S.pressure ? 6 : 0) + (S.handrail ? 12 : 0);
+  return Math.max(7, Math.min(48, w));
+}
+function yellowHalf() {
+  return Math.max(2.5, 12 - S.shake * 1.0 - S.step * 0.2);
+}
+function needleSpeed() { // %/秒
+  return (52 + S.step * 1.1 + S.shake * 5 + (S.pressure ? 10 : 0)) * (S.handrail ? 0.72 : 1);
+}
+function judge(pos) {
+  const d = Math.abs(pos - 50), g = greenWidth() / 2;
+  if (d <= g) return "green";
+  if (d <= g + yellowHalf()) return "yellow";
+  return "red";
+}
+function burst(text, color) {
+  els.burst.textContent = text;
+  els.burst.style.color = color || "#fff";
+  els.burst.classList.remove("pop"); void els.burst.offsetWidth;
+  els.burst.classList.add("pop");
+}
+function setSprite(name) { els.catImg.src = SPRITES[name]; }
+function lock(seconds, kind) {
+  S.lockUntil = performance.now() / 1000 + seconds;
+  S.lockKind = kind;
+}
+function isLocked() { return performance.now() / 1000 < S.lockUntil; }
+
+function doStep() {
+  if (!S.playing || S.over) return;
+  audio();
+  if (isLocked()) {
+    // 搶步：動畫還沒完就連踩，膝蓋抗議，抖動累積
+    if (S.lockKind === "step" || S.lockKind === "rail") {
+      S.shake = Math.min(MAX_SHAKE, S.shake + 1.5);
+      els.hint.textContent = "搶步！膝蓋抗議，抖動 +" ;
+      sfx.rush(); render();
+    }
+    return;
+  }
+  const now = performance.now() / 1000;
+  const verdict = judge(S.pos);
+  S.lastStepAt = now;
+  // 判定後指針重置到邊緣重新掃入：每一步都要重新瞄準，
+  // 鎖定期間凍結在原地重判會陰到手快的正常玩家。
+  S.dir = -S.dir; S.pos = S.dir > 0 ? 6 : 94;
+  if (verdict === "red") {
+    S.kneels++;
+    S.shake = Math.max(S.shake, 6);
+    setSprite("fall");
+    els.cat.classList.add("kneel");
+    burst("膝蓋罷工！", "#ff4d6d");
+    els.hint.textContent = "喀嚓！同事拍下來了，表情包 +" + S.kneels;
+    sfx.red(); lock(1.4, "kneel");
+    if (S.kneels >= 3) { render(); return endGame(false, "kneel"); }
+    setTimeout(() => { if (!S.over) { setSprite("walk"); els.cat.classList.remove("kneel"); } }, 1400);
+  } else {
+    S.step++;
+    S.walkFlip = !S.walkFlip;
+    setSprite(S.walkFlip ? "walkAlt" : "walk");
+    if (verdict === "green") {
+      S.shake = Math.min(MAX_SHAKE, S.shake + 0.9);
+      burst("穩！", "#2ec4b6"); els.hint.textContent = "穩穩落腳。";
+      sfx.green();
+    } else {
+      S.shake = Math.min(MAX_SHAKE, S.shake + 2.2);
+      burst("抖！", "#ffb703"); els.hint.textContent = "抖著下去了，綠區變窄。";
+      sfx.yellow();
+    }
+    if (S.step >= 10 && !S.pressure) {
+      S.pressure = true;
+      els.colleague.classList.add("show");
+      els.hint.textContent = "第 10 階：同事在樓下看，綠區再縮！";
+      burst("被看著！", "#fff");
+    }
+    if (S.step >= TOTAL) { render(); return endGame(true, "arrive"); }
+    lock(S.handrail ? 1.3 : 0.38, S.handrail ? "rail" : "step");
+    if (S.handrail) els.hint.textContent = "扶著扶手慢慢挪…";
+  }
+  render();
+}
+function doRub() {
+  if (!S.playing || S.over || isLocked()) return;
+  audio();
+  S.dir = -S.dir; S.pos = S.dir > 0 ? 6 : 94; // 揉完也要重新瞄準
+  setSprite("crouch");
+  burst("揉揉揉…", "#ffe45e");
+  els.hint.textContent = "揉腿中，抖動清零（打卡時間照跑）";
+  sfx.rub(); lock(2, "rub");
+  setTimeout(() => { if (!S.over) setSprite("walk"); }, 2000);
+  render();
+}
+function toggleRail() {
+  if (!S.playing || S.over || isLocked()) return;
+  audio();
+  S.handrail = !S.handrail;
+  els.railBtn.textContent = "扶扶手：" + (S.handrail ? "開" : "關");
+  els.railBtn.classList.toggle("on", S.handrail);
+  els.hint.textContent = S.handrail ? "扶手模式：綠區變寬，每階固定慢。" : "放開扶手：快，但靠自己。";
+  tone(S.handrail ? 520 : 380, .1, "square", null, .08);
+  render();
+}
+function endGame(won, reason) {
+  S.over = true; S.playing = false; S.result = won ? "win" : reason;
+  const used = (TIME_LIMIT - Math.max(0, S.timeLeft)).toFixed(1);
+  setSprite(won ? "dance" : "sit");
+  els.cat.classList.remove("kneel");
+  if (won) { burst("打卡成功！", "#2ec4b6"); sfx.win(); } else { burst(reason === "kneel" ? "表情包誕生！" : "遲到了！", "#ff4d6d"); sfx.lose(); }
+  $("resultTitle").textContent = won ? "到一樓了！" : (reason === "kneel" ? "跪滿 3 次" : "打卡遲到");
+  const stamp = $("resultStamp");
+  stamp.textContent = won ? "全勤保住" : (reason === "kneel" ? "表情包誕生" : "全勤歸零");
+  stamp.classList.toggle("win", won);
+  $("resultStats").textContent = "下 " + S.step + "/20 階 · 跪 " + S.kneels + " 次 · 用時 " + used + " 秒";
+  $("challenge").textContent = won
+    ? "戰書：我鐵腿下 20 階只跪 " + S.kneels + " 次、" + used + " 秒打卡。昨天跑過台北馬的，換你下樓梯——輸的請罐頭，贏的傳給下一個。"
+    : "戰書：我下樓梯跪了 " + S.kneels + " 次" + (reason === "timeout" ? "還遲到" : "變表情包") + "。昨天跑過台北馬的，你敢不敢下這 20 階？輸的請罐頭，贏的傳給下一個。";
+  setTimeout(() => { els.resultOverlay.hidden = false; }, 650);
+  render();
+}
+function startGame() {
+  audio();
+  S = freshState(); S.playing = true;
+  els.startOverlay.hidden = true; els.resultOverlay.hidden = true;
+  els.colleague.classList.remove("show");
+  els.railBtn.textContent = "扶扶手：關"; els.railBtn.classList.remove("on");
+  els.cat.classList.remove("kneel");
+  setSprite("walk");
+  els.hint.textContent = "指針到綠區，按「落腳！」";
+  lastTickSecond = Math.ceil(TIME_LIMIT);
+  render();
+}
+
+/* ---------- 渲染 ---------- */
+function render() {
+  els.time.textContent = Math.max(0, S.timeLeft).toFixed(1);
+  els.time.classList.toggle("danger", S.playing && S.timeLeft <= 8);
+  els.step.textContent = S.step + "/20";
+  for (let i = 0; i < 3; i++) {
+    els.kneelDots[i].classList.toggle("hit", i < S.kneels);
+    els.kneelDots[i].textContent = i < S.kneels ? "跪" : "";
+  }
+  els.shakeFill.style.width = (S.shake / MAX_SHAKE * 100) + "%";
+  els.shakeTxt.textContent =
+    S.shake >= 9 ? "抖到沒綠區！快揉腿" :
+    S.shake >= 6 ? "抖得很兇" :
+    S.shake >= 3 ? "開始抖了" : "還穩得住";
+  // 節奏條分區
+  const g = greenWidth(), y = yellowHalf();
+  els.zoneGreen.style.left = (50 - g / 2) + "%"; els.zoneGreen.style.width = g + "%";
+  els.zoneYellowL.style.left = (50 - g / 2 - y) + "%"; els.zoneYellowL.style.width = y + "%";
+  els.zoneYellowR.style.left = (50 + g / 2) + "%"; els.zoneYellowR.style.width = y + "%";
+  els.needle.style.left = S.pos + "%";
+  // 樓梯（往左下，貓面朝左不用翻圖）
+  const start = Math.max(0, Math.min(TOTAL - 9, S.step - 2));
+  let html = "";
+  for (let k = 0; k < 9; k++) {
+    const idx = start + k;
+    const x = 79 - k * 10.2, yTop = 6 + k * 9.6;
+    html += '<div class="tread' + (idx < S.step ? " done" : idx === S.step ? " now" : "") +
+      '" style="left:' + x + '%;top:' + yTop + '%"><span class="num">' + (idx + 1) + '</span></div>';
+  }
+  els.treads.innerHTML = html;
+  const k = S.step - start;
+  els.cat.style.left = "calc(" + (79 - k * 10.2) + "% - 34px)";
+  els.cat.style.top = "calc(" + (6 + k * 9.6) + "% - 74px)";
+  els.cat.style.setProperty("--tremble", (1 + S.shake * 0.45) + "px");
+  els.cat.classList.toggle("trembling", S.shake >= 2 && !S.over);
+  const locked = isLocked();
+  els.rubBtn.disabled = !S.playing || locked;
+  els.railBtn.disabled = !S.playing || locked;
+}
+
+/* ---------- 主迴圈 ---------- */
+let lastT = performance.now(), lastTickSecond = TIME_LIMIT;
+function frame(nowMs) {
+  const dt = Math.min(0.05, (nowMs - lastT) / 1000); lastT = nowMs;
+  if (S.playing && !S.over) {
+    S.timeLeft -= dt; S.elapsed += dt;
+    if (S.timeLeft <= 0) { S.timeLeft = 0; render(); endGame(false, "timeout"); }
+    else {
+      const sec = Math.ceil(S.timeLeft);
+      if (sec !== lastTickSecond) { lastTickSecond = sec; if (sec <= 5) sfx.tick(); }
+      const locked = isLocked();
+      if (!locked || S.lockKind === "step") {
+        S.pos += S.dir * needleSpeed() * dt;
+        if (S.pos >= 100) { S.pos = 100 - (S.pos - 100); S.dir = -1; }
+        if (S.pos <= 0) { S.pos = -S.pos; S.dir = 1; }
+      }
+      if (S.lockKind === "rub" && locked) {
+        S.shake = Math.max(0, S.shake - (MAX_SHAKE / 2) * dt);
+      } else if (!locked && nowMs / 1000 - S.lastStepAt > 1.2) {
+        S.shake = Math.max(0, S.shake - 0.4 * dt); // 站著喘，抖動慢慢退
+      }
+      render();
+    }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+render();
+
+/* ---------- 輸入 ---------- */
+els.stepBtn.addEventListener("click", doStep);
+els.rubBtn.addEventListener("click", doRub);
+els.railBtn.addEventListener("click", toggleRail);
+$("startBtn").addEventListener("click", startGame);
+$("againBtn").addEventListener("click", startGame);
+$("copyBtn").addEventListener("click", async () => {
+  const text = $("challenge").textContent +
+    "\nhttps://jumi-games.pages.dev/games/iron-leg-stairs/?utm_source=share&utm_medium=challenge&utm_campaign=iron-leg-stairs";
+  try { await navigator.clipboard.writeText(text); $("copyBtn").textContent = "戰書複製好了"; }
+  catch (e) { $("copyBtn").textContent = "複製失敗，手動選字吧"; }
+  setTimeout(() => { $("copyBtn").textContent = "複製戰書"; }, 2000);
+});
+document.addEventListener("keydown", e => {
+  if (e.repeat) return;
+  if (e.code === "Space") { e.preventDefault(); if (!els.startOverlay.hidden) startGame(); else if (!els.resultOverlay.hidden) startGame(); else doStep(); }
+  else if (e.key === "r" || e.key === "R") doRub();
+  else if (e.key === "h" || e.key === "H") toggleRail();
+});
+
+/* QA 掛鉤：只讀狀態 + 走正常輸入路徑，給自動驗收用 */
+window.__ironLegQA = {
+  state: () => ({ playing: S.playing, over: S.over, step: S.step, kneels: S.kneels,
+    shake: +S.shake.toFixed(2), pos: +S.pos.toFixed(1), timeLeft: +S.timeLeft.toFixed(1),
+    green: +greenWidth().toFixed(1), locked: isLocked(), result: S.result }),
+};
+</script>
+</body>
+</html>
