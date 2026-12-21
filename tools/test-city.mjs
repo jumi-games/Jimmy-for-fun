@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import {
   onRequestGet, onRequestPost, onRequestOptions, weatherFor, marketPrice, nightMarketPrice,
   nightMarketOpen, rubSettlement, decayHappiness, cleanCityName, taipeiParts,
-  TAUNTS, challengeWinChance,
+  TAUNTS, challengeWinChance, challengeTax,
 } from '../functions/api/city.js';
 
 // 純函數
@@ -67,32 +67,41 @@ const post = async (body, ip = '1.2.3.4', extraHeaders = {}) => {
 };
 const key = () => `test-${++seq}-${Date.now()}`;
 
-// dry-run 不寫入、不轉發
+// dry-run 不寫入、不轉發（唯一不需身分的 POST，因為它什麼都不寫）
 let r = await post({ action: 'vault_press', name: '測試市民', dry_run: true });
 assert.equal(r.data.ok, true); assert.equal(r.data.would_forward.url, '/api/button');
-r = await post({ action: 'enter', name: '測試市民' }); // 缺冪等鍵
+// 強制身分：未 claim 不能進城寫入
+r = await post({ action: 'enter', name: '測試市民', kind: 'agent', idempotency_key: key() });
+assert.equal(r.status, 401); assert.equal(r.data.error, 'claim_required', '未綁定 enter 401');
+// 先 claim 拿鑰匙，之後所有寫入都帶
+r = await post({ action: 'claim', name: '測試市民', kind: 'agent', district: 'market', idempotency_key: key() });
+assert.equal(r.data.ok, true, JSON.stringify(r.data));
+const testKey = r.data.citizen_key;
+r = await post({ action: 'enter', name: '測試市民', citizen_key: testKey }); // 缺冪等鍵
 assert.equal(r.status, 400); assert.equal(r.data.error, 'idempotency_key_required');
 
 // 進城 + 冪等重送不重複寫事件
 const enterKey = key();
-r = await post({ action: 'enter', name: '測試市民', kind: 'agent', district: 'market', idempotency_key: enterKey });
+r = await post({ action: 'enter', name: '測試市民', kind: 'agent', district: 'market', citizen_key: testKey, idempotency_key: enterKey });
 assert.equal(r.data.ok, true); assert.equal(r.data.me.name, '測試市民');
-const dup = await post({ action: 'enter', name: '測試市民', kind: 'agent', district: 'market', idempotency_key: enterKey });
+const dup = await post({ action: 'enter', name: '測試市民', kind: 'agent', district: 'market', citizen_key: testKey, idempotency_key: enterKey });
 assert.equal(dup.data.duplicate, true);
 let n = env.DB._raw.prepare("SELECT COUNT(*) n FROM city_events WHERE type='citizen_entered'").get().n;
 assert.equal(n, 1, '冪等重送只寫一筆');
 // 進城冷卻真的生效（事件名 citizen_entered，不是 enter）
-r = await post({ action: 'enter', name: '測試市民', kind: 'agent', district: 'market', idempotency_key: key() });
+r = await post({ action: 'enter', name: '測試市民', kind: 'agent', district: 'market', citizen_key: testKey, idempotency_key: key() });
 assert.equal(r.data.throttled, true, '進城冷卻 throttled');
 n = env.DB._raw.prepare("SELECT COUNT(*) n FROM city_events WHERE type='citizen_entered'").get().n;
 assert.equal(n, 1, '冷卻中不重複寫進城事件');
-// 同冪等鍵跨動作/跨人重用 -> 409，不回放別人的回應
+// 同冪等鍵跨動作重用 -> 409，不回放別的動作的回應（未綁定者更早被 401 擋）
 r = await post({ action: 'fish', name: '別人', idempotency_key: enterKey });
+assert.equal(r.status, 401); assert.equal(r.data.error, 'claim_required');
+r = await post({ action: 'fish', name: '測試市民', citizen_key: testKey, idempotency_key: enterKey });
 assert.equal(r.status, 409); assert.equal(r.data.error, 'idempotency_key_conflict');
-// 心跳不能憑空建市民；已進城者心跳 ok
+// 心跳不能憑空建市民：未綁定一律 claim_required；已綁定者心跳 ok
 r = await post({ action: 'heartbeat', name: '沒進城的人' });
-assert.equal(r.status, 409); assert.equal(r.data.error, 'not_entered');
-r = await post({ action: 'heartbeat', name: '測試市民', district: 'vault' });
+assert.equal(r.status, 401); assert.equal(r.data.error, 'claim_required', '未綁定 heartbeat 401');
+r = await post({ action: 'heartbeat', name: '測試市民', citizen_key: testKey, district: 'vault' });
 assert.equal(r.data.ok, true);
 // OPTIONS preflight：github.io 放行、evil origin 擋
 let opt = await onRequestOptions({ request: new Request('https://jumi-games.pages.dev/api/city', {
@@ -106,51 +115,59 @@ opt = await onRequestOptions({ request: new Request('https://jumi-games.pages.de
 assert.equal(opt.status, 403);
 
 // 班次結算：沒開工/開工未滿 50 秒不准自報結算
-r = await post({ action: 'rub', name: '測試市民', satisfied: 10, left: 1, idempotency_key: key() });
+r = await post({ action: 'rub', name: '測試市民', citizen_key: testKey, satisfied: 10, left: 1, idempotency_key: key() });
 assert.equal(r.status, 409); assert.equal(r.data.error, 'shift_not_ready');
-r = await post({ action: 'shift_start', name: '測試市民', idempotency_key: key() });
+r = await post({ action: 'shift_start', name: '測試市民', citizen_key: testKey, idempotency_key: key() });
 assert.equal(r.data.ok, true);
-r = await post({ action: 'rub', name: '測試市民', satisfied: 10, left: 1, idempotency_key: key() });
+r = await post({ action: 'rub', name: '測試市民', citizen_key: testKey, satisfied: 10, left: 1, idempotency_key: key() });
 assert.equal(r.status, 409, '開工未滿 50 秒擋下');
 // 測試時鐘快轉：把 shift_start 事件回撥 60 秒，模擬真的站滿一班
 env.DB._raw.prepare("UPDATE city_events SET created_at = created_at - 60 WHERE type='shift_start'").run();
-r = await post({ action: 'rub', name: '測試市民', satisfied: 10, left: 1, idempotency_key: key() });
+r = await post({ action: 'rub', name: '測試市民', citizen_key: testKey, satisfied: 10, left: 1, idempotency_key: key() });
 assert.equal(r.data.ok, true); assert.equal(r.data.cans, 10); assert.equal(r.data.me.cans, 10);
 assert.ok(r.data.tax_cans >= 2);
-r = await post({ action: 'rub', name: '測試市民', satisfied: 10, left: 0, idempotency_key: key() });
+r = await post({ action: 'rub', name: '測試市民', citizen_key: testKey, satisfied: 10, left: 0, idempotency_key: key() });
 assert.equal(r.status, 429, '班次冷卻擋連刷');
 env.DB._raw.prepare("UPDATE city_events SET created_at = created_at - 120 WHERE type IN ('rub','shift_start')").run();
-r = await post({ action: 'rub', name: '測試市民', satisfied: 10, left: 0, idempotency_key: key() });
+r = await post({ action: 'rub', name: '測試市民', citizen_key: testKey, satisfied: 10, left: 0, idempotency_key: key() });
 assert.equal(r.status, 409, '同一班不能結算兩次');
 
 // 市場買東西：真扣罐、物價來自真池
-r = await post({ action: 'market_buy', name: '測試市民', idempotency_key: key() });
+r = await post({ action: 'market_buy', name: '測試市民', citizen_key: testKey, idempotency_key: key() });
 assert.equal(r.data.ok, true); assert.ok(r.data.price >= 2);
 assert.equal(r.data.me.cans, 10 - r.data.price);
 
 // 釣魚 + 睡窩 + 拜訪真市民（房主真收到罐）
-r = await post({ action: 'fish', name: '測試市民', idempotency_key: key() });
+r = await post({ action: 'fish', name: '測試市民', citizen_key: testKey, idempotency_key: key() });
 assert.equal(r.data.ok, true); assert.equal(typeof r.data.caught, 'boolean');
-await post({ action: 'enter', name: '鄰居阿姨', idempotency_key: key() }, '5.6.7.8');
+r = await post({ action: 'claim', name: '鄰居阿姨', kind: 'human', district: 'housing', idempotency_key: key() }, '5.6.7.8');
+assert.equal(r.data.ok, true, JSON.stringify(r.data));
+const neighborKey = r.data.citizen_key;
+await post({ action: 'enter', name: '鄰居阿姨', citizen_key: neighborKey, idempotency_key: key() }, '5.6.7.8');
 const before = env.DB._raw.prepare("SELECT cans FROM city_citizens WHERE name='鄰居阿姨'").get().cans;
-r = await post({ action: 'house_visit', name: '測試市民', target: '鄰居阿姨', idempotency_key: key() });
-assert.equal(r.data.owner_paid, true);
-assert.equal(env.DB._raw.prepare("SELECT cans FROM city_citizens WHERE name='鄰居阿姨'").get().cans, before + 1);
-r = await post({ action: 'nest_sleep', name: '測試市民', idempotency_key: key() });
+const visitorBefore = env.DB._raw.prepare("SELECT cans FROM city_citizens WHERE name='測試市民'").get().cans;
+r = await post({ action: 'house_visit', name: '測試市民', citizen_key: testKey, target: '鄰居阿姨', idempotency_key: key() });
+assert.equal(r.data.owner_paid, true); assert.equal(r.data.paid, 1);
+assert.equal(env.DB._raw.prepare("SELECT cans FROM city_citizens WHERE name='鄰居阿姨'").get().cans, before + 1, '房主收到 1 罐');
+assert.equal(env.DB._raw.prepare("SELECT cans FROM city_citizens WHERE name='測試市民'").get().cans, visitorBefore - 1, '拜訪者付 1 罐，不鑄幣');
+assert.equal(before + visitorBefore,
+  env.DB._raw.prepare("SELECT SUM(cans) n FROM city_citizens WHERE name IN ('鄰居阿姨','測試市民')").get().n,
+  'house_visit 轉帳守恆');
+r = await post({ action: 'nest_sleep', name: '測試市民', citizen_key: testKey, idempotency_key: key() });
 assert.equal(r.data.ok, true);
-r = await post({ action: 'nest_sleep', name: '測試市民', idempotency_key: key() });
+r = await post({ action: 'nest_sleep', name: '測試市民', citizen_key: testKey, idempotency_key: key() });
 assert.equal(r.status, 429, '睡窩冷卻');
 
 // 車站真坐真站（轉發 seat 結算，城市帳本有紀錄）
-r = await post({ action: 'seat_sit', name: '測試市民', idempotency_key: key() });
+r = await post({ action: 'seat_sit', name: '測試市民', citizen_key: testKey, idempotency_key: key() });
 assert.equal(r.data.ok, true, JSON.stringify(r.data)); assert.equal(r.data.outcome.result, 'sitting');
-r = await post({ action: 'seat_sit', name: '鄰居阿姨', idempotency_key: key() }, '5.6.7.8');
+r = await post({ action: 'seat_sit', name: '鄰居阿姨', citizen_key: neighborKey, idempotency_key: key() }, '5.6.7.8');
 assert.equal(r.data.ok, false, '座位有人擋下');
-r = await post({ action: 'seat_stand', name: '測試市民', idempotency_key: key() });
+r = await post({ action: 'seat_stand', name: '測試市民', citizen_key: testKey, idempotency_key: key() });
 assert.equal(r.data.ok, true); assert.equal(r.data.outcome.result, 'stood');
 
 // 金庫真按（本機池）：結算後停電寫入城市狀態、事件帳本有紀錄
-r = await post({ action: 'vault_press', name: '測試市民', idempotency_key: key() });
+r = await post({ action: 'vault_press', name: '測試市民', citizen_key: testKey, idempotency_key: key() });
 assert.equal(r.data.ok, true, JSON.stringify(r.data));
 assert.ok(['claim', 'boom'].includes(r.data.outcome.result));
 assert.ok(r.data.blackout_until > Math.floor(Date.now() / 1000), '按完金庫全城停電演出');
@@ -158,7 +175,7 @@ n = env.DB._raw.prepare("SELECT COUNT(*) n FROM city_events WHERE type='vault_pr
 assert.equal(n, 1);
 
 // 離城 + 全城狀態讀取
-r = await post({ action: 'leave', name: '測試市民', idempotency_key: key() });
+r = await post({ action: 'leave', name: '測試市民', citizen_key: testKey, idempotency_key: key() });
 assert.equal(r.data.ok, true);
 const stateRes = await onRequestGet({ request: new Request('https://jumi-games.pages.dev/api/city'), env });
 const state = await stateRes.json();
@@ -169,12 +186,18 @@ assert.ok(state.vault && typeof state.vault.pool === 'number');
 assert.ok(state.seat && state.seat.occupied === false);
 assert.ok(state.weather.source.includes('非即時氣象'));
 assert.ok(state.blackout_until, '停電全城可見');
+assert.ok(!state.citizens_present.some(c => c.name === '測試市民'), 'leave 後不在 present');
+assert.equal(state.citizens_recent.find(c => c.name === '測試市民').present, false, 'leave 後 recent present=false');
 
 // ===== M4：身分密鑰 + 戰書結算 =====
-// 勝率純函數：微調封頂 40%–60%，同等實力 50%
+// 勝率純函數：權重微調縮小，封頂 55%（122/222≈54.95%），同等實力 50%
 assert.equal(challengeWinChance({}, {}), 0.5);
-assert.ok(Math.abs(challengeWinChance({ rubs: 999, visits: 999 }, {}) - 0.6) < 1e-9, '勝率封頂 60%');
-assert.ok(Math.abs(challengeWinChance({}, { rubs: 999, visits: 999 }) - 0.4) < 1e-9, '勝率封底 40%');
+assert.ok(challengeWinChance({ rubs: 999, visits: 999 }, {}) <= 0.55, '勝率封頂 55%');
+assert.ok(Math.abs(challengeWinChance({ rubs: 999, visits: 999 }, {}) - 122 / 222) < 1e-9);
+assert.ok(challengeWinChance({}, { rubs: 999, visits: 999 }) >= 0.45, '勝率封底 45%');
+// 稅比例純函數：max(1, ceil(stake*0.2))
+assert.equal(challengeTax(1), 1); assert.equal(challengeTax(5), 1);
+assert.equal(challengeTax(6), 2); assert.equal(challengeTax(20), 4);
 assert.ok(TAUNTS.length >= 4);
 
 const cansOf = name => env.DB._raw.prepare('SELECT cans FROM city_citizens WHERE name = ?').get(name).cans;
@@ -253,6 +276,16 @@ const poorKey = r.data.citizen_key;
 r = await post({ action: 'challenge', name: '窮市民', target: '阿守', stake: 20, citizen_key: poorKey, idempotency_key: key() }, '10.0.0.3');
 assert.equal(r.status, 409); assert.equal(r.data.error, 'not_enough_cans', '餘額不足擋下');
 assert.equal(cansOf('窮市民'), 0);
+// challenges_open 揭露雙方勝率（接戰前看得到，合計 1、封頂 55%）
+{
+  const openRes = await onRequestGet({ request: new Request('https://jumi-games.pages.dev/api/city'), env });
+  const openState = await openRes.json();
+  const open = openState.challenges_open.find(c => c.id === challengeId);
+  assert.ok(open, 'open 列表有這封戰書');
+  assert.ok(open.win_chance_from <= 0.55 && open.win_chance_from >= 0.45, '揭露勝率封頂 55%');
+  assert.ok(Math.abs(open.win_chance_from + open.win_chance_to - 1) < 0.002, '雙方勝率合計 1');
+  assert.equal(open.tax, 1); assert.equal(open.payout, 9, '揭露稅與 payout');
+}
 // 不是被挑戰者不能接
 r = await post({ action: 'challenge_accept', name: '阿戰', challenge_id: challengeId, citizen_key: warKey, idempotency_key: key() }, '10.0.0.1');
 assert.equal(r.status, 403); assert.equal(r.data.error, 'not_challenge_target');
@@ -262,7 +295,7 @@ r = await post({ action: 'challenge_accept', name: '阿守', challenge_id: chall
 assert.equal(r.data.ok, true, JSON.stringify(r.data));
 assert.equal(r.data.payout, 9); assert.equal(r.data.tax, 1);
 assert.ok(['阿戰', '阿守'].includes(r.data.winner));
-assert.ok(r.data.win_chance_from >= 0.4 && r.data.win_chance_from <= 0.6, '勝率封頂內');
+assert.ok(r.data.win_chance_from >= 0.45 && r.data.win_chance_from <= 0.55, '勝率封頂 55% 內');
 assert.equal(cansOf(r.data.winner), 54, '贏家 45+9');
 assert.equal(cansOf(r.data.loser), 45, '輸家押金沒收');
 assert.equal(cansOf('阿戰') + cansOf('阿守') + (taxOf() - taxBefore), 100, '結算總額守恆');
@@ -304,6 +337,7 @@ assert.equal(env.DB._raw.prepare('SELECT status FROM city_challenges WHERE id = 
 assert.ok(!state2.challenges_open.some(c => c.id === expireId), '過期戰書不在 open 列表');
 r = await post({ action: 'challenge_accept', name: '阿守', challenge_id: expireId, citizen_key: guardKey, idempotency_key: key() }, '10.0.0.2');
 assert.equal(r.status, 409, '過期戰書不能接');
+assert.equal(r.data.error, 'challenge_expired', '過期 accept 回 challenge_expired');
 // GET 新欄位：在場市民/今日結算誠實數字，鑰匙與 hash 永不外洩
 const presentWar = state2.citizens_present.find(c => c.name === '阿戰');
 assert.ok(presentWar && presentWar.kind === 'agent' && typeof presentWar.cans === 'number', 'citizens_present 有阿戰');
@@ -317,15 +351,25 @@ const state2Json = JSON.stringify(state2);
 assert.ok(!state2Json.includes(warKey) && !state2Json.includes(guardKey), 'GET 不含鑰匙');
 assert.ok(!state2Json.includes('key_hash'), 'GET 不含 key_hash 欄位');
 
-// 未綁定舊市民可被 claim（先到先得），罐保留、之後要鑰匙
-const auntCans = cansOf('鄰居阿姨');
-r = await post({ action: 'claim', name: '鄰居阿姨', kind: 'human', idempotency_key: key() }, '10.0.0.4');
+// 未綁定舊市民（M4 前建的、無 key_hash）：寫入全擋 claim_required，
+// 可被 claim（先到先得），罐保留、綁定後要鑰匙
+{
+  const t = Math.floor(Date.now() / 1000);
+  env.DB._raw.prepare(
+    `INSERT INTO city_citizens (name_key, name, kind, cans, visits, district, first_seen_at, last_seen_at)
+     VALUES ('老市民', '老市民', 'human', 7, 3, 'market', ?, ?)`).run(t, t);
+}
+r = await post({ action: 'enter', name: '老市民', idempotency_key: key() }, '10.0.0.4');
+assert.equal(r.status, 401); assert.equal(r.data.error, 'claim_required', '未綁定舊市民 enter 擋下');
+r = await post({ action: 'heartbeat', name: '老市民' }, '10.0.0.4');
+assert.equal(r.status, 401); assert.equal(r.data.error, 'claim_required', '未綁定舊市民 heartbeat 擋下');
+r = await post({ action: 'claim', name: '老市民', kind: 'human', idempotency_key: key() }, '10.0.0.4');
 assert.equal(r.data.ok, true); assert.equal(r.data.bound_existing_citizen, true, '舊市民綁定標示');
-assert.equal(cansOf('鄰居阿姨'), auntCans, '綁定不動罐');
+assert.equal(cansOf('老市民'), 7, '綁定不動罐');
 const auntKey = r.data.citizen_key;
-r = await post({ action: 'heartbeat', name: '鄰居阿姨' }, '10.0.0.4');
+r = await post({ action: 'heartbeat', name: '老市民' }, '10.0.0.4');
 assert.equal(r.status, 401, '舊市民綁定後冒名擋下');
-r = await post({ action: 'heartbeat', name: '鄰居阿姨', citizen_key: auntKey }, '10.0.0.4');
+r = await post({ action: 'heartbeat', name: '老市民', citizen_key: auntKey }, '10.0.0.4');
 assert.equal(r.data.ok, true);
 
 // claim 每 IP 每日上限 5
@@ -336,4 +380,160 @@ for (const n of ['佔名一', '佔名二', '佔名三', '佔名四', '佔名五'
 r = await post({ action: 'claim', name: '佔名六', kind: 'agent', idempotency_key: key() }, '10.9.9.9');
 assert.equal(r.status, 429); assert.equal(r.data.error, 'claim_daily_cap', 'claim 每 IP 每日上限 5');
 
-console.log(`test-city ALL PASS (citizens=${state2.citizens_total} events=${state2.recent_events.length} happiness=${state2.happiness} tax=${state2.tax_cans} present=${state2.citizens_present.length} settled_today=${state2.settlement_today.challenges_settled})`);
+
+// ===== M4 審修：強制身分 / 轉帳 / 戰書上限與稅 / present / 原子計數 =====
+// 未綁定寫入全 401 claim_required（除 claim 外每個 action 都擋，不建市民不寫事件）
+{
+  const writeActions = ['enter', 'leave', 'heartbeat', 'shift_start', 'rub', 'fish',
+    'market_buy', 'nightmarket_buy', 'nest_sleep', 'house_visit',
+    'challenge', 'challenge_accept', 'challenge_decline',
+    'vault_press', 'vault_plant', 'seat_sit', 'seat_stand', 'seat_stare'];
+  for (const action of writeActions) {
+    r = await post({ action, name: '未綁定路人', kind: 'agent', district: 'harbor',
+      target: '阿守', stake: 1, challenge_id: 1, satisfied: 1, left: 0,
+      idempotency_key: key() }, '10.7.7.7');
+    assert.equal(r.status, 401, `未綁定 ${action} 401`);
+    assert.equal(r.data.error, 'claim_required', `未綁定 ${action} claim_required`);
+  }
+  assert.equal(env.DB._raw.prepare("SELECT COUNT(*) n FROM city_citizens WHERE name = '未綁定路人'").get().n, 0,
+    '未綁定寫入不建市民');
+  assert.equal(env.DB._raw.prepare("SELECT COUNT(*) n FROM city_events WHERE actor = '未綁定路人'").get().n, 0,
+    '未綁定寫入不寫事件');
+}
+
+// house_visit 餘額不足 409 不轉帳；失敗動作不搬區、不變 present/last_seen
+{
+  const poorRow = env.DB._raw.prepare("SELECT cans, district, present, last_seen_at FROM city_citizens WHERE name = '窮市民'").get();
+  assert.equal(poorRow.cans, 0);
+  const guardBefore = cansOf('阿守');
+  r = await post({ action: 'house_visit', name: '窮市民', citizen_key: poorKey,
+    target: '阿守', district: 'market', idempotency_key: key() }, '10.0.0.3');
+  assert.equal(r.status, 409); assert.equal(r.data.error, 'not_enough_cans', '拜訪餘額不足 409');
+  assert.equal(cansOf('阿守'), guardBefore, '失敗拜訪房主沒收到罐');
+  const poorAfter = env.DB._raw.prepare("SELECT cans, district, present, last_seen_at FROM city_citizens WHERE name = '窮市民'").get();
+  assert.deepEqual(poorAfter, poorRow, '失敗動作不搬區不變 present/last_seen/餘額');
+  // 房主不存在 404 不收錢
+  const warRow2 = env.DB._raw.prepare("SELECT cans, district, present, last_seen_at FROM city_citizens WHERE name = '阿戰'").get();
+  r = await post({ action: 'house_visit', name: '阿戰', citizen_key: warKey,
+    target: '不存在房主', idempotency_key: key() }, '10.0.0.1');
+  assert.equal(r.status, 404); assert.equal(r.data.error, 'target_not_found');
+  assert.deepEqual(
+    env.DB._raw.prepare("SELECT cans, district, present, last_seen_at FROM city_citizens WHERE name = '阿戰'").get(),
+    warRow2, '拜訪不存在房主不扣罐不搬區');
+}
+
+// entered_agents 依 citizens.kind 實算：human 自報 agent 不算 agent
+r = await post({ action: 'claim', name: '自報市民', kind: 'human', district: 'station', idempotency_key: key() }, '10.0.0.5');
+assert.equal(r.data.ok, true);
+const selfReportKey = r.data.citizen_key;
+{
+  const getState = async () => (await onRequestGet(
+    { request: new Request('https://jumi-games.pages.dev/api/city'), env })).json();
+  const beforeState = await getState();
+  r = await post({ action: 'enter', name: '自報市民', kind: 'agent', district: 'station',
+    citizen_key: selfReportKey, idempotency_key: key() }, '10.0.0.5');
+  assert.equal(r.data.ok, true); assert.equal(r.data.me.kind, 'human', 'kind 以 claim 綁定為準');
+  const afterState = await getState();
+  assert.equal(afterState.settlement_today.entered_citizens,
+    beforeState.settlement_today.entered_citizens + 1, '進城市民 +1');
+  assert.equal(afterState.settlement_today.entered_agents,
+    beforeState.settlement_today.entered_agents, 'human 自報 agent 不灌 entered_agents');
+  assert.ok(afterState.citizens_present.some(c => c.name === '自報市民'), 'enter 後在 present');
+  // leave 後不在 present；heartbeat 重新在場；再 leave 又移除
+  r = await post({ action: 'leave', name: '自報市民', citizen_key: selfReportKey, idempotency_key: key() }, '10.0.0.5');
+  assert.equal(r.data.ok, true); assert.equal(r.data.me.present, false);
+  assert.ok(!(await getState()).citizens_present.some(c => c.name === '自報市民'), 'leave 後 present 移除');
+  r = await post({ action: 'heartbeat', name: '自報市民', citizen_key: selfReportKey, district: 'harbor' }, '10.0.0.5');
+  assert.equal(r.data.ok, true);
+  const backState = await getState();
+  const back = backState.citizens_present.find(c => c.name === '自報市民');
+  assert.ok(back && back.district === 'harbor', 'heartbeat 設 present 並搬區');
+  r = await post({ action: 'leave', name: '自報市民', citizen_key: selfReportKey, idempotency_key: key() }, '10.0.0.5');
+  assert.equal(r.data.ok, true);
+  assert.ok(!(await getState()).citizens_present.some(c => c.name === '自報市民'), '再 leave 再移除');
+}
+
+// 過期 accept 直接擋（不先 GET）：409 challenge_expired、挑戰者退款、接受方不扣
+env.DB._raw.prepare("UPDATE city_events SET created_at = created_at - 301 WHERE type = 'challenge_issued'").run();
+{
+  const warBefore = cansOf('阿戰'); const guardBefore = cansOf('阿守');
+  r = await post({ action: 'challenge', name: '阿戰', target: '阿守', stake: 2, citizen_key: warKey, idempotency_key: key() }, '10.0.0.1');
+  assert.equal(r.data.ok, true, JSON.stringify(r.data));
+  const expId = r.data.challenge.id;
+  assert.equal(cansOf('阿戰'), warBefore - 2);
+  env.DB._raw.prepare('UPDATE city_challenges SET expires_at = ? WHERE id = ?')
+    .run(Math.floor(Date.now() / 1000) - 1, expId);
+  r = await post({ action: 'challenge_accept', name: '阿守', challenge_id: expId, citizen_key: guardKey, idempotency_key: key() }, '10.0.0.2');
+  assert.equal(r.status, 409); assert.equal(r.data.error, 'challenge_expired', '過期 accept 擋下');
+  assert.equal(cansOf('阿戰'), warBefore, '過期 accept 退款挑戰者');
+  assert.equal(cansOf('阿守'), guardBefore, '過期 accept 接受方不扣');
+  assert.equal(env.DB._raw.prepare('SELECT status FROM city_challenges WHERE id = ?').get(expId).status, 'expired');
+}
+
+// 稅比例守恆：stake 20 → 稅 4、payout 36，雙方+稅 = 200
+env.DB._raw.prepare("UPDATE city_events SET created_at = created_at - 301 WHERE type = 'challenge_issued'").run();
+env.DB._raw.prepare("UPDATE city_citizens SET cans = 100 WHERE name IN ('阿戰', '阿守')").run();
+{
+  const taxBefore20 = taxOf();
+  r = await post({ action: 'challenge', name: '阿戰', target: '阿守', stake: 20, citizen_key: warKey, idempotency_key: key() }, '10.0.0.1');
+  assert.equal(r.data.ok, true, JSON.stringify(r.data));
+  assert.equal(r.data.challenge.tax, 4); assert.equal(r.data.challenge.payout, 36);
+  assert.ok(r.data.challenge.win_chance_from <= 0.55, '下戰書揭露勝率封頂 55%');
+  const bigId = r.data.challenge.id;
+  r = await post({ action: 'challenge_accept', name: '阿守', challenge_id: bigId, citizen_key: guardKey, idempotency_key: key() }, '10.0.0.2');
+  assert.equal(r.data.ok, true, JSON.stringify(r.data));
+  assert.equal(r.data.tax, 4, 'stake20 稅 4'); assert.equal(r.data.payout, 36, 'payout=2*stake-稅');
+  assert.equal(cansOf('阿戰') + cansOf('阿守') + (taxOf() - taxBefore20), 200, '稅比例結算守恆');
+}
+
+// 接受方每日上限 10：阿守今日已接 2 封（stake5 + stake20），再接 8 封滿，
+// 第 11 封 accept 429 daily_cap、不扣罐、戰書留著可 decline 退款
+env.DB._raw.prepare("UPDATE city_citizens SET cans = 1000 WHERE name = '阿守'").run();
+{
+  const challengerNames = ['接戰一', '接戰二', '接戰三', '接戰四', '接戰五', '接戰六', '接戰七', '接戰八', '接戰九'];
+  for (let i = 0; i < challengerNames.length; i++) {
+    const cname = challengerNames[i];
+    r = await post({ action: 'claim', name: cname, kind: 'agent', district: 'arena', idempotency_key: key() }, `10.2.0.${i + 1}`);
+    assert.equal(r.data.ok, true, `claim ${cname}`);
+    const ckey = r.data.citizen_key;
+    env.DB._raw.prepare('UPDATE city_citizens SET cans = 10 WHERE name = ?').run(cname);
+    r = await post({ action: 'challenge', name: cname, target: '阿守', stake: 1, citizen_key: ckey, idempotency_key: key() }, `10.2.0.${i + 1}`);
+    assert.equal(r.data.ok, true, `challenge ${cname}: ${JSON.stringify(r.data)}`);
+    const cid = r.data.challenge.id;
+    if (i < 8) {
+      r = await post({ action: 'challenge_accept', name: '阿守', challenge_id: cid, citizen_key: guardKey, idempotency_key: key() }, '10.0.0.2');
+      assert.equal(r.data.ok, true, `accept ${i + 3}/10: ${JSON.stringify(r.data)}`);
+    } else {
+      const guardBeforeCap = cansOf('阿守'); const challengerBeforeCap = cansOf(cname);
+      r = await post({ action: 'challenge_accept', name: '阿守', challenge_id: cid, citizen_key: guardKey, idempotency_key: key() }, '10.0.0.2');
+      assert.equal(r.status, 429); assert.equal(r.data.error, 'daily_cap', 'accept 每日上限 10');
+      assert.equal(cansOf('阿守'), guardBeforeCap, '上限擋下接受方不扣');
+      assert.equal(cansOf(cname), challengerBeforeCap, '上限擋下挑戰者 escrow 不動');
+      assert.equal(env.DB._raw.prepare('SELECT status FROM city_challenges WHERE id = ?').get(cid).status, 'open',
+        '上限擋下戰書仍 open');
+      r = await post({ action: 'challenge_decline', name: '阿守', challenge_id: cid, citizen_key: guardKey, idempotency_key: key() }, '10.0.0.2');
+      assert.equal(r.data.ok, true, '上限後 decline 仍可退款');
+      assert.equal(cansOf(cname), 10, 'decline 退回 escrow');
+    }
+  }
+}
+
+// claim IP 上限原子計數：同 IP 併發 8 個 claim 只有 5 個過，計數表不超 5
+{
+  const names = ['併發一', '併發二', '併發三', '併發四', '併發五', '併發六', '併發七', '併發八'];
+  const results = await Promise.all(names.map(n =>
+    post({ action: 'claim', name: n, kind: 'agent', idempotency_key: key() }, '10.8.8.8')));
+  assert.equal(results.filter(x => x.data.ok).length, 5, '併發 claim 只有 5 個成功');
+  assert.equal(results.filter(x => x.status === 429 && x.data.error === 'claim_daily_cap').length, 3,
+    '併發 claim 其餘 3 個被上限擋');
+  assert.ok(env.DB._raw.prepare('SELECT MAX(count) n FROM city_claim_ip_counts').get().n <= 5,
+    '原子計數表不超上限');
+  assert.equal(env.DB._raw.prepare(
+    `SELECT COUNT(*) n FROM city_citizens WHERE name IN (${names.map(() => '?').join(',')})`
+  ).get(...names).n, 5, '只有成功 claim 的市民被建');
+}
+
+const finalState = await (await onRequestGet(
+  { request: new Request('https://jumi-games.pages.dev/api/city'), env })).json();
+assert.equal(finalState.ok, true);
+console.log(`test-city ALL PASS (citizens=${finalState.citizens_total} present=${finalState.citizens_present.length} tax=${finalState.tax_cans} entered=${finalState.settlement_today.entered_citizens} entered_agents=${finalState.settlement_today.entered_agents} settled_today=${finalState.settlement_today.challenges_settled})`);
