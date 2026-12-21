@@ -204,6 +204,14 @@ async function buildState(db, now) {
   const bombCount = await db.prepare(
     'SELECT COUNT(*) AS n FROM button_bombs'
   ).first();
+  // 顯示數字直接由紀錄表推導，不信 button_state 的計數器欄位：
+  // total_presses = button_presses 筆數，total_resets = boom 筆數，
+  // 兩邊永遠對得上（計數器只留作按下時的版本號防競態）。
+  const pressCounts = await db.prepare(
+    `SELECT COUNT(*) AS presses,
+            SUM(CASE WHEN result = 'boom' THEN 1 ELSE 0 END) AS resets
+     FROM button_presses`
+  ).first();
   return {
     pool,
     boom_chance: boomChance(pool),
@@ -216,8 +224,8 @@ async function buildState(db, now) {
     total_bombs: bombCount ? bombCount.n : 0,
     pool_started_at: row.pool_started_at,
     server_now: now,
-    total_presses: row.total_presses,
-    total_resets: row.total_resets,
+    total_presses: pressCounts ? pressCounts.presses : row.total_presses,
+    total_resets: pressCounts ? (pressCounts.resets || 0) : row.total_resets,
     last_press_at: row.last_press_at,
     last_presser: row.last_presser || null,
     top: top.map(r => ({ name: r.name, cans: r.cans })),
