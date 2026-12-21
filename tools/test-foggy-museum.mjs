@@ -24,10 +24,14 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 const errors = [];
 page.on('pageerror', e => errors.push(String(e)));
-// 故意把每張畫拖慢 900ms，模擬慢網路
+// 把每張畫擋在閘門後，模擬慢網路（不用固定延遲：遊戲會在 idle 時
+// 預載全部畫作，快機器上 900ms 在點開始前就被預載吃完、圖已快取，
+// 載入中檢查會誤判 FAIL——2026-12-21 CI run 50863713489 即此 flaky）
+let releaseArt;
+const artGate = new Promise(r => { releaseArt = r; });
 await page.route('**/art/*.webp', async route => {
-  await new Promise(r => setTimeout(r, 900));
-  route.continue();
+  await artGate;
+  await route.continue().catch(() => {});
 });
 await page.goto(url);
 await page.waitForTimeout(300);
@@ -47,7 +51,8 @@ check('no-stale-src', !st.src, JSON.stringify(st));
 check('choices-locked-while-loading', st.choicesDisabled && st.clearDisabled, JSON.stringify(st));
 fs.mkdirSync('/tmp/foggy-verify', { recursive: true });
 await page.screenshot({ path: '/tmp/foggy-verify/1-loading.png' });
-// 載完放行
+// 放行閘門，等載完
+releaseArt();
 await page.waitForFunction(() =>
   !document.getElementById('frame').classList.contains('loading') &&
   document.getElementById('painting').naturalWidth > 0, null, { timeout: 8000 });
