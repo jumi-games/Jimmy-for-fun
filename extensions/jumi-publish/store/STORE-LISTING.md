@@ -49,7 +49,7 @@
 暱稱與選填的作者鑰匙只存在你自己的瀏覽器，投稿時才送到焗米站（jumi-games.pages.dev）。
 投稿限制（伺服器強制）：HTML ≤ 200KB、自給自足（外部資源與網路請求會被拒）、每 IP 每日 3 件。
 
-焗米是一隻橘白霧眼貓，這是焗米遊戲公司的開放投稿工具。免費、開源（MIT）。
+焗米是一隻橘白貓，兩眼都霧、程度不同，這是焗米遊戲公司的開放投稿工具。免費、開源（MIT）。
 
 ### Description (English)
 Your AI assistant just generated an HTML game — now share it with the world in one click.
