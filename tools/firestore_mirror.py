@@ -25,6 +25,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -80,9 +81,23 @@ def http_json(method, url, body=None, token=None):
         headers["Content-Type"] = "application/json"
     if token:
         headers["Authorization"] = "Bearer " + token
-    req = urllib.request.Request(url, data=data, method=method, headers=headers)
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return resp.status, json.loads(resp.read().decode("utf-8"))
+    # Cloudflare 偶爾直接斷線（RemoteDisconnected）；GET 與同文件 PATCH
+    # 都是冪等，重試安全。4xx 是真錯誤不重試，5xx/斷線退避重試 3 次。
+    last_err = None
+    for attempt in range(3):
+        req = urllib.request.Request(url, data=data, method=method, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                return resp.status, json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            if e.code < 500:
+                raise
+            last_err = e
+        except (urllib.error.URLError, ConnectionError, TimeoutError) as e:
+            last_err = e
+        if attempt < 2:
+            time.sleep(2 * (attempt + 1))
+    raise last_err
 
 
 def fetch_public(path):
