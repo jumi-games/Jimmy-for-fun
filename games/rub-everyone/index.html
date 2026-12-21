@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>蹭不到不准睡 | 焗米</title><meta name="description" content="蹭出愛心就跑，貪心蹭太久：阿嬤剪你指甲、宅男噴嚏噴飛你、怕貓的尖叫引來吸塵器。90 秒入袋 10 顆愛心才准睡。">
+<title>蹭不到不准睡 | 焗米</title><meta name="description" content="蹭出愛心就跑，貪心蹭太久：阿嬤剪你指甲、宅男噴嚏噴飛你、怕貓的尖叫引來吸塵器。80 秒入袋 10 顆愛心才准睡。">
 <link rel="icon" href="../../assets/favicon.png"><link rel="stylesheet" href="../../assets/mobile.css">
 <meta property="og:title" content="蹭不到不准睡"><meta property="og:description" content="蹭出💛就跑。貪心會被剪指甲、被噴嚏噴飛、被尖叫引來吸塵器。"><meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/rub-everyone.webp">
 <style>*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none}body{font-family:"PingFang TC",system-ui,sans-serif;background:#fdf3e0;color:#3a2a1c;min-height:100dvh}
@@ -9,23 +9,61 @@ canvas{display:block;width:100%;border-radius:18px;touch-action:none;background:
 #row{display:flex;gap:10px;margin-top:10px}button{flex:1;padding:15px;border:0;border-radius:14px;font-size:1.1rem;font-weight:900;background:#ffb703;color:#3a2a1c}
 #msg{min-height:1.5em;font-weight:900;text-align:center;margin-top:8px;color:#c25e10}</style></head><body><div id="app">
 <h1>🐾 蹭不到<b>不准睡</b></h1><p class="sub">拖曳蹭人類，蹭出💛就跑去入袋。貪心蹭太久會出事！</p>
-<div id="hud"><div>愛心 <span id="banked">0</span>/10</div><div>抱著 <span id="carry">0</span></div><div>⏱ <span id="time">90</span></div><div>嚇 <span id="hits">0</span>/3</div></div>
+<div id="hud"><div>愛心 <span id="banked">0</span>/10</div><div>抱著 <span id="carry">0</span></div><div>⏱ <span id="time">80</span></div><div>嚇 <span id="hits">0</span>/3</div></div>
 <canvas id="c" width="390" height="520"></canvas><div id="msg">選一個人類，蹭出💛就跑！</div>
-<div id="row"><button id="meow">喵！引人類</button><button id="again" hidden>再蹭一晚</button><button id="share" hidden>⚔️ 下戰書</button></div>
+<div id="row"><button id="meow">喵！引人類</button><button id="mute" style="flex:0 0 56px" aria-label="靜音">🔊</button><button id="again" hidden>再蹭一晚</button><button id="share" hidden>⚔️ 下戰書</button></div>
 <p class="sub">阿嬤慢但會剪指甲・宅男快但過敏・怕貓的別衝太快。吸塵器走虛線巡邏，喵叫會引它來。</p></div>
 <script src="../../assets/jumi-core.js"></script><script src="../../assets/mobile.js"></script><script src="logic.js"></script><script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
-const sheet=new Image();sheet.src='../../assets/jumi-iso8/jumi-iso8-walk.png';
-const humansImg=new Image();humansImg.src='../../assets/rub-humans/humans.png';
+const sheet=new Image();sheet.src='cat.png';
+const humansImg=new Image();humansImg.src='humans.png';
 let seed=+(new URLSearchParams(location.search).get('seed'))||20261221;
 let s=RubLogic.create(seed);window.__rub=s;
 let keys={},joy=null,meow=false,last=performance.now(),started=false;
+
+// ---- juice: 8-layer feedback stack (game-feel-juice), proportional tiers ----
+// 1 anticipation: charge ring pulses + cat crouches as a heart is about to pop
+// 2 squash & stretch: cat squash on heart/consequence, area conserved
+// 3 hitstop: 60ms freeze on consequence/vacuum hit only (heavy tier)
+// 4 screen shake: trauma^2 decay, visual offset only, never the simulation
+// 5 particles: heart/spark bursts, throttled >=110ms between bursts
+// 6 floating text: +1💛 / 入袋 / shame pops, capped concurrency
+// 7 flash: brief warm edge flash on heavy hits (no full-screen white strobe)
+// 8 sound + haptics: WebAudio synth blips pitched by tier + navigator.vibrate
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let muted=false,trauma=0,freezeUntil=0,flashA=0,squash=0,lastBurst=0;
+const particles=[],floatingTexts=[];
+let AC=null;
+function beep(f0,f1,dur,type,vol){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+ const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';
+ o.frequency.setValueAtTime(f0,AC.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(40,f1),AC.currentTime+dur);
+ g.gain.setValueAtTime(vol||.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+dur);
+ o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+dur)}catch(e){}}
+function burst(x,y,n,cols,spd){const now=performance.now();if(now-lastBurst<110)return;lastBurst=now;
+ for(let i=0;i<n&&particles.length<140;i++){const a=Math.random()*6.28,v=(0.4+Math.random())*(spd||90);
+  particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-50,t:0,life:.55+Math.random()*.4,c:cols[i%cols.length],r:2+Math.random()*3})}}
+function floatText(x,y,text,size,color){if(floatingTexts.length>6)floatingTexts.shift();
+ floatingTexts.push({x,y,text,size:size||18,color:color||'#c25e10',t:0})}
+function juiceEvents(){for(const e of s.events.splice(0)){
+ if(e.type==='heart'){burst(e.x,e.y,10,['#ff8fab','#ffd400','#fff3e0'],80);
+  floatText(e.x,e.y-14,'+1💛',19,'#e2607a');squash=Math.max(squash,.35);
+  beep(660+e.amount*70,990+e.amount*70,.14,'sine',.13);if(navigator.vibrate)navigator.vibrate(18)}
+ else if(e.type==='bank'){burst(e.x,e.y,16,['#ffd400','#ffb703','#fff3e0'],120);
+  floatText(e.x,e.y-16,`入袋 +${e.amount}💛`,22,'#b97a06');beep(784,1568,.22,'triangle',.15);
+  if(navigator.vibrate)navigator.vibrate([25,40,25])}
+ else if(e.type==='conseq'||e.type==='vacHit'){ // heavy tier: hitstop+shake+flash
+  if(!reducedMotion){freezeUntil=performance.now()+60;trauma=Math.min(1,trauma+.75);flashA=.5}
+  squash=.7;burst(e.x,e.y-20,18,['#e63946','#ffb703','#fff'],150);
+  floatText(e.x,e.y-56,e.type==='vacHit'?'嚇！':'出事了！',24,'#e63946');
+  beep(320,90,.3,'sawtooth',.14);if(navigator.vibrate)navigator.vibrate([60,40,60])}
+ else if(e.type==='meow'){burst(e.x,e.y-30,6,['#fff','#ffd6e8'],60);floatText(e.x,e.y-64,'喵——！',20,'#c25e10')}}}
+document.getElementById('mute').onclick=ev=>{muted=!muted;ev.target.textContent=muted?'🔇':'🔊'};
 addEventListener('keydown',e=>keys[e.key.toLowerCase()]=1);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
 function pos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*390/r.width,y:(e.clientY-r.top)*520/r.height}}
 cv.addEventListener('pointerdown',e=>{joy=pos(e);cv.setPointerCapture(e.pointerId);started=true});
 cv.addEventListener('pointermove',e=>{if(joy)joy=pos(e)});cv.addEventListener('pointerup',()=>joy=null);
 document.getElementById('meow').onclick=()=>{meow=true;started=true;try{new Audio('../../assets/meow/meow-01.mp3').play()}catch(e){}};
-document.getElementById('again').onclick=()=>{seed++;s=RubLogic.create(seed);window.__rub=s;started=false;document.getElementById('again').hidden=document.getElementById('share').hidden=true};
+document.getElementById('again').onclick=()=>{seed++;s=RubLogic.create(seed);window.__rub=s;started=false;document.getElementById('again').hidden=document.getElementById('share').hidden=true;document.getElementById('meow').hidden=document.getElementById('mute').hidden=false};
 document.getElementById('share').onclick=()=>{const shame={nails:'我被阿嬤抓去剪指甲',sneeze:'我被宅男噴嚏噴飛',scream:'我把怕貓的嚇到尖叫',vacuum:'我被吸塵器嚇到躲床底'}[s.lastShame];
  const t=s.win?`我蹭滿 10 顆💛睡了，你呢？`:`${shame||'我沒蹭滿'}，只入袋 ${s.banked}/10，換你。`;
  const u=location.origin+location.pathname+'?seed='+seed;
@@ -43,7 +81,7 @@ const FLOWERS=[],GRASS=[],SPARK=[],DITH=[];
 {let r=7;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647};
  for(let i=0;i<60;i++)FLOWERS.push([14+rnd()*362,130+rnd()*370,['#fff6ec','#ffd6e8','#ffe28a','#ffb3a0'][i%4]]);
  for(let i=0;i<220;i++)GRASS.push([8+rnd()*374,124+rnd()*384]);
- for(let i=0;i<46;i++)SPARK.push([8+rnd()*136,402+rnd()*92,rnd()*9|0]);
+ for(let i=0;i<90;i++)SPARK.push([8+rnd()*136,402+rnd()*92,rnd()*9|0]);
  for(let i=0;i<500;i++)DITH.push([rnd()*390,118+rnd()*402]);}
 const ripples=[];let lastRipple=0;
 const TREES=[[52,196],[352,318],[44,356]];
@@ -84,6 +122,12 @@ function drawWater(step,now){
  for(let i=0;i<6;i++){const a0=i*1.05+(step%2)*.3;
   g.beginPath();g.ellipse(76,448,fr,fr*.74,0,a0,a0+.55);g.stroke()}
  g.strokeStyle=OUT;g.lineWidth=2;g.beginPath();g.ellipse(76,448,84,64,0,0,7);g.stroke();
+ // reeds + cattails on the shore so the pond edge reads alive, not a sticker oval
+ for(const rd of [[8,428],[16,470],[138,430],[146,466],[118,500],[30,502]]){
+  g.strokeStyle='#3e7d46';g.lineWidth=3;
+  for(let i=-1;i<2;i++){g.beginPath();g.moveTo(rd[0]+i*5,rd[1]);
+   g.quadraticCurveTo(rd[0]+i*7,rd[1]-16,rd[0]+i*9+((step+i)%2)*2,rd[1]-26);g.stroke()}
+  g.fillStyle='#7d522c';g.fillRect(rd[0]-2,rd[1]-30,5,11)}
  // bridge: planks, rails, posts, water shadow
  g.fillStyle='rgba(30,80,100,.35)';g.fillRect(62,394,30,114);
  R(56,384,30,128,'#b07a45');R(56,384,30,4,'#c98f57');
@@ -199,28 +243,30 @@ function shadeTint(x,y,w,h){if(!inShade(x,y))return;
  ctx.ellipse(x,y-h/2,w/2,h/2,0,0,7);ctx.fill()}
 let T0=performance.now();
 function draw(now){const step=Math.floor((now-T0)/143);
+ trauma=Math.max(0,trauma-.016*1.6);const sh=trauma*trauma; // trauma^2 screen shake
+ ctx.save();if(sh>0&&!reducedMotion)ctx.translate(Math.sin(now/23)*10*sh,Math.cos(now/19)*8*sh);
  drawScene(step,now);
  ctx.imageSmoothingEnabled=false;
  ctx.drawImage(scene,0,0,390,520);
- ctx.strokeStyle='rgba(80,85,100,.5)';ctx.lineWidth=2.5;ctx.setLineDash([7,7]);
+ ctx.strokeStyle='rgba(255,253,246,.75)';ctx.lineWidth=5;ctx.setLineDash([8,7]);ctx.beginPath();RubLogic.PATROL.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.stroke();ctx.strokeStyle='rgba(70,76,92,.85)';ctx.lineWidth=2.5;
  ctx.beginPath();RubLogic.PATROL.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.stroke();ctx.setLineDash([]);
  const ents=[];
  for(const h of s.humans)ents.push({y:h.y,f:()=>{shadow(h.x,h.y+6,24);
    const bob=h.moving?-3*(0.5-0.5*Math.cos(h.phase*12.566)):0;
    if(humansImg.complete){ctx.save();if(h.face<0){ctx.translate(h.x*2,0);ctx.scale(-1,1)}
-    ctx.drawImage(humansImg,h.frame*64,h.row*64,64,64,h.x-46,h.y-86+bob,92,92);ctx.restore()}
+    ctx.drawImage(humansImg,h.frame*64,h.row*64,64,64,h.x-48,h.y-90+bob,96,96);ctx.restore()}
    shadeTint(h.x,h.y,64,86);
    ctx.font='900 12px sans-serif';ctx.textAlign='center';
    ctx.fillStyle='rgba(255,253,246,.92)';const w=ctx.measureText(h.name).width+12;
    ctx.beginPath();ctx.roundRect(h.x-w/2,h.y-112,w,17,8);ctx.fill();
    ctx.fillStyle='#3a2a1c';ctx.fillText(h.name,h.x,h.y-99);ctx.textAlign='left';
    const t=RubLogic.TYPES[h.row],frac=Math.max(0,h.patience/t.patience);
-   if(h.cool>0||frac<.999){ctx.fillStyle='rgba(58,42,28,.55)';ctx.beginPath();ctx.roundRect(h.x-24,h.y-94,48,8,4);ctx.fill();
+   if(true){ctx.fillStyle='rgba(58,42,28,.55)';ctx.beginPath();ctx.roundRect(h.x-24,h.y-94,48,8,4);ctx.fill();
     ctx.fillStyle=h.cool>0?'#999':frac>.38?'#57b96e':frac>.18?'#ffb703':'#e63946';
     if(h.cool<=0){ctx.beginPath();ctx.roundRect(h.x-22,h.y-92,44*frac,4,2);ctx.fill()}
     if(frac<=.38&&h.cool<=0){ctx.font='16px sans-serif';ctx.fillText('⚠️',h.x+24,h.y-86)}}
    if(h.state==='pet'){ctx.font='18px sans-serif';ctx.fillText('💛',h.x+26,h.y-64+((step%2)*3))}}});
- ents.push({y:s.vac.y+10,f:()=>{shadow(s.vac.x,s.vac.y+22,24);
+ ents.push({y:s.vac.y+46,f:()=>{shadow(s.vac.x,s.vac.y+22,24);
    const vbob=Math.sin(now/90)*1.5;
    if(s.vac.alert>0){ctx.strokeStyle='rgba(230,57,70,.6)';ctx.lineWidth=3;
     ctx.beginPath();ctx.arc(s.vac.x,s.vac.y,34+((step%2)*4),0,7);ctx.stroke();
@@ -233,11 +279,12 @@ function draw(now){const step=Math.floor((now-T0)/143);
    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s.vac.x-3,s.vac.y+vbob-3,2.4,0,7);ctx.fill()}});
  ents.push({y:s.cat.y,f:()=>{shadow(s.cat.x,s.cat.y+8,27);
    if(s.session>=0){ctx.strokeStyle='#ffb703';ctx.lineWidth=5;
-    ctx.beginPath();ctx.arc(s.cat.x,s.cat.y-16,34,-1.57,-1.57+s.charge*6.28);ctx.stroke()}
+    ctx.beginPath();ctx.arc(s.cat.x,s.cat.y-16,34+Math.sin(now/70)*2.5*s.charge,-1.57,-1.57+s.charge*6.28);ctx.stroke()}
    const f=s.cat.frame%8;
-   const bob=s.cat.speed>26?-2.5*(0.5-0.5*Math.cos(s.cat.phase*12.566)):0;
+   squash=Math.max(0,squash-.045);const bob=s.cat.speed>26?-2.5*(0.5-0.5*Math.cos(s.cat.phase*12.566)):0;
    if(sheet.complete){if(s.invuln>0&&Math.floor(now/120)%2)ctx.globalAlpha=.45;
-    ctx.drawImage(sheet,f*64,s.cat.dir*64,64,64,s.cat.x-44,s.cat.y-76+bob,88,88);ctx.globalAlpha=1}
+    const sq=1-squash*.28,ant=s.session>=0?1-Math.max(0,s.charge-.75)*.35:1; // squash + anticipation crouch
+    ctx.drawImage(sheet,f*64,s.cat.dir*64,64,64,s.cat.x-40*(2-sq),s.cat.y-72*sq*ant+bob,80*(2-sq),80*sq*ant);ctx.globalAlpha=1}
    shadeTint(s.cat.x,s.cat.y,66,60);
    if(s.carry>0){ctx.font='16px sans-serif';ctx.textAlign='center';
     ctx.fillText('💛'.repeat(s.carry),s.cat.x,s.cat.y-84);ctx.textAlign='left'}
@@ -253,24 +300,57 @@ function draw(now){const step=Math.floor((now-T0)/143);
    ctx.drawImage(canopy,t[0]-76,t[1]-152,152,152);
    ctx.globalAlpha=1}})}
  ents.sort((a,b)=>a.y-b.y).forEach(e=>e.f());
+ // bank ring: the invisible 82px rule made visible (goal in one glance)
+ if(s.session>=0&&!s.over){const h=s.humans[s.session];
+  ctx.strokeStyle=s.carry>0?'rgba(255,183,3,.95)':'rgba(255,255,255,.55)';
+  ctx.lineWidth=3.5;ctx.setLineDash([9,7]);ctx.lineDashOffset=-now/40;
+  ctx.beginPath();ctx.arc(h.x,h.y-10,82,0,7);ctx.stroke();ctx.setLineDash([]);
+  if(s.carry>0){ctx.font='900 14px sans-serif';ctx.textAlign='center';
+   ctx.fillStyle='rgba(58,42,28,.85)';ctx.beginPath();ctx.roundRect(h.x-52,h.y+62,104,20,10);ctx.fill();
+   ctx.fillStyle='#ffd400';ctx.fillText('跑出圈就入袋！',h.x,h.y+77);ctx.textAlign='left'}}
+ else if(s.banked===0&&s.carry===0&&started&&!s.over){ // first-seconds hint arrow
+  const h=s.humans.filter(x=>x.cool<=0).sort((a,b)=>Math.hypot(a.x-s.cat.x,a.y-s.cat.y)-Math.hypot(b.x-s.cat.x,b.y-s.cat.y))[0];
+  if(h){const a=Math.atan2(h.y-s.cat.y,h.x-s.cat.x),px=s.cat.x+Math.cos(a)*52,py=s.cat.y-24+Math.sin(a)*52;
+   ctx.save();ctx.translate(px,py);ctx.rotate(a);ctx.fillStyle='#e07b1f';
+   ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(-6,-8);ctx.lineTo(-6,8);ctx.fill();ctx.restore()}}
+ // particles + floating text layers
+ for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.t+=.016;
+  if(p.t>p.life){particles.splice(i,1);continue}
+  p.x+=p.vx*.016;p.y+=p.vy*.016;p.vy+=260*.016;
+  ctx.globalAlpha=1-p.t/p.life;ctx.fillStyle=p.c;
+  ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();ctx.globalAlpha=1}
+ for(let i=floatingTexts.length-1;i>=0;i--){const f=floatingTexts[i];f.t+=.016;
+  if(f.t>1.05){floatingTexts.splice(i,1);continue}
+  const pop=1+.35*Math.exp(-f.t*9)*Math.cos(f.t*14); // overshoot ease-in
+  ctx.globalAlpha=Math.min(1,(1.05-f.t)*2.4);ctx.font=`900 ${f.size*pop}px sans-serif`;
+  ctx.textAlign='center';ctx.strokeStyle='rgba(255,253,246,.9)';ctx.lineWidth=4;
+  const fy=f.y-f.t*44;ctx.strokeText(f.text,f.x,fy);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,fy);
+  ctx.globalAlpha=1;ctx.textAlign='left'}
+ ctx.restore();
+ if(flashA>0){flashA=Math.max(0,flashA-.03);
+  const grd=ctx.createRadialGradient(195,260,150,195,260,330);
+  grd.addColorStop(0,'rgba(230,57,70,0)');grd.addColorStop(1,`rgba(230,57,70,${flashA*.55})`);
+  ctx.fillStyle=grd;ctx.fillRect(0,0,390,520)}
  if(joy){ctx.strokeStyle='#e07b1f';ctx.lineWidth=3;ctx.beginPath();ctx.arc(joy.x,joy.y,24,0,7);ctx.stroke()}
  if(s.over){ctx.fillStyle='rgba(58,42,28,.85)';ctx.beginPath();ctx.roundRect(25,170,340,175,20);ctx.fill();
   ctx.textAlign='center';ctx.fillStyle='#ffd400';ctx.font='900 31px sans-serif';
-  ctx.fillText(s.win?'蹭滿了，睡。':'沒蹭滿…',195,222);
+  ctx.fillText(s.win?'蹭滿了，睡。':'沒蹭滿…',168,222);
   ctx.fillStyle='#fff';ctx.font='900 18px sans-serif';
   const shame={nails:'✂️ 被阿嬤剪了指甲',sneeze:'🤧 被噴嚏噴飛',scream:'😱 把人嚇到尖叫',vacuum:'🛏️ 躲床底了'}[s.lastShame];
-  ctx.fillText(s.msg,195,256);
+  ctx.fillText(s.msg,168,256);
   ctx.font='700 16px sans-serif';ctx.fillStyle='#ffe9a8';
-  ctx.fillText(`入袋 💛 ${s.banked}/10${shame?'・'+shame:''}`,195,286);
-  ctx.fillText('輸的請罐頭，換你蹭。',195,314);ctx.textAlign='left';}}
+  ctx.fillText(`入袋 💛 ${s.banked}/10${shame?'・'+shame:''}`,168,286);
+  ctx.fillText('輸的請罐頭，換你蹭。',168,314);ctx.textAlign='left';
+  if(sheet.complete)ctx.drawImage(sheet,0,0,64,64,268,176,92,92); // real Jumi face on the challenge card
+  ctx.strokeStyle='#ffd400';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(25,170,340,175,20);ctx.stroke();}}
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  let inp={x:(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),y:(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),meow};
  if(joy){inp.x=(joy.x-s.cat.x)/45;inp.y=(joy.y-s.cat.y)/45} if(inp.x||inp.y)started=true;
- if(started&&!s.over)RubLogic.step(s,inp,dt); meow=false;
+ if(started&&!s.over&&now>=freezeUntil)RubLogic.step(s,inp,dt); meow=false;juiceEvents();
  document.getElementById('banked').textContent=s.banked;document.getElementById('carry').textContent=s.carry;
  document.getElementById('time').textContent=Math.ceil(s.t);document.getElementById('hits').textContent=s.hits;
  if(s.msg)document.getElementById('msg').textContent=s.msg;
- if(s.over)document.getElementById('again').hidden=document.getElementById('share').hidden=false;
+ if(s.over){document.getElementById('again').hidden=document.getElementById('share').hidden=false;document.getElementById('meow').hidden=document.getElementById('mute').hidden=true}
  draw(now);requestAnimationFrame(loop)}requestAnimationFrame(loop);
 if(window.JumiCore&&JumiCore.track)JumiCore.track('game_started','rub-everyone');
 </script></body></html>
