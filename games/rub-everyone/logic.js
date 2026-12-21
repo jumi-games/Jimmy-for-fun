@@ -9,18 +9,18 @@
 const W=390,H=520,WIN_HEARTS=10,TIME=90;
 function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const TYPES=[
- {id:'grandma',name:'阿嬤',row:0,speed:26,patience:100,drain:6.5,charge:.52,conseq:'nails',conseqFrame:6,
+ {id:'grandma',name:'阿嬤',row:0,speed:36,patience:100,drain:6.5,charge:.52,conseq:'nails',conseqFrame:6,
   warn:'阿嬤摸出剪指甲刀了…',boom:'被阿嬤抓去剪指甲！愛心全掉'},
- {id:'otaku',name:'宅男',row:1,speed:44,patience:72,drain:11,charge:.85,conseq:'sneeze',conseqFrame:5,
+ {id:'otaku',name:'宅男',row:1,speed:58,patience:72,drain:11,charge:.85,conseq:'sneeze',conseqFrame:5,
   warn:'宅男鼻子在癢了…',boom:'哈啾！！被噴嚏噴飛，愛心全掉'},
- {id:'scared',name:'怕貓的',row:2,speed:38,patience:58,drain:9,charge:.68,conseq:'scream',conseqFrame:5,
+ {id:'scared',name:'怕貓的',row:2,speed:50,patience:58,drain:9,charge:.68,conseq:'scream',conseqFrame:5,
   warn:'她快尖叫了…',boom:'尖叫！！吸塵器衝過來了'}];
 const PATROL=[[70,120],[325,120],[325,255],[205,335],[330,465],[185,478],[120,360],[70,255]];
 function create(seed){const rng=mulberry(seed||20261221);
  const humans=TYPES.map((t,i)=>({type:t.id,name:t.name,row:t.row,x:[110,285,200][i],y:[205,215,385][i],
-  tx:0,ty:0,wait:rng()*2,patience:t.patience,cool:0,state:'idle',frame:0,anim:rng()*9,happy:0,attract:0,flee:0,face:1}));
+  tx:0,ty:0,wait:rng()*2,patience:t.patience,cool:0,state:'idle',frame:0,anim:rng()*9,happy:0,attract:0,flee:0,face:1,phase:0,moving:false}));
  humans.forEach(h=>{h.tx=h.x;h.ty=h.y});
- return{t:TIME,cat:{x:195,y:455,vx:0,vy:0,dir:0,frame:0,speed:0,stun:0},humans,
+ return{t:TIME,cat:{x:195,y:455,vx:0,vy:0,dir:0,frame:0,phase:0,speed:0,stun:0},humans,
   vac:{x:PATROL[0][0],y:PATROL[0][1],wp:1,alert:0},
   banked:0,carry:0,charge:0,session:-1,hits:0,invuln:0,meowCool:0,shames:0,lastShame:'',
   over:false,win:false,msg:'選一個人類，蹭出💛就跑！貪心會出事',rngState:seed||20261221};}
@@ -39,12 +39,18 @@ function step(s,inp,dt,rng){if(s.over)return s;rng=rng||Math.random;
   s.msg=s.win?'蹭滿了，睡。':(s.lastShame==='nails'?'指甲被剪光，還沒蹭滿…':s.lastShame==='sneeze'?'滿臉噴嚏，還沒蹭滿…':'沒蹭滿，餓著睡。');return s}
  let dx=inp.x||0,dy=inp.y||0;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}
  if(s.cat.stun>0){s.cat.stun-=dt;dx=dy=0}
- const inWater=inPond(s.cat.x,s.cat.y),sp=inWater?105:195;
- s.cat.x=Math.max(26,Math.min(W-26,s.cat.x+dx*sp*dt));
- s.cat.y=Math.max(118,Math.min(H-24,s.cat.y+dy*sp*dt));
- s.cat.speed=Math.hypot(dx,dy)*sp;
- if(Math.hypot(dx,dy)>.15){let a=Math.atan2(dy,dx);let idx=Math.round((a-Math.PI/2)/(Math.PI/4))%8;if(idx<0)idx+=8;
-  s.cat.dir=idx;s.cat.frame+=dt*8.7}
+ const inWater=inPond(s.cat.x,s.cat.y),sp=inWater?100:178;
+ const k=1-Math.exp(-9*dt); // accel/decel smoothing, no instant velocity flips
+ s.cat.vx+=(dx*sp-s.cat.vx)*k;s.cat.vy+=(dy*sp-s.cat.vy)*k;
+ const ox=s.cat.x,oy=s.cat.y;
+ s.cat.x=Math.max(26,Math.min(W-26,s.cat.x+s.cat.vx*dt));
+ s.cat.y=Math.max(118,Math.min(H-24,s.cat.y+s.cat.vy*dt));
+ const dist=Math.hypot(s.cat.x-ox,s.cat.y-oy);
+ s.cat.speed=dt>0?dist/dt:0;
+ if(s.cat.speed>26){let a=Math.atan2(s.cat.vy,s.cat.vx);let idx=Math.round((a-Math.PI/2)/(Math.PI/4))%8;if(idx<0)idx+=8;
+  s.cat.dir=idx;s.cat.phase+=dist/30; // one gait cycle per 30px: feet match ground
+  s.cat.frame=Math.floor(s.cat.phase*8)%8}
+ else s.cat.frame=0; // settle to idle, never freeze mid-stride
  if(inp.meow&&s.meowCool<=0){s.meowCool=5;s.vac.alert=Math.max(s.vac.alert,3);
   s.msg='喵——！阿嬤宅男靠過來，吸塵器也聽到了';
   for(const h of s.humans){if(h.type==='scared'){if(Math.hypot(h.x-s.cat.x,h.y-s.cat.y)<150){h.flee=1.8;h.patience-=14}}else h.attract=2.6}}
@@ -54,7 +60,7 @@ function step(s,inp,dt,rng){if(s.over)return s;rng=rng||Math.random;
   if(h.cool>0){h.state='conseq';h.frame=t.conseqFrame;continue}
   const dCat=Math.hypot(h.x-s.cat.x,h.y-s.cat.y);
   const rubbing=dCat<54&&s.cat.stun<=0;
-  if(rubbing){h.state='pet';h.frame=(Math.floor(h.anim*2.4)%2)?4:3;h.face=s.cat.x>=h.x?1:-1;continue}
+  if(rubbing){h.moving=false;h.state='pet';h.frame=(Math.floor(h.anim*2.4)%2)?4:3;h.face=s.cat.x>=h.x?1:-1;continue}
   if(h.patience<t.patience)h.patience=Math.min(t.patience,h.patience+7*dt);
   let tx=h.tx,ty=h.ty,spd=t.speed;
   if(h.flee>0){tx=h.x+(h.x-s.cat.x);ty=h.y+(h.y-s.cat.y);spd=t.speed*2.1}
@@ -62,8 +68,9 @@ function step(s,inp,dt,rng){if(s.over)return s;rng=rng||Math.random;
   else{h.wait-=dt;if(h.wait<=0||Math.hypot(tx-h.x,ty-h.y)<8){h.tx=55+rng()*285;h.ty=155+rng()*310;h.wait=2+rng()*3;tx=h.tx;ty=h.ty}}
   const d=Math.hypot(tx-h.x,ty-h.y);
   if(d>6){const vx=(tx-h.x)/d*spd,vy=(ty-h.y)/d*spd;h.x+=vx*dt;h.y+=vy*dt;h.face=vx>=0?1:-1;
-   h.state='walk';h.frame=(Math.floor(h.anim*3.2)%2)?2:1}
-  else{h.state=h.happy>0?'happy':'idle';h.frame=h.happy>0?7:0}
+   h.state='walk';h.moving=true;h.phase+=spd*dt/38; // 38px per stride cycle
+   h.frame=8+(Math.floor(h.phase*4)%4)}
+  else{h.state=h.happy>0?'happy':'idle';h.frame=h.happy>0?7:0;h.moving=false}
   h.x=Math.max(42,Math.min(W-42,h.x));h.y=Math.max(140,Math.min(H-36,h.y));
   if(inPond(h.x,h.y)){h.y=448-58;h.ty=300}}
  // rubbing session: greed vs bank
