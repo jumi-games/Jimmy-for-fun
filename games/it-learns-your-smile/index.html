@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>它在學你笑｜不要讓它學會你的臉</title>
+<meta name="description" content="窗外一張市民的臉正在學表情。它做一串，你複誦；然後它重播「你剛剛做的」，偷偷改掉一個，還說是你記錯。質疑它，還是認了？認錯，它就往前一步。撐到天亮，別讓它學會你的臉。">
+<link rel="icon" href="../../assets/favicon.png">
+<meta property="og:title" content="它在學你笑｜不要讓它學會你的臉">
+<meta property="og:description" content="它重播你做的表情，偷改一個，還說是你記錯。質疑還是認了？">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/it-learns-your-smile/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/it-learns-your-smile.webp">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#07090f">
+<link rel="canonical" href="https://jumi-games.pages.dev/games/it-learns-your-smile/">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#07090f;color:#e8e2d4;font-family:system-ui,"Noto Sans TC",sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100dvh;padding:8px 8px 70px}
+h1{font-size:22px;margin:4px 0 2px}.goal{color:#c9b98a;font-weight:800;margin:0 0 6px;text-align:center}
+#hud{width:min(96vw,400px);display:flex;justify-content:space-between;font-weight:800;font-size:15px}
+#wrap{position:relative;width:min(96vw,400px)}
+canvas{width:100%;aspect-ratio:390/470;display:block;border-radius:14px;touch-action:manipulation;user-select:none;-webkit-user-select:none;background:#07090f}
+#overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:18px;text-align:center;background:linear-gradient(transparent 45%,rgba(0,0,0,.88))}
+#overlay p{font-size:16px;font-weight:700;line-height:1.55;margin:0 0 12px}
+button{font:inherit;font-weight:900;border:0;border-radius:999px;padding:13px 26px;background:#c9b98a;color:#14100a;cursor:pointer}
+#pad{width:min(96vw,400px);display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+#pad button{padding:6px 2px 8px;background:#161c28;color:#e8e2d4;border:2px solid #2a3348;border-radius:14px;font-size:15px}
+#pad button img{width:100%;aspect-ratio:1;object-fit:cover;object-position:top;border-radius:10px;display:block;pointer-events:none}
+#pad button:active{border-color:#c9b98a}
+#pad button:disabled{opacity:.35}
+#judge{width:min(96vw,400px);display:none;gap:8px;margin-top:8px}
+#judge button{flex:1;padding:14px 6px}
+#accuse{background:#8e2f2f;color:#fff}#accept{background:#232a38;color:#e8e2d4}
+#sniff{margin-top:8px;background:#232a38;color:#e8e2d4;padding:10px 20px}
+.share{margin-top:10px;font-size:14px;color:#9aa3b2;text-align:center}.share a{color:#c9b98a}
+</style></head><body>
+<h1>它在學你笑</h1><p class="goal">不要讓它學會你的臉。撐到天亮。</p>
+<div id="hud"><span id="round">夜 1/8</span><span id="dist">距離 ●●●●</span><span id="score">質疑成功 0</span></div>
+<div id="wrap"><canvas id="cv" width="390" height="470"></canvas>
+<div id="overlay"><p id="ovText">窗外站著一位市民。<br>它做一串表情，你複誦給它看。<br>然後它會重播「你剛剛做的」——<br>小心，它會偷改，還說是你記錯。</p><button id="start">開始教它</button></div></div>
+<div id="pad"></div>
+<div id="judge"><button id="accuse">你改了！</button><button id="accept">……是我記錯</button></div>
+<button id="sniff">🐱 焗米聞聞看（剩 3 次）</button>
+<p class="share">撐到天亮就<a id="share" href="#" target="_blank" rel="noopener">把這張臉傳給朋友</a>：學不會你的臉，就學他的。</p>
+<script>
+const EXPR=[['happy','笑'],['sad','哭'],['snarl','怒'],['surprise','驚']];
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const imgs={};['neutral',...EXPR.map(e=>e[0])].forEach(n=>{const im=new Image();im.src='face-'+n+'.png';imgs[n]=im});
+const jumi=new Image();jumi.src='../../assets/jumi-sit.webp';
+const $=id=>document.getElementById(id);
+let seed=+(new URLSearchParams(location.search).get('seed')||Date.now()%1e9);
+function rnd(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff}
+let state='menu',round=1,dist=4,sniffs=3,caught=0,seq=[],replay=[],altered=false,inputAt=0,deadline=0;
+let face='neutral',faceUntil=0,msg='',msgUntil=0,jumiLine='焗米歪頭看著窗外。',flash=0,shake=0,lastBeat=0,playT0=0;
+const pad=$('pad');
+EXPR.forEach(([n,label],i)=>{const b=document.createElement('button');b.disabled=true;
+  b.innerHTML='<img src="face-'+n+'.png" alt="">'+label;b.onclick=()=>tap(i);pad.appendChild(b)});
+const padBtns=[...pad.children];
+let AC=null;function tone(f,d=.15,type='sine',v=.15){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+  const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);
+  o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+const PITCH=[520,300,180,760];
+function say(t,ms=1600){msg=t;msgUntil=performance.now()+ms}
+function hud(){$('round').textContent='夜 '+Math.min(round,8)+'/8';
+  $('dist').textContent='距離 '+'●'.repeat(Math.max(dist,0))||'距離 ';
+  $('score').textContent='質疑成功 '+caught;
+  $('sniff').textContent='🐱 焗米聞聞看（剩 '+sniffs+' 次）'}
+function showSeq(list,done){state='show';padBtns.forEach(b=>b.disabled=true);$('judge').style.display='none';
+  let i=0;const step=()=>{if(i>=list.length){face='neutral';done();return}
+    face=EXPR[list[i]][0];tone(PITCH[list[i]],.3,'triangle',.12);i++;
+    setTimeout(()=>{face='neutral';setTimeout(step,240)},780)};setTimeout(step,450)}
+function startRound(){hud();const len=3+Math.floor((round-1)/2);
+  seq=Array.from({length:len},()=>Math.floor(rnd()*4));
+  jumiLine=round<3?'它在學。看好它的臉。':'它學得越來越快了……';
+  say('看它做表情',1100);
+  showSeq(seq,()=>{state='input';inputAt=0;deadline=performance.now()+3500+len*1100;
+    padBtns.forEach(b=>b.disabled=false);say('換你複誦',1100);jumiLine='焗米看不清，你做給它看。'})}
+function tap(i){if(state!=='input'||inputAt>=seq.length||i==null)return;face=EXPR[i][0];faceUntil=performance.now()+420;tone(PITCH[i],.25,'triangle',.14);
+  if(i!==seq[inputAt]){loseStep('做錯了。它往前一步。');return}
+  inputAt++;if(inputAt>=seq.length){padBtns.forEach(b=>b.disabled=true);
+    setTimeout(startReplay,650)}}
+function startReplay(){replay=[...seq];altered=round>=3&&rnd()<0.7;
+  if(altered){const k=Math.floor(rnd()*replay.length);let v;do{v=Math.floor(rnd()*4)}while(v===replay[k]);replay[k]=v}
+  say('它說：你剛剛是這樣做的',1500);jumiLine='……它重播了。你記得嗎？';
+  showSeq(replay,()=>{state='judge';$('judge').style.display='flex';
+    say('它改了嗎？',2000)})}
+function judge(accuse){if(state!=='judge')return;$('judge').style.display='none';
+  if(accuse&&altered){caught++;face='snarl';faceUntil=performance.now()+900;tone(140,.4,'sawtooth',.12);
+    say('抓到了。它偷改了。',1700);jumiLine='焗米：就說有金屬味！';next()}
+  else if(!accuse&&!altered){say('它沒改。它還在學。',1500);jumiLine='這次它很乖。更可怕。';next()}
+  else if(accuse&&!altered)loseStep('冤枉它了。它往前一步。');
+  else loseStep('你認了。它學會了一點你的臉。')}
+function loseStep(t){dist--;flash=1;shake=14;tone(70,.5,'sine',.25);say(t,1800);
+  jumiLine='焗米炸毛了。';hud();
+  if(dist<=0)return end(false);
+  setTimeout(()=>{round++;round>8?end(true):startRound()},1900);state='wait'}
+function next(){hud();state='wait';setTimeout(()=>{round++;round>8?end(true):startRound()},1800)}
+function end(win){state='end';padBtns.forEach(b=>b.disabled=true);$('judge').style.display='none';
+  face=win?'sad':'happy';faceUntil=Infinity;
+  $('ovText').innerHTML=win?'天亮了。它站在窗外，<br>笑得還是差一點點。<br>質疑成功 '+caught+' 次。你的臉還是你的。'
+    :'它學會了你的笑。<br>明天早上，窗外會有兩張一樣的臉。<br>撐到第 '+round+' 夜，質疑成功 '+caught+' 次。';
+  $('start').textContent='再教它一次';$('overlay').style.display='flex';
+  $('share').href='https://www.threads.net/intent/post?text='+encodeURIComponent(
+    (win?'我撐到天亮，沒讓窗外那張臉學會我的笑。':'窗外那張臉學會了我的笑……')+'你敢教它嗎？ https://jumi-games.pages.dev/games/it-learns-your-smile/')}
+$('accuse').onclick=()=>judge(true);$('accept').onclick=()=>judge(false);
+$('sniff').onclick=()=>{if(state!=='judge'||sniffs<=0){jumiLine='現在聞不到。等它重播完。';return}
+  sniffs--;hud();tone(900,.12,'sine',.08);
+  jumiLine=altered?'焗米：金屬味！它說謊！':'焗米：沒味道。它這次沒改。'};
+$('start').onclick=()=>{$('overlay').style.display='none';round=1;dist=4;sniffs=3;caught=0;
+  playT0=performance.now();tone(90,.6,'sine',.2);startRound()};
+function draw(now){ctx.save();ctx.clearRect(0,0,390,470);
+  const g=ctx.createRadialGradient(195,190,40,195,210,340);
+  g.addColorStop(0,'#1a2130');g.addColorStop(1,'#07090f');ctx.fillStyle=g;ctx.fillRect(0,0,390,470);
+  // 窗框
+  ctx.strokeStyle='rgba(160,170,190,.25)';ctx.lineWidth=10;ctx.strokeRect(38,26,314,360);
+  ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(195,26);ctx.lineTo(195,386);ctx.stroke();
+  if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.85;if(shake<.5)shake=0}
+  const scale=state==='end'&&dist<=0?1.9:1+(4-dist)*.22;
+  const w=300*scale,h=300*scale,bob=Math.sin(now/900)*4;
+  const im=imgs[face];if(im.complete)ctx.drawImage(im,195-w/2,196-h/2+bob,w,h);
+  // 暗角隨逼近加深
+  const v=ctx.createRadialGradient(195,200,120,195,220,360);
+  v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,'+(.55+(4-dist)*.1)+')');
+  ctx.fillStyle=v;ctx.fillRect(0,0,390,470);
+  if(flash>0){ctx.fillStyle='rgba(140,20,20,'+flash*.4+')';ctx.fillRect(0,0,390,470);flash-=.025}
+  if(jumi.complete)ctx.drawImage(jumi,6,378,72,82);
+  ctx.fillStyle='#c9b98a';ctx.font='700 15px system-ui';ctx.textAlign='left';
+  ctx.fillText(jumiLine,84,442);
+  if(msg&&now<msgUntil){ctx.fillStyle='#fff';ctx.font='800 19px system-ui';ctx.textAlign='center';
+    ctx.fillText(msg,195,58)}
+  if(state==='input'){const p=Math.max(0,(deadline-now)/(3500+seq.length*1100));
+    ctx.fillStyle='rgba(201,185,138,.9)';ctx.fillRect(0,0,390*p,5);
+    if(now>deadline)loseStep('太慢了。它往前一步。')}
+  if(state!=='menu'&&state!=='end'){const interval=1000-(4-dist)*170;
+    if(now-lastBeat>interval){lastBeat=now;tone(52,.16,'sine',.2);
+      setTimeout(()=>tone(47,.12,'sine',.13),150)}}
+  if(faceUntil&&now>faceUntil&&state!=='show'){face='neutral';faceUntil=0}
+  ctx.restore();requestAnimationFrame(draw)}
+requestAnimationFrame(draw);hud();
+if(new URLSearchParams(location.search).get('short')){ // Short 自動演出：熟練玩家
+  $('start').click();
+  setInterval(()=>{if(state==='input')tap(seq[inputAt]);
+    else if(state==='judge')judge(altered)},620)}
+</script><script src="../../assets/mobile.js" defer></script></body></html>
