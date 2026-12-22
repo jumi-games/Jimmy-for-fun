@@ -57,6 +57,7 @@ kbd{background:#332a52;border:2px solid #000;border-radius:6px;padding:1px 7px;f
   <p class="big">野狗在後面追，焗米肚子快爆了！</p>
   <p>👆 <b>按住</b>＝憋屁（跑得慢，狗逼近）<br>
      💨 <b>放開</b>＝放屁衝刺（鄰居開窗罵你）<br>
+     🐶 狗會低吼<b>撲咬</b>，聽到就放屁甩開<br>
      🛗 衝進電梯，阿姨在旁邊——<b>她睡著才能偷放</b></p>
   <p class="small">被咬屁股、巷口社死、電梯社死，三種死法自己挑。<br>鍵盤 <kbd>空白鍵</kbd> 也行。</p>
   <button class="btn" id="startBtn">跑！焗米快跑！</button>
@@ -82,10 +83,10 @@ kbd{background:#332a52;border:2px solid #000;border-radius:6px;padding:1px 7px;f
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 var C={
  dist:100,            // 巷口到大樓門口距離
- baseSpeed:2.25, clenchSpeed:1.05, dogSpeed:2.66, dogAccel:0.008,
- gapStart:15, gapMax:24,
+ baseSpeed:2.45, clenchSpeed:1.25, dogSpeed:2.85, dogAccel:0.030,
+ gapStart:10, gapMax:15,
  gasRate:5.6, gasAccel:0.10,          // 脹氣 /秒，隨時間加速
- boostPerHold:3.4, boostMax:4.6, boostDecay:2.6,
+ boostPerHold:4.2, boostMax:5.6, boostDecay:2.8,
  squeakHold:0.28,                     // 按住短於此＝小聲啾
  shameOpen:7.5, shameClosed:1.6, squeakShame:3.5, megaShame:42,
  elevTime:18, elevGasBase:3.2, elevWave:13, ventRate:9, leakShame:16
@@ -94,6 +95,7 @@ function createGame(seed){
  var rng=mulberry32(seed>>>0);
  return {phase:"alley", t:0, phaseT:0, x:0, gap:C.gapStart, gas:18, shame:0,
   holding:false, holdT:0, boost:0, dogBoost:0, secondDog:false,
+  lungeT:4.5+rng()*2, lungeWarn:0, lunging:0,
   winOpen:false, winT:1.2+rng()*1.5, rng:rng,
   elevLeft:C.elevTime, awake:true, awakeT:3.2, dozeWarn:0, floor:1,
   farts:0, squeaks:0, mega:0, ending:null, score:0, events:[]};
@@ -135,7 +137,7 @@ function step(g,holding,dt){
   // 放開＝放屁
   if(wasHolding&&!holding){
    if(g.holdT<C.squeakHold){ // 啾一聲：沒衝刺、狗聽到撲過來、還社死一點
-    g.squeaks++;g.shame+=C.squeakShame;g.dogBoost=Math.max(g.dogBoost,0.85);
+    g.squeaks++;g.shame+=C.squeakShame;g.dogBoost=Math.max(g.dogBoost,1.5);
     g.gas=Math.max(0,g.gas-4);g.events.push({type:"squeak"});
     if(g.shame>=100){g.shame=100;endGame(g,"alley-shame");return g;}
    }else{
@@ -153,8 +155,16 @@ function step(g,holding,dt){
   g.boost=Math.max(0,g.boost-C.boostDecay*dt);
   g.x+=speed*dt;
   if(!g.secondDog&&g.shame>=58){g.secondDog=true;g.events.push({type:"secondDog"});}
-  var dog=C.dogSpeed+C.dogAccel*g.phaseT+(g.secondDog?0.16:0)+g.dogBoost;
-  g.dogBoost=Math.max(0,g.dogBoost-1.7*dt);
+  // 狗撲咬節奏：低吼預告 0.7 秒 → 撲！不放屁甩開就被咬近一大截
+  g.lungeT-=dt;
+  if(g.lungeT<=0.7&&g.lungeWarn<=0&&g.lunging<=0){g.lungeWarn=0.7;g.events.push({type:"lungeWarn"});}
+  if(g.lungeWarn>0){g.lungeWarn-=dt;
+   if(g.lungeWarn<=0){g.lunging=0.85;g.dogBoost=Math.max(g.dogBoost,1.9);
+    g.lungeT=4.2+g.rng()*2.3;g.events.push({type:"lunge"});}}
+  if(g.lunging>0)g.lunging-=dt;
+  var dog=C.dogSpeed+C.dogAccel*g.phaseT+(g.secondDog?0.22:0)+g.dogBoost;
+  if(g.gap>11)dog+=(g.gap-11)*0.25; // 拉太開狗就全速追回來，不給安全距離
+  g.dogBoost=Math.max(0,g.dogBoost-2.4*dt);
   g.gap+=(speed-dog)*dt;
   if(g.gap>C.gapMax)g.gap=C.gapMax;
   if(g.gap<=0){g.gap=0;endGame(g,"bitten");return g;}
@@ -270,6 +280,8 @@ function onEvents(){
   if(ev.type==="window"&&ev.open&&Math.random()<0.6)
    bubble("嗯？什麼聲音",110+Math.random()*170,140,"#d8ccff");
   if(ev.type==="secondDog"){sBark();bubble("又來一隻！！",110,300,"#ffb3b3");}
+  if(ev.type==="lungeWarn"){tone(110,70,0.65,"sawtooth",0.10);bubble("嗚——",90,groundY-120,"#ff8f8f");}
+  if(ev.type==="lunge"){sBark();shake=Math.max(shake,4);}
   if(ev.type==="elevator"){sDing();bubble("進電梯了…阿姨在旁邊",195,170,"#ffe9a8");}
   if(ev.type==="awake")bubble(ev.awake?"阿姨醒了！憋住！":"阿姨睡著了…偷放！",195,170,ev.awake?"#ffb3b3":"#9be15d");
   if(ev.type==="ending"){if(ev.kind==="home"){sDing();setTimeout(sDing,300);}else sSting();}
@@ -328,15 +340,19 @@ function drawAlley(now){
  if(remain<26){var dx=W-30-(26-remain)*4;
   R(dx,groundY-190,86,190,"#57458a");R(dx+10,groundY-150,66,150,"#ffe3a1");
   txt("🏠",dx+43,groundY-162,26);txt("到家門口！",dx+43,groundY+30,15,"#ffe3a1");}
- // 狗（像素化）
- var dogX=Math.max(30,jumiX-70-g.gap*7.2);
- var dogBob=Math.abs(Math.sin(now*0.02))*7;
- ctx.beginPath();ctx.ellipse(dogX,groundY-44,62,50,0,0,7);
- ctx.fillStyle="rgba(245,238,218,.16)";ctx.fill();
- drawSprite(dogPx,dogX,groundY+4,118,true,-dogBob);
- if(g.secondDog)drawSprite(dogPx,Math.max(24,dogX-88),groundY+16,96,true,-Math.abs(Math.cos(now*0.019))*6);
- if(g.gap>17)txt("🐶 狗在後面喘氣…",74,groundY-118,14,"#d8ccff");
- if(g.gap<6&&Math.floor(now/280)%2===0)txt("🐶 要咬到屁股了！！",195,groundY+92,19,"#ff8f8f");
+ // 狗（像素化）：距離直接壓到畫面上，越近越大、越貼屁股
+ var prox=Math.max(0,Math.min(1,1-g.gap/15));
+ var dogX=42+prox*108+(g.lunging>0?16:0);
+ var dogBob=Math.abs(Math.sin(now*(0.02+prox*0.014)))*(6+prox*6);
+ var dogW=104+prox*58+(g.lunging>0?18:0);
+ ctx.beginPath();ctx.ellipse(dogX,groundY-44,58+prox*30,46+prox*22,0,0,7);
+ ctx.fillStyle="rgba(255,82,82,"+(0.10+prox*0.22)+")";ctx.fill();
+ drawSprite(dogPx,dogX,groundY+4,dogW,true,-dogBob);
+ if(g.secondDog)drawSprite(dogPx,Math.max(24,dogX-92),groundY+16,96,true,-Math.abs(Math.cos(now*0.019))*6);
+ if(g.lungeWarn>0)txt("🐶 嗚——要撲了！！放屁！",195,groundY-150,20,"#ff5252");
+ else if(g.lunging>0)txt("🐶 撲過來了！！！",195,groundY-150,21,"#ff5252");
+ else if(g.gap<4&&Math.floor(now/240)%2===0)txt("🐶 牙齒碰到屁股毛了！！",195,groundY+92,19,"#ff8f8f");
+ else if(g.gap<7)txt("🐶 狗喘氣聲就在耳邊…",120,groundY-128,15,"#ffb3b3");
  // 焗米
  var frame=g.boost>1.2?"jump":(holding?"crouch":"walk"+(1+Math.floor(now/(holding?170:95))%4));
  var bob=holding?Math.sin(now*0.03)*2:Math.abs(Math.sin(now*0.02))*5;
@@ -408,7 +424,7 @@ function draw(now){
  ctx.setTransform(cv.width/W,0,0,cv.height/H,0,0);
  if(shake>0){ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake);shake*=0.86;if(shake<0.3)shake=0;}
  if(!g){ // 首屏背景：巷口＋焗米＋狗
-  g={phase:"alley",x:8,gap:6,gas:30,shame:0,winOpen:true,boost:0,secondDog:false};
+  g={phase:"alley",x:8,gap:4,gas:30,shame:0,winOpen:true,boost:0,secondDog:false,lungeWarn:0,lunging:0};
   scroll=now*0.02;drawAlley(now);g=null;
  }else if(g.phase==="elevator")drawElevator(now);
  else drawAlley(now);
@@ -421,6 +437,12 @@ function draw(now){
  bubbles.forEach(function(b){b.life-=0.016;b.y-=0.45;
   ctx.globalAlpha=Math.min(1,b.life);txt(b.s,b.x,b.y,17,b.c);ctx.globalAlpha=1;});
  if(flash>0){ctx.fillStyle="rgba(198,226,101,"+flash+")";ctx.fillRect(0,0,W,H);flash-=0.02;}
+ if(g&&mode==="play"&&g.phase==="alley"&&g.gap<7){ // 近身紅暈心跳
+  var pulse=0.5+0.5*Math.sin(now*(0.012+(7-g.gap)*0.004));
+  var vg=ctx.createRadialGradient(195,340,150,195,340,390);
+  vg.addColorStop(0,"rgba(255,0,0,0)");
+  vg.addColorStop(1,"rgba(255,30,30,"+(0.10+(7-g.gap)*0.035+pulse*0.10)+")");
+  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);}
  if(g&&mode==="play")drawHUD();
 }
 
@@ -479,9 +501,16 @@ window.addEventListener("keydown",function(e){
   if(mode!=="play")startGame();else press(true);}}});
 window.addEventListener("keyup",function(e){if(e.code==="Space")press(false);});
 
+var heartT=0,barkT=0;
 function loop(ts){
  requestAnimationFrame(loop);
  var dt=Math.min(0.05,(ts-lastTs)/1000||0.016);lastTs=ts;
+ if(mode==="play"&&g&&g.phase==="alley"&&g.gap<7&&!muted){
+  heartT-=dt;barkT-=dt;
+  if(heartT<=0){tone(62,40,0.16,"sine",0.20);setTimeout(function(){tone(58,38,0.13,"sine",0.14)},150);
+   heartT=0.38+g.gap*0.055;}
+  if(barkT<=0&&g.gap<4.5){sBark();barkT=1.1+g.gap*0.25;}
+ }
  if(mode==="play"&&g){
   var steps=Math.max(1,Math.round(dt/0.008));
   for(var i=0;i<steps;i++){step(g,holding,dt/steps);onEvents();
