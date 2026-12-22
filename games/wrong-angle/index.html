@@ -27,7 +27,7 @@
   #loading{font-size:13px;letter-spacing:.3em;opacity:.7;margin-top:18px}
 </style>
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+{"imports":{"three":"./three.module.min.js","three/addons/":"./addons/"}}
 </script>
 </head>
 <body>
@@ -53,11 +53,20 @@
   <button id="againBtn">再搭一次</button>
 </div>
 
+<script>
+setTimeout(function(){
+  if(!window.__game){
+    var el=document.getElementById('loading');
+    if(el) el.innerHTML='載入太久了，可能是網路問題。<br><button onclick="location.reload()" style="margin-top:10px;padding:10px 28px;font-size:15px">重新載入</button>';
+  }
+},15000);
+</script>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const FILES = ['assets/citizen-00.glb','assets/citizen-03.glb','assets/citizen-07.glb','assets/citizen-11.glb'];
+const BASE = location.pathname.endsWith('/') ? location.pathname : location.pathname + '/';
+const FILES = ['citizen-00','citizen-03','citizen-07','citizen-11'].map(n=>BASE+'assets/'+n+'.glb');
 const BOOTHS = [ {x:-1.25,z:-3.35}, {x:-0.42,z:-3.05}, {x:0.42,z:-3.05}, {x:1.25,z:-3.35} ];
 const WIN_ROUNDS = 8;
 
@@ -70,7 +79,7 @@ document.getElementById('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x07090b);
 scene.fog = new THREE.Fog(0x07090b, 6, 13);
-const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 60);
+const camera = new THREE.PerspectiveCamera(innerWidth<innerHeight?80:60, innerWidth/innerHeight, 0.1, 60);
 camera.position.set(0,1.52,2.6);
 camera.lookAt(0,1.25,-3.2);
 
@@ -111,7 +120,8 @@ const people = [];
 const hitBoxes = [];
 const loader = new GLTFLoader();
 let loaded = 0;
-FILES.forEach((f,i)=>{
+const loadEl = ()=>document.getElementById('loading');
+function loadOne(f,i,attempt){
   loader.load(f, gltf=>{
     const g = new THREE.Group();
     const model = gltf.scene;
@@ -127,12 +137,19 @@ FILES.forEach((f,i)=>{
       new THREE.MeshBasicMaterial({visible:false}));
     hit.position.set(BOOTHS[i].x,1.45,BOOTHS[i].z); hit.userData.index=i;
     scene.add(hit); hitBoxes.push(hit);
-    if(++loaded===FILES.length){
-      document.getElementById('loading').textContent='四個人都在了。';
-      startIdle();
-    }
-  }, undefined, err=>{ document.getElementById('loading').textContent='載入失敗：'+f; console.error(err); });
-});
+    loaded++;
+    loadEl().textContent = loaded===FILES.length ? '四個人都在了。' : `陌生人進電梯中… ${loaded} / ${FILES.length}`;
+    if(loaded===FILES.length) startIdle();
+  }, xhr=>{
+    if(xhr.total) loadEl().textContent = `陌生人進電梯中… ${loaded} / ${FILES.length}（${Math.round(xhr.loaded/xhr.total*100)}%）`;
+  }, err=>{
+    console.error(err);
+    if(attempt<3){ loadEl().textContent=`有個人卡在門口，重試中…（${attempt+1}/3）`;
+      setTimeout(()=>loadOne(f,i,attempt+1), 1200*attempt); }
+    else loadEl().innerHTML='載入失敗。網路不穩？<br><button onclick="location.reload()" style="margin-top:10px;padding:10px 28px;font-size:15px">重新載入</button>';
+  });
+}
+FILES.forEach((f,i)=>loadOne(f,i,1));
 
 // --- audio (all synthesized) ---
 let AC=null, droneOsc=null;
@@ -242,10 +259,15 @@ renderer.domElement.addEventListener('pointerup', e=>{
     $('hint').firstChild.textContent='不是他。他只是看著你。';
     if(S.lives<=0) endGame(false); }
 });
-$('startBtn').onclick = ()=>{ if(loaded===FILES.length) startGame(); };
+$('startBtn').onclick = ()=>{
+  if(loaded===FILES.length) startGame();
+  else loadEl().textContent = `還沒到齊… ${loaded} / ${FILES.length}，等他們進電梯`;
+};
 $('againBtn').onclick = startGame;
 addEventListener('resize', ()=>{
-  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+  camera.aspect=innerWidth/innerHeight;
+  camera.fov = innerWidth<innerHeight?80:60;
+  camera.updateProjectionMatrix();
   renderer.setSize(innerWidth,innerHeight);
 });
 
