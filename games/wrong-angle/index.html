@@ -13,6 +13,8 @@
   .hud .big{font-size:20px;font-weight:800;letter-spacing:.12em}
   .hud .sub{font-size:12px;opacity:.75;letter-spacing:.2em;margin-top:2px}
   #lives{font-size:20px;letter-spacing:2px}
+  #floor{position:fixed;top:52px;left:0;right:0;text-align:center;font-size:13px;letter-spacing:.5em;opacity:.65;pointer-events:none;z-index:5;text-shadow:0 2px 8px #000}
+  #floor b{color:#ffb3a0;font-size:17px}
   #hint{position:fixed;left:0;right:0;bottom:26px;text-align:center;font-size:17px;font-weight:700;letter-spacing:.08em;pointer-events:none;z-index:5;text-shadow:0 2px 10px #000;padding:0 20px}
   #hint small{display:block;font-size:12px;font-weight:400;opacity:.7;margin-top:4px;letter-spacing:.15em}
   #flash{position:fixed;inset:0;background:#a00;opacity:0;pointer-events:none;z-index:6}
@@ -36,13 +38,14 @@
   <div><div class="big">THE WRONG ANGLE</div><div class="sub" id="roundLabel">ROUND – / 8</div></div>
   <div id="lives">♥♥♥</div>
 </div>
+<div id="floor"></div>
 <div id="hint" class="hidden">他們在轉頭看你……<small>誰轉過頭了，就點誰。太早指認會扣命。</small></div>
 <div id="flash"></div>
 
 <div class="overlay" id="menu">
   <h1>THE WRONG ANGLE<span>角 度 不 對 的 人</span></h1>
   <p>電梯裡有四個陌生人。<br>他們會慢慢轉頭看你——<br>三個轉到正對你就停，<br><b>一個會轉過頭。</b></p>
-  <p>在它貼上你的臉之前，點出它。<br>撐過 8 回合，你就能離開這台電梯。</p>
+  <p>在它貼上你的臉之前，點出它。<br>電梯往下 8 層，一層比一層不對勁。<br>撐到底，你就能離開。</p>
   <button id="startBtn">進電梯</button>
   <div id="loading">載入陌生人中…</div>
 </div>
@@ -69,19 +72,102 @@ const BASE = location.pathname.endsWith('/') ? location.pathname : location.path
 const FILES = ['citizen-00','citizen-03','citizen-07','citizen-11'].map(n=>BASE+'assets/'+n+'.glb');
 const BOOTHS = [ {x:-1.25,z:-3.35}, {x:-0.42,z:-3.05}, {x:0.42,z:-3.05}, {x:1.25,z:-3.35} ];
 const WIN_ROUNDS = 8;
+// 難度曲線: 每回合加一個新壓力維度, 不是只加速。
+// speed=轉頭 rad/s, over=轉過頭角度 rad, react=證據後反應窗 s, start=起始偏角,
+// stagger=四人啟動時間差 s, fake=假動作(正常人抽動)機率, dim=燈光昏暗 0..1,
+// flick=閃爍頻率倍率, snap=錯的人最後加速倍率, track=正常人追探頭程度,
+// hint=1 明確提示 / 0 只剩心跳與畫面脈動, dark=shader 黑暗爬邊強度
+const ROUNDS = [
+ {speed:.55, over:.62, react:2.60, start:1.90, stagger:0,   fake:0,   dim:0,   flick:1,  snap:1,   track:0,   hint:1, dark:.10, name:'還算正常'},
+ {speed:.63, over:.54, react:2.05, start:1.80, stagger:.15, fake:0,   dim:.08, flick:1.4,snap:1,   track:.3,  hint:1, dark:.18, name:'他們開始看你'},
+ {speed:.70, over:.47, react:1.85, start:1.70, stagger:.25, fake:.7,  dim:.16, flick:1.8,snap:1,   track:.5,  hint:1, dark:.28, name:'有人抽動了一下'},
+ {speed:.78, over:.41, react:1.65, start:1.60, stagger:.35, fake:.8,  dim:.34, flick:3.2,snap:1.1, track:.6,  hint:0, dark:.42, name:'燈開始不穩'},
+ {speed:.85, over:.36, react:1.50, start:1.45, stagger:.55, fake:1,   dim:.42, flick:3.6,snap:1.25,track:.8,  hint:0, dark:.54, name:'不是同時轉的'},
+ {speed:.92, over:.31, react:1.36, start:1.35, stagger:.65, fake:1,   dim:.52, flick:4.2,snap:1.7, track:1,   hint:0, dark:.66, name:'它最後會加速'},
+ {speed:1.0, over:.28, react:1.28, start:1.25, stagger:.75, fake:1,   dim:.64, flick:5,  snap:2.0, track:1,   hint:0, dark:.80, decoy:.10, name:'只差一點點'},
+ {speed:1.1,over:.24, react:1.25, start:1.15, stagger:.85, fake:1,   dim:.76, flick:6.5,snap:2.4, track:1,   hint:0, dark:1,   decoy:.11, name:'最底層'},
+];
+const cfg = ()=>ROUNDS[Math.min(S.round,WIN_ROUNDS)-1] || ROUNDS[0];
 
-const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+// threejs-postprocessing/performance skill: 場景進 MSAA RT(samples:2), canvas AA 只作用在 post quad, 關掉省 fill-rate
+const renderer = new THREE.WebGLRenderer({antialias:false});
+renderer.info.autoReset = false; // performance skill: 一幀兩次 render, 手動累計 info
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap; // r160 有效 (r182+ 已棄用, 升級 three 時改 PCFShadowMap)
 document.getElementById('app').appendChild(renderer.domElement);
+
+// ===== 恐怖 post-processing shader (單 pass, 手機可跑) =====
+// 研究結論落地: 暗角脈動=視野被恐懼吃掉, 底片噪點=不確定感, 徑向色散=
+// 頭暈/不真實, 桶形扭曲=空間不對勁, glitch 切片=燈閃瞬間的訊號撕裂,
+// 冷色去飽和=屍體感。全部由 uDanger(證據後倒數)/uDark(回合黑暗) 驅動,
+// 不是裝飾: 畫面越不對勁 = 你越接近被貼臉。
+const postRT = new THREE.WebGLRenderTarget(innerWidth, innerHeight, {samples:0});
+const postUniforms = {
+  tDiffuse:{value:postRT.texture}, uTime:{value:0}, uDanger:{value:0},
+  uDark:{value:.1}, uGlitch:{value:0}, uAspect:{value:innerWidth/innerHeight},
+  uBright:{value:1},
+};
+const postMat = new THREE.ShaderMaterial({
+  uniforms: postUniforms, depthTest:false, depthWrite:false,
+  vertexShader:`varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
+  fragmentShader:`
+    uniform sampler2D tDiffuse; uniform float uTime,uDanger,uDark,uGlitch,uAspect,uBright;
+    varying vec2 vUv;
+    float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+    void main(){
+      vec2 c = vUv - .5; c.x *= uAspect;
+      float r2 = dot(c,c);
+      // 桶形扭曲: 越深層空間越彎
+      vec2 uv = .5 + (vUv-.5) * (1.0 + r2*(.05+.16*uDark+.10*uDanger));
+      // glitch 切片: 燈閃/證據瞬間水平撕裂
+      if(uGlitch>.01){
+        float band = floor(uv.y*28.0);
+        float on = step(.72, hash(vec2(band, floor(uTime*24.0))));
+        uv.x += on * (hash(vec2(band,7.0))-.5) * .09 * uGlitch;
+      }
+      // 徑向色散: 邊緣 RGB 分離
+      vec2 dir = vUv-.5;
+      float ca = (.0012 + .004*uDark + .010*uDanger) * length(dir)*2.0;
+      vec3 col;
+      col.r = texture2D(tDiffuse, uv+dir*ca).r;
+      col.g = texture2D(tDiffuse, uv).g;
+      col.b = texture2D(tDiffuse, uv-dir*ca).b;
+      col = pow(col, vec3(.4545));               // RT 線性 -> 顯示 gamma
+      // 冷色去飽和: 皮膚變屍體
+      float lum = dot(col, vec3(.2126,.7152,.0722));
+      col = mix(col, vec3(lum), .22+.38*uDark);
+      col *= vec3(.92,1.0,1.06);                  // 偏青
+      col = col*.96 + vec3(.008,.014,.012);       // 黑位抬一點屍綠
+      // 底片噪點
+      float grain = hash(vUv*vec2(1920.,1080.) + fract(uTime)*371.0) - .5;
+      col += grain * (.028 + .05*uDark + .05*uDanger);
+      // 暗角: 呼吸脈動, danger 時收縮視野
+      float pulse = sin(uTime*(1.6+5.0*uDanger))*.5+.5;
+      float vigR = mix(1.25, .62, uDark*.55 + uDanger*(.30+.18*pulse));
+      float vig = smoothstep(vigR, vigR-.85, length(c)*1.35);
+      col *= mix(.06, 1.0, vig);
+      // danger 紅邊: 血壓
+      col += vec3(.45,.03,.02) * uDanger * (1.0-vig) * (.35+.65*pulse);
+      col *= uBright;
+      gl_FragColor = vec4(col,1.0);
+    }`});
+const postScene = new THREE.Scene();
+postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2), postMat));
+const postCam = new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+function sizePost(){
+  const s = new THREE.Vector2(); renderer.getDrawingBufferSize(s);
+  postRT.setSize(s.x, s.y); postUniforms.uAspect.value = innerWidth/innerHeight;
+}
+sizePost();
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x07090b);
 scene.fog = new THREE.Fog(0x07090b, 6, 13);
 const camera = new THREE.PerspectiveCamera(innerWidth<innerHeight?80:60, innerWidth/innerHeight, 0.1, 60);
-camera.position.set(0,1.52,2.6);
-camera.lookAt(0,1.25,-3.2);
+camera.position.set(0,1.50,2.05);
+camera.lookAt(0,1.42,-3.2);
 
 // --- elevator set ---
 const wallMat = new THREE.MeshStandardMaterial({color:0x2a2e33,roughness:.85,metalness:.25});
@@ -97,27 +183,89 @@ for(const b of BOOTHS){
   box(1.14,2.5,.08, b.x,1.45,b.z-.42, darkMat);    // booth back panel
   box(1.14,.95,.1,  b.x,.47,b.z+.52, wallMat);     // counter front (hides torso cut)
   box(1.14,.05,.16, b.x,.97,b.z+.52, trimMat);
-  box(.06,2.5,.95, b.x-.57,1.45,b.z, darkMat);     // dividers
-  box(.06,2.5,.95, b.x+.57,1.45,b.z, darkMat);
+  box(.045,2.5,.7, b.x-.58,1.45,b.z-.18, darkMat);  // dividers
+  box(.045,2.5,.7, b.x+.58,1.45,b.z-.18, darkMat);
 }
 // foreground elevator door frame (depth cue)
-box(.34,3.6,.3, -1.04,1.7,1.55, darkMat); box(.34,3.6,.3, 1.04,1.7,1.55, darkMat);
-box(2.5,.5,.3, 0,3.28,1.55, darkMat);
-box(.05,3.6,.05, -.86,1.7,1.55, trimMat); box(.05,3.6,.05, .86,1.7,1.55, trimMat);
-const ceilPanel = new THREE.Mesh(new THREE.BoxGeometry(1.7,.04,.7),
-  new THREE.MeshStandardMaterial({color:0xfff2dd, emissive:0xffdfae, emissiveIntensity:1.6}));
-ceilPanel.position.set(0,3.5,-.6); scene.add(ceilPanel);
-const ceilLight = new THREE.PointLight(0xffe6c4, 42, 15, 1.8);
+box(.34,3.6,.3, -1.22,1.7,1.35, darkMat); box(.34,3.6,.3, 1.22,1.7,1.35, darkMat);
+box(2.8,.5,.3, 0,3.28,1.35, darkMat);
+box(.05,3.6,.05, -1.04,1.7,1.35, trimMat); box(.05,3.6,.05, 1.04,1.7,1.35, trimMat);
+const ceilPanel = new THREE.Mesh(new THREE.BoxGeometry(1.15,.04,.5),
+  new THREE.MeshStandardMaterial({color:0xfff2dd, emissive:0xffdfae, emissiveIntensity:1.05}));
+ceilPanel.position.set(0,3.52,-2.3); scene.add(ceilPanel);
+const ceilLight = new THREE.PointLight(0xffe6c4, 24, 15, 1.8);
 ceilLight.position.set(0,3.3,.4); scene.add(ceilLight);
-scene.add(new THREE.HemisphereLight(0x9db4c8, 0x1a1410, 1.35));
-const faceLight = new THREE.PointLight(0xd8e6f2, 34, 12, 1.7);
+scene.add(new THREE.HemisphereLight(0x9db4c8, 0x1a1410, 0.75));
+const faceLight = new THREE.PointLight(0xd8e6f2, 17, 12, 1.7);
 faceLight.position.set(0,2.0,2.3); scene.add(faceLight);
 const redLight = new THREE.PointLight(0xff2211, 0, 10, 1.5);
 redLight.position.set(0,1.6,-1); scene.add(redLight);
+// 頂燈聚光+影子: 臉下有陰影才有體積, 不是貼圖
+const spot = new THREE.SpotLight(0xffe2bb, 30, 14, .95, .55, 1.6);
+spot.position.set(0,3.45,.6); spot.target.position.set(0,1.1,-3.2);
+spot.castShadow = true; spot.shadow.mapSize.set(512,512);
+spot.shadow.bias = -0.0004; spot.shadow.radius = 4;
+spot.shadow.normalBias = 0.02; // lighting skill: 掠射角 acne 用 normalBias, 不是加大 bias
+spot.shadow.camera.near = 0.5; spot.shadow.camera.far = 9; // 緊 shadow frustum 提高 512 map 有效解析度
+scene.add(spot, spot.target);
+// 電梯按鈕面板: 樓層燈逐層往下亮
+const panel = box(.20,1.15,.07, 1.06,1.45,1.30, trimMat);
+const floorDots = [];
+for(let i=0;i<8;i++){
+  const d = new THREE.Mesh(new THREE.CircleGeometry(.032,16),
+    new THREE.MeshStandardMaterial({color:0x221a12, emissive:0xff7722, emissiveIntensity:0}));
+  d.position.set(1.06, 1.92-i*.135, 1.345); scene.add(d); floorDots.push(d);
+}
+// 隔間背光條: 越深層越紅
+const boothStrips = BOOTHS.map(b=>{
+  const m = new THREE.Mesh(new THREE.BoxGeometry(1.02,.035,.03),
+    new THREE.MeshStandardMaterial({color:0x111111, emissive:0xbfd4e6, emissiveIntensity:.7}));
+  m.position.set(b.x, 2.56, b.z-.36); scene.add(m); return m;
+});
+// 灰塵微粒: 光裡漂浮, 空氣有東西
+const dustGeo = new THREE.BufferGeometry();
+{ const N=260, pos=new Float32Array(N*3);
+  for(let i=0;i<N;i++){ pos[i*3]=(Math.random()-.5)*5; pos[i*3+1]=Math.random()*3.2+.2; pos[i*3+2]=-3.6+Math.random()*5; }
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(pos,3)); }
+const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({
+  color:0xffe8c8, size:.008, transparent:true, opacity:.22, depthWrite:false}));
+scene.add(dust);
+// 地板反光條與牆面接縫: 金屬電梯感
+for(let i=-2;i<=2;i++) box(.02,.012,7.6, i*1.15,.005,-.4, trimMat);
+box(6.2,.05,.05, 0,1.02,-3.84, trimMat);
 
 // --- people (AI-generated 3D heads: GNM parametric face model) ---
 const people = [];
 const hitBoxes = [];
+// ===== 臉部材質 shader: onBeforeCompile 注入, 保留 PBR 光影 =====
+// fresnel 冷色輪廓光(像背後有東西照著他們) + 蒼白去飽和 + 程序血管噪點。
+// 四個人共用同一套參數: shader 絕不洩漏誰是錯的, 答案只能靠角度判讀。
+const faceUniforms = { uPallor:{value:.35}, uTimeF:{value:0} };
+function faceMaterial(){
+  const m = new THREE.MeshStandardMaterial({vertexColors:true, color:0xdcc6b0, roughness:.72, metalness:0});
+  m.onBeforeCompile = sh=>{
+    sh.uniforms.uPallor = faceUniforms.uPallor;
+    sh.uniforms.uTimeF = faceUniforms.uTimeF;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vObjPos;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjPos = position;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 vObjPos; uniform float uPallor; uniform float uTimeF;
+        float fnoise(vec3 p){ return sin(p.x*90.0)*sin(p.y*110.0+1.7)*sin(p.z*95.0+.6); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        { float lum = dot(diffuseColor.rgb, vec3(.2126,.7152,.0722));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum)*vec3(.94,1.0,1.05), uPallor);
+          float vein = smoothstep(.82,.98, fnoise(vObjPos*2.2));
+          diffuseColor.rgb *= 1.0 - vein*.20*uPallor; }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        { vec3 V = normalize(vViewPosition);
+          float fres = pow(1.0 - abs(dot(normalize(normal), V)), 3.0);
+          totalEmissiveRadiance += vec3(.35,.48,.58) * fres * (.10+.30*uPallor); }`);
+  };
+  m.customProgramCacheKey = ()=>'wrong-angle-face';
+  return m;
+}
 const loader = new GLTFLoader();
 let loaded = 0;
 const loadEl = ()=>document.getElementById('loading');
@@ -127,8 +275,8 @@ function loadOne(f,i,attempt){
     const model = gltf.scene;
     model.traverse(o=>{ if(o.isMesh){ o.castShadow=true;
       if(!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); // GNM GLB ships no normals
-      o.material = new THREE.MeshStandardMaterial({vertexColors:true, color:0xdcc6b0, roughness:.5, metalness:0}); }});
-    model.scale.setScalar(2.7);
+      o.material = faceMaterial(); }});
+    model.scale.setScalar(3.0);
     g.add(model);
     g.position.set(BOOTHS[i].x, .78, BOOTHS[i].z);
     scene.add(g);
@@ -160,6 +308,28 @@ function audio(){
   const g=AC.createGain(); g.gain.value=.045;
   droneOsc.connect(g).connect(AC.destination); droneOsc.start();
 }
+function thump(vol=.22){ // 心跳: 證據後加速, 是後期回合的提示本體
+  if(!AC) return;
+  const t=AC.currentTime;
+  for(const [dt,v] of [[0,vol],[.16,vol*.6]]){
+    const o=AC.createOscillator(), g=AC.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(58,t+dt);
+    o.frequency.exponentialRampToValueAtTime(38,t+dt+.14);
+    g.gain.setValueAtTime(v,t+dt);
+    g.gain.exponentialRampToValueAtTime(.001,t+dt+.18);
+    o.connect(g).connect(AC.destination); o.start(t+dt); o.stop(t+dt+.2);
+  }
+}
+function ding(){ // 電梯到層, 越深音越低越走音
+  if(!AC) return;
+  const t=AC.currentTime, base = 880 - S.round*46;
+  for(const f of [base, base*1.5]){
+    const o=AC.createOscillator(), g=AC.createGain();
+    o.type='sine'; o.frequency.value=f*(1+(Math.random()-.5)*.01*S.round);
+    g.gain.setValueAtTime(.07,t); g.gain.exponentialRampToValueAtTime(.001,t+1.1);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t+1.15);
+  }
+}
 function sting(down=true){
   if(!AC) return;
   const o=AC.createOscillator(), g=AC.createGain();
@@ -173,11 +343,15 @@ function sting(down=true){
 
 // --- game state ---
 const S = {phase:'menu', round:0, lives:3, score:0, wrong:-1, evidence:false,
-           deadline:0, heads:[], revealT:0, caught:false};
+           deadline:0, heads:[], revealT:0, caught:false, roundT:0, danger:0, glitch:0, heartT:0};
 const $ = id=>document.getElementById(id);
 function faceYaw(i){ const b=BOOTHS[i]; return Math.atan2(camera.position.x-b.x, camera.position.z-b.z); }
 function hud(){
   $('roundLabel').textContent = `ROUND ${Math.max(S.round,1)} / ${WIN_ROUNDS} · ${S.score} 分`;
+  $('floor').innerHTML = S.round>0 ? `▼ B<b>${S.round}</b> · ${cfg().name}` : '';
+  floorDots.forEach((d,i)=>{ d.material.emissiveIntensity = (i===S.round-1)?2.4:(i<S.round-1?.25:0); });
+  boothStrips.forEach(m=>{ const c=S.round>0?cfg():ROUNDS[0];
+    m.material.emissive.setHSL(.58-.58*c.dark, .65, .55); m.material.emissiveIntensity=.28+c.dark*.55; });
   $('lives').textContent = '♥'.repeat(Math.max(S.lives,0)) + '♡'.repeat(3-Math.max(S.lives,0));
 }
 function startIdle(){ // menu backdrop: all four slowly sway, facing away-ish
@@ -191,19 +365,26 @@ function startGame(){
   nextRound();
 }
 function nextRound(){
-  S.round++; S.evidence=false; S.caught=false;
+  S.round++; S.evidence=false; S.caught=false; S.roundT=0; S.danger=0;
   S.wrong = Math.floor(Math.random()*4);
-  const speed = .52 + .075*S.round;                       // rad/s, faster each round
-  const overshoot = Math.max(.30, .64 - .04*S.round);     // subtler each round
+  const c = cfg();
+  const others = [0,1,2,3].filter(i=>i!==S.wrong);
+  const fakeIdx = (c.fake>0 && Math.random()<c.fake)
+    ? others[Math.floor(Math.random()*3)] : -1;
+  const decoyIdx = c.decoy ? others[Math.floor(Math.random()*3)] : -1;
   S.heads = people.map((p,i)=>{
     const dir = Math.random()<.5 ? -1 : 1;
-    p.group.position.copy(p.basePos);
-    p.yaw = faceYaw(i) + dir*(2.15 + Math.random()*.75);  // start turned away
-    return {dir, speed: speed*(0.82+Math.random()*.36),
-            overshoot: i===S.wrong ? overshoot : 0,
+    p.group.position.copy(p.basePos); p.group.rotation.z=0;
+    p.yaw = faceYaw(i) + dir*(c.start + Math.random()*.5); // 起始偏角逐層縮小
+    return {dir, speed: c.speed*(0.85+Math.random()*.3),
+            overshoot: i===S.wrong ? c.over : (i===decoyIdx ? c.decoy : 0),
+            delay: Math.random()*c.stagger,          // 不是同時轉的
+            fakeAt: i===fakeIdx ? .9+Math.random()*1.4 : -1, fakeT:0,
             swayPhase: Math.random()*6.28, arrived:false};
   });
-  S.phase='turning'; hud();
+  S.phase='turning'; hud(); ding();
+  postUniforms.uDark.value = c.dark;
+  faceUniforms.uPallor.value = .18 + c.dark*.42;      // 越深層臉越蒼白
   $('hint').firstChild.textContent = '他們在轉頭看你……';
 }
 function reveal(caught){
@@ -269,6 +450,7 @@ addEventListener('resize', ()=>{
   camera.fov = innerWidth<innerHeight?80:60;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth,innerHeight);
+  sizePost();
 });
 
 // --- main loop ---
@@ -277,11 +459,34 @@ let flicker=0;
 function tick(){
   requestAnimationFrame(tick);
   const dt = Math.min(clock.getDelta(), .1), t = clock.elapsedTime;
-  // light flicker (rare, brief)
-  if(Math.random()<.006) flicker=.09;
+  const c = S.round>0 ? cfg() : ROUNDS[0];
+  S.roundT += dt;
+  // 燈光: 逐層昏暗 + 閃爍頻率上升; 閃爍觸發 shader glitch
+  if(!S.evidence && Math.random() < .006*c.flick) { flicker=.09; S.glitch=Math.min(1,S.glitch+.55); }
   flicker=Math.max(0,flicker-dt);
-  ceilLight.intensity = flicker>0 ? 10+Math.random()*12 : 42;
-  camera.lookAt(camera.position.x*.35, 1.25, -3.2);
+  S.glitch = Math.max(0, S.glitch - dt*3.2);
+  const dimK = 1 - c.dim*.62;
+  const flickK = flicker>0 ? .25+Math.random()*.4 : 1;
+  ceilLight.intensity = 24*dimK*flickK;
+  spot.intensity = 30*dimK*flickK;
+  faceLight.intensity = 17*(1-c.dim*.45)*(flicker>0?.55:1);
+  ceilPanel.material.emissiveIntensity = 1.05*dimK*flickK;
+  postUniforms.uBright.value = flicker>0 ? .72+Math.random()*.2 : 1;
+  // danger: 證據後倒數比例 -> shader/心跳/紅光
+  if(S.phase==='turning' && S.evidence){
+    const remain = Math.max(0, S.deadline - performance.now()/1000);
+    S.danger = Math.min(1, 1 - remain/c.react);
+    S.heartT -= dt;
+    if(S.heartT<=0){ thump(.16+.16*S.danger); S.heartT = .78-.42*S.danger; }
+    redLight.intensity = S.danger*7;
+  } else if(S.phase!=='reveal'){ S.danger = Math.max(0, S.danger-dt*2); redLight.intensity*=.9; }
+  postUniforms.uTime.value = t;
+  postUniforms.uDanger.value = S.danger;
+  postUniforms.uGlitch.value = S.glitch;
+  faceUniforms.uTimeF.value = t;
+  dust.rotation.y = Math.sin(t*.05)*.02;
+  dust.position.y = Math.sin(t*.22)*.05;
+  camera.lookAt(camera.position.x*.35, 1.42, -3.2);
 
   people.forEach((p,i)=>{
     if(!p) return;
@@ -292,12 +497,24 @@ function tick(){
     }
     if(S.phase==='turning' || S.phase==='reveal' || S.phase==='over'){
       const h=S.heads[i]; if(!h) return;
-      const target = faceYaw(i) - h.dir*h.overshoot; // wrong one turns PAST facing you
+      // 正常人會追著你的探頭位置微調, 錯的那個鎖死角度不追 (後期線索)
+      const trackYaw = faceYaw(i) + (i!==S.wrong ? camera.position.x*.10*c.track : 0);
+      const target = trackYaw - h.dir*h.overshoot; // wrong one turns PAST facing you
       const diff = target - p.yaw;
-      const step = h.speed*dt;
-      if(Math.abs(diff)<=step){ p.yaw=target; h.arrived=true; }
+      // snap: 錯的人接近正對時突然加速轉過頭 (R6+)
+      let spd = h.speed;
+      if(i===S.wrong && c.snap>1 && Math.abs(diff)<.55) spd *= c.snap;
+      if(S.roundT < h.delay) spd = 0;              // 啟動時間差
+      const step = spd*dt;
+      if(Math.abs(diff)<=step && S.roundT>=h.delay){ p.yaw=target; h.arrived=true; }
       else p.yaw += Math.sign(diff)*step;
-      let sway = h.arrived && i!==S.wrong ? Math.sin(t*1.3+h.swayPhase)*.022 : 0;
+      let sway = h.arrived && i!==S.wrong ? Math.sin(t*1.3+h.swayPhase)*(.02+.02*c.dark) : 0;
+      // 假動作: 正常人突然抽動歪頭 (roll, 不是 yaw 轉過頭, 可分辨但嚇人)
+      if(h.fakeAt>0 && S.roundT>h.fakeAt && h.fakeT<.5){
+        h.fakeT += dt;
+        p.group.rotation.z = Math.sin(h.fakeT/.5*Math.PI)*.30;
+        if(h.fakeT>=.5) p.group.rotation.z = 0;
+      }
       if(p.flinch>0){ sway += Math.sin(p.flinch*22)*.12*p.flinch; p.flinch-=dt*2.2; }
       p.group.rotation.y = p.yaw + sway;
       p.group.position.y = p.basePos.y + Math.sin(t*.9+i*2.1)*.012;
@@ -307,10 +524,12 @@ function tick(){
   if(S.phase==='turning'){
     const w=people[S.wrong], h=S.heads[S.wrong];
     const past = (faceYaw(S.wrong) - w.yaw) * h.dir;   // >0 once it has turned past facing-you
-    if(!S.evidence && past > .07){
+    if(!S.evidence && past > Math.min(.07, c.over*.35)){
       S.evidence=true;
-      S.deadline = performance.now()/1000 + Math.max(1.1, 1.9-.09*S.round);
-      $('hint').firstChild.textContent='有人轉過頭了！點他！';
+      S.deadline = performance.now()/1000 + c.react;
+      thump(.3); S.heartT=.5; // 判讀窗畫面穩定, 恐怖靠臉與心跳, 不靠撕裂證據
+      // R1-3 明確提示; R4+ 提示撤掉, 只剩心跳+畫面脈動+紅邊
+      $('hint').firstChild.textContent = c.hint ? '有人轉過頭了！點他！' : '……';
       if(droneOsc) droneOsc.frequency.setTargetAtTime(78, AC.currentTime, .1);
     }
     if(S.evidence && performance.now()/1000 > S.deadline) reveal(false);
@@ -322,9 +541,10 @@ function tick(){
       const k=Math.min(1,S.revealT*2.6), e=1-Math.pow(1-k,3);
       w.group.position.lerpVectors(w.basePos, new THREE.Vector3(camera.position.x*.6,1.05,.9), e);
       w.group.rotation.y = faceYaw(S.wrong);
-      redLight.intensity = 30*e;
+      redLight.intensity = 30*e; S.glitch=Math.max(S.glitch, e*.9); S.danger=1;
     }else{
-      w.group.rotation.z = Math.sin(Math.min(1,S.revealT*3)*Math.PI)*.16; // caught: head tilts, wrong
+      w.group.rotation.z = Math.sin(Math.min(1,S.revealT*3)*Math.PI)*.34; // caught: head tilts, wrong
+      w.group.position.y = w.basePos.y - Math.sin(Math.min(1,S.revealT*3)*Math.PI)*.06;
       redLight.intensity = Math.max(0, 10*(1-S.revealT));
     }
     if(S.revealT>1.5){
@@ -335,13 +555,25 @@ function tick(){
       else nextRound();
     }
   }
+  renderer.info.reset();
+  renderer.setRenderTarget(postRT);
   renderer.render(scene,camera);
+  renderer.setRenderTarget(null);
+  renderer.render(postScene,postCam);
+  window.__sceneStats = {calls:renderer.info.render.calls, triangles:renderer.info.render.triangles,
+    geometries:renderer.info.memory.geometries, programs:renderer.info.programs?.length};
 }
 tick();
 hud();
 // test hooks (read-only state for automated verification)
 window.__game = {get state(){return {phase:S.phase,round:S.round,lives:S.lives,score:S.score,
-  wrong:S.wrong,evidence:S.evidence,loaded}}, start:startGame};
+  wrong:S.wrong,evidence:S.evidence,loaded,danger:S.danger,
+  cfg:S.round>0?cfg():null, dark:postUniforms.uDark.value}},
+  start:startGame, rounds:ROUNDS,
+  screenPos(i){ const v=new THREE.Vector3(BOOTHS[i].x,1.55,BOOTHS[i].z).project(camera);
+    return {x:(v.x*.5+.5)*innerWidth, y:(-v.y*.5+.5)*innerHeight}; },
+  skipTo(r){ S.round=r-1; S.lives=3; $('menu').classList.add('hidden');
+    $('end').classList.add('hidden'); $('hint').classList.remove('hidden'); nextRound(); }};
 </script>
 </body>
 </html>
