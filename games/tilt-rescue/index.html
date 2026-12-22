@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>歪頭搶救！回收車要來了｜焗米的寶物被丟進回收箱</title>
+<meta name="description" content="焗米的 3 件寶物被丟進便利店回收箱，霧眼看不清哪箱是寶物。按住歪頭才看得清，但歪頭時不能走、回收車倒數照跑。記住位置放開衝，30 秒歸零寶物永遠消失。">
+<link rel="icon" href="../../assets/favicon.png">
+<meta property="og:title" content="歪頭搶救！回收車要來了">
+<meta property="og:description" content="按住歪頭看清寶物在哪，放開憑記憶衝過去搶。回收車 30 秒到站，沒搶回來的永遠消失。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/tilt-rescue/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/tilt-rescue.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#141824">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#141824;color:#fff;font-family:system-ui,"Noto Sans TC",sans-serif;
+       display:flex;flex-direction:column;align-items:center;min-height:100dvh;padding:8px 8px 76px}
+  h1{font-size:20px;margin:4px 0 2px;text-align:center}
+  #goal{font-size:14px;color:#ffd98a;margin:0 0 6px;text-align:center}
+  #hud{width:min(94vw,400px);display:flex;justify-content:space-between;align-items:center;font-weight:700}
+  #barWrap{width:min(94vw,400px);height:12px;background:#333a52;border-radius:6px;overflow:hidden;margin:4px 0}
+  #bar{height:100%;width:100%;background:#ffb020;transition:width .1s linear}
+  canvas{width:min(94vw,400px);aspect-ratio:9/12;background:#f4ead8;border-radius:10px;touch-action:none;
+         -webkit-touch-callout:none;user-select:none}
+  #tiltBtn{width:min(94vw,400px);margin-top:8px;padding:16px;font-size:20px;font-weight:800;border:0;
+           border-radius:14px;background:#ff8c1a;color:#231300;touch-action:none;user-select:none;
+           -webkit-touch-callout:none;white-space:nowrap}
+  #tiltBtn.on{background:#ffd98a;transform:rotate(-2deg)}
+  #msg{min-height:24px;font-size:16px;font-weight:700;margin-top:6px;text-align:center}
+  #endRow{display:none;gap:10px;margin-top:4px;flex-wrap:wrap;justify-content:center}
+  #again{padding:12px 24px;font-size:18px;font-weight:800;border:0;
+         border-radius:12px;background:#3ddc84;color:#04240f}
+  #share{padding:12px 24px;font-size:18px;font-weight:800;border:0;
+         border-radius:12px;background:#ff5b8f;color:#2b0013}
+  .hint{font-size:12px;color:#9fb0d0;margin-top:6px;text-align:center;line-height:1.5}
+</style>
+<!-- seo-p2:start -->
+<link rel="canonical" href="https://jumi-games.pages.dev/games/tilt-rescue/">
+<link rel="alternate" hreflang="zh-Hant" href="https://jumi-games.pages.dev/games/tilt-rescue/">
+<link rel="alternate" hreflang="x-default" href="https://jumi-games.pages.dev/games/tilt-rescue/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://jumi-games.pages.dev/games/tilt-rescue/#game","name":"歪頭搶救！回收車要來了","description":"焗米的 3 件寶物被丟進便利店回收箱，霧眼看不清哪箱是寶物。按住歪頭才看得清，但歪頭時不能走、回收車倒數照跑。記住位置放開衝，30 秒歸零寶物永遠消失。","url":"https://jumi-games.pages.dev/games/tilt-rescue/","image":"https://jumi-games.pages.dev/assets/covers/tilt-rescue.webp","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
+<!-- seo-p2:end -->
+</head>
+<body>
+<h1>🐱 歪頭搶救！回收車要來了 🚛</h1>
+<p id="goal">焗米的 3 件寶物被丟進回收箱了！30 秒內搶回來，不然永遠消失！</p>
+<div id="hud"><span id="treasure">💎 0/3</span><span id="clock">⏰ 30</span><span>垃圾箱 −4 秒</span></div>
+<div id="barWrap"><div id="bar"></div></div>
+<canvas id="cv" width="720" height="960"></canvas>
+<button id="tiltBtn">按住歪頭 👀 看清寶物在哪</button>
+<div id="msg">按住橘色按鈕歪頭，倒數就開始跑！</div>
+<div id="endRow">
+  <button id="again">再搶一次！</button>
+  <button id="share">複製戰書 ⚔️</button>
+</div>
+<p class="hint">手機：點地板走過去（撞箱子就打開）・按住橘色按鈕歪頭（歪頭時不能走，時間照跑！）<br>桌機：方向鍵/WASD 走路・按住空白鍵歪頭</p>
+
+<script>
+"use strict";
+/* ===== 核心邏輯（無 DOM，可在 node 測試） =====
+   平衡（2026-12-22 退化模擬調參，見 README）：舊參數 45 秒/10 箱/垃圾−2，
+   亂翻與最近箱全翻勝率 100%，歪頭機制被繞過。新參數 30 秒/14 箱/垃圾−4：
+   懂玩（歪頭記位置，含記憶失誤模型）約 88%、全翻約 21%、亂翻約 8%。 */
+const W = 9, H = 12, TILE = 40, TIME_LIMIT = 30, TREASURES = 3, BOXES = 14, JUNK_PENALTY = 4;
+
+function mulberry32(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+function shelfWalls(){
+  const walls = new Set();
+  // 三排貨架，各留兩個缺口當走道
+  const rows = [{y:3,gaps:[1,7]},{y:6,gaps:[4,8]},{y:9,gaps:[0,5]}];
+  for(const r of rows) for(let x=0;x<W;x++) if(!r.gaps.includes(x)) walls.add(x+","+r.y);
+  return walls;
+}
+
+function createGame(seed){
+  const rng = mulberry32(seed == null ? (Math.random()*1e9)|0 : seed);
+  const walls = shelfWalls();
+  const cat = {x:4, y:11};
+  const free = [];
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+    if(walls.has(x+","+y)) continue;
+    if(Math.abs(x-cat.x)+Math.abs(y-cat.y) <= 2) continue; // 出生點附近不放箱
+    free.push({x,y});
+  }
+  // 洗牌取前 BOXES 個放回收箱，其中 TREASURES 個藏寶物
+  for(let i=free.length-1;i>0;i--){const j=(rng()*(i+1))|0;[free[i],free[j]]=[free[j],free[i]];}
+  const boxes = free.slice(0,BOXES).map((p,i)=>({x:p.x,y:p.y,treasure:i<TREASURES,opened:false}));
+  return {walls, cat, boxes, time:TIME_LIMIT, rescued:0, tilt:false,
+          state:"play", score:0, lost:0, events:[]};
+}
+
+function boxAt(g,x,y){ return g.boxes.find(b=>!b.opened && b.x===x && b.y===y) || null; }
+
+/* 歪頭才看得清：只有 tilt 時才回傳寶物提示位置 */
+function visibleHints(g){
+  if(!g.tilt || g.state!=="play") return [];
+  return g.boxes.filter(b=>!b.opened && b.treasure).map(b=>({x:b.x,y:b.y}));
+}
+
+function setTilt(g,on){ if(g.state==="play") g.tilt = !!on; return g.tilt; }
+
+/* 走一格；撞到回收箱就打開它。歪頭中不能走（看清 vs 移動的取捨）。 */
+function move(g,dx,dy){
+  if(g.state!=="play" || g.tilt) return "blocked";
+  const nx=g.cat.x+dx, ny=g.cat.y+dy;
+  if(nx<0||ny<0||nx>=W||ny>=H || g.walls.has(nx+","+ny)) return "wall";
+  const box = boxAt(g,nx,ny);
+  g.cat.x=nx; g.cat.y=ny;
+  if(!box) return "step";
+  box.opened = true;
+  if(box.treasure){
+    g.rescued++; g.events.push("treasure");
+    if(g.rescued>=TREASURES){
+      g.state="won"; g.score = 300 + Math.ceil(g.time)*10; g.events.push("won");
+    }
+    return "treasure";
+  }
+  g.time -= JUNK_PENALTY; g.events.push("junk");
+  if(g.time<=0) endLost(g);
+  return "junk";
+}
+
+function endLost(g){
+  g.time=0; g.state="lost"; g.tilt=false;
+  g.lost = TREASURES - g.rescued; // 沒搶回來的寶物被回收車載走，永久消失
+  g.events.push("lost");
+}
+
+function tick(g,dt){
+  if(g.state!=="play") return g.state;
+  g.time -= dt;
+  if(g.time<=0) endLost(g);
+  return g.state;
+}
+
+/* ===== 以下為瀏覽器呈現層 ===== */
+if (typeof document !== "undefined") {
+  const cv=document.getElementById("cv"), ctx=cv.getContext("2d");
+  const el=id=>document.getElementById(id);
+  let g=createGame(), last=performance.now(), lastWholeSec=TIME_LIMIT, started=false;
+  const drawPos={x:g.cat.x,y:g.cat.y}; // 平滑移動的繪圖位置
+
+  /* 焗米用既有 sprite（不程序硬畫貓身、不塗改眼睛）：
+     平常坐姿 jumi-sit、歪頭 jumi2-tilt（頭真的歪、雙眼霧程度不同）。 */
+  const imgSit=new Image(), imgTilt=new Image();
+  imgSit.src="../../assets/sprites/jumi-sit.webp";
+  imgTilt.src="../../assets/sprites/jumi2-tilt.png";
+
+  let AC=null;
+  function beep(f,d){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(),gn=AC.createGain(); o.frequency.value=f; o.type="triangle";
+    gn.gain.setValueAtTime(.15,AC.currentTime); gn.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);
+    o.connect(gn).connect(AC.destination); o.start(); o.stop(AC.currentTime+d);}catch(e){} }
+
+  function say(t){ el("msg").textContent=t; }
+
+  function handleEvents(){
+    for(const e of g.events.splice(0)){
+      if(e==="treasure"){ beep(880,.15); say("搶回一件寶物！💎 還剩 "+(TREASURES-g.rescued)+" 件！"); }
+      if(e==="junk"){ beep(160,.2); say("是垃圾！翻箱倒櫃浪費 4 秒 😱"); }
+      if(e==="won"){ beep(660,.15); setTimeout(()=>beep(990,.3),140);
+        say("全搶回來了！！回收車空手而歸 🚛💨 分數 "+g.score);
+        el("endRow").style.display="flex"; stopWalk(); }
+      if(e==="lost"){ beep(110,.6);
+        say("回收車開走了…"+g.lost+" 件寶物永遠消失了 😭");
+        el("endRow").style.display="flex"; stopWalk(); }
+    }
+  }
+
+  function drawCat(cx,cy){
+    const img=g.tilt?imgTilt:imgSit;
+    const moving=Math.abs(g.cat.x-drawPos.x)+Math.abs(g.cat.y-drawPos.y)>0.05;
+    const bob=moving?Math.sin(performance.now()/70)*2:0;
+    ctx.fillStyle="rgba(60,40,10,.25)";
+    ctx.beginPath(); ctx.ellipse(cx,cy+18,15,5,0,0,7); ctx.fill(); // 影子，貓站在地板上
+    if(img.complete && img.naturalWidth){
+      const h=g.tilt?52:56, w=h*img.naturalWidth/img.naturalHeight;
+      ctx.drawImage(img,cx-w/2,cy+20-h+bob,w,h);
+    } else {
+      ctx.font="34px sans-serif"; ctx.textAlign="center";
+      ctx.fillText("🐱",cx,cy+12+bob);
+    }
+  }
+
+  function draw(){
+    ctx.setTransform(2,0,0,2,0,0); // backing store 720x960，邏輯座標 360x480
+    // 地板
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+      ctx.fillStyle=(x+y)%2?"#f4ead8":"#e9dcc2"; ctx.fillRect(x*TILE,y*TILE,TILE,TILE);
+    }
+    // 貨架
+    for(const k of g.walls){ const [x,y]=k.split(",").map(Number);
+      ctx.fillStyle="#3a6ea5"; ctx.fillRect(x*TILE+1,y*TILE+4,TILE-2,TILE-8);
+      ctx.fillStyle="#ffd98a";
+      for(let i=0;i<3;i++) ctx.fillRect(x*TILE+5+i*12,y*TILE+9,8,9);
+      ctx.fillStyle="#ff8c8c";
+      for(let i=0;i<3;i++) ctx.fillRect(x*TILE+5+i*12,y*TILE+22,8,9);
+    }
+    // 回收箱（未開外觀全一樣；開過的留下來看得出翻過什麼）
+    for(const b of g.boxes){
+      const bx=b.x*TILE, by=b.y*TILE;
+      if(!b.opened){
+        ctx.fillStyle="#8a6b42"; ctx.fillRect(bx+4,by+8,TILE-8,TILE-12);
+        ctx.fillStyle="#6e5433"; ctx.fillRect(bx+4,by+8,TILE-8,7);
+        ctx.fillStyle="#fff"; ctx.font="bold 15px sans-serif"; ctx.textAlign="center";
+        ctx.fillText("♻",bx+TILE/2,by+29);
+      } else if(b.treasure){
+        ctx.fillStyle="#ffe9a3"; ctx.fillRect(bx+4,by+10,TILE-8,TILE-14);
+        ctx.font="18px sans-serif"; ctx.textAlign="center";
+        ctx.fillText("💎",bx+TILE/2,by+29);
+      } else {
+        ctx.fillStyle="#b8ab90"; ctx.fillRect(bx+4,by+14,TILE-8,TILE-18);
+        ctx.font="15px sans-serif"; ctx.textAlign="center";
+        ctx.fillText("🗑",bx+TILE/2,by+30);
+      }
+    }
+    drawCat(drawPos.x*TILE+TILE/2, drawPos.y*TILE+TILE/2);
+    // 霧眼視野：貓周圍一小圈清楚、遠處霧濛濛但看得見箱子輪廓；歪頭時霧大退
+    const cx=drawPos.x*TILE+TILE/2, cy=drawPos.y*TILE+TILE/2;
+    const R=g.tilt?460:150;
+    const grad=ctx.createRadialGradient(cx,cy,R*0.3,cx,cy,R);
+    grad.addColorStop(0,"rgba(24,28,48,0)");
+    grad.addColorStop(1,g.tilt?"rgba(24,28,48,0.38)":"rgba(24,28,48,0.62)");
+    ctx.fillStyle=grad; ctx.fillRect(0,0,W*TILE,H*TILE);
+    // 歪頭提示：寶物閃光＋黃圈（霧裡唯一看得清的東西）
+    if(g.tilt && g.state==="play"){
+      const t=performance.now()/200;
+      for(const h of visibleHints(g)){
+        const hx=h.x*TILE+TILE/2, hy=h.y*TILE+TILE/2;
+        ctx.strokeStyle="#ffe14d"; ctx.lineWidth=3;
+        ctx.beginPath(); ctx.arc(hx,hy,17+Math.sin(t)*3,0,7); ctx.stroke();
+        ctx.font=(18+Math.sin(t)*3)+"px sans-serif"; ctx.textAlign="center";
+        ctx.fillText("💎",hx,Math.max(20,hy-16));
+      }
+    }
+    if(g.state==="lost"){ // 寶物被載走：畫面壓暗＋回收車
+      ctx.fillStyle="rgba(10,10,20,.55)"; ctx.fillRect(0,0,W*TILE,H*TILE);
+      ctx.font="64px sans-serif"; ctx.textAlign="center";
+      ctx.fillText("🚛",W*TILE/2,H*TILE/2-10);
+      ctx.fillStyle="#fff"; ctx.font="bold 20px sans-serif";
+      ctx.fillText(g.lost+" 件寶物永遠消失了…",W*TILE/2,H*TILE/2+40);
+    }
+    if(g.state==="won"){
+      ctx.font="54px sans-serif"; ctx.textAlign="center";
+      ctx.fillText("🎉💎🎉",W*TILE/2,70);
+    }
+  }
+
+  function frame(now){
+    const dt=Math.min(.05,(now-last)/1000); last=now;
+    if(started) tick(g,dt); // 倒數從第一次歪頭/移動才開始，讀規則不吃時間
+    handleEvents();
+    drawPos.x += (g.cat.x-drawPos.x)*Math.min(1,dt*14);
+    drawPos.y += (g.cat.y-drawPos.y)*Math.min(1,dt*14);
+    el("treasure").textContent="💎 "+g.rescued+"/"+TREASURES;
+    el("clock").textContent="⏰ "+Math.max(0,Math.ceil(g.time));
+    el("clock").style.color=g.time<=10&&g.state==="play"&&started?"#ff5b5b":"#fff";
+    el("bar").style.width=(Math.max(0,g.time)/TIME_LIMIT*100)+"%";
+    el("bar").style.background=g.time<=10&&started?"#ff5b5b":"#ffb020";
+    const whole=Math.ceil(g.time);
+    if(started&&g.state==="play"&&whole!==lastWholeSec){ lastWholeSec=whole; if(whole<=5) beep(1200,.07); }
+    draw();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  /* 操作：點/拖地板用 BFS 尋路走過去（貪心走法會卡貨架死角）；按住歪頭鈕歪頭 */
+  let target=null, stepTimer=null;
+  function bfsNext(tx,ty,allowBoxes){
+    const prev=new Map(), q=[[g.cat.x,g.cat.y]];
+    prev.set(g.cat.x+","+g.cat.y,null);
+    while(q.length){
+      const [x,y]=q.shift();
+      if(x===tx&&y===ty){
+        let k=x+","+y, first=null;
+        while(prev.get(k)){ first=k; k=prev.get(k); }
+        if(!first) return null;
+        return [+first.split(",")[0]-g.cat.x, +first.split(",")[1]-g.cat.y];
+      }
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const nx=x+dx, ny=y+dy, k=nx+","+ny;
+        if(nx<0||ny<0||nx>=W||ny>=H||g.walls.has(k)||prev.has(k)) continue;
+        // 自動走路不踩未開的箱子（踩到就開、垃圾扣秒），除非那格就是目標
+        if(!allowBoxes&&!(nx===tx&&ny===ty)&&boxAt(g,nx,ny)) continue;
+        prev.set(k,x+","+y); q.push([nx,ny]);
+      }
+    }
+    return null;
+  }
+  function stepToward(){
+    if(!target||g.state!=="play"||g.tilt) return;
+    if(g.cat.x===target.x&&g.cat.y===target.y){ target=null; return; }
+    const s=bfsNext(target.x,target.y,false)||bfsNext(target.x,target.y,true); // 避箱不通才穿箱，點了不能沒反應
+    if(s){ started=true; move(g,s[0],s[1]); handleEvents(); }
+    else target=null;
+  }
+  function canvasTile(e){
+    const r=cv.getBoundingClientRect();
+    return {x:Math.max(0,Math.min(W-1,Math.floor((e.clientX-r.left)/r.width*W))),
+            y:Math.max(0,Math.min(H-1,Math.floor((e.clientY-r.top)/r.height*H)))};
+  }
+  cv.addEventListener("pointerdown",e=>{ target=canvasTile(e); stepToward();
+    clearInterval(stepTimer); stepTimer=setInterval(stepToward,160); });
+  cv.addEventListener("pointermove",e=>{ if(target) target=canvasTile(e); });
+  function stopWalk(){ target=null; clearInterval(stepTimer); }
+  // 放開手指不取消走路：點一下地板就走到底（原本放開就停，輕點只走一格，手感判死）
+  cv.addEventListener("pointercancel",stopWalk);
+  cv.addEventListener("contextmenu",e=>e.preventDefault());
+
+  const btn=el("tiltBtn");
+  const tiltOn=e=>{ e.preventDefault(); if(g.state!=="play") return;
+    started=true; setTilt(g,true); btn.classList.add("on");
+    btn.textContent="歪頭中…💎 記住位置，放開衝！"; };
+  const tiltOff=()=>{ setTilt(g,false); btn.classList.remove("on");
+    btn.textContent="按住歪頭 👀 看清寶物在哪"; };
+  btn.addEventListener("pointerdown",e=>{ try{btn.setPointerCapture(e.pointerId);}catch(_){} tiltOn(e); });
+  btn.addEventListener("pointerup",tiltOff);
+  btn.addEventListener("pointercancel",tiltOff);
+  btn.addEventListener("contextmenu",e=>e.preventDefault());
+
+  const keys={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],
+              ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]};
+  let lastKeyMove=0;
+  addEventListener("keydown",e=>{
+    if(e.code==="Space"){ e.preventDefault(); if(!e.repeat) tiltOn(e); }
+    else if(keys[e.code]){ e.preventDefault();
+      const now=performance.now();
+      if(now-lastKeyMove<150) return; // 移動冷卻：鍵盤連發不能比點地板快
+      lastKeyMove=now; started=true; move(g,...keys[e.code]); handleEvents(); }
+  });
+  addEventListener("keyup",e=>{ if(e.code==="Space") tiltOff(); });
+
+  el("again").addEventListener("click",()=>{
+    g=createGame(); drawPos.x=g.cat.x; drawPos.y=g.cat.y;
+    lastWholeSec=TIME_LIMIT; started=false;
+    el("endRow").style.display="none";
+    say("按住橘色按鈕歪頭，倒數就開始跑！");
+  });
+
+  el("share").addEventListener("click",async()=>{
+    const url="https://jumi-games.pages.dev/games/tilt-rescue/";
+    const text=g.state==="won"
+      ? "⚔️ 戰書：焗米的 3 件寶物我全搶回來了，回收車空手而歸 🚛💨 分數 "+g.score+"。換你：30 秒內搶不回來，輸的人請焗米吃罐頭 🐱 "+url
+      : "⚔️ 戰書：我讓回收車載走了焗米 "+g.lost+" 件寶物 😭 你一定比我慘——不服來搶，輸的人請焗米吃罐頭 🐱 "+url;
+    try{ await navigator.clipboard.writeText(text); say("戰書複製好了！傳給下一個倒楣鬼 ⚔️"); }
+    catch(_){
+      const ta=document.createElement("textarea"); ta.value=text;
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); say("戰書複製好了！傳給下一個倒楣鬼 ⚔️"); }
+      catch(__){ say(text); }
+      ta.remove();
+    }
+  });
+}
+</script>
+<script src="../../assets/mobile.js"></script>
+</body>
+</html>
