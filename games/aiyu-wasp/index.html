@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>全世界只有台灣有愛玉｜你就是那隻 3mm 愛玉小蜂</title>
-<meta name="description" content="全世界只有台灣有愛玉，因為只有台灣有愛玉小蜂。你就是那隻 3mm 雌蜂：一生只能選一個果——進雌果授粉出愛玉但絕後，進雄果產卵有下一代但沒愛玉。焗米的碗還空著。">
+<meta name="description" content="全世界只有台灣有愛玉，因為只有台灣有愛玉小蜂。你就是那隻 3mm 雌蜂，焗米在藤下吵餓逼你：一生只能選一個果——進雌果授粉出愛玉但絕後，進雄果產卵有下一代但沒愛玉。牠霧眼歪頭聞果會聞錯，蹭藤還把你吹亂。">
 <link rel="icon" href="../../assets/favicon.png">
 <meta property="og:title" content="全世界只有台灣有愛玉">
 <meta property="og:description" content="你就是那隻 3mm 愛玉小蜂。一生只能選一個果：愛玉，還是下一代？">
@@ -40,25 +40,28 @@ canvas{width:100%;aspect-ratio:390/520;display:block;border-radius:14px;touch-ac
 </head>
 <body>
 <h1>🐝 全世界只有台灣有愛玉</h1>
-<p id="goal">你就是那隻 3mm 小蜂。拖著飛，鑽進果子——一生只能選一個。</p>
+<p id="goal">焗米吵餓逼你交愛玉。你就是那隻 3mm 小蜂——一生只能選一個果。</p>
 <div id="hud"><span id="pop">🐝×5</span><span id="pollen">花粉 100</span><span id="time">⏳80</span><span id="jelly">🍮 0%</span></div>
 <div id="barWrap"><div id="bar"></div></div>
 <div id="wrap">
 <canvas id="cv" width="390" height="520"></canvas>
 <div id="overlay">
   <div class="big">全世界只有<br>台灣有愛玉</div>
-  <div class="sub">因為只有台灣有愛玉小蜂<br>沒有牠授粉，愛玉結不出來<br><br>進 ♀ 果 → 出愛玉，但你絕後<br>進 ♂ 果 → 有下一代，但沒愛玉</div>
+  <div class="sub">因為只有台灣有愛玉小蜂<br>焗米在藤下吵餓，碗不滿就喵到你掉花粉<br><br>進 ♀ 果 → 出愛玉，但你絕後<br>進 ♂ 果 → 有下一代，但沒愛玉<br>焗米霧眼聞果會聞錯，蹭藤還吹亂你</div>
   <div class="cta">🐝 我就是那隻蜂</div>
 </div>
 </div>
-<div id="msg">焗米的碗還空著，牠在等。</div>
+<div id="msg">焗米的碗還空著，牠已經在吵了。</div>
 <div id="endRow"><button id="again">再活一代</button><button id="share">下戰書</button></div>
-<p class="hint">拖曳飛，靠近聞味道分 ♂♀，果孔停住鑽進去。<br>
+<p class="hint">拖曳飛，靠近聞味道分 ♂♀，果孔停住鑽進去。焗米聞到的 ♀ 別全信，牠兩眼都霧。<br>
 真知識：愛玉子 <i>Ficus awkeotsang</i> 台灣特有、雌雄異株，唯一授粉者愛玉小蜂 <i>Wiebesia pumilae</i>，雌蜂約 3mm。<a href="https://case.ntu.edu.tw/blog/?p=41746" target="_blank" rel="noopener">臺大 CASE</a>・<a href="https://scitechvista.nat.gov.tw/Article/C000003/detail?ID=fb1b9dc1-5d55-48d3-88f0-2c41addbfbf2" target="_blank" rel="noopener">科技大觀園</a></p>
 <script>
 "use strict";
 // ===== 純邏輯層（node 可測）=====
 const W=390,H=520,TIME_LIMIT=80,GOAL=400,START_POP=5;
+// 焗米不是客串，是壓力系統：吵餓配額（到點碗不夠就喵掉你的花粉）、
+// 霧眼歪頭聞果（鼻子指的 ♀ 有三成聞錯）、蹭藤亂流（低空飛不穩，但蜻蜓不敢靠近牠）。
+const MEAL_TIMES=[20,40,60],MEAL_QUOTA=[60,150,250];
 function mulberry(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function spawnFruit(g){
   const female=g.rng()<0.55;
@@ -70,6 +73,9 @@ function createGame(seed){
     gen:1,events:[],wind:0,windT:4,windDir:1,elapsed:0,
     wasp:{x:40,y:120,vx:0,vy:0,pollen:100,alive:true},
     dragon:{x:W-50,y:80,vx:-40,vy:25},
+    jumi:{x:W-66,y:H-64,hunger:0,meal:0,tilt:0,
+      sniffT:0,sniffIdx:-1,sniffCorrect:false,nextSniff:5,
+      rubT:0,rubDir:1,nextRub:8,yowlT:0,purrT:0},
     webs:[],fruits:[]};
   for(let i=0;i<3;i++)g.webs.push({x:70+g.rng()*(W-140),y:110+g.rng()*300,r:34+g.rng()*14});
   for(let i=0;i<5;i++){const f=spawnFruit(g);f.maxTimer=f.timer;g.fruits.push(f)}
@@ -87,6 +93,68 @@ function killWasp(g,cause){
   if(g.pop<=0){g.state="lost";g.loseCause="extinct";return}
   respawnWasp(g);
 }
+// 果子實際位置：平常小晃，焗米蹭藤時整串大晃（鑽孔要追著果跑）
+function fruitPos(g,f){
+  const amp=g.jumi.rubT>0?17:4;
+  return{x:f.x+Math.sin(g.elapsed*1.6+f.sway)*amp,y:f.y};
+}
+function jumiTick(g,dt){
+  const j=g.jumi,w=g.wasp;
+  // 餓度：往下一餐配額爬，碗越空爬越快（牠盯著碗吵）
+  const nextMeal=j.meal<MEAL_TIMES.length?MEAL_TIMES[j.meal]:TIME_LIMIT;
+  const prevMeal=j.meal>0?MEAL_TIMES[j.meal-1]:0;
+  j.hunger=Math.min(100,Math.max(0,(g.elapsed-prevMeal)/Math.max(1,nextMeal-prevMeal)*100));
+  j.sniffT=Math.max(0,j.sniffT-dt);j.rubT=Math.max(0,j.rubT-dt);
+  j.yowlT=Math.max(0,j.yowlT-dt);j.purrT=Math.max(0,j.purrT-dt);
+  // 霧眼歪頭聞果：牠看不清，靠鼻子指一顆「好像是 ♀」——三成聞錯指到雄果。
+  // 鼻息還會把你往那顆果吹：信牠省力，信錯就被吹去絕不了後的那顆。
+  j.nextSniff-=dt;
+  if(j.nextSniff<=0){
+    j.nextSniff=11+g.rng()*4;
+    const females=g.fruits.map((f,i)=>[f,i]).filter(([f])=>!f.dead&&f.female);
+    const males=g.fruits.map((f,i)=>[f,i]).filter(([f])=>!f.dead&&!f.female);
+    const wrong=g.rng()<0.3&&males.length>0;
+    const pool=wrong?males:females;
+    if(pool.length){
+      pool.sort((a,b)=>Math.hypot(w.x-a[0].x,w.y-a[0].y)-Math.hypot(w.x-b[0].x,w.y-b[0].y));
+      const [f,idx]=pool[0];
+      j.sniffIdx=idx;j.sniffCorrect=!wrong;j.sniffT=3.2;
+      j.tilt=f.x<j.x?-1:1;
+      g.events.push({type:"jumiSniff",x:f.x,y:f.y,tilt:j.tilt,correct:j.sniffCorrect});
+    }
+  }
+  if(j.sniffT>0&&j.sniffIdx>=0){
+    const f=g.fruits[j.sniffIdx];
+    if(f&&!f.dead){const p=fruitPos(g,f),dx=p.x-w.x,dy=p.y-w.y,d=Math.hypot(dx,dy);
+      if(d>42){w.vx+=dx/d*58*dt;w.vy+=dy/d*58*dt}}
+  }
+  // 蹭藤：焗米拿臉蹭藤蔓討摸，整串果亂晃、低空亂流；但蜻蜓不敢進牠的範圍
+  j.nextRub-=dt;
+  if(j.nextRub<=0){
+    j.nextRub=9+g.rng()*4;j.rubT=2.4;j.rubDir*=-1;
+    g.events.push({type:"jumiRub",dir:j.rubDir});
+  }
+  if(j.rubT>0){
+    if(w.y>H-185){w.vx+=j.rubDir*300*dt;w.vy+=Math.sin(g.elapsed*17)*190*dt}
+    const dr=g.dragon;
+    if(dr.y>H-200){dr.vy-=420*dt;dr.vx+=(dr.x<j.x?-1:1)*160*dt}
+  }
+  // 吵餓配額：到點檢查碗。夠了呼嚕補花粉；不夠大吵，聲浪吹散花粉也嚇跑蜻蜓
+  if(j.meal<MEAL_TIMES.length&&g.elapsed>=MEAL_TIMES[j.meal]){
+    const quota=MEAL_QUOTA[j.meal];j.meal++;
+    if(g.jelly>=quota){
+      j.purrT=2.5;w.pollen=Math.min(100,w.pollen+22);
+      g.events.push({type:"jumiPurr",quota});
+    }else{
+      j.yowlT=2.5;w.pollen=Math.max(0,w.pollen-13);
+      const dx=w.x-j.x,dy=w.y-j.y,d=Math.hypot(dx,dy)||1;
+      w.vx+=dx/d*150;w.vy+=dy/d*150;
+      const dr=g.dragon,ddx=dr.x-j.x,ddy=dr.y-j.y,dd=Math.hypot(ddx,ddy)||1;
+      dr.vx+=ddx/dd*230;dr.vy+=ddy/dd*230;
+      g.events.push({type:"jumiYowl",quota});
+    }
+  }
+}
 function tick(g,dt,input){
   if(g.state!=="play")return;
   g.elapsed+=dt;g.time-=dt;
@@ -96,6 +164,7 @@ function tick(g,dt,input){
   if(g.windT<=0){g.wind=g.wind?0:(90+g.rng()*90);g.windDir=g.rng()<0.5?-1:1;g.windT=g.wind?2.2:3.5+g.rng()*3.5;
     if(g.wind)g.events.push({type:"wind",dir:g.windDir});}
   const w=g.wasp;
+  jumiTick(g,dt);
   // 飛行物理：拖曳目標加速，慣性+風
   if(input){const dx=input.x-w.x,dy=input.y-w.y,d=Math.hypot(dx,dy)||1;
     const acc=Math.min(900,14*d);w.vx+=dx/d*acc*dt;w.vy+=dy/d*acc*dt;}
@@ -127,7 +196,8 @@ function tick(g,dt,input){
     if(f.timer<=0){f.dead=true;
       g.events.push({type:f.female?"dropFemale":"dropMale",x:f.x,y:f.y});
       const nf=spawnFruit(g);nf.maxTimer=nf.timer;Object.assign(f,nf);continue}
-    const d=Math.hypot(w.x-f.x,w.y-f.y);
+    const fp=fruitPos(g,f);
+    const d=Math.hypot(w.x-fp.x,w.y-fp.y);
     if(d<f.r+6){f.squeeze+=dt;
       if(f.squeeze>=0.55){
         if(f.female){const gain=Math.round(18+w.pollen*0.62);g.jelly+=gain;
@@ -147,13 +217,18 @@ function botInput(g,mode){
   if(mode==="female")pool=pool.filter(f=>f.female);
   else if(mode==="male")pool=pool.filter(f=>!f.female);
   else if(mode==="skilled"){
-    const wantFemale=g.pop>2||g.time<18;
+    // 焗米配額快到、碗還不夠：先交愛玉免得被吵掉花粉（族群只剩 1 時保命優先）
+    const j=g.jumi;
+    const mealSoon=j.meal<MEAL_TIMES.length&&MEAL_TIMES[j.meal]-g.elapsed<7&&g.jelly<MEAL_QUOTA[j.meal];
+    const wantFemale=g.pop>2||g.time<18||(mealSoon&&g.pop>1);
     const pref=pool.filter(f=>f.female===wantFemale);
     if(pref.length)pool=pref;
   }
   if(!pool.length)return null;
   pool.sort((a,b)=>(Math.hypot(w.x-a.x,w.y-a.y)+(a.female?a.timer*4:0))-(Math.hypot(w.x-b.x,w.y-b.y)+(b.female?b.timer*4:0)));
-  const t=pool[0];let tx=t.x,ty=t.y;
+  const t=pool[0],tp=fruitPos(g,t);let tx=tp.x,ty=tp.y;
+  // 焗米蹭藤時低空亂流：目標在低空就先在上方等牠蹭完
+  if(mode==="skilled"&&g.jumi.rubT>0&&ty>H-185)ty=H-215;
   if(mode==="male"||mode==="female")for(const f of g.fruits){
     if(f.dead||f===t||f.female===(mode==="female"))continue;
     const d=Math.hypot(w.x-f.x,w.y-f.y);
@@ -189,6 +264,10 @@ function handleEvents(){
     else if(e.type==="dropFemale"){$("msg").textContent="雌果沒授粉，掉落了……那碗愛玉沒了。";burst(e.x,e.y,"#c9b458",14);beep(240,0.3,"sine",0.08)}
     else if(e.type==="wind"){$("msg").textContent=e.dir>0?"💨 強風往右吹，花粉在散！":"💨 強風往左吹，花粉在散！";beep(300,0.4,"sine",0.05)}
     else if(e.type==="web")burst(e.x,e.y,"#ffffff",3);
+    else if(e.type==="jumiSniff"){$("msg").textContent="焗米霧眼歪頭聞果：那顆好像是 ♀？牠看不清，別全信。";beep(660,0.15,"sine",0.06);beep(660,0.15,"sine",0.06)}
+    else if(e.type==="jumiRub"){$("msg").textContent="焗米蹭藤討摸！果子亂晃、低空亂流——但蜻蜓不敢靠近牠。";beep(220,0.3,"triangle",0.07)}
+    else if(e.type==="jumiYowl"){$("msg").textContent="喵——！碗不夠，焗米吵到你掉花粉（蜻蜓也被嚇跑了）。";meow();shake=10;burst(g.jumi.x,g.jumi.y-70,"#ffb020",22)}
+    else if(e.type==="jumiPurr"){$("msg").textContent="碗夠了，焗米呼嚕，蹭你補花粉。";beep(90,0.7,"sine",0.14);burst(g.jumi.x,g.jumi.y-70,"#ff9ecb",16)}
   }
   g.events.length=0;
 }
@@ -216,7 +295,7 @@ function draw(){
     ctx.font="15px serif";ctx.fillText("🕷️",web.x-8,web.y-web.r-2)}
   // 果子
   for(const f of g.fruits){
-    const sway=Math.sin(g.elapsed*1.6+f.sway)*4,x=f.x+sway;
+    const x=fruitPos(g,f).x;
     ctx.strokeStyle="#2e7d4f";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,f.y-f.r-26);ctx.lineTo(x,f.y-f.r+4);ctx.stroke();
     const fg=ctx.createRadialGradient(x-8,f.y-10,4,x,f.y,f.r+6);
     fg.addColorStop(0,"#cfe89a");fg.addColorStop(0.6,"#7fb84e");fg.addColorStop(1,"#4a7d2e");
@@ -229,8 +308,14 @@ function draw(){
     // 計時環（雌果快掉變紅）
     ctx.strokeStyle=f.female&&f.timer<4?"#ff5252":"rgba(255,233,168,.9)";ctx.lineWidth=3.5;
     ctx.beginPath();ctx.arc(x,f.y,f.r+7,-1.57,-1.57+6.29*Math.max(0,f.timer/f.maxTimer));ctx.stroke();
-    // 靠近聞味道才分得出
+    // 靠近聞味道才分得出；焗米歪頭聞到的那顆，遠遠就標「♀?」——但牠會聞錯
     const d=Math.hypot(g.wasp.x-f.x,g.wasp.y-f.y);
+    const sniffed=g.jumi.sniffT>0&&g.fruits[g.jumi.sniffIdx]===f;
+    if(sniffed&&started&&g.state==="play"&&d>=105){
+      ctx.font="900 17px system-ui";ctx.textAlign="center";
+      ctx.fillStyle="#ffe9a8";ctx.strokeStyle="#000a";ctx.lineWidth=4;
+      ctx.strokeText("焗米聞到 ♀?",x,f.y-f.r-14);ctx.fillText("焗米聞到 ♀?",x,f.y-f.r-14);ctx.textAlign="left";
+    }
     if(d<105&&started&&g.state==="play"){
       ctx.font="900 19px system-ui";ctx.textAlign="center";
       ctx.fillStyle=f.female?"#ff9ecb":"#9fd0ff";
@@ -268,20 +353,59 @@ function draw(){
     ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;
     ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.29);ctx.fill()}
   ctx.globalAlpha=1;
-  // 焗米+碗（右下，大貓等愛玉）
-  if(jumi.complete&&jumi.naturalWidth)ctx.drawImage(jumi,W-118,H-128,104,104);
+  // 焗米鼻息：歪頭聞果時，虛線從牠鼻子牽到那顆果（鼻息真的會吹你過去）
+  const jm=g.jumi;
+  if(jm.sniffT>0&&jm.sniffIdx>=0&&g.fruits[jm.sniffIdx]&&started){
+    const tp=fruitPos(g,g.fruits[jm.sniffIdx]);
+    ctx.save();ctx.strokeStyle="rgba(255,233,168,.95)";ctx.lineWidth=3.5;ctx.setLineDash([3,7]);
+    ctx.lineDashOffset=-g.elapsed*46;
+    ctx.beginPath();ctx.moveTo(jm.x-16,jm.y-66);
+    ctx.quadraticCurveTo((jm.x+tp.x)/2,Math.min(jm.y,tp.y)-46,tp.x,tp.y);ctx.stroke();ctx.restore();
+  }
+  // 焗米+碗（右下，大貓吵餓：歪頭聞、蹭藤晃、吵時震）
+  if(jumi.complete&&jumi.naturalWidth){
+    ctx.save();
+    const rubX=jm.rubT>0?Math.sin(g.elapsed*13)*9:0;
+    const yowlS=jm.yowlT>0?1.07+Math.sin(g.elapsed*30)*0.02:1;
+    ctx.translate(jm.x+rubX,jm.y+34);
+    if(jm.sniffT>0)ctx.rotate(jm.tilt*0.17); // 霧眼歪頭
+    if(jm.rubT>0)ctx.rotate(Math.sin(g.elapsed*13)*0.07);
+    ctx.scale(yowlS,yowlS);
+    ctx.drawImage(jumi,-66,-132,132,132);
+    ctx.restore();
+  }
+  // 焗米的話（吵餓/呼嚕/聞果）
+  const bubble=jm.yowlT>0?"喵——！我餓！碗呢？":jm.purrT>0?"呼嚕呼嚕…":jm.sniffT>0?"（歪頭聞）那顆是 ♀ 吧？":jm.rubT>0?"蹭蹭蹭":null;
+  if(bubble&&started){
+    ctx.font="900 15px system-ui";
+    const bw=ctx.measureText(bubble).width+22,bx=Math.max(8,W-bw-66),by=H-196;
+    ctx.fillStyle="rgba(255,255,255,.94)";
+    ctx.beginPath();ctx.roundRect(bx,by,bw,30,12);ctx.fill();
+    ctx.beginPath();ctx.moveTo(bx+bw-34,by+30);ctx.lineTo(bx+bw-18,by+30);ctx.lineTo(bx+bw-24,by+44);ctx.fill();
+    ctx.fillStyle="#231300";ctx.fillText(bubble,bx+11,by+21);
+  }
   const fill=Math.min(1,g.jelly/GOAL);
-  ctx.fillStyle="#fff";ctx.beginPath();ctx.ellipse(W-168,H-38,42,13,0,0,Math.PI);ctx.fill();
-  ctx.fillStyle="#f7e7b0";ctx.beginPath();ctx.ellipse(W-168,H-40,38,10,0,Math.PI,0);ctx.fill();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.ellipse(W-142,H-38,42,13,0,0,Math.PI);ctx.fill();
+  ctx.fillStyle="#f7e7b0";ctx.beginPath();ctx.ellipse(W-142,H-40,38,10,0,Math.PI,0);ctx.fill();
   if(fill>0){ctx.fillStyle="rgba(255,214,90,.92)";ctx.beginPath();
-    ctx.ellipse(W-168,H-40-fill*7,34*fill+4,8,0,Math.PI,0);ctx.fill();
-    ctx.fillStyle="#ffd23e";ctx.beginPath();ctx.arc(W-178,H-52-fill*7,5,0,6.29);ctx.fill()}
+    ctx.ellipse(W-142,H-40-fill*7,34*fill+4,8,0,Math.PI,0);ctx.fill();
+    ctx.fillStyle="#ffd23e";ctx.beginPath();ctx.arc(W-152,H-52-fill*7,5,0,6.29);ctx.fill()}
   ctx.font="900 14px system-ui";ctx.fillStyle="#fff";ctx.strokeStyle="#000a";ctx.lineWidth=3;
   const bowlTxt=fill>=1?"焗米吃到了！":"焗米的碗 "+Math.round(fill*100)+"%";
   ctx.strokeText(bowlTxt,12,H-16);ctx.fillText(bowlTxt,12,H-16);
+  // 焗米餓度條：滿了就檢查配額，碗不夠牠就吵
+  if(started&&g.state==="play"){
+    const quota=jm.meal<MEAL_QUOTA.length?MEAL_QUOTA[jm.meal]:GOAL;
+    ctx.fillStyle="rgba(0,0,0,.55)";ctx.beginPath();ctx.roundRect(10,H-54,150,19,9);ctx.fill();
+    ctx.fillStyle=jm.hunger>78?"#ff5252":"#ffb020";
+    ctx.beginPath();ctx.roundRect(12,H-52,146*jm.hunger/100,15,7);ctx.fill();
+    ctx.font="900 12px system-ui";ctx.fillStyle="#fff";ctx.strokeStyle="rgba(0,0,0,.65)";ctx.lineWidth=3;
+    const hungerTxt="焗米餓度 要"+Math.round(quota/GOAL*100)+"%";
+    ctx.strokeText(hungerTxt,17,H-40.5);ctx.fillText(hungerTxt,17,H-40.5);
+  }
   if(flash>0){ctx.fillStyle="rgba(255,240,190,"+flash+")";ctx.fillRect(0,0,W,H);flash-=0.016}
   if(shortMode){ // Short 陌生人鉤子字幕
-    const t=g.elapsed;let cap=t<2.2?"全世界只有台灣有愛玉":t<4.4?"因為只有這隻 3mm 小蜂":t<7?"進雌果出愛玉，但絕後":"進雄果有下一代，沒愛玉";
+    const t=g.elapsed;let cap=t<2.2?"全世界只有台灣有愛玉":t<4.4?"焗米吵餓逼這隻 3mm 小蜂":t<7?"進雌果出愛玉，但絕後":"進雄果有下一代，沒愛玉";
     ctx.font="900 30px system-ui";ctx.textAlign="center";ctx.lineWidth=7;ctx.strokeStyle="#000";
     ctx.strokeText(cap,W/2,58);ctx.fillStyle="#ffe9a8";ctx.fillText(cap,W/2,58);ctx.textAlign="left";
   }
@@ -322,7 +446,7 @@ cv.addEventListener("pointercancel",()=>input=null);
 $("overlay").addEventListener("click",()=>{
   ensureAudio();if(audio&&audio.state==="suspended")audio.resume();
   $("overlay").style.display="none";started=true;
-  $("msg").textContent="飛！靠近果子聞味道，選你的命。";
+  $("msg").textContent="飛！焗米在下面吵，靠近果子聞味道，選你的命。";
 });
 $("again").addEventListener("click",()=>{
   g=createGame((Math.random()*1e9)|0);started=true;particles=[];
@@ -330,7 +454,7 @@ $("again").addEventListener("click",()=>{
 });
 $("share").addEventListener("click",async()=>{
   const pct=Math.min(100,Math.round(g.jelly/GOAL*100));
-  const text="🐝 戰書：我當愛玉小蜂把焗米的碗填到 "+pct+"%（第"+g.gen+"代）。全世界只有台灣有愛玉，因為只有這隻 3mm 的牠。你敢選嗎——愛玉，還是下一代？輸的請焗米吃愛玉，贏的傳給下一個。 https://jumi-games.pages.dev/games/aiyu-wasp/";
+  const text="🐝 戰書：焗米吵餓逼我，我當愛玉小蜂把牠的碗填到 "+pct+"%（第"+g.gen+"代）。牠霧眼聞果還聞錯、蹭藤吹亂我。全世界只有台灣有愛玉，因為只有這隻 3mm 的牠。你敢選嗎——愛玉，還是下一代？輸的請焗米吃愛玉，贏的傳給下一個。 https://jumi-games.pages.dev/games/aiyu-wasp/";
   try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);$("msg").textContent="戰書複製好了，貼給下一個人。"}}
   catch(e){}
 });
