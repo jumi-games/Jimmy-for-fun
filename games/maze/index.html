@@ -25,6 +25,8 @@ body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;backgro
 .toy svg{animation:bob 1s ease-in-out infinite alternate}
 @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
 .player svg{transform:rotate(-6deg)}
+.player{position:relative;z-index:3}
+.player img{width:175%;max-width:none;height:auto;display:block;image-rendering:pixelated;filter:drop-shadow(0 2px 2px rgba(90,50,0,.45));pointer-events:none}
 .player.grace{animation:blink .3s step-end infinite}
 @keyframes blink{50%{opacity:.3}}
 .guard svg{width:96%;height:96%}
@@ -187,7 +189,9 @@ var exitPos = {r:0, c:0}, exitOpen = false, exitEl = null;
 var yarnsLeft = 0, yarnsTotal = 0, levelsCleared = 0;
 var playing = false, timerId = null, pathTimer = null, autoPath = null, autoTarget = null, prevPos = null;
 var guards = [], guardTimers = [];
-var graceUntil = 0; // 被抓到後 1.5 秒無敵，讓玩家有時間跑開
+var graceUntil = 0;
+var walkFrame = 0, facing = 1; // 真焗米動作幀 walk1/walk3 交替，land=被抓落地
+['walk1','walk3','land'].forEach(function(n){ var im=new Image(); im.src='../../assets/jumi-actions/'+n+'.png'; }); // 被抓到後 1.5 秒無敵，讓玩家有時間跑開
 var cells = [];
 
 function getBest(){
@@ -431,7 +435,8 @@ function placePlayer(){
   var el = document.createElement("div");
   el.className = "player" + (Date.now() < graceUntil ? " grace" : "");
   el.style.cssText = "width:96%;height:96%;display:flex;align-items:center;justify-content:center;";
-  el.innerHTML = catSVG();
+  var frame = Date.now() < graceUntil ? 'land' : (walkFrame % 2 ? 'walk3' : 'walk1');
+  el.innerHTML = '<img src="../../assets/jumi-actions/' + frame + '.png" alt="焗米" style="transform:scaleX(' + facing + ')">';
   cellAt(player.r, player.c).appendChild(el);
 }
 
@@ -517,6 +522,8 @@ function step(dr, dc){
   var nr = player.r + dr, nc = player.c + dc;
   if (!isFloor(nr, nc)){ sndBump(); return false; }
   player.r = nr; player.c = nc;
+  walkFrame++;
+  if (dc !== 0) facing = dc > 0 ? -1 : 1; // sprite 本來朝左，往右走要翻面
   placePlayer();
   sndStep();
   if (checkCaught()) return true;
@@ -618,14 +625,16 @@ function onToyClick(tr, tc){
     }
     prevPos = {r: player.r, c: player.c};
     autoPath.shift();
+    if (next[1] !== player.c) facing = next[1] > player.c ? -1 : 1;
     player.r = next[0]; player.c = next[1];
+    walkFrame++;
     placePlayer();
     sndStep();
     if (checkCaught()) return;
     collectIfYarn();
     if (checkExit()) return;
     if (!autoPath.length) stopAutoPath();
-  }, STEP_MS);
+  }, 240); // 自動走比手動慢：點毛線球是方便，不是最佳解，手動走才快
 }
 
 function tick(){

@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>待轉區抓秤賊｜焗米被攤販拇指壓秤，還要抓空檔左轉</title>
+<meta name="description" content="菜市場路口，焗米停在機車待轉區，攤販拇指偷偷壓秤灌水多收錢。盯秤抓滿 3 次作弊，再抓車流空檔左轉逃走。錢包被榨乾、被阿姨公審 3 次、或衝進車流，都輸。">
+<link rel="icon" href="../../assets/favicon.png">
+<meta property="og:title" content="待轉區抓秤賊">
+<meta property="og:description" content="攤販拇指壓秤灌水，焗米卡在待轉區：抓作弊還是看車？兩個只能選一個。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#2b1a12">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;padding:0;height:100%;overscroll-behavior:none}
+body{font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:#1d110a;color:#fff6e8;
+ display:flex;align-items:center;justify-content:center;min-height:100dvh}
+#wrap{position:relative;width:min(100vw,430px,calc(100dvh*390/700));aspect-ratio:390/700;overflow:hidden;background:#f7d9a8}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#btns{position:absolute;left:0;right:0;bottom:0;height:92px;display:flex;gap:10px;padding:10px 12px 14px;z-index:6;
+ background:linear-gradient(180deg,rgba(29,17,10,0),rgba(29,17,10,.55) 30%)}
+.act{flex:1;font:inherit;font-weight:900;font-size:21px;border:3px solid #201207;border-radius:16px;cursor:pointer;
+ box-shadow:0 5px 0 #201207;color:#2a1503;line-height:1.15;padding:6px 4px}
+.act small{display:block;font-size:12px;font-weight:700;opacity:.75}
+.act:active{transform:translateY(4px);box-shadow:0 1px 0 #201207}
+#btnCatch{background:#ffcf3f}
+#btnGo{background:#39d97e}
+#btnGo.locked{background:#8d8578;color:#3a332a}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;
+ padding:22px 22px;gap:10px;z-index:8;background:linear-gradient(180deg,rgba(43,26,18,.92),rgba(43,26,18,.82) 55%,rgba(43,26,18,.25))}
+.panel h1{font-size:35px;margin:0;line-height:1.2;text-shadow:3px 3px 0 #000}
+.panel h2{font-size:29px;margin:0;line-height:1.3;text-shadow:3px 3px 0 #000}
+.panel p{margin:0;font-size:16.5px;line-height:1.65;max-width:335px;text-shadow:2px 2px 0 #000}
+.panel .big{font-size:18.5px;font-weight:800}
+.btn{font:inherit;font-weight:900;font-size:20px;border:3px solid #000;border-radius:15px;padding:13px 30px;
+ background:#ffcf3f;color:#2a1503;box-shadow:0 5px 0 #000;cursor:pointer;min-width:240px}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #000}
+.btn.alt{background:#39d97e}
+.btn.ghost{background:#4a3220;color:#fff6e8;font-size:16px;padding:11px 18px;min-width:0}
+.hidden{display:none!important}
+#startPanel{padding:14px 20px 10px;gap:7px;justify-content:flex-start;
+ background:linear-gradient(180deg,rgba(43,26,18,.94),rgba(43,26,18,.92) 62%,rgba(43,26,18,.84))}
+#heroCat{height:min(252px,36dvh);width:auto;transform:rotate(-3deg);margin:-4px 0 -2px;
+ filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))}
+#mute{position:absolute;top:8px;right:8px;z-index:9;width:42px;height:42px;border-radius:12px;border:3px solid #201207;
+ background:rgba(255,246,232,.9);font-size:19px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="wrap">
+<canvas id="cv" width="390" height="700"></canvas>
+<button id="mute" aria-label="靜音">♪</button>
+<div id="btns" class="hidden">
+  <button class="act" id="btnCatch">抓灌水！<small>拇指壓秤那一瞬間按</small></button>
+  <button class="act locked" id="btnGo">左轉衝！<small id="goHint">先抓滿 3 次作弊</small></button>
+</div>
+<div class="panel" id="startPanel">
+  <h1>待轉區<br>抓秤賊</h1>
+  <img id="heroCat" src="../../assets/jumi-sit-trim.webp" alt="焗米歪著頭，淺橘白毛、白胸白爪，兩隻眼睛都霧、程度不同">
+  <p class="big">攤販拇指偷偷壓秤，秤針一抖<br>就是在灌水多收你的錢！</p>
+  <p>【盯秤】拇指壓下那瞬間按「抓灌水」，抓滿 <b>3 次</b>。<br>
+     【左轉】再抓車流空檔衝出去逃走。<br>
+     錢包榨乾、亂抓被阿姨公審 3 次、衝進車流——都輸。</p>
+  <button class="btn" id="btnStart">進待轉區！</button>
+  <p id="bestLine" style="font-size:14px;opacity:.9"></p>
+</div>
+<div class="panel hidden" id="endPanel">
+  <h2 id="endTitle"></h2>
+  <p class="big" id="endLine"></p>
+  <p id="endStats"></p>
+  <button class="btn alt" id="btnAgain">再待轉一次</button>
+  <button class="btn ghost" id="btnShare">複製戰書，點名下一個</button>
+  <p id="shareOk" style="font-size:14px;min-height:20px"></p>
+</div>
+</div>
+
+<script>
+"use strict";
+/*CORE-START*/
+/* 純邏輯核心：無 DOM，sim.mjs 直接抽這段跑退化模擬，跑的是真規則不是複製品。 */
+var MH = (function(){
+var C = {
+  wallet0:300, needCatch:3, strikeMax:3,
+  cheatGapMin:2.3, cheatGapMax:3.4, cheatGapShrink:0.28, cheatGapFloor:1.5,
+  window0:0.74, windowShrink:0.09, windowFloor:0.46,
+  chargeMin:38, chargeMax:58, refund:45, falseFine:15,
+  catchCooldown:0.75, stunTime:1.15,
+  pressureTime:22,
+  crossTime:0.95, zoneX0:118, zoneX1:212, carW:78,
+  carGapMin:1.0, carGapMax:2.3, carSpeedMin:235, carSpeedMax:365,
+  trueKg:1.2
+};
+function rng(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function createGame(seed){
+  var r=rng(seed||1);
+  return { seed:seed||1, rand:r, phase:"play", loseReason:null, t:0,
+    wallet:C.wallet0, catches:0, strikes:0, charged:0, refunded:0, falsePress:0,
+    cheat:{state:"idle", t:0, nextIn:1.1+r()*0.7, window:C.window0, amount:0, kg:0},
+    inflatedKg:0, catchCd:0, unlocked:false, pressureLeft:C.pressureTime,
+    cars:[], carNextIn:0.4+r()*0.8, crossing:{active:false,t:0},
+    events:[] };
+}
+function cheatGap(g){var s=Math.max(C.cheatGapFloor,C.cheatGapMin-C.cheatGapShrink*g.catches);
+  var e=Math.max(s+0.5,C.cheatGapMax-C.cheatGapShrink*g.catches);return s+g.rand()*(e-s);}
+function lose(g,reason){g.phase="lose";g.loseReason=reason;g.events.push({type:"lose",reason:reason});}
+function pressCatch(g){
+  if(g.catchCd>0||g.crossing.active)return;
+  g.catchCd=C.catchCooldown;
+  if(g.cheat.state==="pressing"){
+    g.catches++; g.wallet=Math.min(C.wallet0,g.wallet+C.refund); g.refunded+=C.refund;
+    g.inflatedKg=Math.max(0,g.inflatedKg-0.3);
+    g.cheat.state="stunned"; g.cheat.t=C.stunTime;
+    g.events.push({type:"caught",catches:g.catches});
+    if(g.catches>=C.needCatch&&!g.unlocked){g.unlocked=true;g.events.push({type:"unlocked"});}
+  }else{
+    g.strikes++; g.falsePress++; g.wallet-=C.falseFine;
+    g.events.push({type:"false",strikes:g.strikes});
+    if(g.strikes>=C.strikeMax)return lose(g,"aunties");
+    if(g.wallet<=0)return lose(g,"wallet");
+  }
+}
+function pressGo(g){
+  if(g.crossing.active)return;
+  if(!g.unlocked){g.events.push({type:"blocked"});return;}
+  g.crossing.active=true; g.crossing.t=0;
+  g.events.push({type:"go"});
+}
+function step(g,dt,action){
+  g.events.length=0;
+  if(g.phase!=="play")return g;
+  g.t+=dt;
+  if(g.catchCd>0)g.catchCd-=dt;
+  if(action==="catch")pressCatch(g);
+  else if(action==="go")pressGo(g);
+  if(g.phase!=="play")return g;
+  /* 作弊事件機 */
+  var ch=g.cheat;
+  if(ch.state==="idle"){
+    ch.nextIn-=dt;
+    if(ch.nextIn<=0){
+      ch.state="pressing"; ch.t=0;
+      ch.window=Math.max(C.windowFloor,C.window0-C.windowShrink*g.catches);
+      ch.amount=Math.round(C.chargeMin+g.rand()*(C.chargeMax-C.chargeMin));
+      ch.kg=0.4+g.rand()*0.5;
+      g.events.push({type:"cheatStart",window:ch.window});
+    }
+  }else if(ch.state==="pressing"){
+    ch.t+=dt;
+    if(ch.t>=ch.window){
+      g.wallet-=ch.amount; g.charged+=ch.amount; g.inflatedKg+=ch.kg;
+      ch.state="idle"; ch.nextIn=cheatGap(g);
+      g.events.push({type:"charged",amount:ch.amount});
+      if(g.wallet<=0)return lose(g,"wallet"),g;
+    }
+  }else if(ch.state==="stunned"){
+    ch.t-=dt;
+    if(ch.t<=0){ch.state="idle";ch.nextIn=cheatGap(g);}
+  }
+  /* 車流 */
+  g.carNextIn-=dt;
+  if(g.carNextIn<=0){
+    /* 生成點夠遠：穿越途中新車不可能闖進路線，撞車一定是玩家判錯空檔 */
+    g.cars.push({x:620,speed:C.carSpeedMin+g.rand()*(C.carSpeedMax-C.carSpeedMin),
+      hue:Math.floor(g.rand()*5)});
+    g.carNextIn=C.carGapMin+g.rand()*(C.carGapMax-C.carGapMin);
+  }
+  for(var i=g.cars.length-1;i>=0;i--){
+    g.cars[i].x-=g.cars[i].speed*dt;
+    if(g.cars[i].x<-110)g.cars.splice(i,1);
+  }
+  /* 左轉穿越 */
+  if(g.crossing.active){
+    g.crossing.t+=dt;
+    for(var j=0;j<g.cars.length;j++){
+      var c=g.cars[j];
+      if(c.x<C.zoneX1&&c.x+C.carW>C.zoneX0){return lose(g,"crash"),g;}
+    }
+    if(g.crossing.t>=C.crossTime){
+      g.phase="win";
+      g.score=g.wallet+g.catches*30+Math.round(g.pressureLeft)*5;
+      g.events.push({type:"win",score:g.score});
+      return g;
+    }
+  }
+  /* 解鎖後後車壓力 */
+  if(g.unlocked&&!g.crossing.active){
+    g.pressureLeft-=dt;
+    if(g.pressureLeft<=0)return lose(g,"pressure"),g;
+  }
+  return g;
+}
+/* 顯示重量（kg）：真重 + 已灌水 + 正在壓的那一下 */
+function displayKg(g){
+  var kg=C.trueKg+g.inflatedKg;
+  if(g.cheat.state==="pressing")kg+=g.cheat.kg*Math.min(1,g.cheat.t/0.18);
+  return kg;
+}
+return {C:C,createGame:createGame,step:step,displayKg:displayKg};
+})();
+/*CORE-END*/
+if(typeof window!=="undefined")window.MH=MH;
+
+/* ============ 畫面 / 輸入 / 聲音 ============ */
+var cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+var W=390,H=700;
+function fit(){var r=cv.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);}
+window.addEventListener("resize",fit);fit();
+
+var catImg=new Image();catImg.src="../../assets/jumi-sit-trim.webp";
+var AC=null,muted=false;
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}
+  if(AC&&AC.state==="suspended")AC.resume();return AC;}
+function tone(f0,f1,dur,type,vol){if(muted||!audio())return;var t=AC.currentTime;
+  var o=AC.createOscillator(),gn=AC.createGain();o.type=type;
+  o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+  gn.gain.setValueAtTime(vol,t);gn.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(gn);gn.connect(AC.destination);o.start(t);o.stop(t+dur);}
+function meow(){if(muted)return;try{var a=new Audio("../../assets/meow/meow-0"+(1+Math.floor(Math.random()*3))+".mp3");
+  a.volume=0.85;a.play().catch(function(){tone(720,420,0.35,"sawtooth",0.12);});}
+  catch(e){tone(720,420,0.35,"sawtooth",0.12);}}
+document.getElementById("mute").addEventListener("click",function(){
+  muted=!muted;this.textContent=muted?"✕":"♪";});
+
+var mode="start",g=null,shake=0,flash=0,flashCol="#fff",particles=[],bubbles=[],pendingAction=null,lastTs=0;
+var best=+(localStorage.getItem("mh-best")||0);
+if(best)document.getElementById("bestLine").textContent="焗米最佳成績："+best+" 分，來破啊。";
+
+var VENDOR_LINES=["這把青江菜最新鮮啦！","秤很準的，妳看妳看","阿姨我做生意最老實","今天菜價就這樣啦"];
+var CAUGHT_LINES=["欸欸欸手滑手滑！","被、被你看到喔…","好啦好啦退你啦！"];
+var FALSE_LINES=["亂講！我哪有壓！","阿姨們評評理啦！","這隻貓來亂的啦！"];
+var AUNTIE_LINES=["亂講！","我買二十年了！","貓不要亂叫！"];
+function bubble(x,y,text,col){bubbles.push({x:x,y:y,text:text,col:col||"#2a1503",t:0,life:1.6});}
+function burst(x,y,col,n){for(var i=0;i<(n||14);i++)particles.push({x:x,y:y,
+  vx:(Math.random()-0.5)*260,vy:-Math.random()*220-40,t:0,life:0.7+Math.random()*0.4,col:col,
+  s:3+Math.random()*5});}
+
+function startGame(seed){
+  g=MH.createGame(seed||((Date.now()%100000)+1));
+  mode="play";particles=[];bubbles=[];pendingAction=null;
+  document.getElementById("startPanel").classList.add("hidden");
+  document.getElementById("endPanel").classList.add("hidden");
+  document.getElementById("btns").classList.remove("hidden");
+  bubble(298,94,VENDOR_LINES[0]);
+}
+document.getElementById("btnStart").addEventListener("click",function(){audio();startGame();});
+document.getElementById("btnAgain").addEventListener("click",function(){audio();startGame();});
+function bindAct(id,act){var el=document.getElementById(id);
+  el.addEventListener("pointerdown",function(e){e.preventDefault();audio();pendingAction=act;});}
+bindAct("btnCatch","catch");bindAct("btnGo","go");
+window.addEventListener("keydown",function(e){
+  if(e.code==="Space"||e.code==="KeyJ"){e.preventDefault();if(mode==="play")pendingAction="catch";}
+  if(e.code==="ArrowLeft"||e.code==="KeyK"){if(mode==="play")pendingAction="go";}
+  if(e.code==="Enter"&&mode!=="play"){audio();startGame();}
+});
+
+var END={
+  win:{t:"左轉成功，菜也沒被灌水！",l:"焗米抓著退回來的錢，歪著頭騎走了。攤販拇指還在抖。"},
+  wallet:{t:"錢包被榨乾了",l:"秤針一格一格往上爬，錢一張一張不見。焗米站在待轉區，菜沒買到，錢先沒了。"},
+  aunties:{t:"被阿姨們公審趕走",l:"亂抓三次，整排阿姨圍上來：「這隻貓來亂的！」焗米被唸到耳朵垂下來。"},
+  crash:{t:"衝進車流，喇叭嚇飛",l:"叭——！焗米連貓帶車彈回待轉格，菜灑一地。貓沒事，面子沒了。"},
+  pressure:{t:"待轉格被後車佔滿",l:"後面喇叭按到爆，機車一台台擠進來，焗米被擠出格子，左轉機會沒了。"}
+};
+function endGame(){
+  mode="end";
+  document.getElementById("btns").classList.add("hidden");
+  var key=g.phase==="win"?"win":g.loseReason,e=END[key];
+  document.getElementById("endTitle").textContent=e.t;
+  document.getElementById("endLine").textContent=e.l;
+  var st="抓到作弊 "+g.catches+" 次｜被灌水 NT$"+g.charged+"｜討回 NT$"+g.refunded+
+    "｜錢包剩 NT$"+Math.max(0,g.wallet);
+  if(g.phase==="win"){st+="｜得分 "+g.score;
+    if(g.score>best){best=g.score;localStorage.setItem("mh-best",best);st+="（新紀錄！）";}}
+  document.getElementById("endStats").textContent=st;
+  document.getElementById("shareOk").textContent="";
+  document.getElementById("endPanel").classList.remove("hidden");
+  if(g.phase==="win"){meow();burst(195,300,"#ffcf3f",30);burst(195,300,"#39d97e",24);}
+}
+document.getElementById("btnShare").addEventListener("click",function(){
+  var win=g.phase==="win";
+  var txt="【待轉區抓秤賊戰書】"+(win?
+    "我抓到攤販拇指壓秤 "+g.catches+" 次、討回 NT$"+g.refunded+"，還抓空檔左轉逃走了，得分 "+g.score+"。換你：抓不到 3 次、或衝進車流，你請我吃菜市場最貴的那攤。":
+    "我被攤販灌水 NT$"+g.charged+"，"+END[g.loseReason].t+"。你來討回公道：抓滿 3 次作弊再左轉，輸了你請客。")+
+    "\nhttps://jumi-games.pages.dev/games/market-hook-turn/";
+  function ok(){document.getElementById("shareOk").textContent="戰書複製好了，貼給下一個倒楣鬼。";}
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(txt).then(ok,function(){fallback();});
+  else fallback();
+  function fallback(){var ta=document.createElement("textarea");ta.value=txt;
+    document.body.appendChild(ta);ta.select();try{document.execCommand("copy");ok();}catch(e){}
+    document.body.removeChild(ta);}
+});
+
+function handleEvents(){
+  g.events.forEach(function(ev){
+    if(ev.type==="cheatStart"){tone(300,520,0.12,"square",0.05);bubble(124,340,"秤針在抖！！","#b01a1a");}
+    else if(ev.type==="caught"){meow();flash=0.25;flashCol="#39d97e";shake=Math.max(shake,5);
+      burst(236,172,"#39d97e",18);bubble(298,94,CAUGHT_LINES[Math.floor(Math.random()*CAUGHT_LINES.length)]);
+      bubble(124,340,"抓到了！！","#0a6b32");}
+    else if(ev.type==="charged"){tone(500,180,0.3,"sawtooth",0.1);flash=0.3;flashCol="#e23b3b";
+      bubble(124,340,"被多收 NT$"+ev.amount+"！","#b01a1a");}
+    else if(ev.type==="false"){tone(200,120,0.35,"square",0.12);shake=Math.max(shake,7);
+      bubble(298,94,FALSE_LINES[Math.floor(Math.random()*FALSE_LINES.length)],"#b01a1a");
+      bubble(60,250,AUNTIE_LINES[Math.floor(Math.random()*AUNTIE_LINES.length)],"#b01a1a");}
+    else if(ev.type==="blocked"){tone(160,110,0.2,"square",0.1);shake=Math.max(shake,4);
+      bubble(298,94,"錢還沒算清，不准走！","#b01a1a");}
+    else if(ev.type==="unlocked"){tone(660,990,0.25,"triangle",0.14);
+      bubble(124,340,"抓滿了！看車，左轉！","#0a6b32");}
+    else if(ev.type==="go"){tone(300,700,0.4,"triangle",0.12);}
+    else if(ev.type==="lose"&&ev.reason==="crash"){tone(900,900,0.5,"sawtooth",0.16);shake=14;flash=0.4;flashCol="#e23b3b";}
+  });
+}
+
+/* ---------- 繪圖 ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+var CAR_COLS=["#e4572e","#2e86e4","#f2b705","#7ac74f","#b565d8"];
+function drawCar(c,y){
+  ctx.save();ctx.translate(c.x,y);
+  ctx.fillStyle="rgba(0,0,0,.25)";rr(2,34,78,10,5);ctx.fill();
+  ctx.fillStyle=CAR_COLS[c.hue];rr(0,8,78,30,9);ctx.fill();
+  ctx.fillStyle="rgba(20,30,50,.85)";rr(16,-4,44,18,7);ctx.fill();
+  ctx.fillStyle="#cfe8ff";rr(20,-1,16,12,4);ctx.fill();rr(41,-1,15,12,4);ctx.fill();
+  ctx.fillStyle="#222";[14,58].forEach(function(wx){ctx.beginPath();ctx.arc(wx,38,9,0,7);ctx.fill();
+    ctx.fillStyle="#bbb";ctx.beginPath();ctx.arc(wx,38,4,0,7);ctx.fill();ctx.fillStyle="#222";});
+  ctx.fillStyle="#ffe98a";ctx.beginPath();ctx.arc(3,22,5,0,7);ctx.fill();
+  ctx.fillStyle="#ff5a5a";ctx.beginPath();ctx.arc(75,22,4,0,7);ctx.fill();
+  ctx.restore();
+}
+function drawScooterCat(x,y,scale,tilt){
+  ctx.save();ctx.translate(x,y);ctx.rotate(tilt||0);ctx.scale(scale,scale);
+  /* 機車 */
+  ctx.fillStyle="#2e86e4";rr(-52,38,104,26,13);ctx.fill();
+  ctx.fillStyle="#1c5fa8";rr(-52,38,104,10,5);ctx.fill();
+  ctx.strokeStyle="#333";ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(38,44);ctx.lineTo(52,8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(38,6);ctx.lineTo(64,2);ctx.stroke();
+  ctx.fillStyle="#222";[-38,40].forEach(function(wx){ctx.beginPath();ctx.arc(wx,66,14,0,7);ctx.fill();
+    ctx.fillStyle="#ccc";ctx.beginPath();ctx.arc(wx,66,6,0,7);ctx.fill();ctx.fillStyle="#222";});
+  ctx.fillStyle="#ffe98a";ctx.beginPath();ctx.arc(56,16,7,0,7);ctx.fill();
+  /* 菜籃 */
+  ctx.fillStyle="#8a5a2b";rr(-84,18,32,26,4);ctx.fill();
+  ctx.fillStyle="#57a639";ctx.beginPath();ctx.arc(-72,16,11,0,7);ctx.arc(-58,14,9,0,7);ctx.fill();
+  /* 大焗米（真 sprite 208x366 等比放大，不程序畫貓；歪頭、白胸白爪、雙眼霧程度不同） */
+  if(catImg.complete&&catImg.naturalWidth){
+    ctx.save();ctx.translate(0,-42);ctx.rotate(-0.05);
+    ctx.shadowColor="rgba(0,0,0,.35)";ctx.shadowBlur=6;ctx.shadowOffsetY=3;
+    ctx.drawImage(catImg,-49,-86,98,172);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function drawVendor(cheating,stunned,t){
+  var x=334,y=214;
+  ctx.save();ctx.translate(x,y);
+  var bob=Math.sin(t*3)*1.5;
+  ctx.fillStyle="#e88ca0";rr(-26,-58+bob,52,62,14);ctx.fill();      /* 上衣 */
+  ctx.fillStyle="#fff6e8";rr(-20,-52+bob,40,56,8);ctx.fill();       /* 圍裙 */
+  ctx.fillStyle="#f2c49b";ctx.beginPath();ctx.arc(0,-76+bob,21,0,7);ctx.fill();
+  ctx.fillStyle="#3b2a20";ctx.beginPath();ctx.arc(0,-86+bob,21,Math.PI,0);ctx.fill(); /* 頭髮 */
+  ctx.fillStyle="#222";
+  if(stunned){ctx.font="bold 15px sans-serif";ctx.textAlign="center";
+    ctx.fillText("×",-8,-72+bob);ctx.fillText("×",8,-72+bob);}
+  else{ctx.beginPath();ctx.arc(-7,-76+bob,2.6,0,7);ctx.arc(7,-76+bob,2.6,0,7);ctx.fill();}
+  ctx.strokeStyle="#8a4b2a";ctx.lineWidth=2.5;ctx.beginPath();
+  if(cheating)ctx.arc(0,-62+bob,6,0.15*Math.PI,0.85*Math.PI);
+  else if(stunned){ctx.moveTo(-6,-64+bob);ctx.lineTo(6,-64+bob);}
+  else ctx.arc(0,-68+bob,7,0.15*Math.PI,0.85*Math.PI);
+  ctx.stroke();
+  if(stunned){ctx.fillStyle="#7ac7e8";ctx.beginPath();ctx.arc(24,-88+bob,4,0,7);ctx.fill();}
+  /* 手臂伸向秤盤 */
+  ctx.strokeStyle="#f2c49b";ctx.lineWidth=11;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(-22,-44+bob);
+  ctx.lineTo(cheating?-58:-44,cheating?-34:-14);ctx.stroke();
+  ctx.restore();
+}
+function drawScale(kg,cheating,t){
+  var cx=236,cy=172,r=56;
+  /* 秤盤 + 菜 */
+  ctx.strokeStyle="#666";ctx.lineWidth=5;
+  ctx.beginPath();ctx.moveTo(cx,cy-r-6);ctx.lineTo(cx,cy-r-26);ctx.stroke();
+  ctx.fillStyle="#c9ced6";ctx.beginPath();ctx.ellipse(cx,cy-r-28,44,10,0,0,7);ctx.fill();
+  ctx.fillStyle="#57a639";
+  [[-22,-8,15],[2,-14,18],[24,-7,14],[-6,-4,13]].forEach(function(v){
+    ctx.beginPath();ctx.arc(cx+v[0],cy-r-28+v[1],v[2],0,7);ctx.fill();});
+  ctx.fillStyle="#7ac74f";ctx.beginPath();ctx.arc(cx-2,cy-r-46,12,0,7);ctx.fill();
+  if(cheating){ /* 拇指壓菜！ */
+    var press=Math.min(1,(g?g.cheat.t:0)/0.15);
+    ctx.save();ctx.translate(cx+30,cy-r-52+press*10);ctx.rotate(0.5);
+    ctx.fillStyle="#f2c49b";rr(-9,-34,18,40,9);ctx.fill();
+    ctx.fillStyle="#e8a87c";rr(-9,-2,18,8,4);ctx.fill();
+    ctx.restore();
+
+  }
+  /* 錶盤 */
+  ctx.fillStyle="#fffdf4";ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();
+  ctx.lineWidth=6;ctx.strokeStyle=cheating?"#e23b3b":"#3b2a20";ctx.stroke();
+  ctx.fillStyle="#3b2a20";ctx.font="bold 12px sans-serif";ctx.textAlign="center";
+  for(var i=0;i<=6;i++){
+    var a=Math.PI*0.75+i*(Math.PI*1.5/6);
+    var x1=cx+Math.cos(a)*(r-12),y1=cy+Math.sin(a)*(r-12);
+    var x2=cx+Math.cos(a)*(r-4),y2=cy+Math.sin(a)*(r-4);
+    ctx.strokeStyle="#3b2a20";ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+    if(i>0&&i<6)ctx.fillText((i*0.5).toFixed(1),cx+Math.cos(a)*(r-24),cy+Math.sin(a)*(r-24)+4);
+  }
+  var na=Math.PI*0.75+Math.min(3,kg)/3*(Math.PI*1.5);
+  if(cheating)na+=Math.sin(t*55)*0.045; /* 秤針抖 */
+  ctx.strokeStyle="#e23b3b";ctx.lineWidth=5;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(na)*(r-10),cy+Math.sin(na)*(r-10));ctx.stroke();
+  ctx.fillStyle="#3b2a20";ctx.beginPath();ctx.arc(cx,cy,6,0,7);ctx.fill();
+  ctx.font="900 17px sans-serif";
+  ctx.fillStyle=cheating?"#e23b3b":"#3b2a20";
+  ctx.fillText(kg.toFixed(2)+" kg",cx,cy+36);
+  ctx.font="bold 11.5px sans-serif";ctx.fillStyle="#8a6b4a";
+  ctx.fillText("真重 1.20",cx,cy+50);
+}
+function drawScene(t){
+  var sx=shake>0?(Math.random()-0.5)*shake:0, sy=shake>0?(Math.random()-0.5)*shake:0;
+  ctx.setTransform(cv.width/W,0,0,cv.height/H,0,0);
+  ctx.translate(sx,sy);
+  /* 天空/市場背景 */
+  var grad=ctx.createLinearGradient(0,0,0,300);
+  grad.addColorStop(0,"#ffe3ae");grad.addColorStop(1,"#f7c873");
+  ctx.fillStyle=grad;ctx.fillRect(-16,-16,W+32,320);
+  /* 遮陽棚 */
+  for(var i=0;i<10;i++){ctx.fillStyle=i%2?"#e4572e":"#fff3da";
+    ctx.beginPath();ctx.moveTo(i*42-10,0);ctx.lineTo(i*42+32,0);ctx.lineTo(i*42+22,44);ctx.lineTo(i*42-20,44);ctx.fill();}
+  ctx.fillStyle="#7a3b16";rr(214,48,166,34,8);ctx.fill();
+  ctx.fillStyle="#fff3da";ctx.font="900 21px sans-serif";ctx.textAlign="center";
+  ctx.fillText("阿珠菜攤",297,72);
+  /* 攤位櫃台 + 菜堆 */
+  ctx.fillStyle="#9c5a24";ctx.fillRect(196,214,194,42);
+  ctx.fillStyle="#7a4416";ctx.fillRect(196,214,194,9);
+  ["#57a639","#e4572e","#f2b705","#7ac74f"].forEach(function(col,i){
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(216+i*22,210,12,0,7);ctx.fill();});
+  var cheating=g&&g.cheat.state==="pressing";
+  var stunned=g&&g.cheat.state==="stunned";
+  drawVendor(cheating,stunned,t);
+  drawScale(g?MH.displayKg(g):1.2,cheating,t);
+  /* 阿姨怒氣（亂抓） */
+  if(g&&g.strikes>0){
+    for(var a=0;a<g.strikes;a++){
+      var ax=34+a*44,ay=120+Math.sin(t*6+a)*3;
+      ctx.fillStyle="#f2c49b";ctx.beginPath();ctx.arc(ax,ay,17,0,7);ctx.fill();
+      ctx.fillStyle="#555";ctx.beginPath();ctx.arc(ax,ay-8,17,Math.PI,0);ctx.fill();
+      ctx.fillStyle="#222";ctx.font="bold 13px sans-serif";ctx.textAlign="center";
+      ctx.fillText("怒",ax,ay+5);
+    }
+    ctx.fillStyle="#b01a1a";ctx.font="bold 13px sans-serif";ctx.textAlign="left";
+    ctx.fillText("阿姨公審 "+g.strikes+"/3",14,152);
+  }
+  /* 路面 */
+  ctx.fillStyle="#4a4a52";ctx.fillRect(-16,254,W+32,196);
+  ctx.fillStyle="#3d3d44";ctx.fillRect(-16,254,W+32,8);
+  ctx.strokeStyle="#f7d154";ctx.lineWidth=5;ctx.setLineDash([26,20]);
+  ctx.beginPath();ctx.moveTo(-16,352);ctx.lineTo(W+16,352);ctx.stroke();ctx.setLineDash([]);
+  /* 左轉穿越帶提示 */
+  if(g&&g.unlocked&&mode==="play"){
+    ctx.fillStyle="rgba(57,217,126,.16)";
+    ctx.fillRect(MH.C.zoneX0,262,MH.C.zoneX1-MH.C.zoneX0,180);
+    ctx.strokeStyle="rgba(57,217,126,.8)";ctx.lineWidth=3;ctx.setLineDash([8,7]);
+    ctx.strokeRect(MH.C.zoneX0,262,MH.C.zoneX1-MH.C.zoneX0,180);ctx.setLineDash([]);
+    ctx.fillStyle="#39d97e";ctx.font="900 16px sans-serif";ctx.textAlign="center";
+    ctx.fillText("← 左轉路線",165,282);
+  }
+  /* 車（上行車道裝飾 + 主車道） */
+  if(g)g.cars.forEach(function(c){drawCar(c,296);});
+  /* 待轉區地面 */
+  ctx.fillStyle="#5a5a63";ctx.fillRect(-16,450,W+32,266);
+  ctx.strokeStyle="#fff";ctx.lineWidth=5;
+  ctx.strokeRect(26,452,196,140);
+  ctx.fillStyle="rgba(46,134,228,.28)";ctx.fillRect(26,452,196,140);
+  ctx.fillStyle="#fff";ctx.font="900 24px sans-serif";ctx.textAlign="center";
+  ctx.fillText("機車待轉區",300,596);
+  /* 左轉箭頭（地面） */
+  ctx.strokeStyle="rgba(255,255,255,.75)";ctx.lineWidth=7;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(300,560);ctx.lineTo(300,500);ctx.lineTo(252,500);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(272,482);ctx.lineTo(248,500);ctx.lineTo(272,518);ctx.stroke();
+  /* 焗米位置 */
+  var catX=124,catY=512,tilt=Math.sin(t*2.2)*0.03;
+  if(g&&g.crossing.active){
+    var p=Math.min(1,g.crossing.t/MH.C.crossTime);
+    catX=124+(84-124)*p; catY=512+(300-512)*p; tilt=-0.18*p;
+  }else if(g&&g.phase==="win"){catX=84;catY=296;tilt=-0.1;}
+  else if(g&&g.phase==="lose"&&g.loseReason==="crash"){catX=124;catY=512;tilt=0.35;}
+  drawScooterCat(catX,catY,1.06,tilt);
+  /* HUD */
+  if(g&&(mode==="play"||mode==="end")){
+    ctx.fillStyle="rgba(43,26,18,.88)";rr(10,54,168,86,12);ctx.fill();
+    ctx.textAlign="left";ctx.fillStyle="#fff6e8";ctx.font="900 19px sans-serif";
+    ctx.fillText("錢包 NT$"+Math.max(0,g.wallet),20,82);
+    ctx.font="bold 16px sans-serif";
+    ctx.fillStyle=g.catches>=3?"#39d97e":"#ffcf3f";
+    ctx.fillText("抓作弊 "+g.catches+" / 3",20,108);
+    ctx.fillStyle="#ffb3b3";ctx.font="bold 14px sans-serif";
+    ctx.fillText("被灌水 NT$"+g.charged,20,130);
+    if(g.unlocked&&mode==="play"){
+      ctx.fillStyle="rgba(43,26,18,.88)";rr(10,146,168,34,10);ctx.fill();
+      ctx.fillStyle="#e23b3b";rr(16,158,156*Math.max(0,g.pressureLeft/MH.C.pressureTime),12,6);ctx.fill();
+      ctx.fillStyle="#fff";ctx.font="bold 12px sans-serif";
+      ctx.fillText("後車喇叭壓力！",20,155);
+    }
+  }
+  /* 泡泡 */
+  bubbles.forEach(function(b){
+    ctx.font="bold 15px sans-serif";
+    var w=ctx.measureText(b.text).width+22;
+    var bx=Math.max(8,Math.min(W-w-8,b.x-w/2)),by=b.y-b.t*16;
+    ctx.fillStyle="rgba(255,253,244,.96)";rr(bx,by,w,30,14);ctx.fill();
+    ctx.strokeStyle="#3b2a20";ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle=b.col;ctx.textAlign="center";ctx.fillText(b.text,bx+w/2,by+20);
+  });
+  particles.forEach(function(p){ctx.globalAlpha=1-p.t/p.life;
+    ctx.fillStyle=p.col;ctx.fillRect(p.x,p.y,p.s,p.s);ctx.globalAlpha=1;});
+  if(flash>0){ctx.fillStyle=flashCol;ctx.globalAlpha=flash*0.55;
+    ctx.fillRect(-16,-16,W+32,H+32);ctx.globalAlpha=1;}
+}
+
+/* ---------- 主迴圈 ---------- */
+var goBtn=document.getElementById("btnGo"),goHint=document.getElementById("goHint");
+function frame(ts){
+  requestAnimationFrame(frame);
+  var dt=Math.min(0.05,(ts-lastTs)/1000||0.016);lastTs=ts;
+  if(mode==="play"&&g){
+    MH.step(g,dt,pendingAction);pendingAction=null;
+    handleEvents();
+    goBtn.classList.toggle("locked",!g.unlocked);
+    goHint.textContent=g.unlocked?"看準空檔再衝！":"先抓滿 3 次作弊（"+g.catches+"/3）";
+    if(g.phase!=="play")endGame();
+  }
+  if(shake>0)shake=Math.max(0,shake-dt*40);
+  if(flash>0)flash=Math.max(0,flash-dt);
+  particles=particles.filter(function(p){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=620*dt;return p.t<p.life;});
+  bubbles=bubbles.filter(function(b){b.t+=dt;return b.t<b.life;});
+  drawScene(ts/1000);
+}
+requestAnimationFrame(frame);
+
+/* ---------- 測試 / 截圖模式（不影響正常遊玩） ---------- */
+var qs=new URLSearchParams(location.search);
+if(qs.has("shot")){
+  var kind=qs.get("shot");
+  startGame(2026122220);
+  /* 快轉到指定狀態 */
+  var guard=0;
+  if(kind==="play"){
+    while(g.cheat.state!=="pressing"&&guard++<600)MH.step(g,1/60,null);
+    MH.step(g,0.12,null); /* 拇指正壓、秤針抖 */
+    g.cars.push({x:300,speed:280,hue:1},{x:60,speed:320,hue:0});
+    bubble(124,340,"秤針在抖！！","#b01a1a");
+  }else if(kind==="win"||kind==="lose"){
+    guard=0;
+    while(g.phase==="play"&&guard++<60*90){
+      var act=null;
+      if(kind==="win"){
+        if(g.cheat.state==="pressing"&&g.cheat.t>0.22)act="catch";
+        else if(g.unlocked&&!g.crossing.active){
+          var clear=g.cars.every(function(c){
+            return c.x>MH.C.zoneX1+c.speed*MH.C.crossTime+30||c.x+MH.C.carW<MH.C.zoneX0;});
+          if(clear)act="go";
+        }
+      } /* lose：什麼都不按，錢包被榨乾 */
+      MH.step(g,1/60,act);
+    }
+    endGame();
+  }
+  if(kind==="start"){mode="start";g=null;bubbles=[];
+    document.getElementById("startPanel").classList.remove("hidden");
+    document.getElementById("btns").classList.add("hidden");}
+}
+if(qs.has("test")){
+  var out={errors:[]};
+  window.addEventListener("error",function(e){out.errors.push(String(e.message));});
+  function botPlay(seed,smart){
+    var gg=MH.createGame(seed),steps=0;
+    while(gg.phase==="play"&&steps++<60*180){
+      var act=null;
+      if(smart){
+        if(gg.cheat.state==="pressing"&&gg.cheat.t>0.25)act="catch";
+        else if(gg.unlocked&&!gg.crossing.active){
+          var clear=gg.cars.every(function(c){
+            return c.x>MH.C.zoneX1+c.speed*MH.C.crossTime+26||c.x+MH.C.carW<MH.C.zoneX0;});
+          if(clear)act="go";
+        }
+      }
+      MH.step(gg,1/60,act);
+    }
+    return {phase:gg.phase,reason:gg.loseReason,catches:gg.catches,wallet:gg.wallet,
+      charged:gg.charged,score:gg.score||null,sec:Math.round(gg.t)};
+  }
+  out.smartWin=botPlay(2026122220,true);
+  out.idleLose=botPlay(2026122220,false);
+  /* 亂輸入：狂按兩鈕 + 怪鍵 */
+  var rg=MH.createGame(7),rs=0,seedR=12345;
+  while(rg.phase==="play"&&rs++<60*180){
+    seedR=(seedR*1103515245+12345)%2147483648;
+    var a=seedR%3===0?"catch":(seedR%3===1?"go":null);
+    MH.step(rg,1/60,a);
+  }
+  out.mash={phase:rg.phase,reason:rg.loseReason,strikes:rg.strikes,sec:Math.round(rg.t)};
+  document.title="TEST:"+JSON.stringify(out);
+  var pre=document.createElement("pre");pre.id="testOut";pre.textContent=JSON.stringify(out);
+  document.body.appendChild(pre);
+}
+</script>
+</body>
+</html>

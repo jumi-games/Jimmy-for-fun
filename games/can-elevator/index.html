@@ -45,6 +45,7 @@ details.fold summary{cursor:pointer;font-weight:900;list-style:none;font-size:15
 .panel{background:#fff8ec;border:4px solid var(--ink);border-radius:24px;max-width:420px;width:100%;padding:22px;text-align:center;
   box-shadow:0 18px 50px rgba(0,0,0,.5);max-height:92dvh;overflow:auto}
 .panel h2{font-size:1.6rem;margin-bottom:2px}
+.panel img.hero{display:block;height:min(30dvh,230px);margin:0 auto 2px;transform:rotate(-7deg);filter:drop-shadow(0 10px 14px rgba(74,44,20,.45))}
 .panel .title{color:var(--red-d);font-weight:900;font-size:1.12rem;margin-bottom:6px}
 .panel p{font-weight:800;line-height:1.65;margin-bottom:12px}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
@@ -79,7 +80,7 @@ details.fold summary{cursor:pointer;font-weight:900;list-style:none;font-size:15
 
 <div id="overlay" role="dialog" aria-modal="true" aria-label="結算">
   <div class="panel">
-    <h2 id="panelhead">最後的罐頭電梯</h2>
+    <img class="hero" src="../../assets/jumi-sit-trim.webp" alt="焗米歪頭抱著最後一罐罐頭"><h2 id="panelhead">最後的罐頭電梯</h2>
     <div class="title" id="paneltitle">好人送魚別關門，壞蛋搶罐頭快關門！</div>
     <p id="paneltext">焗米抱著最後一罐罐頭，電梯一層層往下。<br>你的手指，就是門。</p>
     <div class="stats" id="panelstats" style="display:none">
@@ -258,9 +259,19 @@ addEventListener("resize",resize);resize();
 function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
 function circle(x,y,r,fill){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=fill;ctx.fill();}
 
-/* 焗米：橘白貓、不穿衣服、歪頭；左眼整顆霧、右眼小塊霧 */
+/* 焗米：真 sprite（淺橘白胸白爪、兩眼都霧程度不同），歪頭；不程序硬畫貓身 */
+const jumiImg=new Image();jumiImg.src="../../assets/jumi-sit-trim.webp";
 function drawJumi(cx,cy,s,tilt,excited){
   ctx.save();ctx.translate(cx,cy);
+  if(jumiImg.complete&&jumiImg.naturalWidth){
+    ctx.rotate(tilt*.55);
+    const h=s*2.55,w=h*jumiImg.naturalWidth/jumiImg.naturalHeight;
+    ctx.shadowColor="rgba(0,0,0,.45)";ctx.shadowBlur=s*.12;ctx.shadowOffsetY=s*.06;
+    ctx.drawImage(jumiImg,-w/2,-h*.62,w,h);
+    ctx.shadowColor="transparent";ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+    drawCan(w*.28,h*.3,s*.36); /* 罐頭抱在腳邊，不遮臉不遮霧眼 */
+    ctx.restore();return;
+  }
   /* 身體 */
   ctx.fillStyle="#f59e0b";rr(-.42*s,.18*s,.84*s,.95*s,.4*s);ctx.fill();
   ctx.fillStyle="#fff7ea";rr(-.24*s,.42*s,.48*s,.72*s,.24*s);ctx.fill(); /* 白胸腹 */
@@ -459,7 +470,7 @@ function draw(now){
   }
   /* 焗米抱罐頭躲在廂角 */
   const excited=S.phase==="open"&&S.occKind==="thief";
-  drawJumi(cx+cw*.16,cy+ch*.7,u*.29,excited?-.3:-.16,excited);
+  drawJumi(cx+cw*.25,cy+ch*.68,u*.33,excited?-.3:-.16,excited);
   /* 門片 */
   const dw=cw/2*(1-S.door*.94);
   [[cx,1],[cx+cw-dw,-1]].forEach(([dx])=>{
