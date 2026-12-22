@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>全世界只有台灣有愛玉｜你就是那隻 3mm 愛玉小蜂</title>
+<meta name="description" content="全世界只有台灣有愛玉，因為只有台灣有愛玉小蜂。你就是那隻 3mm 雌蜂：一生只能選一個果——進雌果授粉出愛玉但絕後，進雄果產卵有下一代但沒愛玉。焗米的碗還空著。">
+<link rel="icon" href="../../assets/favicon.png">
+<meta property="og:title" content="全世界只有台灣有愛玉">
+<meta property="og:description" content="你就是那隻 3mm 愛玉小蜂。一生只能選一個果：愛玉，還是下一代？">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/aiyu-wasp/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/aiyu-wasp.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0d2b1a">
+<link rel="canonical" href="https://jumi-games.pages.dev/games/aiyu-wasp/">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0d2b1a;color:#fff;font-family:system-ui,"Noto Sans TC",sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100dvh;padding:8px 8px 70px}
+h1{font-size:21px;margin:4px 0 2px;text-align:center}
+#goal{font-size:14px;color:#ffe9a8;margin:0 0 6px;text-align:center;font-weight:700}
+#hud{width:min(96vw,400px);display:flex;justify-content:space-between;font-weight:800;font-size:15px}
+#barWrap{width:min(96vw,400px);height:14px;background:#1d4530;border-radius:7px;overflow:hidden;margin:4px 0;border:1px solid #ffffff33}
+#bar{height:100%;width:0;background:linear-gradient(90deg,#ffe9a8,#ffb020);transition:width .25s}
+#wrap{position:relative;width:min(96vw,400px)}
+canvas{width:100%;aspect-ratio:390/520;display:block;border-radius:14px;touch-action:none;user-select:none;-webkit-user-select:none;background:#123d26}
+#overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:linear-gradient(180deg,rgba(6,30,18,.25),rgba(6,30,18,.88));border-radius:14px;padding:20px;cursor:pointer}
+#overlay .big{font-size:34px;font-weight:900;line-height:1.25;text-shadow:0 3px 12px #000}
+#overlay .sub{font-size:17px;font-weight:800;color:#ffe9a8;margin-top:10px;line-height:1.6}
+#overlay .cta{margin-top:18px;background:#ffb020;color:#231300;font-size:21px;font-weight:900;padding:14px 30px;border-radius:16px;animation:pulse 1s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.06)}}
+#msg{min-height:26px;font-size:16px;font-weight:800;margin-top:6px;text-align:center;color:#ffe9a8}
+#endRow{display:none;gap:10px;margin-top:4px;flex-wrap:wrap;justify-content:center}
+#again{padding:12px 24px;font-size:18px;font-weight:800;border:0;border-radius:12px;background:#3ddc84;color:#04240f}
+#share{padding:12px 24px;font-size:18px;font-weight:800;border:0;border-radius:12px;background:#ff5b8f;color:#2b0013}
+.hint{font-size:12px;color:#b9d8c4;margin-top:6px;text-align:center;line-height:1.6;max-width:400px}
+.hint a{color:#ffe9a8}
+</style>
+</head>
+<body>
+<h1>🐝 全世界只有台灣有愛玉</h1>
+<p id="goal">你就是那隻 3mm 小蜂。拖著飛，鑽進果子——一生只能選一個。</p>
+<div id="hud"><span id="pop">🐝×5</span><span id="pollen">花粉 100</span><span id="time">⏳80</span><span id="jelly">🍮 0%</span></div>
+<div id="barWrap"><div id="bar"></div></div>
+<div id="wrap">
+<canvas id="cv" width="390" height="520"></canvas>
+<div id="overlay">
+  <div class="big">全世界只有<br>台灣有愛玉</div>
+  <div class="sub">因為只有台灣有愛玉小蜂<br>沒有牠授粉，愛玉結不出來<br><br>進 ♀ 果 → 出愛玉，但你絕後<br>進 ♂ 果 → 有下一代，但沒愛玉</div>
+  <div class="cta">🐝 我就是那隻蜂</div>
+</div>
+</div>
+<div id="msg">焗米的碗還空著，牠在等。</div>
+<div id="endRow"><button id="again">再活一代</button><button id="share">下戰書</button></div>
+<p class="hint">拖曳飛行，靠近果子聞味道才分得出 ♂♀（真果外觀分不出來）。在果孔停住鑽進去。風會吹散花粉，蜘蛛網黏住你，蜻蜓會吃你。雌果沒授粉會掉落。<br>
+真知識：愛玉子 <i>Ficus awkeotsang</i> 台灣特有、雌雄異株，唯一授粉者愛玉小蜂 <i>Wiebesia pumilae</i>，雌蜂約 3mm。<a href="https://case.ntu.edu.tw/blog/?p=41746" target="_blank" rel="noopener">臺大 CASE</a>・<a href="https://scitechvista.nat.gov.tw/Article/C000003/detail?ID=fb1b9dc1-5d55-48d3-88f0-2c41addbfbf2" target="_blank" rel="noopener">科技大觀園</a></p>
+<script>
+"use strict";
+// ===== 純邏輯層（node 可測）=====
+const W=390,H=520,TIME_LIMIT=80,GOAL=400,START_POP=5;
+function mulberry(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function spawnFruit(g){
+  const female=g.rng()<0.55;
+  return{x:45+g.rng()*(W-90),y:70+g.rng()*330,r:24+g.rng()*7,female,
+    timer:female?13+g.rng()*7:22+g.rng()*10,maxTimer:0,squeeze:0,sway:g.rng()*6.28,dead:false};
+}
+function createGame(seed){
+  const g={seed,rng:mulberry(seed),state:"play",time:TIME_LIMIT,pop:START_POP,jelly:0,
+    gen:1,events:[],wind:0,windT:4,windDir:1,elapsed:0,
+    wasp:{x:40,y:120,vx:0,vy:0,pollen:100,alive:true},
+    dragon:{x:W-50,y:80,vx:-40,vy:25},
+    webs:[],fruits:[]};
+  for(let i=0;i<3;i++)g.webs.push({x:70+g.rng()*(W-140),y:110+g.rng()*300,r:34+g.rng()*14});
+  for(let i=0;i<5;i++){const f=spawnFruit(g);f.maxTimer=f.timer;g.fruits.push(f)}
+  // 保證開局至少 2 雌 1 雄，玩家第一代就有真抉擇
+  g.fruits[0].female=true;g.fruits[1].female=true;g.fruits[2].female=false;
+  return g;
+}
+function respawnWasp(g){
+  g.wasp={x:36,y:90+g.rng()*140,vx:60,vy:0,pollen:100,alive:true};g.gen++;
+}
+function killWasp(g,cause){
+  g.events.push({type:"death",cause,x:g.wasp.x,y:g.wasp.y});
+  g.pop--;
+  if(g.jelly>=GOAL){g.state="won";return}
+  if(g.pop<=0){g.state="lost";g.loseCause="extinct";return}
+  respawnWasp(g);
+}
+function tick(g,dt,input){
+  if(g.state!=="play")return;
+  g.elapsed+=dt;g.time-=dt;
+  if(g.time<=0){g.time=0;g.state=g.jelly>=GOAL?"won":"lost";g.loseCause=g.state==="lost"?"season":null;return}
+  // 風：預告後陣風，吹散花粉（真：強風影響小蜂飛行）
+  g.windT-=dt;
+  if(g.windT<=0){g.wind=g.wind?0:(90+g.rng()*90);g.windDir=g.rng()<0.5?-1:1;g.windT=g.wind?2.2:3.5+g.rng()*3.5;
+    if(g.wind)g.events.push({type:"wind",dir:g.windDir});}
+  const w=g.wasp;
+  // 飛行物理：拖曳目標加速，慣性+風
+  if(input){const dx=input.x-w.x,dy=input.y-w.y,d=Math.hypot(dx,dy)||1;
+    const acc=Math.min(900,14*d);w.vx+=dx/d*acc*dt;w.vy+=dy/d*acc*dt;}
+  w.vx+=g.wind*g.windDir*dt*1.6;
+  let drag=0.86;let inWeb=false;
+  for(const web of g.webs)if(Math.hypot(w.x-web.x,w.y-web.y)<web.r){inWeb=true;drag=0.78}
+  w.vx*=Math.pow(drag,dt*60);w.vy*=Math.pow(drag,dt*60);
+  const sp=Math.hypot(w.vx,w.vy),MAX=265;
+  if(sp>MAX){w.vx*=MAX/sp;w.vy*=MAX/sp}
+  w.x=Math.max(14,Math.min(W-14,w.x+w.vx*dt));
+  w.y=Math.max(40,Math.min(H-70,w.y+w.vy*dt));
+  // 花粉流失
+  w.pollen=Math.max(0,w.pollen-(2.0+(g.wind?7:0)+(inWeb?14:0))*dt);
+  if(inWeb&&g.rng()<dt*2)g.events.push({type:"web",x:w.x,y:w.y});
+  // 蜻蜓：巡邏+近身追擊（真天敵）
+  const dr=g.dragon,dd=Math.hypot(w.x-dr.x,w.y-dr.y);
+  const dSpeed=88+g.jelly*0.11;
+  if(dd<150){dr.vx+=(w.x-dr.x)/(dd||1)*260*dt;dr.vy+=(w.y-dr.y)/(dd||1)*260*dt}
+  else{dr.vx+=Math.sin(g.elapsed*0.7)*60*dt;dr.vy+=Math.cos(g.elapsed*0.9)*60*dt}
+  const dsp=Math.hypot(dr.vx,dr.vy)||1;dr.vx*=Math.min(1,dSpeed/dsp);dr.vy*=Math.min(1,dSpeed/dsp);
+  dr.x+=dr.vx*dt;dr.y+=dr.vy*dt;
+  if(dr.x<30||dr.x>W-30)dr.vx*=-1;if(dr.y<50||dr.y>H-110)dr.vy*=-1;
+  dr.x=Math.max(24,Math.min(W-24,dr.x));dr.y=Math.max(44,Math.min(H-100,dr.y));
+  if(dd<24){killWasp(g,"dragonfly");return}
+  // 果子
+  for(const f of g.fruits){
+    if(f.dead)continue;
+    f.timer-=dt;
+    if(f.timer<=0){f.dead=true;
+      g.events.push({type:f.female?"dropFemale":"dropMale",x:f.x,y:f.y});
+      const nf=spawnFruit(g);nf.maxTimer=nf.timer;Object.assign(f,nf);continue}
+    const d=Math.hypot(w.x-f.x,w.y-f.y);
+    if(d<f.r+6){f.squeeze+=dt;
+      if(f.squeeze>=0.55){
+        if(f.female){const gain=Math.round(18+w.pollen*0.62);g.jelly+=gain;
+          g.events.push({type:"jelly",gain,x:f.x,y:f.y});}
+        else{g.pop+=3;g.events.push({type:"eggs",x:f.x,y:f.y});}
+        const nf=spawnFruit(g);nf.maxTimer=nf.timer;Object.assign(f,nf);
+        killWasp(g,f.female?"pollinate":"lay");return;
+      }
+    }else f.squeeze=Math.max(0,f.squeeze-dt*2);
+  }
+  if(g.jelly>=GOAL)g.state="won";
+}
+// bot 策略（測試與 Short 自動演出共用）：skilled 依族群抉擇，degenerate 只選一種
+function botInput(g,mode){
+  const w=g.wasp;
+  let pool=g.fruits.filter(f=>!f.dead);
+  if(mode==="female")pool=pool.filter(f=>f.female);
+  else if(mode==="male")pool=pool.filter(f=>!f.female);
+  else if(mode==="skilled"){
+    const wantFemale=g.pop>2||g.time<18;
+    const pref=pool.filter(f=>f.female===wantFemale);
+    if(pref.length)pool=pref;
+  }
+  if(!pool.length)return null;
+  pool.sort((a,b)=>(Math.hypot(w.x-a.x,w.y-a.y)+(a.female?a.timer*4:0))-(Math.hypot(w.x-b.x,w.y-b.y)+(b.female?b.timer*4:0)));
+  const t=pool[0];let tx=t.x,ty=t.y;
+  if(mode==="male"||mode==="female")for(const f of g.fruits){
+    if(f.dead||f===t||f.female===(mode==="female"))continue;
+    const d=Math.hypot(w.x-f.x,w.y-f.y);
+    if(d<70){tx+=(w.x-f.x)*1.6;ty+=(w.y-f.y)*1.6}}
+  const dr=g.dragon,dd=Math.hypot(w.x-dr.x,w.y-dr.y);
+  if(dd<95&&mode==="skilled"){tx+=(w.x-dr.x)*1.4;ty+=(w.y-dr.y)*1.4}
+  return{x:tx,y:ty};
+}
+// ===== 呈現層 =====
+if(typeof document!=="undefined"){
+const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+const $=id=>document.getElementById(id);
+const shortMode=new URLSearchParams(location.search).has("short");
+let g=createGame((Math.random()*1e9)|0),started=false,input=null,particles=[],shake=0,flash=0;
+const jumi=new Image();jumi.src="../../assets/jumi-sit.webp";
+let audio=null,buzzOsc=null,buzzGain=null;
+function ensureAudio(){if(audio)return;try{audio=new(window.AudioContext||window.webkitAudioContext)();
+  buzzOsc=audio.createOscillator();buzzGain=audio.createGain();
+  buzzOsc.type="sawtooth";buzzOsc.frequency.value=180;buzzGain.gain.value=0;
+  const f=audio.createBiquadFilter();f.type="lowpass";f.frequency.value=900;
+  buzzOsc.connect(f).connect(buzzGain).connect(audio.destination);buzzOsc.start();}catch(e){}}
+function beep(fr,dur,type,vol){if(!audio)return;const o=audio.createOscillator(),gn=audio.createGain();
+  o.type=type||"sine";o.frequency.value=fr;gn.gain.setValueAtTime(vol||0.12,audio.currentTime);
+  gn.gain.exponentialRampToValueAtTime(0.001,audio.currentTime+dur);o.connect(gn).connect(audio.destination);
+  o.start();o.stop(audio.currentTime+dur)}
+function meow(){const a=new Audio("../../assets/meow/meow-0"+(1+((Math.random()*6)|0))+".mp3");a.volume=0.7;a.play().catch(()=>{})}
+function burst(x,y,color,n){for(let i=0;i<(n||18);i++)particles.push({x,y,vx:(Math.random()-0.5)*220,vy:(Math.random()-0.7)*220,life:0.7,color,r:2+Math.random()*3})}
+function handleEvents(){
+  for(const e of g.events){
+    if(e.type==="jelly"){$("msg").textContent="授粉成功！愛玉子結出來了 🍮 +"+e.gain+"（這隻蜂絕後了）";burst(e.x,e.y,"#ffe9a8",30);beep(880,0.25,"sine",0.15);beep(1320,0.35,"sine",0.1);meow();flash=0.25}
+    else if(e.type==="eggs"){$("msg").textContent="鑽進雄果產卵，下一代 +3 🐝🐝🐝（但沒有愛玉）";burst(e.x,e.y,"#9fe8b0",24);beep(520,0.2,"triangle",0.12)}
+    else if(e.type==="death"&&e.cause==="dragonfly"){$("msg").textContent="被蜻蜓吃了！一代結束。";burst(e.x,e.y,"#ff8a8a",26);beep(160,0.4,"sawtooth",0.12);shake=8}
+    else if(e.type==="dropFemale"){$("msg").textContent="雌果沒授粉，掉落了……那碗愛玉沒了。";burst(e.x,e.y,"#c9b458",14);beep(240,0.3,"sine",0.08)}
+    else if(e.type==="wind"){$("msg").textContent=e.dir>0?"💨 強風往右吹，花粉在散！":"💨 強風往左吹，花粉在散！";beep(300,0.4,"sine",0.05)}
+    else if(e.type==="web")burst(e.x,e.y,"#ffffff",3);
+  }
+  g.events.length=0;
+}
+function draw(){
+  ctx.save();
+  if(shake>0){ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake);shake*=0.85}
+  const grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,"#1d5c38");grad.addColorStop(0.6,"#123d26");grad.addColorStop(1,"#0a2a1a");
+  ctx.fillStyle=grad;ctx.fillRect(-10,-10,W+20,H+20);
+  // 中央山脈剪影+藤蔓
+  ctx.fillStyle="#0e3520";ctx.beginPath();ctx.moveTo(0,150);
+  for(let x=0;x<=W;x+=30)ctx.lineTo(x,120+Math.sin(x*0.05+g.elapsed*0.1)*22);
+  ctx.lineTo(W,0);ctx.lineTo(0,0);ctx.fill();
+  ctx.strokeStyle="#2e7d4f";ctx.lineWidth=5;
+  for(let i=0;i<5;i++){const x=40+i*80;ctx.beginPath();ctx.moveTo(x,0);
+    ctx.quadraticCurveTo(x+Math.sin(g.elapsed+i)*14,H*0.5,x+Math.cos(i*2)*20,H);ctx.stroke()}
+  // 葉子
+  ctx.fillStyle="#2f8f57";
+  for(let i=0;i<26;i++){const x=(i*67)%W,y=(i*113)%H;ctx.save();ctx.translate(x,y);
+    ctx.rotate(i+Math.sin(g.elapsed*1.3+i)*0.15);ctx.beginPath();ctx.ellipse(0,0,17,7,0,0,6.29);ctx.fill();ctx.restore()}
+  // 蜘蛛網
+  for(const web of g.webs){ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=1;
+    for(let r=8;r<web.r;r+=9){ctx.beginPath();ctx.arc(web.x,web.y,r,0,6.29);ctx.stroke()}
+    for(let a=0;a<8;a++){ctx.beginPath();ctx.moveTo(web.x,web.y);
+      ctx.lineTo(web.x+Math.cos(a*0.785)*web.r,web.y+Math.sin(a*0.785)*web.r);ctx.stroke()}
+    ctx.font="15px serif";ctx.fillText("🕷️",web.x-8,web.y-web.r-2)}
+  // 果子
+  for(const f of g.fruits){
+    const sway=Math.sin(g.elapsed*1.6+f.sway)*4,x=f.x+sway;
+    ctx.strokeStyle="#2e7d4f";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,f.y-f.r-26);ctx.lineTo(x,f.y-f.r+4);ctx.stroke();
+    const fg=ctx.createRadialGradient(x-8,f.y-10,4,x,f.y,f.r+6);
+    fg.addColorStop(0,"#cfe89a");fg.addColorStop(0.6,"#7fb84e");fg.addColorStop(1,"#4a7d2e");
+    ctx.fillStyle=fg;ctx.beginPath();ctx.ellipse(x,f.y,f.r*0.86,f.r*1.08,0,0,6.29);ctx.fill();
+    ctx.fillStyle="rgba(255,255,240,.85)";
+    for(let i=0;i<12;i++){const a=i*2.4;ctx.beginPath();
+      ctx.arc(x+Math.cos(a)*f.r*0.55,f.y+Math.sin(a)*f.r*0.7,1.8,0,6.29);ctx.fill()}
+    // 果孔 ostiole
+    ctx.fillStyle="#2c4d1a";ctx.beginPath();ctx.arc(x,f.y+f.r*0.92,4.5,0,6.29);ctx.fill();
+    // 計時環（雌果快掉變紅）
+    ctx.strokeStyle=f.female&&f.timer<4?"#ff5252":"rgba(255,233,168,.9)";ctx.lineWidth=3.5;
+    ctx.beginPath();ctx.arc(x,f.y,f.r+7,-1.57,-1.57+6.29*Math.max(0,f.timer/f.maxTimer));ctx.stroke();
+    // 靠近聞味道才分得出
+    const d=Math.hypot(g.wasp.x-f.x,g.wasp.y-f.y);
+    if(d<105&&started&&g.state==="play"){
+      ctx.font="900 19px system-ui";ctx.textAlign="center";
+      ctx.fillStyle=f.female?"#ff9ecb":"#9fd0ff";
+      ctx.strokeStyle="#000a";ctx.lineWidth=4;
+      const label=f.female?"♀ 愛玉":"♂ 產卵";
+      ctx.strokeText(label,x,f.y-f.r-14);ctx.fillText(label,x,f.y-f.r-14);ctx.textAlign="left";
+    }
+    if(f.squeeze>0){ctx.strokeStyle="#fff";ctx.lineWidth=5;ctx.beginPath();
+      ctx.arc(x,f.y,f.r+13,-1.57,-1.57+6.29*(f.squeeze/0.55));ctx.stroke()}
+  }
+  // 蜻蜓
+  const dr=g.dragon;ctx.save();ctx.translate(dr.x,dr.y);ctx.rotate(Math.atan2(dr.vy,dr.vx));
+  ctx.fillStyle="rgba(180,230,255,.75)";
+  for(const s of[-1,1]){ctx.save();ctx.rotate(s*(0.7+Math.sin(g.elapsed*40)*0.35));
+    ctx.beginPath();ctx.ellipse(0,s*16,26,6,0,0,6.29);ctx.fill();ctx.restore()}
+  ctx.fillStyle="#1a7f8c";ctx.beginPath();ctx.ellipse(0,0,20,5,0,0,6.29);ctx.fill();
+  ctx.fillStyle="#0d3a40";ctx.beginPath();ctx.arc(17,0,6,0,6.29);ctx.fill();ctx.restore();
+  // 小蜂（3mm 的牠，畫大給你看）
+  const w=g.wasp;ctx.save();ctx.translate(w.x,w.y);
+  ctx.rotate(Math.atan2(w.vy,w.vx)*0.35);
+  ctx.fillStyle="rgba(255,255,255,.8)";
+  for(const s of[-1,1]){ctx.save();ctx.rotate(s*(0.9+Math.sin(g.elapsed*55)*0.5));
+    ctx.beginPath();ctx.ellipse(-2,s*11,15,5,0,0,6.29);ctx.fill();ctx.restore()}
+  ctx.fillStyle="#1c1c22";ctx.beginPath();ctx.ellipse(0,0,13,8.5,0,0,6.29);ctx.fill();
+  ctx.fillStyle="#ffb020";ctx.fillRect(-9,-8,4,16);ctx.fillRect(-2,-8.5,3.5,17);
+  ctx.fillStyle="#000";ctx.beginPath();ctx.arc(10,-2.5,3.4,0,6.29);ctx.arc(10,2.5,3.4,0,6.29);ctx.fill();
+  // 花粉
+  ctx.fillStyle="#ffe9a8";
+  const pn=Math.round(w.pollen/9);
+  for(let i=0;i<pn;i++){ctx.beginPath();ctx.arc(-8+((i*37)%18),-7+((i*23)%14),1.9,0,6.29);ctx.fill()}
+  ctx.restore();
+  // 粒子
+  particles=particles.filter(p=>p.life>0);
+  for(const p of particles){p.life-=0.016;p.x+=p.vx*0.016;p.y+=p.vy*0.016;p.vy+=260*0.016;
+    ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.29);ctx.fill()}
+  ctx.globalAlpha=1;
+  // 焗米+碗（右下，大貓等愛玉）
+  if(jumi.complete&&jumi.naturalWidth)ctx.drawImage(jumi,W-118,H-128,104,104);
+  const fill=Math.min(1,g.jelly/GOAL);
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.ellipse(W-168,H-38,42,13,0,0,Math.PI);ctx.fill();
+  ctx.fillStyle="#f7e7b0";ctx.beginPath();ctx.ellipse(W-168,H-40,38,10,0,Math.PI,0);ctx.fill();
+  if(fill>0){ctx.fillStyle="rgba(255,214,90,.92)";ctx.beginPath();
+    ctx.ellipse(W-168,H-40-fill*7,34*fill+4,8,0,Math.PI,0);ctx.fill();
+    ctx.fillStyle="#ffd23e";ctx.beginPath();ctx.arc(W-178,H-52-fill*7,5,0,6.29);ctx.fill()}
+  ctx.font="900 14px system-ui";ctx.fillStyle="#fff";ctx.strokeStyle="#000a";ctx.lineWidth=3;
+  const bowlTxt=fill>=1?"焗米吃到了！":"焗米的碗 "+Math.round(fill*100)+"%";
+  ctx.strokeText(bowlTxt,12,H-16);ctx.fillText(bowlTxt,12,H-16);
+  if(flash>0){ctx.fillStyle="rgba(255,240,190,"+flash+")";ctx.fillRect(0,0,W,H);flash-=0.016}
+  if(shortMode){ // Short 陌生人鉤子字幕
+    const t=g.elapsed;let cap=t<2.2?"全世界只有台灣有愛玉":t<4.4?"因為只有這隻 3mm 小蜂":t<7?"進雌果出愛玉，但絕後":"進雄果有下一代，沒愛玉";
+    ctx.font="900 30px system-ui";ctx.textAlign="center";ctx.lineWidth=7;ctx.strokeStyle="#000";
+    ctx.strokeText(cap,W/2,58);ctx.fillStyle="#ffe9a8";ctx.fillText(cap,W/2,58);ctx.textAlign="left";
+  }
+  ctx.restore();
+}
+function hud(){
+  $("pop").textContent="🐝×"+Math.max(0,g.pop)+" 第"+g.gen+"代";
+  $("pollen").textContent="花粉 "+Math.round(g.wasp.pollen);
+  $("time").textContent="⏳"+Math.ceil(g.time);
+  const pct=Math.min(100,Math.round(g.jelly/GOAL*100));
+  $("jelly").textContent="🍮 "+pct+"%";$("bar").style.width=pct+"%";
+}
+function endCheck(){
+  if(g.state==="play")return;
+  $("endRow").style.display="flex";
+  if(g.state==="won"){$("msg").textContent="🍮 愛玉滿碗！焗米吃到了——全靠一隻隻 3mm 的牠。";meow()}
+  else if(g.loseCause==="extinct")$("msg").textContent="🐝 小蜂滅絕了。沒有牠，台灣也沒有愛玉了。";
+  else $("msg").textContent="🍂 花季過了，碗還沒滿。雌果掉了一地。";
+  if(buzzGain)buzzGain.gain.value=0;
+}
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(0.033,(now-last)/1000);last=now;
+  if(started&&g.state==="play"){
+    tick(g,dt,shortMode?botInput(g,"skilled"):input);
+    handleEvents();endCheck();
+    if(buzzGain){const sp=Math.hypot(g.wasp.vx,g.wasp.vy);
+      buzzOsc.frequency.value=150+sp*0.9;buzzGain.gain.value=0.016+sp*0.00006}
+  }
+  draw();hud();requestAnimationFrame(loop);
+}
+function pos(e){const r=cv.getBoundingClientRect();
+  return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
+cv.addEventListener("pointerdown",e=>{input=pos(e);cv.setPointerCapture(e.pointerId)});
+cv.addEventListener("pointermove",e=>{if(input)input=pos(e)});
+cv.addEventListener("pointerup",()=>input=null);
+cv.addEventListener("pointercancel",()=>input=null);
+$("overlay").addEventListener("click",()=>{
+  ensureAudio();if(audio&&audio.state==="suspended")audio.resume();
+  $("overlay").style.display="none";started=true;
+  $("msg").textContent="飛！靠近果子聞味道，選你的命。";
+});
+$("again").addEventListener("click",()=>{
+  g=createGame((Math.random()*1e9)|0);started=true;particles=[];
+  $("endRow").style.display="none";$("msg").textContent="新的一代，新的抉擇。";
+});
+$("share").addEventListener("click",async()=>{
+  const pct=Math.min(100,Math.round(g.jelly/GOAL*100));
+  const text="🐝 戰書：我當愛玉小蜂把焗米的碗填到 "+pct+"%（第"+g.gen+"代）。全世界只有台灣有愛玉，因為只有這隻 3mm 的牠。你敢選嗎——愛玉，還是下一代？輸的請焗米吃愛玉，贏的傳給下一個。 https://jumi-games.pages.dev/games/aiyu-wasp/";
+  try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);$("msg").textContent="戰書複製好了，貼給下一個人。"}}
+  catch(e){}
+});
+if(shortMode){$("overlay").style.display="none";started=true}
+window.__aiyu={get g(){return g},start(){started=true;$("overlay").style.display="none"}};
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
