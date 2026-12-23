@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>溫泉擲筊求籤｜泡到手抖還要連三聖筊</title>
+<meta name="description" content="焗米泡在廟口溫泉裡擲筊求籤：誠意要靠泡出來，泡太久頭暈手抖筊就歪，起身透氣誠意又退。請示一聖筊抽籤、連續三聖筊確認，旁邊阿伯還在幫你數秒。">
+<link rel="icon" href="../../assets/favicon.png">
+<meta property="og:title" content="溫泉擲筊求籤">
+<meta property="og:description" content="泡不夠久神明笑你，泡太久手抖擲出陰筊。連三聖筊，籤才算你的。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#14202b">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/onsen-poe-oracle.webp">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;padding:0;height:100%;overscroll-behavior:none}
+body{font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:#0d161f;color:#fff6e8;
+ display:flex;align-items:center;justify-content:center;min-height:100dvh}
+#wrap{position:relative;width:min(100vw,430px,calc(100dvh*390/700));aspect-ratio:390/700;overflow:hidden;background:#14202b}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#btns{position:absolute;left:0;right:0;bottom:0;height:92px;display:flex;gap:10px;padding:10px 12px 14px;z-index:6;
+ background:linear-gradient(180deg,rgba(13,22,31,0),rgba(13,22,31,.72) 30%)}
+.act{flex:1;font:inherit;font-weight:900;font-size:20px;border:3px solid #060b10;border-radius:16px;cursor:pointer;
+ box-shadow:0 5px 0 #060b10;color:#14202b;line-height:1.15;padding:6px 4px}
+.act small{display:block;font-size:12px;font-weight:700;opacity:.78}
+.act:active{transform:translateY(4px);box-shadow:0 1px 0 #060b10}
+#btnSoak{background:#7fd4c1}
+#btnThrow{background:#ff5d47;color:#2a0d05;font-size:26px;flex:1.25}
+.act.dim{filter:grayscale(.55) brightness(.8)}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;
+ padding:20px 22px;gap:9px;z-index:8;background:linear-gradient(180deg,#101b26,#0d161f 55%,#0a121a)}
+.panel h1{font-size:39px;margin:0;line-height:1.2;text-shadow:3px 3px 0 #000}
+.panel h2{font-size:28px;margin:0;line-height:1.3;text-shadow:3px 3px 0 #000}
+.panel p{margin:0;font-size:16px;line-height:1.6;max-width:338px;text-shadow:2px 2px 0 #000}
+.panel .big{font-size:18.5px;font-weight:800}
+.btn{font:inherit;font-weight:900;font-size:20px;border:3px solid #000;border-radius:15px;padding:13px 28px;
+ background:#ffd23f;color:#2a1503;box-shadow:0 5px 0 #000;cursor:pointer;min-width:238px}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #000}
+.btn.alt{background:#ff5d47}
+.btn.ghost{background:#24404f;color:#fff6e8;font-size:16px;padding:11px 18px;min-width:0}
+.hidden{display:none!important}
+#endPanel{padding-top:56px;justify-content:flex-start}
+#endPanel p{max-width:300px}
+#endCat{height:168px;width:auto;transform:rotate(2deg);filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))}
+#startPanel{padding:12px 20px 10px;gap:6px;justify-content:center}
+#heroCat{height:min(228px,33dvh);width:auto;transform:rotate(-3deg);margin:-2px 0;
+ filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))}
+#mute{position:absolute;top:8px;right:8px;z-index:9;width:42px;height:42px;border-radius:12px;border:3px solid #060b10;
+ background:rgba(255,246,232,.92);font-size:19px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="wrap">
+<canvas id="cv" width="390" height="700"></canvas>
+<button id="mute" aria-label="靜音">♪</button>
+<div id="btns" class="hidden">
+  <button class="act" id="btnSoak">下水忍耐<small id="soakHint">泡出誠意，溫度也漲</small></button>
+  <button class="act" id="btnThrow">擲筊！<small id="throwHint">指針進綠區再擲</small></button>
+</div>
+<div class="panel" id="startPanel">
+  <h1>溫泉擲筊<br>求籤</h1>
+  <img id="heroCat" src="../../assets/jumi-sit-trim.webp" alt="焗米歪著頭，橘白毛、白胸白爪，兩隻眼睛都霧、程度不同">
+  <p class="big">請示一聖筊抽籤，再連三聖筊確認！</p>
+  <p>誠意要泡溫泉泡出來——泡不夠神明笑你（笑筊），泡太久頭暈手抖筊會歪（陰筊）。起身透氣降溫，但誠意會退，阿伯還在旁邊幫你數秒。</p>
+  <button class="btn" id="btnStart">下水求籤！</button>
+  <p id="bestLine" style="font-size:14px;opacity:.9"></p>
+</div>
+<div class="panel hidden" id="endPanel">
+  <h2 id="endTitle"></h2>
+  <p class="big" id="endLine"></p>
+  <p id="endStats"></p>
+  <img id="endCat" src="../../assets/jumi-sit-trim.webp" alt="焗米歪著頭，兩隻眼睛都霧、程度不同">
+  <button class="btn alt" id="btnAgain">再泡一輪</button>
+  <button class="btn ghost" id="btnShare">複製戰書，點名下一個</button>
+  <p id="shareOk" style="font-size:14px;min-height:20px"></p>
+</div>
+</div>
+
+<script>
+"use strict";
+/*CORE-START*/
+/* 純邏輯核心：無 DOM，sim.mjs 直接抽這段跑退化模擬，跑的是真規則不是複製品。
+   溫泉泡湯數秒忍耐 × 廟口擲筊求籤：誠意只能靠泡在池裡累積，溫度也一起漲；
+   擲筊要指針進綠區，但溫度太高手抖（指針落點被隨機推歪），誠意不足神明直接笑筊，
+   站在池邊擲更是笑筊。起身透氣降溫快、誠意退得慢，是唯一的喘息——但時間在燒、
+   阿伯在數秒。求籤走真流程：先一聖筊請示抽籤，再連續三聖筊確認該籤；
+   笑筊斷連、陰筊斷連且籤越求越兇。笑滿 6 次社死、陰滿 3 次下下籤、泡到 100 度暈倒、
+   75 秒廟門關，全是輸法。 */
+var OP = (function(){
+var C = {
+  timeLimit:75,
+  sinceritySoak:7, sincerityDecay:3.5, sincerityCost:22, sincerityLaughCost:8,
+  heatSoak:8, heatCool:15, heatStart:15, heatFaint:100, heatShakeAt:62, shakeMax:0.30,
+  needs:[38,48,58,68],           /* 請示、確認1、確認2、確認3 所需誠意 */
+  greenHalf:[0.115,0.107,0.099,0.091],
+  laughHalf:0.26,
+  needleSpeed:[0.72,0.85,0.98,1.11],
+  throwCooldown:1.15,
+  laughMax:6, doomMax:3,
+  scoreSheng:200, scoreWin:600
+};
+function rng(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function createGame(seed){
+  return { seed:seed||1, rand:rng(seed||1), phase:"play", loseReason:null,
+    t:0, timeLeft:C.timeLimit,
+    soaking:false, sincerity:0, heat:C.heatStart,
+    needle:0.12, needleDir:1, cooldown:0,
+    stage:0,            /* 0=請示未過；1=已抽籤，streak=連續確認聖筊數 */
+    streak:0, fortuneNo:0,
+    throws:0, sheng:0, laughs:0, dooms:0,
+    soakTotal:0, soakStreak:0, maxSoakStreak:0, stands:0,
+    score:0, lastResult:null, lastResultAt:-9, events:[] };
+}
+function stageIdx(g){ return g.stage===0 ? 0 : 1+g.streak; }
+function need(g){ return C.needs[Math.min(3,stageIdx(g))]; }
+function shakeAmp(g){
+  if(g.heat<=C.heatShakeAt) return 0;
+  return Math.min(C.shakeMax,(g.heat-C.heatShakeAt)/(C.heatFaint-C.heatShakeAt)*C.shakeMax);
+}
+function lose(g,reason){
+  if(g.phase!=="play")return;
+  g.phase="lose"; g.loseReason=reason;
+  g.events.push({type:"lose",reason:reason});
+}
+function pressToggle(g){
+  if(g.phase!=="play")return;
+  g.soaking=!g.soaking;
+  if(g.soaking){ g.soakStreak=0; g.events.push({type:"enter"}); }
+  else { g.stands++; g.events.push({type:"stand",soakStreak:g.soakStreak}); }
+}
+function pressThrow(g){
+  if(g.phase!=="play"||g.cooldown>0)return;
+  g.cooldown=C.throwCooldown; g.throws++;
+  var kind, why="";
+  if(!g.soaking){ kind="laugh"; why="dry"; }
+  else if(g.sincerity<need(g)){ kind="laugh"; why="low"; g.sincerity=Math.max(0,g.sincerity-C.sincerityLaughCost); }
+  else{
+    g.sincerity=Math.max(0,g.sincerity-C.sincerityCost);
+    var eff=g.needle+(g.rand()*2-1)*shakeAmp(g);
+    var d=Math.abs(eff-0.5);
+    if(d<=C.greenHalf[Math.min(3,stageIdx(g))]) kind="sheng";
+    else if(d<=C.laughHalf) kind="laugh";
+    else kind="yin";
+    why = shakeAmp(g)>0.08 ? "shaky" : "aim";
+  }
+  g.lastResult={kind:kind,why:why}; g.lastResultAt=g.t;
+  if(kind==="sheng"){
+    g.sheng++; g.score+=C.scoreSheng;
+    if(g.stage===0){
+      g.stage=1; g.streak=0; g.fortuneNo=1+Math.floor(g.rand()*60);
+      g.events.push({type:"draw",no:g.fortuneNo});
+    }else{
+      g.streak++;
+      g.events.push({type:"sheng",streak:g.streak});
+      if(g.streak>=3){
+        g.phase="win";
+        g.score+=C.scoreWin+Math.round(g.timeLeft)*10+Math.round(100-g.heat)*2-g.laughs*40-g.dooms*80;
+        g.events.push({type:"win",score:g.score});
+      }
+    }
+  }else if(kind==="laugh"){
+    g.laughs++; if(g.stage===1)g.streak=0;
+    g.events.push({type:"laugh",why:why,laughs:g.laughs});
+    if(g.laughs>=C.laughMax)lose(g,"laugh");
+  }else{
+    g.dooms++; if(g.stage===1)g.streak=0;
+    g.score=Math.max(0,g.score-100);
+    g.events.push({type:"yin",why:why,dooms:g.dooms});
+    if(g.dooms>=C.doomMax)lose(g,"doom");
+  }
+}
+function tick(g,dt){
+  if(g.phase!=="play")return;
+  g.t+=dt; g.timeLeft-=dt;
+  if(g.cooldown>0)g.cooldown-=dt;
+  else{
+    g.needle+=g.needleDir*C.needleSpeed[Math.min(3,stageIdx(g))]*dt;
+    if(g.needle>1){g.needle=2-g.needle;g.needleDir=-1;}
+    if(g.needle<0){g.needle=-g.needle;g.needleDir=1;}
+  }
+  if(g.soaking){
+    g.sincerity=Math.min(100,g.sincerity+C.sinceritySoak*dt);
+    g.heat+=C.heatSoak*dt;
+    g.soakTotal+=dt; g.soakStreak+=dt;
+    if(g.soakStreak>g.maxSoakStreak)g.maxSoakStreak=g.soakStreak;
+    if(g.heat>=C.heatFaint){ g.heat=C.heatFaint; lose(g,"faint"); return; }
+  }else{
+    g.sincerity=Math.max(0,g.sincerity-C.sincerityDecay*dt);
+    g.heat=Math.max(10,g.heat-C.heatCool*dt);
+  }
+  if(g.timeLeft<=0){ g.timeLeft=0; lose(g,"time"); }
+}
+return { C:C, createGame:createGame, tick:tick, pressToggle:pressToggle,
+  pressThrow:pressThrow, need:need, shakeAmp:shakeAmp, stageIdx:stageIdx };
+})();
+/*CORE-END*/
+
+(function(){
+var cv=document.getElementById("cv"), ctx=cv.getContext("2d");
+var W=390,H=700;
+var catImg=new Image(); catImg.src="../../assets/jumi-sit-trim.webp";
+var g=null, playing=false, muted=false, bubble="", bubbleUntil=0, shakeT=0, splash=[];
+var params=new URLSearchParams(location.search);
+var best=+(localStorage.getItem("onsen-poe-best")||0);
+if(best)document.getElementById("bestLine").textContent="最佳紀錄："+best+" 分";
+window.__OP_STATE=function(){return g;};
+
+/* 籤詩定版：LLM pool eve20261223-copy 產出、員工編修採納（10 則大兇→貓神籤） */
+var FORTUNES=[
+ "【大兇】溫泉泡到起水泡，貓生無望變薯條｜奴才還不拿肉泥，本皇昏倒算你衰！",
+ "【兇】毛吸太多水太重，運氣跟著直直落｜罐頭少開一個，今晚準備吃貓抓！",
+ "【小兇】水溫不夠毛不順，今天做事沒靈魂｜快拿逗貓棒補償，否則朕咬拖鞋！",
+ "【末吉】不上不下真尷尬，不如躺平曬太陽｜罐頭先來再說啦，運氣晚點再商量！",
+ "【小吉】泡得舒服伸懶腰，小確幸在喵喵叫｜今天運氣還行，多摸兩下當福利！",
+ "【中吉】泡到毛蓬運氣來，尾巴翹高走路風｜奴才伺候得不錯，賞你踏背三分鐘！",
+ "【吉】金光閃閃運勢高，擲筊聖筊樣樣好｜今晚加菜吃罐頭，奴才手腳快一點！",
+ "【大吉】爽到翻肚呼嚕叫，全場我最大尾啦｜今天好運爆棚，罐頭全給朕搬來！",
+ "【特大吉】躺著也有魚乾掉，睡醒運氣自己到｜奴才排隊來伺候，罐頭山先搬一半！",
+ "【貓神籤】本皇就是神蹟現，信我者得貓大仙｜全台罐頭都歸朕，你負責開就好！"
+];
+function fortuneText(){
+  /* 秒數/分數保底、擲筊上修：陰筊大扣、笑筊小扣、高分才摸得到特大吉/貓神籤 */
+  var idx=6+Math.floor(g.score/600)-g.dooms*2-(g.laughs>=3?1:0);
+  if(g.score<1500)idx=Math.min(idx,7);
+  if(g.score<2000)idx=Math.min(idx,8);
+  return FORTUNES[Math.max(0,Math.min(9,idx))];
+}
+
+function beep(f,dur,type,vol){
+  if(muted)return;
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext; if(!AC)return;
+    beep.ctx=beep.ctx||new AC();
+    var o=beep.ctx.createOscillator(), gn=beep.ctx.createGain();
+    o.type=type||"sine"; o.frequency.value=f;
+    gn.gain.setValueAtTime(vol||0.12,beep.ctx.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.001,beep.ctx.currentTime+(dur||0.15));
+    o.connect(gn); gn.connect(beep.ctx.destination); o.start(); o.stop(beep.ctx.currentTime+(dur||0.15));
+  }catch(e){}
+}
+function clack(){ beep(180,0.07,"square",0.10); setTimeout(function(){beep(140,0.09,"square",0.10);},90); }
+function meow(){ if(muted)return; try{var a=new Audio("../../assets/meow/meow-0"+(1+Math.floor(Math.random()*5))+".mp3"); a.play().catch(function(){});}catch(e){} }
+
+function say(text,sec){ bubble=text; bubbleUntil=performance.now()/1000+(sec||2.6); }
+
+function drainEvents(){
+  if(!g)return;
+  for(var i=0;i<g.events.length;i++){
+    var e=g.events[i];
+    if(e.type==="enter"){ say("阿伯：下水囉，我幫你數秒。"); beep(320,0.18,"sine",0.07); }
+    if(e.type==="stand") say("阿伯：才泡 "+Math.floor(e.soakStreak)+" 秒就起身？");
+    if(e.type==="draw"){ say("廟公：抽到第 "+e.no+" 籤，連三聖筊才算數！",3.2); beep(880,0.25,"sine",0.12); }
+    if(e.type==="sheng"){ say("廟公：聖筊！連續 "+e.streak+" 個了。"); beep(990,0.2,"sine",0.12); }
+    if(e.type==="laugh"){
+      say(e.why==="dry"?"阿伯：站池邊擲筊？神明笑你啦。":
+          e.why==="low"?"廟公：誠意不夠，笑筊。泡久一點。":
+          "廟公：笑筊，神明在笑你手抖。");
+      beep(220,0.22,"sawtooth",0.06);
+    }
+    if(e.type==="yin"){ say("廟公：陰筊……籤越求越兇了。"); shakeT=0.35; beep(110,0.35,"sawtooth",0.09); }
+    if(e.type==="win"){ meow(); }
+    if(e.type==="lose"){ meow(); }
+  }
+  g.events.length=0;
+}
+
+function startGame(){
+  g=OP.createGame((Math.random()*1e9)|0);
+  playing=true; bubble=""; splash=[];
+  document.getElementById("startPanel").classList.add("hidden");
+  document.getElementById("endPanel").classList.add("hidden");
+  document.getElementById("btns").classList.remove("hidden");
+  say("阿伯：少年欸，下水泡出誠意再擲。",3.4);
+}
+function endGame(){
+  playing=false;
+  document.getElementById("btns").classList.add("hidden");
+  var win=g.phase==="win";
+  var title,line;
+  if(win){ title="求到籤了！"; line="第 "+g.fortuneNo+" 籤 — "+fortuneText(); }
+  else if(g.loseReason==="faint"){ title="泡到暈倒"; line="阿伯把你撈起來：數到一半你就沉下去了。"; }
+  else if(g.loseReason==="laugh"){ title="被神明笑到社死"; line="笑筊 "+g.laughs+" 次，廟公請你先回家練誠意。"; }
+  else if(g.loseReason==="doom"){ title="下下籤"; line="陰筊 "+g.dooms+" 次，籤越求越兇，廟公把籤筒收走了。"; }
+  else { title="廟門關了"; line="75 秒到，池水放掉、籤筒上鎖，明天再泡。"; }
+  document.getElementById("endTitle").textContent=title;
+  document.getElementById("endLine").textContent=line;
+  document.getElementById("endStats").textContent=
+    "得分 "+g.score+"｜擲筊 "+g.throws+" 次（聖 "+g.sheng+"／笑 "+g.laughs+"／陰 "+g.dooms+"）"+
+    "｜最長連泡 "+Math.floor(g.maxSoakStreak)+" 秒｜起身透氣 "+g.stands+" 次";
+  if(win&&g.score>best){ best=g.score; localStorage.setItem("onsen-poe-best",best); }
+  document.getElementById("endPanel").classList.remove("hidden");
+}
+
+document.getElementById("btnStart").onclick=startGame;
+document.getElementById("btnAgain").onclick=startGame;
+document.getElementById("mute").onclick=function(){ muted=!muted; this.textContent=muted?"✕":"♪"; };
+document.getElementById("btnSoak").onclick=function(){ if(g&&playing){OP.pressToggle(g);drainEvents();} };
+document.getElementById("btnThrow").onclick=function(){ if(g&&playing&&g.cooldown<=0){clack();OP.pressThrow(g);drainEvents();} };
+document.getElementById("btnShare").onclick=function(){
+  var txt="【溫泉擲筊求籤戰書】我"+(g.phase==="win"?"泡到連三聖筊、求到第 "+g.fortuneNo+" 籤（"+g.score+" 分）":"被神明笑／泡到暈（"+g.score+" 分）")+
+    "。你敢下水忍耐、泡到手抖還連三聖筊嗎？輸的請泡湯券。\nhttps://jumi-games.pages.dev/games/onsen-poe-oracle/";
+  var ok=document.getElementById("shareOk");
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){ok.textContent="戰書已複製，貼給下一個泡湯的人。";},
+      function(){ok.textContent=txt;});
+  }else ok.textContent=txt;
+};
+window.addEventListener("keydown",function(e){
+  if(!playing)return;
+  if(e.code==="Space"){e.preventDefault();document.getElementById("btnThrow").click();}
+  if(e.code==="KeyS")document.getElementById("btnSoak").click();
+});
+
+/* ---------- 繪圖 ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function text(s,x,y,size,color,align,weight){
+  ctx.font=(weight||800)+" "+size+"px 'PingFang TC','Microsoft JhengHei','Noto Sans TC',sans-serif";
+  ctx.textAlign=align||"center"; ctx.textBaseline="middle";
+  ctx.fillStyle="rgba(0,0,0,.55)"; ctx.fillText(s,x+1.5,y+1.5);
+  ctx.fillStyle=color||"#fff6e8"; ctx.fillText(s,x,y);
+}
+function drawPoe(x,y,rot,flatUp,scale){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(rot); ctx.scale(scale||1,scale||1);
+  ctx.beginPath();
+  ctx.moveTo(-22,8); ctx.quadraticCurveTo(-24,-14,0,-16); ctx.quadraticCurveTo(24,-14,22,8);
+  ctx.quadraticCurveTo(0,16,-22,8); ctx.closePath();
+  ctx.fillStyle=flatUp?"#c0392b":"#e74c3c"; ctx.fill();
+  ctx.lineWidth=3; ctx.strokeStyle="#5e130b"; ctx.stroke();
+  if(flatUp){ ctx.beginPath(); ctx.moveTo(-18,2); ctx.quadraticCurveTo(0,10,18,2);
+    ctx.lineWidth=2.5; ctx.strokeStyle="#f5b7ae"; ctx.stroke(); }
+  else { ctx.beginPath(); ctx.arc(0,-4,9,Math.PI*1.05,Math.PI*1.95);
+    ctx.lineWidth=3; ctx.strokeStyle="#f5b7ae"; ctx.stroke(); }
+  ctx.restore();
+}
+function drawUncle(x,y,t){
+  /* 阿伯：光頭、毛巾、泡在池裡只露頭肩 */
+  ctx.save(); ctx.translate(x,y+Math.sin(t*1.4)*2);
+  ctx.fillStyle="#e8b08a"; ctx.beginPath(); ctx.ellipse(0,26,30,20,0,Math.PI,0); ctx.fill();
+  ctx.beginPath(); ctx.arc(0,0,24,0,7); ctx.fill();
+  ctx.fillStyle="#fff"; ctx.beginPath(); ctx.ellipse(0,-20,20,8,0,0,7); ctx.fill(); /* 頭頂毛巾 */
+  ctx.strokeStyle="#7a4a2b"; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.arc(-8,0,4,0.15*Math.PI,0.85*Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.arc(8,0,4,0.15*Math.PI,0.85*Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0,9,7,0.1*Math.PI,0.9*Math.PI); ctx.stroke();
+  ctx.fillStyle="#ddd"; ctx.beginPath(); ctx.ellipse(0,14,13,5,0,0,7); ctx.fill(); /* 白鬍子 */
+  ctx.restore();
+}
+function draw(now){
+  var t=now/1000;
+  ctx.fillStyle="#0d161f"; ctx.fillRect(0,0,W,H);
+  ctx.save();
+  if(shakeT>0){ shakeT-=1/60; ctx.translate((Math.random()-0.5)*7,(Math.random()-0.5)*7); }
+  /* 夜空＋廟 */
+  var sky=ctx.createLinearGradient(0,0,0,300);
+  sky.addColorStop(0,"#101c2c"); sky.addColorStop(1,"#274b5c");
+  ctx.fillStyle=sky; ctx.fillRect(-8,-8,W+16,320);
+  ctx.fillStyle="#f7e8b0"; ctx.beginPath(); ctx.arc(338,86,20,0,7); ctx.fill();
+  ctx.fillStyle="#101c2c"; ctx.beginPath(); ctx.arc(330,80,17,0,7); ctx.fill();
+  /* 廟身 */
+  ctx.fillStyle="#6e2b20"; ctx.fillRect(88,168,214,92);
+  ctx.fillStyle="#8a3a28"; ctx.fillRect(104,186,182,74);
+  ctx.fillStyle="#454552";
+  ctx.beginPath(); ctx.moveTo(52,176); ctx.quadraticCurveTo(195,104,338,176);
+  ctx.quadraticCurveTo(195,140,52,176); ctx.closePath(); ctx.fill();
+  ctx.fillStyle="#3d3d47"; ctx.fillRect(178,120,34,14);
+  /* 廟門＋神龕光 */
+  ctx.fillStyle="#3a1a10"; rr(158,196,74,64,6); ctx.fill();
+  var glow=ctx.createRadialGradient(195,222,4,195,222,44);
+  glow.addColorStop(0,"rgba(255,205,90,.95)"); glow.addColorStop(1,"rgba(255,205,90,0)");
+  ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(195,222,44,0,7); ctx.fill();
+  text("神",195,222,26,"#7a3b00");
+  /* 燈籠 */
+  [104,286].forEach(function(x,i){
+    var sway=Math.sin(t*1.6+i*2)*3;
+    ctx.strokeStyle="#000"; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(x,168); ctx.lineTo(x+sway,182); ctx.stroke();
+    ctx.fillStyle="#e8412c"; ctx.beginPath(); ctx.ellipse(x+sway,198,15,18,0,0,7); ctx.fill();
+    ctx.strokeStyle="#8f1f10"; ctx.lineWidth=1.6;
+    ctx.beginPath(); ctx.ellipse(x+sway,198,8,18,0,0,7); ctx.stroke();
+    text("溫泉",x+sway,198,11,"#ffe9a8");
+  });
+  /* 匾額 */
+  ctx.fillStyle="#2a1a0c"; rr(140,140,110,28,5); ctx.fill();
+  ctx.strokeStyle="#c99b4a"; ctx.lineWidth=2; rr(140,140,110,28,5); ctx.stroke();
+  text("溫泉廟",195,155,19,"#ffd98a");
+  /* 地面石板 */
+  ctx.fillStyle="#3c4a4a"; ctx.fillRect(-8,258,W+16,52);
+  ctx.strokeStyle="rgba(0,0,0,.35)"; ctx.lineWidth=2;
+  for(var i=0;i<6;i++){ctx.beginPath();ctx.moveTo(i*70-10,258);ctx.lineTo(i*70-24,310);ctx.stroke();}
+  /* 溫泉池 */
+  var poolY=306;
+  ctx.fillStyle="#5a6b68"; rr(14,poolY,362,168,26); ctx.fill();
+  ctx.fillStyle="#475855"; rr(14,poolY,362,30,26); ctx.fill();
+  var water=ctx.createLinearGradient(0,poolY+16,0,poolY+168);
+  water.addColorStop(0,"#3fa7a0"); water.addColorStop(1,"#1f6f74");
+  ctx.fillStyle=water; rr(28,poolY+16,334,140,20); ctx.fill();
+  /* 水波 */
+  ctx.strokeStyle="rgba(255,255,255,.35)"; ctx.lineWidth=2.4;
+  for(var wv=0;wv<4;wv++){
+    ctx.beginPath();
+    for(var x=40;x<=350;x+=10){
+      var y=poolY+52+wv*30+Math.sin(t*2.2+x*0.045+wv*1.7)*3.5;
+      if(x===40)ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+  }
+  /* 蒸氣 */
+  ctx.fillStyle="rgba(255,255,255,.16)";
+  for(var s=0;s<7;s++){
+    var sx=55+s*48+Math.sin(t*0.9+s*2.1)*9;
+    var sy=poolY+6-((t*22+s*37)%64);
+    ctx.beginPath(); ctx.ellipse(sx,sy,15+((t*22+s*37)%64)*0.22,10,0,0,7); ctx.fill();
+  }
+  var gg=g||{soaking:false,heat:15,sincerity:0,needle:0.5,stage:0,streak:0,laughs:0,dooms:0,timeLeft:75,cooldown:0,soakStreak:0,fortuneNo:0};
+  /* 焗米：泡著只露上半身（水面遮下半），站著在池邊石板上 */
+  var catH=gg.soaking?190:168;
+  var catW=catH*208/366;
+  var catX=108, catBaseY=gg.soaking?poolY+142:poolY+16;
+  if(catImg.complete&&catImg.naturalWidth){
+    ctx.drawImage(catImg,catX-catW/2,catBaseY-catH,catW,catH);
+  }
+  if(gg.soaking){
+    /* 水面遮罩蓋住下半身 */
+    ctx.fillStyle="rgba(43,132,138,.97)";
+    rr(28,poolY+80,334,76,18); ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.5)"; ctx.lineWidth=2.4;
+    ctx.beginPath();
+    for(var x2=40;x2<=350;x2+=10){
+      var y2=poolY+82+Math.sin(t*2.6+x2*0.05)*3;
+      if(x2===40)ctx.moveTo(x2,y2); else ctx.lineTo(x2,y2);
+    }
+    ctx.stroke();
+    /* 臉紅：溫度越高越紅（畫在臉頰兩側，不碰眼睛） */
+    if(gg.heat>55){
+      ctx.fillStyle="rgba(255,80,60,"+Math.min(0.5,(gg.heat-55)/90)+")";
+      ctx.beginPath(); ctx.ellipse(catX-30,catBaseY-catH+60,13,8,0,0,7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(catX+30,catBaseY-catH+60,13,8,0,0,7); ctx.fill();
+    }
+  }
+  drawUncle(302,poolY+74,t);
+  /* 擲筊托盤＋筊 */
+  ctx.fillStyle="#7a4a24"; rr(150,poolY+128,92,26,8); ctx.fill();
+  ctx.fillStyle="#96602f"; rr(156,poolY+132,80,18,6); ctx.fill();
+  var tossing=gg.cooldown>0.45;
+  var land=gg.lastResult;
+  if(tossing){
+    var p=(1.15-gg.cooldown)/0.7;
+    var ty=poolY+132-Math.sin(Math.min(1,p)*Math.PI)*86;
+    drawPoe(176,ty,p*9,true,0.95);
+    drawPoe(218,ty+6,-p*8,false,0.95);
+  }else if(land&&g&&g.t-g.lastResultAt<3){
+    if(land.kind==="sheng"){ drawPoe(176,poolY+140,0.15,true,0.95); drawPoe(218,poolY+140,-0.12,false,0.95); }
+    else if(land.kind==="laugh"){ drawPoe(176,poolY+140,0.3,true,0.95); drawPoe(218,poolY+140,-0.25,true,0.95); }
+    else { drawPoe(176,poolY+140,0.2,false,0.95); drawPoe(218,poolY+140,-0.18,false,0.95); }
+  }else{
+    drawPoe(176,poolY+140,0.15,true,0.95); drawPoe(218,poolY+140,-0.12,false,0.95);
+  }
+  /* 結果大字 */
+  if(g&&land&&g.t-g.lastResultAt<1.6&&playing){
+    var label=land.kind==="sheng"?"聖筊！":land.kind==="laugh"?"笑筊":"陰筊";
+    var col=land.kind==="sheng"?"#ffd23f":land.kind==="laugh"?"#ffb3a0":"#9fb6ff";
+    ctx.save(); ctx.translate(202,poolY+52); ctx.rotate(-0.04);
+    text(label,0,0,44,col); ctx.restore();
+  }
+  /* 阿伯泡泡 */
+  var nowS=performance.now()/1000;
+  var bubbleText="";
+  if(bubble&&nowS<bubbleUntil)bubbleText=bubble;
+  else if(g&&playing&&gg.soaking)bubbleText="阿伯：泡 "+Math.floor(gg.soakStreak)+" 秒了…"+(gg.heat>78?"臉很紅喔。":"");
+  else if(g&&playing)bubbleText="阿伯：站著看，籤不會自己來。";
+  if(bubbleText&&playing){
+    ctx.font="800 13.5px 'PingFang TC','Microsoft JhengHei',sans-serif";
+    var bw=Math.min(252,ctx.measureText(bubbleText).width+24);
+    var bx=Math.max(128,390-bw-8), by=poolY-56;
+    ctx.fillStyle="rgba(255,248,232,.96)"; rr(bx,by,bw,34,12); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(292,by+32); ctx.lineTo(306,by+48); ctx.lineTo(314,by+32); ctx.closePath();
+    ctx.fillStyle="rgba(255,248,232,.96)"; ctx.fill();
+    ctx.fillStyle="#33302a"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillText(bubbleText,bx+bw/2,by+18);
+  }
+  /* HUD */
+  ctx.fillStyle="rgba(8,14,20,.82)"; ctx.fillRect(-8,-8,W+16,66);
+  var tl=Math.max(0,gg.timeLeft);
+  text("⏱ "+Math.ceil(tl),44,20,19,tl<12?"#ff7a5c":"#fff6e8","center");
+  ctx.fillStyle="#24333f"; rr(14,36,86,9,4); ctx.fill();
+  ctx.fillStyle=tl<12?"#ff5d47":"#7fd4c1"; rr(14,36,86*Math.max(0,tl/75),9,4); ctx.fill();
+  var stageTxt=gg.stage===0?"請示：先擲一聖筊":"第 "+gg.fortuneNo+" 籤・確認 "+gg.streak+"/3";
+  text(stageTxt,188,20,16.5,"#ffd98a");
+  for(var pi=0;pi<4;pi++){
+    var done=pi===0?gg.stage===1:gg.streak>=pi;
+    ctx.beginPath(); ctx.arc(160+pi*24,44,8,0,7);
+    ctx.fillStyle=done?"#ffd23f":"rgba(255,246,232,.22)"; ctx.fill();
+    ctx.strokeStyle="#000"; ctx.lineWidth=1.6; ctx.stroke();
+  }
+  text("笑 "+gg.laughs+"/6",300,16,13.5,gg.laughs>=4?"#ff7a5c":"#ffb3a0");
+  text("陰 "+gg.dooms+"/3",300,38,13.5,gg.dooms>=2?"#ff7a5c":"#9fb6ff");
+  /* 條區 */
+  var barY=486;
+  ctx.fillStyle="rgba(8,14,20,.78)"; rr(10,barY-8,370,122,14); ctx.fill();
+  var nd=g?OP.need(g):30, gh=g?OP.C.greenHalf[Math.min(3,OP.stageIdx(g))]:0.115;
+  /* 指針條 */
+  text("擲筊指針",52,barY+12,14,"#fff6e8","left");
+  if(g&&OP.shakeAmp(g)>0.02)text("手抖中！",338,barY+12,14,"#ff7a5c","right");
+  var nx=22,nw=346,ny=barY+24;
+  ctx.fillStyle="#3a2a33"; rr(nx,ny,nw,17,8); ctx.fill();
+  ctx.fillStyle="#8a5a3a"; rr(nx+nw*(0.5-0.26),ny,nw*0.52,17,8); ctx.fill();
+  ctx.fillStyle="#3fae5a"; rr(nx+nw*(0.5-gh),ny,nw*gh*2,17,8); ctx.fill();
+  var jitter=(g&&OP.shakeAmp(g)>0)?(Math.random()-0.5)*OP.shakeAmp(g)*nw*0.7:0;
+  var needleX=nx+nw*gg.needle+jitter;
+  ctx.fillStyle="#fff6e8"; ctx.beginPath();
+  ctx.moveTo(needleX,ny-5); ctx.lineTo(needleX-7,ny-15); ctx.lineTo(needleX+7,ny-15); ctx.closePath(); ctx.fill();
+  ctx.fillRect(needleX-2,ny-4,4,25);
+  text("陰",nx+16,ny+9,12,"#d8c8ff"); text("笑",nx+nw*0.31,ny+9,12,"#ffe0c8");
+  text("聖",nx+nw/2,ny+9,13,"#06280f"); text("笑",nx+nw*0.69,ny+9,12,"#ffe0c8");
+  text("陰",nx+nw-16,ny+9,12,"#d8c8ff");
+  /* 誠意條 */
+  var sy=barY+58;
+  text("誠意",22,sy+8,14,"#ffe9a8","left");
+  ctx.fillStyle="#24333f"; rr(62,sy,268,16,8); ctx.fill();
+  ctx.fillStyle=gg.sincerity>=nd?"#ffd23f":"#b08a3a";
+  rr(62,sy,268*Math.min(1,gg.sincerity/100),16,8); ctx.fill();
+  ctx.fillStyle="#fff"; ctx.fillRect(62+268*nd/100-1.5,sy-3,3,22);
+  text("需 "+nd,340,sy+8,13,"#ffe9a8","left");
+  /* 溫度條 */
+  var hy=barY+86;
+  text("溫度",22,hy+8,14,"#ffb3a0","left");
+  ctx.fillStyle="#24333f"; rr(62,hy,268,16,8); ctx.fill();
+  var heatCol=gg.heat>82?"#ff3b30":gg.heat>62?"#ff8a3d":"#3fa7a0";
+  ctx.fillStyle=heatCol; rr(62,hy,268*Math.min(1,gg.heat/100),16,8); ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.75)"; ctx.fillRect(62+268*0.62-1,hy-3,2,22);
+  text(Math.round(gg.heat)+"°",340,hy+8,13,heatCol,"left");
+  text("62°起手抖",62+268*0.62,hy+27,10.5,"#ff8a3d");
+  /* 高溫紅暈 */
+  if(gg.heat>80){
+    var vg=ctx.createRadialGradient(195,350,150,195,350,420);
+    vg.addColorStop(0,"rgba(255,40,20,0)");
+    vg.addColorStop(1,"rgba(255,40,20,"+Math.min(0.42,(gg.heat-80)/48)+")");
+    ctx.fillStyle=vg; ctx.fillRect(-8,-8,W+16,H+16);
+  }
+  ctx.restore();
+  /* 按鈕狀態 */
+  if(g&&playing){
+    var bs=document.getElementById("btnSoak"), bt=document.getElementById("btnThrow");
+    bs.firstChild.textContent=g.soaking?"起身透氣":"下水忍耐";
+    document.getElementById("soakHint").textContent=g.soaking?"降溫快，誠意慢慢退":"泡出誠意，溫度也漲";
+    bt.classList.toggle("dim",g.cooldown>0);
+    document.getElementById("throwHint").textContent=
+      !g.soaking?"站池邊擲＝笑筊":
+      g.sincerity<OP.need(g)?"誠意不足＝笑筊":
+      OP.shakeAmp(g)>0.08?"手抖，落點會歪！":"指針進綠區再擲";
+  }
+}
+
+var last=performance.now();
+function loop(now){
+  var dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(g&&playing){
+    OP.tick(g,dt); drainEvents();
+    if(g.phase!=="play")endGame();
+  }
+  draw(now);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* QA：?shot=start|play|win|lose、?test=1 */
+var shot=params.get("shot");
+if(shot==="play"||shot==="win"||shot==="lose"){
+  startGame();
+  g.soaking=true; g.sincerity=62; g.heat=57; g.stage=1; g.fortuneNo=27; g.streak=1;
+  g.soakStreak=14; g.needle=0.44; g.lastResult={kind:"sheng",why:"aim"}; g.lastResultAt=0; g.t=0.4;
+  if(shot==="win"){ g.streak=3; g.phase="win"; g.score=1480; g.throws=7; g.sheng=4; g.laughs=2; g.maxSoakStreak=19; g.stands=2; endGame(); }
+  if(shot==="lose"){ g.phase="lose"; g.loseReason="faint"; g.heat=100; g.score=420; g.throws=6; g.sheng=2; g.laughs=3; g.dooms=1; g.maxSoakStreak=31; g.stands=1; endGame(); }
+}
+if(params.get("test")==="1"){
+  function runBot(policy,seed){
+    var gg=OP.createGame(seed), steps=0;
+    while(gg.phase==="play"&&steps<85*60){
+      policy(gg); OP.tick(gg,1/60); gg.events.length=0; steps++;
+    }
+    return gg.phase+"/"+Math.round(gg.t)+"s/"+gg.score;
+  }
+  var smart=function(gg){
+    var can=gg.soaking&&gg.sincerity>=OP.need(gg)+4&&gg.heat<70&&gg.needle>0.47&&gg.needle<0.53&&gg.cooldown<=0;
+    if(can)OP.pressThrow(gg);
+    else if(gg.soaking&&gg.heat>80)OP.pressToggle(gg);
+    else if(!gg.soaking&&gg.heat<55)OP.pressToggle(gg);
+  };
+  var out=document.createElement("div"); out.id="testOut";
+  out.style.cssText="position:absolute;left:8px;bottom:100px;z-index:20;background:#000;color:#7f7;padding:6px;font-size:13px";
+  out.textContent="smart:"+runBot(smart,7)+" idle:"+runBot(function(){},7)+
+    " spam:"+runBot(function(gg){OP.pressThrow(gg);},7);
+  document.getElementById("wrap").appendChild(out);
+}
+})();
+</script>
+<script src="../../assets/mobile.js"></script>
+</body>
+</html>
