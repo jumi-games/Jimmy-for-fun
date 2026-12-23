@@ -6,6 +6,7 @@ import {
   TIERS, tierFor, bonusForCrossing, validCode,
   REWARD_PER_CONVERSION, DAILY_CREDIT_CAP, SEEDED_CODES,
   multiplierFor, isFresh, SECOND_ORDER_BONUS, SCARCE_HONORS,
+  REWARD_MENU, INSTANT_PERKS, rewardOption, menuFor,
 } from '../functions/_lib/referral.js';
 
 let pass = 0;
@@ -38,7 +39,7 @@ ok('mobile hooks complete', mobile.includes("event==='complete'"));
 const agnes = readFileSync(new URL('../agnes/index.html', import.meta.url), 'utf8');
 ok('agnes doors carry ref', (agnes.match(/ref=agnes-flash/g) || []).length >= 6);
 ok('agnes page shows rewards + badge + own code',
-  agnes.includes('雙方都有獎勵') && agnes.includes('format=badge') && agnes.includes('jumi-my-ref-code'));
+  agnes.includes('帶 1 個人，就能挑獎勵') && agnes.includes('format=badge') && agnes.includes('jumi-my-ref-code'));
 ok('agnes page loads mobile for ref capture', agnes.includes('assets/mobile.js'));
 
 const tilt = readFileSync(new URL('../games/tilt-trail/index.html', import.meta.url), 'utf8');
@@ -49,4 +50,17 @@ ok('freshness', isFresh(1000, 1000 + 6 * 86400, 1) && !isFresh(1000, 1000 + 8 * 
 ok('mentor cut + scarce', SECOND_ORDER_BONUS === 10 && SCARCE_HONORS['開季主持人'].slots === 1);
 ok('api mentor + brought_by', api.includes('brought_by') && api.includes('mentor_reward_cans'));
 ok('agnes page cunning copy', agnes.includes('徒弟分潤') && agnes.includes('保鮮期') && agnes.includes('12/26'));
+ok('reward menu front-loaded at 1', REWARD_MENU[0].tier === 1 && REWARD_MENU[0].options.length === 3);
+ok('reward ids unique + slots/sla', new Set(REWARD_MENU.flatMap(m=>m.options.map(o=>o.id))).size ===
+  REWARD_MENU.flatMap(m=>m.options).length &&
+  REWARD_MENU.every(m=>m.options.every(o=>o.slots>0&&o.sla_h>0&&o.label&&o.detail)));
+ok('rewardOption lookup', rewardOption('agent-playtest').tier === 1 && rewardOption('nope') === null);
+ok('menuFor unlock/claimed/soldout', menuFor(1,[],{'homepage-week':3})[0].unlocked &&
+  menuFor(1,[],{'homepage-week':3})[0].options[2].slots_left === 0 &&
+  menuFor(0)[0].unlocked === false && menuFor(3,[1])[0].claimed === true);
+ok('instant perks free now', INSTANT_PERKS.length >= 3 && INSTANT_PERKS.every(x=>x.url.startsWith('https://')));
+ok('api claim_reward gated', api.includes("action === 'claim_reward'") && api.includes('tier_locked') &&
+  api.includes('sold_out') && api.includes('already_claimed') && api.includes('referral_claims'));
+ok('agnes page menu + claim form', agnes.includes('id="menu"') && agnes.includes('claim_reward') &&
+  agnes.includes('citizen_key') && agnes.includes('三選一'));
 console.log(`\nALL PASS (${pass})`);

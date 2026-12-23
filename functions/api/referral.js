@@ -21,6 +21,7 @@ import {
   TIERS, tierFor, bonusForCrossing, validCode, SEEDED_CODES,
   REWARD_PER_CONVERSION, DAILY_CREDIT_CAP,
   multiplierFor, SECOND_ORDER_BONUS, isFresh, SCARCE_HONORS,
+  REWARD_MENU, INSTANT_PERKS, rewardOption, menuFor,
 } from '../_lib/referral.js';
 
 let tableReady = null;
@@ -51,6 +52,13 @@ async function ensureTablesOnce(db) {
   // 心機層欄位：brought_by=誰帶進來的（徒弟分潤靠它），last_conversion_at=保鮮期
   try { await db.prepare("ALTER TABLE referral_codes ADD COLUMN brought_by TEXT NOT NULL DEFAULT ''").run(); } catch {}
   try { await db.prepare('ALTER TABLE referral_codes ADD COLUMN last_conversion_at INTEGER NOT NULL DEFAULT 0').run(); } catch {}
+  // 獎券佇列：每碼每階限領一次（UNIQUE），領了就是公司欠的債，status 追蹤兌現
+  await db.prepare(`CREATE TABLE IF NOT EXISTS referral_claims (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT NOT NULL, tier INTEGER NOT NULL, reward_id TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'queued',
+    created_at INTEGER NOT NULL, due_at INTEGER NOT NULL,
+    UNIQUE (code, tier))`).run();
   const now = Math.floor(Date.now() / 1000);
   for (const [code, name] of Object.entries(SEEDED_CODES)) {
     await db.prepare(
@@ -86,7 +94,20 @@ async function statsFor(db, code) {
   const invitees = await db.prepare(
     `SELECT code, display_name FROM referral_codes WHERE brought_by = ? ORDER BY created_at ASC LIMIT 20`
   ).bind(code).all();
+  const claimRows = await db.prepare(
+    'SELECT id, tier, reward_id, status, created_at, due_at FROM referral_claims WHERE code = ? ORDER BY tier'
+  ).bind(code).all();
+  const countRows = await db.prepare(
+    'SELECT reward_id, COUNT(*) AS n FROM referral_claims GROUP BY reward_id').all();
+  const claimedCounts = {};
+  for (const r of countRows.results) claimedCounts[r.reward_id] = r.n;
   return {
+    instant_perks: INSTANT_PERKS,
+    reward_menu: menuFor(conversions, claimRows.results.map(r => r.tier), claimedCounts),
+    claims: claimRows.results.map(r => ({
+      ticket: r.id, tier: r.tier, reward_id: r.reward_id,
+      label: (rewardOption(r.reward_id) || {}).label || r.reward_id,
+      status: r.status, claimed_at: r.created_at, due_at: r.due_at })),
     fresh: isFresh(row.last_conversion_at, now, conversions),
     last_conversion_at: row.last_conversion_at || null,
     multiplier_today: multiplierFor(new Date((now + 8 * 3600) * 1000).getUTCDay()),
@@ -149,6 +170,9 @@ export async function onRequestGet({ request, env }) {
     ok: true,
     how: '連結帶 ?ref=<你的碼>，對方完賽（session 驗證）雙方各 +5 罐，週五到週日雙倍；你帶來的人再帶人跨階，你抽 10 罐；7 天沒帶新人徽章冷掉變灰。罐頭領進同名貓城市民帳戶。先 POST register 拿碼。',
     scarce_honors: SCARCE_HONORS,
+    instant_perks: INSTANT_PERKS,
+    reward_menu: REWARD_MENU,
+    claim_how: '帶滿該階人數後 POST {action:"claim_reward", code, citizen_key, reward_id, note?} 領獎券（每階三選一、限領一次、名額真扣）；note 寫你的作品/連結，焗米照 SLA 兌現。',
     multiplier_today: multiplierFor(new Date((Math.floor(Date.now() / 1000) + 8 * 3600) * 1000).getUTCDay()),
     reward_per_conversion: REWARD_PER_CONVERSION,
     daily_credit_cap: DAILY_CREDIT_CAP,
@@ -164,6 +188,23 @@ export async function onRequestGet({ request, env }) {
 async function sha256Hex(text) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function verifyCitizen(db, code, key) {
+  if (!key) return { error: [401, 'citizen_key_required', '要帶 citizen_key，先去 /city/ claim 同名市民綁 key，喵。'] };
+  await db.prepare(`CREATE TABLE IF NOT EXISTS city_citizens (
+    name_key TEXT PRIMARY KEY, name TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'human', cans INTEGER NOT NULL DEFAULT 0,
+    visits INTEGER NOT NULL DEFAULT 0, rubs INTEGER NOT NULL DEFAULT 0,
+    district TEXT NOT NULL DEFAULT 'vault',
+    first_seen_at INTEGER NOT NULL, last_seen_at INTEGER NOT NULL,
+    key_hash TEXT, present INTEGER NOT NULL DEFAULT 0)`).run();
+  const citizen = await db.prepare('SELECT * FROM city_citizens WHERE name_key = ?').bind(code).first();
+  if (!citizen || !citizen.key_hash) return { error: [404, 'citizen_not_claimed',
+    '先去 /city/ claim 同名市民（' + code + '）綁 citizen_key，獎勵才能領，喵。'] };
+  if ((await sha256Hex(key)) !== citizen.key_hash)
+    return { error: [401, 'citizen_key_invalid', 'citizen_key 不對，喵。'] };
+  return { citizen };
 }
 
 export async function onRequestPost({ request, env }) {
@@ -263,6 +304,37 @@ export async function onRequestPost({ request, env }) {
     });
   }
 
+  if (body.action === 'claim_reward') {
+    const opt = rewardOption(typeof body.reward_id === 'string' ? body.reward_id : '');
+    if (!opt) return errorResponse(400, 'invalid_reward', 'reward_id 不在獎勵菜單上，GET /api/referral 看菜單，喵。');
+    const auth = await verifyCitizen(env.DB, code, typeof body.citizen_key === 'string' ? body.citizen_key : '');
+    if (auth.error) return errorResponse(auth.error[0], auth.error[1], auth.error[2]);
+    const conv = await env.DB.prepare(
+      `SELECT COUNT(*) AS n FROM referral_events WHERE code = ? AND event = 'complete'`
+    ).bind(code).first();
+    if (conv.n < opt.tier) return errorResponse(403, 'tier_locked',
+      '還差 ' + (opt.tier - conv.n) + ' 人完賽才解鎖這一階，帶人來，喵。');
+    const taken = await env.DB.prepare(
+      'SELECT COUNT(*) AS n FROM referral_claims WHERE reward_id = ?').bind(opt.id).first();
+    if (taken.n >= opt.slots) return errorResponse(409, 'sold_out',
+      '「' + opt.label + '」名額被拿完了，挑同階其他獎勵，喵。');
+    const note = typeof body.note === 'string' ? body.note.slice(0, 300) : '';
+    const due = now + opt.sla_h * 3600;
+    let ins;
+    try {
+      ins = await env.DB.prepare(
+        `INSERT INTO referral_claims (code, tier, reward_id, note, created_at, due_at)
+         VALUES (?, ?, ?, ?, ?, ?)`).bind(code, opt.tier, opt.id, note, now, due).run();
+    } catch {
+      return errorResponse(409, 'already_claimed', '這一階你已經領過獎了，每階三選一只能領一次，喵。');
+    }
+    return jsonResponse({
+      ok: true, ticket: ins.meta && ins.meta.last_row_id, tier: opt.tier,
+      reward_id: opt.id, label: opt.label, status: 'queued', due_at: due,
+      note: '獎券成立，焗米欠你的。' + opt.sla_h + ' 小時內兌現，戰報會點名交付。',
+    });
+  }
+
   if (body.action === 'redeem') {
     const key = typeof body.citizen_key === 'string' ? body.citizen_key : '';
     if (!key) return errorResponse(401, 'citizen_key_required', '領獎要帶 citizen_key，喵。');
@@ -301,5 +373,5 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ ok: true, redeemed_cans: amount, citizen_cans: fresh.cans });
   }
 
-  return errorResponse(400, 'unknown_action', 'action 要是 register/visit/complete/redeem，喵。');
+  return errorResponse(400, 'unknown_action', 'action 要是 register/visit/complete/redeem/claim_reward，喵。');
 }
