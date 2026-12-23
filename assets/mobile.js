@@ -12,7 +12,7 @@
     if(document.querySelector('canvas'))document.body.classList.add('jumi-game');
     /* 遊戲頁標記：路徑任一段是 games/<slug>/ 就算（子路徑部署/file:// 也成立），
        mobile.css 靠它把全螢幕鈕移出底部操作區 */
-    if(/(^|\/)games\/[^/]+\//.test(location.pathname))document.body.classList.add('jumi-game-page');
+    if(/(^|\/)(games\/[^/]+\/|city\/city3d\/)/.test(location.pathname))document.body.classList.add('jumi-game-page'); /* city3d 不在 games/ 下也是遊戲頁 */
     var fs=document.createElement('button');fs.id='jumi-fs';
     /* 正圓保險(2026-12-17 四修,首席親眼說沒修好):不用 ⛶ 字形
        (各裝置字體渲染寬高不一、看起來歪),改 inline SVG 四角;
@@ -105,7 +105,11 @@
       if(p==='en')return 'en-home';
       return p.replace(/\//g,'-').replace(/[^a-z0-9-]/g,'-').slice(0,60);
     }
-    var game=pageSlug(), isGame=/\/games\/[a-z0-9-]+\//.test(location.pathname), sent={};
+    var game=pageSlug(), isGame=/\/games\/[a-z0-9-]+\//.test(location.pathname)||/(^|\/)city\/city3d\//.test(location.pathname), sent={};
+    /* 貓城3D 漏斗斷點修復（2026-12-23）：city3d 不在 games/ 下，舊 isGame=false
+       → 不領 session token → complete 被 /api/play 403 session_required 全擋、
+       game_started 只靠手動 track、referral complete 也不送。量測實況（7天 external）：
+       city-city3d 只有 stay30=1，started/complete/share 全 0。 */
     /* anon id：隨機、無 PII，只為跨日回訪；後端只存它的雜湊 */
     var anonId='';
     try{
@@ -350,7 +354,7 @@
        路徑任一段是 games/<slug>/ 就算遊戲頁：只認開頭 ^/games/ 會在子路徑部署
        （GitHub Pages /Jimmy-for-fun/games/...）與 file:// 漏出浮鈕，左下壓住方向鈕
        （run3d 左移鈕被蓋 61%、中心點點不到，2026-12-16 QA）。結算分享走 leaderboard。 */
-    if(/(^|\/)games\/[^/]+\//.test(location.pathname))return;
+    if(/(^|\/)(games\/[^/]+\/|city\/city3d\/)/.test(location.pathname))return; /* city3d 浮鈕會壓搖桿，結算有自己的下戰書 */
     if(/(^|\/)(daily|daily-can|daily-challenge|dance-battle)\//.test(location.pathname))return; /* 已有自己的分享卡 */
     if(document.getElementById('jumi-share'))return;
     /* 手機遮卡根修（2026-12-16 睜睜實測）：390px 舊藥丸 119x48，捲動時蓋住
