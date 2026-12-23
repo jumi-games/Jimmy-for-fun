@@ -144,6 +144,7 @@
       attempt(0);
     }
     function send(event,extra,allowRepeat){
+      if(event==='complete'&&typeof sendReferralComplete==='function')sendReferralComplete();
       var slug=(extra&&extra.game)||game;
       if(!allowRepeat){
         var skey=slug+'|'+event;
@@ -177,6 +178,38 @@
         .catch(function(){return '';});
     }
     window.__jumiTokenReady=tokenReady;
+    /* 引流獎勵（2026-12-23）：?ref=<碼> first-touch 歸因 30 天不覆寫；
+       落地送 visit，完賽送 complete 計獎（後端 session 驗證＋去重＋上限）。
+       自己的碼存 jumi-my-ref-code（/agnes/ 領碼），完賽雙方各 +5 罐。 */
+    var refCode='';
+    try{
+      var storedRef=JSON.parse(localStorage.getItem('jumi-ref')||'null');
+      if(storedRef&&Date.now()-storedRef.ts>30*864e5)storedRef=null;
+      var urlRef=(q.get('ref')||'').toLowerCase();
+      if(!storedRef&&/^[a-z0-9][a-z0-9-]{2,23}$/.test(urlRef)){
+        storedRef={code:urlRef,ts:Date.now()};
+        localStorage.setItem('jumi-ref',JSON.stringify(storedRef));
+      }
+      if(storedRef)refCode=storedRef.code;
+      if(urlRef&&/^[a-z0-9][a-z0-9-]{2,23}$/.test(urlRef)){
+        fetch('/api/referral',{method:'POST',headers:{'content-type':'application/json'},
+          body:JSON.stringify({action:'visit',code:urlRef}),keepalive:true}).catch(function(){});
+      }
+    }catch(e){}
+    window.__jumiRefCode=refCode;
+    var referralCompleteSent=false;
+    function sendReferralComplete(){
+      if(!refCode||referralCompleteSent||!isGame)return;
+      referralCompleteSent=true;
+      tokenReady.then(function(token){
+        var mine='';try{mine=localStorage.getItem('jumi-my-ref-code')||'';}catch(e){}
+        fetch('/api/referral',{method:'POST',headers:{'content-type':'application/json'},
+          body:JSON.stringify({action:'complete',code:refCode,game:game,
+            session_token:token||window.__jumiSessionToken||'',
+            invitee_code:mine,webdriver:!!navigator.webdriver}),
+          keepalive:true}).catch(function(){});
+      });
+    }
     window.JumiPlay={
       complete:function(){tokenReady.then(function(){send('complete');});},
       track:function(event,extra){send(event,extra);},
