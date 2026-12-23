@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>水管博愛座｜焗米抱著打結水管，到底該讓座給誰</title>
+<meta name="description" content="焗米坐在捷運博愛座上，懷裡抱著菜園打結的水管，壓力一直漲。判斷誰真的需要座位、趁沒人時鬆結放水；讓錯人、噴濕乘客、或水管爆開，全車廂都盯著你。">
+<link rel="icon" href="../../assets/favicon.png">
+<meta property="og:title" content="水管博愛座">
+<meta property="og:description" content="讓對人，別讓水管爆。焗米的博愛座社死求生。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#123a5c">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/hose-priority-seat.webp">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;padding:0;height:100%;overscroll-behavior:none}
+body{font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:#0d2236;color:#fff6e8;
+ display:flex;align-items:center;justify-content:center;min-height:100dvh}
+#wrap{position:relative;width:min(100vw,430px,calc(100dvh*390/700));aspect-ratio:390/700;overflow:hidden;background:#bfe0f2}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#btns{position:absolute;left:0;right:0;bottom:0;height:92px;display:flex;gap:10px;padding:10px 12px 14px;z-index:6;
+ background:linear-gradient(180deg,rgba(13,34,54,0),rgba(13,34,54,.6) 30%)}
+.act{flex:1;font:inherit;font-weight:900;font-size:21px;border:3px solid #0a1a2a;border-radius:16px;cursor:pointer;
+ box-shadow:0 5px 0 #0a1a2a;color:#14232e;line-height:1.15;padding:6px 4px}
+.act small{display:block;font-size:12px;font-weight:700;opacity:.78}
+.act:active{transform:translateY(4px);box-shadow:0 1px 0 #0a1a2a}
+#btnGive{background:#ffd23f}
+#btnRelease{background:#37c8e8}
+.act.dim{filter:grayscale(.55) brightness(.82)}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;
+ padding:22px 22px;gap:10px;z-index:8;background:linear-gradient(180deg,rgba(13,34,54,.97),rgba(13,34,54,.94) 55%,rgba(13,34,54,.88))}
+.panel h1{font-size:40px;margin:0;line-height:1.2;text-shadow:3px 3px 0 #000}
+.panel h2{font-size:29px;margin:0;line-height:1.3;text-shadow:3px 3px 0 #000}
+.panel p{margin:0;font-size:16.5px;line-height:1.65;max-width:335px;text-shadow:2px 2px 0 #000}
+.panel .big{font-size:19px;font-weight:800}
+.btn{font:inherit;font-weight:900;font-size:20px;border:3px solid #000;border-radius:15px;padding:13px 30px;
+ background:#ffd23f;color:#2a1503;box-shadow:0 5px 0 #000;cursor:pointer;min-width:240px}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #000}
+.btn.alt{background:#37c8e8}
+.btn.ghost{background:#274b66;color:#fff6e8;font-size:16px;padding:11px 18px;min-width:0}
+.hidden{display:none!important}
+#startPanel{padding:16px 20px 10px;gap:8px;justify-content:center;
+ background:linear-gradient(180deg,rgba(13,34,54,.98),rgba(13,34,54,.97) 62%,rgba(13,34,54,.96))}
+#heroCat{height:min(280px,40dvh);width:auto;transform:rotate(-3deg);margin:-2px 0;
+ filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))}
+#mute{position:absolute;top:8px;right:8px;z-index:9;width:42px;height:42px;border-radius:12px;border:3px solid #0a1a2a;
+ background:rgba(255,246,232,.92);font-size:19px;cursor:pointer}
+</style>
+<link rel="stylesheet" href="../../assets/mobile.css">
+</head>
+<body>
+<div id="wrap">
+<canvas id="cv" width="390" height="700"></canvas>
+<button id="mute" aria-label="靜音">♪</button>
+<div id="btns" class="hidden">
+  <button class="act" id="btnGive">讓座！<small id="giveHint">看清楚誰真的需要</small></button>
+  <button class="act" id="btnRelease">鬆結放水<small id="relHint">沒人時放，別噴到人</small></button>
+</div>
+<div class="panel" id="startPanel">
+  <h1>水管<br>博愛座</h1>
+  <img id="heroCat" src="../../assets/jumi-sit-trim.webp" alt="焗米歪著頭，橘白毛、白胸白爪，兩隻眼睛都霧、程度不同">
+  <p class="big">讓對人，別讓水管爆！</p>
+  <button class="btn" id="btnStart">上車！</button>
+  <p id="bestLine" style="font-size:14px;opacity:.9"></p>
+</div>
+<div class="panel hidden" id="endPanel">
+  <h2 id="endTitle"></h2>
+  <p class="big" id="endLine"></p>
+  <p id="endStats"></p>
+  <button class="btn alt" id="btnAgain">再搭一次</button>
+  <button class="btn ghost" id="btnShare">複製戰書，點名下一個</button>
+  <p id="shareOk" style="font-size:14px;min-height:20px"></p>
+</div>
+</div>
+
+<script>
+"use strict";
+/*CORE-START*/
+/* 純邏輯核心：無 DOM，sim.mjs 直接抽這段跑退化模擬，跑的是真規則不是複製品。
+   核心循環：博愛座乘客判斷（讓/不讓/何時讓）× 打結水管壓力（何時鬆結放水）。
+   兩邊搶同一份注意力：讓座後站著抱水管壓力漲更快；放水只能趁沒乘客的空檔，
+   噴到人＝全車目光暴漲；讓錯人＝假需要者坐下全車盯你；真需要者久站＝目光累積。 */
+var HP = (function(){
+var C = {
+  total:10, needyCount:6,
+  firstIn:1.1,
+  gapBase:2.2, gapShrink:0.07, gapFloor:1.45,
+  rideTime:3.6,
+  needyPatience:6.2, needyPatienceShrink:0.18, needyPatienceFloor:4.4,
+  fakePatience:5.2, fakePatienceShrink:0.12, fakePatienceFloor:3.7,
+  pressureRate:2.05, pressureRateGrow:0.17, standingMul:1.65,
+  releaseCd:3.2, releaseWeak:16, releaseNorm:40, releasePerfect:58,
+  weakBelow:35, perfectLo:65, perfectHi:93, knotPenalty:0.22,
+  stareNeedy:6.8, stareNeedyGrow:0.35, stareGrace:0.9, stareFake:0.7,
+  stareFakeSeated:2.6, stareGiveFake:38, stareWet:26, stareMissed:38,
+  stareDecayGap:2.0, stareDecayGoodRide:1.2,
+  scoreGive:100, scoreRefuse:40, scorePerfect:30
+};
+var NEEDY = ["拄拐杖阿嬤","孕婦","腳打石膏","抱嬰兒的媽媽","駝背阿公","扭傷腳的年輕人"];
+var FAKE  = ["滑手機年輕人","健身男","珍奶站超穩","滑板少年","登山裝健步阿伯","追劇大學生"];
+function rng(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function createGame(seed){
+  var r=rng(seed||1), deck=[], i, j, tmp;
+  for(i=0;i<C.total;i++)deck.push(i<C.needyCount);
+  for(i=deck.length-1;i>0;i--){j=Math.floor(r()*(i+1));tmp=deck[i];deck[i]=deck[j];deck[j]=tmp;}
+  return { seed:seed||1, rand:r, deck:deck, phase:"play", loseReason:null, t:0,
+    pressure:18, knot:0, stare:0, score:0,
+    resolved:0, passenger:null, nextIn:C.firstIn, youStanding:false,
+    releaseCd:0, seatedCorrect:0, fakeGiven:0, missed:0, refused:0,
+    wet:0, perfect:0, releases:0, events:[] };
+}
+function gapTime(g){return Math.max(C.gapFloor,C.gapBase-C.gapShrink*g.resolved)+g.rand()*0.5;}
+function patience(g,needy){
+  return needy
+    ? Math.max(C.needyPatienceFloor,C.needyPatience-C.needyPatienceShrink*g.resolved)
+    : Math.max(C.fakePatienceFloor,C.fakePatience-C.fakePatienceShrink*g.resolved);
+}
+function spawn(g){
+  var needy=g.deck[g.resolved];
+  var pool=needy?NEEDY:FAKE;
+  var kind=Math.floor(g.rand()*pool.length);
+  g.passenger={ needy:needy, kind:kind, name:pool[kind], state:"standing", t:0,
+    patience:patience(g,needy) };
+  g.events.push({type:"board",needy:needy,name:g.passenger.name});
+}
+function resolveDone(g){
+  g.passenger=null; g.resolved++;
+  if(g.resolved>=C.total){
+    g.phase="win";
+    g.score+=Math.round(100-g.stare)+Math.round((100-g.pressure)*0.6);
+    g.events.push({type:"win",score:g.score});
+  }else g.nextIn=gapTime(g);
+}
+function lose(g,reason){g.phase="lose";g.loseReason=reason;g.events.push({type:"lose",reason:reason});}
+function pressGive(g){
+  var p=g.passenger;
+  if(!p||p.state!=="standing")return;
+  p.state="seated"; p.t=0; g.youStanding=true;
+  if(p.needy){
+    var bonus=Math.max(0,Math.round((p.patience-p.t)*8));
+    g.score+=C.scoreGive+bonus; g.seatedCorrect++;
+    g.events.push({type:"giveGood",bonus:bonus,name:p.name});
+  }else{
+    g.fakeGiven++; g.stare+=C.stareGiveFake; g.score=Math.max(0,g.score-30);
+    g.events.push({type:"giveFake",name:p.name});
+  }
+}
+function pressRelease(g){
+  if(g.releaseCd>0)return;
+  g.releaseCd=C.releaseCd; g.releases++;
+  var p=g.pressure, zone;
+  if(p<C.weakBelow){ zone="weak"; g.pressure=Math.max(4,p-C.releaseWeak); g.knot+=C.knotPenalty; }
+  else if(p>=C.perfectLo&&p<=C.perfectHi){ zone="perfect"; g.pressure=Math.max(4,p-C.releasePerfect);
+    g.score+=C.scorePerfect; g.perfect++; }
+  else { zone="norm"; g.pressure=Math.max(4,p-C.releaseNorm); }
+  var wet=!!g.passenger;
+  if(wet){ g.wet++; g.stare+=C.stareWet; }
+  g.events.push({type:"release",zone:zone,wet:wet});
+}
+function step(g,dt,action){
+  g.events.length=0;
+  if(g.phase!=="play")return g;
+  g.t+=dt;
+  if(g.releaseCd>0)g.releaseCd-=dt;
+  if(action==="give")pressGive(g);
+  else if(action==="release")pressRelease(g);
+  if(g.stare>=100){lose(g,"stare");return g;}
+  /* 水管壓力：坐著能用屁股壓住結，站著抱水管漲更快；結越打越緊 */
+  var rate=(C.pressureRate+C.pressureRateGrow*g.resolved+g.knot)*(g.youStanding?C.standingMul:1);
+  g.pressure+=rate*dt;
+  if(g.pressure>=100){g.pressure=100;lose(g,"burst");return g;}
+  var p=g.passenger;
+  if(p&&p.state==="standing"){
+    p.t+=dt;
+    if(p.needy){ if(p.t>C.stareGrace)g.stare+=(C.stareNeedy+C.stareNeedyGrow*g.resolved)*dt; }
+    else g.stare+=C.stareFake*dt;
+    if(p.t>=p.patience){
+      if(p.needy){ g.missed++; g.stare+=C.stareMissed;
+        g.events.push({type:"missed",name:p.name}); }
+      else { g.refused++; g.score+=C.scoreRefuse;
+        g.events.push({type:"refused",name:p.name}); }
+      resolveDone(g);
+    }
+  }else if(p&&p.state==="seated"){
+    p.t+=dt;
+    if(p.needy)g.stare=Math.max(0,g.stare-C.stareDecayGoodRide*dt);
+    else g.stare+=C.stareFakeSeated*dt; /* 假需要者坐得越久，全車越盯你 */
+    if(p.t>=C.rideTime){
+      g.youStanding=false;
+      g.events.push({type:"alight",name:p.name,needy:p.needy});
+      resolveDone(g);
+    }
+  }else{
+    g.stare=Math.max(0,g.stare-C.stareDecayGap*dt);
+    g.nextIn-=dt;
+    if(g.nextIn<=0&&g.resolved<C.total)spawn(g);
+  }
+  if(g.phase==="play"&&g.stare>=100)lose(g,"stare");
+  return g;
+}
+return {C:C,NEEDY:NEEDY,FAKE:FAKE,createGame:createGame,step:step};
+})();
+/*CORE-END*/
+if(typeof window!=="undefined")window.HP=HP;
+</script>
+<script>
+"use strict";
+/* ============ 畫面 / 輸入 / 聲音 ============ */
+var cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+var W=390,H=700;
+function fit(){var r=cv.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);}
+window.addEventListener("resize",fit);fit();
+
+var catImg=new Image();catImg.src="../../assets/jumi-sit-trim.webp";
+var AC=null,muted=false;
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}
+  if(AC&&AC.state==="suspended")AC.resume();return AC;}
+function tone(f0,f1,dur,type,vol,delay){if(muted||!audio())return;var t=AC.currentTime+(delay||0);
+  var o=AC.createOscillator(),gn=AC.createGain();o.type=type;
+  o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+  gn.gain.setValueAtTime(vol,t);gn.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(gn);gn.connect(AC.destination);o.start(t);o.stop(t+dur);}
+function ding(){tone(880,880,0.14,"sine",0.1);tone(659,659,0.2,"sine",0.1,0.15);}
+function waterSnd(big){if(muted||!audio())return; /* WebAudio 合成水聲（噪聲+帶通），非錄音 */
+  var dur=big?0.85:0.5,t=AC.currentTime,buf=AC.createBuffer(1,AC.sampleRate*dur,AC.sampleRate);
+  var d=buf.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
+  var src=AC.createBufferSource();src.buffer=buf;
+  var bp=AC.createBiquadFilter();bp.type="bandpass";bp.Q.value=0.8;
+  bp.frequency.setValueAtTime(2400,t);bp.frequency.exponentialRampToValueAtTime(700,t+dur);
+  var gn=AC.createGain();gn.gain.setValueAtTime(0.22,t);
+  gn.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  src.connect(bp);bp.connect(gn);gn.connect(AC.destination);src.start(t);}
+function meow(){if(muted)return;try{var a=new Audio("../../assets/meow/meow-0"+(1+Math.floor(Math.random()*3))+".mp3");
+  a.volume=0.85;a.play().catch(function(){tone(720,420,0.35,"sawtooth",0.12);});}
+  catch(e){tone(720,420,0.35,"sawtooth",0.12);}}
+document.getElementById("mute").addEventListener("click",function(){
+  muted=!muted;this.textContent=muted?"✕":"♪";});
+
+var mode="start",g=null,shake=0,flash=0,flashCol="#fff",particles=[],bubbles=[],pendingAction=null,lastTs=0,wetT=0;
+var best=+(localStorage.getItem("hp-best")||0);
+if(best)document.getElementById("bestLine").textContent="焗米最佳成績："+best+" 分，來破啊。";
+function bubble(x,y,text,col){bubbles.push({x:x,y:y,text:text,col:col||"#14232e",t:0,life:1.7});}
+function burst(x,y,col,n,spd){for(var i=0;i<(n||14);i++)particles.push({x:x,y:y,
+  vx:(Math.random()-0.5)*(spd||260),vy:-Math.random()*220-40,t:0,life:0.7+Math.random()*0.4,col:col,
+  s:3+Math.random()*5,grav:620});}
+function spray(){for(var i=0;i<46;i++)particles.push({x:262,y:534,
+  vx:60+Math.random()*230,vy:-160-Math.random()*190,t:0,life:0.55+Math.random()*0.4,
+  col:i%3?"#37c8e8":"#bfeaff",s:2.5+Math.random()*4,grav:760});}
+
+function startGame(seed){
+  g=HP.createGame(seed||((Date.now()%100000)+1));
+  mode="play";particles=[];bubbles=[];pendingAction=null;wetT=0;
+  document.getElementById("startPanel").classList.add("hidden");
+  document.getElementById("endPanel").classList.add("hidden");
+  document.getElementById("btns").classList.remove("hidden");
+  ding();bubble(195,120,"下一站，博愛座保衛戰！");
+}
+document.getElementById("btnStart").addEventListener("click",function(){audio();startGame();});
+document.getElementById("btnAgain").addEventListener("click",function(){audio();startGame();});
+function bindAct(id,act){var el=document.getElementById(id);
+  el.addEventListener("pointerdown",function(e){e.preventDefault();audio();pendingAction=act;});}
+bindAct("btnGive","give");bindAct("btnRelease","release");
+window.addEventListener("keydown",function(e){
+  if(e.code==="Space"||e.code==="KeyJ"){e.preventDefault();if(mode==="play")pendingAction="give";}
+  if(e.code==="ArrowRight"||e.code==="KeyK"){if(mode==="play")pendingAction="release";}
+  if(e.code==="Enter"&&mode!=="play"){audio();startGame();}
+});
+
+var END={
+  win:{t:"到站！沒爆、沒社死",l:"焗米抱著鬆開的水管下車，歪著頭。該讓的都讓了，不該讓的自己站好。"},
+  burst:{t:"水管爆了，全車濕透",l:"砰——！打結處炸開，水柱噴滿車廂。焗米站在水窪裡，全車廂一起盯著他。"},
+  stare:{t:"全車廂盯到你下車",l:"一雙雙眼睛。沒人說話，但所有人都在看。焗米耳朵垂下來，抱著水管縮成一團。"}
+};
+function endGame(){
+  mode="end";
+  document.getElementById("btns").classList.add("hidden");
+  var key=g.phase==="win"?"win":g.loseReason,e=END[key];
+  document.getElementById("endTitle").textContent=e.t;
+  document.getElementById("endLine").textContent=e.l;
+  var st="讓對 "+g.seatedCorrect+" 人｜讓錯 "+g.fakeGiven+" 人｜沒讓到 "+g.missed+
+    " 人｜噴濕乘客 "+g.wet+" 次｜完美鬆結 "+g.perfect+" 次";
+  if(g.phase==="win"){st+="｜得分 "+g.score;
+    if(g.score>best){best=g.score;localStorage.setItem("hp-best",best);st+="（新紀錄！）";}}
+  document.getElementById("endStats").textContent=st;
+  document.getElementById("shareOk").textContent="";
+  document.getElementById("endPanel").classList.remove("hidden");
+  if(g.phase==="win"){meow();burst(195,300,"#ffd23f",30);burst(195,300,"#37c8e8",24);}
+  else if(g.loseReason==="burst"){waterSnd(true);spray();spray();}
+}
+document.getElementById("btnShare").addEventListener("click",function(){
+  var win=g.phase==="win";
+  var txt="【水管博愛座戰書】"+(win?
+    "我抱著打結水管搭完整程：讓對 "+g.seatedCorrect+" 人、完美鬆結 "+g.perfect+" 次、沒噴濕半個人，得分 "+g.score+"。換你：讓錯人或水管爆開，你請我吃一整週罐頭。":
+    "我"+END[g.loseReason].t+"（讓錯 "+g.fakeGiven+" 人、噴濕 "+g.wet+" 次）。你來雪恥：讓對人、別讓水管爆，輸了你請客。")+
+    "\nhttps://jumi-games.pages.dev/games/hose-priority-seat/";
+  function ok(){document.getElementById("shareOk").textContent="戰書複製好了，貼給下一個倒楣鬼。";}
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(txt).then(ok,function(){fallback();});
+  else fallback();
+  function fallback(){var ta=document.createElement("textarea");ta.value=txt;
+    document.body.appendChild(ta);ta.select();try{document.execCommand("copy");ok();}catch(e){}
+    document.body.removeChild(ta);}
+});
+
+function handleEvents(){
+  g.events.forEach(function(ev){
+    if(ev.type==="board"){ding();}
+    else if(ev.type==="giveGood"){meow();flash=0.22;flashCol="#7ee787";
+      burst(175,380,"#ff9ec4",16,180);bubble(255,300,"謝謝你，貓貓！","#0a6b32");}
+    else if(ev.type==="giveFake"){tone(220,110,0.4,"square",0.12);shake=Math.max(shake,6);
+      bubble(255,300,"謝啦～（滑手機）","#b01a1a");bubble(120,205,"全車：……","#b01a1a");}
+    else if(ev.type==="missed"){tone(500,160,0.45,"sawtooth",0.13);shake=Math.max(shake,9);
+      flash=0.3;flashCol="#e23b3b";bubble(255,300,"我站不住了…","#b01a1a");}
+    else if(ev.type==="refused"){tone(660,880,0.16,"triangle",0.1);
+      bubble(255,300,"切，裝睡的貓。 +40");}
+    else if(ev.type==="release"){waterSnd(ev.zone==="perfect");spray();
+      if(ev.wet){wetT=2.2;shake=Math.max(shake,7);flash=0.25;flashCol="#37c8e8";
+        bubble(255,300,"噴到我了！！","#b01a1a");}
+      else if(ev.zone==="perfect"){burst(262,518,"#7ee787",18,200);bubble(220,500,"結鬆了！完美 +30","#0a6b32");}
+      else if(ev.zone==="weak"){tone(180,120,0.3,"square",0.1);bubble(220,500,"壓力太低，結更緊了！","#b01a1a");}
+      else bubble(220,500,"嘩——舒壓！");}
+    else if(ev.type==="alight"){ding();bubble(150,300,ev.needy?"謝謝，下車囉！":"到站了，掰。");}
+    else if(ev.type==="lose"&&ev.reason==="burst"){shake=15;flash=0.45;flashCol="#37c8e8";}
+  });
+}
+
+/* ---------- 繪圖 ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+var SKIN=["#f2c49b","#e8a87c","#c98a5e","#f6d3ae"];
+var CLOTH=["#e4572e","#2e86e4","#7ac74f","#b565d8","#f2b705","#e88ca0"];
+function drawPassenger(p,x,bottom,h,t){
+  var seated=p.state==="seated";
+  var wait=p.state==="standing"?Math.min(1,p.t/p.patience):0;
+  var sway=p.state==="standing"&&p.needy?Math.sin(t*3.1)*0.055*(0.4+wait)
+    :(p.state==="standing"?Math.sin(t*1.4)*0.008:0);
+  var ci=(p.kind+(p.needy?0:3))%6, si=p.kind%4;
+  ctx.save();ctx.translate(x,bottom);ctx.rotate(sway);
+  ctx.fillStyle="rgba(0,0,0,.22)";ctx.beginPath();ctx.ellipse(0,2,h*0.24,7,0,0,7);ctx.fill();
+  var legH=seated?h*0.22:h*0.42, torsoH=h*0.36, headR=h*0.115;
+  var hipY=-legH, shY=hipY-torsoH;
+  /* 腿 */
+  ctx.strokeStyle="#33404d";ctx.lineWidth=h*0.075;ctx.lineCap="round";
+  if(seated){ctx.beginPath();ctx.moveTo(-h*0.07,hipY);ctx.lineTo(-h*0.16,-h*0.1);ctx.lineTo(-h*0.16,0);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(h*0.07,hipY);ctx.lineTo(h*0.16,-h*0.1);ctx.lineTo(h*0.16,0);ctx.stroke();}
+  else{ctx.beginPath();ctx.moveTo(-h*0.06,hipY);ctx.lineTo(-h*0.09,0);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(h*0.06,hipY);ctx.lineTo(h*0.1,0);ctx.stroke();}
+  if(p.needy&&p.kind===2){ /* 石膏腳 */
+    ctx.strokeStyle="#f4f4f4";ctx.lineWidth=h*0.095;
+    ctx.beginPath();ctx.moveTo(h*0.08,hipY+h*0.12);ctx.lineTo(h*0.1,-2);ctx.stroke();}
+  /* 軀幹 */
+  var lean=(p.needy&&p.kind===4)?0.16:0;
+  ctx.save();ctx.translate(0,hipY);ctx.rotate(lean);
+  ctx.fillStyle=CLOTH[ci];rr(-h*0.15,-torsoH,h*0.3,torsoH+6,h*0.07);ctx.fill();
+  if(wetT>0&&g&&g.passenger===p){ctx.fillStyle="rgba(30,110,170,.45)";
+    rr(-h*0.15,-torsoH,h*0.3,torsoH+6,h*0.07);ctx.fill();}
+  if(p.needy&&p.kind===1){ctx.fillStyle=CLOTH[ci];ctx.beginPath();
+    ctx.arc(h*0.1,-torsoH*0.38,h*0.14,0,7);ctx.fill();
+    ctx.strokeStyle=SKIN[si];ctx.lineWidth=h*0.05;
+    ctx.beginPath();ctx.arc(h*0.1,-torsoH*0.38,h*0.15,0.4,2.4);ctx.stroke();}
+  /* 手臂與道具 */
+  ctx.strokeStyle=SKIN[si];ctx.lineWidth=h*0.055;
+  var ay=-torsoH+h*0.08;
+  ctx.beginPath();ctx.moveTo(-h*0.14,ay);ctx.lineTo(-h*0.22,ay+h*0.2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(h*0.14,ay);ctx.lineTo(h*0.22,ay+h*0.2);ctx.stroke();
+  ctx.lineWidth=h*0.035;
+  if(p.needy&&(p.kind===0||p.kind===5)){ /* 拐杖 */
+    ctx.strokeStyle="#8a5a2b";ctx.beginPath();ctx.moveTo(h*0.22,ay+h*0.18);
+    ctx.lineTo(h*0.26,torsoH+legH-4);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(h*0.17,ay+h*0.18);ctx.lineTo(h*0.27,ay+h*0.18);ctx.stroke();}
+  if(p.needy&&p.kind===3){ /* 嬰兒包巾 */
+    ctx.fillStyle="#ffd9e8";ctx.beginPath();ctx.ellipse(0,-torsoH*0.55,h*0.15,h*0.1,-0.4,0,7);ctx.fill();
+    ctx.fillStyle=SKIN[(si+1)%4];ctx.beginPath();ctx.arc(-h*0.09,-torsoH*0.66,h*0.055,0,7);ctx.fill();}
+  if(!p.needy&&(p.kind===0||p.kind===5)){ /* 手機 */
+    ctx.fillStyle="#1c2733";rr(h*0.15,ay+h*0.12,h*0.09,h*0.15,3);ctx.fill();
+    ctx.fillStyle="#9fd8ff";rr(h*0.165,ay+h*0.135,h*0.06,h*0.11,2);ctx.fill();}
+  if(!p.needy&&p.kind===1){ /* 啞鈴 */
+    ctx.fillStyle="#222";[-0.22,0.22].forEach(function(sx){
+      ctx.fillRect(h*sx-3,ay+h*0.14,6,h*0.13);
+      ctx.fillRect(h*sx-8,ay+h*0.13,16,6);ctx.fillRect(h*sx-8,ay+h*0.24,16,6);});}
+  if(!p.needy&&p.kind===2){ /* 珍奶 */
+    ctx.fillStyle="#f6e3c2";rr(h*0.17,ay+h*0.13,h*0.1,h*0.15,3);ctx.fill();
+    ctx.fillStyle="#5a3a22";ctx.beginPath();ctx.arc(h*0.2,ay+h*0.26,3,0,7);
+    ctx.arc(h*0.24,ay+h*0.26,3,0,7);ctx.fill();
+    ctx.strokeStyle="#e4572e";ctx.lineWidth=3;ctx.beginPath();
+    ctx.moveTo(h*0.22,ay+h*0.13);ctx.lineTo(h*0.26,ay+h*0.04);ctx.stroke();}
+  if(!p.needy&&p.kind===4){ /* 登山杖+背包 */
+    ctx.fillStyle="#3f7a3a";rr(-h*0.24,-torsoH+h*0.03,h*0.12,torsoH*0.8,5);ctx.fill();
+    ctx.strokeStyle="#555";ctx.lineWidth=3.5;ctx.beginPath();
+    ctx.moveTo(h*0.22,ay+h*0.18);ctx.lineTo(h*0.28,torsoH+legH-4);ctx.stroke();}
+  /* 頭 */
+  var hy=-torsoH-headR*0.85;
+  ctx.fillStyle=SKIN[si];ctx.beginPath();ctx.arc(0,hy,headR,0,7);ctx.fill();
+  ctx.fillStyle=(p.needy&&(p.kind===0||p.kind===4))?"#e8e8e8":(p.kind===3&&!p.needy?"#3b2a20":"#4a3220");
+  ctx.beginPath();ctx.arc(0,hy-headR*0.25,headR,Math.PI,0);ctx.fill();
+  if(p.needy&&p.kind===0){ctx.beginPath();ctx.arc(0,hy-headR*1.05,headR*0.45,0,7);ctx.fill();}
+  ctx.fillStyle="#222";
+  var look=p.state==="standing"?-1.5:0;
+  ctx.beginPath();ctx.arc(-headR*0.35+look,hy,2.2,0,7);ctx.arc(headR*0.35+look,hy,2.2,0,7);ctx.fill();
+  ctx.strokeStyle="#8a4b2a";ctx.lineWidth=2;ctx.beginPath();
+  if(p.needy&&p.state==="standing"&&wait>0.45)ctx.arc(0,hy+headR*0.62,headR*0.3,Math.PI*1.15,Math.PI*1.85);
+  else ctx.arc(0,hy+headR*0.32,headR*0.34,0.15*Math.PI,0.85*Math.PI);
+  ctx.stroke();
+  if(p.needy&&p.state==="standing"&&wait>0.3){ /* 汗 */
+    ctx.fillStyle="#37c8e8";var dy=((t*40)%16);
+    ctx.beginPath();ctx.arc(headR*1.15,hy-6+dy,3,0,7);ctx.fill();}
+  ctx.restore();
+  if(!p.needy&&p.kind===3&&p.state==="standing"){ /* 滑板 */
+    ctx.fillStyle="#e4572e";rr(-h*0.2,-7,h*0.42,7,3);ctx.fill();
+    ctx.fillStyle="#222";ctx.beginPath();ctx.arc(-h*0.12,1,4,0,7);ctx.arc(h*0.13,1,4,0,7);ctx.fill();}
+  ctx.restore();
+  /* 名牌 */
+  ctx.font="bold 13.5px sans-serif";var nw=ctx.measureText(p.name).width+18;
+  var nx=Math.max(6,Math.min(W-nw-6,x-nw/2)),ny=bottom-h-16;
+  ctx.fillStyle=p.needy&&p.state==="standing"&&wait>0.55?"rgba(255,210,63,.96)":"rgba(255,253,244,.94)";
+  rr(nx,ny,nw,24,12);ctx.fill();ctx.strokeStyle="#14232e";ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle="#14232e";ctx.textAlign="center";ctx.fillText(p.name,nx+nw/2,ny+17);
+}
+function drawHeads(t,stare){
+  for(var i=0;i<5;i++){
+    var x=48+i*74,y=252+Math.sin(t*1.7+i*1.3)*1.6;
+    ctx.fillStyle=CLOTH[(i+2)%6];rr(x-24,y+16,48,44,12);ctx.fill();
+    ctx.fillStyle=SKIN[i%4];ctx.beginPath();ctx.arc(x,y,19,0,7);ctx.fill();
+    ctx.fillStyle=i%2?"#3b2a20":"#6b4a2f";
+    ctx.beginPath();ctx.arc(x,y-5,19,Math.PI,0);ctx.fill();
+    var px=-3.2*(stare/100)-0.6, py=1.6*(stare/100);
+    ctx.fillStyle="#fff";ctx.beginPath();
+    ctx.ellipse(x-7,y+2,4.6,3.6,0,0,7);ctx.ellipse(x+7,y+2,4.6,3.6,0,0,7);ctx.fill();
+    ctx.fillStyle="#1c2733";ctx.beginPath();
+    ctx.arc(x-7+px,y+2+py,2.1,0,7);ctx.arc(x+7+px,y+2+py,2.1,0,7);ctx.fill();
+    if(stare>38){ctx.strokeStyle="#3b2a20";ctx.lineWidth=2.4;ctx.lineCap="round";
+      var a=(stare-38)/62*5;
+      ctx.beginPath();ctx.moveTo(x-12,y-7);ctx.lineTo(x-3,y-7+a);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(x+12,y-7);ctx.lineTo(x+3,y-7+a);ctx.stroke();}
+  }
+}
+function drawCat(x,bottom,h,t){
+  if(!(catImg.complete&&catImg.naturalWidth))return;
+  var w=h*0.57,jit=(g&&g.pressure>85&&mode==="play")?(Math.random()-0.5)*4:0;
+  ctx.save();ctx.translate(x+jit,bottom);ctx.rotate(-0.045+Math.sin(t*2.1)*0.02);
+  ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(0,3,w*0.42,8,0,0,7);ctx.fill();
+  ctx.shadowColor="rgba(0,0,0,.3)";ctx.shadowBlur=6;ctx.shadowOffsetY=3;
+  ctx.drawImage(catImg,-w/2,-h,w,h);
+  ctx.restore();
+}
+function drawHose(t){
+  var pr=g?g.pressure:18;
+  ctx.strokeStyle="#2e9e4f";ctx.lineCap="round";
+  ctx.lineWidth=15;ctx.beginPath();
+  ctx.moveTo(g&&g.youStanding?92:150,520);
+  ctx.bezierCurveTo(185,560,155,572,215,562);ctx.stroke();
+  ctx.lineWidth=13;
+  [[232,560,34,12],[238,548,27,10],[244,538,20,9]].forEach(function(e){
+    ctx.beginPath();ctx.ellipse(e[0],e[1],e[2],e[3],0,0,7);ctx.stroke();});
+  /* 打結處：壓力越大脹越大、抖越兇 */
+  var bulge=11+pr*0.16, jx=pr>70?(Math.random()-0.5)*(pr-70)*0.12:0;
+  ctx.fillStyle=pr>85?"#c23b2e":(pr>60?"#e08a2e":"#2e9e4f");
+  ctx.beginPath();ctx.ellipse(264+jx,530,bulge,bulge*0.78,0.5,0,7);ctx.fill();
+  ctx.strokeStyle="rgba(0,0,0,.3)";ctx.lineWidth=3;ctx.beginPath();
+  ctx.ellipse(264+jx,530,bulge*0.55,bulge*0.4,0.5,0,7);ctx.stroke();
+  ctx.strokeStyle="#2e9e4f";ctx.lineWidth=11;ctx.beginPath();
+  ctx.moveTo(272,526);ctx.quadraticCurveTo(310,512,332,526);ctx.stroke();
+  ctx.fillStyle="#8a8f98";rr(326,518,20,15,4);ctx.fill(); /* 噴嘴 */
+  if(pr>55&&mode==="play"&&Math.random()<0.35) /* 漏水滴 */
+    particles.push({x:264,y:518,vx:(Math.random()-0.5)*60,vy:-60-Math.random()*60,
+      t:0,life:0.5,col:"#37c8e8",s:2.5,grav:700});
+}
+function bar(x,y,w,h,frac,col,label){
+  ctx.fillStyle="rgba(13,34,54,.88)";rr(x-6,y-19,w+12,h+27,11);ctx.fill();
+  ctx.fillStyle="#fff6e8";ctx.font="900 13.5px sans-serif";ctx.textAlign="left";
+  ctx.fillText(label,x,y-5);
+  ctx.fillStyle="rgba(255,255,255,.22)";rr(x,y,w,h,h/2);ctx.fill();
+  ctx.fillStyle=col;if(frac>0.01){rr(x,y,Math.max(h,w*Math.min(1,frac)),h,h/2);ctx.fill();}
+}
+function drawScene(t){
+  var sx=shake>0?(Math.random()-0.5)*shake:0,sy=shake>0?(Math.random()-0.5)*shake:0;
+  ctx.setTransform(cv.width/W,0,0,cv.height/H,0,0);ctx.translate(sx,sy);
+  /* 車廂壁 + 車窗 */
+  var grad=ctx.createLinearGradient(0,0,0,700);
+  grad.addColorStop(0,"#d8ecf7");grad.addColorStop(0.55,"#a8cfe6");grad.addColorStop(1,"#7fa8c4");
+  ctx.fillStyle=grad;ctx.fillRect(-16,-16,W+32,H+32);
+  ctx.fillStyle="#274b66";ctx.fillRect(-16,64,W+32,128);
+  ctx.fillStyle="#bfe6ff";ctx.fillRect(-16,74,W+32,108);
+  ctx.fillStyle="#8fd0f2";
+  for(var i=0;i<6;i++){var wx=((i*110-(t*150)%110)+440)%440-30;ctx.fillRect(wx,74,26,108);}
+  ctx.fillStyle="#ffe9a8";ctx.beginPath();ctx.arc(330,102,17,0,7);ctx.fill();
+  ctx.strokeStyle="#274b66";ctx.lineWidth=7;
+  [96,195,294].forEach(function(x){ctx.beginPath();ctx.moveTo(x,64);ctx.lineTo(x,192);ctx.stroke();});
+  /* 拉環 */
+  ctx.strokeStyle="#5a6b78";ctx.lineWidth=3.5;
+  [58,150,242,334].forEach(function(x,i){
+    var sw=Math.sin(t*2.2+i)*4;
+    ctx.beginPath();ctx.moveTo(x,192);ctx.lineTo(x+sw,216);ctx.stroke();
+    ctx.strokeStyle="#f2b705";ctx.lineWidth=5;
+    ctx.beginPath();ctx.arc(x+sw,226,10,0,7);ctx.stroke();ctx.strokeStyle="#5a6b78";ctx.lineWidth=3.5;});
+  /* 對面乘客（全車目光來源） */
+  drawHeads(t,g?g.stare:0);
+  ctx.fillStyle="#3a6b8f";ctx.fillRect(-16,306,W+32,26);
+  /* 地板 */
+  ctx.fillStyle="#5d7183";ctx.fillRect(-16,520,W+32,196);
+  ctx.strokeStyle="rgba(255,255,255,.18)";ctx.lineWidth=2;
+  for(var fx=0;fx<6;fx++){ctx.beginPath();ctx.moveTo(fx*78-20,700);ctx.lineTo(fx*78+16,520);ctx.stroke();}
+  /* 博愛座 */
+  ctx.fillStyle="#123a5c";rr(52,338,196,128,20);ctx.fill();
+  ctx.fillStyle="#1d5a8f";rr(62,348,176,108,16);ctx.fill();
+  ctx.fillStyle="#123a5c";rr(44,452,214,44,16);ctx.fill();
+  ctx.fillStyle="#2e7ab8";rr(54,456,194,30,13);ctx.fill();
+  ctx.fillStyle="#8a8f98";ctx.fillRect(66,496,12,28);ctx.fillRect(222,496,12,28);
+  /* 角色 */
+  var p=g?g.passenger:null;
+  if(p&&p.state==="seated")drawPassenger(p,182,500,168,t);
+  if(g&&g.youStanding)drawCat(76,548,208,t);
+  else drawCat(140,508,232,t);
+  if(p&&p.state==="standing")drawPassenger(p,302,548,196,t);
+  drawHose(t);
+  ctx.fillStyle="#ffd23f";rr(86,318,128,32,9);ctx.fill();
+  ctx.strokeStyle="#0a1a2a";ctx.lineWidth=3;ctx.stroke();
+  ctx.fillStyle="#14232e";ctx.font="900 20px sans-serif";ctx.textAlign="center";
+  ctx.fillText("博 愛 座",150,342);
+  /* HUD */
+  if(g&&(mode==="play"||mode==="end")){
+    bar(16,34,150,13,g.stare/100,g.stare>70?"#e23b3b":(g.stare>40?"#f2b705":"#7ee787"),
+      "全車目光 "+Math.round(g.stare));
+    ctx.fillStyle="rgba(13,34,54,.88)";rr(190,10,118,42,11);ctx.fill();
+    ctx.fillStyle="#fff6e8";ctx.font="900 15px sans-serif";ctx.textAlign="center";
+    ctx.fillText("第 "+Math.min(HP.C.total,g.resolved+1)+" / "+HP.C.total+" 位",249,29);
+    ctx.font="bold 13px sans-serif";ctx.fillStyle="#ffd23f";
+    ctx.fillText("得分 "+g.score,249,46);
+    /* 壓力表（弱/完美/危險區間） */
+    var gx=16,gy=584,gw=358;
+    ctx.fillStyle="rgba(13,34,54,.88)";rr(gx-6,gy-21,gw+12,42,11);ctx.fill();
+    ctx.fillStyle="#fff6e8";ctx.font="900 13.5px sans-serif";ctx.textAlign="left";
+    ctx.fillText("水管壓力",gx,gy-6);
+    ctx.textAlign="right";ctx.fillStyle=g.pressure>85?"#ff8a8a":"#9fd8ff";
+    ctx.fillText(g.pressure>85?"要爆了！！":(g.passenger?"有人，別噴":"沒人，快放水"),gx+gw,gy-6);
+    ctx.fillStyle="rgba(255,255,255,.2)";rr(gx,gy,gw,14,7);ctx.fill();
+    ctx.fillStyle="rgba(126,231,135,.55)";
+    ctx.fillRect(gx+gw*HP.C.perfectLo/100,gy,gw*(HP.C.perfectHi-HP.C.perfectLo)/100,14);
+    ctx.fillStyle="rgba(226,59,59,.6)";ctx.fillRect(gx+gw*HP.C.perfectHi/100,gy,gw*(100-HP.C.perfectHi)/100,14);
+    ctx.fillStyle=g.pressure>85?"#e23b3b":(g.pressure>=HP.C.perfectLo?"#37c8e8":"#2e86e4");
+    if(g.pressure>1){rr(gx,gy,Math.max(14,gw*g.pressure/100),14,7);ctx.fill();}
+    ctx.fillStyle="#fff";ctx.font="bold 10.5px sans-serif";ctx.textAlign="center";
+    ctx.fillText("完美",gx+gw*(HP.C.perfectLo+HP.C.perfectHi)/200,gy+11);
+  }
+  bubbles.forEach(function(b){
+    ctx.font="bold 15px sans-serif";
+    var w=ctx.measureText(b.text).width+22;
+    var bx=Math.max(8,Math.min(W-w-8,b.x-w/2)),by=b.y-b.t*16;
+    ctx.fillStyle="rgba(255,253,244,.96)";rr(bx,by,w,30,14);ctx.fill();
+    ctx.strokeStyle="#14232e";ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle=b.col;ctx.textAlign="center";ctx.fillText(b.text,bx+w/2,by+20);
+  });
+  particles.forEach(function(pt){ctx.globalAlpha=1-pt.t/pt.life;
+    ctx.fillStyle=pt.col;ctx.beginPath();ctx.arc(pt.x,pt.y,pt.s/2+1,0,7);ctx.fill();ctx.globalAlpha=1;});
+  if(flash>0){ctx.fillStyle=flashCol;ctx.globalAlpha=flash*0.5;
+    ctx.fillRect(-16,-16,W+32,H+32);ctx.globalAlpha=1;}
+}
+
+/* ---------- 主迴圈 ---------- */
+var giveBtn=document.getElementById("btnGive"),relBtn=document.getElementById("btnRelease");
+var giveHint=document.getElementById("giveHint"),relHint=document.getElementById("relHint");
+function frame(ts){
+  requestAnimationFrame(frame);
+  var dt=Math.min(0.05,(ts-lastTs)/1000||0.016);lastTs=ts;
+  if(mode==="play"&&g){
+    HP.step(g,dt,pendingAction);pendingAction=null;
+    handleEvents();
+    var p=g.passenger;
+    giveBtn.classList.toggle("dim",!(p&&p.state==="standing"));
+    relBtn.classList.toggle("dim",g.releaseCd>0);
+    giveHint.textContent=!(p&&p.state==="standing")?"等下一位上車"
+      :(p.t>1.2?(p.needy?"他站不穩，在晃…":"他站得超穩"):"看清楚誰真的需要");
+    relHint.textContent=g.releaseCd>0?"水管回氣中…"
+      :(p?"有人！放了會噴到他":(g.pressure<HP.C.weakBelow?"壓力太低，結會更緊":"現在沒人，快放！"));
+    if(g.phase!=="play")endGame();
+  }
+  if(shake>0)shake=Math.max(0,shake-dt*40);
+  if(flash>0)flash=Math.max(0,flash-dt);
+  if(wetT>0)wetT-=dt;
+  particles=particles.filter(function(pt){pt.t+=dt;pt.x+=pt.vx*dt;pt.y+=pt.vy*dt;
+    pt.vy+=(pt.grav||620)*dt;return pt.t<pt.life;});
+  bubbles=bubbles.filter(function(b){b.t+=dt;return b.t<b.life;});
+  drawScene(ts/1000);
+}
+requestAnimationFrame(frame);
+
+/* ---------- 測試 / 截圖模式（不影響正常遊玩） ---------- */
+function smartAction(gg){
+  var p=gg.passenger;
+  if(p&&p.state==="standing"&&p.needy&&p.t>0.3)return "give";
+  if(!p&&gg.pressure>48&&gg.releaseCd<=0)return "release";
+  if(gg.pressure>91&&gg.releaseCd<=0)return "release";
+  return null;
+}
+var qs=new URLSearchParams(location.search);
+if(qs.has("shot")){
+  var kind=qs.get("shot");
+  startGame(2026122309);
+  var guard=0;
+  if(kind==="play"){
+    while(guard++<60*120){
+      HP.step(g,1/60,smartAction(g));
+      if(g.resolved>=2&&g.passenger&&g.passenger.state==="standing"&&g.passenger.t>1.6)break;
+    }
+    bubbles=[];
+    g.pressure=Math.max(g.pressure,74);g.stare=Math.max(g.stare,38);
+    bubble(150,205,"全車在看你…","#b01a1a");
+  }else if(kind==="win"||kind==="lose"){
+    while(g.phase==="play"&&guard++<60*240)
+      HP.step(g,1/60,kind==="win"?smartAction(g):null);
+    endGame();
+  }
+  if(kind==="start"){mode="start";g=null;bubbles=[];
+    document.getElementById("startPanel").classList.remove("hidden");
+    document.getElementById("btns").classList.add("hidden");}
+}
+if(qs.has("test")){
+  var out={errors:[]};
+  window.addEventListener("error",function(e){out.errors.push(String(e.message));});
+  function botPlay(seed,mode2){
+    var gg=HP.createGame(seed),steps=0;
+    while(gg.phase==="play"&&steps++<60*300){
+      var act=null;
+      if(mode2==="smart")act=smartAction(gg);
+      else if(mode2==="mash")act=steps%20===0?(steps%40===0?"give":"release"):null;
+      HP.step(gg,1/60,act);
+    }
+    return {phase:gg.phase,reason:gg.loseReason,score:gg.score,
+      seatedCorrect:gg.seatedCorrect,fakeGiven:gg.fakeGiven,wet:gg.wet,sec:Math.round(gg.t)};
+  }
+  out.smart=botPlay(2026122309,"smart");
+  out.idle=botPlay(2026122309,"idle");
+  out.mash=botPlay(2026122309,"mash");
+  document.title="TEST:"+JSON.stringify(out);
+  var pre=document.createElement("pre");pre.id="testOut";pre.textContent=JSON.stringify(out);
+  document.body.appendChild(pre);
+}
+</script>
+<script src="../../assets/mobile.js"></script>
+</body>
+</html>
