@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Encode assets/jumi-actions/*.png into each pixelcore game's jumi.js.
 
-Source sheet: assets/jumi-actions-sheet.png (one image, 12 poses, generated
+Source sheet: assets/jumi-actions-sheet.webp (one image, 12 poses, generated
 with the user's reference character), split + keyed by
 tools/split_sprite_sheet.py. Frames are scaled by one factor per game
 (walk height = the game's previous side-sprite height), jointly quantized
@@ -22,7 +22,7 @@ GAMES = {'pixel-lamp-can': 44, 'night-market': 38, 'fridge-door': 51, 'fishing':
 CS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+,-.:;<=>?@[]^_{|}~'
 
 TEMPLATE = '''// 焗米多動作 sprite 版（2026-12-20 使用者令：Nanobanana 一張圖多個動作，
-// 自己載下來分割去背影像處理）。圖源 reference-sheet：assets/jumi-actions-sheet.png
+// 自己載下來分割去背影像處理）。圖源 reference-sheet：assets/jumi-actions-sheet.webp
 // （照使用者參考圖角色生成 12 動作：walk1-4/crouch/jump/fall/land/sit/lie/swipe/dance），
 // tools/split_sprite_sheet.py 洋紅 key + 連通元件分割去背 -> assets/jumi-actions/*.png，
 // tools/gen_jumi_actions.py 同比例縮放 + 共同量化 + RLE 編進本檔。

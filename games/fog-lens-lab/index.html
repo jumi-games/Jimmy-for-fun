@@ -260,8 +260,35 @@ $("#copyBtn").onclick=async()=>{
   const score=scoreOf(S);
   const lines=[`霧眼透鏡 QA 報告 — ${score}/100 ${verdict(score)[0]}`,""];
   for(const c of lastChecks)lines.push(`${c.st===1?"[過]":c.st===.5?"[擦邊]":"[不過]"} ${c.label}${c.st<1?" → "+c.fix:""}（${c.src}）`);
-  lines.push("","門檻來源：Apple／Google／NN/g／Hodent／Celeste 等公開研究。<br>`+
-        (tap.size>=48?"≥48px：這是 Google 說的舒服尺寸。把滑桿拉到 28px 再測一次比比看。":
+  lines.push("","門檻來源：Apple／Google／NN/g／Hodent／Celeste 等公開研究。","焗米霧眼透鏡實驗室 https://jumi-games.pages.dev/games/fog-lens-lab/");
+  try{await navigator.clipboard.writeText(lines.join("\n"));$("#copyMsg").textContent="複製好了，貼給你的遊戲看。";}
+  catch(e){$("#copyMsg").textContent="複製被瀏覽器擋了，長按選取逐項判決自己抄。";}
+};
+
+/* 拇指實測：目標大小 = 目前 touch 參數，戳中 10 顆結算 */
+let tap=null;
+function placeTarget(){
+  const arena=$("#arena"),t=$("#target"),size=tap.size;
+  t.style.width=size+"px";t.style.height=size+"px";t.style.fontSize=Math.max(12,size*.5)+"px";
+  t.style.left=Math.random()*Math.max(0,arena.clientWidth-size)+"px";
+  t.style.top=Math.random()*Math.max(0,arena.clientHeight-size)+"px";
+  t.style.display="grid";
+}
+$("#tapStart").onclick=()=>{
+  tap={size:S.touch,hit:0,miss:0,t0:performance.now()};
+  $("#tapStats").textContent="";
+  $("#tapMsg").textContent=`目標 ${tap.size}px，中了 0/10`;
+  placeTarget();
+};
+$("#arena").addEventListener("pointerdown",e=>{
+  if(!tap)return;
+  if(e.target.id==="target"){
+    tap.hit++;
+    if(tap.hit>=10){
+      const sec=((performance.now()-tap.t0)/1000).toFixed(1);
+      $("#target").style.display="none";
+      $("#tapMsg").textContent=`戳完 10 顆：${sec} 秒，失手 ${tap.miss} 次`;
+      $("#tapStats").textContent=(tap.size>=48?"≥48px：這是 Google 說的舒服尺寸。把滑桿拉到 28px 再測一次比比看。":
          tap.size>=44?"44px 是 Apple 下限，擦邊。拉到 52px 再測，感受差多少。":
          "低於 44px 下限——你剛剛的失手，就是玩家每天的日常。");
       tap=null;

@@ -40,7 +40,7 @@ python3 tools/sprite_pipeline.py sheet.webp name1,name2,name3,name4,name5,name6
 cucumber 小黃瓜、hairdryer 吹風機、broom 掃帚、slipper 拖鞋、
 boxtrap 紙箱陷阱、thundercloud 雷雲、laserbot 雷射機器人、tape 膠帶、
 plasticbag 塑膠袋、mirror 魔鏡、alarmclock 鬧鐘、ceilingfan 吊扇。
-預覽 `assets/sprites/enemies-contact.png`。
+預覽 `assets/sprites/enemies-contact.webp`。
 
 舊三樣(吸塵器/狗/水槍)用爛了。新遊戲先從這 12 挑,機制要配:
 小黃瓜=驚嚇跳、吹風機=吹走、膠帶=黏住減速、雷射=引誘走位、

@@ -1,6 +1,6 @@
 # 史萊姆焗米 — 八層動作概念（2026-12-20 重做）
 
-一張圖多動作（`assets/jumi-slime-sheet.png`，照使用者參考圖角色生成）→
+一張圖多動作（`assets/jumi-slime-sheet.webp`，照使用者參考圖角色生成）→
 `tools/split_sprite_sheet.py` 分割去背 → 本目錄 12 張透明 PNG。
 第一列是分層組裝示範，其餘是全層動作幀。
 

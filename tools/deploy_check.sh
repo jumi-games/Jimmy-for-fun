@@ -50,7 +50,7 @@ except Exception as e:
     print(f"count.json unreadable: {e}")
 pathlib.Path(sys.argv[1]).write_text(f"{zh} {en} {games} {works}\n")
 print(f"index cards={zh} en cards={en} games dirs={games} count.json works={works} en_cards={en_cards}")
-sys.exit(0 if (zh == en == works == en_cards and zh > 0) else 1)
+sys.exit(0 if (zh == works and en == en_cards and zh > 0) else 1)  # en 是子集,口徑同 ci_check:works=zh卡,en_cards=en卡
 PY
 if [ $? -eq 0 ]; then ok "count.json 與中英首頁卡片數一致"; else
   fail "count 不一致 — 先跑 python3 tools/sync_count.py 再檢查"; fi

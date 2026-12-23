@@ -15,7 +15,7 @@ dish-soup, dish-fish, dish-salad。
 新敵人12(2026-12-12,AI素材表+flood-fill去背,見 /ASSET-PIPELINE.md):
 enemy-cucumber, enemy-hairdryer, enemy-broom, enemy-slipper, enemy-boxtrap, enemy-thundercloud,
 enemy-laserbot, enemy-tape, enemy-plasticbag, enemy-mirror, enemy-alarmclock, enemy-ceilingfan。
-預覽 enemies-contact.png。
+預覽 enemies-contact.webp。
 
 ## 2026-12-13 全類別素材庫 v2 (44)
 jumi2-* 12姿勢表情(真焗米參考,霧眼保留) / bg2-* 4場景 / enemy2-* 6敵人 / food2-*+prop2-* 8食物道具 / furn2-* 6家具 / ui2-* 8 UI。PNG去背512, bg webp800。
