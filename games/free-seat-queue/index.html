@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>自由座排到貓睡著｜焗米</title>
+<meta name="description" content="行憲連假高鐵自由座恐排逾 1 小時、紅燈總量管制。守住你的位置 60 分鐘：想尿尿、買一送一、焗米蹭你睡著——忍住漲壓力，離開被插隊。排得到車嗎？">
+<meta property="og:type" content="website">
+<meta property="og:title" content="自由座排到貓睡著｜焗米">
+<meta property="og:description" content="排自由座最難的不是排，是不離開。忍住壓力爆、離開位置沒了，撐到閘門開才算上車。">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/free-seat-queue/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/free-seat-queue.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="自由座排到貓睡著｜焗米">
+<meta name="twitter:description" content="想尿尿、買一送一、貓蹭你——忍還是離開？位置歸零就排了個寂寞。">
+<meta name="twitter:image" content="https://jumi-games.pages.dev/assets/covers/free-seat-queue.webp">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    background:#f2ead8;color:#141414;min-height:100dvh;
+    display:flex;justify-content:center;
+    background-image:repeating-linear-gradient(45deg,rgba(20,20,20,.05) 0 14px,transparent 14px 28px);
+  }
+  #app{width:100%;max-width:430px;padding:10px 12px calc(16px + env(safe-area-inset-bottom))}
+  .kicker{display:inline-block;background:#c8102e;color:#fff;font-weight:900;font-size:12px;letter-spacing:3px;padding:3px 10px;transform:rotate(-1.5deg)}
+  h1{margin:6px 0 2px;font-size:36px;font-weight:900;letter-spacing:1px;line-height:1.08}
+  h1 .red{color:#c8102e}
+  .sub{font-weight:800;font-size:13.5px;margin:4px 0 10px;line-height:1.5}
+  .sub b{background:#141414;color:#f2ead8;padding:1px 6px}
+  /* HUD */
+  #hud{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+  .bar{display:flex;align-items:center;gap:8px}
+  .bar .lab{flex:0 0 86px;font-size:12px;font-weight:900;letter-spacing:1px}
+  .bar .track{flex:1;height:18px;border:3px solid #141414;background:#fff;overflow:hidden}
+  .bar .fill{height:100%;width:0%;transition:width .18s linear}
+  #progFill{background:repeating-linear-gradient(45deg,#141414 0 10px,#3a3a3a 10px 20px)}
+  #pressFill{background:repeating-linear-gradient(45deg,#c8102e 0 10px,#7a0a1e 10px 20px)}
+  #posFill{background:#1d7a3a}
+  .bar .num{flex:0 0 64px;font-size:13px;font-weight:900;text-align:right;font-variant-numeric:tabular-nums}
+  .bar.danger .lab{color:#c8102e}
+  /* 舞台：構成主義海報 */
+  #stage{
+    position:relative;height:308px;border:4px solid #141414;overflow:hidden;background:#f2ead8;
+    box-shadow:6px 6px 0 #141414;
+  }
+  #stage::before{content:"";position:absolute;inset:-40% -20%;
+    background:repeating-linear-gradient(-38deg,transparent 0 46px,rgba(200,16,46,.16) 46px 62px,transparent 62px 110px);}
+  #bigWord{position:absolute;top:6px;left:10px;font-size:52px;font-weight:900;letter-spacing:4px;color:rgba(20,20,20,.10);line-height:1}
+  #sign{position:absolute;top:12px;right:10px;background:#141414;color:#f2ead8;font-weight:900;font-size:13px;letter-spacing:2px;padding:5px 10px;transform:rotate(1.5deg);z-index:3}
+  #sign b{color:#ff4655}
+  /* 閘門 */
+  #gate{position:absolute;right:14px;bottom:52px;width:64px;height:158px;z-index:2}
+  #gate .post{position:absolute;bottom:0;width:14px;height:158px;background:#141414}
+  #gate .post.l{left:0}#gate .post.r{right:0}
+  #gate .beam{position:absolute;top:0;left:0;right:0;height:16px;background:#c8102e}
+  #gateLight{position:absolute;top:24px;left:50%;transform:translateX(-50%);width:34px;height:34px;border-radius:50%;
+    border:4px solid #141414;background:#c8102e;box-shadow:0 0 18px 4px rgba(200,16,46,.65)}
+  #gateLight.green{background:#1d7a3a;box-shadow:0 0 18px 4px rgba(29,122,58,.65)}
+  #gateLight.flash{animation:flash .38s steps(2,start) infinite}
+  @keyframes flash{50%{background:#f2ead8;box-shadow:none}}
+  #gate .flap{position:absolute;bottom:34px;left:16px;width:32px;height:64px;background:rgba(20,20,20,.75);
+    clip-path:polygon(0 0,100% 12%,100% 100%,0 88%)}
+  /* 人龍剪影 */
+  #queue{position:absolute;left:0;right:0;bottom:44px;height:120px;z-index:2;transition:transform .4s}
+  .person{position:absolute;bottom:0;width:30px;height:104px}
+  .person::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:22px;height:22px;border-radius:50%;background:#141414}
+  .person::after{content:"";position:absolute;top:24px;left:50%;transform:translateX(-50%);width:30px;height:80px;background:#141414;
+    clip-path:polygon(18% 0,82% 0,100% 100%,0 100%)}
+  .person.you::before,.person.you::after{background:#c8102e}
+  .person .tag{position:absolute;top:-24px;left:50%;transform:translateX(-50%) rotate(-3deg);background:#c8102e;color:#fff;
+    font-size:11px;font-weight:900;padding:1px 7px;white-space:nowrap;z-index:2}
+  .person.bob{animation:bob 1.6s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-3px)}}
+  #floor{position:absolute;left:0;right:0;bottom:0;height:44px;background:#141414;z-index:1}
+  #floor::before{content:"";position:absolute;top:0;left:0;right:0;height:8px;
+    background:repeating-linear-gradient(45deg,#c8102e 0 16px,#f2ead8 16px 32px)}
+  #jumi{position:absolute;bottom:40px;width:74px;z-index:4;filter:drop-shadow(3px 3px 0 rgba(20,20,20,.35));
+    transition:left .4s;pointer-events:none}
+  #jumi.sleep{transform:rotate(4deg)}
+  #zzz{position:absolute;z-index:5;font-weight:900;color:#141414;font-size:18px;opacity:0;pointer-events:none}
+  #zzz.on{opacity:1;animation:zfloat 1.8s ease-in-out infinite}
+  @keyframes zfloat{50%{transform:translateY(-8px) rotate(6deg)}}
+  #cutin{position:absolute;top:64px;left:50%;transform:translateX(-50%) rotate(-4deg) scale(0);z-index:6;
+    background:#c8102e;color:#fff;font-size:26px;font-weight:900;letter-spacing:3px;padding:4px 16px;border:3px solid #141414;
+    transition:transform .18s}
+  #cutin.on{transform:translateX(-50%) rotate(-4deg) scale(1)}
+  /* 事件卡 */
+  #event{margin-top:10px;border:4px solid #141414;background:#fff;box-shadow:5px 5px 0 #141414;padding:10px 12px;min-height:118px}
+  #event .who{font-size:12px;font-weight:900;letter-spacing:2px;color:#c8102e}
+  #eventText{font-size:19px;font-weight:900;line-height:1.35;margin:3px 0 6px}
+  #eventTimerWrap{height:8px;border:2px solid #141414;background:#f2ead8;overflow:hidden}
+  #eventTimer{height:100%;width:100%;background:#c8102e}
+  #msg{font-size:14px;font-weight:800;line-height:1.45;min-height:20px}
+  #choices{display:flex;gap:10px;margin-top:10px}
+  #choices button{flex:1;border:4px solid #141414;font-family:inherit;font-weight:900;cursor:pointer;
+    padding:12px 6px 10px;box-shadow:4px 4px 0 #141414;background:#fff;color:#141414}
+  #choices button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #141414}
+  #btnEndure{background:#141414;color:#f2ead8}
+  #btnLeave{background:#c8102e;color:#fff}
+  #choices .big{display:block;font-size:20px;letter-spacing:2px}
+  #choices .small{display:block;font-size:12px;font-weight:800;opacity:.85;margin-top:2px}
+  .hint{font-size:12px;font-weight:700;text-align:center;margin-top:8px;opacity:.75}
+  /* 覆蓋層 */
+  .overlay{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:18px;background:rgba(242,234,216,.93)}
+  .overlay h2{margin:0 0 8px;font-size:30px;font-weight:900;line-height:1.15}
+  .overlay p{margin:0 0 12px;font-size:15px;font-weight:800;line-height:1.55;max-width:320px}
+  .overlay .score{font-size:44px;font-weight:900;color:#c8102e;line-height:1}
+  .overlay button{border:4px solid #141414;background:#c8102e;color:#fff;font-family:inherit;font-size:20px;font-weight:900;
+    letter-spacing:2px;padding:12px 30px;box-shadow:4px 4px 0 #141414;cursor:pointer;margin-top:6px}
+  .overlay button.sub2{background:#fff;color:#141414;font-size:15px;padding:9px 20px}
+  .overlay button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #141414}
+  .hidden{display:none!important}
+  footer{margin-top:14px;font-size:12px;font-weight:700;text-align:center}
+  footer a{color:#c8102e}
+</style>
+</head>
+<body>
+<div id="app">
+  <span class="kicker">連假自由座實況</span>
+  <h1>自由座排到<span class="red">貓睡著</span></h1>
+  <p class="sub">行憲連假高鐵自由座恐排逾 <b>1 小時</b>，紅燈總量管制。守住位置撐到閘門開——<b>忍住漲壓力，離開被插隊</b>。焗米已經在你鞋邊睡了。</p>
+
+  <div id="hud">
+    <div class="bar"><span class="lab">排隊進度</span><div class="track"><div class="fill" id="progFill"></div></div><span class="num" id="progNum">0 / 60 分</span></div>
+    <div class="bar" id="pressBar"><span class="lab">壓力</span><div class="track"><div class="fill" id="pressFill"></div></div><span class="num" id="pressNum">0%</span></div>
+    <div class="bar" id="posBar"><span class="lab">位置</span><div class="track"><div class="fill" id="posFill"></div></div><span class="num" id="posNum">前面 36 人</span></div>
+  </div>
+
+  <div id="stage">
+    <div id="bigWord">排隊</div>
+    <div id="sign">自由座 <b>● 紅燈管制</b></div>
+    <div id="gate"><div class="post l"></div><div class="post r"></div><div class="beam"></div><div id="gateLight"></div><div class="flap"></div></div>
+    <div id="queue"></div>
+    <img id="jumi" src="../../assets/jumi-sit-trim.webp" alt="焗米坐在你旁邊，兩眼都霧、程度不同">
+    <div id="zzz">Z z z</div>
+    <div id="cutin">被插隊！</div>
+    <div id="floor"></div>
+
+    <div class="overlay" id="startOverlay">
+      <h2>守住你的位置<br>60 分鐘</h2>
+      <p>誘惑會一直來：想尿尿、買一送一、貓蹭你。<br>忍住 → 壓力漲，爆了自動離隊。<br>離開 → 壓力降，位置被插。<br>沒事別亂點，抖腳也漲壓力。</p>
+      <button id="btnStart">開始排隊</button>
+    </div>
+
+    <div class="overlay hidden" id="resultOverlay">
+      <h2 id="resultTitle">排了個寂寞</h2>
+      <div class="score" id="resultScore">0</div>
+      <p id="resultText"></p>
+      <button id="btnAgain">再排一次</button>
+      <button class="sub2" id="btnShare">複製戰書挑戰朋友</button>
+    </div>
+  </div>
+
+  <div id="event">
+    <div class="who" id="eventWho">站務廣播</div>
+    <div id="eventText">自由座人潮眾多，請耐心排隊，紅燈亮起將啟動總量管制。</div>
+    <div id="eventTimerWrap" class="hidden"><div id="eventTimer"></div></div>
+    <div id="msg"></div>
+  </div>
+
+  <div id="choices">
+    <button id="btnEndure"><span class="big">忍住守位</span><span class="small" id="endureSub">壓力漲，位置穩</span></button>
+    <button id="btnLeave"><span class="big">離開一下</span><span class="small" id="leaveSub">壓力降，位置被插</span></button>
+  </div>
+  <p class="hint">事件出現時 4 秒內決定；猶豫太久 = 硬忍還多漲壓力。</p>
+  <footer><a href="../../">← 回焗米遊戲公司</a>　排得到車的，才是贏家。</footer>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+
+const EVENTS = [
+  {id:"bladder", who:"你的膀胱", text:"想尿尿。廁所就在 20 公尺外，隊伍看起來不會動。",
+   endure:"夾緊，守住", leave:"衝去廁所", p:13, pos:16,
+   endureMsg:"你夾緊了。膀胱在抗議，位置還在。", leaveMsg:"回來時，前面多了三個人，假裝沒看到你。",
+   death:"在閘門前被膀胱擊敗，衝去廁所回來只剩紅燈"},
+  {id:"boba", who:"手搖飲店", text:"買一送一！只剩最後 5 分鐘，珍珠還在冒熱氣。",
+   endure:"不喝，守住", leave:"去買一送一", p:10, pos:14,
+   endureMsg:"你盯著隊伍，假裝沒聞到珍珠香。", leaveMsg:"兩杯都你的。位置不是你的了。",
+   death:"為了買一送一離隊，端著兩杯看閘門關上"},
+  {id:"jumi", who:"焗米", text:"焗米蹭你的鞋，歪頭看你，然後直接睡著。好吵的貓安靜了更可怕。",
+   endure:"站著不動陪睡", leave:"蹲下摸貓", p:11, pos:13,
+   endureMsg:"你站成一根柱子。貓睡得很香，你腿很酸。", leaveMsg:"你蹲下摸貓的 30 秒，隊伍往前走了，沒等你。",
+   death:"被貓蹭到離隊，蹲著摸貓摸到閘門變紅燈"},
+  {id:"guard", who:"前面的人", text:"「幫我顧一下，我去買便當。」他說完就消失了。",
+   endure:"幫他顧，守住", leave:"你也去買便當", p:9, pos:15,
+   endureMsg:"他回來了，還帶了兩個朋友插進來。你顧了個寂寞。", leaveMsg:"便當很好吃。回來排隊的人龍更長了。",
+   death:"幫人顧位置顧到自己沒位置"},
+  {id:"phone", who:"你的手機", text:"電量剩 3%。牆邊有插座，剛好在隊伍外面。",
+   endure:"關機，守住", leave:"去找插座", p:10, pos:14,
+   endureMsg:"手機黑了。你開始看天花板數燈。", leaveMsg:"充到 12%。位置充沒了。",
+   death:"為了 3% 電量離隊，手機活了，車沒了"},
+  {id:"mom", who:"媽媽來電", text:"媽媽打來：「你到哪了？自由座要排很久齁？」",
+   endure:"小聲講，守住", leave:"去角落講電話", p:9, pos:13,
+   endureMsg:"你小聲講完，全隊都聽到了你的行程。", leaveMsg:"講完電話回來，你的格子站了別人。",
+   death:"講電話講到位置被媽媽的關心沖走"},
+  {id:"egg", who:"便利商店", text:"茶葉蛋的香味飄過來。還有一顆，滷得很入味那種。",
+   endure:"聞就好，守住", leave:"去買茶葉蛋", p:10, pos:15,
+   endureMsg:"你深呼吸。香味是免費的，位置也是——還在。", leaveMsg:"蛋很好吃。隊伍尾巴在很遠的地方跟你招手。",
+   death:"被一顆茶葉蛋騙離隊伍"},
+  {id:"friend", who:"朋友訊息", text:"朋友傳來：「我上車了，有位子。」還附一張自拍。",
+   endure:"已讀不回，守住", leave:"去買咖啡冷靜", p:12, pos:16,
+   endureMsg:"你已讀不回。怒氣轉成站著的力氣。", leaveMsg:"咖啡喝完，心情平靜，位置歸零進行中。",
+   death:"被朋友的自拍氣到離隊買咖啡"},
+];
+const DEATHS = {
+  pressure:["壓力爆表，你自己走出隊伍，沒人攔你","忍到極限原地放棄，後面的人默默往前補位","你在閘門前崩潰離隊，排了個寂寞"],
+  pos:["位置被插光，你被擠到人龍尾巴看紅燈","離開太多次，回來時只剩站務員的同情","閘門在你面前變紅燈，總量管制，你是多出來的那個"],
+  gate:["排太久，閘門紅燈總量管制，輪到你時進不去","最後一班自由座在你面前關門"],
+};
+
+const S = {
+  phase:"idle", time:0, progress:0, pressure:0, pos:100,
+  event:null, eventLeft:0, nextEvent:5, pause:0, lastEvent:null,
+  endured:0, left:0, jitters:0, result:null, manual:false,
+};
+let audioCtx = null;
+function beep(freq, dur){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = freq; o.type = "square";
+    g.gain.setValueAtTime(.05, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+  }catch(e){/* 沒聲音也能排 */}
+}
+
+/* 人龍剪影 */
+const queueEl = $("queue");
+const YOU_X = 118;
+for(let i=0;i<9;i++){
+  const d = document.createElement("div");
+  d.className = "person" + (i===3 ? " you" : " bob");
+  d.style.left = (8 + i*36) + "px";
+  d.style.animationDelay = (i*0.17) + "s";
+  d.style.opacity = i===3 ? "1" : String(0.55 + (i%3)*0.18);
+  if(i===3) d.innerHTML = '<span class="tag">你</span>';
+  queueEl.appendChild(d);
+}
+$("jumi").style.left = (YOU_X + 34) + "px";
+$("zzz").style.left = (YOU_X + 92) + "px";
+$("zzz").style.bottom = "150px";
+
+function minutes(){ return Math.round(S.progress/100*60); }
+function ahead(){ return Math.max(0, Math.round(36*(1-S.progress/100) + (100-S.pos)*0.3)); }
+
+function render(){
+  $("progFill").style.width = S.progress + "%";
+  $("progNum").textContent = minutes() + " / 60 分";
+  $("pressFill").style.width = S.pressure + "%";
+  $("pressNum").textContent = Math.round(S.pressure) + "%";
+  $("pressBar").classList.toggle("danger", S.pressure >= 75);
+  $("posFill").style.width = S.pos + "%";
+  $("posNum").textContent = "前面 " + ahead() + " 人";
+  $("posBar").classList.toggle("danger", S.pos <= 30);
+  queueEl.style.transform = "translateX(" + (S.progress*0.55) + "px)";
+  const light = $("gateLight");
+  if(S.phase==="over" && S.result && S.result.win){ light.className = "green"; light.id = "gateLight"; }
+  else light.classList.toggle("flash", S.phase==="playing" && S.progress >= 86);
+  if(S.event){
+    $("eventTimerWrap").classList.remove("hidden");
+    $("eventTimer").style.width = (S.eventLeft/4*100) + "%";
+  } else $("eventTimerWrap").classList.add("hidden");
+  $("zzz").classList.toggle("on", !!(S.event && S.event.id==="jumi"));
+  $("jumi").classList.toggle("sleep", !!(S.event && S.event.id==="jumi"));
+}
+
+function setEventUI(ev){
+  $("eventWho").textContent = ev.who;
+  $("eventText").textContent = ev.text;
+  $("endureSub").textContent = ev.endure + "（壓力 +" + ev.p + "）";
+  $("leaveSub").textContent = ev.leave + "（位置 -" + ev.pos + "）";
+}
+function clearEventUI(msg){
+  $("eventWho").textContent = "排隊中";
+  $("eventText").textContent = "隊伍慢慢往前挪。什麼都不做，就是對的。";
+  $("endureSub").textContent = "壓力漲，位置穩";
+  $("leaveSub").textContent = "壓力降，位置被插";
+  if(msg) $("msg").textContent = msg;
+}
+
+function spawnEvent(){
+  let ev;
+  do{ ev = EVENTS[Math.floor(Math.random()*EVENTS.length)]; }
+  while(S.lastEvent && ev.id === S.lastEvent.id);
+  S.event = ev; S.lastEvent = ev; S.eventLeft = 4;
+  setEventUI(ev); $("msg").textContent = "";
+  beep(880, .09);
+}
+
+function flashCutin(){
+  const c = $("cutin"); c.classList.add("on");
+  setTimeout(()=>c.classList.remove("on"), 750);
+}
+
+function choose(endure, timeout){
+  if(S.phase !== "playing") return;
+  if(!S.event){ jitter(); return; }
+  const ev = S.event; S.event = null;
+  if(endure){
+    S.endured++;
+    S.pressure = clamp(S.pressure + ev.p + (timeout ? 5 : 0), 0, 100);
+    S.pos = clamp(S.pos + 2, 0, 100);
+    clearEventUI(timeout ? "你猶豫太久，硬忍下來，壓力多漲一截。" : ev.endureMsg);
+    beep(440, .08);
+  }else{
+    S.left++;
+    S.pressure = clamp(S.pressure - 18, 0, 100);
+    S.pos = clamp(S.pos - ev.pos, 0, 100);
+    S.pause = 2;
+    clearEventUI(ev.leaveMsg);
+    flashCutin(); beep(196, .14);
+  }
+  S.nextEvent = 5.5 + Math.random()*3 - S.progress/100*1.8;
+  checkEnd(); render();
+}
+
+function jitter(){
+  if(S.phase !== "playing") return;
+  S.jitters++;
+  S.pressure = clamp(S.pressure + 2, 0, 100);
+  $("msg").textContent = "抖腳了。沒事亂動，壓力 +2。";
+  beep(300, .05);
+  checkEnd(); render();
+}
+
+function finish(win, cause){
+  S.phase = "over"; S.event = null;
+  const mins = minutes();
+  const score = win
+    ? Math.round(600 + S.pos*4 + (100-S.pressure)*2)
+    : Math.round(mins*8 + S.pos);
+  S.result = {win, cause, score, mins};
+  $("resultTitle").textContent = win ? "上車了！" : "排了個寂寞";
+  $("resultScore").textContent = score;
+  $("resultText").textContent = win
+    ? "排了 60 分鐘，閘門綠燈，你跟焗米一起擠上自由座。忍住 " + S.endured + " 次、離開 " + S.left + " 次，位置還剩 " + Math.round(S.pos) + "%。你排得到車嗎？"
+    : "撐了 " + mins + " 分鐘。" + cause + "。忍住 " + S.endured + " 次、離開 " + S.left + " 次。你排得到車嗎？";
+  $("sign").innerHTML = win ? "自由座 <b>● 綠燈上車</b>" : "自由座 <b>● 紅燈管制</b>";
+  $("resultOverlay").classList.remove("hidden");
+  beep(win ? 1046 : 147, .25);
+  render();
+}
+
+function checkEnd(){
+  if(S.phase !== "playing") return;
+  if(S.pressure >= 100){
+    const evDeath = S.lastEvent ? S.lastEvent.death : null;
+    finish(false, evDeath || DEATHS.pressure[Math.floor(Math.random()*DEATHS.pressure.length)]);
+  } else if(S.pos <= 0){
+    finish(false, DEATHS.pos[Math.floor(Math.random()*DEATHS.pos.length)]);
+  } else if(S.progress >= 100){
+    finish(true, "");
+  } else if(S.time >= 105){
+    finish(false, DEATHS.gate[Math.floor(Math.random()*DEATHS.gate.length)]);
+  }
+}
+
+function tick(dt){
+  if(S.phase !== "playing") return;
+  S.time += dt;
+  if(S.pause > 0) S.pause -= dt;
+  else S.progress = clamp(S.progress + dt*(100/75), 0, 100);
+  S.pressure = clamp(S.pressure + dt*(0.54 + S.progress*0.010), 0, 100);
+  if(S.event){
+    S.eventLeft -= dt;
+    if(S.eventLeft <= 0){ choose(true, true); return; }
+  } else {
+    S.nextEvent -= dt;
+    if(S.nextEvent <= 0) spawnEvent();
+  }
+  checkEnd(); render();
+}
+
+function start(){
+  S.phase = "playing"; S.time = 0; S.progress = 0; S.pressure = 0; S.pos = 100;
+  S.event = null; S.lastEvent = null; S.nextEvent = 4.5; S.pause = 0;
+  S.endured = 0; S.left = 0; S.jitters = 0; S.result = null;
+  $("startOverlay").classList.add("hidden");
+  $("resultOverlay").classList.add("hidden");
+  $("gateLight").className = ""; $("gateLight").id = "gateLight";
+  $("sign").innerHTML = "自由座 <b>● 紅燈管制</b>";
+  clearEventUI("開始排。記住：什麼都不做，才是對的。");
+  render();
+}
+
+$("btnStart").addEventListener("click", start);
+$("btnAgain").addEventListener("click", start);
+$("btnEndure").addEventListener("click", ()=>choose(true,false));
+$("btnLeave").addEventListener("click", ()=>choose(false,false));
+$("btnShare").addEventListener("click", async ()=>{
+  const r = S.result; if(!r) return;
+  const text = r.win
+    ? "我排了 60 分鐘自由座，忍住 " + S.endured + " 次誘惑，成功上車（" + r.score + " 分）。你排得到車嗎？ https://jumi-games.pages.dev/games/free-seat-queue/?utm_source=share"
+    : "我排了 " + r.mins + " 分鐘自由座，" + r.cause + "（" + r.score + " 分）。你排得到車嗎？ https://jumi-games.pages.dev/games/free-seat-queue/?utm_source=share";
+  try{
+    if(navigator.share) await navigator.share({text});
+    else{ await navigator.clipboard.writeText(text); $("btnShare").textContent = "戰書已複製！"; }
+  }catch(e){ $("btnShare").textContent = "複製失敗，再按一次"; }
+});
+
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(0.05, (now-last)/1000); last = now;
+  if(!S.manual) tick(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+render();
+
+/* 測試掛鉤：headless 退化策略實測用 */
+window.__fsq = { S, start, tick, choose, jitter };
+</script>
+</body>
+</html>
