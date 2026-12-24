@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>剩菜影印店｜排隊印報告，賭冰箱那盒還能不能吃</title>
+<meta name="description" content="焗米趕報告沒吃飯，把冰箱剩菜整袋帶去影印店排隊時吃。每盒放了幾天沒人知道，只能聞：聞準一點，隊伍就停住、死線照燒；吃到過期的，衝廁所回來就過號了。">
+<link rel="icon" href="../../assets/favicon.png">
+<meta property="og:title" content="剩菜影印店">
+<meta property="og:description" content="報告死線在燒，肚子也在叫。聞、吃、丟——你敢賭這盒放了幾天？">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#1d2a24">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/leftover-print-deadline.webp">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;padding:0;height:100%;overscroll-behavior:none}
+body{font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:#131d18;color:#fff6e8;
+ display:flex;align-items:center;justify-content:center;min-height:100dvh}
+#wrap{position:relative;width:min(100vw,430px,calc(100dvh*390/700));aspect-ratio:390/700;overflow:hidden;background:#1d2a24}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#btns{position:absolute;left:0;right:0;bottom:0;height:96px;display:flex;gap:9px;padding:10px 11px 14px;z-index:6;
+ background:linear-gradient(180deg,rgba(19,29,24,0),rgba(19,29,24,.78) 30%)}
+.act{flex:1;font:inherit;font-weight:900;font-size:20px;border:3px solid #0a100d;border-radius:16px;cursor:pointer;
+ box-shadow:0 5px 0 #0a100d;color:#1d2a24;line-height:1.15;padding:6px 2px}
+.act small{display:block;font-size:11.5px;font-weight:700;opacity:.8}
+.act:active{transform:translateY(4px);box-shadow:0 1px 0 #0a100d}
+#btnSniff{background:#9fd8c9}
+#btnEat{background:#ff5d47;color:#2a0d05;font-size:25px;flex:1.3}
+#btnToss{background:#e8e0c8}
+.act.dim{filter:grayscale(.6) brightness(.75)}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;
+ padding:18px 22px;gap:9px;z-index:8;background:linear-gradient(180deg,#1a2921,#131d18 55%,#0e1611)}
+.panel h1{font-size:40px;margin:0;line-height:1.2;text-shadow:3px 3px 0 #000}
+.panel h2{font-size:29px;margin:0;line-height:1.3;text-shadow:3px 3px 0 #000}
+.panel p{margin:0;font-size:16px;line-height:1.6;max-width:340px;text-shadow:2px 2px 0 #000}
+.panel .big{font-size:18.5px;font-weight:800}
+.btn{font:inherit;font-weight:900;font-size:20px;border:3px solid #000;border-radius:15px;padding:13px 28px;
+ background:#ffd23f;color:#2a1503;box-shadow:0 5px 0 #000;cursor:pointer;min-width:238px}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #000}
+.btn.alt{background:#ff5d47}
+.btn.ghost{background:#2c4438;color:#fff6e8;font-size:16px;padding:11px 18px;min-width:0}
+.hidden{display:none!important}
+#endPanel{padding-top:44px;justify-content:flex-start}
+#endPanel p{max-width:312px}
+#endCat{height:158px;width:auto;transform:rotate(2deg);filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))}
+#startPanel{padding:10px 20px 8px;gap:6px;justify-content:center}
+#heroCat{height:min(205px,30dvh);width:auto;transform:rotate(-3deg);margin:-2px 0;
+ filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))}
+#mute{position:absolute;top:8px;right:8px;z-index:9;width:42px;height:42px;border-radius:12px;border:3px solid #0a100d;
+ background:rgba(255,246,232,.92);font-size:19px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="wrap">
+<canvas id="cv" width="390" height="700"></canvas>
+<button id="mute" aria-label="靜音">♪</button>
+<div id="btns" class="hidden">
+  <button class="act" id="btnSniff">聞一下<small id="sniffHint">估計變準・隊伍停</small></button>
+  <button class="act" id="btnEat">吃掉！<small id="eatHint">賭它還沒壞</small></button>
+  <button class="act" id="btnToss">丟掉<small>換一盒，肚子照餓</small></button>
+</div>
+<div class="panel" id="startPanel">
+  <h1>剩菜<br>影印店</h1>
+  <img id="heroCat" src="../../assets/jumi-sit-trim.webp" alt="焗米歪著頭，橘白毛、白胸白爪，兩隻眼睛都霧、程度不同">
+  <p class="big">報告死線前印完，別餓昏在隊伍裡！</p>
+  <p>焗米沒吃飯，把冰箱剩菜整袋帶來排隊時吃。每盒放了幾天只能靠聞——<b>聞</b>得準一點，隊伍就停住、死線照燒；<b>吃</b>到過期的衝廁所，回來就過號；全<b>丟</b>掉，會餓到沒力跟隊伍。</p>
+  <button class="btn" id="btnStart">開始排隊！</button>
+  <p id="bestLine" style="font-size:14px;opacity:.9"></p>
+</div>
+<div class="panel hidden" id="endPanel">
+  <h2 id="endTitle"></h2>
+  <p class="big" id="endLine"></p>
+  <p id="endStats"></p>
+  <img id="endCat" src="../../assets/jumi-sit-trim.webp" alt="焗米歪著頭，兩隻眼睛都霧、程度不同">
+  <button class="btn alt" id="btnAgain">再排一次</button>
+  <button class="btn ghost" id="btnShare">複製戰書，點名下一個</button>
+  <p id="shareOk" style="font-size:14px;min-height:20px"></p>
+</div>
+</div>
+
+<script>
+"use strict";
+/*CORE-START*/
+/* 純邏輯核心：無 DOM，sim.mjs 直接抽這段跑退化模擬，跑的是真規則不是複製品。
+   冰箱剩菜猜謎 × 影印店排隊印報告：焗米在影印店排隊趕報告死線，肚子一直餓——
+   餓到沒力跟隊伍（隊伍速度看飽足）、餓到底就離隊買吃的、過號。
+   剩菜每盒有真實天數（隱藏）與菜種安全天數；氣味估計有噪聲，聞一下（2.2 秒，
+   隊伍停住、死線照燒）估計變準。吃掉：安全回飽足；過期 1 天腸胃 +1；
+   過期 2 天以上食物中毒衝廁所（6 秒＋隊伍倒退）；腸胃滿 3 送急診。
+   排到櫃台還要印 8 秒，印的時候照樣會餓、照樣能吃、衝廁所店員會停下來等。 */
+var LP = (function(){
+var C = {
+  timeLimit:66,
+  queueRate:3.0,          /* 飽足滿時 %/秒；實際乘 (0.6+0.4*飽足/100) */
+  printTime:8,
+  hungerStart:50, hungerDecay:1.45,
+  eatGain:16, mildGain:7, severeGain:-6,
+  sniffLock:2.2, eatLock:0.6, tossLock:0.6, mildLock:2.2,
+  bathLock:6.0, bathProgressLoss:14,
+  gutMax:3,
+  smellSigma0:1.35,        /* 第一眼氣味估計噪聲 */
+  smellSigma1:0.5,         /* 聞過之後 */
+  scoreEat:40, scoreMild:0, scoreWin:800
+};
+/* 菜種：safe=冰箱安全天數（真實常識：海鮮 1、熟肉 2、青菜 3、醃漬 5） */
+var DISHES = [
+  {name:"清蒸魚",   safe:1, kind:"海鮮"},
+  {name:"蝦仁炒飯", safe:1, kind:"海鮮"},
+  {name:"滷肉飯",   safe:2, kind:"熟肉"},
+  {name:"雞湯",     safe:2, kind:"熟肉"},
+  {name:"炒青菜",   safe:3, kind:"青菜"},
+  {name:"滷蛋",     safe:3, kind:"蛋"},
+  {name:"涼拌小黃瓜",safe:3, kind:"青菜"},
+  {name:"泡菜",     safe:5, kind:"醃漬"}
+];
+/* 真實天數相對安全天數的偏移分佈：安全 58%、過期1天 18%、過期2天+ 24% */
+var OFFSETS = [[-2,0.16],[-1,0.20],[0,0.22],[1,0.18],[2,0.14],[3,0.10]];
+function rng(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gauss(r){var u=Math.max(1e-9,r()),v=r();
+  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function newBox(g){
+  var d=DISHES[Math.floor(g.rand()*DISHES.length)];
+  var r=g.rand(), off=3, acc=0;
+  for(var i=0;i<OFFSETS.length;i++){acc+=OFFSETS[i][1]; if(r<acc){off=OFFSETS[i][0];break;}}
+  var age=Math.max(0,d.safe+off);
+  g.box={ dish:d, age:age, sniffed:false,
+    est:clamp(age+gauss(g.rand)*C.smellSigma0,0,9) };
+  g.boxNo++;
+}
+function createGame(seed){
+  var g={ seed:seed||1, rand:rng(seed||1), phase:"play", loseReason:null,
+    stage:"queue",           /* queue=排隊中 print=櫃台列印中 */
+    t:0, timeLeft:C.timeLimit,
+    progress:0, printLeft:C.printTime,
+    hunger:C.hungerStart, gut:0,
+    lock:0, lockKind:null,   /* 動作鎖：隊伍停住（衝廁所時列印也停） */
+    box:null, boxNo:0,
+    eaten:0, safeEaten:0, mild:0, severe:0, tossed:0, sniffed:0,
+    score:0, lastResult:null, lastResultAt:-9, events:[] };
+  newBox(g);
+  return g;
+}
+function lose(g,reason){
+  if(g.phase!=="play")return;
+  g.phase="lose"; g.loseReason=reason;
+  g.events.push({type:"lose",reason:reason});
+}
+function pressSniff(g){
+  if(g.phase!=="play"||g.lock>0||g.box.sniffed)return;
+  g.box.sniffed=true; g.sniffed++;
+  g.box.est=clamp(g.box.age+gauss(g.rand)*C.smellSigma1,0,9);
+  g.lock=C.sniffLock; g.lockKind="sniff";
+  g.events.push({type:"sniff",est:g.box.est});
+}
+function pressEat(g){
+  if(g.phase!=="play"||g.lock>0)return;
+  var b=g.box, over=b.age-b.dish.safe;
+  g.eaten++;
+  if(over<=0){
+    g.safeEaten++;
+    if(g.hunger<85)g.score+=C.scoreEat+Math.max(0,b.dish.safe-b.age)*15; /* 吃撐了不給分，防原地刷分 */
+    g.hunger=clamp(g.hunger+C.eatGain,0,100);
+    g.lock=C.eatLock; g.lockKind="eat";
+    g.lastResult={kind:"safe",dish:b.dish.name,age:b.age};
+    g.events.push({type:"safe",dish:b.dish.name,age:b.age});
+  }else if(over===1){
+    g.mild++; g.gut+=1;
+    g.hunger=clamp(g.hunger+C.mildGain,0,100);
+    g.score+=C.scoreMild;
+    g.lock=C.mildLock; g.lockKind="mild";
+    g.lastResult={kind:"mild",dish:b.dish.name,age:b.age};
+    g.events.push({type:"mild",dish:b.dish.name,age:b.age,gut:g.gut});
+  }else{
+    g.severe++; g.gut+=2;
+    g.hunger=clamp(g.hunger+C.severeGain,0,100);
+    g.lock=C.bathLock; g.lockKind="bath";
+    if(g.stage==="queue")g.progress=Math.max(0,g.progress-C.bathProgressLoss);
+    g.lastResult={kind:"severe",dish:b.dish.name,age:b.age};
+    g.events.push({type:"severe",dish:b.dish.name,age:b.age,gut:g.gut});
+  }
+  g.lastResultAt=g.t;
+  if(g.gut>=C.gutMax){ lose(g,"gut"); return; }
+  newBox(g);
+}
+function pressToss(g){
+  if(g.phase!=="play"||g.lock>0)return;
+  g.tossed++;
+  g.lock=C.tossLock; g.lockKind="toss";
+  g.events.push({type:"toss",dish:g.box.dish.name});
+  newBox(g);
+}
+function queueSpeed(g){ return C.queueRate*(0.6+0.4*g.hunger/100); }
+function tick(g,dt){
+  if(g.phase!=="play")return;
+  g.t+=dt; g.timeLeft-=dt;
+  g.hunger-=C.hungerDecay*dt;
+  if(g.lock>0)g.lock=Math.max(0,g.lock-dt);
+  else if(g.stage==="queue"){
+    g.progress+=queueSpeed(g)*dt;
+    if(g.progress>=100){
+      g.progress=100; g.stage="print";
+      g.events.push({type:"counter"});
+    }
+  }
+  if(g.stage==="print"&&g.lockKind!=="bath"){
+    /* 列印照跑（聞/吃/丟不擋），只有衝廁所店員才停下來等 */
+    if(!(g.lock>0&&g.lockKind==="bath")){
+      g.printLeft-=dt;
+      if(g.printLeft<=0){
+        g.printLeft=0; g.phase="win";
+        g.score+=C.scoreWin+Math.round(g.timeLeft)*20+Math.round(g.hunger)*3-g.gut*80;
+        g.events.push({type:"win",score:g.score});
+        return;
+      }
+    }
+  }
+  if(g.lock<=0)g.lockKind=null;
+  if(g.hunger<=0){ g.hunger=0; lose(g,"hungry"); return; }
+  if(g.timeLeft<=0){ g.timeLeft=0; lose(g,"deadline"); }
+}
+return { C:C, DISHES:DISHES, createGame:createGame, tick:tick,
+  pressSniff:pressSniff, pressEat:pressEat, pressToss:pressToss,
+  queueSpeed:queueSpeed };
+})();
+/*CORE-END*/
+
+(function(){
+var cv=document.getElementById("cv"), ctx=cv.getContext("2d");
+var W=390,H=700;
+var catImg=new Image(); catImg.src="../../assets/jumi-sit-trim.webp";
+var g=null, playing=false, muted=false, bubble="", bubbleUntil=0, shakeT=0;
+var params=new URLSearchParams(location.search);
+var best=+(localStorage.getItem("leftover-print-best")||0);
+if(best)document.getElementById("bestLine").textContent="最佳紀錄："+best+" 分";
+window.__LP_STATE=function(){return g;};
+
+function beep(f,dur,type,vol){
+  if(muted)return;
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext; if(!AC)return;
+    beep.ctx=beep.ctx||new AC();
+    var o=beep.ctx.createOscillator(), gn=beep.ctx.createGain();
+    o.type=type||"sine"; o.frequency.value=f;
+    gn.gain.setValueAtTime(vol||0.12,beep.ctx.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.001,beep.ctx.currentTime+(dur||0.15));
+    o.connect(gn); gn.connect(beep.ctx.destination); o.start(); o.stop(beep.ctx.currentTime+(dur||0.15));
+  }catch(e){}
+}
+function meow(){ if(muted)return; try{var a=new Audio("../../assets/meow/meow-0"+(1+Math.floor(Math.random()*5))+".mp3"); a.play().catch(function(){});}catch(e){} }
+function say(text,sec){ bubble=text; bubbleUntil=performance.now()/1000+(sec||2.8); }
+
+function drainEvents(){
+  if(!g)return;
+  for(var i=0;i<g.events.length;i++){
+    var e=g.events[i];
+    if(e.type==="sniff")say("阿姨：弟弟，剩菜不要在影印店聞啦…");
+    if(e.type==="safe"){ say("焗米："+e.dish+"放 "+e.age+" 天，還能吃！"); beep(880,0.18,"sine",0.10); }
+    if(e.type==="mild"){ say("焗米："+e.dish+"放 "+e.age+" 天…肚子在絞了。",3.2); shakeT=0.3; beep(200,0.3,"sawtooth",0.07); }
+    if(e.type==="severe"){ say("店員：廁所在後面！你位置我先給下一位喔！",3.6); shakeT=0.5; beep(110,0.4,"sawtooth",0.09); }
+    if(e.type==="toss")say("焗米："+e.dish+"這盒不敢賭，丟。");
+    if(e.type==="counter"){ say("店員：到你了！報告印下去，8 秒！",3.2); beep(990,0.22,"sine",0.12); }
+    if(e.type==="win")meow();
+    if(e.type==="lose")meow();
+  }
+  g.events.length=0;
+}
+
+function startGame(){
+  g=LP.createGame(params.get("seed")?+params.get("seed"):((Math.random()*1e9)|0));
+  playing=true; bubble="";
+  document.getElementById("startPanel").classList.add("hidden");
+  document.getElementById("endPanel").classList.add("hidden");
+  document.getElementById("btns").classList.remove("hidden");
+  say("店員：影印排隊喔，報告死線快到了。",3.4);
+}
+function endGame(){
+  playing=false;
+  document.getElementById("btns").classList.add("hidden");
+  var win=g.phase==="win", title,line;
+  if(win){ title="報告印好了！"; line="死線前 "+Math.ceil(g.timeLeft)+" 秒印完，肚子也還在。教授那邊過關，冰箱那邊…明天再說。"; }
+  else if(g.loseReason==="deadline"){ title="死線到了"; line="教授關閉繳交系統，你還在影印店聞剩菜。"; }
+  else if(g.loseReason==="hungry"){ title="餓到離隊"; line="肚子叫到全店都聽見，你衝去買吃的，回來已經過號三個人。"; }
+  else { title="送急診了"; line="腸胃投降，報告沒印成，醫生問你那盒到底放幾天，你答不出來。"; }
+  document.getElementById("endTitle").textContent=title;
+  document.getElementById("endLine").textContent=line;
+  document.getElementById("endStats").innerHTML=
+    "得分 "+g.score+"｜吃 "+g.eaten+" 盒<br>"+
+    "安全 "+g.safeEaten+"・絞痛 "+g.mild+"・中毒 "+g.severe+"<br>"+
+    "聞 "+g.sniffed+" 次・丟 "+g.tossed+" 盒｜腸胃損傷 "+g.gut+"/3";
+  if(win&&g.score>best){ best=g.score; localStorage.setItem("leftover-print-best",best); }
+  document.getElementById("endPanel").classList.remove("hidden");
+}
+document.getElementById("btnStart").onclick=startGame;
+document.getElementById("btnAgain").onclick=startGame;
+document.getElementById("mute").onclick=function(){ muted=!muted; this.textContent=muted?"✕":"♪"; };
+document.getElementById("btnSniff").onclick=function(){ if(g&&playing){LP.pressSniff(g);drainEvents();} };
+document.getElementById("btnEat").onclick=function(){ if(g&&playing){LP.pressEat(g);drainEvents(); if(g.phase!=="play")endGame();} };
+document.getElementById("btnToss").onclick=function(){ if(g&&playing){LP.pressToss(g);drainEvents();} };
+document.getElementById("btnShare").onclick=function(){
+  var txt="【剩菜影印店戰書】我"+(g.phase==="win"?"死線前印完報告（"+g.score+" 分，吃了 "+g.eaten+" 盒剩菜、腸胃損傷 "+g.gut+"/3）":"在影印店倒下（"+g.score+" 分）")+
+    "。你敢在排隊時賭冰箱那盒放了幾天嗎？輸了買高級罐頭孝敬朕，贏了把戰書傳下去！\nhttps://jumi-games.pages.dev/games/leftover-print-deadline/";
+  var ok=document.getElementById("shareOk");
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){ok.textContent="戰書已複製，貼給下一個趕報告的人。";},
+      function(){ok.textContent=txt;});
+  }else ok.textContent=txt;
+};
+window.addEventListener("keydown",function(e){
+  if(!playing)return;
+  if(e.code==="KeyS")document.getElementById("btnSniff").click();
+  if(e.code==="Space"){e.preventDefault();document.getElementById("btnEat").click();}
+  if(e.code==="KeyD")document.getElementById("btnToss").click();
+});
+
+/* ---------- 繪圖 ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function text(s,x,y,size,color,align,weight){
+  ctx.font=(weight||800)+" "+size+"px 'PingFang TC','Microsoft JhengHei','Noto Sans TC',sans-serif";
+  ctx.textAlign=align||"center"; ctx.textBaseline="middle";
+  ctx.fillStyle="rgba(0,0,0,.5)"; ctx.fillText(s,x+1.5,y+1.5);
+  ctx.fillStyle=color||"#fff6e8"; ctx.fillText(s,x,y);
+}
+var PEOPLE=[["#7a9cc6","#3a4a6b"],["#c67a7a","#6b3a3a"],["#8ac67a","#3a6b3f"],["#c6b47a","#6b5a3a"],
+            ["#a07ac6","#4a3a6b"],["#7ac6bc","#3a6b63"],["#c67aa8","#6b3a55"],["#9aa5b1","#4a5560"],
+            ["#d29a5b","#7a4a24"],["#5b8ad2","#244a7a"]];
+function drawPerson(x,y,s,i,t){
+  var c=PEOPLE[i%PEOPLE.length];
+  var bob=Math.sin(t*2+i*1.7)*1.6;
+  ctx.save(); ctx.translate(x,y+bob); ctx.scale(s,s);
+  ctx.fillStyle=c[1]; rr(-10,6,20,44,8); ctx.fill();          /* 身體 */
+  ctx.fillStyle="#e8b08a"; ctx.beginPath(); ctx.arc(0,-6,11,0,7); ctx.fill(); /* 頭 */
+  ctx.fillStyle="#33302a"; ctx.beginPath(); ctx.arc(0,-11,11,Math.PI,0); ctx.fill(); /* 頭髮 */
+  ctx.fillStyle="#fff"; rr(6,16,17,22,2); ctx.fill();          /* 拿著的報告 */
+  ctx.strokeStyle="#b9c4cc"; ctx.lineWidth=1.4;
+  for(var l=0;l<3;l++){ctx.beginPath();ctx.moveTo(9,22+l*6);ctx.lineTo(20,22+l*6);ctx.stroke();}
+  ctx.restore();
+}
+function drawBox(x,y,est,safe,t,lockKind){
+  /* 保鮮盒：顏色隨氣味估計變綠，霉點隨估計變多（畫的是估計不是真天數） */
+  var bad=Math.max(0,Math.min(1,(est-safe+1)/3.5));
+  ctx.save(); ctx.translate(x,y);
+  if(lockKind==="eat")ctx.translate((Math.random()-0.5)*3,-Math.abs(Math.sin(t*14))*4);
+  ctx.fillStyle="rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(0,34,58,10,0,0,7); ctx.fill();
+  ctx.fillStyle="rgba(220,238,240,.92)"; rr(-56,-6,112,40,10); ctx.fill();
+  var rC=Math.round(214-bad*90), gC=Math.round(164-bad*10), bC=Math.round(96-bad*40);
+  ctx.fillStyle="rgb("+rC+","+gC+","+bC+")"; rr(-50,2,100,26,8); ctx.fill();
+  /* 霉點 */
+  ctx.fillStyle="rgba(70,110,60,.85)";
+  var spots=Math.floor(bad*7);
+  for(var i=0;i<spots;i++){
+    ctx.beginPath();
+    ctx.arc(-38+((i*29)%76),8+((i*13)%16),3.2+(i%3),0,7); ctx.fill();
+  }
+  ctx.fillStyle="rgba(160,205,215,.95)"; rr(-60,-16,120,14,7); ctx.fill(); /* 蓋子 */
+  ctx.fillStyle="#fff3d6"; rr(-34,-34,68,20,4); ctx.fill();                 /* 標籤 */
+  ctx.strokeStyle="#c9b98a"; ctx.lineWidth=1.5; rr(-34,-34,68,20,4); ctx.stroke();
+  text("週＿？",0,-24,13,"#8a6d2f");
+  ctx.restore();
+}
+function draw(now){
+  var t=now/1000;
+  ctx.fillStyle="#1d2a24"; ctx.fillRect(0,0,W,H);
+  ctx.save();
+  if(shakeT>0){ shakeT-=1/60; ctx.translate((Math.random()-0.5)*7,(Math.random()-0.5)*7); }
+  var gg=g||{stage:"queue",progress:22,printLeft:8,hunger:52,gut:0,timeLeft:78,lock:0,lockKind:null,
+             box:{dish:{name:"滷肉飯",safe:2,kind:"熟肉"},est:2.6,sniffed:false}};
+  /* 店內背景 */
+  var wall=ctx.createLinearGradient(0,56,0,360);
+  wall.addColorStop(0,"#33503f"); wall.addColorStop(1,"#24382c");
+  ctx.fillStyle=wall; ctx.fillRect(-8,56,W+16,306);
+  ctx.fillStyle="#2b2118"; ctx.fillRect(-8,344,W+16,20);      /* 地板 */
+  ctx.strokeStyle="rgba(255,255,255,.08)"; ctx.lineWidth=2;
+  for(var fx=0;fx<7;fx++){ctx.beginPath();ctx.moveTo(fx*62,344);ctx.lineTo(fx*62-14,364);ctx.stroke();}
+  /* 招牌＋價目表 */
+  ctx.fillStyle="#f3e5c0"; rr(16,70,118,34,8); ctx.fill();
+  text("影印店",75,88,21,"#5a3a14");
+  ctx.fillStyle="rgba(255,246,232,.92)"; rr(146,68,86,58,6); ctx.fill();
+  text("黑白 2 元",189,82,12,"#44403a");
+  text("彩色 10 元",189,98,12,"#44403a");
+  text("裝訂 +30",189,114,12,"#44403a");
+  /* 時鐘（死線） */
+  ctx.fillStyle="#fff6e8"; ctx.beginPath(); ctx.arc(330,96,24,0,7); ctx.fill();
+  ctx.strokeStyle="#33302a"; ctx.lineWidth=3; ctx.stroke();
+  var frac=Math.max(0,gg.timeLeft/LP.C.timeLimit);
+  ctx.strokeStyle=gg.timeLeft<15?"#ff5d47":"#33302a"; ctx.lineWidth=3.4;
+  ctx.beginPath(); ctx.moveTo(330,96);
+  ctx.lineTo(330+Math.sin((1-frac)*Math.PI*2)*16,96-Math.cos((1-frac)*Math.PI*2)*16); ctx.stroke();
+  text("死線",330,132,11.5,gg.timeLeft<15?"#ff8a70":"#ffe9a8");
+  /* 櫃台＋影印機＋店員 */
+  ctx.fillStyle="#6b4a2a"; rr(292,238,106,108,8); ctx.fill();
+  ctx.fillStyle="#8a6238"; rr(292,238,106,16,8); ctx.fill();
+  drawPerson(364,200,1.0,3,t);
+  text("店員",364,162,12,"#ffe9a8");
+  /* 影印機 */
+  ctx.fillStyle="#d8dde2"; rr(294,198,62,42,7); ctx.fill();
+  ctx.fillStyle="#aeb8c0"; rr(294,198,62,13,7); ctx.fill();
+  ctx.fillStyle="#5a6a72"; rr(302,220,46,7,3); ctx.fill();
+  if(gg.stage==="print"){
+    var done=1-gg.printLeft/LP.C.printTime;
+    ctx.fillStyle="#fff"; rr(304,228,42,6+done*30,2); ctx.fill();
+    ctx.strokeStyle="#b9c4cc"; ctx.lineWidth=1.4;
+    for(var pl=0;pl<Math.floor(done*5);pl++){ctx.beginPath();ctx.moveTo(308,238+pl*6);ctx.lineTo(342,238+pl*6);ctx.stroke();}
+    text("列印中 "+Math.ceil(gg.printLeft)+" 秒",325,186,13.5,"#7fd4c1");
+  }else{
+    text("影印機",325,186,12.5,"#cfe3d8");
+  }
+  /* 隊伍：前面的人數隨進度減少 */
+  var ahead=gg.stage==="print"?0:Math.max(0,Math.ceil((100-gg.progress)/14));
+  var catX=52+ (gg.progress/100)*196;
+  for(var pi=0;pi<ahead;pi++){
+    var px=catX+40+pi*27;
+    if(px>288)break;
+    drawPerson(px,280,1.18,pi+1,t);
+  }
+  if(gg.stage==="queue")text("前面還有 "+ahead+" 人",Math.min(320,catX+66),222,13,"#ffe9a8");
+  /* 焗米（衝廁所時不在隊伍裡） */
+  var inBath=gg.lockKind==="bath"&&gg.lock>0;
+  if(inBath){
+    ctx.fillStyle="#3a5a6b"; rr(14,238,74,108,8); ctx.fill();
+    text("廁所",51,262,17,"#fff6e8");
+    text("衝廁所中…",51,292,13,"#ffd98a");
+    text(Math.ceil(gg.lock)+" 秒",51,314,15,"#ff8a70");
+    if(catImg.complete&&catImg.naturalWidth)ctx.drawImage(catImg,86,272,42,74);
+  }else if(catImg.complete&&catImg.naturalWidth){
+    var catH=148, catW=catH*208/366;
+    var tilt=gg.lockKind==="sniff"?-0.06:gg.lockKind==="mild"?0.05:0;
+    ctx.save(); ctx.translate(catX,346); ctx.rotate(tilt);
+    ctx.drawImage(catImg,-catW/2,-catH,catW,catH);
+    ctx.restore();
+    if(gg.lockKind==="sniff"){
+      ctx.strokeStyle="rgba(159,216,201,.9)"; ctx.lineWidth=2.6;
+      for(var wv=0;wv<3;wv++){
+        ctx.beginPath();
+        ctx.arc(catX+34,300-wv*4,8+wv*7+Math.sin(t*8+wv)*2,-0.7,0.7);
+        ctx.stroke();
+      }
+      text("聞聞聞…",catX+52,272,13,"#9fd8c9");
+    }
+    if(gg.lockKind==="mild")text("肚子絞…",catX,196,15,"#a8e063");
+  }
+  /* 結果大字 */
+  if(g&&g.lastResult&&g.t-g.lastResultAt<1.5&&playing){
+    var lr=g.lastResult;
+    var label=lr.kind==="safe"?"還能吃！":lr.kind==="mild"?"肚子絞了":"食物中毒！";
+    var col=lr.kind==="safe"?"#a8e063":lr.kind==="mild"?"#ffd23f":"#ff5d47";
+    ctx.save(); ctx.translate(160,150); ctx.rotate(-0.04);
+    text(label,0,0,38,col); ctx.restore();
+  }
+  /* 泡泡 */
+  var nowS=performance.now()/1000, bubbleText="";
+  if(bubble&&nowS<bubbleUntil)bubbleText=bubble;
+  else if(g&&playing){
+    if(gg.hunger<22)bubbleText="焗米：肚子叫到全店都聽見了…";
+    else if(gg.stage==="queue"&&gg.progress>84)bubbleText="店員：下一位就是你，先吃飽喔。";
+    else if(gg.timeLeft<15)bubbleText="店員：死線快到了，快決定！";
+    else bubbleText="阿姨：那盒到底放幾天了啊…";
+  }
+  if(bubbleText&&playing){
+    ctx.font="800 13.5px 'PingFang TC','Microsoft JhengHei',sans-serif";
+    var bw=Math.min(262,ctx.measureText(bubbleText).width+24);
+    var bx=Math.max(8,196-bw/2), by=362;
+    ctx.fillStyle="rgba(255,248,232,.96)"; rr(bx,by,bw,32,12); ctx.fill();
+    ctx.fillStyle="#33302a"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillText(bubbleText,bx+bw/2,by+17);
+  }
+  /* HUD */
+  ctx.fillStyle="rgba(10,16,13,.86)"; ctx.fillRect(-8,-8,W+16,64);
+  var tl=Math.max(0,gg.timeLeft);
+  text("⏱ "+Math.ceil(tl),42,18,19,tl<15?"#ff7a5c":"#fff6e8");
+  ctx.fillStyle="#24382c"; rr(12,34,80,9,4); ctx.fill();
+  ctx.fillStyle=tl<15?"#ff5d47":"#7fd4c1"; rr(12,34,80*Math.max(0,tl/LP.C.timeLimit),9,4); ctx.fill();
+  text(gg.stage==="print"?"列印中…":"排隊 "+Math.floor(gg.progress)+"%",168,18,16.5,"#ffd98a");
+  ctx.fillStyle="#24382c"; rr(112,34,112,9,4); ctx.fill();
+  ctx.fillStyle="#ffd23f";
+  var pf=gg.stage==="print"?1-gg.printLeft/LP.C.printTime:gg.progress/100;
+  rr(112,34,112*Math.max(0,Math.min(1,pf)),9,4); ctx.fill();
+  text("腸胃",240,18,13.5,"#ffb3a0");
+  for(var gi=0;gi<3;gi++){
+    ctx.beginPath(); ctx.arc(270+gi*22,18,8,0,7);
+    ctx.fillStyle=gi<gg.gut?"#ff5d47":"rgba(255,246,232,.22)"; ctx.fill();
+    ctx.strokeStyle="#000"; ctx.lineWidth=1.6; ctx.stroke();
+  }
+  text("滿 3 送急診",240,40,11,"#ffb3a0");
+  /* 剩菜卡 */
+  var cardY=404;
+  ctx.fillStyle="rgba(10,16,13,.82)"; rr(10,cardY,370,196,16); ctx.fill();
+  var box=gg.box;
+  text("第 "+(g?g.boxNo:1)+" 盒："+box.dish.name,24,cardY+24,21,"#fff6e8","left");
+  ctx.fillStyle="#2c4438"; rr(252,cardY+10,108,28,9); ctx.fill();
+  text(box.dish.kind+"・安全 "+box.dish.safe+" 天",306,cardY+25,13.5,"#9fd8c9");
+  drawBox(84,cardY+96,box.est,box.dish.safe,t,gg.lockKind);
+  /* 氣味估計條：0-8 天，安全線，估計點＋不確定範圍 */
+  var mx=176,mw=188,my=cardY+74;
+  text("聞起來像放了",mx,my-22,13.5,"#ffe9a8","left");
+  text(box.est.toFixed(1)+" 天",mx+mw,my-22,17,box.est<=box.dish.safe?"#a8e063":"#ff8a70","right");
+  ctx.fillStyle="#3a2a2a"; rr(mx,my,mw,16,8); ctx.fill();
+  ctx.fillStyle="#3fae5a"; rr(mx,my,mw*(box.dish.safe+0.5)/8,16,8); ctx.fill();
+  var sigma=box.sniffed?LP.C.smellSigma1:LP.C.smellSigma0;
+  var lo=Math.max(0,box.est-sigma), hi=Math.min(8,box.est+sigma);
+  ctx.fillStyle="rgba(255,210,63,.55)";
+  rr(mx+mw*lo/8,my+2,mw*(hi-lo)/8,12,6); ctx.fill();
+  var ex=mx+mw*Math.min(8,box.est)/8;
+  ctx.fillStyle="#fff6e8"; ctx.beginPath();
+  ctx.moveTo(ex,my-4); ctx.lineTo(ex-7,my-14); ctx.lineTo(ex+7,my-14); ctx.closePath(); ctx.fill();
+  ctx.fillRect(ex-2,my-3,4,22);
+  var sx=mx+mw*(box.dish.safe+0.5)/8;
+  ctx.fillStyle="#fff"; ctx.fillRect(sx-1.5,my-3,3,22);
+  text("安全線",sx<mx+70?sx+36:(sx>mx+mw-70?sx-36:sx),my+30,11.5,"#a8e063");
+  text("0天",mx+10,my+30,11,"#cfe3d8");
+  text("8天",mx+mw-12,my+30,11,"#ff8a70");
+  text(box.sniffed?"聞過了，估計比較準":"還沒聞，估計很不準（黃色範圍）",
+       mx,my+52,12.5,box.sniffed?"#9fd8c9":"#ffd98a","left");
+  /* 飽足條 */
+  var hy=cardY+158;
+  text("飽足",24,hy+9,15,"#ffe9a8","left");
+  ctx.fillStyle="#24382c"; rr(68,hy,238,17,8); ctx.fill();
+  var hCol=gg.hunger<22?"#ff3b30":gg.hunger<42?"#ff8a3d":"#a8e063";
+  ctx.fillStyle=hCol; rr(68,hy,238*Math.max(0,Math.min(1,gg.hunger/100)),17,8); ctx.fill();
+  text(Math.round(gg.hunger),322,hy+9,15,hCol,"left");
+  text(gg.hunger<22?"快餓昏了，隊伍也走不動":"越餓隊伍跟得越慢，餓到底離隊過號",
+       195,hy+32,11.5,gg.hunger<22?"#ff8a70":"#cfe3d8");
+  ctx.restore();
+  /* 按鈕狀態 */
+  if(g&&playing){
+    var locked=g.lock>0;
+    document.getElementById("btnSniff").classList.toggle("dim",locked||g.box.sniffed);
+    document.getElementById("btnEat").classList.toggle("dim",locked);
+    document.getElementById("btnToss").classList.toggle("dim",locked);
+    document.getElementById("sniffHint").textContent=
+      g.box.sniffed?"這盒聞過了":locked?"等一下…":"估計變準・隊伍停";
+    document.getElementById("eatHint").textContent=
+      g.box.est<=g.box.dish.safe?"估計在安全線內":"估計已過安全線！";
+  }
+}
+var last=performance.now();
+function loop(now){
+  var dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(g&&playing){
+    LP.tick(g,dt); drainEvents();
+    if(g.phase!=="play")endGame();
+  }
+  draw(now);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* QA：?shot=start|play|win|lose、?test=1 */
+var shot=params.get("shot");
+if(shot==="play"||shot==="win"||shot==="lose"){
+  startGame();
+  g.progress=46; g.hunger=38; g.gut=1; g.timeLeft=41; g.boxNo=4;
+  g.box={dish:LP.DISHES[0],age:3,est:1.8,sniffed:true};
+  g.eaten=3; g.safeEaten=2; g.mild=1; g.sniffed=2; g.tossed=1; g.score=360;
+  if(shot==="win"){ g.stage="print"; g.progress=100; g.printLeft=0; g.phase="win"; g.score=1240; g.timeLeft=11; g.hunger=44; endGame(); }
+  if(shot==="lose"){ g.phase="lose"; g.loseReason="gut"; g.gut=3; g.severe=1; g.score=400; endGame(); }
+}
+if(params.get("test")==="1"){
+  function runBot(policy,seed){
+    var gg=LP.createGame(seed), steps=0;
+    while(gg.phase==="play"&&steps<90*60){
+      policy(gg); LP.tick(gg,1/60); gg.events.length=0; steps++;
+    }
+    return gg.phase+"/"+Math.round(gg.t)+"s/"+gg.score;
+  }
+  var smart=function(gg){
+    if(gg.lock>0)return;
+    var needHunger=LP.C.hungerDecay*((100-gg.progress)/LP.queueSpeed(gg)+gg.printLeft)+8;
+    if(gg.hunger>needHunger&&gg.hunger>55)return;
+    var safe=gg.box.dish.safe, est=gg.box.est;
+    if(!gg.box.sniffed&&est>safe-0.9&&est<safe+0.4&&gg.timeLeft>25){LP.pressSniff(gg);return;}
+    if(est<=safe-(gg.box.sniffed?0.1:0.35))LP.pressEat(gg);
+    else LP.pressToss(gg);
+  };
+  var out=document.createElement("div"); out.id="testOut";
+  out.style.cssText="position:absolute;left:8px;bottom:104px;z-index:20;background:#000;color:#7f7;padding:6px;font-size:13px";
+  out.textContent="smart:"+runBot(smart,7)+" idle:"+runBot(function(){},7)+
+    " eatAll:"+runBot(function(gg){LP.pressEat(gg);},7)+
+    " tossAll:"+runBot(function(gg){LP.pressToss(gg);},7);
+  document.getElementById("wrap").appendChild(out);
+}
+})();
+</script>
+<script src="../../assets/mobile.js"></script>
+</body>
+</html>
