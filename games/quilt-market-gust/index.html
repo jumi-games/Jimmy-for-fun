@@ -78,6 +78,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 </div>
 </div>
 
+<script src="../../assets/sfx.js"></script>
+<script src="../../assets/meow.js"></script>
+<script src="../../assets/jumi-music.js"></script>
+<script src="../../assets/jumi-juice.js"></script>
+<script src="../../assets/jumi-sprite.js"></script>
+<script src="../../assets/jumi-cloth.js"></script>
+<script src="../../assets/share-card.js"></script>
 <script>
 "use strict";
 /*CORE-START*/
@@ -304,6 +311,12 @@ return { C:C, KINDS:KINDS, LEVEL_NAME:LEVEL_NAME, createGame:createGame,
 var cv=document.getElementById("cv"), ctx=cv.getContext("2d");
 var W=390,H=700;
 var catImg=new Image(); catImg.src="../../assets/jumi-sit-trim.webp";
+var bgImg=new Image(); bgImg.src="../../assets/bg-night-market-alley.webp";
+var spriteCat=(window.JumiSprite?JumiSprite.create({pose:"stand"}):null);
+/* 真布料物理（jumi-cloth 沉澱模組）：左邊兩支曬衣夾固定，右角靠焗米抓 */
+var cloth=(window.JumiCloth?JumiCloth.create({x:34,y:262,w:184,h:104,cols:13,rows:9}):null);
+if(cloth){ cloth.pin(0,0); cloth.pin(3,0); }
+var lastDrawT=performance.now()/1000;
 var g=null, playing=false, muted=false, bubble="", bubbleUntil=0, shakeT=0;
 var params=new URLSearchParams(location.search);
 var best=+(localStorage.getItem("quilt-market-best")||0);
@@ -322,31 +335,32 @@ function beep(f,dur,type,vol){
     o.connect(gn); gn.connect(beep.ctx.destination); o.start(); o.stop(beep.ctx.currentTime+(dur||0.15));
   }catch(e){}
 }
-function meow(){ if(muted)return; try{var a=new Audio("../../assets/meow/meow-0"+(1+Math.floor(Math.random()*5))+".mp3"); a.play().catch(function(){});}catch(e){} }
+function meow(kind){ if(muted)return; if(window.JumiMeow)JumiMeow.play(kind||"any"); }
+function sfx(name){ if(!muted&&window.JumiSFX)JumiSFX.play(name); }
 function say(text,sec){ bubble=text; bubbleUntil=performance.now()/1000+(sec||2.8); }
 
 function drainEvents(){
   if(!g)return;
   for(var i=0;i<g.events.length;i++){
     var e=g.events[i];
-    if(e.type==="forecast"){ say("風鈴響了——下一陣像"+QM.LEVEL_NAME[e.shownLevel]+"…（不一定準）",2.6); beep(1560,0.25,"sine",0.06); beep(2090,0.3,"sine",0.045); }
+    if(e.type==="forecast"){ say("風鈴響了——下一陣像"+QM.LEVEL_NAME[e.shownLevel]+"…（不一定準）",2.6); sfx("score"); }
     if(e.type==="gust"){
       if(e.level>e.shownLevel){ say("欸！比風鈴預告的還兇——"+QM.LEVEL_NAME[e.level]+"！",2.4); shakeT=0.35; }
       else if(e.level<e.shownLevel) say("還好，只是"+QM.LEVEL_NAME[e.level]+"，風鈴嚇人。",2.2);
       else say(QM.LEVEL_NAME[e.level]+"來了！",1.8);
-      beep(e.level===3?90:e.level===2?130:180,0.4,"sawtooth",0.05);
+      if(e.level>=2){sfx("hit"); meow("surprise");}
     }
     if(e.type==="offer"){
       var nm=QM.KINDS[e.kind].name;
       say(e.warm?("老闆笑得超熱情：「"+nm+"！試吃試吃！」"):("老闆遞上來：「"+nm+"試吃喔。」"),2.6);
-      beep(1040,0.14,"sine",0.07);
+      sfx("pop");
     }
     if(e.type==="offerGone")say("試吃被樓下客人拿走了…",1.8);
     if(e.type==="air")say("焗米伸爪撈了個空氣，棉被沒人抓！",2.0);
-    if(e.type==="new"){ say("吃到"+e.food+"！清單 "+e.gotCount+"/5"+(e.gotCount>=5?"，齊了！":""),2.6); beep(880,0.18,"sine",0.10); }
+    if(e.type==="new"){ say("吃到"+e.food+"！清單 "+e.gotCount+"/5"+(e.gotCount>=5?"，齊了！":""),2.6); sfx("score"); meow("happy"); if(window.JumiJuice)JumiJuice.hit(innerWidth*0.52,innerHeight*0.58,{text:"+"+(e.gotCount>=5?"齊了！":"集到"),power:1.6}); if(spriteCat)spriteCat.eat(); }
     if(e.type==="repeat")say("又是"+e.food+"，吃過了啦。",2.0);
-    if(e.type==="pushy"){ say("老闆：「整包買一送一啦！」——被推銷纏住了！",3.2); shakeT=0.4; beep(200,0.35,"sawtooth",0.08); }
-    if(e.type==="win"||e.type==="lose")meow();
+    if(e.type==="pushy"){ say("老闆：「整包買一送一啦！」——被推銷纏住了！",3.2); shakeT=0.4; sfx("fail"); meow("angry"); if(window.JumiJuice)JumiJuice.shake(2); if(spriteCat)spriteCat.hurt(); }
+    if(e.type==="win"){ meow("happy"); if(window.JumiMusic)JumiMusic.jingle("victory"); if(window.JumiJuice)JumiJuice.confetti(); if(spriteCat)spriteCat.celebrate(); } if(e.type==="lose"){ meow("angry"); if(window.JumiMusic)JumiMusic.jingle("fail"); }
   }
   g.events.length=0;
 }
@@ -358,9 +372,12 @@ function startGame(){
   document.getElementById("endPanel").classList.add("hidden");
   document.getElementById("btns").classList.remove("hidden");
   say("阿嬤：棉被顧好，試吃齊五種再回來！",3.4);
+  if(cloth)cloth.reset();
+  if(!muted&&window.JumiMusic)JumiMusic.play("theme-jumi-night-market");
 }
 function endGame(){
   playing=false;
+  if(window.JumiMusic)JumiMusic.stop();
   document.getElementById("btns").classList.add("hidden");
   var win=g.phase==="win", title,line;
   if(win){ title="棉被收好了！"; line="天黑前棉被曬乾收進來，五種年貨也試吃齊了。阿嬤點頭：買烏魚子那家。焗米今晚睡香香的棉被。"; }
@@ -380,7 +397,8 @@ function endGame(){
 }
 document.getElementById("btnStart").onclick=startGame;
 document.getElementById("btnAgain").onclick=startGame;
-document.getElementById("mute").onclick=function(){ muted=!muted; this.textContent=muted?"✕":"♪"; };
+document.getElementById("mute").onclick=function(){ muted=!muted; this.textContent=muted?"✕":"♪";
+  if(window.JumiMusic){ if(muted)JumiMusic.stop(); else if(playing)JumiMusic.play("theme-jumi-night-market"); } };
 
 var btnGrab=document.getElementById("btnGrab"), btnEat=document.getElementById("btnEat");
 function grabOn(e){ if(e)e.preventDefault(); if(g&&playing)QM.setHold(g,true); }
@@ -399,6 +417,16 @@ document.getElementById("btnShare").onclick=function(){
       :"在陽台出事了（"+g.score+" 分，試吃齊 "+g.gotCount+"/5 種）")+
     "。一爪抓棉被、一爪偷試吃，風來的時候你敢伸爪嗎？輸了棉被掉進烏魚子攤，贏了把戰書傳下去！\nhttps://jumi-games.pages.dev/games/quilt-market-gust/";
   var ok=document.getElementById("shareOk");
+  if(window.JumiCard){
+    JumiCard.share({title:"棉被年貨大街",text:txt,url:"https://jumi-games.pages.dev/games/quilt-market-gust/",score:g.score}).then(function(r){
+      if(r==="shared")ok.textContent="戰書圖卡送出去了。";
+      else if(r!=="cancelled")copyTxt();
+    });
+    function copyTxt(){ if(navigator.clipboard&&navigator.clipboard.writeText)
+      navigator.clipboard.writeText(txt).then(function(){ok.textContent="戰書已複製，貼給下一個顧棉被的人。";},function(){ok.textContent=txt;});
+      else ok.textContent=txt; }
+    return;
+  }
   if(navigator.clipboard&&navigator.clipboard.writeText){
     navigator.clipboard.writeText(txt).then(function(){ok.textContent="戰書已複製，貼給下一個顧棉被的人。";},
       function(){ok.textContent=txt;});
@@ -425,63 +453,47 @@ var FOOD_COLOR=["#f3e5c0","#a83c2a","#e8b08a","#8ac67a","#e8873a"];
 var STALLS=[["牛軋糖","#c94f6d"],["烏魚子","#e8873a"],["肉乾","#a83c2a"],["開心果","#5a9e4a"]];
 
 function drawQuilt(gg,t){
-  var liftF=gg.lift/100;
-  var flap=Math.sin(t*(3+liftF*9))*liftF*7;
-  var topY=296-liftF*40+flap;
-  var bulge=8+liftF*30;
-  var botY=372-liftF*14+Math.sin(t*5+1)*liftF*5;
-  var x0=34,x1=218,cx=(x0+x1)/2;
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(x0,topY+16);
-  ctx.quadraticCurveTo(cx,topY-bulge,x1,topY+4-liftF*20);
-  ctx.quadraticCurveTo(x1+6+liftF*10,(topY+botY)/2,x1-4,botY);
-  ctx.quadraticCurveTo(cx,botY+12+flap,x0+4,botY);
-  ctx.quadraticCurveTo(x0-4,(topY+botY)/2,x0,topY+16);
-  ctx.closePath();
-  ctx.fillStyle="#f7d3dc"; ctx.fill();
-  ctx.clip();
-  /* 阿嬤花布格紋 */
-  ctx.fillStyle="rgba(214,90,120,.32)";
-  for(var vx=x0+6;vx<x1;vx+=26)ctx.fillRect(vx+Math.sin(t*4+vx)*liftF*3,topY-bulge-6,11,botY-topY+bulge+30);
-  ctx.fillStyle="rgba(240,150,90,.30)";
-  for(var hy=topY-bulge;hy<botY+14;hy+=26)ctx.fillRect(x0-6,hy,x1-x0+16,10);
-  ctx.fillStyle="rgba(180,60,90,.55)";
-  for(var fi=0;fi<14;fi++){
-    var fx=x0+16+(fi*47)%(x1-x0-30), fy=topY+18+(fi*31)%Math.max(20,(botY-topY-26));
-    ctx.beginPath();ctx.arc(fx,fy,3.4,0,7);ctx.fill();
-  }
-  /* 鼓起的陰影＋曬乾的光澤 */
-  var sh=ctx.createLinearGradient(0,topY-bulge,0,botY+12);
-  sh.addColorStop(0,"rgba(255,255,240,"+(0.10+gg.dry/100*0.22)+")");
-  sh.addColorStop(1,"rgba(120,40,70,.28)");
-  ctx.fillStyle=sh; ctx.fillRect(x0-8,topY-bulge-8,x1-x0+20,botY-topY+bulge+30);
-  ctx.restore();
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(x0,topY+16);
-  ctx.quadraticCurveTo(cx,topY-bulge,x1,topY+4-liftF*20);
-  ctx.quadraticCurveTo(x1+6+liftF*10,(topY+botY)/2,x1-4,botY);
-  ctx.quadraticCurveTo(cx,botY+12+flap,x0+4,botY);
-  ctx.quadraticCurveTo(x0-4,(topY+botY)/2,x0,topY+16);
-  ctx.closePath();
-  ctx.strokeStyle=gg.lift>78?"#ff3b30":"#c94f6d"; ctx.lineWidth=4; ctx.stroke();
-  /* 車縫線 */
-  ctx.strokeStyle="rgba(180,60,90,.65)"; ctx.lineWidth=2; ctx.setLineDash([6,5]);
-  ctx.beginPath();
-  ctx.moveTo(x0+12,topY+22);
-  ctx.quadraticCurveTo(cx,topY-bulge+14,x1-12,topY+12-liftF*18);
-  ctx.quadraticCurveTo(x1-8,(topY+botY)/2,x1-14,botY-10);
-  ctx.quadraticCurveTo(cx,botY+2,x0+14,botY-10);
-  ctx.quadraticCurveTo(x0+6,(topY+botY)/2,x0+12,topY+22);
-  ctx.stroke(); ctx.setLineDash([]);
-  ctx.restore();
-  /* 左上角一支曬衣夾（右角沒夾，靠焗米抓） */
-  ctx.save(); ctx.translate(x0+34,topY+2+flap*0.4); ctx.rotate(-0.12+flap*0.01);
-  ctx.fillStyle="#3fae8a"; rr(-5,-16,10,24,3); ctx.fill();
-  ctx.fillStyle="#2c7a60"; ctx.fillRect(-5,-4,10,4);
-  ctx.restore();
-  return {cornerX:x1,cornerY:topY+4-liftF*20};
+  var liftF=gg.lift/100, windLvl=gg.gust?gg.gust.level:0;
+  var dt=Math.min(0.033,Math.max(0.001,t-lastDrawT)); lastDrawT=t;
+  if(!cloth)return {cornerX:218,cornerY:270};
+  var holding=QM.effectiveHold(gg);
+  if(holding)cloth.grab(cloth.cols-1,0,232,300); else cloth.release();
+  /* 風力隨掀起度與風級；抓緊時風被爪子壓住 */
+  var wind=(windLvl*140+liftF*230)*(holding?0.25:1);
+  cloth.step(dt,{wind:wind,gravity:560-liftF*330,turb:windLvl*90+liftF*60,t:t});
+  cloth.draw(ctx,{
+    fill:"#f7d3dc", edge:"rgba(140,50,80,.6)", thickness:6,
+    stroke:gg.lift>78?"#ff3b30":"#c94f6d", lineWidth:4,
+    pattern:function(c2,cl){
+      /* 阿嬤花布：格紋跟著布面座標走（用網格點插值，不再是平面貼圖） */
+      c2.fillStyle="rgba(214,90,120,.30)";
+      for(var col=1;col<cl.cols;col+=2){
+        c2.beginPath();
+        for(var r=0;r<cl.rows;r++){var p=cl.pts[r*cl.cols+col]; r?c2.lineTo(p.x,p.y):c2.moveTo(p.x,p.y);}
+        for(var r2=cl.rows-1;r2>=0;r2--){var p2=cl.pts[r2*cl.cols+col-1]; c2.lineTo(p2.x,p2.y);}
+        c2.closePath(); c2.fill();
+      }
+      c2.fillStyle="rgba(180,60,90,.5)";
+      for(var fi=0;fi<14;fi++){
+        var fp=cl.pts[((fi*7)%(cl.rows-2)+1)*cl.cols+((fi*5)%(cl.cols-2)+1)];
+        c2.beginPath(); c2.arc(fp.x,fp.y,3.2,0,7); c2.fill();
+      }
+      var sh=c2.createLinearGradient(0,200,0,380);
+      sh.addColorStop(0,"rgba(255,255,240,"+(0.08+gg.dry/100*0.20)+")");
+      sh.addColorStop(1,"rgba(120,40,70,.20)");
+      c2.fillStyle=sh; c2.fillRect(0,180,W,220);
+    }
+  });
+  /* 兩支曬衣夾 */
+  [0,3].forEach(function(col){
+    var p=cloth.pts[col];
+    ctx.save(); ctx.translate(p.x,p.y-4); ctx.rotate(-0.1+Math.sin(t*4+col)*0.05*(1+windLvl));
+    ctx.fillStyle="#3fae8a"; rr(-5,-16,10,24,3); ctx.fill();
+    ctx.fillStyle="#2c7a60"; ctx.fillRect(-5,-4,10,4);
+    ctx.restore();
+  });
+  var corner=cloth.corner();
+  return {cornerX:corner.x,cornerY:corner.y};
 }
 function drawPerson(x,y,s,shirt,t,armUp){
   var bob=Math.sin(t*2.4+x)*1.4;
@@ -553,11 +565,10 @@ function draw(now){
     ctx.fillStyle="#c9d6de"; ctx.fillRect(ci*8-2,40,4,12);
   }
   ctx.restore();
-  /* 棉被背面垂在欄杆後 */
-  ctx.fillStyle="#cf8299";
+  /* 棉被在陽台地板的影子（隨掀起變淡變小） */
+  ctx.fillStyle="rgba(20,8,24,"+(0.38-gg.lift/100*0.22)+")";
   ctx.beginPath();
-  ctx.moveTo(44,300); ctx.quadraticCurveTo(126,282-gg.lift*0.22,208,296-gg.lift*0.3);
-  ctx.lineTo(204,344); ctx.quadraticCurveTo(126,356,48,344); ctx.closePath(); ctx.fill();
+  ctx.ellipse(126,366,96-gg.lift*0.25,7,0,0,7); ctx.fill();
   /* 棉被 */
   var corner=drawQuilt(gg,t);
   /* 焗米 */
@@ -565,7 +576,10 @@ function draw(now){
   var tilt=gg.entangle>0?0.06:QM.effectiveHold(gg)?-0.05:gg.reach>0?-0.09:0;
   ctx.fillStyle="rgba(0,0,0,.35)";
   ctx.beginPath(); ctx.ellipse(catX,catFeet+3,44,8,0,0,7); ctx.fill();
-  if(catImg.complete&&catImg.naturalWidth){
+  if(spriteCat){
+    var catState=gg.entangle>0?"hurt":QM.effectiveHold(gg)?"crouch":gg.reach>0?"attack":"idle";
+    spriteCat.draw(ctx,catX,catFeet,catH,{dt:1/60,state:catState,flip:true});
+  }else if(catImg.complete&&catImg.naturalWidth){
     ctx.save(); ctx.translate(catX,catFeet); ctx.rotate(tilt);
     ctx.drawImage(catImg,-catW/2,-catH,catW,catH);
     ctx.restore();
@@ -581,8 +595,18 @@ function draw(now){
     ctx.fillStyle="#ffd23f"; ctx.fillRect(lx-4,ly-15,8,4); ctx.fillRect(lx-4,ly+12,8,4);
     text("福",lx,ly+1,10,"#7a1c0d");
   }
-  /* 年貨攤位 */
+  /* 年貨大街實景底（Flow 生圖資產 bg-night-market-alley，同世界暖光） */
   ctx.fillStyle="#2e1c38"; ctx.fillRect(-8,446,W+16,158);
+  if(bgImg.complete&&bgImg.naturalWidth){
+    ctx.save(); ctx.beginPath(); ctx.rect(-8,446,W+16,158); ctx.clip();
+    ctx.globalAlpha=0.96;
+    ctx.drawImage(bgImg,-70,392,530,298);
+    ctx.globalAlpha=1;
+    var bgGrad=ctx.createLinearGradient(0,446,0,604);
+    bgGrad.addColorStop(0,"rgba(46,28,56,.28)"); bgGrad.addColorStop(1,"rgba(20,10,28,.18)");
+    ctx.fillStyle=bgGrad; ctx.fillRect(-8,446,W+16,158);
+    ctx.restore();
+  }
   for(var si=0;si<4;si++){
     var sx=8+si*96, sw=88;
     /* 棚子條紋 */
