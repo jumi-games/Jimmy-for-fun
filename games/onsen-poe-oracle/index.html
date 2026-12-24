@@ -94,9 +94,9 @@ var C = {
   sinceritySoak:7, sincerityDecay:3.5, sincerityCost:22, sincerityLaughCost:8,
   heatSoak:8, heatCool:15, heatStart:15, heatFaint:100, heatShakeAt:62, shakeMax:0.30,
   needs:[38,48,58,68],           /* 請示、確認1、確認2、確認3 所需誠意 */
-  greenHalf:[0.115,0.107,0.099,0.091],
+  greenHalf:[0.125,0.119,0.113,0.107], /* 綠區停留 379→223ms（原 319→164ms 末段低於反應時間，2026-12-24 QA 深修） */
   laughHalf:0.26,
-  needleSpeed:[0.72,0.85,0.98,1.11],
+  needleSpeed:[0.66,0.76,0.86,0.96],
   throwCooldown:1.15,
   laughMax:6, doomMax:3,
   scoreSheng:200, scoreWin:600
@@ -176,11 +176,10 @@ function tick(g,dt){
   if(g.phase!=="play")return;
   g.t+=dt; g.timeLeft-=dt;
   if(g.cooldown>0)g.cooldown-=dt;
-  else{
-    g.needle+=g.needleDir*C.needleSpeed[Math.min(3,stageIdx(g))]*dt;
-    if(g.needle>1){g.needle=2-g.needle;g.needleDir=-1;}
-    if(g.needle<0){g.needle=-g.needle;g.needleDir=1;}
-  }
+  /* 指針冷卻中照掃：原凍結 1.15s 像當機，且冷卻一結束可原地連擲免瞄準 */
+  g.needle+=g.needleDir*C.needleSpeed[Math.min(3,stageIdx(g))]*dt;
+  if(g.needle>1){g.needle=2-g.needle;g.needleDir=-1;}
+  if(g.needle<0){g.needle=-g.needle;g.needleDir=1;}
   if(g.soaking){
     g.sincerity=Math.min(100,g.sincerity+C.sinceritySoak*dt);
     g.heat+=C.heatSoak*dt;
@@ -257,7 +256,8 @@ function drainEvents(){
     if(e.type==="laugh"){
       say(e.why==="dry"?"阿伯：站池邊擲筊？神明笑你啦。":
           e.why==="low"?"廟公：誠意不夠，笑筊。泡久一點。":
-          "廟公：笑筊，神明在笑你手抖。");
+          e.why==="shaky"?"廟公：笑筊，神明在笑你手抖。":
+          "廟公：笑筊，偏了。指針進綠區再擲。");
       beep(220,0.22,"sawtooth",0.06);
     }
     if(e.type==="yin"){ say("廟公：陰筊……籤越求越兇了。"); shakeT=0.35; beep(110,0.35,"sawtooth",0.09); }
@@ -500,7 +500,7 @@ function draw(now){
   /* 條區 */
   var barY=486;
   ctx.fillStyle="rgba(8,14,20,.78)"; rr(10,barY-8,370,122,14); ctx.fill();
-  var nd=g?OP.need(g):30, gh=g?OP.C.greenHalf[Math.min(3,OP.stageIdx(g))]:0.115;
+  var nd=g?OP.need(g):30, gh=g?OP.C.greenHalf[Math.min(3,OP.stageIdx(g))]:0.125;
   /* 指針條 */
   text("擲筊指針",52,barY+12,14,"#fff6e8","left");
   if(g&&OP.shakeAmp(g)>0.02)text("手抖中！",338,barY+12,14,"#ff7a5c","right");
@@ -546,7 +546,8 @@ function draw(now){
     var bs=document.getElementById("btnSoak"), bt=document.getElementById("btnThrow");
     bs.firstChild.textContent=g.soaking?"起身透氣":"下水忍耐";
     document.getElementById("soakHint").textContent=g.soaking?"降溫快，誠意慢慢退":"泡出誠意，溫度也漲";
-    bt.classList.toggle("dim",g.cooldown>0);
+    /* 必笑筊（冷卻／站池邊／誠意不足）時變暗，不再亮紅誘點；仍可點，笑筊照算 */
+    bt.classList.toggle("dim",g.cooldown>0||!g.soaking||g.sincerity<OP.need(g));
     document.getElementById("throwHint").textContent=
       !g.soaking?"站池邊擲＝笑筊":
       g.sincerity<OP.need(g)?"誠意不足＝笑筊":

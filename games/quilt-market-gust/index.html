@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>棉被年貨大街｜一爪抓棉被，一爪偷試吃</title>
+<meta name="description" content="焗米在三樓陽台曬棉被，樓下就是年貨大街。阿嬤交代：棉被曬乾收進來，順便試吃齊五種年貨再決定買哪家。風一陣陣來，伸爪試吃就沒爪抓棉被——棉被飛下去砸到烏魚子攤，你就完了。">
+<link rel="icon" href="../../assets/favicon.png">
+<meta property="og:title" content="棉被年貨大街">
+<meta property="og:description" content="一爪抓棉被，一爪偷試吃。風來的時候你敢伸爪嗎？">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#2a1630">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/quilt-market-gust.webp">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;padding:0;height:100%;overscroll-behavior:none}
+body{font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:#1c1024;color:#fff6e8;
+ display:flex;align-items:center;justify-content:center;min-height:100dvh}
+#wrap{position:relative;width:min(100vw,430px,calc(100dvh*390/700));aspect-ratio:390/700;overflow:hidden;background:#2a1630}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#btns{position:absolute;left:0;right:0;bottom:0;height:96px;display:flex;gap:9px;padding:10px 11px 14px;z-index:6;
+ background:linear-gradient(180deg,rgba(28,16,36,0),rgba(28,16,36,.82) 30%)}
+.act{flex:1;font:inherit;font-weight:900;font-size:21px;border:3px solid #12081a;border-radius:16px;cursor:pointer;
+ box-shadow:0 5px 0 #12081a;color:#14261e;line-height:1.15;padding:6px 2px;touch-action:none}
+.act small{display:block;font-size:11.5px;font-weight:700;opacity:.85}
+.act:active{transform:translateY(4px);box-shadow:0 1px 0 #12081a}
+#btnGrab{background:#7fd4a8;flex:1.25}
+#btnGrab.holding{background:#2fae72;color:#eafff2}
+#btnEat{background:#ffcf3f;color:#3a1c02}
+.act.dim{filter:grayscale(.6) brightness(.75)}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;
+ padding:18px 22px;gap:9px;z-index:8;background:linear-gradient(180deg,#3a1c3e,#241233 55%,#180b24)}
+.panel h1{font-size:40px;margin:0;line-height:1.2;text-shadow:3px 3px 0 #000}
+.panel h2{font-size:29px;margin:0;line-height:1.3;text-shadow:3px 3px 0 #000}
+.panel p{margin:0;font-size:16px;line-height:1.6;max-width:340px;text-shadow:2px 2px 0 #000}
+.panel .big{font-size:18.5px;font-weight:800}
+.btn{font:inherit;font-weight:900;font-size:20px;border:3px solid #000;border-radius:15px;padding:13px 28px;
+ background:#ffd23f;color:#2a1503;box-shadow:0 5px 0 #000;cursor:pointer;min-width:238px}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #000}
+.btn.alt{background:#ff5d47}
+.btn.ghost{background:#4a2c52;color:#fff6e8;font-size:16px;padding:11px 18px;min-width:0}
+.hidden{display:none!important}
+#endPanel{padding-top:40px;justify-content:flex-start}
+#endPanel p{max-width:316px}
+#endCat{height:150px;width:auto;transform:rotate(2deg);filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))}
+#startPanel{padding:10px 20px 8px;gap:6px;justify-content:center}
+#heroCat{height:min(198px,29dvh);width:auto;transform:rotate(-3deg);margin:-2px 0;
+ filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))}
+#mute{position:absolute;top:8px;right:8px;z-index:9;width:42px;height:42px;border-radius:12px;border:3px solid #12081a;
+ background:rgba(255,246,232,.92);font-size:19px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="wrap">
+<canvas id="cv" width="390" height="700"></canvas>
+<button id="mute" aria-label="靜音">♪</button>
+<div id="btns" class="hidden">
+  <button class="act" id="btnGrab">抓緊棉被！<small id="grabHint">按住不放，風來就抓</small></button>
+  <button class="act" id="btnEat">伸爪試吃<small id="eatHint">樓下還沒遞上來</small></button>
+</div>
+<div class="panel" id="startPanel">
+  <h1>棉被<br>年貨大街</h1>
+  <img id="heroCat" src="../../assets/jumi-sit-trim.webp" alt="焗米歪著頭，橘白毛、白胸白爪，兩隻眼睛都霧、程度不同">
+  <p class="big">棉被曬乾收進來，試吃齊五種年貨！</p>
+  <p>焗米在三樓陽台曬棉被，樓下就是年貨大街。阿嬤交代試吃齊<b>牛軋糖、肉乾、魷魚絲、開心果、烏魚子</b>再決定買哪家——但<b>伸爪試吃就沒爪抓棉被</b>，風一陣陣來，風鈴會先響、可是<b>不完全準</b>。棉被被吹下去砸到烏魚子攤，你就完了。老闆笑得太熱情的，小心是整包推銷纏住你。</p>
+  <button class="btn" id="btnStart">上陽台顧棉被！</button>
+  <p id="bestLine" style="font-size:14px;opacity:.9"></p>
+</div>
+<div class="panel hidden" id="endPanel">
+  <h2 id="endTitle"></h2>
+  <p class="big" id="endLine"></p>
+  <p id="endStats"></p>
+  <img id="endCat" src="../../assets/jumi-sit-trim.webp" alt="焗米歪著頭，兩隻眼睛都霧、程度不同">
+  <button class="btn alt" id="btnAgain">再顧一次</button>
+  <button class="btn ghost" id="btnShare">複製戰書，點名下一個</button>
+  <p id="shareOk" style="font-size:14px;min-height:20px"></p>
+</div>
+</div>
+
+<script>
+"use strict";
+/*CORE-START*/
+/* 純邏輯核心：無 DOM，sim.mjs 直接抽這段跑退化模擬，跑的是真規則不是複製品。
+   陽台曬棉被被風吹 × 年貨大街試吃：焗米在三樓陽台曬棉被，樓下年貨大街攤販
+   把試吃遞上來。阿嬤交代：棉被曬乾（100%）＋試吃齊五種年貨，80 秒內完成。
+   棉被掀起度 lift 0-100：風陣一波波來（微/強/狂），風鈴提前 ~3 秒預告等級，
+   但預告等級有 ±1 誤差、時機有抖動——預告了還是不完全可預測。
+   按住抓緊：lift 被壓下，但棉被壓平曬得慢、也不能試吃。
+   伸爪試吃：1.25 秒沒爪抓棉被，風中伸爪 lift 狂漲；試吃有出現窗口，
+   老闆「異常熱情」的有可能是整包推銷（纏住 3.2 秒不能抓、不算清單），
+   熱情標示準確率約八成——看起來熱情的不一定是推銷，不熱情的也可能是。
+   lift 到 100 棉被飛走掉進樓下烏魚子攤直接輸；推銷纏滿 2 次被年貨大街
+   列黑名單輸；時間到棉被沒乾／清單沒齊也輸。棉被鼓起通風曬得快，
+   全程抓緊曬不乾、全程貪吃棉被飛走。 */
+var QM = (function(){
+var C = {
+  timeLimit:80,
+  reachTime:1.25,        /* 伸爪接試吃，期間沒爪抓棉被 */
+  airLock:1.1,           /* 沒試吃亂伸爪：撈空氣 */
+  entangleTime:3.2,      /* 整包推銷纏住 */
+  shameMax:2,            /* 被纏滿 3 次列黑名單 */
+  dryHold:0.75,           /* 抓緊壓平：曬得慢 */
+  dryBase:1.5, dryBillow:1.9,  /* 不抓：1.25 + lift/100*1.5，鼓起曬得快 */
+  gustLift:[0,21,42,64], /* 各級風每秒掀起力（微/強/狂） */
+  liftDecay:11,          /* 無風時棉被自己落下 */
+  holdPress:30,          /* 抓緊往下壓的力 */
+  eatExposure:1.3,       /* 伸爪時風掀得更兇 */
+  forecastLead:3.0,      /* 風鈴提前響的秒數（±抖動） */
+  offerGapMin:2.8, offerGapMax:4.4,
+  offerWindow:3.8, rareWindow:2.7,
+  pushyProb:0.18,        /* 試吃是整包推銷的機率 */
+  warmShowPushy:0.85,    /* 推銷的看起來熱情機率 */
+  warmShowNormal:0.15,   /* 正常試吃看起來熱情機率 */
+  scoreKind:150, scoreRare:260, scoreRepeat:40, scoreWin:800
+};
+var KINDS = [
+  {name:"牛軋糖", rare:false},
+  {name:"肉乾",   rare:false},
+  {name:"魷魚絲", rare:false},
+  {name:"開心果", rare:false},
+  {name:"烏魚子", rare:true}
+];
+var LEVEL_NAME = ["","微風","強風","狂風"];
+function rng(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function pickLevel(g){
+  /* 越晚風越兇 */
+  var late = g.t > 42;
+  var w = late ? [0.24,0.40,0.36] : [0.38,0.40,0.22];
+  var r = g.rand();
+  if(r < w[0]) return 1;
+  if(r < w[0]+w[1]) return 2;
+  return 3;
+}
+function scheduleGust(g, first){
+  var gap = first ? 5.5 + g.rand()*1.5 : 3.2 + g.rand()*2.4;
+  var level = pickLevel(g);
+  var shown = level;
+  var e = g.rand();
+  if(e < 0.2) shown = clamp(level-1,1,3);
+  else if(e > 0.8) shown = clamp(level+1,1,3);
+  g.nextGust = {
+    startAt: g.t + gap,
+    dur: 2.2 + g.rand()*1.2,
+    level: level,
+    shownLevel: shown,
+    forecastAt: g.t + gap - C.forecastLead + (g.rand()-0.5)*1.4,
+    forecastShown: false
+  };
+}
+function scheduleOffer(g, first){
+  g.nextOfferAt = g.t + (first ? 2.2 : C.offerGapMin + g.rand()*(C.offerGapMax-C.offerGapMin));
+}
+function spawnOffer(g){
+  var missing = [];
+  for(var i=0;i<KINDS.length;i++) if(!g.got[i]) missing.push(i);
+  var kind;
+  if(missing.length && g.rand() < 0.6){
+    kind = missing[Math.floor(g.rand()*missing.length)];
+  }else{
+    /* 烏魚子比較少遞上來 */
+    var r = g.rand();
+    kind = r < 0.15 ? 4 : Math.floor(g.rand()*4);
+  }
+  var pushy = g.rand() < C.pushyProb;
+  var warm = g.rand() < (pushy ? C.warmShowPushy : C.warmShowNormal);
+  g.offer = {
+    kind: kind, pushy: pushy, warm: warm,
+    expiresAt: g.t + (KINDS[kind].rare ? C.rareWindow : C.offerWindow)
+  };
+  g.events.push({type:"offer",kind:kind,warm:warm});
+}
+function createGame(seed){
+  var g = { seed:seed||1, rand:rng(seed||1), phase:"play", loseReason:null,
+    t:0, timeLeft:C.timeLimit,
+    lift:8, peakLift:8, dry:0,
+    holding:false, reach:0, reachKind:-1, reachPushy:false,
+    entangle:0, shame:0,
+    gust:null, nextGust:null, forecast:null,
+    offer:null, nextOfferAt:0,
+    got:[false,false,false,false,false], gotCount:0,
+    eaten:0, repeats:0, pushyEaten:0, airGrabs:0, gustsSeen:0,
+    score:0, lastResult:null, lastResultAt:-9, events:[] };
+  scheduleGust(g,true);
+  scheduleOffer(g,true);
+  return g;
+}
+function lose(g,reason){
+  if(g.phase!=="play")return;
+  g.phase="lose"; g.loseReason=reason;
+  g.events.push({type:"lose",reason:reason});
+}
+function effectiveHold(g){
+  return g.holding && g.reach<=0 && g.entangle<=0;
+}
+function setHold(g,on){ g.holding = !!on; }
+function pressEat(g){
+  if(g.phase!=="play"||g.reach>0||g.entangle>0)return;
+  if(!g.offer){
+    g.reach=C.airLock; g.reachKind=-1; g.reachPushy=false; g.airGrabs++;
+    g.events.push({type:"air"});
+    return;
+  }
+  g.reach=C.reachTime; g.reachKind=g.offer.kind; g.reachPushy=g.offer.pushy;
+  g.offer=null;
+  scheduleOffer(g,false);
+  g.events.push({type:"reach",kind:g.reachKind});
+}
+function resolveReach(g){
+  if(g.reachKind<0)return;
+  var kind=g.reachKind;
+  if(g.reachPushy){
+    g.pushyEaten++; g.shame++;
+    g.entangle=C.entangleTime;
+    g.lastResult={kind:"pushy",food:KINDS[kind].name};
+    g.events.push({type:"pushy",food:KINDS[kind].name,shame:g.shame});
+    if(g.shame>=C.shameMax){ lose(g,"blacklist"); }
+  }else{
+    g.eaten++;
+    if(!g.got[kind]){
+      g.got[kind]=true; g.gotCount++;
+      g.score += KINDS[kind].rare ? C.scoreRare : C.scoreKind;
+      g.lastResult={kind:"new",food:KINDS[kind].name};
+      g.events.push({type:"new",food:KINDS[kind].name,gotCount:g.gotCount});
+    }else{
+      g.repeats++; g.score += C.scoreRepeat;
+      g.lastResult={kind:"repeat",food:KINDS[kind].name};
+      g.events.push({type:"repeat",food:KINDS[kind].name});
+    }
+  }
+  g.lastResultAt=g.t;
+  g.reachKind=-1; g.reachPushy=false;
+}
+function tick(g,dt){
+  if(g.phase!=="play")return;
+  g.t+=dt; g.timeLeft-=dt;
+  /* 風陣排程與風鈴預告 */
+  if(g.nextGust && !g.nextGust.forecastShown && g.t>=g.nextGust.forecastAt){
+    g.nextGust.forecastShown=true;
+    g.forecast={ shownLevel:g.nextGust.shownLevel,
+      etaAt:g.nextGust.startAt + (g.rand()-0.5)*1.2 };
+    g.events.push({type:"forecast",shownLevel:g.forecast.shownLevel});
+  }
+  if(g.nextGust && g.t>=g.nextGust.startAt){
+    g.gust={ level:g.nextGust.level, until:g.t+g.nextGust.dur };
+    g.gustsSeen++;
+    g.forecast=null;
+    g.events.push({type:"gust",level:g.gust.level,
+      shownLevel:g.nextGust.shownLevel});
+    g.nextGust=null;
+  }
+  if(g.gust && g.t>=g.gust.until){
+    g.gust=null;
+    scheduleGust(g,false);
+  }
+  /* 試吃出現與過期 */
+  if(!g.offer && g.t>=g.nextOfferAt) spawnOffer(g);
+  if(g.offer && g.t>=g.offer.expiresAt){
+    g.events.push({type:"offerGone",kind:g.offer.kind});
+    g.offer=null;
+    scheduleOffer(g,false);
+  }
+  /* 伸爪／纏住計時 */
+  if(g.reach>0){
+    g.reach-=dt;
+    if(g.reach<=0){ g.reach=0; resolveReach(g); if(g.phase!=="play")return; }
+  }
+  if(g.entangle>0) g.entangle=Math.max(0,g.entangle-dt);
+  /* 棉被掀起度 */
+  var wind = g.gust ? C.gustLift[g.gust.level] : 0;
+  var dLift;
+  if(effectiveHold(g)) dLift = wind*0.16 - C.holdPress;
+  else if(g.reach>0||g.entangle>0) dLift = wind*C.eatExposure - C.liftDecay*0.55;
+  else dLift = wind - C.liftDecay;
+  g.lift = clamp(g.lift + dLift*dt, 0, 100);
+  if(g.lift>g.peakLift) g.peakLift=g.lift;
+  if(g.lift>=100){ lose(g,"fly"); return; }
+  /* 曬乾：抓緊壓平曬得慢，鼓起通風曬得快 */
+  var dryRate = effectiveHold(g) ? C.dryHold
+    : C.dryBase + (g.lift/100)*C.dryBillow;
+  g.dry = Math.min(100, g.dry + dryRate*dt);
+  /* 勝負 */
+  if(g.dry>=100 && g.gotCount>=KINDS.length){
+    g.phase="win";
+    g.score += C.scoreWin + Math.round(g.timeLeft)*15
+      + Math.max(0,Math.round(90-g.peakLift))*2 - g.shame*120;
+    g.events.push({type:"win",score:g.score});
+    return;
+  }
+  if(g.timeLeft<=0){
+    g.timeLeft=0;
+    lose(g, g.dry<100 && g.gotCount<KINDS.length ? "both"
+      : g.dry<100 ? "damp" : "list");
+  }
+}
+return { C:C, KINDS:KINDS, LEVEL_NAME:LEVEL_NAME, createGame:createGame,
+  tick:tick, setHold:setHold, pressEat:pressEat, effectiveHold:effectiveHold };
+})();
+/*CORE-END*/
+
+(function(){
+var cv=document.getElementById("cv"), ctx=cv.getContext("2d");
+var W=390,H=700;
+var catImg=new Image(); catImg.src="../../assets/jumi-sit-trim.webp";
+var g=null, playing=false, muted=false, bubble="", bubbleUntil=0, shakeT=0;
+var params=new URLSearchParams(location.search);
+var best=+(localStorage.getItem("quilt-market-best")||0);
+if(best)document.getElementById("bestLine").textContent="最佳紀錄："+best+" 分";
+window.__QM_STATE=function(){return g;};
+
+function beep(f,dur,type,vol){
+  if(muted)return;
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext; if(!AC)return;
+    beep.ctx=beep.ctx||new AC();
+    var o=beep.ctx.createOscillator(), gn=beep.ctx.createGain();
+    o.type=type||"sine"; o.frequency.value=f;
+    gn.gain.setValueAtTime(vol||0.12,beep.ctx.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.001,beep.ctx.currentTime+(dur||0.15));
+    o.connect(gn); gn.connect(beep.ctx.destination); o.start(); o.stop(beep.ctx.currentTime+(dur||0.15));
+  }catch(e){}
+}
+function meow(){ if(muted)return; try{var a=new Audio("../../assets/meow/meow-0"+(1+Math.floor(Math.random()*5))+".mp3"); a.play().catch(function(){});}catch(e){} }
+function say(text,sec){ bubble=text; bubbleUntil=performance.now()/1000+(sec||2.8); }
+
+function drainEvents(){
+  if(!g)return;
+  for(var i=0;i<g.events.length;i++){
+    var e=g.events[i];
+    if(e.type==="forecast"){ say("風鈴響了——下一陣像"+QM.LEVEL_NAME[e.shownLevel]+"…（不一定準）",2.6); beep(1560,0.25,"sine",0.06); beep(2090,0.3,"sine",0.045); }
+    if(e.type==="gust"){
+      if(e.level>e.shownLevel){ say("欸！比風鈴預告的還兇——"+QM.LEVEL_NAME[e.level]+"！",2.4); shakeT=0.35; }
+      else if(e.level<e.shownLevel) say("還好，只是"+QM.LEVEL_NAME[e.level]+"，風鈴嚇人。",2.2);
+      else say(QM.LEVEL_NAME[e.level]+"來了！",1.8);
+      beep(e.level===3?90:e.level===2?130:180,0.4,"sawtooth",0.05);
+    }
+    if(e.type==="offer"){
+      var nm=QM.KINDS[e.kind].name;
+      say(e.warm?("老闆笑得超熱情：「"+nm+"！試吃試吃！」"):("老闆遞上來：「"+nm+"試吃喔。」"),2.6);
+      beep(1040,0.14,"sine",0.07);
+    }
+    if(e.type==="offerGone")say("試吃被樓下客人拿走了…",1.8);
+    if(e.type==="air")say("焗米伸爪撈了個空氣，棉被沒人抓！",2.0);
+    if(e.type==="new"){ say("吃到"+e.food+"！清單 "+e.gotCount+"/5"+(e.gotCount>=5?"，齊了！":""),2.6); beep(880,0.18,"sine",0.10); }
+    if(e.type==="repeat")say("又是"+e.food+"，吃過了啦。",2.0);
+    if(e.type==="pushy"){ say("老闆：「整包買一送一啦！」——被推銷纏住了！",3.2); shakeT=0.4; beep(200,0.35,"sawtooth",0.08); }
+    if(e.type==="win"||e.type==="lose")meow();
+  }
+  g.events.length=0;
+}
+
+function startGame(){
+  g=QM.createGame(params.get("seed")?+params.get("seed"):((Math.random()*1e9)|0));
+  playing=true; bubble="";
+  document.getElementById("startPanel").classList.add("hidden");
+  document.getElementById("endPanel").classList.add("hidden");
+  document.getElementById("btns").classList.remove("hidden");
+  say("阿嬤：棉被顧好，試吃齊五種再回來！",3.4);
+}
+function endGame(){
+  playing=false;
+  document.getElementById("btns").classList.add("hidden");
+  var win=g.phase==="win", title,line;
+  if(win){ title="棉被收好了！"; line="天黑前棉被曬乾收進來，五種年貨也試吃齊了。阿嬤點頭：買烏魚子那家。焗米今晚睡香香的棉被。"; }
+  else if(g.loseReason==="fly"){ title="【橘貓飛天】棉被飛走了！"; line="風太大連朕帶被吹走，奴才快來接駕撈貓啊！棉被掉進烏魚子攤，今晚睡魚攤，阿嬤的臉比風還冷。"; }
+  else if(g.loseReason==="blacklist"){ title="被年貨大街列黑名單"; line="只試吃不買，還被整包推銷纏住兩次——整條街的老闆都認得這隻貓了，沒人再遞試吃上來。"; }
+  else if(g.loseReason==="damp"){ title="棉被還潮潮的"; line="天黑了，棉被抓太緊壓著曬、根本沒乾。今晚蓋潮棉被，夢裡都是霉味。"; }
+  else if(g.loseReason==="list"){ title="試吃沒齊"; line="棉被是乾了，但五種年貨沒試吃齊。阿嬤：沒吃齊你買什麼買，明天再去排。"; }
+  else { title="天黑了"; line="棉被潮潮的，試吃也沒齊。阿嬤站在陽台門口，什麼都沒說，比說了還可怕。"; }
+  document.getElementById("endTitle").textContent=title;
+  document.getElementById("endLine").textContent=line;
+  document.getElementById("endStats").innerHTML=
+    "得分 "+g.score+"｜曬乾 "+Math.round(g.dry)+"%<br>"+
+    "試吃齊 "+g.gotCount+"/5 種（吃 "+g.eaten+" 次）<br>"+
+    "被推銷纏 "+g.pushyEaten+" 次｜棉被最高掀起 "+Math.round(g.peakLift)+"%";
+  if(win&&g.score>best){ best=g.score; localStorage.setItem("quilt-market-best",best); }
+  document.getElementById("endPanel").classList.remove("hidden");
+}
+document.getElementById("btnStart").onclick=startGame;
+document.getElementById("btnAgain").onclick=startGame;
+document.getElementById("mute").onclick=function(){ muted=!muted; this.textContent=muted?"✕":"♪"; };
+
+var btnGrab=document.getElementById("btnGrab"), btnEat=document.getElementById("btnEat");
+function grabOn(e){ if(e)e.preventDefault(); if(g&&playing)QM.setHold(g,true); }
+function grabOff(){ if(g)QM.setHold(g,false); }
+btnGrab.addEventListener("pointerdown",grabOn);
+btnGrab.addEventListener("pointerup",grabOff);
+btnGrab.addEventListener("pointerleave",grabOff);
+btnGrab.addEventListener("pointercancel",grabOff);
+btnGrab.addEventListener("contextmenu",function(e){e.preventDefault();});
+btnEat.addEventListener("click",function(){
+  if(g&&playing){ QM.pressEat(g); drainEvents(); if(g.phase!=="play")endGame(); }
+});
+document.getElementById("btnShare").onclick=function(){
+  var txt="【棉被年貨大街戰書】我"+(g.phase==="win"
+      ?"天黑前曬乾棉被、試吃齊五種年貨（"+g.score+" 分，棉被最高掀起 "+Math.round(g.peakLift)+"%）"
+      :"在陽台出事了（"+g.score+" 分，試吃齊 "+g.gotCount+"/5 種）")+
+    "。一爪抓棉被、一爪偷試吃，風來的時候你敢伸爪嗎？輸了棉被掉進烏魚子攤，贏了把戰書傳下去！\nhttps://jumi-games.pages.dev/games/quilt-market-gust/";
+  var ok=document.getElementById("shareOk");
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){ok.textContent="戰書已複製，貼給下一個顧棉被的人。";},
+      function(){ok.textContent=txt;});
+  }else ok.textContent=txt;
+};
+window.addEventListener("keydown",function(e){
+  if(!playing)return;
+  if(e.code==="Space"||e.code==="ArrowLeft"){ e.preventDefault(); if(!e.repeat)grabOn(); }
+  if(e.code==="KeyE"||e.code==="ArrowRight")btnEat.click();
+});
+window.addEventListener("keyup",function(e){
+  if(e.code==="Space"||e.code==="ArrowLeft")grabOff();
+});
+
+/* ---------- 繪圖 ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+x*0+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function text(s,x,y,size,color,align,weight){
+  ctx.font=(weight||800)+" "+size+"px 'PingFang TC','Microsoft JhengHei','Noto Sans TC',sans-serif";
+  ctx.textAlign=align||"center"; ctx.textBaseline="middle";
+  ctx.fillStyle="rgba(0,0,0,.5)"; ctx.fillText(s,x+1.5,y+1.5);
+  ctx.fillStyle=color||"#fff6e8"; ctx.fillText(s,x,y);
+}
+var FOOD_COLOR=["#f3e5c0","#a83c2a","#e8b08a","#8ac67a","#e8873a"];
+var STALLS=[["牛軋糖","#c94f6d"],["烏魚子","#e8873a"],["肉乾","#a83c2a"],["開心果","#5a9e4a"]];
+
+function drawQuilt(gg,t){
+  var liftF=gg.lift/100;
+  var flap=Math.sin(t*(3+liftF*9))*liftF*7;
+  var topY=296-liftF*40+flap;
+  var bulge=8+liftF*30;
+  var botY=372-liftF*14+Math.sin(t*5+1)*liftF*5;
+  var x0=34,x1=218,cx=(x0+x1)/2;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x0,topY+16);
+  ctx.quadraticCurveTo(cx,topY-bulge,x1,topY+4-liftF*20);
+  ctx.quadraticCurveTo(x1+6+liftF*10,(topY+botY)/2,x1-4,botY);
+  ctx.quadraticCurveTo(cx,botY+12+flap,x0+4,botY);
+  ctx.quadraticCurveTo(x0-4,(topY+botY)/2,x0,topY+16);
+  ctx.closePath();
+  ctx.fillStyle="#f7d3dc"; ctx.fill();
+  ctx.clip();
+  /* 阿嬤花布格紋 */
+  ctx.fillStyle="rgba(214,90,120,.32)";
+  for(var vx=x0+6;vx<x1;vx+=26)ctx.fillRect(vx+Math.sin(t*4+vx)*liftF*3,topY-bulge-6,11,botY-topY+bulge+30);
+  ctx.fillStyle="rgba(240,150,90,.30)";
+  for(var hy=topY-bulge;hy<botY+14;hy+=26)ctx.fillRect(x0-6,hy,x1-x0+16,10);
+  ctx.fillStyle="rgba(180,60,90,.55)";
+  for(var fi=0;fi<14;fi++){
+    var fx=x0+16+(fi*47)%(x1-x0-30), fy=topY+18+(fi*31)%Math.max(20,(botY-topY-26));
+    ctx.beginPath();ctx.arc(fx,fy,3.4,0,7);ctx.fill();
+  }
+  /* 鼓起的陰影＋曬乾的光澤 */
+  var sh=ctx.createLinearGradient(0,topY-bulge,0,botY+12);
+  sh.addColorStop(0,"rgba(255,255,240,"+(0.10+gg.dry/100*0.22)+")");
+  sh.addColorStop(1,"rgba(120,40,70,.28)");
+  ctx.fillStyle=sh; ctx.fillRect(x0-8,topY-bulge-8,x1-x0+20,botY-topY+bulge+30);
+  ctx.restore();
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x0,topY+16);
+  ctx.quadraticCurveTo(cx,topY-bulge,x1,topY+4-liftF*20);
+  ctx.quadraticCurveTo(x1+6+liftF*10,(topY+botY)/2,x1-4,botY);
+  ctx.quadraticCurveTo(cx,botY+12+flap,x0+4,botY);
+  ctx.quadraticCurveTo(x0-4,(topY+botY)/2,x0,topY+16);
+  ctx.closePath();
+  ctx.strokeStyle=gg.lift>78?"#ff3b30":"#c94f6d"; ctx.lineWidth=4; ctx.stroke();
+  /* 車縫線 */
+  ctx.strokeStyle="rgba(180,60,90,.65)"; ctx.lineWidth=2; ctx.setLineDash([6,5]);
+  ctx.beginPath();
+  ctx.moveTo(x0+12,topY+22);
+  ctx.quadraticCurveTo(cx,topY-bulge+14,x1-12,topY+12-liftF*18);
+  ctx.quadraticCurveTo(x1-8,(topY+botY)/2,x1-14,botY-10);
+  ctx.quadraticCurveTo(cx,botY+2,x0+14,botY-10);
+  ctx.quadraticCurveTo(x0+6,(topY+botY)/2,x0+12,topY+22);
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.restore();
+  /* 左上角一支曬衣夾（右角沒夾，靠焗米抓） */
+  ctx.save(); ctx.translate(x0+34,topY+2+flap*0.4); ctx.rotate(-0.12+flap*0.01);
+  ctx.fillStyle="#3fae8a"; rr(-5,-16,10,24,3); ctx.fill();
+  ctx.fillStyle="#2c7a60"; ctx.fillRect(-5,-4,10,4);
+  ctx.restore();
+  return {cornerX:x1,cornerY:topY+4-liftF*20};
+}
+function drawPerson(x,y,s,shirt,t,armUp){
+  var bob=Math.sin(t*2.4+x)*1.4;
+  ctx.save(); ctx.translate(x,y+bob); ctx.scale(s,s);
+  ctx.fillStyle=shirt; rr(-11,4,22,42,8); ctx.fill();
+  ctx.fillStyle="#e8b08a"; ctx.beginPath(); ctx.arc(0,-7,11,0,7); ctx.fill();
+  ctx.fillStyle="#2e2620"; ctx.beginPath(); ctx.arc(0,-12,11,Math.PI,0); ctx.fill();
+  if(armUp){
+    ctx.strokeStyle="#e8b08a"; ctx.lineWidth=6; ctx.lineCap="round";
+    ctx.beginPath(); ctx.moveTo(9,10); ctx.lineTo(20,-26); ctx.stroke();
+  }
+  ctx.restore();
+}
+function draw(now){
+  var t=now/1000;
+  ctx.fillStyle="#2a1630"; ctx.fillRect(0,0,W,H);
+  ctx.save();
+  if(shakeT>0){ shakeT-=1/60; ctx.translate((Math.random()-0.5)*7,(Math.random()-0.5)*7); }
+  var gg=g||{t:0,timeLeft:80,lift:26,peakLift:26,dry:34,holding:false,reach:0,entangle:0,
+    gust:null,forecast:null,offer:null,got:[true,false,true,false,false],gotCount:2,
+    shame:0,score:0,lastResult:null,lastResultAt:-9};
+  var windLvl=gg.gust?gg.gust.level:0;
+  /* 黃昏天空 */
+  var sky=ctx.createLinearGradient(0,56,0,446);
+  sky.addColorStop(0,"#3a2a5e"); sky.addColorStop(0.55,"#9c4a6b"); sky.addColorStop(1,"#f2a65a");
+  ctx.fillStyle=sky; ctx.fillRect(-8,56,W+16,392);
+  ctx.fillStyle="rgba(255,190,90,.35)"; ctx.beginPath(); ctx.arc(58,168,42,0,7); ctx.fill();
+  ctx.fillStyle="#ffb85c"; ctx.beginPath(); ctx.arc(58,168,27,0,7); ctx.fill();
+  /* 遠處樓房剪影 */
+  ctx.fillStyle="rgba(46,30,66,.85)";
+  var blds=[[0,300,64,148],[70,330,52,118],[238,318,58,130],[302,292,88,156]];
+  for(var bi=0;bi<blds.length;bi++){
+    var b=blds[bi]; ctx.fillRect(b[0],b[1],b[2],b[3]);
+    ctx.fillStyle="rgba(255,214,130,.8)";
+    for(var wy=b[1]+14;wy<b[1]+b[3]-12;wy+=22)
+      for(var wx=b[0]+9;wx<b[0]+b[2]-10;wx+=18)
+        if(((wx*7+wy*13)%5)<2)ctx.fillRect(wx,wy,8,11);
+    ctx.fillStyle="rgba(46,30,66,.85)";
+  }
+  /* 陽台右牆＋門 */
+  ctx.fillStyle="#6b4a5e"; ctx.fillRect(336,118,62,252);
+  ctx.fillStyle="#54384c"; rr(346,150,42,150,6); ctx.fill();
+  ctx.fillStyle="rgba(255,214,130,.9)"; rr(353,162,28,52,4); ctx.fill();
+  text("三樓",367,332,13,"#ffe9a8");
+  /* 陽台地板＋欄杆 */
+  ctx.fillStyle="#7a6a72"; ctx.fillRect(-8,368,W+16,17);
+  ctx.fillStyle="#5e5058"; ctx.fillRect(-8,381,W+16,5);
+  ctx.strokeStyle="#3d2f42"; ctx.lineWidth=5;
+  ctx.beginPath(); ctx.moveTo(4,298); ctx.lineTo(344,298); ctx.stroke();
+  ctx.lineWidth=3.4;
+  for(var bx=14;bx<344;bx+=22){ctx.beginPath();ctx.moveTo(bx,298);ctx.lineTo(bx,368);ctx.stroke();}
+  /* 欄杆小旗（看風） */
+  var flagWave=Math.sin(t*(4+windLvl*7))*(2+windLvl*4);
+  ctx.strokeStyle="#3d2f42"; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(16,298); ctx.lineTo(16,240); ctx.stroke();
+  ctx.fillStyle=windLvl>=3?"#ff3b30":windLvl===2?"#ff8a3d":windLvl===1?"#ffd23f":"#9fd8c9";
+  ctx.beginPath(); ctx.moveTo(16,240);
+  ctx.quadraticCurveTo(34,242+flagWave,50+windLvl*4,248+flagWave);
+  ctx.quadraticCurveTo(34,252+flagWave,16,254); ctx.closePath(); ctx.fill();
+  /* 風鈴 */
+  var swing=Math.sin(t*(gg.forecast?6:2.5))*(gg.forecast?0.32:windLvl?0.5:0.08);
+  ctx.save(); ctx.translate(322,124); ctx.rotate(swing);
+  ctx.strokeStyle="#ffe9a8"; ctx.lineWidth=1.6;
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0,12); ctx.stroke();
+  ctx.fillStyle="#ffd23f"; ctx.beginPath(); ctx.arc(0,16,6,0,7); ctx.fill();
+  for(var ci=-1;ci<=1;ci++){
+    ctx.strokeStyle="rgba(255,233,168,.9)";
+    ctx.beginPath(); ctx.moveTo(ci*7,20); ctx.lineTo(ci*8,40); ctx.stroke();
+    ctx.fillStyle="#c9d6de"; ctx.fillRect(ci*8-2,40,4,12);
+  }
+  ctx.restore();
+  /* 棉被背面垂在欄杆後 */
+  ctx.fillStyle="#cf8299";
+  ctx.beginPath();
+  ctx.moveTo(44,300); ctx.quadraticCurveTo(126,282-gg.lift*0.22,208,296-gg.lift*0.3);
+  ctx.lineTo(204,344); ctx.quadraticCurveTo(126,356,48,344); ctx.closePath(); ctx.fill();
+  /* 棉被 */
+  var corner=drawQuilt(gg,t);
+  /* 焗米 */
+  var catX=284,catFeet=368,catH=142,catW=catH*208/366;
+  var tilt=gg.entangle>0?0.06:QM.effectiveHold(gg)?-0.05:gg.reach>0?-0.09:0;
+  ctx.fillStyle="rgba(0,0,0,.35)";
+  ctx.beginPath(); ctx.ellipse(catX,catFeet+3,44,8,0,0,7); ctx.fill();
+  if(catImg.complete&&catImg.naturalWidth){
+    ctx.save(); ctx.translate(catX,catFeet); ctx.rotate(tilt);
+    ctx.drawImage(catImg,-catW/2,-catH,catW,catH);
+    ctx.restore();
+  }
+  /* 樓下外牆＋燈籠串 */
+  ctx.fillStyle="#4a3350"; ctx.fillRect(-8,385,W+16,62);
+  ctx.strokeStyle="rgba(0,0,0,.45)"; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(-4,404); ctx.quadraticCurveTo(195,428,394,404); ctx.stroke();
+  for(var li=0;li<9;li++){
+    var lx=22+li*43, ly=408+Math.sin(li/8*Math.PI)*13+Math.sin(t*2+li)*1.6;
+    ctx.fillStyle=li%2?"#ff5d47":"#ffb03a";
+    ctx.beginPath(); ctx.ellipse(lx,ly,10,12,0,0,7); ctx.fill();
+    ctx.fillStyle="#ffd23f"; ctx.fillRect(lx-4,ly-15,8,4); ctx.fillRect(lx-4,ly+12,8,4);
+    text("福",lx,ly+1,10,"#7a1c0d");
+  }
+  /* 年貨攤位 */
+  ctx.fillStyle="#2e1c38"; ctx.fillRect(-8,446,W+16,158);
+  for(var si=0;si<4;si++){
+    var sx=8+si*96, sw=88;
+    /* 棚子條紋 */
+    for(var stripe=0;stripe<6;stripe++){
+      ctx.fillStyle=stripe%2?"#fff3d6":STALLS[si][1];
+      ctx.beginPath();
+      ctx.moveTo(sx+stripe*sw/6,478); ctx.lineTo(sx+stripe*sw/6+6,458);
+      ctx.lineTo(sx+(stripe+1)*sw/6+6,458); ctx.lineTo(sx+(stripe+1)*sw/6,478);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle="#3d2647"; ctx.fillRect(sx+3,478,sw-6,74);
+    ctx.fillStyle="#fff3d6"; rr(sx+12,484,sw-24,24,5); ctx.fill();
+    text(STALLS[si][0],sx+sw/2,497,16,"#7a1c0d");
+    /* 貨堆 */
+    for(var pile=0;pile<3;pile++){
+      ctx.fillStyle=FOOD_COLOR[(si+pile)%5];
+      ctx.beginPath(); ctx.ellipse(sx+20+pile*24,532,13,9,0,Math.PI,0); ctx.fill();
+    }
+    ctx.fillStyle="#5e3a2a"; ctx.fillRect(sx+3,540,sw-6,10);
+  }
+  /* 遞試吃的老闆＋托盤 */
+  var vendorX=195;
+  drawPerson(vendorX,512,1.25,"#c94f6d",t,!!gg.offer||gg.reach>0);
+  text("老闆",vendorX+34,540,12,"#ffe9a8");
+  if(gg.offer||gg.reach>0){
+    ctx.strokeStyle="#8a6238"; ctx.lineWidth=4;
+    ctx.beginPath(); ctx.moveTo(vendorX+24,486); ctx.lineTo(202,434); ctx.stroke();
+    ctx.fillStyle="#d8dde2"; ctx.beginPath(); ctx.ellipse(200,430,26,7,0,0,7); ctx.fill();
+    var offerKind=gg.offer?gg.offer.kind:gg.reachKind;
+    if(offerKind>=0){
+      ctx.fillStyle=FOOD_COLOR[offerKind];
+      ctx.beginPath(); ctx.ellipse(200,424,15,10,0,Math.PI,0); ctx.fill();
+      ctx.strokeStyle="rgba(255,246,232,.75)"; ctx.lineWidth=2;
+      for(var steam=0;steam<2;steam++){
+        ctx.beginPath();
+        ctx.moveTo(194+steam*12,414);
+        ctx.quadraticCurveTo(190+steam*12+Math.sin(t*5+steam)*3,404,194+steam*12,396);
+        ctx.stroke();
+      }
+    }
+  }
+  /* 爪子：抓棉被／伸爪試吃 */
+  ctx.lineCap="round";
+  if(QM.effectiveHold(gg)){
+    ctx.strokeStyle="#e8913a"; ctx.lineWidth=11;
+    ctx.beginPath(); ctx.moveTo(catX-26,catFeet-72);
+    ctx.quadraticCurveTo(248,corner.cornerY+26,corner.cornerX-2,corner.cornerY+8); ctx.stroke();
+    ctx.fillStyle="#fff6e8"; ctx.beginPath(); ctx.arc(corner.cornerX-2,corner.cornerY+8,9,0,7); ctx.fill();
+    text("抓緊！",230,corner.cornerY-24,15,"#7fd4a8");
+  }else if(gg.reach>0){
+    var reachF=1-Math.max(0,gg.reach)/QM.C.reachTime;
+    var pawX=catX-30-(catX-30-202)*Math.min(1,reachF*1.6);
+    var pawY=(catFeet-78)+(428-(catFeet-78))*Math.min(1,reachF*1.6);
+    ctx.strokeStyle="#e8913a"; ctx.lineWidth=10;
+    ctx.beginPath(); ctx.moveTo(catX-26,catFeet-78);
+    ctx.quadraticCurveTo(238,392,pawX,pawY); ctx.stroke();
+    ctx.fillStyle="#fff6e8"; ctx.beginPath(); ctx.arc(pawX,pawY,9,0,7); ctx.fill();
+  }
+  if(gg.entangle>0){
+    /* 被整包推銷禮盒纏住 */
+    var boxes=[[238,330,"#c94f6d"],[322,338,"#e8873a"],[252,352,"#5a9e4a"],[310,356,"#7a5aa8"]];
+    for(var gi2=0;gi2<boxes.length;gi2++){
+      var gb=boxes[gi2];
+      ctx.fillStyle=gb[2]; rr(gb[0]-17,gb[1]-14,34,28,4); ctx.fill();
+      ctx.fillStyle="#ffd23f"; ctx.fillRect(gb[0]-3,gb[1]-14,6,28);
+      ctx.fillRect(gb[0]-17,gb[1]-3,34,6);
+    }
+    text("被推銷纏住了！ "+gg.entangle.toFixed(1),282,206,16,"#ff8a70");
+  }
+  /* 人潮 */
+  for(var pi=0;pi<11;pi++){
+    var px=16+pi*36+Math.sin(t*1.3+pi*2.1)*3;
+    if(Math.abs(px-vendorX)<26)continue;
+    ctx.fillStyle=["#7a9cc6","#c67a7a","#8ac67a","#c6b47a","#a07ac6"][pi%5];
+    rr(px-10,578+Math.abs(Math.sin(t*3+pi))*2,20,30,8); ctx.fill();
+    ctx.fillStyle="#e8b08a"; ctx.beginPath();
+    ctx.arc(px,572+Math.abs(Math.sin(t*3+pi))*2,9,0,7); ctx.fill();
+    ctx.fillStyle="#2e2620"; ctx.beginPath();
+    ctx.arc(px,568+Math.abs(Math.sin(t*3+pi))*2,9,Math.PI,0); ctx.fill();
+  }
+  /* 風的線條 */
+  if(windLvl>0){
+    ctx.strokeStyle="rgba(255,246,232,"+(0.25+windLvl*0.16)+")"; ctx.lineWidth=2.4;
+    for(var wi=0;wi<windLvl*6;wi++){
+      var wx=((wi*67 - t*(260+windLvl*130))%(W+90)+(W+90))%(W+90)-45;
+      var wy=110+((wi*53)%250);
+      ctx.beginPath(); ctx.moveTo(wx,wy); ctx.lineTo(wx+34+windLvl*12,wy-4); ctx.stroke();
+    }
+  }
+  /* 試吃提示牌 */
+  if(gg.offer&&playing){
+    var ok=gg.offer.kind, need=!gg.got[ok];
+    var remain=Math.max(0,gg.offer.expiresAt-gg.t);
+    var winTotal=QM.KINDS[ok].rare?QM.C.rareWindow:QM.C.offerWindow;
+    var chipW=188,chipX=195-chipW/2,chipY=380;
+    ctx.fillStyle=gg.offer.warm?"rgba(122,44,20,.94)":"rgba(24,14,36,.92)";
+    rr(chipX,chipY,chipW,44,12); ctx.fill();
+    ctx.strokeStyle=need?"#ffd23f":"rgba(255,246,232,.4)"; ctx.lineWidth=need?3:1.6;
+    rr(chipX,chipY,chipW,44,12); ctx.stroke();
+    text(QM.KINDS[ok].name+"試吃"+(need?"・清單缺這個！":"・吃過了"),195,chipY+15,16,
+      need?"#ffd23f":"#d8cfe0");
+    text(gg.offer.warm?"老闆異常熱情…小心整包推銷":"老闆遞上來了",195,chipY+33,12.5,
+      gg.offer.warm?"#ffb03a":"#cfe3d8");
+    ctx.fillStyle="rgba(255,246,232,.25)"; rr(chipX+8,chipY+40,chipW-16,4,2); ctx.fill();
+    ctx.fillStyle=remain<1?"#ff5d47":"#7fd4a8";
+    rr(chipX+8,chipY+40,(chipW-16)*Math.min(1,remain/winTotal),4,2); ctx.fill();
+  }
+  /* 結果大字 */
+  if(g&&g.lastResult&&g.t-g.lastResultAt<1.5&&playing){
+    var lr=g.lastResult;
+    var label=lr.kind==="new"?("集到"+lr.food+"！"):lr.kind==="pushy"?"被纏住了！":"吃過了啦";
+    var col=lr.kind==="new"?"#ffd23f":lr.kind==="pushy"?"#ff5d47":"#d8cfe0";
+    ctx.save(); ctx.translate(168,196); ctx.rotate(-0.04);
+    text(label,0,0,34,col); ctx.restore();
+  }
+  /* 泡泡 */
+  var nowS=performance.now()/1000, bubbleText="";
+  if(bubble&&nowS<bubbleUntil)bubbleText=bubble;
+  else if(g&&playing){
+    if(gg.lift>74)bubbleText="阿嬤在屋裡喊：棉被！棉被要飛了！";
+    else if(gg.dry>=100&&gg.gotCount<5)bubbleText="棉被乾了！還差試吃，爪子伸快一點。";
+    else if(gg.gotCount>=5&&gg.dry<100)bubbleText="試吃齊了！等棉被曬乾就能收。";
+    else if(gg.timeLeft<16)bubbleText="天要黑了，快決定！";
+    else bubbleText="樓下：試吃喔——不買沒關係啦——";
+  }
+  if(bubbleText&&playing){
+    ctx.font="800 13.5px 'PingFang TC','Microsoft JhengHei',sans-serif";
+    var bw=Math.min(300,ctx.measureText(bubbleText).width+24);
+    var bx=Math.max(56,190-bw/2), by=140;
+    ctx.fillStyle="rgba(255,248,232,.96)"; rr(bx,by,bw,32,12); ctx.fill();
+    ctx.fillStyle="#33302a"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillText(bubbleText,bx+bw/2,by+17);
+  }
+  /* 掀起度量表（右側） */
+  var gx=360,gy0=150,gy1=330;
+  ctx.fillStyle="rgba(18,8,26,.78)"; rr(gx-7,gy0-24,32,gy1-gy0+52,10); ctx.fill();
+  text("掀",gx+9,gy0-12,13,"#ffe9a8");
+  ctx.fillStyle="#3a2a44"; rr(gx,gy0,18,gy1-gy0,8); ctx.fill();
+  var liftH=(gy1-gy0)*Math.min(1,gg.lift/100);
+  ctx.fillStyle=gg.lift>78?"#ff3b30":gg.lift>55?"#ff8a3d":"#7fd4a8";
+  rr(gx,gy1-liftH,18,Math.max(6,liftH),8); ctx.fill();
+  ctx.fillStyle="#ff3b30"; ctx.fillRect(gx-3,gy0+(gy1-gy0)*0.15,24,3);
+  text(Math.round(gg.lift)+"%",gx+9,gy1+14,12.5,gg.lift>78?"#ff8a70":"#ffe9a8");
+  if(gg.lift>78&&playing&&Math.sin(t*10)>0)text("要飛了！",168,238,26,"#ff5d47");
+  /* HUD */
+  ctx.fillStyle="rgba(18,8,26,.88)"; ctx.fillRect(-8,-8,W+16,64);
+  var tl=Math.max(0,gg.timeLeft);
+  text("⏱ "+Math.ceil(tl),40,19,19,tl<16?"#ff7a5c":"#fff6e8");
+  ctx.fillStyle="#3a2a44"; rr(10,36,72,9,4); ctx.fill();
+  ctx.fillStyle=tl<16?"#ff5d47":"#7fd4c1"; rr(10,36,72*Math.max(0,tl/QM.C.timeLimit),9,4); ctx.fill();
+  text("曬乾",108,19,14,"#ffe9a8");
+  ctx.fillStyle="#3a2a44"; rr(134,12,104,15,7); ctx.fill();
+  ctx.fillStyle=gg.dry>=100?"#ffd23f":"#ffb85c";
+  rr(134,12,104*Math.min(1,gg.dry/100),15,7); ctx.fill();
+  text(Math.round(gg.dry)+"%",186,38,12.5,"#ffe9a8");
+  text("被纏",266,19,13,"#ffb3a0");
+  for(var sdi=0;sdi<QM.C.shameMax;sdi++){
+    ctx.beginPath(); ctx.arc(294+sdi*24,19,9,0,7);
+    ctx.fillStyle=sdi<gg.shame?"#ff5d47":"rgba(255,246,232,.22)"; ctx.fill();
+    ctx.strokeStyle="#000"; ctx.lineWidth=1.6; ctx.stroke();
+  }
+  text("滿 "+QM.C.shameMax+" 黑名單",286,40,11,"#ffb3a0");
+  /* 清單 chips */
+  for(var ki=0;ki<5;ki++){
+    var kx=8+ki*71, kw=67;
+    var isOffer=gg.offer&&gg.offer.kind===ki;
+    ctx.fillStyle=gg.got[ki]?"#ffd23f":"rgba(18,8,26,.72)";
+    rr(kx,62,kw,27,9); ctx.fill();
+    if(isOffer&&Math.sin(t*8)>0){ctx.strokeStyle="#ffd23f";ctx.lineWidth=2.6;rr(kx,62,kw,27,9);ctx.stroke();}
+    text((gg.got[ki]?"✓":"")+QM.KINDS[ki].name,kx+kw/2,76,14.5,gg.got[ki]?"#3a1c02":"#fff6e8");
+  }
+  /* 風鈴預告橫幅 */
+  if(playing){
+    if(gg.gust){
+      ctx.fillStyle=gg.gust.level===3?"rgba(180,30,20,.92)":"rgba(160,80,20,.92)";
+      rr(8,96,302,27,10); ctx.fill();
+      text(QM.LEVEL_NAME[gg.gust.level]+"來了！"+(gg.gust.level>=2?"抓緊棉被！":"棉被鼓起來曬"),159,110,15.5,"#fff6e8");
+    }else if(gg.forecast){
+      var eta=Math.max(0,gg.forecast.etaAt-gg.t);
+      ctx.fillStyle="rgba(90,60,10,.92)"; rr(8,96,302,27,10); ctx.fill();
+      text("風鈴響：下一陣像"+QM.LEVEL_NAME[gg.forecast.shownLevel]+"（不一定準）",140,110,14.5,"#ffe9a8");
+      ctx.fillStyle="#ffd23f";
+      rr(252,104,48*Math.max(0,1-eta/3.6),11,5); ctx.fill();
+      ctx.strokeStyle="rgba(255,233,168,.7)"; ctx.lineWidth=1.4; rr(252,104,48,11,5); ctx.stroke();
+    }else{
+      ctx.fillStyle="rgba(18,8,26,.55)"; rr(8,96,302,27,10); ctx.fill();
+      text("風平浪靜…棉被攤開曬",159,110,13.5,"#cfe3d8");
+    }
+  }
+  ctx.restore();
+  /* 按鈕狀態 */
+  if(g&&playing){
+    var holding=QM.effectiveHold(g);
+    btnGrab.classList.toggle("holding",holding);
+    document.getElementById("grabHint").textContent=
+      g.entangle>0?"被推銷纏住，抓不了！":
+      g.reach>0?"伸爪中，沒爪抓棉被！":
+      holding?"抓緊中…棉被壓平曬得慢":
+      g.gust&&g.gust.level>=2?"風來了，快按住！":"按住不放，風來就抓";
+    btnEat.classList.toggle("dim",g.reach>0||g.entangle>0);
+    document.getElementById("eatHint").textContent=
+      g.entangle>0?"被整包推銷纏住…":
+      g.reach>0?"伸爪中…":
+      g.offer?(QM.KINDS[g.offer.kind].name+(g.offer.warm?"・老闆太熱情？":!g.got[g.offer.kind]?"・清單缺這個":"・吃過了")):
+      "樓下還沒遞上來";
+  }
+}
+var last=performance.now();
+function loop(now){
+  var dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(g&&playing){
+    QM.tick(g,dt); drainEvents();
+    if(g.phase!=="play")endGame();
+  }
+  draw(now);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* QA：?shot=start|play|win|lose、?test=1 */
+var shot=params.get("shot");
+if(shot==="play"||shot==="win"||shot==="lose"){
+  startGame();
+  g.t=34; g.timeLeft=46; g.lift=44; g.peakLift=71; g.dry=57;
+  g.got=[true,true,false,true,false]; g.gotCount=3;
+  g.gust={level:2,until:g.t+2.4}; g.nextGust=null; g.forecast=null;
+  g.offer={kind:4,pushy:false,warm:true,expiresAt:g.t+2.1};
+  g.eaten=4; g.shame=1; g.score=560;
+  if(shot==="win"){ g.dry=100; g.got=[true,true,true,true,true]; g.gotCount=5;
+    g.phase="win"; g.score=1680; g.timeLeft=13; g.lift=22; g.gust=null; g.offer=null; endGame(); }
+  if(shot==="lose"){ g.phase="lose"; g.loseReason="fly"; g.lift=100; g.peakLift=100;
+    g.score=560; g.gust=null; g.offer=null; endGame(); }
+}
+if(params.get("test")==="1"){
+  function runBot(policy,seed){
+    var gg=QM.createGame(seed), steps=0;
+    while(gg.phase==="play"&&steps<100*60){
+      policy(gg); QM.tick(gg,1/60); gg.events.length=0; steps++;
+    }
+    return gg.phase+"/"+Math.round(gg.t)+"s/"+gg.score;
+  }
+  var smart=function(gg){
+    var fc=gg.forecast, shown=fc?fc.shownLevel:0;
+    var eta=fc?Math.max(0,fc.etaAt-gg.t):99;
+    var gustLvl=gg.gust?gg.gust.level:0;
+    if(gg.offer&&gg.reach<=0&&gg.entangle<=0){
+      var need=!gg.got[gg.offer.kind];
+      var windRisk=gustLvl>=2||(shown>=2&&eta<1.9)||gg.lift>52;
+      if(need&&!gg.offer.warm&&!windRisk){QM.setHold(gg,false);QM.pressEat(gg);return;}
+    }
+    QM.setHold(gg,gustLvl>=2||gg.lift>66||(gustLvl===1&&gg.lift>58));
+  };
+  var out=document.createElement("div"); out.id="testOut";
+  out.style.cssText="position:absolute;left:8px;bottom:104px;z-index:20;background:#000;color:#7f7;padding:6px;font-size:13px";
+  out.textContent="smart:"+runBot(smart,7)+" idle:"+runBot(function(){},7)+
+    " grabAll:"+runBot(function(gg){QM.setHold(gg,true);},7)+
+    " eatAll:"+runBot(function(gg){if(gg.offer)QM.pressEat(gg);},7);
+  document.getElementById("wrap").appendChild(out);
+}
+})();
+</script>
+<script src="../../assets/mobile.js"></script>
+</body>
+</html>
