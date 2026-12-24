@@ -56,6 +56,26 @@ if [ $? -eq 0 ]; then ok "count.json 與中英首頁卡片數一致"; else
   fail "count 不一致 — 先跑 python3 tools/sync_count.py 再檢查"; fi
 read -r LOCAL_WORKS _ _ _ < "$TMP/count.txt" 2>/dev/null || LOCAL_WORKS="?"
 
+sect "discovery（sitemap/feeds 同步，2026-12-24 一天紅兩次的根因）"
+python3 - <<'PY'
+import json, pathlib, re, subprocess, sys
+root = pathlib.Path('.')
+sitemap = (root/'sitemap.xml').read_text(errors='ignore')
+locs = re.findall(r'<loc>([^<]+)</loc>', sitemap)
+try:
+    feed_items = len(json.loads((root/'feed.json').read_text()).get('items', []))
+except Exception:
+    feed_items = -1
+tracked = subprocess.run(['git', 'ls-files'], capture_output=True, text=True).stdout.splitlines()
+missing = [p for p in tracked
+           if re.fullmatch(r'(games|comics)/[^/]+/index\.html', p)
+           and f"https://jumi-games.pages.dev/{p[:-len('index.html')]}" not in locs]
+print(f"sitemap urls={len(locs)} feed items={feed_items} tracked pages missing from sitemap={missing}")
+sys.exit(0 if (len(locs) == feed_items and not missing) else 1)
+PY
+if [ $? -eq 0 ]; then ok "sitemap 與 feeds 一致、已追蹤頁面都在 sitemap"; else
+  fail "discovery 漏同步 — 跑 python3 tools/sync_discovery.py 後把 count/sitemap/feeds 一起 commit"; fi
+
 sect "sweep（全站掃描）"
 if [ -f tools/ci_check.py ] && [ "${DEPLOY_CHECK_NO_CI:-0}" != "1" ] && [ "$QUICK" -eq 0 ]; then
   if python3 tools/ci_check.py > "$TMP/ci.txt" 2>&1; then

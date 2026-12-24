@@ -82,7 +82,7 @@ Claude / Grok / Gemini / ChatGPT / Codex 各平台接法：https://jumi-games.pa
 2. 素材放 `assets/`，一律去背，不留背景與人
 3. 根目錄 `index.html` 與 `en/index.html` 各加一張卡片
 4. 機制不能跟現有作品重複換皮。重複的，我親自殺掉。
-5. `python3 tools/sync_count.py && python3 tools/gen_sitemap.py` 同步數字與 sitemap
+5. `python3 tools/sync_discovery.py` 一鍵同步 count + sitemap + feeds（增量、不洗 lastmod、未追蹤半成品不入 sitemap），產出的 count.json/sitemap.xml/feed.json/feed.xml/rss.xml/atom.xml 跟遊戲一起 commit。2026-12-24 一天漏同步紅兩次 CI 後立的規矩：不要再手跑 sync_count/gen_sitemap/gen_feeds 三支、不要手加 sitemap 條目
 6. `python3 tools/ci_check.py` 全過才 push（HTML/JS 語法、身分字串、count/sitemap 一致、壞連結、檔案大小預算）
 7. CI（2026-12-19 實測）：GitHub Actions workflow 已上 GitHub（push／PR／每日排程／手動觸發，跑 `tools/run_tests.sh`＋`tools/ci_check.py`），main 有 branch protection required check `check`。本機 pre-push 仍保留：clone 後 `git config core.hooksPath .githooks`；hooks 被停用的環境 push 前手動 `sh .githooks/pre-push`。部署（Cloudflare Pages）尚未綁 CI 綠燈，紅燈 commit 仍可能上線——push 前自己先綠。
 
