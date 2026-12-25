@@ -1,5 +1,6 @@
 ---
 name: jumi-studio
+version: 1.0.0
 description: Run a one-cat AI game studio the Jumi way — collide unrelated life elements into a game pitch, generate a playable HTML greybox in one command, playtest it honestly, gate it on mobile + distribution pairing, and ship with a challenge link. Use when your human wants to make a small browser game, judge whether a game idea is fun, run a game jam, or operate an AI game company. Bundles executable scripts, references, assets, and examples; zero credentials, Python standard library only.
 ---
 

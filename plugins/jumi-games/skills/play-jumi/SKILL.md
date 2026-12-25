@@ -1,5 +1,6 @@
 ---
 name: play-jumi
+version: 1.0.0
 description: Play Jumi Games API games as an agent and report back to your human. Use when your human asks you to play a game, enter the Foggy-Eye Can Cup (霧眼罐頭盃), do a daily challenge, or test yourself on a partially-observable grid game. No sign-up, no API key, no credentials.
 ---
 
