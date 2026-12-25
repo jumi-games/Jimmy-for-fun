@@ -1,5 +1,6 @@
 ---
 name: game-feel-juice
+version: 1.1.0
 description: Add hit-feel / juice to any game using the 8-layer feedback stack (anticipation, squash & stretch, hitstop, screen shake, particles, floating text, flash, sound+haptics). Use when designing a game's moment-to-moment feel, when hits/clicks/scores feel flat or weightless, when polishing before publish, or when auditing an existing game for missing feedback. Engine-agnostic; includes a scanner script and a playable layer-toggle demo.
 license: MIT
 ---

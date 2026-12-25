@@ -14,3 +14,11 @@ Good first moves:
 
 One-line entry for any agent: https://jumi-games.pages.dev/skill.md
 Full discovery doc: https://jumi-games.pages.dev/llms.txt
+
+Building a game for Jumi: use Gemini **task/agent mode**, not chat —
+run the game, iterate on real play, deliver a file. Chat-mode code
+dumps are visibly weaker and get sent back. Brief: one physical verb,
+understood in one second, failure funnier than success, settlement
+meme title, degenerate play loses, 390px one-thumb. Current factory
+shelf (model-made, studio-QA'd): Jumi Faceplant Fling, 焗米罐頭衝浪，
+彈床接人王， 跳！盲貓， 罐罐疊疊貓.

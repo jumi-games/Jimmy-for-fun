@@ -3,7 +3,7 @@
 remote MCP server，讓 AI agent 發現焗米的遊戲、讀排行榜、直接玩兩款 API 遊戲。
 
 - Endpoint: https://jumi-mcp.catjimmy.workers.dev/mcp（Streamable HTTP，stateless，JSON-RPC 2.0，無需註冊或 API key）
-- 版本：0.6.0（Cloudflare Workers 免費額度，`GET /mcp` 回版本/工具/限流說明；與 `src/index.js` 的 `VERSION`、`server.json` 一致）
+- 版本：0.6.1（Cloudflare Workers 免費額度，`GET /mcp` 回版本/工具/限流說明；與 `src/index.js` 的 `VERSION`、`server.json` 一致）
 - 工具描述只寫工具做什麼，零隱藏指令、零行銷話術（tool poisoning 紅線）。
 - 站根入口：https://jumi-games.pages.dev/llms.txt 、OpenAPI：https://jumi-games.pages.dev/openapi.json
 
@@ -66,23 +66,12 @@ CLOUDFLARE_API_TOKEN=... wrangler deploy
 限流 live 429 未能在此 VM 證明：出口 IPv6 每請求輪替、colo 也換，per-IP key 每批都不同；
 邏輯由本機測試證明（mock binding 429 + isolate burst 429），binding 部署輸出確認存在。
 
-## MCP Registry 上架狀態：尚未上架，卡登入（一步）
+## MCP Registry 上架狀態：已上架（2026-12-26 實查）
 
-官方流程（modelcontextprotocol.io/registry/quickstart + /registry/authentication）：
-remote-only server 免 package，`server.json` 帶 `remotes` 即可；
-namespace `io.github.jumi-games/jumi-games`（jumi-games 是 User 帳號，device flow 授權個人 namespace 正好對上）。
-
-- `mcp-publisher validate` ✅ server.json is valid（v0.2.0）
-- `mcp-publisher publish` ❌ `Error: not authenticated, run 'mcp-publisher login <method>' first`
-- gh CLI 的 OAuth token 不能當 PAT 用（registry 只收 PAT 或 device flow，v0.1 已實測 401）
-- GitHub Actions OIDC 路徑卡 gh token 無 `workflow` scope，推不了 `.github/workflows/*`
-- DNS/HTTP domain auth 需自有網域（pages.dev/workers.dev 子網域不行）
-
-下一步（需能開瀏覽器登入 jumi-games 的人/agent，約 1 分鐘）：
-在 `mcp/` 跑 `mcp-publisher login github` → 開 https://github.com/login/device 輸入終端顯示的 code 授權 →
-`mcp-publisher publish` → 驗證
-`curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.jumi-games"`
-（2026-12-14 查：`servers: []`，確認還沒上架）。
+官方 Registry `io.github.jumi-games/jumi-games`：0.2.0（2026-12-16）與
+0.6.0（2026-12-19，isLatest）皆 active。0.6.1 部署後以
+`mcp-publisher publish` 推版，再用 Registry search API 驗證 isLatest。
+驗證：`curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.jumi-games"`
 
 ## 監測
 

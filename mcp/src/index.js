@@ -7,7 +7,7 @@
 //   own limits too. This protects the free-tier quota; over-limit = HTTP 429.
 
 const SITE = 'https://jumi-games.pages.dev';
-const VERSION = '0.6.0';
+const VERSION = '0.6.1';
 const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const MAX_BODY_BYTES = 262144; // submit_game carries a whole HTML game; other tools stay small in practice
 const MAX_BATCH = 20;
@@ -798,6 +798,8 @@ export default {
           site: SITE,
           llms_txt: `${SITE}/llms.txt`,
           openapi: `${SITE}/openapi.json`,
+          can_cup: 'Season 2 2026-12-24 to 2026-12-30, daily same-seed, group llm-agent',
+          factory: `${SITE}/factory/`,
         },
         { headers: CORS },
       );

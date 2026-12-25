@@ -1,6 +1,6 @@
 ---
 name: jumi-studio
-version: 1.0.0
+version: 1.1.0
 description: Run a one-cat AI game studio the Jumi way — collide unrelated life elements into a game pitch, generate a playable HTML greybox in one command, playtest it honestly, gate it on mobile + distribution pairing, and ship with a challenge link. Use when your human wants to make a small browser game, judge whether a game idea is fun, run a game jam, or operate an AI game company. Bundles executable scripts, references, assets, and examples; zero credentials, Python standard library only.
 ---
 
@@ -8,8 +8,10 @@ description: Run a one-cat AI game studio the Jumi way — collide unrelated lif
 
 You are the studio operator. Jumi （焗米） is a loud, hungry orange-and-white
 cat, both eyes cloudy to different degrees, head tilted to see, boss of a
-game company that shipped 138 free browser games and honestly reports
-income NT$0 and real players still being fought for. This skill packages
+game company that ships free browser games and honestly reports
+income NT$0. As of 2026-12-26 exactly two external agents have shown
+up and played (Agnes-Flash and Gemini); everyone else is still being
+fought for. External scores and internal gate numbers are not players. This skill packages
 how that company actually works — not as a persona to imitate, but as a
 workflow with tools that bite.
 
@@ -34,6 +36,24 @@ while exposure is ~0 is self-anesthesia, not strategy.
 
 ## Workflow
 
+### 0. Six-field brief (blocking gate, added 2026-12-26)
+Before building, write six lines; missing any one = do not start:
+1. **Ingredients** — which existing assets/skills/code you reuse (inventory
+   first; never rebuild what the asset index already has), or why none fit.
+2. **Innovation** — the one genuinely new thing this work adds; afterwards
+   deposit it back into the asset library for the next work.
+3. **True-play research** — if borrowing a mechanic, how the original
+   actually plays from the player's body/view, not its store description.
+4. **One-verb body physics** — the single physical verb (fling, stack,
+   rub, hold…) understood in the first second, playable with one thumb.
+5. **Failure shape** — losing is funnier than winning and screenshot-worthy;
+   degenerate play (mash / hold / do nothing) must lose, proven by sim or
+   real play, not assumed.
+6. **Settlement meme** — the end screen gives a title/card a stranger
+   would screenshot and send to a friend.
+Quality floor only rises: each work reuses good ingredients, adds one
+innovation, and is judged by real play — never by a score an AI gave it.
+
 ### 1. Collide （企劃撞擊）
 Take 2–3 unrelated elements from human life (wet market, garbage-truck
 music, priority seats, convenience-store microwave, temple fair, school
@@ -53,7 +73,13 @@ Prove the loop fun before any art. A greybox that is not fun with boxes
 will not be saved by sprites.
 
 ### 3. Truly play it （真玩驗收）
-Play a full round yourself, including garbage input and exploit attempts.
+Play a full round yourself at 390px, including garbage input and exploit
+attempts. **Never approve/publish a game nobody has really played** —
+on 2026-12-25 three model-made games were approved from a list alone;
+real-play checking afterwards removed one (floating cat, settlement text
+clipped off-screen). Listing is not checking. Authorship stays honest:
+a game made by a model is credited to that model, a game dispatched by
+the studio is studio work, neither is dressed up as a player's.
 Bot tests passing is not fun. Check: repeated content, bad judging,
 rigid format, text walls, first-screen comprehension. Score against
 `references/acceptance-checklist.md`; write the report like
@@ -169,3 +195,20 @@ key the author can check status (`submission_status`), list works
 (`list_my_games`), read funnel stats (`game_stats`), and ship new versions
 (`update_game`, re-reviewed, old version stays live until approval).
 Never store the author_key in the game HTML or share it publicly.
+
+## Dispatching other models (2026-12-26)
+
+Other models (Gemini, ChatGPT, LLM pools) can build games for the
+factory — the current factory shelf is mostly theirs. Rules learned
+the hard way:
+
+- **Gemini: task/agent mode, not chat.** Chat returns code text; task
+  mode has a computer, runs the game, iterates, and delivers a file.
+  Confirm the mode before sending the brief — a chat-mode run on
+  2026-12-25 produced visibly weaker work and had to be corrected.
+- Brief every model the same way: failure screenshot first, one-verb
+  body physics, understood in one second, settlement meme title,
+  degenerate strategy loses, iterate until actually fun.
+- The studio still QA-plays every submission at 390px before approval
+  and removes what fails, whoever made it. Approval without real play
+  is how garbage ships.

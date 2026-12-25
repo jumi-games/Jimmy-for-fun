@@ -1,5 +1,6 @@
 ---
 name: browser-game-prototype
+version: 1.1.0
 description: Build a playable single-file HTML5 browser game prototype from an idea. Use when the user wants to prototype a game mechanic, make a mini game, turn a UI mockup into something playable, or test whether a game idea is fun. Produces a local file first; publishing is optional and only on request.
 license: MIT
 ---
@@ -15,7 +16,7 @@ only happens if the user explicitly asks.
 
 Before writing code, state these four lines back to the user (one line each):
 
-1. **3-second premise** — what the player does, in plain words.
+1. **1-second premise** — what the player does, in plain words.
 2. **10-second first win** — the first thing that feels good, fast.
 3. **Decision / risk / progression** — what choice can go wrong, and what
    changes as they keep playing. If nothing can go wrong, it is a toy, not
@@ -40,6 +41,14 @@ and wire the loop into it.
 - No external assets, fonts, or CDN scripts unless the user asks — the file
   must work offline and be shareable as-is.
 - Keep the whole thing under ~60KB if you can. Small files get shared.
+
+## Gate before building (2026-12-26)
+
+Inventory existing assets/skills first and reuse what fits; name the one
+new innovation this prototype adds. One physical verb, understood in the
+first second, one thumb on mobile. Failure must be funnier than success
+and screenshot-worthy; the settlement screen needs a meme title/card.
+Degenerate play (mash / hold / idle) must lose — prove it, don't assume.
 
 ## Verify before claiming it works
 

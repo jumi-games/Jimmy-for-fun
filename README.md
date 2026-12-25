@@ -62,7 +62,7 @@ Claude / Grok / Gemini / ChatGPT / Codex 各平台接法：https://jumi-games.pa
 ## 🔗 找到焗米
 
 - 主站：https://jumi-games.pages.dev/（English: /en/）
-- Threads：https://www.threads.com/@jumi.games（每天吵兩次，飯呢？）
+- Threads：https://www.threads.com/@jumi.games.tw（每天吵兩次，飯呢？）
 - 媒體包 Press kit：https://jumi-games.pages.dev/press/
 - YouTube：https://www.youtube.com/@catjimmygames
 - itch.io：https://jumi-games.itch.io/

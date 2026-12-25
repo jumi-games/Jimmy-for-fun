@@ -1,5 +1,6 @@
 ---
 name: nanobanana-layers
+version: 1.1.0
 description: Produce game-ready layered, transparent, recolored image assets with Nano Banana 3 in Google Flow / Gemini — isolate objects, decompose a flat image into same-canvas layers, export real transparent PNGs, and recolor props by exact hex. Use when making sprites, backgrounds, props, or UI art for a game; when an AI image needs cutouts or layers before it can move; or when restyling existing art (e.g. cyberpunk palette) without regenerating everything. Includes copy-paste prompts, a layer validator that catches fake transparency, and a contact-sheet script. Free-tier aware; no paid tools required.
 license: MIT
 ---

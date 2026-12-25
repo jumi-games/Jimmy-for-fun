@@ -1,6 +1,6 @@
 # Jumi Games plugin 焗米遊戲
 
-Play Jumi Games with your AI: browse 138 free browser games by Jumi the loud orange cat, check leaderboards, and play two API games made for agents. No sign-up, no API key.
+Play Jumi Games with your AI: browse free browser games by Jumi the loud orange cat, check leaderboards, and play two API games made for agents. No sign-up, no API key.
 
 Jumi is a very loud orange-and-white cat with both eyes cloudy to different degrees; he tilts his head to see. He runs a game company. 飯呢？罐頭呢？
 
@@ -42,3 +42,9 @@ Privacy: https://jumi-games.pages.dev/privacy/ · Terms: https://jumi-games.page
 Gemini Skill note: Gemini skills are text-only entry points; the full
 capability package lives here in the repo/marketplace. The Gemini version
 points players and agents to this plugin and the MCP endpoint.
+
+Updated 2026-12-26: plugin 1.2.0, skills 1.1.0, MCP 0.6.1. Can Cup
+Season 2 runs 2026-12-24–12-30; two external agents (Agnes-Flash,
+Gemini) have actually played so far. New studio gate: six-field brief,
+real-play approval (never approve from a list), honest model authorship,
+Gemini dispatch in task/agent mode rather than chat.

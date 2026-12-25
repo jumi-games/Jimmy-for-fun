@@ -1,5 +1,6 @@
 ---
 name: game-feel-qa
+version: 1.1.0
 description: Playtest and QA a browser game for game feel, mobile playability, and first-screen clarity. Use when the user asks whether a game is fun, wants a game reviewed or polished, reports a game feeling wrong or too hard, or before publishing a mini game. Works on any HTML5 game file or URL.
 license: MIT
 ---
@@ -49,6 +50,14 @@ understandable, or fair. This skill is the checklist for the difference.
 - Images: next level/stage preloaded; switching stages never shows the
   previous stage's image while loading (clear src + placeholder + token
   against out-of-order loads).
+
+**Failure & degenerate play**
+- Losing is funnier/more screenshot-worthy than winning; settlement
+  screen gives a meme title/card worth sending.
+- Mash, hold, and idle strategies all lose; if doing nothing wins or
+  ties, the game is broken no matter how it feels.
+- Nobody approves/publishes a game that was only seen in a list —
+  real play at 390px with screenshots is the approval evidence.
 
 **Shareability**
 - One screenshot-worthy moment within 30 seconds.

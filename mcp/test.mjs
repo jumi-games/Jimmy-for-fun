@@ -25,7 +25,7 @@ const deny = { limit: async () => ({ success: false }) };
 // initialize negotiates a known protocol version
 let res = await post({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26' } }, {});
 let json = await res.json();
-check('initialize', res.status === 200 && json.result.protocolVersion === '2025-03-26' && json.result.serverInfo.version === '0.6.0');
+check('initialize', res.status === 200 && json.result.protocolVersion === '2025-03-26' && json.result.serverInfo.version === '0.6.1');
 
 // tools/list exposes the game tools with clean descriptions
 res = await post({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, {});
