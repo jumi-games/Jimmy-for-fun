@@ -7,10 +7,11 @@
   var base = (document.currentScript && document.currentScript.src || '').replace(/jumi-music\.js.*$/, 'music/');
   var muted = false;
   try { muted = localStorage.getItem('jumi-music-mute') === '1'; } catch (e) {}
-  var bgm = null, current = null, btn = null;
+  var bgm = null, current = null, btn = null, jingleAudio = null;
   function label() { if (btn) { btn.textContent = muted ? '🔇' : '🎵'; btn.setAttribute('aria-label', muted ? '開啟音樂' : '靜音音樂'); } }
   function play(name, vol) {
     stop();
+    if (jingleAudio) { jingleAudio.pause(); jingleAudio = null; }
     bgm = new Audio(base + name + '.mp3');
     bgm.loop = true; bgm.volume = vol == null ? 0.45 : vol; bgm.muted = muted;
     current = name;
@@ -19,8 +20,11 @@
   }
   function stop() { if (bgm) { bgm.pause(); bgm = null; current = null; } }
   function jingle(name, vol) {
-    var a = new Audio(base + 'jingle-' + name + '.mp3');
+    if (jingleAudio) jingleAudio.pause();
+    var file = name.indexOf('lyria-') === 0 ? name : 'jingle-' + name;
+    var a = new Audio(base + file + '.mp3');
     a.volume = vol == null ? 0.7 : vol; a.muted = muted;
+    jingleAudio = a;
     var p = a.play(); if (p && p.catch) p.catch(function () {});
     return a;
   }
@@ -28,6 +32,7 @@
     muted = !muted;
     try { localStorage.setItem('jumi-music-mute', muted ? '1' : '0'); } catch (e) {}
     if (bgm) bgm.muted = muted;
+    if (jingleAudio) jingleAudio.muted = muted;
     label(); return muted;
   }
   function mountButton() {

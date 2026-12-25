@@ -25,6 +25,9 @@ Gemini Apps 內建 Lyria 可生成音樂並下載 MP3、每首有 AI 浮水印�
 | lyria-foggy-gifts.mp3 | 67.5s | 《霧眼送禮》專屬 BGM《霧中橘貓冬夜曲 / Paws on the Frost》，Gemini Lyria 3 生成 2026-12-19，授權待確認（AI 生成） | 霧眼送禮（開局後播放，取代聖誕季節版） |
 | lyria-jingle-report-share.mp3 | 15.0s | 戰報分享 jingle《Gold Medal Pounce》（Lyria 全曲 64.8s 剪前 15s＋淡出），Gemini Lyria 3 生成 2026-12-19，授權待確認（AI 生成） | 待接（分享戰報按鈕） |
 | lyria-jingle-can-cup-fanfare.mp3 | 15.0s | 罐頭盃開賽號角《The Canned Food Cup》（Lyria 全曲 66.9s 剪前 15s＋淡出），Gemini Lyria 3 生成 2026-12-19，授權待確認（AI 生成） | 罐頭盃頁開賽號角鈕 |
+| lyria-jingle-levelup-evolve.mp3 | 10.0s | 升級/進化 jingle《Victory at the Metro Gate》（Lyria 全曲 65.3s 剪 0.3–10.3s＋淡出），Gemini Lyria 3 生成 2026-12-23，授權待確認（AI 生成） | 焗米守罐頭塔（塔升級時播放） |
+| lyria-jingle-game-over-cat.mp3 | 12.0s | Game Over 貓版 jingle《Empty Bowl at Midnight》（Lyria 全曲 66.7s 剪前 12s＋淡出），Gemini Lyria 3 生成 2026-12-23，授權待確認（AI 生成） | 焗米打磚塊（Game Over 時播放） |
+| lyria-jingle-homepage-opening.mp3 | 12.0s | 首頁開場短版 jingle《Gong and Whiskers》（Lyria 全曲 62.1s 剪 1.7–13.7s＋淡出），Gemini Lyria 3 生成 2026-12-23，授權待確認（AI 生成） | 首頁（首次互動播放一次） |
 | theme-jumi-night-market.mp3 | 43.6s | 主題曲：夜市五聲音階＋合成喵呼應，吵餓貓 | 待接首頁/MV |
 | bgm-cheerful-loop.mp3 | 15.0s loop | 輕快 | 畫線餵焗米 |
 | bgm-tense-loop.mp3 | 13.7s loop | 緊張追逐 | 待接（競速/防守類） |
