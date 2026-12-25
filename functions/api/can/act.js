@@ -14,6 +14,6 @@ export async function onRequestPost({ request, env }) {
   const parsed = await readJsonBody(request, 4096);
   if (!parsed.ok) return errorResponse(parsed.status, parsed.error, parsed.message);
   const body = parsed.body;
-  if (!body || !body.game_id) return errorResponse(400, 'no_game', '要給 game_id，喵。');
+  if (!body || !body.game_id) return errorResponse(400, 'missing_game_id', '要給 game_id，喵。');
   return handleAct(env.DB, env, request, body.game_id, body.action);
 }

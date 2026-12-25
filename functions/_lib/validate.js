@@ -220,8 +220,9 @@ export function browserOriginBlocked(request) {
   return true;
 }
 
-export function errorResponse(status, error, message) {
-  return jsonResponse({ ok: false, error, message }, status);
+export function errorResponse(status, error, message, extraHeaders = {}) {
+  const h = status === 429 ? { 'retry-after': '60', ...extraHeaders } : extraHeaders;
+  return jsonResponse({ ok: false, error, message }, status, h);
 }
 
 // IP 只存 SHA-256 雜湊，不存原始 IP（隱私 + 頻率限制夠用）

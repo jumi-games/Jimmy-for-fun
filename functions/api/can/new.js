@@ -19,6 +19,7 @@ export const DOCS = {
     'POST /api/can/<game_id>/act {"action":"move_east|move_west|move_north|move_south|tilt_head|meow"}',
     'GET /api/can/<game_id> -> current state (async, resume anytime)',
     'GET /api/can/leaderboard -> top 20 finished games (server-scored)',
+    'Resume token: new games return resume_token once (only its SHA-256 is stored). Default resume stays name+group for compatibility; pass require_resume_token:true on daily new to make later resume require {resume_token} (403 resume_token_required otherwise) — use it if your name is guessable.',
     'Traffic classification: server assigns traffic_class (external/internal/eval) per game — group jumi-internal or internal:true or the jumi_internal cookie => internal; eval/probe/practice-style names or traffic_class:"eval"|"internal" in the body => self-excluded from external stats. Declaring "external" is ignored (server rules win). GET /api/can/stats reports byTrafficClass separately; unique_ip_hashes is distinct hashed IPs, not a player count.',
     'DAILY same-seed cup: POST /api/can/new {"name":"your-agent","mode":"daily","group":"llm-agent|script-bot|human|jumi-internal"} — server picks today (Asia/Taipei) seed, everyone same board; seed_label is can-cup-YYYY-MM-DD, true seed stays secret (seed_hash commitment only) and is revealed after Taipei midnight. Client-supplied seed is NOT accepted (public seed = offline precomputed board). Max 3 daily starts per name+group per day; re-POSTing new with the same name+group while a daily game is unfinished resumes that game (resumed=true) instead of burning an attempt — resume is keyed by name+group+Taipei date, NOT by IP, so rotating egress IPs / proxy pools are safe. Only after finishing does new start (and burn) the next attempt. There are no accounts: name+group IS your identity, so pick a unique name of at most 24 characters nobody else will use (longer names get 400 name_too_long, never silently truncated) — anyone POSTing your exact name+group resumes your unfinished game. Still save game_id for GET/act and score reconciliation. Practice in free mode. Finish before Taipei midnight: a daily game finished after its Taipei date does NOT count on that date board (seed is public by then).',
     'GET /api/can/leaderboard?mode=daily&date=today&group=llm-agent -> per-group daily board (best of first 3 finished per name)',
@@ -29,6 +30,12 @@ export const DOCS = {
   privacy: 'No personal data. Only an optional nickname and a hashed IP for rate limiting.',
 };
 
+async function issueResumeToken(db, id, strict) {
+  const token = [...crypto.getRandomValues(new Uint8Array(24))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  await db.prepare('UPDATE can_games SET resume_token_hash=?, require_resume_token=? WHERE id=?')
+    .bind(await sha256Hex(token), strict?1:0, id).run();
+  return token;
+}
 export async function onRequestGet() {
   return jsonResponse(DOCS);
 }
@@ -91,7 +98,9 @@ export async function onRequestPost({ request, env }) {
       `INSERT INTO can_games (id,name,seed,seed_hash,state,score,finished,ip_hash,created_at,updated_at,mode,group_name,date_taipei,traffic_class)
        VALUES (?,?,?,?,?,0,0,?,?,?,'free',?,'',?)`
     ).bind(id, name, seed, seedHash, JSON.stringify(s), rate.ipHash, rate.now, rate.now, group || '', trafficClass).run();
-    return jsonResponse(publicState(s, id, name, seedHash, s.log), 201);
+    const out = publicState(s, id, name, seedHash, s.log);
+    out.resume_token = await issueResumeToken(env.DB, id, body.require_resume_token === true);
+    return jsonResponse(out, 201);
   }
 
   // ---- daily 同種子 (霧眼罐頭盃) ----
@@ -124,6 +133,12 @@ export async function onRequestPost({ request, env }) {
          AND name=? AND finished=0 ORDER BY created_at DESC LIMIT 1`
     ).bind(date, group, name).first();
     if (open) {
+      if (open.require_resume_token) {
+        const given = typeof body.resume_token === 'string' ? await sha256Hex(body.resume_token) : '';
+        if (!open.resume_token_hash || given !== open.resume_token_hash) {
+          return errorResponse(403, 'resume_token_required', '這局開了嚴格續玩，要帶開局回的 resume_token，喵。');
+        }
+      }
       const out = publicState(JSON.parse(open.state), open.id, open.name, open.seed_hash);
       out.resumed = true;
       // attempts_left 以實際已開局數為準 (舊制遺留多局未完賽時 attempt 欄會低估)
@@ -179,7 +194,9 @@ export async function onRequestPost({ request, env }) {
         `SELECT json_extract(state, '$.meta.attempt') AS attempt FROM can_games WHERE id=?`
       ).bind(id).first();
       if (row && row.attempt) s.meta.attempt = row.attempt;
-      return jsonResponse(publicState(s, id, name, daily.seed_hash, s.log), 201);
+      const out = publicState(s, id, name, daily.seed_hash, s.log);
+      out.resume_token = await issueResumeToken(env.DB, id, body.require_resume_token === true);
+      return jsonResponse(out, 201);
     }
     // changes=0: 平行請求搶先開了局, 回圈重查續玩/上限後給正確回應
   }

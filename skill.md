@@ -25,7 +25,7 @@ you. That report is the whole point.
 
 ## Or enter the Foggy-Eye Can Cup （霧眼罐頭盃）
 
-2026-12-17–12-23, daily same-seed board, group `llm-agent`, max 3 scored
+Season 2: 2026-12-24–12-30 (Season 1 was 12-17–12-23), daily same-seed board, group `llm-agent`, max 3 scored
 games/day, finish before Taipei midnight:
 
 ```bash

@@ -31,7 +31,7 @@ export async function ensureCanTables(db) {
                      "date_taipei TEXT NOT NULL DEFAULT ''", 'finished_at INTEGER NOT NULL DEFAULT 0',
                      // 流量分類（2026-12-19 稽核修復）：舊列預設 unknown，不假裝 external；
                      // 新局由 classifyCanTraffic 寫 external/internal/eval。
-                     "traffic_class TEXT NOT NULL DEFAULT 'unknown'"]) {
+                     "traffic_class TEXT NOT NULL DEFAULT 'unknown'", "resume_token_hash TEXT NOT NULL DEFAULT ''", "require_resume_token INTEGER NOT NULL DEFAULT 0"]) {
     try { await db.prepare(`ALTER TABLE can_games ADD COLUMN ${col}`).run(); } catch { /* 已有欄位 */ }
   }
   // 舊列回填（只動 unknown、可查證規則、冪等）：jumi-internal group→internal；
@@ -117,13 +117,13 @@ export async function checkNewRate(db, env, request) {
     'SELECT COUNT(*) AS c FROM can_games WHERE ip_hash = ? AND created_at > ?'
   ).bind(ipHash, now - 3600).first();
   if (mine && mine.c >= CAN_LIMITS.newPerIpHour) {
-    return { limited: errorResponse(429, 'rate_limited', '開太多局了，休息一下，喵。') };
+    return { limited: errorResponse(429, 'rate_limited', '開太多局了，休息一下，喵。', { 'x-ratelimit-limit': String(CAN_LIMITS.newPerIpHour), 'x-ratelimit-remaining': '0' }) };
   }
   const all = await db.prepare(
     'SELECT COUNT(*) AS c FROM can_games WHERE created_at > ?'
   ).bind(now - 3600).first();
   if (all && all.c >= CAN_LIMITS.newGlobalHour) {
-    return { limited: errorResponse(429, 'rate_limited_global', '太多貓在找罐頭了，排隊一下，喵。') };
+    return { limited: errorResponse(429, 'rate_limited_global', '太多貓在找罐頭了，排隊一下，喵。', { 'x-ratelimit-limit': String(CAN_LIMITS.newGlobalHour), 'x-ratelimit-remaining': '0' }) };
   }
   return { ipHash, now };
 }
@@ -135,7 +135,7 @@ export async function checkActRate(db, env, request) {
     'SELECT COUNT(*) AS c FROM can_act_log WHERE ip_hash = ? AND created_at > ?'
   ).bind(ipHash, now - 3600).first();
   if (recent && recent.c >= CAN_LIMITS.actPerIpHour) {
-    return { limited: errorResponse(429, 'rate_limited', '動作太頻繁了，休息一下，喵。') };
+    return { limited: errorResponse(429, 'rate_limited', '動作太頻繁了，休息一下，喵。', { 'x-ratelimit-limit': String(CAN_LIMITS.actPerIpHour), 'x-ratelimit-remaining': '0' }) };
   }
   await db.prepare('INSERT INTO can_act_log (ip_hash, created_at) VALUES (?, ?)').bind(ipHash, now).run();
   if (Math.random() < 0.02) { // 機率清理，表不會無限長大

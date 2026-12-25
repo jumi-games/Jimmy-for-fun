@@ -7,3 +7,5 @@ export async function onRequestGet({ env }) {
   await ensureCanTables(env.DB);
   return jsonResponse(await canStats(env.DB));
 }
+
+export async function onRequestHead(ctx){ const r=await onRequestGet(ctx); return new Response(null,{status:r.status,headers:r.headers}); }
