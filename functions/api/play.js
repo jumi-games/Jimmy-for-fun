@@ -6,6 +6,8 @@
 //   stay30（可見停留≥30s，舊名）| complete（完成1局，舊名）
 //   share_clicked（分享成功/複製）| visitor_returned（anon id 跨日再訪）
 //   probe_viewed（探針落地頁曝光，如 /web3/；game=web3）
+//   home_viewed（首頁工作階段，game=home/en-home，前端 sessionStorage 每工作階段一次；
+//   2026-12-25 判定批補：此前只有 card_viewed 代理，量不到首頁 session）
 // GET /api/play?days=7 → 聚合（不回 ip_hash/anon_hash 明細）：
 //   總量、byEvent（依事件分組）、byGame（每款拆各事件數）、bySource。
 // GET /api/play?summary=share&since=2026-12-19 → 輕量分享摘要（arena 戰報頁用）：
@@ -40,7 +42,7 @@ const GAME_RE = /^[a-z0-9][a-z0-9-]{1,59}$/;
 const ANON_RE = /^[a-zA-Z0-9-]{8,64}$/;
 const EVENTS = new Set([
   'card_viewed', 'card_clicked', 'game_started',
-  'stay30', 'complete', 'share_clicked', 'visitor_returned', 'probe_viewed',
+  'stay30', 'complete', 'share_clicked', 'visitor_returned', 'probe_viewed', 'home_viewed',
 ]);
 const RATE_LIMIT = { card_viewed: 300, card_clicked: 120 }; // 其餘 60/h
 // share 摘要固定起點：2026-12-19 00:00 Asia/Taipei = 2026-12-18T16:00:00Z。
