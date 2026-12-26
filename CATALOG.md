@@ -85,11 +85,15 @@ catalog 指標。en 首頁（158 卡）不在本期生成範圍，仍手工維�
 
 ## 現況（2026-12-26 Phase 2）
 
-- 156 款遊戲、33 張 works 卡、home_order 184。
-- 作者 confirmed 4 款（big-eater/hook/mastery/party，頁面明寫
-  焗米），其餘 152 款 unknown——誠實狀態，逐款查證後再改，
-  不批次填焗米冒充。抽樣溯源（20 款）：可確定內部製作 2、
-  可推定 14、無證據 4；推定不入 author。
-- 漏登 5 款（adopt3d/heartbreak-cat/last-can-heist/open-world/
-  wrong-angle）處置見 Phase 2b commit：補卡與 held/external
-  分類依證據，不為了湊數全補。
+- 156 款遊戲（listed 154）、33 張 works 卡、home_order 187，
+  count.json works=187。
+- 作者 confirmed 6 款：big-eater/hook/mastery/party（頁面明寫
+  焗米）、can-elevator/last-can-heist（派工紀錄，內部製作）。
+  其餘 150 款 unknown——誠實狀態，逐款查證後再改，不批次填
+  焗米冒充。抽樣溯源（20 款）：可確定內部製作 2、可推定 14、
+  無證據 4；推定不入 author。
+- 原漏登 5 款處置（依證據，不湊數）：adopt3d 補卡（先產專屬
+  封面 adopt3d.webp 並修 og，不再借 heartbreak 圖）、
+  heartbreak-cat 補卡、last-can-heist 補卡（tag 誠實標灰盒）、
+  open-world 改列 listed-external（首頁已有外部卡，不重複）、
+  wrong-angle 列 held（非焗米 IP，Meshy 待拍板，不上卡）。
