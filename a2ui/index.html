@@ -15,7 +15,9 @@ header{padding:14px 16px 6px;max-width:1100px;margin:auto}h1{font-size:22px;marg
 header a{color:#ffd98a}
 main{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px;padding:12px 16px 32px;max-width:1100px;margin:auto}
 h1{font-size:30px!important}.sub{font-size:16px!important;opacity:.92!important}
-#makeCard h2{margin:2px 0 10px;font-size:20px}#prompt{width:100%;font-size:18px;padding:15px}#genBtn{width:100%;font-size:19px;padding:14px;margin-top:10px}
+#makeCard h2{margin:2px 0 10px;font-size:20px}#prompt{width:100%;font-size:18px;padding:15px}#author{width:100%;font-size:16px;padding:12px;margin-top:8px}#genBtn{width:100%;font-size:19px;padding:14px;margin-top:10px}
+#gameMeta{font-weight:800;font-size:17px;text-align:center;color:#ffd98a}
+#jumi-fs{display:none!important}/* 表單+舞台捲動頁：全螢幕鈕壓副標又擋填表，不放 */
 details.card{grid-column:1/-1}summary{cursor:pointer;font-weight:700;padding:4px 0}details .note{margin-top:8px}
 @media(max-width:760px){main{grid-template-columns:1fr;padding-top:6px;gap:12px}
 header{padding:12px 16px 2px}h1{font-size:28px!important}.sub{font-size:15px!important}
@@ -45,8 +47,9 @@ label{font-size:13px;opacity:.85}input[type=range]{width:140px}
 <main>
 <section class="card" id="makeCard"><h2>你想玩什麼？</h2>
   <input type="text" id="prompt" maxlength="80" placeholder="例：接罐頭，但辣椒多到爆" aria-label="你想玩的遊戲，一句話">
+  <input type="text" id="author" maxlength="20" placeholder="你的名字（作者寫你）" aria-label="你的名字，作者寫你，可不填">
   <button id="genBtn">🐾 做成遊戲</button>
-  <div class="note" style="margin-top:8px">約等一分鐘。做不好會老實說，不拿舊遊戲冒充。</div>
+  <div class="note" style="margin-top:8px">約等十幾秒。每天能做的名額有限，做完焗米會先自己試玩檢查；做不好會老實說，不拿舊遊戲冒充。名字可不填，不填就寫匿名玩家。</div>
   <div id="genStatus" class="note" style="margin-top:8px;font-size:14px;opacity:1" role="status" aria-live="polite"></div>
   <div class="note" style="margin-top:14px">沒靈感？點一個，焗米馬上做：</div>
   <div class="row" style="margin-top:6px">
@@ -62,11 +65,11 @@ label{font-size:13px;opacity:.85}input[type=range]{width:140px}
   </div>
   <details style="margin-top:14px"><summary>調整（可不填）</summary>
     <div class="row" style="margin-top:10px"><label>難度 <input type="range" id="diff" min="0" max="100" value="30"></label>
-    <label>玩多久 <input type="range" id="dur" min="15" max="45" step="5" value="30"></label><span id="durVal">30秒</span>
-    <label>作者名字 <input type="text" id="author" maxlength="20" placeholder="匿名玩家" style="min-width:110px;flex:none;width:130px;padding:8px"></label></div>
+    <label>玩多久 <input type="range" id="dur" min="15" max="45" step="5" value="30"></label><span id="durVal">30秒</span></div>
   </details>
 </section>
 <section class="card" id="stageWrap">
+  <div id="gameMeta"></div>
   <div id="hud">分數 0</div><div id="speech">先玩現成的，或打一句話做你的喵</div>
   <div class="stageBox"><canvas id="cv" width="360" height="640" aria-label="遊戲畫面"></canvas>
   <div class="controls"><button id="startBtn">▶ 開始玩</button><button class="ghost" id="shareBtn">複製連結，丟給朋友玩</button></div></div>
@@ -82,6 +85,7 @@ label{font-size:13px;opacity:.85}input[type=range]{width:140px}
   <div id="report"></div>
 </details>
 </main>
+<script src="../assets/mobile.js"></script>
 <script src="../assets/sfx.js"></script>
 <script src="a2ui-game.js"></script><script src="assets.js"></script><script src="templates.js"></script>
 <script>
@@ -95,12 +99,49 @@ for(const [id,a] of Object.entries(window.JUMI_A2UI_ASSETS)){
 }
 function sfx(name){ try{ if(window.JumiSFX) JumiSFX.play(name); }catch(e){} }
 function showReport(t){$('report').textContent=t;}
+/* --- 最小量測（複用 /api/play play_events）：只送事件名+position+medium 桶，
+       絕不送 prompt 原文/作者名。position=第幾句，medium=typed|chip|prefill
+       或成功 publishable|unpublishable、失敗原因桶。--- */
+const qs=new URLSearchParams(location.search);
+const srcTag=/^[a-z0-9-]{1,32}$/.test((qs.get('src')||'').toLowerCase())?(qs.get('src')||'').toLowerCase():'';
+function trackA2ui(event,position,medium,allowRepeat){
+  try{
+    if(!window.JumiPlay||!JumiPlay.track)return;
+    const extra={game:'a2ui',position,medium};
+    if(srcTag&&!qs.get('utm_campaign'))extra.utm_campaign=srcTag;
+    JumiPlay.track(event,extra,!!allowRepeat);
+  }catch(e){}
+}
+let genOrdinal=0;          // 本頁第幾句（1 起）；第二句 = ordinal>=2
+let currentKind=0;         // complete position：0 現成 1 自己做 2 朋友分享
+let prefilledPrompt='';
+function displayAuthor(a){return !a||a==='匿名玩家'?'匿名玩家':a==='jumi-template'?'焗米':a;}
+/* 失敗訊息白話守門：伺服器訊息若漏術語（舊快取等）一律換白話，不上首屏。 */
+function plainMsg(m,fallback){
+  return (typeof m==='string'&&m&&!/LLM|provider|導演本|模板|JSON|validator|退化閘門|spec/i.test(m))?m:fallback;
+}
+function failBucket(code,status,isAbort){
+  if(isAbort||code==='generation_timeout')return 'timeout';
+  if(code==='rate_limited')return 'quota';
+  if(code==='reserved_author')return 'author';
+  if(['usage_circuit_open','gen_disabled','quota_unavailable','db_not_bound'].includes(code))return 'busy';
+  if(['provider_unavailable','no_provider_configured'].includes(code))return 'unavailable';
+  if(code==='network')return 'network';
+  if(status>=500)return 'unavailable';
+  return 'invalid';
+}
 function loadSpec(s,note){
   const v=JumiA2UI.validateSpec(s);
-  if(!v.ok){showReport('❌ 這款組不起來：\n'+v.errors.map(e=>`${e.path} ${e.message}`).join('\n'));return false;}
+  if(!v.ok){
+    showReport('❌ 這款組不起來：\n'+v.errors.map(e=>`${e.path} ${e.message}`).join('\n'));
+    $('genStatus').textContent='❌ 這款開不起來，先玩現成的，或換一句再做喵。';
+    $('speech').textContent='這款開不起來喵，先玩現成的。';
+    return false;
+  }
   spec=s; cancelAnimationFrame(raf); playing=false; document.body.classList.remove('playing'); particles=[]; animAt={};
   surface=JumiA2UI.toA2UIMessage(s).createSurface;
   $('spec').value=JSON.stringify(s,null,2);
+  $('gameMeta').textContent='《'+(s.meta.title||'沒名字的遊戲')+'》作者：'+displayAuthor(s.meta.author);
   $('speech').textContent=s.meta.instruction; $('result').style.display='none';
   vm=JumiA2UI.createVM(JSON.parse(JSON.stringify(spec)),Date.now()%100000); lastScore=0; draw();
   showReport('✅ 這款可以玩。'+(note||''));
@@ -108,23 +149,28 @@ function loadSpec(s,note){
 }
 let generating=false;
 function loadTemplate(key){
+  currentKind=0;
   const s=JSON.parse(JSON.stringify(window.JUMI_TEMPLATES[key]));
   loadSpec(s,'這是現成的。想做自己的，在上面打一句話按「做成遊戲」。');
-  $('genStatus').textContent='';
+  /* 不清 genStatus：預填提示/分享連結失敗警告要留著給玩家看 */
 }
-async function generate(){
+async function generate(source){
   if(generating)return; // 不可重複送
   const prompt=$('prompt').value.trim();
-  if(!prompt){showReport('❌ 先打一句話，喵。');$('genStatus').textContent='先打一句話，再按「做成遊戲」喵。';return;}
+  if(!prompt){showReport('❌ 先打一句話，喵。');$('genStatus').textContent='先打一句話，再按「做成遊戲」喵。';$('prompt').focus();return;}
   generating=true;
+  genOrdinal++;
+  const ordinal=genOrdinal;
+  const medium=source==='chip'?'chip':(prefilledPrompt&&prompt===prefilledPrompt?'prefill':'typed');
+  trackA2ui('a2ui_prompt_submitted',ordinal,medium,true);
   const btn=$('genBtn'), chips=document.querySelectorAll('.chip');
   btn.disabled=true; chips.forEach(c=>c.disabled=true);
   const t0=Date.now();
-  const stages=['焗米收到啦，正在做喵…','爪子還在忙，約等一分鐘…',
-    '還沒好，做完會先自己試玩檢查…',
-    '快好了，先別關掉這頁喵。'];
+  const stages=['焗米收到啦，正在做喵…約等十幾秒','爪子還在忙，快好了…',
+    '做完會先自己試玩檢查…',
+    '還在做，先別關掉這頁喵。'];
   const tick=()=>{const sec=Math.round((Date.now()-t0)/1000);
-    $('genStatus').textContent='⏳ '+stages[Math.min(stages.length-1,Math.floor(sec/20))]+'（已等 '+sec+' 秒）';
+    $('genStatus').textContent='⏳ '+stages[Math.min(stages.length-1,Math.floor(sec/8))]+'（已等 '+sec+' 秒）';
     btn.textContent='正在做… '+sec+'秒';};
   tick(); const timer=setInterval(tick,1000);
   const ctrl=new AbortController(); const abortTimer=setTimeout(()=>ctrl.abort(),110000);
@@ -134,16 +180,30 @@ async function generate(){
       body:JSON.stringify({prompt,difficulty:+$('diff').value,durationSec:+$('dur').value,
         author:($('author').value||'').trim()})});
     const d=await res.json().catch(()=>null);
-    if(!res.ok||!d||!d.ok)throw new Error((d&&d.message)||('HTTP '+res.status));
-    const gate=d.gate||{};
+    if(!res.ok||!d||!d.ok){
+      const err=new Error(plainMsg(d&&d.message,'焗米現在忙不過來，晚點再試。'));
+      err.code=(d&&d.error)||''; err.status=res.status; throw err;
+    }
     const note='做了 '+Math.round((d.latencyMs||0)/1000)+' 秒。'
-      +(d.publishable?'可以分享給朋友。':'⚠️ 這款還不好玩：可以自己試，但先不分享。換一句再做。')
-      +'（進階資訊 source='+d.source+' model='+d.model+' attempts='+d.attempts+'）';
-    if(loadSpec(d.spec,note)){$('genStatus').textContent='✅ 做好了！按下面「開始玩」喵。';document.getElementById('stageWrap').scrollIntoView({behavior:'smooth',block:'start'});}
+      +(d.publishable?'可以分享給朋友。':'這款還不好玩：先玩玩看，還不能分享。換一句再做。');
+    currentKind=1;
+    if(loadSpec(d.spec,note)){
+      trackA2ui('a2ui_gen_succeeded',ordinal,d.publishable?'publishable':'unpublishable',true);
+      const title=(d.spec.meta&&d.spec.meta.title)||'沒名字的遊戲';
+      const author=displayAuthor(d.spec.meta&&d.spec.meta.author);
+      $('genStatus').textContent=d.publishable
+        ?'✅ 做好了！《'+title+'》作者：'+author+'。按下面「開始玩」，好玩就複製連結丟給朋友喵。'
+        :'⚠️ 做出來了但還不好玩，先玩玩看、還不能分享。《'+title+'》作者：'+author+'。換一句再做一次喵。';
+      document.getElementById('stageWrap').scrollIntoView({behavior:'smooth',block:'start'});
+    }else{
+      trackA2ui('a2ui_gen_failed',ordinal,'load_failed',true);
+    }
     btn.textContent='🐾 做成遊戲';
   }catch(e){
-    const msg=e.name==='AbortError'?'等太久了，先停下來。'
-      :e.message;
+    const isAbort=e.name==='AbortError';
+    const bucket=failBucket(isAbort?'':(e.code||(e instanceof TypeError?'network':'')),e.status||0,isAbort);
+    trackA2ui('a2ui_gen_failed',ordinal,bucket,true);
+    const msg=isAbort?'等太久了，先停下來。':plainMsg(e.message,'焗米現在忙不過來，晚點再試。');
     $('genStatus').textContent='❌ 沒做成：'+msg+' 換一句再試喵。';
     showReport('❌ 沒做成，焗米不拿舊遊戲冒充：'+msg+'\n按「再試一次」，或先玩現成的。');
     btn.textContent='再試一次';
@@ -268,8 +328,9 @@ function loop(ts){
   if(vm.state.ended){
     const r=JumiA2UI.resultFor(spec,vm.state);
     $('rTitle').textContent=r.title;$('rCaption').textContent=r.caption;
-    $('rScore').textContent=`分數 ${r.score}｜作者 ${spec.meta.author||'匿名玩家'}`;
+    $('rScore').textContent=`分數 ${r.score}｜作者 ${displayAuthor(spec.meta.author)}`;
     $('result').style.display='block';$('speech').textContent=r.caption;playing=false;document.body.classList.remove('playing');
+    try{if(window.JumiPlay&&JumiPlay.complete)JumiPlay.complete({game:'a2ui',position:currentKind});}catch(e){}
     sfx(r.failed?'fail':'fanfare'); if(r.failed)sfx('meow-angry'); else sfx('meow-happy');
     draw(ts);return;
   }
@@ -278,11 +339,12 @@ function loop(ts){
 $('startBtn').onclick=()=>{if(!spec)loadTemplate('catch-cans');cancelAnimationFrame(raf);playing=true;document.body.classList.add('playing');particles=[];animAt={};lastScore=0;
   vm=JumiA2UI.createVM(JSON.parse(JSON.stringify(spec)),Date.now()%100000);
   $('result').style.display='none';$('speech').textContent=spec.meta.instruction;last=0;sfx('click');raf=requestAnimationFrame(loop);};
-$('genBtn').onclick=generate;
-document.querySelectorAll('.chip[data-p]').forEach(c=>c.onclick=()=>{$('prompt').value=c.dataset.p;generate();});
-document.querySelectorAll('.chip[data-t]').forEach(c=>c.onclick=()=>loadTemplate(c.dataset.t));
+$('genBtn').onclick=()=>generate('typed');
+$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter')generate('typed');});
+document.querySelectorAll('.chip[data-p]').forEach(c=>c.onclick=()=>{$('prompt').value=c.dataset.p;generate('chip');});
+document.querySelectorAll('.chip[data-t]').forEach(c=>c.onclick=()=>{$('genStatus').textContent='';loadTemplate(c.dataset.t);});
 $('dur').oninput=()=>$('durVal').textContent=$('dur').value+'秒';
-$('applyBtn').onclick=()=>{try{loadSpec(JSON.parse($('spec').value),'你改的版本已套用。');}catch(e){showReport('❌ 改壞了，組不起來：'+e.message);}};
+$('applyBtn').onclick=()=>{try{if(loadSpec(JSON.parse($('spec').value),'你改的版本已套用。'))$('genStatus').textContent='✅ 你改的版本已套用，按「開始玩」喵。';}catch(e){showReport('❌ 改壞了，組不起來。');$('genStatus').textContent='❌ 改壞了，組不起來喵。';}};
 $('simBtn').onclick=()=>{if(!spec)return;const r=JumiA2UI.degenerateReport(spec,20);
   showReport(r.pass?'✅ 檢查通過：亂玩、亂按、不動，都不會卡住，也分得出玩得好壞。':'❌ 檢查沒通過：這款還不好玩，先不要分享。');};
 $('shareBtn').onclick=async()=>{
@@ -292,17 +354,20 @@ $('shareBtn').onclick=async()=>{
   $('speech').textContent='正在做分享連結喵…';
   try{ // Phase 1: short id stored server-side, spec not stuffed in URL
     const res=await fetch('/api/a2ui/share',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({spec})});
-    const d=await res.json();
-    if(!res.ok||!d.ok)throw new Error(d.message||('HTTP '+res.status));
-    const url=location.origin+'/a2ui/?g='+d.id;
+    const d=await res.json().catch(()=>null);
+    if(!res.ok||!d||!d.ok)throw new Error(plainMsg(d&&d.message,'連結做不出來，等一下再試。'));
+    const url=location.origin+'/a2ui/?g='+d.id+'&utm_source=share&utm_medium=a2ui&utm_campaign=a2ui-share';
     history.replaceState(null,'','?g='+d.id);
-    try{await navigator.clipboard.writeText(url);$('speech').textContent='連結複製好了，丟給朋友玩喵：'+url;}
+    try{await navigator.clipboard.writeText(url);
+      try{if(window.JumiPlay&&JumiPlay.shareClicked)JumiPlay.shareClicked('a2ui-share','a2ui');}catch(e){}
+      $('speech').textContent='連結複製好了，丟給朋友玩喵：'+url;}
     catch(e){$('speech').textContent='分享連結：'+url;}
     showReport('✅ 連結做好了。朋友打開就能玩，也可以改一句做自己的。');
   }catch(e){ // honest fallback: hash link still works, say so
     const enc=btoa(unescape(encodeURIComponent(JSON.stringify(spec)))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
-    const url=location.href.split(/[?#]/)[0]+'#g='+enc;
-    try{await navigator.clipboard.writeText(url);}catch(_){}
+    const url=location.href.split(/[?#]/)[0]+'?utm_source=share&utm_medium=a2ui&utm_campaign=a2ui-share#g='+enc;
+    try{await navigator.clipboard.writeText(url);
+      try{if(window.JumiPlay&&JumiPlay.shareClicked)JumiPlay.shareClicked('a2ui-share','a2ui');}catch(_){}}catch(_){}
     $('speech').textContent='先用長一點的連結喵，照樣能玩。';
     showReport('⚠️ 連結服務沒回應，先用長連結；照樣能玩。');
   }
@@ -318,20 +383,35 @@ cv.addEventListener('pointerup',ev=>{const p=pos(ev);
   downAt=null;});
 cv.addEventListener('pointercancel',()=>{downAt=null;});
 async function boot(){
-  const gid=new URLSearchParams(location.search).get('g');
-  if(gid&&/^[a-f0-9]{12}$/.test(gid)){
+  /* 預填連結 ?prompt=&author=&src=：只填欄位、不自動做（名額要玩家自己按）。
+     作者是填的人自己宣稱的；保留名（焗米等）伺服器照擋，防冒名不變。 */
+  const prePrompt=[...(qs.get('prompt')||'')].slice(0,80).join('').trim();
+  const preAuthor=[...(qs.get('author')||'')].slice(0,20).join('').trim();
+  if(prePrompt){$('prompt').value=prePrompt;prefilledPrompt=prePrompt;}
+  if(preAuthor)$('author').value=preAuthor;
+  const gid=qs.get('g');
+  const entry=(gid&&/^[a-f0-9]{12}$/.test(gid))?'share'
+    :location.hash.startsWith('#g=')?'hash':prePrompt?'prefill':'direct';
+  trackA2ui('a2ui_viewed',{direct:0,share:1,hash:2,prefill:3}[entry],entry,false);
+  if(prePrompt&&entry!=='share'&&entry!=='hash')
+    $('genStatus').textContent='句子幫你填好了，名字可改，按「做成遊戲」喵。';
+  if(entry==='share'){
     try{
       const res=await fetch('/api/a2ui/share?id='+gid); const d=await res.json();
-      if(res.ok&&d.ok&&loadSpec(d.spec,'朋友分享給你的（作者 '+(d.author||'匿名玩家')+'，已被打開 '+d.plays+' 次；改一句就能做自己的）。'))return;
+      if(res.ok&&d.ok){currentKind=2;
+        if(loadSpec(d.spec,'朋友分享給你的（作者 '+displayAuthor(d.author)+'，已被打開 '+d.plays+' 次；改一句就能做自己的）。'))return;}
       showReport('⚠️ 找不到這款，先給你現成的喵。');
-    }catch(e){showReport('⚠️ 打不開這款，先給你現成的喵。');}
+      $('genStatus').textContent='⚠️ 找不到朋友那款，先給你現成的喵。';
+    }catch(e){showReport('⚠️ 打不開這款，先給你現成的喵。');
+      $('genStatus').textContent='⚠️ 打不開朋友那款，先給你現成的喵。';}
   }
-  if(location.hash.startsWith('#g=')){
+  if(entry==='hash'){
     try{const b=location.hash.slice(3).replaceAll('-','+').replaceAll('_','/');
+      currentKind=2;
       if(loadSpec(JSON.parse(decodeURIComponent(escape(atob(b)))),'朋友分享給你的。改一句就能做自己的。'))return;
     }catch(e){/* fall through to template */}
   }
-  loadTemplate('catch-cans'); // 開頁不燒 LLM 額度：先給官方模板試玩，生成要玩家自己按
+  loadTemplate('catch-cans'); // 開頁不燒名額：先給現成的試玩，做遊戲要玩家自己按
 }
 boot();
 </script></body></html>

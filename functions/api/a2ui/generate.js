@@ -47,10 +47,10 @@ export async function onRequestGet({ env }) {
 
 export async function onRequestPost({ request, env }) {
   if (browserOriginBlocked(request)) {
-    return errorResponse(403, 'origin_blocked', '別站的網頁不准借焗米的 LLM 額度，喵。');
+    return errorResponse(403, 'origin_blocked', '別站的網頁不准借焗米做遊戲，喵。');
   }
   if (!genEnabled(env)) {
-    return errorResponse(503, 'gen_disabled', '生成器被焗米暫時關掉了，先玩模板試玩，喵。');
+    return errorResponse(503, 'gen_disabled', '做遊戲先暫停了，先玩現成的，晚點再來，喵。');
   }
   const parsed = await readJsonBody(request, GEN_LIMITS.bodyMax);
   if (!parsed.ok) return errorResponse(parsed.status, parsed.error, parsed.message);
@@ -59,11 +59,11 @@ export async function onRequestPost({ request, env }) {
 
   if (!configuredProviders(env).length) {
     return errorResponse(503, 'no_provider_configured',
-      '生成器還沒接上 LLM（沒有可用的 provider），先玩模板試玩，喵。');
+      '焗米現在做不出來，先玩現成的，晚點再來，喵。');
   }
   // fail-closed：無 DB 就不打 LLM（額度計不了就不燒錢）
   if (!env.DB) {
-    return errorResponse(503, 'db_not_bound', '額度計數還沒開張，焗米不敢亂打 LLM，晚點再來，喵。');
+    return errorResponse(503, 'db_not_bound', '名額計數還沒開張，焗米不敢亂做，晚點再來，喵。');
   }
   // 爆紅熔斷 50%：用量過半 AI 讓路（同 api/ai.js）
   if (!(await aiAllowed(env))) {
@@ -75,7 +75,7 @@ export async function onRequestPost({ request, env }) {
     ipHash = await hashIpScoped(env.DB, env,
       request.headers.get('cf-connecting-ip') || '', 'a2ui-gen');
   } catch {
-    return errorResponse(503, 'quota_unavailable', '額度計數壞了，焗米不敢亂打 LLM，晚點再試，喵。');
+    return errorResponse(503, 'quota_unavailable', '名額計數壞了，焗米不敢亂做，晚點再試，喵。');
   }
   const limits = genQuotaLimits(env);
   const reserve = (provider) =>

@@ -61,13 +61,13 @@ export async function templateNameForHash(hash) {
 // 靜態驗證（便宜，先跑）。回 {ok} 或 {ok:false,error,message,errors?}
 export function validateShareSpec(spec) {
   if (!spec || typeof spec !== 'object' || Array.isArray(spec)) {
-    return { ok: false, error: 'invalid_spec', message: '規格格式不對，喵。' };
+    return { ok: false, error: 'invalid_spec', message: '這款遊戲格式不對，喵。' };
   }
   const v = A2UI.validateSpec(spec);
   if (!v.ok) {
     return {
       ok: false, error: 'invalid_spec',
-      message: '規格沒過 validator，喵。', errors: v.errors.slice(0, 8),
+      message: '這款遊戲檢查沒過，喵。', errors: v.errors.slice(0, 8),
     };
   }
   return { ok: true };
@@ -80,7 +80,7 @@ export function degenerateGate(spec) {
   if (!gate.pass) {
     return {
       ok: false, error: 'degenerate_gate',
-      message: '退化閘門沒過：不動或亂點也能贏的遊戲不收，喵。',
+      message: '這款還不好玩：不動或亂點也能贏的遊戲不收，喵。',
       gate: {
         idle: gate.idle.median, spamCenter: gate.spamCenter.median,
         holdLeft: gate.holdLeft.median, greedy: gate.greedy.median,

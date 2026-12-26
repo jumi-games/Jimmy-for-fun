@@ -95,7 +95,7 @@ export function validateGenRequest(body) {
     return { ok: false, error: 'invalid_body', message: '資料格式不對，喵。' };
   }
   if (body.remixOf != null && body.remixOf !== '') {
-    return { ok: false, error: 'not_implemented', message: 'remix 生成還沒接，先直接描述新遊戲，喵。' };
+    return { ok: false, error: 'not_implemented', message: '改別人的遊戲還沒開放，先直接打一句做新的，喵。' };
   }
   let prompt = typeof body.prompt === 'string' ? body.prompt : '';
   prompt = prompt.replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -105,7 +105,7 @@ export function validateGenRequest(body) {
   }
   const inputMode = body.inputMode == null ? 'auto' : body.inputMode;
   if (!INPUT_MODES.includes(inputMode)) {
-    return { ok: false, error: 'invalid_input_mode', message: '操作方式只能 auto|dragX|tap|swipe，喵。' };
+    return { ok: false, error: 'invalid_input_mode', message: '操作方式不對，喵。' };
   }
   let durationSec = null;
   if (body.durationSec != null) {
@@ -508,7 +508,7 @@ export async function generateGame({ env, req, reserve, fetchImpl, now = () => D
   if (!chain.length) {
     return {
       ok: false, status: 503, error: 'no_provider_configured',
-      message: '生成器還沒接上 LLM（沒有可用的 provider），先玩模板試玩，喵。',
+      message: '焗米現在做不出來，先玩現成的，晚點再來，喵。',
       attempts: 0, providerAttempts,
     };
   }
@@ -542,7 +542,7 @@ export async function generateGame({ env, req, reserve, fetchImpl, now = () => D
     const remaining = GEN_LIMITS.totalDeadlineMs - (now() - t0);
     if (attempts > 0 && remaining < GEN_LIMITS.minCallBudgetMs) {
       if (lastGood) return finish(lastGood.spec, lastGood.gate, lastGood.provider, 'deadline');
-      return fail(504, 'generation_timeout', '生成太久了，焗米先停下。按重試再來一次，喵。');
+      return fail(504, 'generation_timeout', '做太久了，焗米先停下。按再試一次，喵。');
     }
     const provider = chain[providerIdx];
     const reserved = await reserve(provider);
@@ -553,12 +553,12 @@ export async function generateGame({ env, req, reserve, fetchImpl, now = () => D
       }
       if (lastGood) return finish(lastGood.spec, lastGood.gate, lastGood.provider, 'quota');
       if (reserved.reason === 'quota_unavailable') {
-        return fail(503, 'quota_unavailable', '額度計數壞了，焗米不敢亂打 LLM，晚點再試，喵。');
+        return fail(503, 'quota_unavailable', '名額計數壞了，焗米不敢亂做，晚點再試，喵。');
       }
       return fail(429, 'rate_limited',
         (reserved.reason === 'global_day' || reserved.reason === 'provider_day')
-          ? '今天生成額度用完了，明天再來，先玩模板試玩，喵。'
-          : '你生成太快/太多了，休息一下再來，喵。');
+          ? '今天的名額用完了，明天再來，先玩現成的，喵。'
+          : '你做太快了，休息一下再來，喵。');
     }
 
     attempts++;
@@ -639,8 +639,8 @@ export async function generateGame({ env, req, reserve, fetchImpl, now = () => D
   const anyContent = providerAttempts.some(p => ['not_json', 'invalid_sheet'].includes(p.outcome));
   if (anyContent) {
     return fail(502, 'generation_invalid',
-      'LLM 生成了，但導演本修了幾輪還是缺角色，焗米不拿爛的充數。換句話或按重試，喵。');
+      '這句焗米做不出好玩的，不拿爛的充數。換一句再試，喵。');
   }
   return fail(502, 'provider_unavailable',
-    'LLM provider 全部沒回應（或額度/逾時），生成失敗。按重試，或先玩模板試玩，喵。');
+    '焗米現在忙不過來，沒做成。等一下再試，或先玩現成的，喵。');
 }

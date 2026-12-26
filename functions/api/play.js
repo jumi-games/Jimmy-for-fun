@@ -8,6 +8,15 @@
 //   probe_viewed（探針落地頁曝光，如 /web3/；game=web3）
 //   home_viewed（首頁工作階段，game=home/en-home，前端 sessionStorage 每工作階段一次；
 //   2026-12-25 判定批補：此前只有 card_viewed 代理，量不到首頁 session）
+//   一句話做遊戲漏斗（game=a2ui，2026-12-26 開樓前最小量測）：
+//   a2ui_viewed（到站，medium=direct|share|hash|prefill）|
+//   a2ui_prompt_submitted（送出一句，position=第幾句 ordinal，medium=typed|chip|prefill；
+//   第二句 = position>=2）| a2ui_gen_succeeded（position=ordinal，
+//   medium=publishable|unpublishable）| a2ui_gen_failed（position=ordinal，
+//   medium=原因桶 quota|timeout|busy|unavailable|invalid|author|network|load_failed）。
+//   玩完複用 complete（position 0=現成 1=自己做 2=朋友分享）、分享複製成功複用
+//   share_clicked（medium=a2ui-share）。事件絕不存 prompt 原文/作者名：
+//   a2ui 事件 medium 只准白名單桶值，其餘欄位同既有（utm/anon hash）。
 // GET /api/play?days=7 → 聚合（不回 ip_hash/anon_hash 明細）：
 //   總量、byEvent（依事件分組）、byGame（每款拆各事件數）、bySource。
 // GET /api/play?summary=share&since=2026-12-19 → 輕量分享摘要（arena 戰報頁用）：
@@ -43,7 +52,15 @@ const ANON_RE = /^[a-zA-Z0-9-]{8,64}$/;
 const EVENTS = new Set([
   'card_viewed', 'card_clicked', 'game_started',
   'stay30', 'complete', 'share_clicked', 'visitor_returned', 'probe_viewed', 'home_viewed',
+  'a2ui_viewed', 'a2ui_prompt_submitted', 'a2ui_gen_succeeded', 'a2ui_gen_failed',
 ]);
+// a2ui 事件 medium 白名單桶：擋 prompt 原文/作者名被塞進 medium 存進事件表。
+const A2UI_MEDIUMS = {
+  a2ui_viewed: new Set(['direct', 'share', 'hash', 'prefill']),
+  a2ui_prompt_submitted: new Set(['typed', 'chip', 'prefill']),
+  a2ui_gen_succeeded: new Set(['publishable', 'unpublishable']),
+  a2ui_gen_failed: new Set(['quota', 'timeout', 'busy', 'unavailable', 'invalid', 'author', 'network', 'load_failed']),
+};
 const RATE_LIMIT = { card_viewed: 300, card_clicked: 120 }; // 其餘 60/h
 // share 摘要固定起點：2026-12-19 00:00 Asia/Taipei = 2026-12-18T16:00:00Z。
 // 寫死不讀參數值，任何人改參數都繞不動起點（見 onRequestGet summary 分支）。
@@ -111,6 +128,7 @@ function parseEvent(body) {
   const game = typeof body.game === 'string' ? body.game : '';
   const event = typeof body.event === 'string' ? body.event : '';
   if (!GAME_RE.test(game) || !EVENTS.has(event)) return null;
+  if (A2UI_MEDIUMS[event] && !A2UI_MEDIUMS[event].has(body.medium)) return null;
   const position = Number.isInteger(body.position) && body.position >= 0 && body.position <= 9999
     ? body.position : -1;
   return {
@@ -207,6 +225,11 @@ export async function onRequestPost({ request, env }) {
       } else if (e.event === 'share_clicked') {
         dedupSql = 'ip_hash = ? AND game = ? AND event = ? AND medium = ? AND created_at > ?';
         dedupArgs = [ipHash, e.game, e.event, e.medium, now - window];
+      } else if (e.event.startsWith('a2ui_')) {
+        // 一句話做遊戲：去重鍵含 position（ordinal），同一人第 1、2 句
+        // （與各自成功/失敗）互不吃掉，第二句才量得到；同 ordinal 重送仍去重。
+        dedupSql = 'ip_hash = ? AND game = ? AND event = ? AND position = ? AND created_at > ?';
+        dedupArgs = [ipHash, e.game, e.event, e.position, now - window];
       } else {
         dedupSql = 'ip_hash = ? AND game = ? AND event = ? AND created_at > ?';
         dedupArgs = [ipHash, e.game, e.event, now - window];
@@ -310,7 +333,13 @@ export async function onRequestGet({ request, env }) {
               SUM(CASE WHEN event = 'complete' THEN 1 ELSE 0 END) AS complete,
               SUM(CASE WHEN event = 'share_clicked' THEN 1 ELSE 0 END) AS share_clicked,
               SUM(CASE WHEN event = 'visitor_returned' THEN 1 ELSE 0 END) AS visitor_returned,
-              SUM(CASE WHEN event = 'probe_viewed' THEN 1 ELSE 0 END) AS probe_viewed
+              SUM(CASE WHEN event = 'probe_viewed' THEN 1 ELSE 0 END) AS probe_viewed,
+              SUM(CASE WHEN event = 'a2ui_viewed' THEN 1 ELSE 0 END) AS a2ui_viewed,
+              SUM(CASE WHEN event = 'a2ui_prompt_submitted' THEN 1 ELSE 0 END) AS a2ui_prompt_submitted,
+              SUM(CASE WHEN event = 'a2ui_prompt_submitted' AND position >= 2 THEN 1 ELSE 0 END) AS a2ui_second_prompt,
+              SUM(CASE WHEN event = 'a2ui_gen_succeeded' THEN 1 ELSE 0 END) AS a2ui_gen_succeeded,
+              SUM(CASE WHEN event = 'a2ui_gen_succeeded' AND medium = 'publishable' THEN 1 ELSE 0 END) AS a2ui_gen_publishable,
+              SUM(CASE WHEN event = 'a2ui_gen_failed' THEN 1 ELSE 0 END) AS a2ui_gen_failed
        FROM play_events WHERE created_at >= ?${scopeSql} GROUP BY game ORDER BY events DESC LIMIT 500`
     ).bind(since, ...scopeArgs).all()).results;
     const bySource = (await env.DB.prepare(

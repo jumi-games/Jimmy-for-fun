@@ -326,7 +326,8 @@ t('genQuotaLimits: env can only lower', (() => {
 
 // ---------- 前端接線（靜態斷言） ----------
 {
-  const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  const htmlRaw = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  const html = htmlRaw.split('\n').filter(l => !l.includes('test(m))?m:fallback')).join('\n'); // 排除 plainMsg 守門 regex 行（擋術語的 code，不是文案）
   t('frontend calls real endpoint, no mock claim left, reads d.spec only (not d.a2ui)',
     html.includes("fetch('/api/a2ui/generate'") && !/mock/i.test(html)
     && html.includes('d.spec') && !html.includes('d.a2ui'));
@@ -336,9 +337,48 @@ t('genQuotaLimits: env can only lower', (() => {
     && html.indexOf('id="prompt"') < html.indexOf('id="stageWrap"')
     && !html.includes('A2UI 工坊') && !html.includes('宣告式') && !html.includes('退化閘門')
     && !html.includes('真 LLM 生成'));
-  t('frontend shows source/model + honest failure + no double submit',
-    html.includes('d.source') && html.includes('d.model')
+  t('frontend honest failure + no double submit, no source/model jargon on screen',
+    !html.includes('d.source') && !html.includes('d.model')
     && html.includes('沒做成') && html.includes('if(generating)return'));
+  // 開樓前最小量測+預填+作者欄+文案對齊（2026-12-26）
+  const mobile = fs.readFileSync(new URL('../assets/mobile.js', import.meta.url), 'utf8');
+  t('measurement: mobile.js loaded, a2ui isGame (session token), track allowRepeat',
+    html.includes('<script src="../assets/mobile.js"></script>')
+    && mobile.includes('a2ui\\/') && mobile.includes('track:function(event,extra,allowRepeat)'));
+  t('measurement events wired: viewed/submitted(ordinal,typed|chip|prefill)/succeeded(publishable)/failed(bucket)/complete/share',
+    html.includes("trackA2ui('a2ui_viewed'") && html.includes("trackA2ui('a2ui_prompt_submitted',ordinal,medium,true)")
+    && html.includes("d.publishable?'publishable':'unpublishable'")
+    && html.includes("trackA2ui('a2ui_gen_failed',ordinal,bucket,true)")
+    && html.includes('JumiPlay.complete({game:') && html.includes("shareClicked('a2ui-share','a2ui')")
+    && html.includes('utm_source=share&utm_medium=a2ui&utm_campaign=a2ui-share'));
+  t('measurement never sends prompt/author text (track payload = position+medium only)',
+    html.includes('const extra={game:\'a2ui\',position,medium};')
+    && !/trackA2ui\([^)]*(prompt|author)/.test(html.replace("trackA2ui('a2ui_prompt_submitted'","trackA2ui('X'")));
+  t('prefill ?prompt=&author=&src= fills fields, never auto-generates',
+    html.includes("qs.get('prompt')") && html.includes("qs.get('author')") && html.includes("qs.get('src')")
+    && html.includes('句子幫你填好了') && !/boot[\s\S]{0,2000}generate\(/.test(html.slice(html.indexOf('async function boot'))));
+  t('author field on first screen (before stage, outside details), plain placeholder',
+    html.includes('placeholder="你的名字（作者寫你）"')
+    && html.indexOf('id="author"') < html.indexOf('id="genBtn"')
+    && html.indexOf('id="author"') < html.indexOf('<details'));
+  t('copy aligned: ~ten seconds + daily quota plain + unpublishable said on main screen',
+    html.includes('約等十幾秒') && !html.includes('約等一分鐘')
+    && html.includes('每天能做的名額有限')
+    && html.includes('做出來了但還不好玩，先玩玩看、還不能分享'));
+  t('success shows title+author; loadSpec failure updates visible status',
+    html.includes("id=\"gameMeta\"") && html.includes('displayAuthor(s.meta.author)')
+    && html.includes('這款開不起來，先玩現成的'));
+  // 失敗訊息術語防回潮：頁面可見文案 + 伺服器 message 字串都不准漏術語
+  const serverSrc = ['../functions/_lib/a2ui-gen.js', '../functions/_lib/a2ui.js',
+    '../functions/api/a2ui/generate.js', '../functions/api/a2ui/share.js']
+    .map(f => fs.readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
+  const serverMsgs = [...serverSrc.matchAll(/message:\s*'([^']*)'|errorResponse\(\d+,\s*'[^']+',\s*'([^']*)'\)|fail\(\d+,\s*'[^']+',\s*'([^']*)'\)/g)]
+    .map(m => m[1] || m[2] || m[3]).join(' ');
+  t('no jargon in server failure messages (LLM/provider/director/template/validator)',
+    serverMsgs.length > 100 && !/LLM|provider|導演本|模板|validator|退化閘門/.test(serverMsgs), serverMsgs.slice(0, 120));
+  t('no jargon in page copy outside code guards',
+    !/約等一分鐘|先玩模板|導演本|LLM provider/.test(html)
+    && htmlRaw.includes('function plainMsg'));
 }
 
 globalThis.fetch = realFetch;

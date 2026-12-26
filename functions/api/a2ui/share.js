@@ -113,7 +113,7 @@ export async function onRequestGet({ request, env }) {
       'UPDATE a2ui_shares SET plays = plays + 1 WHERE id = ?').bind(id).run();
     let spec;
     try { spec = JSON.parse(row.spec); } catch {
-      return errorResponse(500, 'db_error', '這款遊戲的規格壞了，喵。');
+      return errorResponse(500, 'db_error', '這款遊戲壞了，喵。');
     }
     return jsonResponse({
       ok: true, id: row.id, title: row.title, author: row.author,

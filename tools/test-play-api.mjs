@@ -38,6 +38,8 @@ const db = {
           let dup;
           if (sql.includes('anon_hash = ? AND event = ?')) {
             dup = rows.some(r => r.anon_hash === d[0] && r.event === d[1] && r.created_at > d[2]);
+          } else if (sql.includes('AND position = ?')) {
+            dup = rows.some(r => r.ip_hash === d[0] && r.game === d[1] && r.event === d[2] && r.position === d[3] && r.created_at > d[4]);
           } else if (sql.includes('AND medium = ?')) {
             dup = rows.some(r => r.ip_hash === d[0] && r.game === d[1] && r.event === d[2] && (r.medium || '') === d[3] && r.created_at > d[4]);
           } else {
@@ -120,11 +122,16 @@ const db = {
           : sql.includes('GROUP BY traffic_class') ? 'traffic_class' : 'utm_source';
         const groups = {};
         rs.forEach(r => { (groups[r[key]] ||= []).push(r); });
-        const EVS = ['card_viewed', 'card_clicked', 'game_started', 'stay30', 'complete', 'share_clicked', 'visitor_returned'];
+        const EVS = ['card_viewed', 'card_clicked', 'game_started', 'stay30', 'complete', 'share_clicked', 'visitor_returned',
+          'a2ui_viewed', 'a2ui_prompt_submitted', 'a2ui_gen_succeeded', 'a2ui_gen_failed'];
         return { results: Object.entries(groups).map(([k, v]) => {
           const out = { [key]: k, events: v.length, ips: new Set(v.map(r => r.ip_hash)).size };
           if (key === 'event') out.anons = new Set(v.map(r => r.anon_hash).filter(Boolean)).size;
-          if (key === 'game') EVS.forEach(e => { out[e] = v.filter(r => r.event === e).length; });
+          if (key === 'game') { EVS.forEach(e => { out[e] = v.filter(r => r.event === e).length; });
+            if (sql.includes('a2ui_second_prompt'))
+              out.a2ui_second_prompt = v.filter(r => r.event === 'a2ui_prompt_submitted' && r.position >= 2).length;
+            if (sql.includes('a2ui_gen_publishable'))
+              out.a2ui_gen_publishable = v.filter(r => r.event === 'a2ui_gen_succeeded' && r.medium === 'publishable').length; }
           if (key === 'utm_source') { out.utm_medium = v[0].utm_medium || ''; out.referrer_host = v[0].referrer_host || ''; }
           return out;
         }).sort((a, b) => b.events - a.events) };
@@ -373,6 +380,37 @@ check('GET byGame per-event split',
   }
   check('summary invalid -> 400',
     (await onRequestGet({ request: new Request('http://x/api/play?summary=nope'), env })).status === 400);
+}
+
+// --- 一句話做遊戲漏斗（2026-12-26）：a2ui 事件白名單/桶/去重含 position ---
+{
+  const ip = '7.7.7.7';
+  check('a2ui_viewed -> 201', (await post({ game: 'a2ui', event: 'a2ui_viewed', position: 3, medium: 'prefill', utm_source: 'threads', utm_campaign: 'a2ui-open' }, ip)).status === 201);
+  check('a2ui first prompt (typed) -> 201',
+    (await post({ game: 'a2ui', event: 'a2ui_prompt_submitted', position: 1, medium: 'typed' }, ip)).status === 201);
+  check('a2ui second prompt same ip not deduped (position in key) -> 201',
+    (await post({ game: 'a2ui', event: 'a2ui_prompt_submitted', position: 2, medium: 'chip' }, ip)).status === 201);
+  const dup = await post({ game: 'a2ui', event: 'a2ui_prompt_submitted', position: 2, medium: 'chip' }, ip);
+  check('a2ui same ordinal resend deduped', dup.status === 200 && (await dup.json()).deduped === true);
+  check('a2ui gen succeeded publishable -> 201',
+    (await post({ game: 'a2ui', event: 'a2ui_gen_succeeded', position: 1, medium: 'publishable' }, ip)).status === 201);
+  check('a2ui gen succeeded unpublishable ordinal 2 -> 201',
+    (await post({ game: 'a2ui', event: 'a2ui_gen_succeeded', position: 2, medium: 'unpublishable' }, ip)).status === 201);
+  check('a2ui gen failed quota bucket -> 201',
+    (await post({ game: 'a2ui', event: 'a2ui_gen_failed', position: 3, medium: 'quota' }, ip)).status === 201);
+  // prompt 原文/作者名不准塞進 medium：非白名單桶整筆拒絕、不寫列
+  const before = rows.length;
+  check('a2ui medium smuggling prompt text -> 400, no row',
+    (await post({ game: 'a2ui', event: 'a2ui_prompt_submitted', position: 4, medium: '接罐頭但辣椒超多' }, ip)).status === 400
+    && rows.length === before);
+  check('a2ui medium missing -> 400',
+    (await post({ game: 'a2ui', event: 'a2ui_gen_failed', position: 4 }, ip)).status === 400);
+  const gj = await (await onRequestGet({ request: new Request('http://x/api/play?days=7'), env })).json();
+  const a2 = gj.byGame.find(g => g.game === 'a2ui');
+  check('byGame a2ui funnel columns (viewed/submitted/second/succeeded/publishable/failed)',
+    a2 && a2.a2ui_viewed === 1 && a2.a2ui_prompt_submitted === 2 && a2.a2ui_second_prompt === 1
+    && a2.a2ui_gen_succeeded === 2 && a2.a2ui_gen_publishable === 1 && a2.a2ui_gen_failed === 1,
+    JSON.stringify(a2));
 }
 
 console.log(`\n${pass} pass / ${fail} fail`);

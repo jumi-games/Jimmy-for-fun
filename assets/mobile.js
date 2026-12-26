@@ -12,7 +12,7 @@
     if(document.querySelector('canvas'))document.body.classList.add('jumi-game');
     /* 遊戲頁標記：路徑任一段是 games/<slug>/ 就算（子路徑部署/file:// 也成立），
        mobile.css 靠它把全螢幕鈕移出底部操作區 */
-    if(/(^|\/)(games\/[^/]+\/|city\/city3d\/)/.test(location.pathname))document.body.classList.add('jumi-game-page'); /* city3d 不在 games/ 下也是遊戲頁 */
+    if(/(^|\/)(games\/[^/]+\/|city\/city3d\/|a2ui\/)/.test(location.pathname))document.body.classList.add('jumi-game-page'); /* city3d/a2ui 不在 games/ 下也是遊戲頁 */
     var fs=document.createElement('button');fs.id='jumi-fs';
     /* 正圓保險(2026-12-17 四修,首席親眼說沒修好):不用 ⛶ 字形
        (各裝置字體渲染寬高不一、看起來歪),改 inline SVG 四角;
@@ -105,7 +105,7 @@
       if(p==='en')return 'en-home';
       return p.replace(/\//g,'-').replace(/[^a-z0-9-]/g,'-').slice(0,60);
     }
-    var game=pageSlug(), isGame=/\/games\/[a-z0-9-]+\//.test(location.pathname)||/(^|\/)city\/city3d\//.test(location.pathname), sent={};
+    var game=pageSlug(), isGame=/\/games\/[a-z0-9-]+\//.test(location.pathname)||/(^|\/)city\/city3d\//.test(location.pathname)||/(^|\/)a2ui\//.test(location.pathname), sent={}; /* a2ui（一句話做遊戲）同 city3d：要領 session token，complete 才過後端驗證 */
     /* 貓城3D 漏斗斷點修復（2026-12-23）：city3d 不在 games/ 下，舊 isGame=false
        → 不領 session token → complete 被 /api/play 403 session_required 全擋、
        game_started 只靠手動 track、referral complete 也不送。量測實況（7天 external）：
@@ -215,8 +215,10 @@
       });
     }
     window.JumiPlay={
-      complete:function(){tokenReady.then(function(){send('complete');});},
-      track:function(event,extra){send(event,extra);},
+      complete:function(extra){tokenReady.then(function(){send('complete',extra);});},
+      /* allowRepeat：同 session 可重送（如 a2ui 第 1、2 句各一筆，靠 position
+         分辨、後端去重鍵含 position）；預設每 session 每事件只送一次。 */
+      track:function(event,extra,allowRepeat){send(event,extra,!!allowRepeat);},
       shareClicked:function(medium,slug){
         send('share_clicked',{game:slug||game,medium:medium||'page'},true);}
     };
@@ -354,7 +356,7 @@
        路徑任一段是 games/<slug>/ 就算遊戲頁：只認開頭 ^/games/ 會在子路徑部署
        （GitHub Pages /Jimmy-for-fun/games/...）與 file:// 漏出浮鈕，左下壓住方向鈕
        （run3d 左移鈕被蓋 61%、中心點點不到，2026-12-16 QA）。結算分享走 leaderboard。 */
-    if(/(^|\/)(games\/[^/]+\/|city\/city3d\/)/.test(location.pathname))return; /* city3d 浮鈕會壓搖桿，結算有自己的下戰書 */
+    if(/(^|\/)(games\/[^/]+\/|city\/city3d\/|a2ui\/)/.test(location.pathname))return; /* city3d 浮鈕會壓搖桿；a2ui 有自己的分享鈕，浮鈕連結會丟掉 ?g= */
     if(/(^|\/)(daily|daily-can|daily-challenge|dance-battle)\//.test(location.pathname))return; /* 已有自己的分享卡 */
     if(document.getElementById('jumi-share'))return;
     /* 手機遮卡根修（2026-12-16 睜睜實測）：390px 舊藥丸 119x48，捲動時蓋住
