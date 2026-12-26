@@ -74,6 +74,7 @@ function validateSpec(spec){
   spawners.forEach((sp,i)=>{
     if(!sp||typeof sp!=='object'){err(`/spawners/${i}`,'BAD_SPAWNER','spawner must be object');return;}
     if(!(Number.isFinite(sp.everyMs)&&sp.everyMs>=250)) err(`/spawners/${i}/everyMs`,'SPAWN_TOO_FAST','everyMs >=250');
+    if(sp.startAtMs!=null&&!(Number.isFinite(sp.startAtMs)&&sp.startAtMs>=0&&sp.startAtMs<=60000)) err(`/spawners/${i}/startAtMs`,'BAD_START','startAtMs 0..60000');
     if(sp.template!=null&&!templates[sp.template]) err(`/spawners/${i}/template`,'NO_TEMPLATE','spawner template must exist');
     if(sp.pick!=null){ if(!Array.isArray(sp.pick)||!sp.pick.length) err(`/spawners/${i}/pick`,'NO_TEMPLATE','pick must be non-empty');
       else sp.pick.forEach(pk=>{ if(!pk||!templates[pk.template]||!(pk.weight>0&&pk.weight<=1000))
@@ -154,7 +155,7 @@ function createVM(spec, seed){
     state.entities.push(e); return e;
   }
   (spec.entities||[]).forEach(e=>instantiate(e));
-  const spawnerState=(spec.spawners||[]).map(s=>({s,next:s.everyMs,laneIdx:0}));
+  const spawnerState=(spec.spawners||[]).map(s=>({s,next:(s.startAtMs!=null?s.startAtMs:s.everyMs),laneIdx:0}));
   const firedOnce=new Set();
 
   function pickTemplate(s){
