@@ -28,6 +28,9 @@ Gemini Apps 內建 Lyria 可生成音樂並下載 MP3、每首有 AI 浮水印�
 | lyria-jingle-levelup-evolve.mp3 | 10.0s | 升級/進化 jingle《Victory at the Metro Gate》（Lyria 全曲 65.3s 剪 0.3–10.3s＋淡出），Gemini Lyria 3 生成 2026-12-23，授權待確認（AI 生成） | 焗米守罐頭塔（塔升級時播放） |
 | lyria-jingle-game-over-cat.mp3 | 12.0s | Game Over 貓版 jingle《Empty Bowl at Midnight》（Lyria 全曲 66.7s 剪前 12s＋淡出），Gemini Lyria 3 生成 2026-12-23，授權待確認（AI 生成） | 焗米打磚塊（Game Over 時播放） |
 | lyria-jingle-homepage-opening.mp3 | 12.0s | 首頁開場短版 jingle《Gong and Whiskers》（Lyria 全曲 62.1s 剪 1.7–13.7s＋淡出），Gemini Lyria 3 生成 2026-12-23，授權待確認（AI 生成） | 首頁（首次互動播放一次） |
+| lyria-theme-8bit.mp3 | 66.8s | 主題曲 8-bit 版《Ready Player Paws》，Gemini Lyria 3 生成 2026-12-26，授權待確認（AI 生成） | 首頁 footer「8-bit 主題曲」鈕 |
+| lyria-theme-jazz.mp3 | 62.5s | 主題曲爵士版《Midnight Snack for Baked Rice》，Gemini Lyria 3 生成 2026-12-26，授權待確認（AI 生成） | 首頁 footer「爵士主題曲」鈕 |
+| lyria-theme-temple-fair.mp3 | 61.3s | 主題曲廟會版《Festive Paws at Midnight》（鑼鼓嗩吶），Gemini Lyria 3 生成 2026-12-26，授權待確認（AI 生成） | 首頁 footer「廟會主題曲」鈕 |
 | theme-jumi-night-market.mp3 | 43.6s | 主題曲：夜市五聲音階＋合成喵呼應，吵餓貓 | 待接首頁/MV |
 | bgm-cheerful-loop.mp3 | 15.0s loop | 輕快 | 畫線餵焗米 |
 | bgm-tense-loop.mp3 | 13.7s loop | 緊張追逐 | 待接（競速/防守類） |
