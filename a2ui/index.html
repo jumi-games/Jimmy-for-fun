@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>焗米 A2UI 工坊｜一句話生成小遊戲</title>
-<meta name="description" content="一句話生成宣告式小遊戲：data, not code。焗米定義的元件與規則內生成、試玩、短連結分享給朋友玩。">
+<title>一句話做遊戲｜焗米</title>
+<meta name="description" content="打一句話，焗米幫你變成一款能玩、能分享的小遊戲。">
 <link rel="canonical" href="https://jumi-games.pages.dev/a2ui/">
-<meta property="og:title" content="焗米 A2UI 工坊｜一句話生成小遊戲">
-<meta property="og:description" content="一句話 → 宣告式 JSON → 安全渲染 → 試玩 → 短連結分享。">
+<meta property="og:title" content="一句話做遊戲｜焗米">
+<meta property="og:description" content="你出嘴，焗米出爪。打一句話，做成遊戲，丟給朋友玩。">
 <meta property="og:image" content="https://jumi-games.pages.dev/assets/og-jumi.jpg">
 <link rel="icon" href="../assets/favicon.png">
 <link rel="stylesheet" href="../assets/mobile.css">
@@ -14,8 +14,11 @@
 header{padding:14px 16px 6px;max-width:1100px;margin:auto}h1{font-size:22px;margin:0}.sub{opacity:.78;font-size:13px;margin-top:4px;line-height:1.5}
 header a{color:#ffd98a}
 main{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px;padding:12px 16px 32px;max-width:1100px;margin:auto}
-@media(max-width:760px){main{grid-template-columns:1fr;padding-top:6px}
-header{padding:10px 16px 2px}h1{font-size:19px}.sub{font-size:12px}
+h1{font-size:30px!important}.sub{font-size:16px!important;opacity:.92!important}
+#makeCard h2{margin:2px 0 10px;font-size:20px}#prompt{width:100%;font-size:18px;padding:15px}#genBtn{width:100%;font-size:19px;padding:14px;margin-top:10px}
+details.card{grid-column:1/-1}summary{cursor:pointer;font-weight:700;padding:4px 0}details .note{margin-top:8px}
+@media(max-width:760px){main{grid-template-columns:1fr;padding-top:6px;gap:12px}
+header{padding:12px 16px 2px}h1{font-size:28px!important}.sub{font-size:15px!important}
 canvas{width:min(92vw,320px,calc(54dvh*9/16))}}
 .card{background:#241d17;border:1px solid #4a3826;border-radius:16px;padding:14px}
 #stageWrap{display:flex;flex-direction:column;align-items:center;gap:10px}
@@ -36,46 +39,49 @@ textarea{width:100%;height:300px;background:#100d0a;color:#c8f7c5;border:1px sol
 label{font-size:13px;opacity:.85}input[type=range]{width:140px}
 .note{font-size:12px;opacity:.7;line-height:1.6}
 </style></head><body>
-<header><p style="margin:0 0 6px"><a href="../">← 首頁</a> · <a href="../factory/">玩家工廠</a></p>
-<h1>🐱 焗米 A2UI 工坊</h1>
-<div class="sub">一句話 → 真 LLM 生成宣告式 JSON（data, not code）→ 伺服器 validator＋退化閘門把關（沒過會自動修復，修不好誠實報錯，絕不拿模板冒充）→ 試玩 → 短連結分享。在焗米定義的元件與規則內生成，不宣稱任意遊戲。生成約需 20–90 秒，每人每日有額度上限。</div></header>
+<header><p style="margin:0 0 6px"><a href="../">← 首頁</a></p>
+<h1>🐱 一句話做遊戲</h1>
+<div class="sub">打一句話，焗米幫你變成一款能玩、能分享的小遊戲喵。</div></header>
 <main>
-<section class="card" id="stageWrap">
-  <div id="hud">分數 0</div><div id="speech">選一款，或自己生成一款喵</div>
-  <div class="stageBox"><canvas id="cv" width="360" height="640" aria-label="game stage"></canvas>
-  <div class="controls"><button id="startBtn">▶ 開始</button><button class="ghost" id="shareBtn">複製分享連結</button></div></div>
-  <div id="result"><div>結算稱號</div><div class="title" id="rTitle"></div><div id="rCaption"></div><div id="rScore"></div></div>
-  <div class="note">辣椒🌶️與垃圾車🚚還沒有真素材，先用形狀畫（catalog 有標 fallback）；焗米、罐頭、魚乾、背景都是站內真素材。</div>
+<section class="card" id="makeCard"><h2>你想玩什麼？</h2>
+  <input type="text" id="prompt" maxlength="80" placeholder="例：接罐頭，但辣椒多到爆" aria-label="你想玩的遊戲，一句話">
+  <button id="genBtn">🐾 做成遊戲</button>
+  <div class="note" style="margin-top:8px">約等一分鐘。做不好會老實說，不拿舊遊戲冒充。</div>
+  <div id="genStatus" class="note" style="margin-top:8px;font-size:14px;opacity:1" role="status" aria-live="polite"></div>
+  <div class="note" style="margin-top:14px">沒靈感？點一個，焗米馬上做：</div>
+  <div class="row" style="margin-top:6px">
+    <button class="chip" data-p="接罐頭但辣椒超多">🌶️ 辣椒地獄</button>
+    <button class="chip" data-p="躲垃圾車撞到變貓餅">🚚 躲垃圾車</button>
+    <button class="chip" data-p="不要按按鈕點魚乾忍耐">🔴 千萬不要按</button>
+  </div>
+  <div class="note" style="margin-top:14px">先玩現成的，不用等：</div>
+  <div class="row" style="margin-top:6px">
+    <button class="chip ghost" data-t="catch-cans">🥫 接罐頭</button>
+    <button class="chip ghost" data-t="dodge-truck">🚚 躲垃圾車</button>
+    <button class="chip ghost" data-t="dont-press">🔴 不要按</button>
+  </div>
+  <details style="margin-top:14px"><summary>調整（可不填）</summary>
+    <div class="row" style="margin-top:10px"><label>難度 <input type="range" id="diff" min="0" max="100" value="30"></label>
+    <label>玩多久 <input type="range" id="dur" min="15" max="45" step="5" value="30"></label><span id="durVal">30秒</span>
+    <label>作者名字 <input type="text" id="author" maxlength="20" placeholder="匿名玩家" style="min-width:110px;flex:none;width:130px;padding:8px"></label></div>
+  </details>
 </section>
-<section style="display:flex;flex-direction:column;gap:16px">
-  <div class="card"><h2>1. 一句話生成</h2>
-    <div class="row"><input type="text" id="prompt" maxlength="80" placeholder="例：接罐頭但辣椒超多" value="接罐頭但辣椒超多" aria-label="一句話描述">
-    <button id="genBtn">真 LLM 生成</button></div>
-    <div class="note" style="margin-top:6px">範例句（點了送真 LLM 生成、吃額度）：</div>
-    <div class="row" style="margin-top:6px">
-      <button class="chip" data-p="接罐頭但辣椒超多">🌶️ 辣椒地獄</button>
-      <button class="chip" data-p="躲垃圾車撞到變貓餅">🚚 躲垃圾車</button>
-      <button class="chip" data-p="不要按按鈕點魚乾忍耐">🔴 不要按</button>
-    </div>
-    <div class="note" style="margin-top:10px">模板試玩（官方模板直接載入，不是生成、不吃額度）：</div>
-    <div class="row" style="margin-top:6px">
-      <button class="chip ghost" data-t="catch-cans">🥫 接罐頭</button>
-      <button class="chip ghost" data-t="dodge-truck">🚚 躲垃圾車</button>
-      <button class="chip ghost" data-t="dont-press">🔴 不要按</button>
-    </div>
-    <div id="genStatus" class="note" style="margin-top:10px" role="status" aria-live="polite"></div>
-    <div class="row" style="margin-top:12px"><label>難度 <input type="range" id="diff" min="0" max="100" value="30"></label>
-    <label>時長 <input type="range" id="dur" min="15" max="45" step="5" value="30"></label><span id="durVal">30s</span>
-    <label>作者 <input type="text" id="author" maxlength="20" placeholder="匿名玩家" style="min-width:110px;flex:none;width:130px;padding:8px"></label></div>
-  </div>
-  <div class="card"><h2>2. 規格（A2UI 自訂 catalog: jumi-game/v1）</h2>
-    <textarea id="spec" spellcheck="false" aria-label="遊戲規格 JSON"></textarea>
-    <div class="row" style="margin-top:10px"><button id="applyBtn">驗證並載入</button>
-    <button class="ghost" id="simBtn">跑退化模擬閘門</button>
-    <a href="catalog.json" style="color:#ffd98a">catalog.json</a></div>
-    <div id="report"></div>
-  </div>
-</section></main>
+<section class="card" id="stageWrap">
+  <div id="hud">分數 0</div><div id="speech">先玩現成的，或打一句話做你的喵</div>
+  <div class="stageBox"><canvas id="cv" width="360" height="640" aria-label="遊戲畫面"></canvas>
+  <div class="controls"><button id="startBtn">▶ 開始玩</button><button class="ghost" id="shareBtn">複製連結，丟給朋友玩</button></div></div>
+  <div id="result"><div>你的稱號</div><div class="title" id="rTitle"></div><div id="rCaption"></div><div id="rScore"></div></div>
+  <div class="note">辣椒和垃圾車先用圖形代替，其他都是焗米的真素材喵。</div>
+</section>
+<details class="card" id="advanced"><summary>進階：看看這款遊戲怎麼組的</summary>
+  <div class="note">一般玩家不用看這裡。想自己改的人可以改下面內容，再按「套用修改」。</div>
+  <textarea id="spec" spellcheck="false" aria-label="遊戲內容（進階）" style="margin-top:10px"></textarea>
+  <div class="row" style="margin-top:10px"><button id="applyBtn">套用修改</button>
+  <button class="ghost" id="simBtn">檢查能不能玩</button>
+  <a href="catalog.json" style="color:#ffd98a">零件清單</a></div>
+  <div id="report"></div>
+</details>
+</main>
 <script src="../assets/sfx.js"></script>
 <script src="a2ui-game.js"></script><script src="assets.js"></script><script src="templates.js"></script>
 <script>
@@ -91,35 +97,35 @@ function sfx(name){ try{ if(window.JumiSFX) JumiSFX.play(name); }catch(e){} }
 function showReport(t){$('report').textContent=t;}
 function loadSpec(s,note){
   const v=JumiA2UI.validateSpec(s);
-  if(!v.ok){showReport('❌ validator 退回：\n'+v.errors.map(e=>`${e.path} [${e.code}] ${e.message}`).join('\n'));return false;}
+  if(!v.ok){showReport('❌ 這款組不起來：\n'+v.errors.map(e=>`${e.path} ${e.message}`).join('\n'));return false;}
   spec=s; cancelAnimationFrame(raf); playing=false; document.body.classList.remove('playing'); particles=[]; animAt={};
   surface=JumiA2UI.toA2UIMessage(s).createSurface;
   $('spec').value=JSON.stringify(s,null,2);
   $('speech').textContent=s.meta.instruction; $('result').style.display='none';
   vm=JumiA2UI.createVM(JSON.parse(JSON.stringify(spec)),Date.now()%100000); lastScore=0; draw();
-  showReport('✅ validator 通過。'+(note||'')+'\nA2UI surface '+surface.surfaceId+' / catalog '+surface.catalogId+'，元件 '+surface.components.map(c=>c.component).join('>')+'，HUD 綁 dataModel /score，每幀座標不進 data model。');
+  showReport('✅ 這款可以玩。'+(note||''));
   return true;
 }
 let generating=false;
 function loadTemplate(key){
   const s=JSON.parse(JSON.stringify(window.JUMI_TEMPLATES[key]));
-  loadSpec(s,'官方模板試玩（不是 LLM 生成）。想做自己的，在上面打一句話按「真 LLM 生成」。');
+  loadSpec(s,'這是現成的。想做自己的，在上面打一句話按「做成遊戲」。');
   $('genStatus').textContent='';
 }
 async function generate(){
   if(generating)return; // 不可重複送
   const prompt=$('prompt').value.trim();
-  if(!prompt){showReport('❌ 先給焗米一句話，喵。');return;}
+  if(!prompt){showReport('❌ 先打一句話，喵。');$('genStatus').textContent='先打一句話，再按「做成遊戲」喵。';return;}
   generating=true;
   const btn=$('genBtn'), chips=document.querySelectorAll('.chip');
   btn.disabled=true; chips.forEach(c=>c.disabled=true);
   const t0=Date.now();
-  const stages=['送去給 LLM 了喵…','真 LLM 生成中，約需 20–90 秒，別急…',
-    '還在等，伺服器會跑 validator＋退化閘門，沒過自動修復（最多 3 次呼叫）…',
-    '快好了或正在修復中，焗米盯著…'];
+  const stages=['焗米收到啦，正在做喵…','爪子還在忙，約等一分鐘…',
+    '還沒好，做完會先自己試玩檢查…',
+    '快好了，先別關掉這頁喵。'];
   const tick=()=>{const sec=Math.round((Date.now()-t0)/1000);
     $('genStatus').textContent='⏳ '+stages[Math.min(stages.length-1,Math.floor(sec/20))]+'（已等 '+sec+' 秒）';
-    btn.textContent='生成中… '+sec+'s';};
+    btn.textContent='正在做… '+sec+'秒';};
   tick(); const timer=setInterval(tick,1000);
   const ctrl=new AbortController(); const abortTimer=setTimeout(()=>ctrl.abort(),110000);
   try{
@@ -130,22 +136,21 @@ async function generate(){
     const d=await res.json().catch(()=>null);
     if(!res.ok||!d||!d.ok)throw new Error((d&&d.message)||('HTTP '+res.status));
     const gate=d.gate||{};
-    const note='真 LLM 生成：source='+d.source+' / model='+d.model+' / LLM 呼叫 '+d.attempts+' 次'
-      +' / 耗時 '+Math.round((d.latencyMs||0)/1000)+' 秒。退化閘門 '+(gate.pass?'PASS':'FAIL')
-      +'（idle '+gate.idle+' / spam '+gate.spamCenter+' / greedy '+gate.greedy+'）。'
-      +(d.publishable?'可以分享。':'⚠️ 閘門沒過：可以試玩，但不准分享（爛的進不來）。換句話再生成。');
-    if(loadSpec(d.spec,note))$('genStatus').textContent='✅ 生成完成（'+d.source+' / '+d.model+'）';
-    btn.textContent='真 LLM 生成';
+    const note='做了 '+Math.round((d.latencyMs||0)/1000)+' 秒。'
+      +(d.publishable?'可以分享給朋友。':'⚠️ 這款還不好玩：可以自己試，但先不分享。換一句再做。')
+      +'（進階資訊 source='+d.source+' model='+d.model+' attempts='+d.attempts+'）';
+    if(loadSpec(d.spec,note)){$('genStatus').textContent='✅ 做好了！按下面「開始玩」喵。';document.getElementById('stageWrap').scrollIntoView({behavior:'smooth',block:'start'});}
+    btn.textContent='🐾 做成遊戲';
   }catch(e){
-    const msg=e.name==='AbortError'?'等太久了（110 秒），已停止等待。伺服器可能還在跑，額度可能已扣。'
+    const msg=e.name==='AbortError'?'等太久了，先停下來。'
       :e.message;
-    $('genStatus').textContent='❌ 生成失敗：'+msg;
-    showReport('❌ 生成失敗（誠實報錯，沒有拿模板冒充）：'+msg+'\n按「重試生成」再來一次，或先玩下面的模板試玩。');
-    btn.textContent='重試生成';
+    $('genStatus').textContent='❌ 沒做成：'+msg+' 換一句再試喵。';
+    showReport('❌ 沒做成，焗米不拿舊遊戲冒充：'+msg+'\n按「再試一次」，或先玩現成的。');
+    btn.textContent='再試一次';
   }finally{
     clearInterval(timer); clearTimeout(abortTimer);
     generating=false; btn.disabled=false; chips.forEach(c=>c.disabled=false);
-    if(btn.textContent.startsWith('生成中'))btn.textContent='真 LLM 生成';
+    if(btn.textContent.startsWith('正在做'))btn.textContent='🐾 做成遊戲';
   }
 }
 /* --- shape fallbacks: chili / garbage truck / red button have no real
@@ -168,7 +173,7 @@ function drawTruck(e){
   ctx.fillStyle='#222';[-e.w*.3,e.w*.3].forEach(x=>{ctx.beginPath();ctx.arc(x,e.h*.44,e.w*.16,0,7);ctx.fill();});
   ctx.fillStyle='#fff';ctx.font='bold 15px sans-serif';ctx.textAlign='center';
   ctx.fillText('垃圾車',0,-e.h*.08);
-  ctx.font='11px sans-serif';ctx.fillText('形狀暫代',0,e.h*.12);ctx.restore();
+  ctx.font='11px sans-serif';ctx.restore();
 }
 function drawButton(e){
   ctx.save();ctx.translate(e.x,e.y);
@@ -263,7 +268,7 @@ function loop(ts){
   if(vm.state.ended){
     const r=JumiA2UI.resultFor(spec,vm.state);
     $('rTitle').textContent=r.title;$('rCaption').textContent=r.caption;
-    $('rScore').textContent=`分數 ${r.score}｜${r.failed?'失敗結算':'時間到結算'}｜作者 ${spec.meta.author||'unknown'}`;
+    $('rScore').textContent=`分數 ${r.score}｜作者 ${spec.meta.author||'匿名玩家'}`;
     $('result').style.display='block';$('speech').textContent=r.caption;playing=false;document.body.classList.remove('playing');
     sfx(r.failed?'fail':'fanfare'); if(r.failed)sfx('meow-angry'); else sfx('meow-happy');
     draw(ts);return;
@@ -276,31 +281,30 @@ $('startBtn').onclick=()=>{if(!spec)loadTemplate('catch-cans');cancelAnimationFr
 $('genBtn').onclick=generate;
 document.querySelectorAll('.chip[data-p]').forEach(c=>c.onclick=()=>{$('prompt').value=c.dataset.p;generate();});
 document.querySelectorAll('.chip[data-t]').forEach(c=>c.onclick=()=>loadTemplate(c.dataset.t));
-$('dur').oninput=()=>$('durVal').textContent=$('dur').value+'s';
-$('applyBtn').onclick=()=>{try{loadSpec(JSON.parse($('spec').value),'手改規格已載入。');}catch(e){showReport('❌ JSON 解析失敗：'+e.message);}};
+$('dur').oninput=()=>$('durVal').textContent=$('dur').value+'秒';
+$('applyBtn').onclick=()=>{try{loadSpec(JSON.parse($('spec').value),'你改的版本已套用。');}catch(e){showReport('❌ 改壞了，組不起來：'+e.message);}};
 $('simBtn').onclick=()=>{if(!spec)return;const r=JumiA2UI.degenerateReport(spec,20);
-  showReport((r.pass?'✅ 退化閘門 PASS':'❌ 退化閘門 FAIL（爛的進不來）')+'\n'+
-   ['idle','spamCenter','holdLeft','greedy'].map(b=>`${b}: 中位分 ${r[b].median}，失敗率 ${(r[b].failRate*100).toFixed(0)}%，結束率 ${(r[b].endedRate*100).toFixed(0)}%`).join('\n'));};
+  showReport(r.pass?'✅ 檢查通過：亂玩、亂按、不動，都不會卡住，也分得出玩得好壞。':'❌ 檢查沒通過：這款還不好玩，先不要分享。');};
 $('shareBtn').onclick=async()=>{
   if(!spec)return;
   const gate=JumiA2UI.degenerateReport(spec,20);
-  if(!gate.pass){showReport('❌ 退化閘門 FAIL，不准分享（爛的進不來）：idle '+gate.idle.median+' / spam '+gate.spamCenter.median+' / greedy '+gate.greedy.median);return;}
-  $('speech').textContent='存分享連結中喵…';
+  if(!gate.pass){showReport('❌ 這款還不好玩，先不要分享。換一句再做喵。');$('speech').textContent='這款還不好玩，先不要分享喵。';return;}
+  $('speech').textContent='正在做分享連結喵…';
   try{ // Phase 1: short id stored server-side, spec not stuffed in URL
     const res=await fetch('/api/a2ui/share',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({spec})});
     const d=await res.json();
     if(!res.ok||!d.ok)throw new Error(d.message||('HTTP '+res.status));
     const url=location.origin+'/a2ui/?g='+d.id;
     history.replaceState(null,'','?g='+d.id);
-    try{await navigator.clipboard.writeText(url);$('speech').textContent='短連結複製好了喵：'+url;}
+    try{await navigator.clipboard.writeText(url);$('speech').textContent='連結複製好了，丟給朋友玩喵：'+url;}
     catch(e){$('speech').textContent='分享連結：'+url;}
-    showReport('✅ 已存短 id '+d.id+'（伺服器 validator + 退化閘門通過）。陌生人開連結就能玩、也能 remix。');
+    showReport('✅ 連結做好了。朋友打開就能玩，也可以改一句做自己的。');
   }catch(e){ // honest fallback: hash link still works, say so
     const enc=btoa(unescape(encodeURIComponent(JSON.stringify(spec)))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
     const url=location.href.split(/[?#]/)[0]+'#g='+enc;
     try{await navigator.clipboard.writeText(url);}catch(_){}
-    $('speech').textContent='短連結服務沒回應，先用長連結喵（規格在 URL 裡）';
-    showReport('⚠️ 短 id 端點失敗（'+e.message+'），已退回 URL hash 分享；連結照樣能玩。');
+    $('speech').textContent='先用長一點的連結喵，照樣能玩。';
+    showReport('⚠️ 連結服務沒回應，先用長連結；照樣能玩。');
   }
 };
 function pos(ev){const r=cv.getBoundingClientRect();const t=ev.touches?ev.touches[0]:ev;
@@ -318,13 +322,13 @@ async function boot(){
   if(gid&&/^[a-f0-9]{12}$/.test(gid)){
     try{
       const res=await fetch('/api/a2ui/share?id='+gid); const d=await res.json();
-      if(res.ok&&d.ok&&loadSpec(d.spec,'由短連結載入（作者 '+(d.author||'unknown')+'，已被打開 '+d.plays+' 次；改一句就是 remix）。'))return;
-      showReport('⚠️ 短連結找不到這款（'+(d.message||res.status)+'），先給你模板喵。');
-    }catch(e){showReport('⚠️ 短連結載入失敗，先給你模板喵。');}
+      if(res.ok&&d.ok&&loadSpec(d.spec,'朋友分享給你的（作者 '+(d.author||'匿名玩家')+'，已被打開 '+d.plays+' 次；改一句就能做自己的）。'))return;
+      showReport('⚠️ 找不到這款，先給你現成的喵。');
+    }catch(e){showReport('⚠️ 打不開這款，先給你現成的喵。');}
   }
   if(location.hash.startsWith('#g=')){
     try{const b=location.hash.slice(3).replaceAll('-','+').replaceAll('_','/');
-      if(loadSpec(JSON.parse(decodeURIComponent(escape(atob(b)))),'由長連結載入（remix 入口）。'))return;
+      if(loadSpec(JSON.parse(decodeURIComponent(escape(atob(b)))),'朋友分享給你的。改一句就能做自己的。'))return;
     }catch(e){/* fall through to template */}
   }
   loadTemplate('catch-cans'); // 開頁不燒 LLM 額度：先給官方模板試玩，生成要玩家自己按

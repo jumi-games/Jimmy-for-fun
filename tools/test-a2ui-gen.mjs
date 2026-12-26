@@ -333,11 +333,15 @@ t('genQuotaLimits: env can only lower', (() => {
   t('frontend calls real endpoint, no mock claim left, reads d.spec only (not d.a2ui)',
     html.includes("fetch('/api/a2ui/generate'") && !/mock/i.test(html)
     && html.includes('d.spec') && !html.includes('d.a2ui'));
-  t('frontend labels template play separately + chips send real generation',
-    html.includes('模板試玩') && html.includes('不是生成') && html.includes('點了送真 LLM 生成'));
+  t('frontend plain language: title/input first, no jargon on main screen, JSON hidden in details',
+    html.includes('<h1>🐱 一句話做遊戲</h1>') && html.includes('先玩現成的，不用等')
+    && html.includes('沒靈感？點一個，焗米馬上做') && html.includes('<details class="card" id="advanced">')
+    && html.indexOf('id="prompt"') < html.indexOf('id="stageWrap"')
+    && !html.includes('A2UI 工坊') && !html.includes('宣告式') && !html.includes('退化閘門')
+    && !html.includes('真 LLM 生成'));
   t('frontend shows source/model + honest failure + no double submit',
     html.includes('d.source') && html.includes('d.model')
-    && html.includes('生成失敗') && html.includes('if(generating)return'));
+    && html.includes('沒做成') && html.includes('if(generating)return'));
 }
 
 globalThis.fetch = realFetch;
