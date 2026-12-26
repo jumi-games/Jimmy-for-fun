@@ -12,4 +12,5 @@ do echo "== $f"; node "$f" > /tmp/jumi-test.log 2>&1 || { cat /tmp/jumi-test.log
 echo "== tools/test_deploy_sweep.py"; python3 tools/test_deploy_sweep.py
 echo "== tools/test-firestore-mirror.py"; python3 tools/test-firestore-mirror.py
 echo "== tools/test_catalog.py"; python3 tools/test_catalog.py
+echo "== tools/test_gen_homepage.py"; python3 tools/test_gen_homepage.py
 echo "ALL TESTS PASS"
