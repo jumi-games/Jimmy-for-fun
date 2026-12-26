@@ -110,3 +110,13 @@ CREATE TABLE IF NOT EXISTS a2ui_shares (
   created_at INTEGER NOT NULL   -- Unix 秒
 );
 CREATE INDEX IF NOT EXISTS idx_a2ui_ip_time ON a2ui_shares (ip_hash, created_at DESC);
+
+-- A2UI Phase 2b 真 LLM 生成額度（/api/a2ui/generate，程式也會 CREATE IF NOT EXISTS 兜底）
+-- 一列 = 一次 LLM call（含修復輪、含失敗嘗試），預留先行、fail-closed；IP 只存分表 HMAC 雜湊。
+CREATE TABLE IF NOT EXISTS a2ui_gen_usage (
+  ip_hash    TEXT NOT NULL,
+  provider   TEXT NOT NULL,   -- glm | gemini | cloudflare-ai
+  created_at INTEGER NOT NULL -- Unix 秒
+);
+CREATE INDEX IF NOT EXISTS idx_a2ui_gen_ip_time ON a2ui_gen_usage (ip_hash, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_a2ui_gen_time ON a2ui_gen_usage (created_at DESC);

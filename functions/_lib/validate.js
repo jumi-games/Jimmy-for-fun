@@ -249,7 +249,7 @@ export async function hashIp(ip) {
 // DB 外洩時密鑰跟著外洩，保護弱於純 env，不要假裝等同。
 // 密鑰絕不進 repo/chat/log；程式碼無硬編碼密鑰、無 fallback 固定字串，
 // 無 env 又無 db 直接 throw（寧可 500 吵出來，不准退回可字典還原的雜湊）。
-const IP_HASH_SCOPES = new Set(['can', 'play']);
+const IP_HASH_SCOPES = new Set(['can', 'play', 'a2ui-gen']);
 const IP_HASH_DOMAINS = new Set(['ip', 'anon']);
 const ipHashSecretCache = new WeakMap(); // per-db 快取，避免跨 DB 串密鑰
 

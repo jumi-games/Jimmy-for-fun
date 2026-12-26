@@ -25,7 +25,7 @@ body.playing .controls{opacity:.15;pointer-events:none}
 canvas{background:linear-gradient(#2b3a55,#171310 70%);border-radius:14px;width:min(92vw,320px);aspect-ratio:9/16;touch-action:none}
 #hud{font-weight:700;font-size:18px;text-align:center}#speech{min-height:24px;color:#ffd98a;font-weight:700;text-align:center}
 button{background:#ff9f2e;color:#241300;border:0;border-radius:999px;padding:11px 18px;font-weight:800;font-size:16px;cursor:pointer}
-button.ghost{background:#3a2c1e;color:#fff7ea}button:active{transform:scale(.97)}
+button.ghost{background:#3a2c1e;color:#fff7ea}button:active{transform:scale(.97)}button:disabled{opacity:.55;cursor:wait}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 input[type=text]{flex:1;min-width:160px;padding:12px;border-radius:12px;border:1px solid #6b5136;background:#171310;color:#fff7ea;font-size:16px}
 textarea{width:100%;height:300px;background:#100d0a;color:#c8f7c5;border:1px solid #4a3826;border-radius:12px;padding:10px;font:12px/1.5 ui-monospace,monospace}
@@ -38,7 +38,7 @@ label{font-size:13px;opacity:.85}input[type=range]{width:140px}
 </style></head><body>
 <header><p style="margin:0 0 6px"><a href="../">← 首頁</a> · <a href="../factory/">玩家工廠</a></p>
 <h1>🐱 焗米 A2UI 工坊</h1>
-<div class="sub">一句話 → 宣告式 JSON（data, not code）→ 安全渲染 → 試玩 → 短連結分享。生成器目前是關鍵字 mock（誠實標示），接 LLM 時走同一條 validator 修復迴圈；在焗米定義的元件與規則內生成，不宣稱任意遊戲。</div></header>
+<div class="sub">一句話 → 真 LLM 生成宣告式 JSON（data, not code）→ 伺服器 validator＋退化閘門把關（沒過會自動修復，修不好誠實報錯，絕不拿模板冒充）→ 試玩 → 短連結分享。在焗米定義的元件與規則內生成，不宣稱任意遊戲。生成約需 20–90 秒，每人每日有額度上限。</div></header>
 <main>
 <section class="card" id="stageWrap">
   <div id="hud">分數 0</div><div id="speech">選一款，或自己生成一款喵</div>
@@ -49,13 +49,21 @@ label{font-size:13px;opacity:.85}input[type=range]{width:140px}
 </section>
 <section style="display:flex;flex-direction:column;gap:16px">
   <div class="card"><h2>1. 一句話生成</h2>
-    <div class="row"><input type="text" id="prompt" placeholder="例：接罐頭但辣椒超多" value="接罐頭但辣椒超多" aria-label="一句話描述">
-    <button id="genBtn">生成</button></div>
-    <div class="row" style="margin-top:10px">
+    <div class="row"><input type="text" id="prompt" maxlength="80" placeholder="例：接罐頭但辣椒超多" value="接罐頭但辣椒超多" aria-label="一句話描述">
+    <button id="genBtn">真 LLM 生成</button></div>
+    <div class="note" style="margin-top:6px">範例句（點了送真 LLM 生成、吃額度）：</div>
+    <div class="row" style="margin-top:6px">
       <button class="chip" data-p="接罐頭但辣椒超多">🌶️ 辣椒地獄</button>
       <button class="chip" data-p="躲垃圾車撞到變貓餅">🚚 躲垃圾車</button>
       <button class="chip" data-p="不要按按鈕點魚乾忍耐">🔴 不要按</button>
     </div>
+    <div class="note" style="margin-top:10px">模板試玩（官方模板直接載入，不是生成、不吃額度）：</div>
+    <div class="row" style="margin-top:6px">
+      <button class="chip ghost" data-t="catch-cans">🥫 接罐頭</button>
+      <button class="chip ghost" data-t="dodge-truck">🚚 躲垃圾車</button>
+      <button class="chip ghost" data-t="dont-press">🔴 不要按</button>
+    </div>
+    <div id="genStatus" class="note" style="margin-top:10px" role="status" aria-live="polite"></div>
     <div class="row" style="margin-top:12px"><label>難度 <input type="range" id="diff" min="0" max="100" value="30"></label>
     <label>時長 <input type="range" id="dur" min="15" max="45" step="5" value="30"></label><span id="durVal">30s</span>
     <label>作者 <input type="text" id="author" maxlength="20" placeholder="匿名玩家" style="min-width:110px;flex:none;width:130px;padding:8px"></label></div>
@@ -92,19 +100,53 @@ function loadSpec(s,note){
   showReport('✅ validator 通過。'+(note||'')+'\nA2UI surface '+surface.surfaceId+' / catalog '+surface.catalogId+'，元件 '+surface.components.map(c=>c.component).join('>')+'，HUD 綁 dataModel /score，每幀座標不進 data model。');
   return true;
 }
-function generate(){
-  const p=$('prompt').value, diff=+$('diff').value, dur=+$('dur').value;
-  let key='catch-cans';
-  if(/垃圾車|車|壓扁|貓餅/.test(p))key='dodge-truck';
-  else if(/按鈕|不要按|魚乾|忍耐/.test(p))key='dont-press';
+let generating=false;
+function loadTemplate(key){
   const s=JSON.parse(JSON.stringify(window.JUMI_TEMPLATES[key]));
-  s.meta.durationSec=dur;
-  s.meta.author=($('author').value||'').trim()||'匿名玩家';
-  if(key==='catch-cans'){const chili=14+Math.round(diff*0.4);s.spawners[0].pick=[{template:'can',weight:100-chili},{template:'chili',weight:chili}];
-    if(diff>60)s.meta.title='辣椒地獄接罐頭';}
-  if(key==='dodge-truck'){s.spawners[0].everyMs=1900-diff*8;s.spawners[0].vy=['ramp',220+diff*2,320+diff*3];}
-  if(key==='dont-press'){s.spawners[0].everyMs=2400-diff*10;}
-  loadSpec(s,'由「'+p+'」生成（mock 解析，正式版 LLM structured output + validator 修復 ≤2 輪）。');
+  loadSpec(s,'官方模板試玩（不是 LLM 生成）。想做自己的，在上面打一句話按「真 LLM 生成」。');
+  $('genStatus').textContent='';
+}
+async function generate(){
+  if(generating)return; // 不可重複送
+  const prompt=$('prompt').value.trim();
+  if(!prompt){showReport('❌ 先給焗米一句話，喵。');return;}
+  generating=true;
+  const btn=$('genBtn'), chips=document.querySelectorAll('.chip');
+  btn.disabled=true; chips.forEach(c=>c.disabled=true);
+  const t0=Date.now();
+  const stages=['送去給 LLM 了喵…','真 LLM 生成中，約需 20–90 秒，別急…',
+    '還在等，伺服器會跑 validator＋退化閘門，沒過自動修復（最多 3 次呼叫）…',
+    '快好了或正在修復中，焗米盯著…'];
+  const tick=()=>{const sec=Math.round((Date.now()-t0)/1000);
+    $('genStatus').textContent='⏳ '+stages[Math.min(stages.length-1,Math.floor(sec/20))]+'（已等 '+sec+' 秒）';
+    btn.textContent='生成中… '+sec+'s';};
+  tick(); const timer=setInterval(tick,1000);
+  const ctrl=new AbortController(); const abortTimer=setTimeout(()=>ctrl.abort(),110000);
+  try{
+    const res=await fetch('/api/a2ui/generate',{method:'POST',
+      headers:{'content-type':'application/json'},signal:ctrl.signal,
+      body:JSON.stringify({prompt,difficulty:+$('diff').value,durationSec:+$('dur').value,
+        author:($('author').value||'').trim()})});
+    const d=await res.json().catch(()=>null);
+    if(!res.ok||!d||!d.ok)throw new Error((d&&d.message)||('HTTP '+res.status));
+    const gate=d.gate||{};
+    const note='真 LLM 生成：source='+d.source+' / model='+d.model+' / LLM 呼叫 '+d.attempts+' 次'
+      +' / 耗時 '+Math.round((d.latencyMs||0)/1000)+' 秒。退化閘門 '+(gate.pass?'PASS':'FAIL')
+      +'（idle '+gate.idle+' / spam '+gate.spamCenter+' / greedy '+gate.greedy+'）。'
+      +(d.publishable?'可以分享。':'⚠️ 閘門沒過：可以試玩，但不准分享（爛的進不來）。換句話再生成。');
+    if(loadSpec(d.spec,note))$('genStatus').textContent='✅ 生成完成（'+d.source+' / '+d.model+'）';
+    btn.textContent='真 LLM 生成';
+  }catch(e){
+    const msg=e.name==='AbortError'?'等太久了（110 秒），已停止等待。伺服器可能還在跑，額度可能已扣。'
+      :e.message;
+    $('genStatus').textContent='❌ 生成失敗：'+msg;
+    showReport('❌ 生成失敗（誠實報錯，沒有拿模板冒充）：'+msg+'\n按「重試生成」再來一次，或先玩下面的模板試玩。');
+    btn.textContent='重試生成';
+  }finally{
+    clearInterval(timer); clearTimeout(abortTimer);
+    generating=false; btn.disabled=false; chips.forEach(c=>c.disabled=false);
+    if(btn.textContent.startsWith('生成中'))btn.textContent='真 LLM 生成';
+  }
 }
 /* --- shape fallbacks: chili / garbage truck / red button have no real
        sprite yet; draw labelled shapes, never fake finished art. --- */
@@ -228,11 +270,12 @@ function loop(ts){
   }
   raf=requestAnimationFrame(loop);
 }
-$('startBtn').onclick=()=>{if(!spec)generate();cancelAnimationFrame(raf);playing=true;document.body.classList.add('playing');particles=[];animAt={};lastScore=0;
+$('startBtn').onclick=()=>{if(!spec)loadTemplate('catch-cans');cancelAnimationFrame(raf);playing=true;document.body.classList.add('playing');particles=[];animAt={};lastScore=0;
   vm=JumiA2UI.createVM(JSON.parse(JSON.stringify(spec)),Date.now()%100000);
   $('result').style.display='none';$('speech').textContent=spec.meta.instruction;last=0;sfx('click');raf=requestAnimationFrame(loop);};
 $('genBtn').onclick=generate;
-document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{$('prompt').value=c.dataset.p;generate();});
+document.querySelectorAll('.chip[data-p]').forEach(c=>c.onclick=()=>{$('prompt').value=c.dataset.p;generate();});
+document.querySelectorAll('.chip[data-t]').forEach(c=>c.onclick=()=>loadTemplate(c.dataset.t));
 $('dur').oninput=()=>$('durVal').textContent=$('dur').value+'s';
 $('applyBtn').onclick=()=>{try{loadSpec(JSON.parse($('spec').value),'手改規格已載入。');}catch(e){showReport('❌ JSON 解析失敗：'+e.message);}};
 $('simBtn').onclick=()=>{if(!spec)return;const r=JumiA2UI.degenerateReport(spec,20);
@@ -284,7 +327,7 @@ async function boot(){
       if(loadSpec(JSON.parse(decodeURIComponent(escape(atob(b)))),'由長連結載入（remix 入口）。'))return;
     }catch(e){/* fall through to template */}
   }
-  generate();
+  loadTemplate('catch-cans'); // 開頁不燒 LLM 額度：先給官方模板試玩，生成要玩家自己按
 }
 boot();
 </script></body></html>
