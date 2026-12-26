@@ -15,7 +15,7 @@
 - 然後依序跑 sync_count.py 與 gen_feeds.py。
 用法（加完新遊戲、首頁卡片後，push 前）：
   python3 tools/sync_discovery.py
-  git add count.json sitemap.xml feed.json feed.xml rss.xml atom.xml agents.json
+  git add catalog.json count.json sitemap.xml feed.json feed.xml rss.xml atom.xml agents.json
 """
 import datetime
 import pathlib
@@ -84,14 +84,28 @@ def sync_sitemap() -> None:
     print(f"sitemap: {len(urls)} urls, added={added}, removed={sorted(removed)}")
 
 
+def run_catalog(*args: str) -> int:
+    r = subprocess.run(
+        [sys.executable, str(ROOT / "tools" / "catalog.py"), *args], cwd=ROOT)
+    return r.returncode
+
+
 def main() -> int:
+    # catalog.json 是 games/ 登記真相（Phase 1）：先掃描入庫，
+    # 同步 discovery 表面後再校驗全部一致，任一不一致整支失敗。
+    if run_catalog("scan") != 0:
+        print("catalog.py scan FAILED")
+        return 1
     sync_sitemap()
     for script in ("sync_count.py", "gen_feeds.py"):
         r = subprocess.run([sys.executable, str(ROOT / "tools" / script)], cwd=ROOT)
         if r.returncode != 0:
             print(f"{script} FAILED rc={r.returncode}")
             return r.returncode
-    print("sync_discovery done: count + sitemap + feeds 一致")
+    if run_catalog("check") != 0:
+        print("catalog.py check FAILED: catalog 與 discovery 表面不一致")
+        return 1
+    print("sync_discovery done: catalog + count + sitemap + feeds 一致")
     return 0
 
 

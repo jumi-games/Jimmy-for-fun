@@ -11,4 +11,5 @@ for f in \
 do echo "== $f"; node "$f" > /tmp/jumi-test.log 2>&1 || { cat /tmp/jumi-test.log; echo "FAIL $f"; exit 1; }; tail -1 /tmp/jumi-test.log; done
 echo "== tools/test_deploy_sweep.py"; python3 tools/test_deploy_sweep.py
 echo "== tools/test-firestore-mirror.py"; python3 tools/test-firestore-mirror.py
+echo "== tools/test_catalog.py"; python3 tools/test_catalog.py
 echo "ALL TESTS PASS"
