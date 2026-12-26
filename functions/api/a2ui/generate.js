@@ -2,6 +2,9 @@
 // POST /api/a2ui/generate {prompt, inputMode?, durationSec?, difficulty?, author?}
 //   -> {ok, spec, a2ui, source, model, attempts, providerAttempts, repairs,
 //       gate, publishable, degraded, latencyMs}
+//   spec 是唯一完整規格；a2ui 是宣告式 surface 骨架，JumiGameStage 的
+//   spec 為引用 {"$ref":"#/spec"}（指回頂層 spec，不內嵌第二份，防 body
+//   過大經 proxy 截斷；契約見 _lib/a2ui-gen.js slimA2UIMessage）。
 //   provider 鏈：GLM (env.ZAI_API_KEY) -> Gemini (env.GEMINI_API_KEY)
 //                -> Workers AI (env.AI)，哪個有就用哪個，回應誠實標 source/model。
 //   全部失敗回誠實錯誤（429/502/503/504），絕不拿模板/mock 冒充生成。

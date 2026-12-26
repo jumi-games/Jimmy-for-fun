@@ -100,9 +100,21 @@ t('genQuotaLimits: env can only lower', (() => {
   const d = await res.json();
   t('GLM success: ok + source/model/attempts honest',
     res.status === 200 && d.ok && d.source === 'glm' && d.model === 'glm-4.5-flash' && d.attempts === 1);
-  t('GLM success: spec validates + gate pass + publishable + a2ui surface',
+  // 瘦身契約：a2ui 只回 surface 骨架，stage.spec 是引用不是第二份 spec
+  // （body 重複 spec ~4.5KB 經 proxy 有截斷風險，2026-12-26 線上 8/20）。
+  const stage = d.a2ui.createSurface.components.find(c => c.component === 'JumiGameStage');
+  const bodyText = JSON.stringify(d);
+  t('GLM success: spec validates + gate pass + publishable + slim a2ui skeleton (spec once, $ref)',
     A.validateSpec(d.spec).ok && d.gate.pass && d.publishable === true
-    && d.a2ui.createSurface.components.some(c => c.component === 'JumiGameStage'));
+    && d.a2ui.createSurface.catalogId === A.CATALOG_ID
+    && d.a2ui.createSurface.components.map(c => c.component).join('>')
+      === 'Column>Text>Text>JumiGameStage>ScoreBoard'
+    && d.a2ui.createSurface.components[1].text === d.spec.meta.title
+    && d.a2ui.createSurface.dataModel.phase === 'attract'
+    && JSON.stringify(stage.spec) === '{"$ref":"#/spec"}'
+    && bodyText.split('"catalog":"jumi-game/v1"').length === 2 // 完整 spec 只出現一份
+    && Buffer.byteLength(JSON.stringify(d.a2ui)) < 700
+    && Buffer.byteLength(bodyText) < 3000);
   t('author from request, not LLM', d.spec.meta.author === '測試玩家');
   const call = fetchCalls[0];
   t('GLM call: z.ai endpoint + json_object + free model + key only in header',
@@ -318,8 +330,9 @@ t('genQuotaLimits: env can only lower', (() => {
 // ---------- 前端接線（靜態斷言） ----------
 {
   const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
-  t('frontend calls real endpoint, no mock claim left',
-    html.includes("fetch('/api/a2ui/generate'") && !/mock/i.test(html));
+  t('frontend calls real endpoint, no mock claim left, reads d.spec only (not d.a2ui)',
+    html.includes("fetch('/api/a2ui/generate'") && !/mock/i.test(html)
+    && html.includes('d.spec') && !html.includes('d.a2ui'));
   t('frontend labels template play separately + chips send real generation',
     html.includes('模板試玩') && html.includes('不是生成') && html.includes('點了送真 LLM 生成'));
   t('frontend shows source/model + honest failure + no double submit',

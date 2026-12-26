@@ -565,9 +565,28 @@ export async function callProvider(env, provider, system, user, opts = {}) {
   throw new ProviderError('unknown_provider');
 }
 
+/* ---------------- 回應瘦身：a2ui surface 骨架 + spec 引用 ----------------
+   線上實測（2026-12-26，20 句驗證）：回應把 spec 重複兩份（頂層 spec +
+   a2ui.createSurface.components 的 JumiGameStage.spec），body ~4.5KB，
+   經 proxy 傳輸有截斷風險（8/20 HTTP 200 但 body 不完整）。
+   契約：頂層 spec 是唯一完整規格；a2ui 保留宣告式 surface 骨架
+   （catalogId / dataModel 初值 / Column>Text,Text,JumiGameStage,ScoreBoard），
+   但 stage 的 spec 改為引用 {"$ref":"#/spec"}——指向同一回應文件根的
+   /spec，消費者自行解析，不內嵌第二份。前端本來就只讀 d.spec、在本地
+   用 toA2UIMessage 重建完整 surface（a2ui/index.html），不受影響；
+   toA2UIMessage 本身（獨立 A2UI 訊息、內嵌 spec）不改。 */
+export function slimA2UIMessage(spec) {
+  const msg = A2UI.toA2UIMessage(spec);
+  for (const c of msg.createSurface.components) {
+    if (c.component === 'JumiGameStage') c.spec = { $ref: '#/spec' };
+  }
+  return msg;
+}
+
 /* ---------------- 生成管線 ----------------
    reserve(provider) -> {ok} | {ok:false, reason}：每次 call 前預留額度。
-   回 {ok:true, spec, a2ui, source, model, attempts, providerAttempts, repairs,
+   回 {ok:true, spec, a2ui（骨架，stage.spec={"$ref":"#/spec"} 見上）,
+       source, model, attempts, providerAttempts, repairs,
        normalizeRepairs, syntaxRepairs, autotunes, gate, publishable, degraded, latencyMs}
    或 {ok:false, status, error, message, attempts, providerAttempts}。絕不回模板冒充。 */
 export async function generateGame({ env, req, reserve, fetchImpl, now = () => Date.now() }) {
@@ -590,7 +609,7 @@ export async function generateGame({ env, req, reserve, fetchImpl, now = () => D
   let lastGood = null; // {spec, gate, source, model} validator 過但 gate 未過的最佳版本
 
   const finish = (spec, gate, provider, degraded) => ({
-    ok: true, spec, a2ui: A2UI.toA2UIMessage(spec),
+    ok: true, spec, a2ui: slimA2UIMessage(spec),
     source: provider.source, model: provider.model,
     attempts, providerAttempts, repairs, normalizeRepairs, syntaxRepairs, autotunes,
     gate: gateSummary(gate), publishable: gate.pass,
