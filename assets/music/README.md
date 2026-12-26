@@ -41,7 +41,7 @@ Gemini Apps 內建 Lyria 可生成音樂並下載 MP3、每首有 AI 浮水印�
 | jingle-can-open.mp3 | 1.1s | 罐頭開啟＋合成喵 | 待接 |
 | jingle-levelup.mp3 | 2.1s | 升級 | 待接 |
 
-程序合成曲 64kbps、Lyria 曲 96kbps。播放器：`assets/jumi-music.js`
+程序合成曲 64kbps、Lyria 曲 96kbps（2026-12-26 主題曲變體三首因 repo 120MB 預算壓 64kbps）。播放器：`assets/jumi-music.js`
 （`JumiMusic.play/jingle/mountButton`，靜音狀態存 localStorage）。
 
 ## 缺口（原盤點）
