@@ -55,6 +55,28 @@ def main():
     bad = copy.deepcopy(data)
     bad["games"][0]["status"] = "archived"
     expect_error(bad, "status", "bad status")
+    # --- negative: author confidence / held / listed-external / card
+    bad = copy.deepcopy(data)
+    bad["games"][0]["author"] = "某人"
+    bad["games"][0]["author_confidence"] = "unknown"
+    bad["games"][0]["author_source"] = "dispatch:guess"
+    expect_error(bad, "confirmed", "named author without confirmed")
+    bad = copy.deepcopy(data)
+    bad["games"][0]["author"] = "某人"
+    bad["games"][0]["author_confidence"] = "confirmed"
+    bad["games"][0]["author_source"] = "trust me"
+    expect_error(bad, "page:/dispatch:", "confirmed without evidence type")
+    held = next((e for e in data["games"] if e["status"] == "held"), None)
+    if held:
+        bad = copy.deepcopy(data)
+        next(e for e in bad["games"]
+             if e["slug"] == held["slug"]).pop("status_reason", None)
+        expect_error(bad, "status_reason", "held without reason")
+    listed = next(e for e in data["games"] if e.get("card"))
+    bad = copy.deepcopy(data)
+    next(e for e in bad["games"]
+         if e["slug"] == listed["slug"])["card"] = None
+    expect_error(bad, "requires card", "listed without card")
     bad = copy.deepcopy(data)
     bad["games"][0]["kind"] = "comic"
     expect_error(bad, "kind", "bad kind")
@@ -101,10 +123,15 @@ def main():
         if slug in cards and cards[slug]["added"]:
             assert entry["created"] == cards[slug]["added"], slug
         if entry["author"] != "unknown":
-            raw = (ROOT / "games" / slug / "index.html").read_text(
-                encoding="utf-8", errors="replace")
-            assert f"作者：{entry['author']}" in raw \
-                or page.metas.get("author") == entry["author"], slug
+            assert entry["author_confidence"] == "confirmed", slug
+            if entry["author_source"].startswith("page:"):
+                raw = (ROOT / "games" / slug / "index.html").read_text(
+                    encoding="utf-8", errors="replace")
+                assert f"作者：{entry['author']}" in raw \
+                    or page.metas.get("author") == entry["author"], slug
+            else:
+                assert entry["author_source"].startswith(
+                    ("dispatch:", "submission:")), slug
     print(f"catalog tests OK: {len(games)} games, negative cases pass, "
           f"sample cross-checked {len(sample)} records")
     return 0

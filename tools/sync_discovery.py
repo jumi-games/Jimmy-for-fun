@@ -13,9 +13,11 @@
 - sitemap 增量更新：頁面清單以 `git ls-files`（已追蹤）為準，未追蹤半成品不入；
   既有條目保留原 lastmod，新增條目用今天，消失的頁面移除。不洗日期。
 - 然後依序跑 sync_count.py 與 gen_feeds.py。
-用法（加完新遊戲、首頁卡片後，push 前）：
+用法（新遊戲先在 catalog.json 登記 card + home_order，push 前）：
   python3 tools/sync_discovery.py
-  git add catalog.json count.json sitemap.xml feed.json feed.xml rss.xml atom.xml agents.json
+  git add catalog.json index.html count.json sitemap.xml feed.json feed.xml rss.xml atom.xml agents.json
+首頁卡片是生成物（Phase 2）：改卡片改 catalog.json，不要手改
+index.html 生成區（--check 會擋）。
 """
 import datetime
 import pathlib
@@ -84,17 +86,25 @@ def sync_sitemap() -> None:
     print(f"sitemap: {len(urls)} urls, added={added}, removed={sorted(removed)}")
 
 
-def run_catalog(*args: str) -> int:
+def run_tool(script: str, *args: str) -> int:
     r = subprocess.run(
-        [sys.executable, str(ROOT / "tools" / "catalog.py"), *args], cwd=ROOT)
+        [sys.executable, str(ROOT / "tools" / script), *args], cwd=ROOT)
     return r.returncode
 
 
+def run_catalog(*args: str) -> int:
+    return run_tool("catalog.py", *args)
+
+
 def main() -> int:
-    # catalog.json 是 games/ 登記真相（Phase 1）：先掃描入庫，
-    # 同步 discovery 表面後再校驗全部一致，任一不一致整支失敗。
+    # catalog.json 是真相（Phase 2）：scan 刷新頁面欄位（保留 card/
+    # works/home_order）-> 生成首頁卡片 -> 同步 discovery 表面 ->
+    # 校驗全部一致，任一不一致整支失敗。
     if run_catalog("scan") != 0:
         print("catalog.py scan FAILED")
+        return 1
+    if run_tool("gen_homepage.py", "generate") != 0:
+        print("gen_homepage.py generate FAILED")
         return 1
     sync_sitemap()
     for script in ("sync_count.py", "gen_feeds.py"):
@@ -105,7 +115,11 @@ def main() -> int:
     if run_catalog("check") != 0:
         print("catalog.py check FAILED: catalog 與 discovery 表面不一致")
         return 1
-    print("sync_discovery done: catalog + count + sitemap + feeds 一致")
+    if run_tool("gen_homepage.py", "--check") != 0:
+        print("gen_homepage.py --check FAILED: 首頁生成區不一致")
+        return 1
+    print("sync_discovery done: catalog + homepage + count + sitemap + "
+          "feeds 一致")
     return 0
 
 
