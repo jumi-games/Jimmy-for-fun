@@ -33,7 +33,12 @@ await page.route('**/art/*.webp', async route => {
   await artGate;
   await route.continue().catch(() => {});
 });
-await page.goto(url);
+// waitUntil 不可用預設 load：遊戲 requestIdleCallback(timeout 2500) 會預載
+// 全部 art/*.webp，慢 runner 上 load 若拖過 2.5s，被閘門擋住的預載圖會
+// 反過來擋住 load 事件，而閘門要 goto 回來後才放行——死鎖到 30s timeout
+// （2026-12-26 CI run 51916626634 browser job 即此紅）。DCL 時 startBtn
+// 與其 onclick（同步 inline script）已就緒，載入中檢查不受影響。
+await page.goto(url, { waitUntil: 'domcontentloaded' });
 await page.waitForTimeout(300);
 const t0 = Date.now();
 await page.click('#startBtn');
