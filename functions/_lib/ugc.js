@@ -36,7 +36,7 @@ function sanitizeText(raw) {
     .trim();
 }
 
-function isReservedAuthor(author) {
+export function isReservedAuthor(author) {
   // NFKC 折全形（ＪＵＭＩ→jumi）、去分隔符（j u m i / j.u.m.i 擋不住就白擋）
   const norm = author.normalize('NFKC').toLowerCase().replace(/[\s\-_.\u00B7·]/g, '');
   return RESERVED_AUTHOR.some(w => norm.includes(w));

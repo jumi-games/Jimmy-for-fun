@@ -1,0 +1,234 @@
+{
+  "catalog": "jumi-game/v1",
+  "meta": {
+    "title": "焗米接罐頭",
+    "instruction": "左右拖，接罐頭！",
+    "inputMode": "dragX",
+    "durationSec": 30,
+    "author": "jumi-template",
+    "bg": "bg/night-market"
+  },
+  "vars": {
+    "score": 0,
+    "lives": 3,
+    "combo": 0
+  },
+  "entities": [
+    {
+      "id": "jumi",
+      "role": "player",
+      "sprite": "jumi/catch",
+      "emoji": "🐱",
+      "x": 180,
+      "y": 540,
+      "w": 88,
+      "h": 88,
+      "move": {
+        "followPointerX": true,
+        "bounds": [
+          44,
+          316
+        ]
+      },
+      "hitbox": {
+        "shape": "rect",
+        "tags": [
+          "player"
+        ]
+      }
+    }
+  ],
+  "spawners": [
+    {
+      "id": "food",
+      "everyMs": 700,
+      "x": [
+        "rand",
+        30,
+        330
+      ],
+      "y": -30,
+      "pick": [
+        {
+          "template": "can",
+          "weight": 74
+        },
+        {
+          "template": "chili",
+          "weight": 26
+        }
+      ],
+      "vy": [
+        "ramp",
+        260,
+        420
+      ]
+    }
+  ],
+  "templates": {
+    "can": {
+      "role": "collectible",
+      "sprite": "food/can",
+      "emoji": "🥫",
+      "w": 44,
+      "h": 44,
+      "hitbox": {
+        "tags": [
+          "can"
+        ]
+      }
+    },
+    "chili": {
+      "role": "hazard",
+      "sprite": "food/chili",
+      "emoji": "🌶️",
+      "w": 44,
+      "h": 44,
+      "hitbox": {
+        "tags": [
+          "chili"
+        ]
+      }
+    }
+  },
+  "rules": [
+    {
+      "on": {
+        "type": "collide",
+        "a": "player",
+        "b": "can"
+      },
+      "do": [
+        [
+          "add",
+          "score",
+          1
+        ],
+        [
+          "add",
+          "combo",
+          1
+        ],
+        [
+          "despawn",
+          "other"
+        ],
+        [
+          "particles",
+          "sparkle"
+        ],
+        [
+          "sound",
+          "pop"
+        ]
+      ]
+    },
+    {
+      "on": {
+        "type": "collide",
+        "a": "player",
+        "b": "chili"
+      },
+      "do": [
+        [
+          "add",
+          "lives",
+          -1
+        ],
+        [
+          "set",
+          "combo",
+          0
+        ],
+        [
+          "despawn",
+          "other"
+        ],
+        [
+          "shake",
+          6
+        ],
+        [
+          "speech",
+          "辣辣辣辣！"
+        ],
+        [
+          "playAnim",
+          "jumi",
+          "explode"
+        ]
+      ]
+    },
+    {
+      "on": {
+        "type": "exitBounds",
+        "tag": "can"
+      },
+      "do": [
+        [
+          "set",
+          "combo",
+          0
+        ],
+        [
+          "speech",
+          "罐頭跑了喵…"
+        ]
+      ]
+    },
+    {
+      "on": {
+        "type": "varCross",
+        "var": "lives",
+        "op": "<=",
+        "value": 0
+      },
+      "do": [
+        [
+          "endGame",
+          {
+            "reason": "chili"
+          }
+        ]
+      ]
+    },
+    {
+      "on": {
+        "type": "timerEnd"
+      },
+      "do": [
+        [
+          "endGame",
+          {
+            "reason": "time"
+          }
+        ]
+      ]
+    }
+  ],
+  "result": {
+    "titles": [
+      {
+        "minScore": 20,
+        "title": "罐頭富翁",
+        "caption": "今晚加菜加到吐"
+      },
+      {
+        "minScore": 12,
+        "title": "普通家貓",
+        "caption": "有吃，但不多"
+      },
+      {
+        "minScore": 0,
+        "title": "空氣接球員",
+        "caption": "罐頭：我有來過"
+      }
+    ],
+    "failTitles": {
+      "chili": {
+        "title": "辣椒噴射貓",
+        "caption": "焗米被辣到飛起來"
+      }
+    }
+  }
+}

@@ -96,3 +96,17 @@ CREATE TABLE IF NOT EXISTS ugc_admin_audit (
   ip_hash TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_ugc_audit_ip_time ON ugc_admin_audit (ip_hash, action, created_at DESC);
+
+-- A2UI Phase 1 短 id 分享（/api/a2ui/share，程式也會 CREATE IF NOT EXISTS 兜底）
+-- spec 為宣告式 JSON（data, not code），validator+退化閘門過才入庫；IP 只存雜湊。
+CREATE TABLE IF NOT EXISTS a2ui_shares (
+  id         TEXT PRIMARY KEY,  -- 12 hex 短碼
+  spec_hash  TEXT NOT NULL UNIQUE,
+  title      TEXT NOT NULL,
+  author     TEXT NOT NULL DEFAULT '',
+  spec       TEXT NOT NULL,
+  ip_hash    TEXT NOT NULL DEFAULT '',
+  plays      INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL   -- Unix 秒
+);
+CREATE INDEX IF NOT EXISTS idx_a2ui_ip_time ON a2ui_shares (ip_hash, created_at DESC);

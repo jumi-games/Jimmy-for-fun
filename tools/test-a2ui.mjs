@@ -1,0 +1,178 @@
+// A2UI Phase 1 測試：validator/VM/退化閘門 + 資產對照 + catalog 同步
+// + 短 id 端點完整流程（node:sqlite 模擬 D1）
+// 跑法：node tools/test-a2ui.mjs
+import { createRequire } from 'module';
+import fs from 'fs';
+import { DatabaseSync } from 'node:sqlite';
+const require = createRequire(import.meta.url);
+const A = require('../a2ui/a2ui-game.js');
+const ASSETS = require('../a2ui/assets.js');
+const TEMPLATES = require('../a2ui/templates.js');
+import { onRequestPost as sharePost, onRequestGet as shareGet } from '../functions/api/a2ui/share.js';
+import { canonicalSpec } from '../functions/_lib/a2ui.js';
+
+let pass = 0, fail = 0;
+const t = (name, cond) => { cond ? pass++ : fail++; console.log((cond ? 'PASS ' : 'FAIL ') + name); };
+const clone = (n) => JSON.parse(fs.readFileSync(new URL(`../a2ui/games/${n}.json`, import.meta.url), 'utf8'));
+
+// --- 三模板：validator + A2UI 包裝 + 退化閘門 ---
+for (const n of ['catch-cans', 'dodge-truck', 'dont-press']) {
+  const spec = clone(n);
+  const v = A.validateSpec(spec);
+  t(`${n} validates`, v.ok);
+  const msg = A.toA2UIMessage(spec);
+  t(`${n} wraps as A2UI createSurface with JumiGameStage`,
+    msg.createSurface.catalogId === A.CATALOG_ID
+    && msg.createSurface.components.some(c => c.component === 'JumiGameStage'));
+  const rep = A.degenerateReport(spec, 20);
+  const rep40 = A.degenerateReport(spec, 40);
+  console.log(n, JSON.stringify({ idle: rep.idle.median, spam: rep.spamCenter.median, hold: rep.holdLeft.median, greedy: rep.greedy.median }));
+  t(`${n} degenerate gate pass (20 seeds, page+server)`, rep.pass);
+  t(`${n} degenerate gate pass (40 seeds, robustness)`, rep40.pass);
+  // templates.js bundle 與 games/*.json 不漂移
+  t(`${n} templates.js in sync`, canonicalSpec(TEMPLATES[n]) === canonicalSpec(spec));
+}
+
+// --- 資產對照：白名單 == assets.js == catalog.json，真圖在磁碟上 ---
+const catalog = JSON.parse(fs.readFileSync(new URL('../a2ui/catalogs/jumi-game/v1/catalog.json', import.meta.url), 'utf8'));
+const catalogAlias = JSON.parse(fs.readFileSync(new URL('../a2ui/catalog.json', import.meta.url), 'utf8'));
+t('catalog.json alias identical to versioned catalog', JSON.stringify(catalog) === JSON.stringify(catalogAlias));
+t('catalogId matches core CATALOG_ID', catalog.catalogId === A.CATALOG_ID);
+t('asset whitelist == assets.js keys',
+  JSON.stringify([...A.ASSET_IDS].sort()) === JSON.stringify(Object.keys(ASSETS).sort()));
+t('catalog assets == assets.js keys',
+  JSON.stringify(Object.keys(catalog.assets).sort()) === JSON.stringify(Object.keys(ASSETS).sort()));
+let imagesOk = true, fallbackOk = true;
+for (const [id, a] of Object.entries(ASSETS)) {
+  const c = catalog.assets[id];
+  if (a.kind === 'image') {
+    const disk = new URL('../' + a.src.replace('../', ''), import.meta.url);
+    if (!fs.existsSync(disk) || c.kind !== 'image' || c.src !== '/' + a.src.replace('../', '')) imagesOk = false;
+  } else {
+    if (!a.fallback || !a.shape || c.kind !== 'shape' || c.fallback !== true) fallbackOk = false;
+  }
+}
+t('every image asset exists on disk and matches catalog src', imagesOk);
+t('shape fallbacks declared honestly in assets.js + catalog', fallbackOk);
+t('chili + garbage-truck are the declared shape fallbacks (no real sprite yet)',
+  ASSETS['food/chili'].kind === 'shape' && ASSETS['vehicle/garbage-truck'].kind === 'shape');
+t('jumi/can/fish/bg are real images',
+  ['jumi/catch', 'jumi/run', 'jumi/stare', 'food/can', 'food/fish-dried', 'bg/night-market', 'bg/alley', 'bg/living-room']
+    .every(id => ASSETS[id].kind === 'image'));
+
+// --- validator 負向（原型回歸 + Phase1 白名單） ---
+let x = clone('catch-cans'); x.meta.instruction = '<script>alert(1)</script>點我拿獎品啊啊啊';
+t('rejects script/long instruction', !A.validateSpec(x).ok);
+x = clone('catch-cans'); x.entities[0].sprite = 'https://evil.example/x.png';
+t('rejects external sprite URL', !A.validateSpec(x).ok);
+x = clone('catch-cans'); x.entities[0].sprite = 'jumi/invented-asset';
+t('rejects invented assetId (whitelist, not regex)', !A.validateSpec(x).ok);
+x = clone('catch-cans'); x.templates.can.sprite = 'bg/night-market';
+t('rejects bg asset as entity sprite', !A.validateSpec(x).ok);
+x = clone('catch-cans'); x.meta.bg = 'food/can';
+t('rejects non-bg asset as meta.bg', !A.validateSpec(x).ok);
+x = clone('catch-cans'); x.rules.push({ on: { type: 'tick', everyMs: -100 }, do: [['add', 'score', 1]] });
+t('rejects negative tick (hang)', !A.validateSpec(x).ok);
+x = clone('catch-cans'); x.rules.push({ on: { type: 'tick', everyMs: 1 }, do: [['spawn', 'can']] });
+t('rejects tick flood spawn', !A.validateSpec(x).ok);
+x = clone('catch-cans'); x.entities.push(null); x.rules.push({ on: { type: 'tap' }, do: 'nope' });
+let threw = false, v; try { v = A.validateSpec(x); } catch (e) { threw = true; }
+t('validator never throws on malformed spec', !threw && !v.ok);
+x = clone('catch-cans'); x.spawners[0].pick = [];
+t('rejects empty spawner pick', !A.validateSpec(x).ok);
+x = clone('catch-cans'); x.rules.push({ on: { type: 'tap', tag: 'stage' }, do: [['add', 'score', 5]] });
+t('spam-win spec fails degenerate gate', A.validateSpec(x).ok && !A.degenerateReport(x, 20).pass);
+x = clone('catch-cans'); x.meta.inputMode = 'holdRelease';
+t('rejects unimplemented inputMode', !A.validateSpec(x).ok);
+x = clone('catch-cans'); x.result.failTitles = { wrong: { title: 'x', caption: 'y' } };
+t('rejects orphan failTitle', !A.validateSpec(x).ok);
+
+// --- 短 id 端點：node:sqlite 模擬 D1 ---
+function fakeD1() {
+  const db = new DatabaseSync(':memory:');
+  return {
+    raw: db,
+    prepare(sql) {
+      const stmt = db.prepare(sql);
+      const wrap = (args) => ({
+        bind: (...a) => wrap(a),
+        first: async () => stmt.get(...args) ?? null,
+        all: async () => ({ results: stmt.all(...args) }),
+        run: async () => ({ meta: { changes: Number(stmt.run(...args).changes) } }),
+      });
+      return wrap([]);
+    },
+  };
+}
+const req = (path, { method = 'GET', body, headers = {} } = {}) => new Request(
+  'https://jumi-games.pages.dev' + path,
+  { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+const ip = (n) => ({ 'cf-connecting-ip': `203.0.113.${n}` });
+const env = { DB: fakeD1() };
+
+const remix = clone('catch-cans');
+remix.meta.author = '測試玩家'; remix.meta.title = '我的接罐頭';
+let res = await sharePost({ request: req('/api/a2ui/share', { method: 'POST', body: { spec: remix }, headers: ip(1) }), env });
+let data = await res.json();
+t('share POST 201 short id', res.status === 201 && data.ok && /^[a-f0-9]{12}$/.test(data.id) && data.url === `/a2ui/?g=${data.id}`);
+const shareId = data.id;
+
+res = await sharePost({ request: req('/api/a2ui/share', { method: 'POST', body: { spec: remix }, headers: ip(1) }), env });
+data = await res.json();
+t('same spec dedupes to same id', res.status === 200 && data.id === shareId && data.deduped === true);
+
+res = await shareGet({ request: req(`/api/a2ui/share?id=${shareId}`), env });
+data = await res.json();
+t('share GET returns spec + plays=1', res.status === 200 && data.ok && data.spec.meta.title === '我的接罐頭' && data.plays === 1);
+res = await shareGet({ request: req(`/api/a2ui/share?id=${shareId}`), env });
+data = await res.json();
+t('share GET plays increments', data.plays === 2);
+
+res = await shareGet({ request: req('/api/a2ui/share?id=000000000000'), env });
+t('unknown id 404', res.status === 404);
+res = await shareGet({ request: req('/api/a2ui/share?id=../etc'), env });
+t('malformed id 400', res.status === 400);
+
+// 官方模板原樣可分享（作者 jumi-template 豁免靠雜湊比對）
+res = await sharePost({ request: req('/api/a2ui/share', { method: 'POST', body: { spec: clone('dodge-truck') }, headers: ip(2) }), env });
+data = await res.json();
+t('official template share ok', res.status === 201 && data.ok);
+
+// 冒名：改過的規格自稱焗米 → 擋
+const impostor = clone('catch-cans');
+impostor.meta.author = '焗米本人'; impostor.meta.title = '官方新作';
+res = await sharePost({ request: req('/api/a2ui/share', { method: 'POST', body: { spec: impostor }, headers: ip(3) }), env });
+data = await res.json();
+t('reserved author rejected', res.status === 400 && data.error === 'reserved_author');
+
+// 爛規格：validator + 退化閘門在伺服器重跑
+const badSpec = clone('catch-cans'); badSpec.entities[0].sprite = 'jumi/invented-asset';
+res = await sharePost({ request: req('/api/a2ui/share', { method: 'POST', body: { spec: badSpec }, headers: ip(4) }), env });
+data = await res.json();
+t('invalid spec rejected server-side', res.status === 400 && data.error === 'invalid_spec' && Array.isArray(data.errors));
+const spamSpec = clone('catch-cans');
+spamSpec.meta.author = '測試玩家';
+spamSpec.rules.push({ on: { type: 'tap', tag: 'stage' }, do: [['add', 'score', 5]] });
+res = await sharePost({ request: req('/api/a2ui/share', { method: 'POST', body: { spec: spamSpec }, headers: ip(4) }), env });
+data = await res.json();
+t('degenerate spec rejected server-side', res.status === 400 && data.error === 'degenerate_gate');
+
+// 跨站瀏覽器 POST 擋、無 DB 503
+res = await sharePost({ request: req('/api/a2ui/share', { method: 'POST', body: { spec: remix }, headers: { ...ip(5), origin: 'https://evil.example' } }), env });
+t('cross-origin browser POST blocked', res.status === 403);
+res = await sharePost({ request: req('/api/a2ui/share', { method: 'POST', body: { spec: remix }, headers: ip(5) }), env: {} });
+t('no DB binding 503', res.status === 503);
+
+// 限流：同 IP 30 件新規格後第 31 件 429（標題微調造新雜湊，閘門照跑）
+let limited = false;
+for (let i = 0; i < 31; i++) {
+  const s = clone('dont-press');
+  s.meta.author = '限流測試'; s.meta.title = '不要按' + i;
+  res = await sharePost({ request: req('/api/a2ui/share', { method: 'POST', body: { spec: s }, headers: ip(9) }), env });
+  if (i === 30) { data = await res.json(); limited = res.status === 429 && data.error === 'rate_limited'; }
+}
+t('per-IP daily share limit 429 at 31st', limited);
+
+console.log(`\n${pass} pass, ${fail} fail`);
+console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
+process.exit(fail ? 1 : 0);

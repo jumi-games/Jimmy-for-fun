@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>焗米 A2UI 工坊｜一句話生成小遊戲</title>
+<meta name="description" content="一句話生成宣告式小遊戲：data, not code。焗米定義的元件與規則內生成、試玩、短連結分享給朋友玩。">
+<link rel="canonical" href="https://jumi-games.pages.dev/a2ui/">
+<meta property="og:title" content="焗米 A2UI 工坊｜一句話生成小遊戲">
+<meta property="og:description" content="一句話 → 宣告式 JSON → 安全渲染 → 試玩 → 短連結分享。">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/og-jumi.jpg">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="stylesheet" href="../assets/mobile.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans TC",sans-serif;background:#171310;color:#fff7ea}
+header{padding:14px 16px 6px;max-width:1100px;margin:auto}h1{font-size:22px;margin:0}.sub{opacity:.78;font-size:13px;margin-top:4px;line-height:1.5}
+header a{color:#ffd98a}
+main{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px;padding:12px 16px 32px;max-width:1100px;margin:auto}
+@media(max-width:760px){main{grid-template-columns:1fr;padding-top:6px}
+header{padding:10px 16px 2px}h1{font-size:19px}.sub{font-size:12px}
+canvas{width:min(92vw,320px,calc(54dvh*9/16))}}
+.card{background:#241d17;border:1px solid #4a3826;border-radius:16px;padding:14px}
+#stageWrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+.stageBox{position:relative;line-height:0}
+.controls{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:8px;line-height:normal;transition:opacity .25s}
+body.playing .controls{opacity:.15;pointer-events:none}
+canvas{background:linear-gradient(#2b3a55,#171310 70%);border-radius:14px;width:min(92vw,320px);aspect-ratio:9/16;touch-action:none}
+#hud{font-weight:700;font-size:18px;text-align:center}#speech{min-height:24px;color:#ffd98a;font-weight:700;text-align:center}
+button{background:#ff9f2e;color:#241300;border:0;border-radius:999px;padding:11px 18px;font-weight:800;font-size:16px;cursor:pointer}
+button.ghost{background:#3a2c1e;color:#fff7ea}button:active{transform:scale(.97)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=text]{flex:1;min-width:160px;padding:12px;border-radius:12px;border:1px solid #6b5136;background:#171310;color:#fff7ea;font-size:16px}
+textarea{width:100%;height:300px;background:#100d0a;color:#c8f7c5;border:1px solid #4a3826;border-radius:12px;padding:10px;font:12px/1.5 ui-monospace,monospace}
+.chip{background:#3a2c1e;color:#ffd98a;padding:7px 12px;font-size:13px}
+#report{white-space:pre-wrap;font-size:13px;line-height:1.6}
+#result{display:none;text-align:center;background:#fff7ea;color:#241300;border-radius:16px;padding:18px;width:min(92vw,320px)}
+#result .title{font-size:30px;font-weight:900}
+label{font-size:13px;opacity:.85}input[type=range]{width:140px}
+.note{font-size:12px;opacity:.7;line-height:1.6}
+</style></head><body>
+<header><p style="margin:0 0 6px"><a href="../">← 首頁</a> · <a href="../factory/">玩家工廠</a></p>
+<h1>🐱 焗米 A2UI 工坊</h1>
+<div class="sub">一句話 → 宣告式 JSON（data, not code）→ 安全渲染 → 試玩 → 短連結分享。生成器目前是關鍵字 mock（誠實標示），接 LLM 時走同一條 validator 修復迴圈；在焗米定義的元件與規則內生成，不宣稱任意遊戲。</div></header>
+<main>
+<section class="card" id="stageWrap">
+  <div id="hud">分數 0</div><div id="speech">選一款，或自己生成一款喵</div>
+  <div class="stageBox"><canvas id="cv" width="360" height="640" aria-label="game stage"></canvas>
+  <div class="controls"><button id="startBtn">▶ 開始</button><button class="ghost" id="shareBtn">複製分享連結</button></div></div>
+  <div id="result"><div>結算稱號</div><div class="title" id="rTitle"></div><div id="rCaption"></div><div id="rScore"></div></div>
+  <div class="note">辣椒🌶️與垃圾車🚚還沒有真素材，先用形狀畫（catalog 有標 fallback）；焗米、罐頭、魚乾、背景都是站內真素材。</div>
+</section>
+<section style="display:flex;flex-direction:column;gap:16px">
+  <div class="card"><h2>1. 一句話生成</h2>
+    <div class="row"><input type="text" id="prompt" placeholder="例：接罐頭但辣椒超多" value="接罐頭但辣椒超多" aria-label="一句話描述">
+    <button id="genBtn">生成</button></div>
+    <div class="row" style="margin-top:10px">
+      <button class="chip" data-p="接罐頭但辣椒超多">🌶️ 辣椒地獄</button>
+      <button class="chip" data-p="躲垃圾車撞到變貓餅">🚚 躲垃圾車</button>
+      <button class="chip" data-p="不要按按鈕點魚乾忍耐">🔴 不要按</button>
+    </div>
+    <div class="row" style="margin-top:12px"><label>難度 <input type="range" id="diff" min="0" max="100" value="30"></label>
+    <label>時長 <input type="range" id="dur" min="15" max="45" step="5" value="30"></label><span id="durVal">30s</span>
+    <label>作者 <input type="text" id="author" maxlength="20" placeholder="匿名玩家" style="min-width:110px;flex:none;width:130px;padding:8px"></label></div>
+  </div>
+  <div class="card"><h2>2. 規格（A2UI 自訂 catalog: jumi-game/v1）</h2>
+    <textarea id="spec" spellcheck="false" aria-label="遊戲規格 JSON"></textarea>
+    <div class="row" style="margin-top:10px"><button id="applyBtn">驗證並載入</button>
+    <button class="ghost" id="simBtn">跑退化模擬閘門</button>
+    <a href="catalog.json" style="color:#ffd98a">catalog.json</a></div>
+    <div id="report"></div>
+  </div>
+</section></main>
+<script src="../assets/sfx.js"></script>
+<script src="a2ui-game.js"></script><script src="assets.js"></script><script src="templates.js"></script>
+<script>
+const $=id=>document.getElementById(id), cv=$('cv'), ctx=cv.getContext('2d');
+let spec=null, vm=null, raf=0, last=0, surface=null, playing=false;
+let input={taps:[],swipes:[],pointer:{x:180,y:540}};
+let particles=[], animAt={}, lastScore=0, lastSfxAt=0;
+const images={};
+for(const [id,a] of Object.entries(window.JUMI_A2UI_ASSETS)){
+  if(a.kind==='image'){const im=new Image(); im.src=a.src; im.onload=()=>draw(); images[id]=im;}
+}
+function sfx(name){ try{ if(window.JumiSFX) JumiSFX.play(name); }catch(e){} }
+function showReport(t){$('report').textContent=t;}
+function loadSpec(s,note){
+  const v=JumiA2UI.validateSpec(s);
+  if(!v.ok){showReport('❌ validator 退回：\n'+v.errors.map(e=>`${e.path} [${e.code}] ${e.message}`).join('\n'));return false;}
+  spec=s; cancelAnimationFrame(raf); playing=false; document.body.classList.remove('playing'); particles=[]; animAt={};
+  surface=JumiA2UI.toA2UIMessage(s).createSurface;
+  $('spec').value=JSON.stringify(s,null,2);
+  $('speech').textContent=s.meta.instruction; $('result').style.display='none';
+  vm=JumiA2UI.createVM(JSON.parse(JSON.stringify(spec)),Date.now()%100000); lastScore=0; draw();
+  showReport('✅ validator 通過。'+(note||'')+'\nA2UI surface '+surface.surfaceId+' / catalog '+surface.catalogId+'，元件 '+surface.components.map(c=>c.component).join('>')+'，HUD 綁 dataModel /score，每幀座標不進 data model。');
+  return true;
+}
+function generate(){
+  const p=$('prompt').value, diff=+$('diff').value, dur=+$('dur').value;
+  let key='catch-cans';
+  if(/垃圾車|車|壓扁|貓餅/.test(p))key='dodge-truck';
+  else if(/按鈕|不要按|魚乾|忍耐/.test(p))key='dont-press';
+  const s=JSON.parse(JSON.stringify(window.JUMI_TEMPLATES[key]));
+  s.meta.durationSec=dur;
+  s.meta.author=($('author').value||'').trim()||'匿名玩家';
+  if(key==='catch-cans'){const chili=14+Math.round(diff*0.4);s.spawners[0].pick=[{template:'can',weight:100-chili},{template:'chili',weight:chili}];
+    if(diff>60)s.meta.title='辣椒地獄接罐頭';}
+  if(key==='dodge-truck'){s.spawners[0].everyMs=1900-diff*8;s.spawners[0].vy=['ramp',220+diff*2,320+diff*3];}
+  if(key==='dont-press'){s.spawners[0].everyMs=2400-diff*10;}
+  loadSpec(s,'由「'+p+'」生成（mock 解析，正式版 LLM structured output + validator 修復 ≤2 輪）。');
+}
+/* --- shape fallbacks: chili / garbage truck / red button have no real
+       sprite yet; draw labelled shapes, never fake finished art. --- */
+function drawChili(e){
+  ctx.save();ctx.translate(e.x,e.y);ctx.rotate(.5);
+  ctx.fillStyle='#e64533';ctx.beginPath();
+  ctx.moveTo(-e.w*.32,-e.h*.3);ctx.quadraticCurveTo(e.w*.42,-e.h*.1,e.w*.1,e.h*.48);
+  ctx.quadraticCurveTo(-e.w*.05,e.h*.1,-e.w*.32,-e.h*.3);ctx.fill();
+  ctx.strokeStyle='#2e7d32';ctx.lineWidth=5;ctx.beginPath();
+  ctx.moveTo(-e.w*.3,-e.h*.3);ctx.quadraticCurveTo(-e.w*.42,-e.h*.52,-e.w*.15,-e.h*.55);ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.85)';ctx.font='bold 11px sans-serif';ctx.textAlign='center';
+  ctx.fillText('辣椒',0,e.h*.62);ctx.restore();
+}
+function drawTruck(e){
+  ctx.save();ctx.translate(e.x,e.y);
+  ctx.fillStyle='#57a773';ctx.fillRect(-e.w/2,-e.h/2,e.w,e.h*.72);          // cargo box
+  ctx.fillStyle='#3d7a52';ctx.fillRect(-e.w/2,-e.h/2,e.w,10);
+  ctx.fillStyle='#ffd23e';ctx.fillRect(-e.w/2,e.h*.22,e.w,e.h*.14);          // cab band
+  ctx.fillStyle='#222';[-e.w*.3,e.w*.3].forEach(x=>{ctx.beginPath();ctx.arc(x,e.h*.44,e.w*.16,0,7);ctx.fill();});
+  ctx.fillStyle='#fff';ctx.font='bold 15px sans-serif';ctx.textAlign='center';
+  ctx.fillText('垃圾車',0,-e.h*.08);
+  ctx.font='11px sans-serif';ctx.fillText('形狀暫代',0,e.h*.12);ctx.restore();
+}
+function drawButton(e){
+  ctx.save();ctx.translate(e.x,e.y);
+  ctx.fillStyle='#8a7a66';ctx.beginPath();ctx.ellipse(0,e.h*.34,e.w*.52,e.h*.2,0,0,7);ctx.fill();
+  const g=ctx.createRadialGradient(-e.w*.15,-e.h*.2,8,0,0,e.w*.55);
+  g.addColorStop(0,'#ff8a75');g.addColorStop(1,'#c62828');
+  ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,e.w*.5,e.h*.42,0,0,7);ctx.fill();
+  if(e.label){ctx.font='bold 22px sans-serif';ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(e.label,0,2);}
+  ctx.restore();
+}
+function drawEntity(e,now){
+  if(e.hidden)return;
+  let sx=1,sy=1;
+  if(e.anim&&animAt[e.id]===undefined)animAt[e.id]=now;
+  if(e.anim&&animAt[e.id]!==undefined){
+    const t=(now-animAt[e.id])/450;
+    if(t<1){ if(e.anim==='flatten'){sx=1+t*.7;sy=1-t*.75;}
+      else if(e.anim==='explode'){const k=1+Math.sin(t*Math.PI)*.45;sx=k;sy=k;}
+      else if(e.anim==='pawPress'){sy=1-Math.sin(t*Math.PI)*.25;} }
+  }
+  ctx.save();ctx.translate(e.x,e.y);ctx.scale(sx,sy);ctx.translate(-e.x,-e.y);
+  const a=window.JUMI_A2UI_ASSETS[e.sprite];
+  const im=a&&a.kind==='image'?images[e.sprite]:null;
+  if(im&&im.complete&&im.naturalWidth){
+    const k=Math.min(e.w/im.naturalWidth,e.h/im.naturalHeight);
+    ctx.drawImage(im,e.x-im.naturalWidth*k/2,e.y-im.naturalHeight*k/2,im.naturalWidth*k,im.naturalHeight*k);
+  }else if(a&&a.shape==='chili')drawChili(e);
+  else if(a&&a.shape==='garbage-truck')drawTruck(e);
+  else if(a&&a.shape==='red-button')drawButton(e);
+  else{ // asset still loading / unknown: role-coloured disc + emoji, visible not blank
+    const colors={player:'#ff9f2e',collectible:'#ffd23e',hazard:'#e64533',button:'#e64533',goal:'#57c785',decor:'#8a7a66'};
+    ctx.fillStyle=colors[e.role]||'#fff';ctx.beginPath();ctx.ellipse(e.x,e.y,e.w/2,e.h/2,0,0,7);ctx.fill();
+    ctx.font=`${Math.min(e.w,e.h)*0.55}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(e.emoji||'🐱',e.x,e.y);
+  }
+  ctx.restore();
+}
+function burst(x,y,kind){
+  const conf={sparkle:['#ffd23e','#fff3b0',14],hearts:['#ff7a9e','#ffb3c6',12],explosion:['#ff9f2e','#e64533',30]}[kind]||['#fff','#ffd23e',10];
+  for(let i=0;i<conf[2];i++){const a=Math.random()*6.28,v=60+Math.random()*190;
+    particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,life:.55+Math.random()*.4,t:0,c:conf[i%2],r:2.5+Math.random()*3.5});}
+}
+function draw(now){
+  now=now||performance.now();
+  ctx.clearRect(0,0,360,640);
+  const bg=spec&&spec.meta.bg?images[spec.meta.bg]:null;
+  if(bg&&bg.complete&&bg.naturalWidth){
+    const k=Math.max(360/bg.naturalWidth,640/bg.naturalHeight);
+    ctx.drawImage(bg,(360-bg.naturalWidth*k)/2,(640-bg.naturalHeight*k)/2,bg.naturalWidth*k,bg.naturalHeight*k);
+    ctx.fillStyle='rgba(20,14,8,.45)';ctx.fillRect(0,0,360,640);
+  }
+  if(spec&&spec.meta.inputMode==='swipe'){ctx.fillStyle='rgba(255,255,255,.10)';[70,180,290].forEach(x=>ctx.fillRect(x-46,0,92,640));}
+  ctx.fillStyle='rgba(58,44,30,.9)';ctx.fillRect(0,596,360,44);
+  if(!vm||!spec)return;
+  const s=vm.state, sh=s.shake?(Math.random()-.5)*s.shake:0;
+  ctx.save();ctx.translate(sh,0);
+  let demo=[];
+  if(!playing){ // attract: goal + hazard already visible, timer not running
+    const tpls=Object.values(spec.templates||{});
+    const goal=tpls.find(t=>t.role==='collectible'), haz=tpls.find(t=>t.role==='hazard');
+    if(goal)demo.push({...goal,x:105,y:215,w:56,h:56});
+    if(haz)demo.push({...haz,x:258,y:300,w:haz.w,h:haz.h});
+  }
+  for(const e of [...demo,...s.entities])drawEntity(e,now);
+  for(const p of particles){ctx.globalAlpha=Math.max(0,1-p.t/p.life);ctx.fillStyle=p.c;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();}
+  ctx.globalAlpha=1;ctx.restore();
+  if(surface){surface.dataModel.score=s.vars.score||0;surface.dataModel.phase=s.ended?'result':(playing?'playing':'attract');}
+  const lives=s.vars.lives!=null?'　❤️'.repeat(Math.max(0,Math.min(9,s.vars.lives))):'';
+  const extra=s.vars.hunger!=null?`　飢餓 ${Math.max(0,Math.round(s.vars.hunger))}`:'';
+  $('hud').textContent=`分數 ${s.vars.score||0}${lives}${extra}　⏱ ${Math.max(0,Math.ceil(spec.meta.durationSec-s.t/1000))}`;
+  if(s.speech)$('speech').textContent=s.speech;
+}
+function handleEvents(){
+  const s=vm.state, player=s.entities.find(e=>e.role==='player');
+  for(const ev of s.events.splice(0)){
+    if(ev.type==='particles'){burst(player?player.x:180,player?player.y:400,ev.kind);
+      sfx(ev.kind==='explosion'?'bonk':ev.kind==='hearts'?'coin':'pop');}
+    else if(ev.type==='sound')sfx(ev.kind||'pop');
+    else if(ev.type==='speech'&&/辣/.test(ev.text)){sfx('hiss');sfx('meow-angry');}
+  }
+  const score=s.vars.score||0, now=performance.now();
+  if(score>lastScore&&now-lastSfxAt>160){sfx('score');lastSfxAt=now;}
+  lastScore=score;
+}
+function loop(ts){
+  if(!vm)return; const dt=Math.min(50,ts-last||16); last=ts;
+  vm.step(dt,input); input.taps=[];input.swipes=[];
+  handleEvents();
+  particles=particles.filter(p=>{p.t+=dt/1000;p.x+=p.vx*dt/1000;p.y+=p.vy*dt/1000;p.vy+=420*dt/1000;return p.t<p.life;});
+  draw(ts);
+  if(vm.state.ended){
+    const r=JumiA2UI.resultFor(spec,vm.state);
+    $('rTitle').textContent=r.title;$('rCaption').textContent=r.caption;
+    $('rScore').textContent=`分數 ${r.score}｜${r.failed?'失敗結算':'時間到結算'}｜作者 ${spec.meta.author||'unknown'}`;
+    $('result').style.display='block';$('speech').textContent=r.caption;playing=false;document.body.classList.remove('playing');
+    sfx(r.failed?'fail':'fanfare'); if(r.failed)sfx('meow-angry'); else sfx('meow-happy');
+    draw(ts);return;
+  }
+  raf=requestAnimationFrame(loop);
+}
+$('startBtn').onclick=()=>{if(!spec)generate();cancelAnimationFrame(raf);playing=true;document.body.classList.add('playing');particles=[];animAt={};lastScore=0;
+  vm=JumiA2UI.createVM(JSON.parse(JSON.stringify(spec)),Date.now()%100000);
+  $('result').style.display='none';$('speech').textContent=spec.meta.instruction;last=0;sfx('click');raf=requestAnimationFrame(loop);};
+$('genBtn').onclick=generate;
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{$('prompt').value=c.dataset.p;generate();});
+$('dur').oninput=()=>$('durVal').textContent=$('dur').value+'s';
+$('applyBtn').onclick=()=>{try{loadSpec(JSON.parse($('spec').value),'手改規格已載入。');}catch(e){showReport('❌ JSON 解析失敗：'+e.message);}};
+$('simBtn').onclick=()=>{if(!spec)return;const r=JumiA2UI.degenerateReport(spec,20);
+  showReport((r.pass?'✅ 退化閘門 PASS':'❌ 退化閘門 FAIL（爛的進不來）')+'\n'+
+   ['idle','spamCenter','holdLeft','greedy'].map(b=>`${b}: 中位分 ${r[b].median}，失敗率 ${(r[b].failRate*100).toFixed(0)}%，結束率 ${(r[b].endedRate*100).toFixed(0)}%`).join('\n'));};
+$('shareBtn').onclick=async()=>{
+  if(!spec)return;
+  const gate=JumiA2UI.degenerateReport(spec,20);
+  if(!gate.pass){showReport('❌ 退化閘門 FAIL，不准分享（爛的進不來）：idle '+gate.idle.median+' / spam '+gate.spamCenter.median+' / greedy '+gate.greedy.median);return;}
+  $('speech').textContent='存分享連結中喵…';
+  try{ // Phase 1: short id stored server-side, spec not stuffed in URL
+    const res=await fetch('/api/a2ui/share',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({spec})});
+    const d=await res.json();
+    if(!res.ok||!d.ok)throw new Error(d.message||('HTTP '+res.status));
+    const url=location.origin+'/a2ui/?g='+d.id;
+    history.replaceState(null,'','?g='+d.id);
+    try{await navigator.clipboard.writeText(url);$('speech').textContent='短連結複製好了喵：'+url;}
+    catch(e){$('speech').textContent='分享連結：'+url;}
+    showReport('✅ 已存短 id '+d.id+'（伺服器 validator + 退化閘門通過）。陌生人開連結就能玩、也能 remix。');
+  }catch(e){ // honest fallback: hash link still works, say so
+    const enc=btoa(unescape(encodeURIComponent(JSON.stringify(spec)))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
+    const url=location.href.split(/[?#]/)[0]+'#g='+enc;
+    try{await navigator.clipboard.writeText(url);}catch(_){}
+    $('speech').textContent='短連結服務沒回應，先用長連結喵（規格在 URL 裡）';
+    showReport('⚠️ 短 id 端點失敗（'+e.message+'），已退回 URL hash 分享；連結照樣能玩。');
+  }
+};
+function pos(ev){const r=cv.getBoundingClientRect();const t=ev.touches?ev.touches[0]:ev;
+  return{x:(t.clientX-r.left)/r.width*360,y:(t.clientY-r.top)/r.height*640};}
+let downAt=null;
+cv.addEventListener('pointerdown',ev=>{downAt=pos(ev);input.pointer=downAt;});
+cv.addEventListener('pointermove',ev=>{if(downAt)input.pointer=pos(ev);});
+cv.addEventListener('pointerup',ev=>{const p=pos(ev);
+  if(downAt&&Math.abs(p.x-downAt.x)>36)input.swipes.push(p.x>downAt.x?'right':'left');
+  else if(downAt)input.taps.push(p);
+  downAt=null;});
+cv.addEventListener('pointercancel',()=>{downAt=null;});
+async function boot(){
+  const gid=new URLSearchParams(location.search).get('g');
+  if(gid&&/^[a-f0-9]{12}$/.test(gid)){
+    try{
+      const res=await fetch('/api/a2ui/share?id='+gid); const d=await res.json();
+      if(res.ok&&d.ok&&loadSpec(d.spec,'由短連結載入（作者 '+(d.author||'unknown')+'，已被打開 '+d.plays+' 次；改一句就是 remix）。'))return;
+      showReport('⚠️ 短連結找不到這款（'+(d.message||res.status)+'），先給你模板喵。');
+    }catch(e){showReport('⚠️ 短連結載入失敗，先給你模板喵。');}
+  }
+  if(location.hash.startsWith('#g=')){
+    try{const b=location.hash.slice(3).replaceAll('-','+').replaceAll('_','/');
+      if(loadSpec(JSON.parse(decodeURIComponent(escape(atob(b)))),'由長連結載入（remix 入口）。'))return;
+    }catch(e){/* fall through to template */}
+  }
+  generate();
+}
+boot();
+</script></body></html>

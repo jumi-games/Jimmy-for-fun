@@ -1,0 +1,234 @@
+{
+  "catalog": "jumi-game/v1",
+  "meta": {
+    "title": "垃圾車來了",
+    "instruction": "左右滑，別被壓扁！",
+    "inputMode": "swipe",
+    "durationSec": 30,
+    "author": "jumi-template",
+    "bg": "bg/alley"
+  },
+  "vars": {
+    "score": 0,
+    "lane": 1
+  },
+  "entities": [
+    {
+      "id": "jumi",
+      "role": "player",
+      "sprite": "jumi/run",
+      "emoji": "🐱",
+      "x": 180,
+      "y": 520,
+      "w": 72,
+      "h": 72,
+      "move": {
+        "lanes": [
+          70,
+          180,
+          290
+        ]
+      },
+      "hitbox": {
+        "tags": [
+          "player"
+        ]
+      }
+    }
+  ],
+  "spawners": [
+    {
+      "id": "trucks",
+      "everyMs": 1500,
+      "template": "truck",
+      "y": -90,
+      "lanePick": "cycleAllLanes",
+      "vy": [
+        "ramp",
+        260,
+        380
+      ]
+    },
+    {
+      "id": "cans",
+      "everyMs": 1600,
+      "template": "can",
+      "y": -30,
+      "lanePick": "random",
+      "vy": 300
+    }
+  ],
+  "templates": {
+    "truck": {
+      "role": "hazard",
+      "sprite": "vehicle/garbage-truck",
+      "emoji": "🚚",
+      "w": 92,
+      "h": 120,
+      "hitbox": {
+        "tags": [
+          "truck"
+        ]
+      }
+    },
+    "can": {
+      "role": "collectible",
+      "sprite": "food/can",
+      "emoji": "🥫",
+      "w": 40,
+      "h": 40,
+      "hitbox": {
+        "tags": [
+          "can"
+        ]
+      }
+    }
+  },
+  "rules": [
+    {
+      "on": {
+        "type": "swipe",
+        "dir": "left"
+      },
+      "do": [
+        [
+          "add",
+          "lane",
+          -1
+        ],
+        [
+          "clamp",
+          "lane",
+          0,
+          2
+        ],
+        [
+          "moveToLane",
+          "jumi",
+          "lane"
+        ]
+      ]
+    },
+    {
+      "on": {
+        "type": "swipe",
+        "dir": "right"
+      },
+      "do": [
+        [
+          "add",
+          "lane",
+          1
+        ],
+        [
+          "clamp",
+          "lane",
+          0,
+          2
+        ],
+        [
+          "moveToLane",
+          "jumi",
+          "lane"
+        ]
+      ]
+    },
+    {
+      "on": {
+        "type": "tick",
+        "everyMs": 1000
+      },
+      "do": [
+        [
+          "add",
+          "score",
+          1
+        ]
+      ]
+    },
+    {
+      "on": {
+        "type": "collide",
+        "a": "player",
+        "b": "can"
+      },
+      "do": [
+        [
+          "add",
+          "score",
+          3
+        ],
+        [
+          "despawn",
+          "other"
+        ],
+        [
+          "particles",
+          "hearts"
+        ]
+      ]
+    },
+    {
+      "on": {
+        "type": "collide",
+        "a": "player",
+        "b": "truck"
+      },
+      "do": [
+        [
+          "playAnim",
+          "jumi",
+          "flatten"
+        ],
+        [
+          "freeze",
+          700
+        ],
+        [
+          "endGame",
+          {
+            "reason": "flattened"
+          }
+        ]
+      ]
+    },
+    {
+      "on": {
+        "type": "timerEnd"
+      },
+      "do": [
+        [
+          "endGame",
+          {
+            "reason": "survived"
+          }
+        ]
+      ]
+    }
+  ],
+  "result": {
+    "titles": [
+      {
+        "minScore": 45,
+        "title": "巷口傳說",
+        "caption": "垃圾車都繞著走"
+      },
+      {
+        "minScore": 25,
+        "title": "九命用掉八命",
+        "caption": "尾巴還在抖"
+      },
+      {
+        "minScore": 0,
+        "title": "路邊標本",
+        "caption": "請勿停留車道"
+      }
+    ],
+    "failTitles": {
+      "flattened": {
+        "title": "焗米餅",
+        "caption": "厚度：0.3 公分"
+      }
+    }
+  }
+}

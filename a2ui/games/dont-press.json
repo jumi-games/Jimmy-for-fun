@@ -1,0 +1,220 @@
+{
+  "catalog": "jumi-game/v1",
+  "meta": {
+    "title": "不要按那個按鈕",
+    "instruction": "點魚乾，別按按鈕！",
+    "inputMode": "tap",
+    "durationSec": 30,
+    "author": "jumi-template",
+    "bg": "bg/living-room"
+  },
+  "vars": {
+    "score": 0,
+    "hunger": 100
+  },
+  "entities": [
+    {
+      "id": "jumi",
+      "role": "player",
+      "sprite": "jumi/stare",
+      "emoji": "🐱",
+      "x": 180,
+      "y": 150,
+      "w": 130,
+      "h": 130,
+      "hitbox": {
+        "tags": [
+          "player"
+        ]
+      }
+    },
+    {
+      "id": "button",
+      "role": "button",
+      "sprite": "ui/red-button",
+      "emoji": "🔴",
+      "label": "不要按",
+      "x": 180,
+      "y": 400,
+      "w": 156,
+      "h": 156,
+      "hitbox": {
+        "tags": [
+          "button"
+        ]
+      }
+    }
+  ],
+  "spawners": [
+    {
+      "id": "fish",
+      "everyMs": 1800,
+      "template": "fish",
+      "zone": "safeArea",
+      "ttlMs": 2600
+    }
+  ],
+  "templates": {
+    "fish": {
+      "role": "collectible",
+      "sprite": "food/fish-dried",
+      "emoji": "🐟",
+      "w": 64,
+      "h": 64,
+      "hitbox": {
+        "tags": [
+          "fish"
+        ]
+      }
+    }
+  },
+  "rules": [
+    {
+      "on": {
+        "type": "tick",
+        "everyMs": 250
+      },
+      "do": [
+        [
+          "add",
+          "hunger",
+          -1
+        ]
+      ]
+    },
+    {
+      "on": {
+        "type": "tap",
+        "tag": "fish"
+      },
+      "do": [
+        [
+          "add",
+          "score",
+          1
+        ],
+        [
+          "add",
+          "hunger",
+          16
+        ],
+        [
+          "clamp",
+          "hunger",
+          0,
+          100
+        ],
+        [
+          "despawn",
+          "target"
+        ],
+        [
+          "speech",
+          "再一條就好"
+        ]
+      ]
+    },
+    {
+      "on": {
+        "type": "tap",
+        "tag": "stage"
+      },
+      "do": [
+        [
+          "add",
+          "hunger",
+          -5
+        ],
+        [
+          "speech",
+          "爪子在抖了…"
+        ]
+      ]
+    },
+    {
+      "on": {
+        "type": "tap",
+        "tag": "button"
+      },
+      "do": [
+        [
+          "particles",
+          "explosion"
+        ],
+        [
+          "shake",
+          10
+        ],
+        [
+          "endGame",
+          {
+            "reason": "pressed"
+          }
+        ]
+      ]
+    },
+    {
+      "on": {
+        "type": "varCross",
+        "var": "hunger",
+        "op": "<=",
+        "value": 0
+      },
+      "do": [
+        [
+          "playAnim",
+          "jumi",
+          "pawPress"
+        ],
+        [
+          "endGame",
+          {
+            "reason": "autoPressed"
+          }
+        ]
+      ]
+    },
+    {
+      "on": {
+        "type": "timerEnd"
+      },
+      "do": [
+        [
+          "endGame",
+          {
+            "reason": "survived"
+          }
+        ]
+      ]
+    }
+  ],
+  "result": {
+    "titles": [
+      {
+        "minScore": 14,
+        "title": "意志力鐵貓",
+        "caption": "按鈕：我輸了"
+      },
+      {
+        "minScore": 8,
+        "title": "差點手賤",
+        "caption": "爪子伸出 37 次"
+      },
+      {
+        "minScore": 0,
+        "title": "好奇心受害者",
+        "caption": "貓的好奇心，懂的都懂"
+      }
+    ],
+    "failTitles": {
+      "pressed": {
+        "title": "就說不要按",
+        "caption": "你按了。真的按了。"
+      },
+      "autoPressed": {
+        "title": "焗米自己按的",
+        "caption": "餓到失去理智"
+      }
+    }
+  }
+}
