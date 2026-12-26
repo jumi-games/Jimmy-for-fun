@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>你這句話，我貓不認｜焗米小遊戲</title>
+<meta name="description" content="一句狠話像混凝土砸下來。拖著焗米走過去，踩掉那個壞字，狠話就變暖話。作者：焗米">
+<meta property="og:title" content="你這句話，我貓不認">
+<meta property="og:description" content="「我不需要你了」砸下來，貓踩掉「不」，只剩「我需要你」。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/cat-says-no/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/cat-says-no.webp">
+<link rel="canonical" href="https://jumi-games.pages.dev/games/cat-says-no/">
+<link rel="icon" href="../../assets/favicon.png">
+<link rel="manifest" href="../../manifest.webmanifest"><meta name="theme-color" content="#f59e0b"><link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--ink:#3d2410;--red:#e83a2e;--amber:#ffb340;--paper:#fff8ec}
+html,body{height:100%}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,#241a2e,#4a2c3a 55%,#6b3a2a);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#app{max-width:520px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:8px}
+.top a{color:#ffd9a0;text-decoration:none;font-weight:800;white-space:nowrap;padding:10px 4px}
+.top h1{font-size:.92rem;color:#fff3d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud{margin-left:auto;display:flex;gap:5px}
+.hud span{background:var(--paper);border-radius:999px;padding:6px 9px;font-weight:900;font-size:.88rem;white-space:nowrap}
+#stage{position:relative;flex:1;min-height:0;border:4px solid #fff3d6;border-radius:22px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.45);background:#2b1d33}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hint{font-weight:900;font-size:1.05rem;text-align:center;color:#ffe9c4;min-height:1.5em;padding-top:10px}
+#btnrow{display:flex;gap:10px;justify-content:center;padding-top:8px}
+#stomp{flex:1;max-width:300px;height:76px;border-radius:24px;border:none;cursor:pointer;background:radial-gradient(circle at 50% 22%,#ff8a7a,#f0442f 48%,#c92415 82%);box-shadow:0 9px 0 #7c1106,0 16px 28px rgba(0,0,0,.5),inset 0 8px 14px rgba(255,255,255,.4);color:#fff;font-family:inherit;font-weight:900;font-size:1.7rem;letter-spacing:.1em;text-shadow:0 3px 0 rgba(0,0,0,.3)}
+#stomp:active{transform:translateY(7px);box-shadow:0 2px 0 #7c1106}
+.sec{min-height:56px;padding:10px 16px;border-radius:16px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);font-family:inherit;font-weight:900;font-size:1rem;cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+.sec:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.primary{background:var(--red);color:#fff;border-color:#7c1106;box-shadow:0 4px 0 #7c1106}
+#overlay{position:fixed;inset:0;background:rgba(30,18,6,.66);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#overlay.show{display:flex}
+.panel{background:var(--paper);border:4px solid var(--ink);border-radius:24px;max-width:430px;width:100%;padding:20px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5);max-height:92dvh;overflow:auto}
+.panel h2{font-size:1.55rem;margin-bottom:2px}
+.panel .title{color:#b71f14;font-weight:900;font-size:1.15rem;margin-bottom:6px}
+.panel .warm{font-size:1.7rem;font-weight:900;letter-spacing:.08em;margin:8px 0}
+.panel p{font-weight:800;line-height:1.6;margin-bottom:10px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.stats div{background:#fff;border:2px solid #f0d9ae;border-radius:14px;padding:10px 6px}
+.stats b{display:block;font-size:1.4rem}.stats span{font-size:.85rem;font-weight:700;color:#8a5a2b}
+.panel .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+#copied{font-weight:900;color:#2e7d32;min-height:1.4em;margin-top:8px}
+.maker{margin-top:14px;border-top:2px dashed #e8cfa0;padding-top:12px;text-align:left}
+.maker label{font-weight:900;display:block;margin-bottom:6px}
+.maker input[type=text]{width:100%;font:inherit;font-weight:800;font-size:1.1rem;padding:12px;border:3px solid var(--ink);border-radius:14px;background:#fff}
+#pickchars{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;min-height:48px}
+#pickchars button{width:48px;height:48px;font:inherit;font-weight:900;font-size:1.3rem;border:3px solid var(--ink);border-radius:12px;background:#fff;cursor:pointer}
+#pickchars button.bad{background:#3d2410;color:#ffb340;text-decoration:line-through}
+.foot{text-align:center;color:#ffd9a0;font-weight:700;font-size:.85rem;padding-top:8px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top"><a href="../../">← 首頁</a><h1>你這句話，我貓不認</h1>
+    <div class="hud"><span>⏱ <b id="time">75</b></span><span>第 <b id="round">1</b>/3 句</span></div></div>
+  <div id="stage"><canvas id="cv"></canvas></div>
+  <div id="hint">拖著焗米走，按住「踩」圈到橘色放開</div>
+  <div id="btnrow"><button id="stomp">🐾 踩！</button></div>
+  <div class="foot">作者：焗米・概念：Gemini task 討論後焗米製作</div>
+</div>
+
+<div id="overlay"><div class="panel">
+  <h2 id="ov-h">踩完了喵</h2>
+  <div class="title" id="ov-title"></div>
+  <div class="warm" id="ov-warm"></div>
+  <p id="ov-p"></p>
+  <div class="stats"><div><b id="ov-time">0</b><span>剩餘秒數</span></div><div><b id="ov-acc">0%</b><span>踩準率</span></div></div>
+  <div class="row"><button class="sec primary" id="again">再踩一次</button><button class="sec" id="share">複製分享連結</button></div>
+  <div id="copied"></div>
+  <div class="maker">
+    <label for="custom">✍️ 寫一句狠話，砸給朋友踩</label>
+    <input type="text" id="custom" maxlength="9" placeholder="例：我不想再見你">
+    <div id="pickchars"></div>
+    <p style="font-size:.9rem">點字標記要踩掉的壞字，至少留一句暖話。</p>
+    <div class="row"><button class="sec" id="make-link">做成連結砸過去</button></div>
+  </div>
+</div></div>
+
+<script src="../../assets/jumi-core.js"></script>
+<script src="../../assets/sfx.js"></script>
+<script src="../../assets/mobile.js"></script>
+<script>
+"use strict";
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const W=390,H=640;let scale=1,dpr=1;
+function resize(){const r=cv.parentElement.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);cv.width=r.width*dpr;cv.height=r.height*dpr;scale=Math.min(r.width/W,r.height/H);}
+addEventListener('resize',resize);resize();
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---- 句子: bad = 要踩掉的字 index ----
+const DEFAULT_ROUNDS=[
+ {s:"我不需要你了",bad:[1,5],say:"誰說的？踩掉。"},
+ {s:"別叫我媽媽",bad:[0],say:"這句，貓不認。"},
+ {s:"我女兒不嫁你",bad:[3],say:"先問過貓再說。"},
+];
+const q=new URLSearchParams(location.search);
+let rounds=DEFAULT_ROUNDS,customMode=false;
+if(q.get('s')&&q.get('b')){
+  const s=[...q.get('s')].slice(0,9),bad=q.get('b').split(',').map(Number).filter(i=>i>=0&&i<s.length);
+  if(s.length>=4&&bad.length>=1&&bad.length<s.length){rounds=[{s:s.join(''),bad,say:"有人砸了一句話給你喵。"}];customMode=true;document.getElementById('round').parentElement.innerHTML='朋友砸的句';}
+}
+
+let roundIdx=0,chars=[],cat={x:W/2,vx:0,target:null,stompT:-1,dizzy:0,face:'annoyed',curl:0};
+let state='fall',stateT=0,timeLeft=75,shake=0,dust=[],hearts=[],speech='',speechT=0;
+let stomps=0,hits=0,lastTs=0,finished=false,charge=-1;
+const WRONG=["踩錯了喵！","那個字是無辜的！","腳滑了啦","狠話在笑你","不要亂踩！"];
+
+function layout(){const n=chars.length,bw=Math.min(56,(W-24)/n);chars.forEach((c,i)=>{c.w=bw;c.x=W/2+(i-(n-1)/2)*bw;c.y=448;c.h=96;});}
+function startRound(i){
+  roundIdx=i;const r=rounds[i];
+  chars=[...r.s].map((ch,idx)=>({ch,bad:r.bad.includes(idx),crack:0,broken:false,fallY:0,rot:0,wob:0,x:0,y:0,w:50,h:96,slideX:0}));
+  layout();cat.x=W/2;cat.target=null;cat.stompT=-1;cat.dizzy=0;cat.face='annoyed';cat.curl=0;
+  state='fall';stateT=0;speech=r.say;speechT=2.2;
+  if(!customMode)document.getElementById('round').textContent=i+1;
+  hint('拖著焗米走，按住「踩」圈到橘色放開');
+}
+function hint(t){document.getElementById('hint').textContent=t;}
+function say(t){speech=t;speechT=1.8;}
+function sfx(n){try{if(window.JumiSFX)JumiSFX.play(n);}catch(e){}}
+function burst(x,y,n,col){for(let i=0;i<n;i++)dust.push({x,y,vx:(Math.random()-.5)*160,vy:-Math.random()*120-20,r:2+Math.random()*5,t:0,life:.6+Math.random()*.5,col:col||'rgba(220,200,180,'});}
+
+function stomp(){ // 有效踩(甜區放開/測試掛鉤)
+  if(state!=='play'||cat.stompT>=0||cat.dizzy>0)return;
+  cat.stompT=0;stomps++;
+}
+function pat(){ if(state!=='play')return; say('太輕了，貓打哈欠');sfx('click'); }
+function chargeRelease(v){
+  if(state!=='play'||cat.dizzy>0)return;
+  if(v<0.35){pat();return;}
+  if(v<=0.82){stomp();return;}
+  // 蓄太久: 貓自己亂撲到隔壁字
+  say('蓄太久，貓自己撲了！');stomps++;
+  const alive=chars.filter(c=>!c.broken).sort((a,b)=>a.x-b.x);
+  const near=alive.reduce((p,c)=>Math.abs(c.x-cat.x)<Math.abs(p.x-cat.x)?c:p,alive[0]);
+  const idx=alive.indexOf(near),dir=cat.x<=near.x?1:-1;
+  const dest=alive[Math.max(0,Math.min(alive.length-1,idx+dir))];
+  cat.target=dest.x;cat.x=dest.x;cat.stompT=0;
+}
+function impact(){
+  const under=chars.filter(c=>!c.broken).sort((a,b)=>Math.abs(a.x-cat.x)-Math.abs(b.x-cat.x))[0];
+  if(!under||Math.abs(under.x-cat.x)>under.w*.62){say('踩空了喵！');sfx('jump');return;}
+  burst(cat.x,under.y,14);shake=reduced?2:7;
+  if(under.bad){
+    hits++;under.crack++;sfx('land');
+    if(under.crack>=2){under.broken=true;sfx('scratch');burst(under.x,under.y+30,26);say('「'+under.ch+'」碎了喵！');
+      if(chars.every(c=>!c.bad||c.broken)){state='warm';stateT=0;cat.face='happy';hint('踩暖了喵');
+        const alive=chars.filter(c=>!c.broken);alive.forEach((c,i)=>{c.slideX=W/2+(i-(alive.length-1)/2)*c.w-c.x;});
+        sfx('meow-happy');for(let i=0;i<10;i++)hearts.push({x:W/2+(Math.random()-.5)*220,y:408,t:-i*.15});
+      } else hint('還有壞字，繼續踩喵');
+    } else {say('裂了！再踩一下');sfx('scratch');}
+  }else{
+    under.wob=1;cat.dizzy=.85;cat.face='dizzy';timeLeft=Math.max(0,timeLeft-3);sfx('bonk');
+    say(WRONG[Math.floor(Math.random()*WRONG.length)]+' -3秒');
+  }
+}
+
+function update(dt){
+  stateT+=dt;if(speechT>0)speechT-=dt;
+  if(shake>0)shake=Math.max(0,shake-dt*26);
+  dust=dust.filter(p=>(p.t+=dt)<p.life);dust.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=340*dt;});
+  hearts.forEach(h=>{h.t+=dt;h.y-=34*dt;});hearts=hearts.filter(h=>h.t<2.4);
+  chars.forEach(c=>{if(c.wob>0)c.wob=Math.max(0,c.wob-dt*2.4);if(c.broken&&c.fallY<70){c.fallY+=dt*260;c.rot+=dt*1.2;}});
+  if(state==='fall'){if(stateT>.75){state='play';stateT=0;burst(W/2,448,30);shake=reduced?2:9;sfx('land');}}
+  else if(state==='play'){
+    if(charge>=0){charge+=dt/1.15;if(charge>=1){charge=-1;chargeRelease(1);}}
+    timeLeft-=dt;document.getElementById('time').textContent=Math.ceil(Math.max(0,timeLeft));
+    if(timeLeft<=0){state='fail';stateT=0;cat.face='flat';showEnd(false);return;}
+    if(cat.dizzy>0){cat.dizzy-=dt;if(cat.dizzy<=0)cat.face='annoyed';}
+    if(cat.target!==null&&cat.dizzy<=0){const d=cat.target-cat.x;cat.x+=Math.sign(d)*Math.min(Math.abs(d),dt*430);}
+    cat.x=Math.max(34,Math.min(W-34,cat.x));
+    if(cat.stompT>=0){const prev=cat.stompT;cat.stompT+=dt*2.6;
+      if(prev<.55&&cat.stompT>=.55)impact();
+      if(cat.stompT>=1)cat.stompT=-1;}
+  }
+  else if(state==='warm'){
+    chars.forEach(c=>{if(!c.broken)c.x+=c.slideX*Math.min(1,dt*3.2);c.slideX*=Math.max(0,1-dt*3.2);});
+    cat.curl=Math.min(1,cat.curl+dt*.8);cat.x+=(W/2-cat.x)*Math.min(1,dt*2.4);
+    if(stateT>2.3){if(roundIdx+1<rounds.length)startRound(roundIdx+1);else{state='end';showEnd(true);}}
+  }
+}
+
+function drawCat(x,y,s){
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  const squash=cat.stompT>=0?1+Math.sin(Math.min(1,cat.stompT)*Math.PI)*.18:1;
+  const jump=cat.stompT>=0?-Math.sin(Math.min(1,Math.max(0,cat.stompT/.55))*Math.PI)*46:0;
+  ctx.translate(0,jump);ctx.scale(2-squash,squash);
+  if(cat.curl>.5){ // 蜷睡
+    ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.ellipse(0,-16,44,24,0,0,7);ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(6,-8,30,15,0,0,7);ctx.fill();
+    ctx.strokeStyle='#d97706';ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,-16,40,.3,2.4);ctx.stroke();
+    ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.arc(-30,-26,17,0,7);ctx.fill();
+    ctx.beginPath();ctx.moveTo(-43,-36);ctx.lineTo(-38,-52);ctx.lineTo(-28,-40);ctx.fill();
+    ctx.beginPath();ctx.moveTo(-24,-40);ctx.lineTo(-16,-54);ctx.lineTo(-12,-38);ctx.fill();
+    ctx.strokeStyle='#3d2410';ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(-34,-26,5,.2,2.9);ctx.stroke();
+    ctx.fillStyle='#7c5a2e';ctx.font='900 17px sans-serif';ctx.fillText('Z',-52,-52-Math.sin(performance.now()/400)*3);ctx.font='900 12px sans-serif';ctx.fillText('z',-42,-66-Math.sin(performance.now()/400+1)*3);
+    ctx.restore();return;
+  }
+  // 尾巴
+  ctx.strokeStyle='#f59e0b';ctx.lineWidth=10;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(26,-18);ctx.quadraticCurveTo(52,-30,48,-58+Math.sin(performance.now()/260)*6);ctx.stroke();
+  ctx.strokeStyle='#fff';ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(48,-52+Math.sin(performance.now()/260)*6);ctx.lineTo(48,-58+Math.sin(performance.now()/260)*6);ctx.stroke();
+  // 身體橘白
+  ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.ellipse(0,-30,34,30,0,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,-16,22,19,0,0,7);ctx.fill();
+  // 腳(白襪)
+  ctx.fillStyle='#fff';[-20,20].forEach(fx=>{ctx.beginPath();ctx.ellipse(fx,-3,12,7,0,0,7);ctx.fill();});
+  // 頭(微歪)
+  ctx.save();ctx.translate(0,-72);ctx.rotate(-.09);
+  ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.arc(0,0,27,0,7);ctx.fill();
+  ctx.beginPath();ctx.moveTo(-24,-16);ctx.lineTo(-20,-38);ctx.lineTo(-6,-24);ctx.fill();
+  ctx.beginPath();ctx.moveTo(24,-16);ctx.lineTo(20,-38);ctx.lineTo(6,-24);ctx.fill();
+  ctx.fillStyle='#fbcfe8';ctx.beginPath();ctx.moveTo(-19,-20);ctx.lineTo(-17,-31);ctx.lineTo(-10,-22);ctx.fill();
+  ctx.beginPath();ctx.moveTo(19,-20);ctx.lineTo(17,-31);ctx.lineTo(10,-22);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,12,16,12,0,0,7);ctx.fill();
+  // 雙眼霧、程度不同
+  if(cat.face==='dizzy'){ctx.strokeStyle='#3d2410';ctx.lineWidth=2.6;[-11,11].forEach(ex=>{ctx.beginPath();ctx.moveTo(ex-5,-6);ctx.lineTo(ex+5,4);ctx.moveTo(ex+5,-6);ctx.lineTo(ex-5,4);ctx.stroke();});}
+  else if(cat.face==='happy'){ctx.strokeStyle='#3d2410';ctx.lineWidth=2.8;[-11,11].forEach(ex=>{ctx.beginPath();ctx.arc(ex,0,6,Math.PI*1.1,Math.PI*1.9);ctx.stroke();});}
+  else{ctx.fillStyle='#cfe4ea';ctx.beginPath();ctx.ellipse(-11,-2,6,7,0,0,7);ctx.fill();
+       ctx.fillStyle='#8fb6c4';ctx.beginPath();ctx.ellipse(11,-2,6,7,0,0,7);ctx.fill();
+       ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.ellipse(-11,-2,4.4,5.4,0,0,7);ctx.fill();
+       ctx.beginPath();ctx.ellipse(11,-2,2.6,3.6,0,0,7);ctx.fill();
+       ctx.strokeStyle='#3d2410';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(-18,-13);ctx.lineTo(-5,-9);ctx.moveTo(18,-13);ctx.lineTo(5,-9);ctx.stroke();}
+  ctx.fillStyle='#f472b6';ctx.beginPath();ctx.moveTo(-3,7);ctx.lineTo(3,7);ctx.lineTo(0,11);ctx.fill();
+  ctx.strokeStyle='#3d2410';ctx.lineWidth=2.2;ctx.beginPath();
+  if(cat.face==='annoyed'){ctx.moveTo(-6,19);ctx.quadraticCurveTo(0,15,6,19);}else{ctx.arc(0,13,6,.3,Math.PI-.3);}
+  ctx.stroke();ctx.restore();ctx.restore();
+}
+
+function draw(){
+  const r=cv.parentElement.getBoundingClientRect();
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const g=ctx.createLinearGradient(0,0,0,r.height);g.addColorStop(0,'#2b1d33');g.addColorStop(.62,'#4a2c3a');g.addColorStop(1,'#6b3a2a');
+  ctx.fillStyle=g;ctx.fillRect(0,0,r.width,r.height);
+  ctx.translate(r.width/2-W*scale/2,r.height/2-H*scale/2);ctx.scale(scale,scale);
+  if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  // 月亮與星
+  ctx.fillStyle='#ffe9a8';ctx.beginPath();ctx.arc(332,64,26,0,7);ctx.fill();
+  ctx.fillStyle='#2b1d33';ctx.beginPath();ctx.arc(346,56,22,0,7);ctx.fill();
+  ctx.fillStyle='rgba(255,240,200,.8)';for(let i=0;i<26;i++){const sx=(i*67)%W,sy=(i*41)%210;ctx.fillRect(sx,sy,2.4,2.4);}
+  // 地面
+  ctx.fillStyle='#3a2430';ctx.fillRect(-30,544,W+60,H-544+30);
+  ctx.fillStyle='rgba(255,217,160,.16)';ctx.fillRect(-30,544,W+60,4);
+  // 句子混凝土字
+  const fallOff=state==='fall'?-Math.pow(1-Math.min(1,stateT/.75),2)*340:0;
+  chars.forEach(c=>{
+    ctx.save();if(c.broken)ctx.globalAlpha=Math.max(0,1-c.fallY/70);ctx.translate(c.x+(c.wob?Math.sin(performance.now()/28)*4*c.wob:0),c.y+fallOff+c.fallY);ctx.rotate(c.rot+(c.wob?Math.sin(performance.now()/34)*.05*c.wob:0));
+    const warm=state==='warm'||state==='end';
+    ctx.fillStyle=c.broken?'#5b4a42':warm?'#f7c873':'#8d8578';
+    ctx.strokeStyle=warm?'#b45309':'#4c4438';ctx.lineWidth=3;
+    const w=c.w-5,h=c.h;
+    ctx.beginPath();ctx.roundRect(-w/2,0,w,h,9);ctx.fill();ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(-w/2+4,5,w-8,10);
+    ctx.fillStyle=warm?'#7c2d12':'#2e2a24';ctx.font='900 '+Math.min(44,w*.82)+'px "PingFang TC","Microsoft JhengHei",serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(c.ch,0,h/2+3);
+    if(c.crack>0&&!c.broken){ctx.strokeStyle='#241f18';ctx.lineWidth=2.4;ctx.beginPath();
+      ctx.moveTo(-w/4,4);ctx.lineTo(-4,h*.36);ctx.lineTo(-w/5,h*.62);ctx.lineTo(2,h-5);
+      ctx.moveTo(-4,h*.36);ctx.lineTo(w/4,h*.5);ctx.stroke();}
+    ctx.restore();
+  });
+  // 影子+貓
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(cat.x,550,42,9,0,0,7);ctx.fill();
+  drawCat(cat.x,448+fallOff,1);
+  // 愛心
+  hearts.forEach(h=>{if(h.t<0)return;ctx.save();ctx.translate(h.x,h.y);ctx.globalAlpha=Math.max(0,1-h.t/2.4);ctx.fillStyle='#fb7185';ctx.font='22px sans-serif';ctx.textAlign='center';ctx.fillText('♥',0,0);ctx.restore();});
+  // 灰塵
+  dust.forEach(p=>{ctx.fillStyle=p.col+(0.55*(1-p.t/p.life))+')';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();});
+  // 對話泡
+  if(speechT>0&&speech){ctx.font='900 19px "PingFang TC",sans-serif';const tw=ctx.measureText(speech).width+28;
+    const bx=Math.max(8,Math.min(W-tw-8,cat.x-tw/2)),by=252;
+    ctx.fillStyle='#fff8ec';ctx.strokeStyle='#3d2410';ctx.lineWidth=3;
+    ctx.beginPath();ctx.roundRect(bx,by,tw,42,14);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(cat.x-8,by+40);ctx.lineTo(cat.x+8,by+40);ctx.lineTo(cat.x,by+56);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='#3d2410';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(speech,bx+tw/2,by+22);}
+  if(state==='warm'||state==='end'){
+    const warm=chars.filter(c=>!c.broken).map(c=>c.ch).join('');
+    ctx.fillStyle='#ffe9a8';ctx.font='900 30px "PingFang TC",sans-serif';ctx.textAlign='center';
+    ctx.fillText('「'+warm+'」',W/2,168);
+  }
+  if(charge>=0){const cx=cat.x,cy=448-118;ctx.lineWidth=7;ctx.strokeStyle='rgba(255,248,236,.35)';
+    ctx.beginPath();ctx.arc(cx,cy,30,0,7);ctx.stroke();
+    ctx.strokeStyle='#ffb340';ctx.beginPath();ctx.arc(cx,cy,30,-Math.PI/2+0.35*Math.PI*2,-Math.PI/2+0.82*Math.PI*2);ctx.stroke();
+    ctx.fillStyle=charge>=0.35&&charge<=0.82?'#ffb340':'#fff8ec';ctx.beginPath();
+    const a=-Math.PI/2+Math.min(1,charge)*Math.PI*2;ctx.arc(cx+Math.cos(a)*30,cy+Math.sin(a)*30,7,0,7);ctx.fill();
+    ctx.font='900 15px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff3d6';ctx.fillText('🐾',cx,cy+5);}
+  if(state==='warm'||state==='end'){ctx.save();ctx.translate(W-52,556);ctx.rotate(-.12);
+    ctx.fillStyle='#c92415';ctx.beginPath();ctx.roundRect(-34,-34,68,68,10);ctx.fill();
+    ctx.fillStyle='#fff8ec';ctx.font='900 21px "PingFang TC",serif';ctx.textAlign='center';
+    ctx.fillText('貓不',0,-8);ctx.fillText('認',0,20);ctx.restore();}
+  if(state==='fail'){ctx.fillStyle='#fff3d6';ctx.font='900 30px "PingFang TC",sans-serif';ctx.textAlign='center';ctx.fillText('狠話還壓著喵…',W/2,200);}
+}
+function loop(ts){const dt=Math.min(.05,(ts-lastTs)/1000||0);lastTs=ts;update(dt);draw();requestAnimationFrame(loop);}
+
+// ---- 操作: 拖移動、點踩、按鈕、鍵盤 ----
+let pDown=null;
+function toGame(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left-(r.width-W*scale)/2)/scale,y:(e.clientY-r.top-(r.height-H*scale)/2)/scale};}
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const p=toGame(e);pDown={x:p.x,t:performance.now()};cat.target=p.x;});
+cv.addEventListener('pointermove',e=>{if(pDown)cat.target=toGame(e).x;});
+cv.addEventListener('pointerup',e=>{if(pDown&&performance.now()-pDown.t<240&&Math.abs(toGame(e).x-pDown.x)<14){say('按住「踩」，圈到橘色放開喵');}pDown=null;});
+const stompBtn=document.getElementById('stomp');
+stompBtn.addEventListener('pointerdown',e=>{e.preventDefault();if(state==='play'&&cat.dizzy<=0&&cat.stompT<0)charge=0;});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>stompBtn.addEventListener(ev,()=>{if(charge>=0){const v=charge;charge=-1;chargeRelease(v);}}));
+addEventListener('keyup',e=>{if(e.key===' '&&charge>=0){const v=charge;charge=-1;chargeRelease(v);}});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')cat.target=cat.x-56;if(e.key==='ArrowRight')cat.target=cat.x+56;if(e.key===' '&&!e.repeat){e.preventDefault();if(state==='play'&&charge<0)charge=0;}});
+
+function warmSentence(){return rounds.map(r=>[...r.s].filter((_,i)=>!r.bad.includes(i)).join('')).join('／');}
+function showEnd(win){
+  if(finished)return;finished=true;
+  const acc=stomps?Math.round(hits/stomps*100):0;
+  document.getElementById('ov-h').textContent=win?'踩完了喵':'被狠話壓扁了';
+  document.getElementById('ov-title').textContent=!win?'稱號：混凝土貓餅':acc>=85?'稱號：狠話拆除專家':acc>=60?'稱號：腳滑但有愛':'稱號：亂踩一通的貓';
+  document.getElementById('ov-warm').textContent=win?'「'+warmSentence()+'」':'';
+  document.getElementById('ov-p').textContent=win?'一句狠話被貓踩暖了。截圖傳給那個人，或寫一句砸給朋友踩。':'時間到了，狠話還在。再踩一次，這次看準壞字。';
+  document.getElementById('ov-time').textContent=Math.ceil(Math.max(0,timeLeft));
+  document.getElementById('ov-acc').textContent=acc+'%';
+  setTimeout(()=>document.getElementById('overlay').classList.add('show'),win?900:500);
+  try{if(window.JumiCore&&JumiCore.settle)JumiCore.settle({game:'cat-says-no',win,score:Math.round(timeLeft)+hits*10});}catch(e){}
+}
+document.getElementById('again').addEventListener('click',()=>{document.getElementById('overlay').classList.remove('show');finished=false;timeLeft=75;stomps=0;hits=0;hearts=[];startRound(0);});
+async function copyText(t,msg){try{await navigator.clipboard.writeText(t);}catch(e){prompt('複製這個連結',t);}document.getElementById('copied').textContent=msg;}
+document.getElementById('share').addEventListener('click',()=>copyText(location.origin+'/games/cat-says-no/','連結複製好了，砸給朋友喵'));
+
+// ---- 自訂狠話 ----
+const customEl=document.getElementById('custom'),pickEl=document.getElementById('pickchars');let picked=new Set();
+customEl.addEventListener('input',()=>{picked=new Set();pickEl.innerHTML='';
+  [...customEl.value.trim()].forEach((ch,i)=>{const b=document.createElement('button');b.textContent=ch;b.type='button';
+    b.addEventListener('click',()=>{picked.has(i)?picked.delete(i):picked.add(i);b.classList.toggle('bad');});pickEl.appendChild(b);});});
+document.getElementById('make-link').addEventListener('click',()=>{
+  const s=customEl.value.trim();
+  if([...s].length<4){document.getElementById('copied').textContent='至少寫 4 個字喵';return;}
+  if(picked.size<1||picked.size>=[...s].length){document.getElementById('copied').textContent='標記壞字，但要留一句暖話喵';return;}
+  copyText(location.origin+'/games/cat-says-no/?s='+encodeURIComponent(s)+'&b='+[...picked].sort().join(','),'狠話連結複製好了，砸過去喵');
+});
+
+startRound(0);requestAnimationFrame(loop);
+// 測試掛鉤(退化模擬/自動真玩)
+window.__catSaysNo={get state(){return state},get timeLeft(){return timeLeft},get roundIdx(){return roundIdx},
+  moveTo(x){cat.target=x},stomp,chargeRelease,chars:()=>chars.map(c=>({ch:c.ch,bad:c.bad,broken:c.broken,x:c.x})),catX:()=>cat.x};
+</script>
+</body>
+</html>
