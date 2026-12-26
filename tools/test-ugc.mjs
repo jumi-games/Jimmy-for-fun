@@ -78,10 +78,14 @@ t('scan network_api fetch/ws/beacon',
   && scanHtml('new WebSocket(u)').includes('network_api')
   && scanHtml('navigator.sendBeacon(u)').includes('network_api')
   && scanHtml('new XMLHttpRequest()').includes('network_api'));
-t('scan dangerous eval/cookie/storage/open/location/parent',
+t('scan storage separated from dangerous',
+  scanHtml('localStorage.getItem(1)').includes('storage')
+  && !scanHtml('localStorage.getItem(1)').includes('dangerous')
+  && scanHtml('sessionStorage.setItem(1,2)').includes('storage')
+  && !scanHtml('sessionStorage.setItem(1,2)').includes('dangerous'));
+t('scan dangerous eval/cookie/open/location/parent',
   scanHtml('eval(x)').includes('dangerous')
   && scanHtml('document.cookie').includes('dangerous')
-  && scanHtml('localStorage.getItem(1)').includes('dangerous')
   && scanHtml('window.open(u)').includes('dangerous')
   && scanHtml("location='https://evil.example'").includes('dangerous')
   && scanHtml('top.location.href=u').includes('dangerous')

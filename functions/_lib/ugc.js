@@ -62,12 +62,18 @@ const SCAN_RULES = [
     /\bsendBeacon\b/,
     /\bimportScripts\s*\(/,
   ]],
+  // storage 與 dangerous 分離（2026-12-26 審核標準修正）：localStorage 存最高分
+  // 是正常遊戲行為，且 CSP sandbox opaque origin 下碰不到主站 storage、
+  // 存取還會 throw（沒 try/catch 的遊戲在沙盒裡會死，審核時真玩驗證）。
+  // 混在 dangerous 裡會讓每款存分遊戲都像惡意程式，審核員反而看不見真危險。
+  ['storage', [
+    /\blocalStorage\b/,
+    /\bsessionStorage\b/,
+  ]],
   ['dangerous', [
     /\beval\s*\(/,
     /\bFunction\s*\(/,
     /\bdocument\s*\.\s*cookie\b/,
-    /\blocalStorage\b/,
-    /\bsessionStorage\b/,
     /\bwindow\s*\.\s*open\s*\(/,
     // location = / location.href = / location.assign( / window.location =
     /\blocation\s*(?:\.\s*(?:href|assign|replace)\s*)?[=(]/,

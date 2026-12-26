@@ -14,6 +14,8 @@
 //      curl -H "x-ugc-admin-token: $UGC_ADMIN_TOKEN" \
 //        https://jumi-games.pages.dev/api/ugc/review
 //    flags 非空的先看：external_ref/network_api/dangerous/form/iframe_embed。
+//    storage（localStorage 存分）已與 dangerous 分離：沙盒 opaque origin 碰不到
+//    主站 storage，只需真玩確認有 try/catch、不會在沙盒裡 throw 死掉。
 //    要看 html 全文（事前沙箱掃描）走 GET /api/ugc/review-html?id=<id>，
 //    同一把 admin token、rate limit + audit log，只回待審本體逐件取；
 //    本端點仍不回全文，避免 token 外洩時一次倒出全部投稿。
