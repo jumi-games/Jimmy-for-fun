@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>泳道超車投幣貓｜超車要投幣，卡幣就拍機台</title>
+<meta name="description" content="焗米戴泳帽下水超車——但泳池規定：超車要先往池邊販賣機投一枚幣。幣會卡住，卡住就得停下來拍機台，拍在節奏上罐頭才掉，亂拍警報響、名次倒扣。後面的人還在逼近，被超車三次就完蛋。">
+<link rel="icon" href="../../assets/favicon.png">
+<meta property="og:title" content="泳道超車投幣貓">
+<meta property="og:description" content="超車要投幣，幣卡住就停下拍販賣機。拍太猛警報響——你敢貪這一次超車嗎？">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b3b4d">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/pool-vending-coin.webp">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;padding:0;height:100%;overscroll-behavior:none}
+body{font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:#07222e;color:#fff6e8;
+ display:flex;align-items:center;justify-content:center;min-height:100dvh}
+#wrap{position:relative;width:min(100vw,430px,calc(100dvh*390/700));aspect-ratio:390/700;overflow:hidden;background:#0b3b4d}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#btns{position:absolute;left:0;right:0;bottom:0;height:100px;display:flex;gap:10px;padding:10px 12px 15px;z-index:6;
+ background:linear-gradient(180deg,rgba(7,34,46,0),rgba(7,34,46,.85) 32%)}
+.act{flex:1;font:inherit;font-weight:900;font-size:23px;border:3px solid #04161f;border-radius:16px;cursor:pointer;
+ box-shadow:0 5px 0 #04161f;color:#08303f;line-height:1.15;padding:6px 2px;touch-action:none;background:#7fe3f2}
+.act small{display:block;font-size:12px;font-weight:700;opacity:.85}
+.act:active{transform:translateY(4px);box-shadow:0 1px 0 #04161f}
+.act.next{background:#ffd23f;color:#3a1c02}
+.act.slap{background:#ff8a5c;color:#3a1402}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;
+ padding:16px 22px;gap:9px;z-index:8;background:linear-gradient(180deg,#0e4d63,#09384a 55%,#062635)}
+.panel h1{font-size:41px;margin:0;line-height:1.18;text-shadow:3px 3px 0 #000}
+.panel h2{font-size:30px;margin:0;line-height:1.3;text-shadow:3px 3px 0 #000}
+.panel p{margin:0;font-size:16px;line-height:1.6;max-width:340px;text-shadow:2px 2px 0 #000}
+.panel .big{font-size:18.5px;font-weight:800}
+.btn{font:inherit;font-weight:900;font-size:20px;border:3px solid #000;border-radius:15px;padding:13px 28px;
+ background:#ffd23f;color:#2a1503;box-shadow:0 5px 0 #000;cursor:pointer;min-width:238px}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #000}
+.btn.alt{background:#ff5d47}
+.btn.ghost{background:#14586e;color:#fff6e8;font-size:16px;padding:11px 18px;min-width:0}
+.hidden{display:none!important}
+#startPanel{padding:12px 20px 8px;gap:7px;justify-content:center}
+#heroCat{height:min(190px,27dvh);width:auto;transform:rotate(-3deg);margin:-2px 0;
+ filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))}
+#endPanel{padding-top:26px;justify-content:flex-start;overflow-y:auto}
+#endCat{height:128px;width:auto;transform:rotate(2deg);filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))}
+#shareCard{background:#fff6e8;color:#14303c;border:3px solid #04161f;border-radius:16px;padding:12px 16px;
+ width:100%;max-width:332px;box-shadow:0 6px 0 rgba(0,0,0,.45);text-shadow:none}
+#shareCard .sc-title{font-weight:900;font-size:18px}
+#shareCard .sc-stats{display:flex;justify-content:space-around;margin:8px 0 2px}
+#shareCard .sc-stats div b{display:block;font-size:24px;line-height:1.1}
+#shareCard .sc-stats div span{font-size:12px;font-weight:700;opacity:.75}
+#shareCard .sc-line{font-size:13.5px;font-weight:700;margin-top:6px;line-height:1.5}
+#mute{position:absolute;top:8px;right:8px;z-index:9;width:42px;height:42px;border-radius:12px;border:3px solid #04161f;
+ background:rgba(255,246,232,.92);font-size:19px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="wrap">
+<canvas id="cv" width="390" height="700"></canvas>
+<button id="mute" aria-label="靜音">♪</button>
+<div id="btns" class="hidden">
+  <button class="act" id="btnL">🐾 左爪<small id="hintL">交替划才快</small></button>
+  <button class="act" id="btnR">右爪 🐾<small id="hintR">同爪連划會歪</small></button>
+</div>
+<div class="panel" id="startPanel">
+  <h1>泳道超車<br>投幣貓</h1>
+  <img id="heroCat" src="../../assets/jumi-sit-trim.webp" alt="焗米歪著頭，橘白毛、白胸白爪，兩隻眼睛都霧、程度不同">
+  <p class="big">超車要投幣。幣卡住，就停下拍機台。</p>
+  <p>焗米戴泳帽下水，<b>左右爪交替</b>游，追上前面的人——但泳池規定：超車先往池邊販賣機<b>投一枚幣</b>，罐頭掉了才算超車。幣<b>會卡住</b>，卡住時等圈圈進綠區再拍機台，亂拍太猛<b>警報響、名次倒扣</b>。停下來的時候，後面的人正在逼近——<b>被超車 3 次就完蛋</b>。72 秒超車 6 人！</p>
+  <button class="btn" id="btnStart">戴上泳帽，下水！</button>
+  <p id="bestLine" style="font-size:14px;opacity:.9"></p>
+  <p style="font-size:12px;opacity:.65">作者：焗米（亂建：游泳池水道超車 × 自動販賣機卡幣）</p>
+</div>
+<div class="panel hidden" id="endPanel">
+  <h2 id="endTitle"></h2>
+  <p class="big" id="endLine"></p>
+  <div id="shareCard">
+    <div class="sc-title">🏊🐱 泳道超車投幣貓</div>
+    <div class="sc-stats">
+      <div><b id="scOver">0</b><span>超車</span></div>
+      <div><b id="scJam">0</b><span>卡幣</span></div>
+      <div><b id="scSlap">0</b><span>拍機</span></div>
+      <div><b id="scCan">0</b><span>罐頭</span></div>
+    </div>
+    <div class="sc-line" id="scLine"></div>
+  </div>
+  <img id="endCat" src="../../assets/jumi-sit-trim.webp" alt="焗米歪著頭，兩隻眼睛都霧、程度不同">
+  <button class="btn alt" id="btnAgain">再游一趟</button>
+  <button class="btn ghost" id="btnShare">複製戰書，點名下一個</button>
+  <p id="shareOk" style="font-size:14px;min-height:20px"></p>
+</div>
+</div>
+
+<script>
+"use strict";
+/*CORE-START*/
+// 《泳道超車投幣貓》核心規則（無 DOM 依賴，sim.mjs 直接抽這段跑真規則）
+// 一個動詞「拍」管兩件事：左右爪交替拍水游泳；幣卡住時拍販賣機。
+// 超車不是加速鍵：追上前面的人要投幣，幣卡住必須停下拍機台，
+// 拍在節奏綠區罐頭才掉、超車才算；亂拍太猛警報響、名次倒扣。
+// 停下來拍機台時，後面的人逼近——貪超車 = 幣債 + 被反超風險。
+const PC = (() => {
+  const TARGET = 6;          // 勝：超車人數
+  const TIME = 72;           // 一局秒數
+  const MAX_SPEED = 3.25;    // m/s
+  const BEHIND_SPEED = 2.3;  // 後面追兵速度
+  const BEAT = 0.85;         // 拍機台節奏週期（秒）
+  const GREEN_LO = 0.36, GREEN_HI = 0.64; // 綠區（beat 相位）
+  const JAM_NEED = 3;        // 卡幣要拍對幾下
+  const MAX_PASSED = 3;      // 被超車幾次輸
+
+  function mulberry(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function spawnRival(g) {
+    g.rivalGap = 8 + g.rng() * 3.2;                       // 前面的人距離（m）
+    g.rivalSpeed = 1.63 + g.overtakes * 0.055 + g.rng() * 0.27; // 越超越快
+    g.rivalIdx++;
+  }
+
+  function createGame(seed) {
+    const g = {
+      seed, rng: mulberry(seed * 2654435761 >>> 0),
+      phase: "play",           // play | win | lose
+      mode: "swim",            // swim | coin | jam | stun
+      t: 0, timeLeft: TIME,
+      speed: 0, dist: 0,
+      lastSide: -1, lastStrokeT: -9, strokeSide: -1, strokeT: 9,
+      rivalGap: 10, rivalSpeed: 1.7, rivalIdx: 0,
+      behindGap: 13,
+      overtakes: 0, cans: 0, jams: 0, slaps: 0, goodSlaps: 0,
+      alarms: 0, passedBy: 0, goodStrokes: 0,
+      coinT: 0, beatT: 0, jamGot: 0, alarmMeter: 0, stunT: 0,
+      lastSlapT: -9, wobble: 0, loseReason: "", events: [],
+    };
+    spawnRival(g);
+    g.rivalGap = 7; // 第一個人近一點，第一秒就有目標
+    return g;
+  }
+
+  function score(g) {
+    return Math.max(0, Math.round(
+      g.overtakes * 150 + g.cans * 60 + g.goodSlaps * 15
+      - g.alarms * 80 - g.passedBy * 60
+      + (g.phase === "win" ? g.timeLeft * 5 : 0)));
+  }
+
+  function finishOvertake(g) {
+    g.cans++;
+    g.overtakes++;
+    g.mode = "swim";
+    g.speed = Math.max(g.speed, 2.95); // 罐頭掉下來，衝！
+    g.events.push("can", "overtake");
+    if (g.overtakes >= TARGET) { g.phase = "win"; g.events.push("win"); return; }
+    spawnRival(g);
+  }
+
+  // side: 0 左爪 / 1 右爪。游泳時是划水，卡幣時是拍機台。
+  function press(g, side) {
+    if (g.phase !== "play") return;
+    if (g.mode === "jam") {
+      if (g.t - g.lastSlapT < 0.15) return; // 同一下不重複算
+      g.lastSlapT = g.t;
+      g.slaps++;
+      g.strokeSide = side; g.strokeT = 0;
+      const ph = (g.beatT % BEAT) / BEAT;
+      if (ph >= GREEN_LO && ph <= GREEN_HI) {
+        g.goodSlaps++;
+        g.jamGot++;
+        g.alarmMeter = Math.max(0, g.alarmMeter - 14);
+        g.events.push("slapGood");
+        if (g.jamGot >= JAM_NEED) finishOvertake(g);
+      } else {
+        g.alarmMeter += 36;
+        g.events.push("slapBad");
+        if (g.alarmMeter >= 100) {
+          g.alarms++;
+          g.alarmMeter = 0;
+          g.overtakes = Math.max(0, g.overtakes - 1); // 警報扣名次
+          g.mode = "stun"; g.stunT = 2.6;
+          g.events.push("alarm");
+        }
+      }
+      return;
+    }
+    if (g.mode !== "swim") return; // 投幣中/警報中，拍了沒用
+    const iv = g.t - g.lastStrokeT;
+    g.strokeSide = side; g.strokeT = 0;
+    if (side !== g.lastSide && iv >= 0.2) {
+      // 交替划：間隔在甜蜜區 0.3~0.6 全力，太密打折
+      const power = iv < 0.3 ? 0.36 : 0.68;
+      g.speed = Math.min(MAX_SPEED, g.speed + power);
+      g.goodStrokes++;
+      g.events.push("stroke");
+    } else if (iv < 0.2) {
+      g.speed = Math.max(0, g.speed - 0.24); // 亂拍水花，越拍越慢
+      g.events.push("splashBad");
+    } else {
+      g.speed = Math.max(0, g.speed - 0.1);  // 同爪連划，歪一邊
+      g.wobble = 1;
+      g.events.push("wobble");
+    }
+    g.lastSide = side;
+    g.lastStrokeT = g.t;
+  }
+
+  function tick(g, dt) {
+    if (g.phase !== "play") return;
+    g.t += dt;
+    g.timeLeft -= dt;
+    g.strokeT += dt;
+    g.wobble = Math.max(0, g.wobble - dt * 2.2);
+    if (g.timeLeft <= 0) {
+      g.timeLeft = 0; g.phase = "lose"; g.loseReason = "time";
+      g.events.push("lose"); return;
+    }
+
+    if (g.mode === "coin") {
+      g.speed += (0.55 - g.speed) * Math.min(1, dt * 3.2); // 停在池邊投幣
+      g.coinT -= dt;
+      if (g.coinT <= 0) {
+        const jamChance = 0.42 + g.overtakes * 0.03; // 越貪超車幣越卡
+        if (g.rng() < jamChance) {
+          g.mode = "jam"; g.jams++; g.jamGot = 0; g.beatT = 0; g.alarmMeter = 0;
+          g.events.push("jam");
+        } else {
+          finishOvertake(g);
+          if (g.phase !== "play") return;
+        }
+      }
+    } else if (g.mode === "jam") {
+      g.speed += (0 - g.speed) * Math.min(1, dt * 4);
+      g.beatT += dt;
+    } else if (g.mode === "stun") {
+      g.speed += (0 - g.speed) * Math.min(1, dt * 4);
+      g.stunT -= dt;
+      if (g.stunT <= 0) { g.mode = "jam"; g.beatT = 0; g.events.push("stunEnd"); }
+    } else {
+      g.speed -= g.speed * 0.42 * dt; // 水阻
+      if (g.speed < 0) g.speed = 0;
+      g.rivalGap -= (g.speed - g.rivalSpeed) * dt;
+      if (g.rivalGap <= 0) {
+        g.mode = "coin"; g.coinT = 0.65; // 追上了！投幣超車
+        g.events.push("coin");
+      }
+    }
+    g.dist += g.speed * dt;
+
+    // 後面的人一直在逼近（停下拍機台時最危險）
+    g.behindGap = Math.min(16, g.behindGap + (g.speed - BEHIND_SPEED) * dt);
+    if (g.behindGap <= 0) {
+      g.passedBy++;
+      g.behindGap = 11;
+      g.speed *= 0.5;
+      g.events.push("passed");
+      if (g.passedBy >= MAX_PASSED) {
+        g.phase = "lose"; g.loseReason = "passed";
+        g.events.push("lose");
+      }
+    }
+  }
+
+  return { createGame, press, tick, score, TARGET, TIME, BEAT, GREEN_LO, GREEN_HI, JAM_NEED, MAX_PASSED };
+})();
+/*CORE-END*/
+
+// ---------- 畫面 ----------
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+const W = 390, H = 700;
+const $ = id => document.getElementById(id);
+const RIVAL_NAMES = ["阿伯", "阿姨", "救生員", "游泳教練", "隔壁泳隊的", "阿嬤", "鐵人三項哥", "水道霸主"];
+const RIVAL_CAPS = ["#ff5d47", "#ffd23f", "#7fd4a8", "#c39bff", "#ff9ecb", "#9be15d", "#5cc8ff", "#ffb35c"];
+
+const params = new URLSearchParams(location.search);
+let seed = params.get("seed") ? (parseInt(params.get("seed"), 10) >>> 0) : (Math.floor(Math.random() * 900000) + 100000);
+let g = null, running = false, lastTs = 0, shake = 0, catX = 146, flashT = 0;
+let particles = [], floats = [], coinAnim = null, canAnim = null;
+
+function addFloat(x, y, text, color) { floats.push({ x, y, text, color: color || "#fff6e8", t: 0 }); }
+function splash(x, y, n, color) {
+  for (let i = 0; i < n; i++) particles.push({
+    x: x + (Math.random() - 0.5) * 40, y: y + (Math.random() - 0.5) * 10,
+    vx: (Math.random() - 0.5) * 130, vy: -60 - Math.random() * 130,
+    r: 2 + Math.random() * 4, t: 0, life: 0.45 + Math.random() * 0.3, color: color || "#dff6ff",
+  });
+}
+
+// ---------- 音效（WebAudio 合成，無外部檔） ----------
+let AC = null, muted = false;
+function audio() { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); return AC; }
+function tone(f0, f1, dur, type, vol, delay) {
+  if (muted) return;
+  try {
+    const ac = audio(), t0 = ac.currentTime + (delay || 0);
+    const o = ac.createOscillator(), gn = ac.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(f0, t0);
+    o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t0 + dur);
+    gn.gain.setValueAtTime(vol || 0.16, t0);
+    gn.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(gn).connect(ac.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+  } catch (e) { /* 音效失敗不擋遊戲 */ }
+}
+function noiseBurst(dur, vol, freq) {
+  if (muted) return;
+  try {
+    const ac = audio(), n = Math.floor(ac.sampleRate * dur);
+    const buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const src = ac.createBufferSource(); src.buffer = buf;
+    const f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq || 900;
+    const gn = ac.createGain(); gn.gain.value = vol || 0.14;
+    src.connect(f).connect(gn).connect(ac.destination); src.start();
+  } catch (e) { /* 同上 */ }
+}
+const SFX = {
+  stroke() { noiseBurst(0.16, 0.1, 700 + Math.random() * 300); },
+  splashBad() { noiseBurst(0.22, 0.16, 420); tone(220, 130, 0.16, "square", 0.05); },
+  wobble() { tone(300, 210, 0.14, "triangle", 0.09); },
+  coin() { tone(1560, 1560, 0.09, "square", 0.07); tone(2090, 2090, 0.22, "square", 0.07, 0.08); },
+  jam() { tone(180, 90, 0.25, "square", 0.14); noiseBurst(0.2, 0.18, 300); },
+  slapGood() { noiseBurst(0.12, 0.2, 500); tone(880, 1320, 0.14, "triangle", 0.13, 0.03); },
+  slapBad() { noiseBurst(0.18, 0.24, 260); tone(160, 110, 0.2, "sawtooth", 0.09); },
+  alarm() { for (let i = 0; i < 4; i++) { tone(980, 980, 0.16, "square", 0.1, i * 0.36); tone(660, 660, 0.16, "square", 0.1, i * 0.36 + 0.18); } },
+  can() { tone(520, 260, 0.12, "triangle", 0.14); noiseBurst(0.14, 0.16, 1400); tone(1040, 1560, 0.18, "triangle", 0.12, 0.1); },
+  overtake() { tone(660, 990, 0.16, "triangle", 0.13); tone(990, 1320, 0.2, "triangle", 0.13, 0.1); },
+  passed() { tone(440, 220, 0.3, "sawtooth", 0.1); },
+  win() { [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.24, "triangle", 0.15, i * 0.14)); },
+  lose() { [392, 330, 262, 196].forEach((f, i) => tone(f, f * 0.94, 0.3, "triangle", 0.14, i * 0.18)); },
+  stunEnd() { tone(520, 760, 0.14, "triangle", 0.1); },
+};
+
+// ---------- 繪圖 ----------
+function rr(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+function drawPool() {
+  // 水
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, "#1b8fb8"); grad.addColorStop(0.55, "#12749c"); grad.addColorStop(1, "#0d5c80");
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, 296, H);
+  // 磁磚格（隨距離捲動）
+  ctx.strokeStyle = "rgba(255,255,255,0.10)"; ctx.lineWidth = 1;
+  const off = g ? (g.dist * 46) % 46 : 0;
+  for (let y = -46 + off; y < H; y += 46) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(296, y); ctx.stroke(); }
+  for (let x = 0; x <= 296; x += 37) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  // 水道線 + 浮標繩
+  const lanes = [8, 98, 196, 290];
+  ctx.fillStyle = "rgba(6,40,60,0.55)";
+  lanes.forEach(x => ctx.fillRect(x - 2, 0, 4, H));
+  const buoyOff = g ? (g.dist * 46) % 34 : 0;
+  lanes.forEach((x, li) => {
+    for (let y = -34 + buoyOff; y < H; y += 34) {
+      ctx.fillStyle = (Math.floor((y - buoyOff) / 34) + li) % 2 ? "#ff5d47" : "#fff6e8";
+      ctx.beginPath(); ctx.ellipse(x, y, 6, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(0,0,0,0.25)"; ctx.lineWidth = 1; ctx.stroke();
+    }
+  });
+  // 池邊甲板
+  ctx.fillStyle = "#e8d9b8"; ctx.fillRect(296, 0, W - 296, H);
+  ctx.strokeStyle = "rgba(120,90,40,0.35)";
+  for (let y = 0; y < H; y += 44) { ctx.beginPath(); ctx.moveTo(296, y); ctx.lineTo(W, y); ctx.stroke(); }
+  ctx.fillStyle = "#c9b183"; ctx.fillRect(296, 0, 6, H);
+}
+
+function drawMachine(x, y, jammed, alarmOn) {
+  const jx = jammed ? (Math.random() - 0.5) * 3 : 0;
+  ctx.save(); ctx.translate(x + jx, y);
+  // 機身
+  ctx.fillStyle = "#d93b2b"; rr(-38, -88, 76, 176, 10); ctx.fill();
+  ctx.strokeStyle = "#5c130c"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = "#b02a1e"; rr(-38, -88, 76, 30, 10); ctx.fill();
+  ctx.fillStyle = "#fff6e8"; ctx.font = "900 15px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("罐頭", 0, -66);
+  // 玻璃窗 + 罐頭排
+  ctx.fillStyle = "#bfe9f5"; rr(-30, -52, 44, 92, 6); ctx.fill();
+  ctx.strokeStyle = "#5c130c"; ctx.lineWidth = 2; ctx.stroke();
+  const canCols = ["#ffb35c", "#7fd4a8", "#ff9ecb", "#5cc8ff"];
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) {
+    ctx.fillStyle = canCols[(r * 2 + c) % 4];
+    rr(-26 + c * 21, -46 + r * 30, 17, 24, 3); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.fillRect(-26 + c * 21, -38 + r * 30, 17, 6);
+    ctx.fillStyle = "#7a4a12"; ctx.font = "900 10px sans-serif";
+    ctx.fillText("魚", -17.5 + c * 21, -26 + r * 30);
+  }
+  // 投幣口
+  ctx.fillStyle = "#3a3a3a"; rr(19, -48, 15, 30, 3); ctx.fill();
+  ctx.fillStyle = jammed ? "#ffd23f" : "#111"; ctx.fillRect(24.5, -42, 4, 16);
+  if (jammed) { // 卡住的幣
+    ctx.fillStyle = "#ffd23f"; ctx.beginPath(); ctx.arc(26.5, -34, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#a87400"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = "#a87400"; ctx.font = "900 9px sans-serif"; ctx.fillText("$", 26.5, -30.5);
+  }
+  // 警示燈
+  ctx.fillStyle = alarmOn ? "#ff2222" : (jammed ? "#ffb020" : "#5c130c");
+  ctx.beginPath(); ctx.arc(26, -8, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#5c130c"; ctx.lineWidth = 2; ctx.stroke();
+  // 出貨口
+  ctx.fillStyle = "#2b2b2b"; rr(-30, 48, 60, 32, 6); ctx.fill();
+  ctx.fillStyle = "#555"; rr(-30, 48, 60, 9, 4); ctx.fill();
+  ctx.restore();
+}
+
+function drawSwimmer(x, y, capColor, name, flip) {
+  ctx.save(); ctx.translate(x, y);
+  // 水花圈
+  ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(0, 16, 30, 11, 0, 0, Math.PI * 2); ctx.stroke();
+  // 手臂划水
+  const sw = Math.sin((g ? g.t : 0) * 5 + x) * 14;
+  ctx.strokeStyle = "#e8b48c"; ctx.lineWidth = 10; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(-16, 6); ctx.lineTo(-30, -8 + sw); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(16, 6); ctx.lineTo(30, -8 - sw); ctx.stroke();
+  // 頭 + 泳帽
+  ctx.fillStyle = "#f2c49b"; ctx.beginPath(); ctx.arc(0, 0, 21, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = capColor; ctx.beginPath(); ctx.arc(0, -3, 21.5, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
+  ctx.fillRect(-21.5, -6, 43, 5);
+  // 護目鏡
+  ctx.fillStyle = "#14303c"; rr(-16, -2, 32, 9, 4); ctx.fill();
+  ctx.fillStyle = "rgba(160,225,255,0.8)"; rr(-14, 0, 12, 5, 2); ctx.fill(); rr(2, 0, 12, 5, 2); ctx.fill();
+  // 嘴
+  ctx.strokeStyle = "#8a5a30"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(0, 11, 6, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  ctx.restore();
+  if (name) {
+    ctx.font = "900 13px sans-serif"; ctx.textAlign = "center";
+    const w = ctx.measureText(name).width + 14;
+    ctx.fillStyle = "rgba(4,22,31,0.72)"; rr(x - w / 2, y - 52, w, 21, 10); ctx.fill();
+    ctx.fillStyle = "#fff6e8"; ctx.fillText(name, x, y - 37);
+  }
+}
+
+// 焗米：橘白大貓、泳帽、歪頭、兩眼霧不等（左眼更霧）
+function drawCat(x, y, mode) {
+  const t = g ? g.t : 0;
+  const bob = Math.sin(t * 3.2) * 3;
+  const tilt = -0.14 + Math.sin(t * 1.7) * 0.03 + (g ? g.wobble * Math.sin(t * 26) * 0.12 : 0);
+  ctx.save(); ctx.translate(x, y + bob);
+  // 水花圈
+  ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(0, 58, 74, 20, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,0.3)";
+  ctx.beginPath(); ctx.ellipse(0, 58, 92, 26, 0, 0, Math.PI * 2); ctx.stroke();
+
+  // 爪子（交替划 / 拍機台）
+  const st = g ? Math.min(1, g.strokeT / 0.32) : 1;
+  const pawSwing = Math.sin(st * Math.PI) * 34;
+  const drawPaw = (side) => {
+    const active = g && g.strokeSide === side && g.strokeT < 0.35;
+    const reach = mode === "jam" || mode === "stun" ? (side === 1 ? 46 : 8) : 0;
+    const px = (side === 0 ? -62 : 62) + (side === 1 ? reach : 0);
+    const py = 34 - (active ? pawSwing : 0) + Math.sin(t * 3.2 + side * 2) * 3;
+    ctx.strokeStyle = "#f59b3c"; ctx.lineWidth = 21; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(side === 0 ? -38 : 38, 44); ctx.lineTo(px, py); ctx.stroke();
+    ctx.fillStyle = "#fff6e8"; // 白爪
+    ctx.beginPath(); ctx.ellipse(px, py, 16, 13, side === 0 ? -0.5 : 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(160,90,30,0.5)"; ctx.lineWidth = 2;
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath(); ctx.moveTo(px + i * 7, py - 9); ctx.lineTo(px + i * 7, py - 2); ctx.stroke();
+    }
+  };
+  drawPaw(0); drawPaw(1);
+
+  // 身體（橘背白胸，半沉水裡）
+  ctx.fillStyle = "#f59b3c";
+  ctx.beginPath(); ctx.ellipse(0, 52, 56, 42, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#fff6e8";
+  ctx.beginPath(); ctx.ellipse(0, 66, 34, 28, 0, 0, Math.PI * 2); ctx.fill();
+  // 尾巴翹出水面
+  ctx.strokeStyle = "#f59b3c"; ctx.lineWidth = 15; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(-44, 62);
+  ctx.quadraticCurveTo(-84, 44 + Math.sin(t * 4) * 6, -78, 2 + Math.sin(t * 4 + 1) * 7); ctx.stroke();
+  ctx.strokeStyle = "#fff6e8"; ctx.lineWidth = 15;
+  ctx.beginPath(); ctx.moveTo(-79, 14 + Math.sin(t * 4 + 1) * 7);
+  ctx.lineTo(-78, 2 + Math.sin(t * 4 + 1) * 7); ctx.stroke();
+
+  // 頭（歪頭）
+  ctx.save(); ctx.translate(0, -16); ctx.rotate(tilt);
+  // 耳朵（從泳帽邊戳出來）
+  [[-46, -34, -0.5], [46, -34, 0.5]].forEach(([ex, ey, rot]) => {
+    ctx.save(); ctx.translate(ex, ey); ctx.rotate(rot);
+    ctx.fillStyle = "#f59b3c";
+    ctx.beginPath(); ctx.moveTo(-15, 12); ctx.lineTo(0, -24); ctx.lineTo(16, 10); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#ffb3a0";
+    ctx.beginPath(); ctx.moveTo(-7, 8); ctx.lineTo(0, -12); ctx.lineTo(8, 7); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  });
+  // 臉
+  ctx.fillStyle = "#f7a844";
+  ctx.beginPath(); ctx.ellipse(0, 0, 62, 54, 0, 0, Math.PI * 2); ctx.fill();
+  // 白口鼻 + 白下巴
+  ctx.fillStyle = "#fff6e8";
+  ctx.beginPath(); ctx.ellipse(0, 26, 36, 27, 0, 0, Math.PI * 2); ctx.fill();
+  // 額頭橘紋
+  ctx.strokeStyle = "#d97c1e"; ctx.lineWidth = 5; ctx.lineCap = "round";
+  [-18, 0, 18].forEach(dx => { ctx.beginPath(); ctx.moveTo(dx, -46); ctx.lineTo(dx * 1.15, -32); ctx.stroke(); });
+  // 泳帽（青綠條紋，蓋上半頭）
+  ctx.fillStyle = "#0fa3a3";
+  ctx.beginPath(); ctx.ellipse(0, -8, 63, 55, 0, Math.PI * 1.04, Math.PI * 1.96); ctx.closePath(); ctx.fill();
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(0, -8, 63, 55, 0, Math.PI * 1.04, Math.PI * 1.96); ctx.closePath(); ctx.clip();
+  ctx.fillStyle = "#ffd23f";
+  for (let i = -3; i <= 3; i++) ctx.fillRect(i * 22 - 5, -66, 10, 62);
+  ctx.restore();
+  ctx.strokeStyle = "#077"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(0, -8, 63, 55, 0, Math.PI * 1.04, Math.PI * 1.96); ctx.stroke();
+  // 眼睛：兩眼都霧，左眼（畫面左）霧得更重
+  const eye = (ex, cloud) => {
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(ex, 8, 13, 15, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#c47b1e"; ctx.beginPath(); ctx.ellipse(ex, 9, 8.5, 11, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#241305"; ctx.beginPath(); ctx.ellipse(ex, 9, 3.6, 8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `rgba(226,238,236,${cloud})`; // 霧
+    ctx.beginPath(); ctx.ellipse(ex, 8, 13, 15, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.beginPath(); ctx.arc(ex - 4, 2, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(90,45,5,0.65)"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(ex, 8, 13, 15, 0, 0, Math.PI * 2); ctx.stroke();
+  };
+  eye(-25, 0.82); // 左眼幾乎全霧
+  eye(25, 0.42);  // 右眼半霧
+  // 鼻子嘴巴
+  ctx.fillStyle = "#ff8fa3";
+  ctx.beginPath(); ctx.moveTo(-7, 24); ctx.lineTo(7, 24); ctx.lineTo(0, 32); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "#8a4a20"; ctx.lineWidth = 3; ctx.lineCap = "round";
+  if (mode === "jam" || mode === "stun") { // 吵：張嘴喵
+    ctx.fillStyle = "#7c2d12";
+    ctx.beginPath(); ctx.ellipse(0, 42, 11, 9 + Math.sin(t * 14) * 2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ff9ecb";
+    ctx.beginPath(); ctx.ellipse(0, 46, 7, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.arc(-7, 33, 7, 0.1 * Math.PI, 0.95 * Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.arc(7, 33, 7, 0.05 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+  }
+  // 鬍鬚
+  ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 2;
+  [[-1, 26], [-1, 34], [1, 26], [1, 34]].forEach(([s, wy]) => {
+    ctx.beginPath(); ctx.moveTo(s * 30, wy); ctx.lineTo(s * 66, wy - 4); ctx.stroke();
+  });
+  ctx.restore(); // 頭
+  ctx.restore();
+}
+
+function pill(x, y, text, bg) {
+  ctx.font = "900 16px sans-serif";
+  const w = ctx.measureText(text).width + 22;
+  ctx.fillStyle = bg || "rgba(4,22,31,0.78)"; rr(x, y, w, 30, 15); ctx.fill();
+  ctx.fillStyle = "#fff6e8"; ctx.textAlign = "left"; ctx.fillText(text, x + 11, y + 21);
+  return w;
+}
+
+function draw() {
+  ctx.save();
+  if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+  drawPool();
+  const mode = g ? g.mode : "swim";
+  const jammed = mode === "jam" || mode === "stun";
+  const alarmOn = mode === "stun" && Math.floor(g.t * 6) % 2 === 0;
+
+  // 前面的人（左水道）
+  if (g && g.phase === "play" && mode === "swim") {
+    const ry = 438 - g.rivalGap * 30;
+    if (ry > -40) drawSwimmer(53, ry, RIVAL_CAPS[g.rivalIdx % RIVAL_CAPS.length],
+      RIVAL_NAMES[g.rivalIdx % RIVAL_NAMES.length]);
+  }
+  // 後面追兵（右水道偏下）
+  if (g && g.phase === "play") {
+    const by = 438 + Math.min(15, g.behindGap) * 17;
+    if (by < H + 30) drawSwimmer(243, by, "#5cc8ff", g.behindGap < 6.5 ? "後面逼近！" : "");
+  }
+
+  // 販賣機（池邊）
+  drawMachine(344, 300, jammed, alarmOn);
+
+  // 投幣動畫
+  if (coinAnim) {
+    const p = Math.min(1, coinAnim.t / 0.6);
+    const cx = coinAnim.x + (370 - coinAnim.x) * p;
+    const cy = coinAnim.y + (266 - coinAnim.y) * p - Math.sin(p * Math.PI) * 70;
+    ctx.fillStyle = "#ffd23f"; ctx.beginPath(); ctx.arc(cx, cy, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#a87400"; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = "#a87400"; ctx.font = "900 13px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("$", cx, cy + 4.5);
+  }
+  // 罐頭掉出來動畫
+  if (canAnim) {
+    const p = Math.min(1, canAnim.t / 0.55);
+    const cx = 344 + (catX - 344) * p, cy = 362 + (470 - 362) * p - Math.sin(p * Math.PI) * 46;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(p * 5);
+    ctx.fillStyle = "#ffb35c"; rr(-13, -17, 26, 34, 4); ctx.fill();
+    ctx.fillStyle = "#fff6e8"; ctx.fillRect(-13, -6, 26, 11);
+    ctx.fillStyle = "#7a4a12"; ctx.font = "900 13px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("魚", 0, 4);
+    ctx.restore();
+  }
+
+  // 焗米
+  drawCat(catX, 438, mode);
+
+  // 卡幣節奏圈：圈圈縮到綠環時拍
+  if (g && mode === "jam") {
+    const ph = (g.beatT % PC.BEAT) / PC.BEAT;
+    const inGreen = ph >= PC.GREEN_LO && ph <= PC.GREEN_HI;
+    ctx.strokeStyle = inGreen ? "#3ddc68" : "rgba(61,220,104,0.55)";
+    ctx.lineWidth = inGreen ? 9 : 6;
+    ctx.beginPath(); ctx.arc(344, 300, 66, 0, Math.PI * 2); ctx.stroke();
+    const ringR = 118 - ph * 52; // 118 → 66，碰到綠環就是時機
+    ctx.strokeStyle = inGreen ? "#ffd23f" : "#fff6e8"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(344, 300, ringR, 0, Math.PI * 2); ctx.stroke();
+    // 卡幣泡泡
+    ctx.fillStyle = "#fff6e8"; rr(120, 196, 168, 44, 14); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(268, 232); ctx.lineTo(300, 258); ctx.lineTo(246, 240); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#c22e1f"; ctx.font = "900 24px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(`卡幣了！拍 ${g.jamGot}/${PC.JAM_NEED}`, 204, 227);
+    // 警報條
+    ctx.fillStyle = "rgba(4,22,31,0.75)"; rr(96, 248, 196, 20, 10); ctx.fill();
+    ctx.fillStyle = g.alarmMeter > 60 ? "#ff3b30" : "#ffb020";
+    if (g.alarmMeter > 0) { rr(99, 251, 190 * g.alarmMeter / 100, 14, 7); ctx.fill(); }
+    ctx.fillStyle = "#fff6e8"; ctx.font = "900 12px sans-serif";
+    ctx.fillText("亂拍太猛 → 警報扣名次", 194, 262);
+  }
+  if (g && mode === "stun") {
+    ctx.fillStyle = "#ff3b30"; rr(66, 196, 258, 48, 14); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "900 26px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("🚨 警報！名次倒扣", 195, 229);
+  }
+  if (g && mode === "coin") {
+    ctx.fillStyle = "#fff6e8"; rr(104, 206, 182, 42, 14); ctx.fill();
+    ctx.fillStyle = "#14303c"; ctx.font = "900 22px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("投幣超車…", 195, 235);
+  }
+
+  // HUD
+  if (g) {
+    let hx = 10;
+    hx += pill(hx, 10, `🏊 超車 ${g.overtakes}/${PC.TARGET}`) + 7;
+    hx += pill(hx, 10, `🥫 ${g.cans}`) + 7;
+    const tl = Math.ceil(g.timeLeft);
+    pill(hx, 10, `⏱ ${tl}`, tl <= 10 ? "rgba(194,46,31,0.9)" : undefined);
+    // 時間條
+    ctx.fillStyle = "rgba(4,22,31,0.6)"; rr(10, 46, 276, 9, 5); ctx.fill();
+    ctx.fillStyle = tl <= 10 ? "#ff5d47" : "#ffd23f";
+    rr(10, 46, 276 * Math.max(0, g.timeLeft / PC.TIME), 9, 5); ctx.fill();
+    if (g.passedBy > 0) pill(10, 62, `被超車 ${g.passedBy}/${PC.MAX_PASSED}`, "rgba(194,46,31,0.85)");
+    if (mode === "swim" && g.phase === "play") {
+      ctx.font = "900 15px sans-serif"; ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(4,22,31,0.66)";
+      const msg = "左右爪交替游！追上前面投幣超車";
+      const w = ctx.measureText(msg).width + 24;
+      rr(146 - w / 2, 566, w, 30, 15); ctx.fill();
+      ctx.fillStyle = "#fff6e8"; ctx.fillText(msg, 146, 587);
+    }
+  }
+
+  // 粒子 / 浮字
+  particles.forEach(p => {
+    ctx.globalAlpha = Math.max(0, 1 - p.t / p.life);
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+  floats.forEach(f => {
+    ctx.globalAlpha = Math.max(0, 1 - f.t / 1.15);
+    ctx.font = "900 25px sans-serif"; ctx.textAlign = "center";
+    ctx.lineWidth = 5; ctx.strokeStyle = "rgba(4,22,31,0.85)";
+    const y = f.y - f.t * 46;
+    ctx.strokeText(f.text, f.x, y);
+    ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, y);
+  });
+  ctx.globalAlpha = 1;
+  if (flashT > 0) { ctx.fillStyle = `rgba(255,60,40,${flashT * 0.35})`; ctx.fillRect(0, 0, W, H); }
+  ctx.restore();
+}
+
+// ---------- 遊戲流程 ----------
+function handleEvents() {
+  if (!g) return;
+  for (const ev of g.events) {
+    if (SFX[ev]) SFX[ev]();
+    if (ev === "stroke") splash(catX + (g.strokeSide === 0 ? -64 : 64), 486, 7);
+    if (ev === "splashBad") { splash(catX, 470, 16); shake = Math.max(shake, 4); }
+    if (ev === "wobble") addFloat(catX, 330, "同爪！歪了", "#ffd23f");
+    if (ev === "coin") coinAnim = { t: 0, x: catX + 40, y: 420 };
+    if (ev === "jam") { shake = 9; addFloat(240, 170, "幣卡住了！！", "#ff8a5c"); }
+    if (ev === "slapGood") { splash(310, 300, 10, "#ffe9a8"); addFloat(300, 196, "拍對了！", "#3ddc68"); }
+    if (ev === "slapBad") { shake = 8; addFloat(300, 196, "太猛了！", "#ff8a5c"); }
+    if (ev === "alarm") { shake = 16; flashT = 1; }
+    if (ev === "can") canAnim = { t: 0 };
+    if (ev === "overtake") addFloat(catX, 320, `超車！${g.overtakes}/${PC.TARGET}`, "#ffd23f");
+    if (ev === "passed") { shake = 10; flashT = 0.7; addFloat(catX, 320, "被超車了！", "#ff5d47"); }
+  }
+  g.events.length = 0;
+}
+
+function updateButtons() {
+  const L = $("btnL"), R = $("btnR");
+  if (!g) return;
+  const jam = g.mode === "jam" || g.mode === "stun";
+  L.classList.toggle("slap", jam); R.classList.toggle("slap", jam);
+  if (jam) {
+    L.innerHTML = "🐾 拍機台！<small>等圈圈進綠環</small>";
+    R.innerHTML = "拍機台！🐾<small>亂拍警報響</small>";
+    L.classList.remove("next"); R.classList.remove("next");
+  } else {
+    L.innerHTML = "🐾 左爪<small>交替划才快</small>";
+    R.innerHTML = "右爪 🐾<small>同爪連划會歪</small>";
+    L.classList.toggle("next", g.lastSide !== 0);
+    R.classList.toggle("next", g.lastSide !== 1);
+  }
+}
+
+function startGame(newSeed) {
+  if (newSeed !== undefined) seed = newSeed;
+  g = PC.createGame(seed);
+  particles = []; floats = []; coinAnim = null; canAnim = null; shake = 0; flashT = 0; catX = 146;
+  $("startPanel").classList.add("hidden");
+  $("endPanel").classList.add("hidden");
+  $("btns").classList.remove("hidden");
+  running = true;
+  updateButtons();
+}
+
+function endGame() {
+  running = false;
+  $("btns").classList.add("hidden");
+  const win = g.phase === "win";
+  const sc = PC.score(g);
+  $("endTitle").textContent = win ? "🏆 超車王焗米！" : "💦 泳道沉貓";
+  $("endLine").textContent = win
+    ? `超車 ${g.overtakes} 人、抱走 ${g.cans} 罐，販賣機都怕你。${sc} 分！`
+    : g.loseReason === "passed"
+      ? `被超車 ${g.passedBy} 次，焗米抱著販賣機哭，罐頭掉進水裡。${sc} 分。`
+      : `時間到，只超了 ${g.overtakes} 人，幣還卡在機台裡。${sc} 分。`;
+  $("scOver").textContent = g.overtakes;
+  $("scJam").textContent = g.jams;
+  $("scSlap").textContent = g.slaps;
+  $("scCan").textContent = g.cans;
+  $("scLine").textContent = `警報 ${g.alarms} 次・被超車 ${g.passedBy} 次・${sc} 分（泳道 #${seed}）`;
+  $("shareOk").textContent = "";
+  $("endPanel").classList.remove("hidden");
+  try {
+    const best = Number(localStorage.getItem("pool-vending-coin-best") || 0);
+    if (sc > best) localStorage.setItem("pool-vending-coin-best", String(sc));
+  } catch (e) { /* 無痕模式等，忽略 */ }
+}
+
+let lastMode = "";
+function frame(ts) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, lastTs ? (ts - lastTs) / 1000 : 0.016);
+  lastTs = ts;
+  if (running && g) {
+    PC.tick(g, dt);
+    handleEvents();
+    // 貓靠向機台 / 回水道
+    const targetX = (g.mode === "jam" || g.mode === "stun" || g.mode === "coin") ? 216 : 146;
+    catX += (targetX - catX) * Math.min(1, dt * 5);
+    if (g.mode !== lastMode) { lastMode = g.mode; updateButtons(); }
+    if (g.phase !== "play") { draw(); endGame(); return; }
+  }
+  particles = particles.filter(p => (p.t += dt) < p.life);
+  particles.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 520 * dt; });
+  floats = floats.filter(f => (f.t += dt) < 1.15);
+  if (coinAnim && (coinAnim.t += dt) > 0.65) coinAnim = null;
+  if (canAnim && (canAnim.t += dt) > 0.6) canAnim = null;
+  shake = Math.max(0, shake - dt * 42);
+  flashT = Math.max(0, flashT - dt * 2.4);
+  draw();
+}
+requestAnimationFrame(frame);
+
+// ---------- 輸入 ----------
+function doPress(side) {
+  if (!running || !g) return;
+  audio();
+  PC.press(g, side);
+  handleEvents();
+  updateButtons();
+}
+[["btnL", 0], ["btnR", 1]].forEach(([id, side]) => {
+  const el = $(id);
+  el.addEventListener("pointerdown", e => { e.preventDefault(); doPress(side); });
+  el.addEventListener("contextmenu", e => e.preventDefault());
+});
+addEventListener("keydown", e => {
+  if (e.repeat) return;
+  if (e.key === "ArrowLeft" || e.key === "a" || e.key === "f") doPress(0);
+  if (e.key === "ArrowRight" || e.key === "d" || e.key === "j") doPress(1);
+});
+$("btnStart").addEventListener("click", () => { audio(); startGame(); });
+$("btnAgain").addEventListener("click", () => { audio(); startGame(Math.floor(Math.random() * 900000) + 100000); });
+$("mute").addEventListener("click", () => { muted = !muted; $("mute").textContent = muted ? "✕" : "♪"; });
+$("btnShare").addEventListener("click", async () => {
+  const sc = PC.score(g);
+  const text = `🏊🐱《泳道超車投幣貓》我超車 ${g.overtakes} 人、卡幣 ${g.jams} 次、拍機 ${g.slaps} 下、抱走 ${g.cans} 罐，${sc} 分！超車要投幣、卡幣要停下拍機台——你敢用同一條泳道（#${seed}）挑戰嗎？ https://jumi-games.pages.dev/games/pool-vending-coin/?seed=${seed}`;
+  try {
+    await navigator.clipboard.writeText(text);
+    $("shareOk").textContent = "戰書複製好了，貼出去點名下一個！";
+  } catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); $("shareOk").textContent = "戰書複製好了，貼出去點名下一個！"; }
+    catch (e2) { $("shareOk").textContent = text; }
+    ta.remove();
+  }
+});
+try {
+  const best = Number(localStorage.getItem("pool-vending-coin-best") || 0);
+  if (best > 0) $("bestLine").textContent = `你的最佳：${best} 分`;
+} catch (e) { /* 忽略 */ }
+
+// QA 鉤子（截圖/真玩驗證用，不影響玩法）
+window.__game = () => g;
+window.__start = s => startGame(s);
+if (params.get("shot") === "play") startGame(seed);
+</script>
+<script src="../../assets/mobile.js"></script>
+</body>
+</html>
