@@ -60,6 +60,10 @@ canvas{display:block;margin:6px auto;border-radius:12px;background:#241a10;max-w
 #stamp{display:inline-block;border:3px solid #f08c1e;color:#ffb454;border-radius:10px;padding:4px 14px;font-weight:900;transform:rotate(-6deg);margin:8px 0;font-size:17px}
 #challenge{background:#0f0c08;border:1px dashed #ffd23e;border-radius:12px;padding:12px;font-size:15px;line-height:1.65;margin:10px 0;text-align:left}
 #verdict{display:none;background:#3a2a12;border:2px solid #ffd23e;border-radius:14px;padding:13px;font-size:17px;font-weight:800;line-height:1.6;margin:12px 0}
+.readywrap{position:relative;width:fit-content;margin:0 auto}
+#readybtn{position:absolute;inset:0;width:100%;border:0;border-radius:12px;background:rgba(20,16,12,.30);display:flex;align-items:flex-end;justify-content:center;padding:0 0 18px;cursor:pointer}
+#readybtn span{background:#f08c1e;color:#1c1206;font-size:20px;font-weight:900;padding:16px 30px;border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,.55),0 0 0 3px #fff7ec;animation:readypulse 1.2s infinite}
+@keyframes readypulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 .note{color:#8a7a5c;font-size:12px;line-height:1.7;margin-top:22px}
 </style></head><body><div class="wrap">
 <div id="home">
@@ -466,9 +470,10 @@ function playHerd(p){
  let selTool=(firstTool&&tools[firstTool]>0)?firstTool:
   ["float","block","bomb","dig","build"].find(k=>tools[k]>0)||"build";
  const cats=[];let spawned=0,saved=0,dead=0,gameT=0,speedMul=1;
- state={channel:"herd",cats,saved:0,dead:0,spawned:0,tools,done:false,actions:[],spec:p.levelSpec||null};
+ state={channel:"herd",cats,saved:0,dead:0,spawned:0,tools,done:false,started:false,actions:[],spec:p.levelSpec||null};
  $("#play").innerHTML=`<div class="hud"><span id="hudL"></span><span id="hudR"></span></div>
-  <canvas id="cv" width="${COLS*CELL}" height="${ROWS*CELL}"></canvas>
+  <div class="readywrap"><canvas id="cv" width="${COLS*CELL}" height="${ROWS*CELL}"></canvas>
+  <button id="readybtn" aria-label="放貓出來開始"><span>▶ 放貓出來</span></button></div>
   <div class="tools" style="grid-template-columns:repeat(${["block","build","dig","float","bomb"].filter(k=>tools[k]>0).length||1},1fr)">${[["block","✋ 擋路","站住擋貓"],["build","🪜 搭橋","往前搭階梯"],["dig","⛏️ 挖洞","往下挖穿"],["float","☂️ 傘","掉落不死"],["bomb","💨 屁爆","炸開地形"]]
    .filter(([k])=>tools[k]>0)
    .map(([k,t,s])=>`<button class="tool" data-t="${k}">${t}<small>${s} ×<span id="tc-${k}"></span></small></button>`).join("")}</div>
@@ -481,8 +486,23 @@ function playHerd(p){
    b.disabled=tools[k]<=0;
    document.getElementById("tc-"+k).textContent=tools[k]})}
  toolBtns.forEach(b=>b.onclick=()=>{selTool=b.dataset.t;sfx.pop();refreshTools()});
- $("#speed").onclick=()=>{speedMul=speedMul===1?2:speedMul===2?4:1;$("#speed").textContent="⏩ 速度 ×"+speedMul};
+ $("#speed").onclick=()=>{if(!started)return;speedMul=speedMul===1?2:speedMul===2?4:1;$("#speed").textContent="⏩ 速度 ×"+speedMul};
  refreshTools();
+ /* 放貓閘門：朋友點開挑戰連結會直接進局，貓若立刻走，陌生人看懂提示前
+    已死 2 隻（2026-12-28 實測開頁 5 秒不按 dead=2、剩 41/45 秒）。
+    按下前盤面凍結、計時不跑，工具可先選；點盤面任何處＝放貓。 */
+ let started=false;
+ $("#readybtn").onclick=e=>{if(started)return;started=true;state.started=true;
+  const b=$("#readybtn");if(b)b.remove();sfx.pop();
+  setCat("idle","放貓！點領頭那隻喵。");
+  /* 文案說「選傘，點貓」：第一點若正好點在領頭貓上，放貓同時把預選工具
+     貼上去，不讓教學順序反過來（judge 2026-12-28 弱點1）。 */
+  const cvEl=$("#cv"),r=cvEl.getBoundingClientRect();
+  const mx=(e.clientX-r.left)*cvEl.width/r.width,my=(e.clientY-r.top)*cvEl.height/r.height;
+  let best=null,bd=1e9;
+  cats.forEach(c=>{if(c.mode==="dead"||c.mode==="saved")return;
+   const d=Math.hypot(c.x-mx,c.y-8-my);if(d<bd){bd=d;best=c}});
+  if(best&&bd<58)assign(best,selTool)};
  const isSolid=(px,py)=>solid.has(key(Math.floor(px/CELL),Math.floor(py/CELL)));
  function spawn(){cats.push({x:p.spawn.x*CELL+6,y:p.spawn.y*CELL,dir:1,vy:0,mode:"walk",floater:false,steps:0,timer:0,id:spawned});
   spawned++;state.spawned=spawned}
@@ -495,7 +515,7 @@ function playHerd(p){
    const d=Math.hypot(c.x-mx,c.y-8-my);if(d<bd){bd=d;best=c}});
   if(best&&bd<58)assign(best,selTool);});
  function assign(c,tool){
-  if(tools[tool]<=0||state.done)return;
+  if(!started||tools[tool]<=0||state.done)return;
   if(tool==="float"&&c.floater)return;
   tools[tool]--;state.actions.push(tool+"@"+c.id);
   /* 選中的工具用完就自動切下一個有庫存的（屁爆完切搭橋），
@@ -514,6 +534,10 @@ function playHerd(p){
  state.assign=(id,tool)=>{const c=cats.find(c=>c.id===id);if(c)assign(c,tool)};
  let last=performance.now();
  function frame(now){
+  if(!started){last=now;draw();
+   $("#hudL").textContent=`🏠 救回 0/${p.total}（要 ${p.quota}）`;
+   $("#hudR").textContent=`💀 0 · ⏱ ${p.timeSec}s`;
+   raf=requestAnimationFrame(frame);return}
   const dt=Math.min(.05,(now-last)/1000)*speedMul;last=now;gameT+=dt;
   while(spawned<p.total&&gameT>=nextSpawnT){spawn();nextSpawnT+=p.spawnMs/1000}
   step(dt);draw();
@@ -772,9 +796,10 @@ function playChain(p){
  let grid=Array.from({length:ROWS},()=>Array(COLS).fill(-1)); // -1空 0..colors-1味 9灰
  let score=0,pairs=0,maxChain=0,t0=Date.now(),resolving=false;
  let cur=null,next=null,fallAcc=0;
- state={channel:"chain",score:0,pairs:0,maxChain:0,done:false,actions:[],grid};
+ state={channel:"chain",score:0,pairs:0,maxChain:0,done:false,started:false,actions:[],grid};
  $("#play").innerHTML=`<div class="hud"><span id="hudL"></span><span id="hudR"></span></div>
-  <canvas id="cv" width="${COLS*CELL+86}" height="${ROWS*CELL}"></canvas>
+  <div class="readywrap"><canvas id="cv" width="${COLS*CELL+86}" height="${ROWS*CELL}"></canvas>
+  <button id="readybtn" aria-label="開始疊罐頭"><span>▶ 開始疊罐頭</span></button></div>
   <div class="ctrls"><button class="ctrl" id="cL">◀</button><button class="ctrl" id="cR">▶</button>
   <button class="ctrl" id="cRot">⟳ 轉</button><button class="ctrl" id="cDrop">▼ 落</button></div>`;
  msg(`湊<b>四罐同味</b>引爆，忍住疊連鎖。${p.timeSec} 秒拿 ${p.quota} 分＋2 連鎖。`);
@@ -832,11 +857,11 @@ function playChain(p){
  function endGame(win,why){
   if(state.done)return;
   finish(win,score,win?`最高 ${maxChain} 連鎖，${score} 分。`:`${score}/${p.quota} 分，最高 ${maxChain} 連鎖。`,why||"")}
- function move(dx){if(!cur||resolving)return;const t={...cur,x:cur.x+dx};if(valid(t)){cur=t;sfx.pop()}}
- function rotate(){if(!cur||resolving)return;
+ function move(dx){if(!started||!cur||resolving)return;const t={...cur,x:cur.x+dx};if(valid(t)){cur=t;sfx.pop()}}
+ function rotate(){if(!started||!cur||resolving)return;
   for(const kick of[0,-1,1]){const t={...cur,rot:(cur.rot+1)%4,x:cur.x+kick};
    if(valid(t)){cur=t;sfx.pop();return}}}
- function hardDrop(){if(!cur||resolving)return;state.actions.push("drop");
+ function hardDrop(){if(!started||!cur||resolving)return;state.actions.push("drop");
   while(valid({...cur,y:cur.y+1}))cur.y++;lock()}
  $("#cL").onclick=()=>move(-1);$("#cR").onclick=()=>move(1);
  $("#cRot").onclick=rotate;$("#cDrop").onclick=hardDrop;
@@ -844,9 +869,22 @@ function playChain(p){
  state.pair=()=>cur?{a:cur.a,b:cur.b}:null;
  state.nextPair=()=>next?{a:next.a,b:next.b}:null;
  spawn();
+ /* 同救貓的放貓閘門：按下前罐頭不掉、計時不跑，朋友看懂再開始。 */
+ let started=false;
+ function startChain(){if(started)return;started=true;state.started=true;t0=Date.now();
+  const b=$("#readybtn");if(b)b.remove();sfx.pop()}
+ $("#readybtn").onclick=startChain;
+ /* 控制鈕閘門前不准靜默沒反應：點了就開局並執行該動作（judge 弱點2）。
+    move/rotate/hardDrop 定義在上面、started 在這裡，onclick 觸發時已就緒。 */
+ const _m=move,_r=rotate,_d=hardDrop;
+ $("#cL").onclick=()=>{startChain();_m(-1)};$("#cR").onclick=()=>{startChain();_m(1)};
+ $("#cRot").onclick=()=>{startChain();_r()};$("#cDrop").onclick=()=>{startChain();_d()};
  let last=performance.now();
  function frame(now){
   const dt=(now-last)/1000;last=now;
+  if(!started){$("#hudL").textContent=`🥫 0/${p.quota} 分`;
+   $("#hudR").textContent=`⏱ ${p.timeSec}s · 最高 0 連鎖`;
+   draw();if(!state.done)raf=requestAnimationFrame(frame);return}
   const elapsed=(Date.now()-t0)/1000,left=p.timeSec-elapsed;
   $("#hudL").textContent=`🥫 ${score}/${p.quota} 分`;
   $("#hudR").textContent=`⏱ ${Math.max(0,Math.ceil(left))}s · 最高 ${maxChain} 連鎖`;
