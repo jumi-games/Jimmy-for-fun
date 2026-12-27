@@ -341,11 +341,13 @@ t('genQuotaLimits: env can only lower', (() => {
   t('measurement: mobile.js loaded, a2ui isGame (session token), track allowRepeat',
     html.includes('<script src="../assets/mobile.js"></script>')
     && mobile.includes('a2ui\\/') && mobile.includes('track:function(event,extra,allowRepeat)'));
-  t('measurement events wired: viewed/submitted/succeeded/failed/complete/share_copied',
+  t('measurement events wired: viewed/submitted/succeeded/failed/complete/share via JumiShare',
     html.includes('track("a2ui_viewed"') && html.includes('track("a2ui_prompt_submitted",genOrdinal')
     && html.includes('track("a2ui_gen_succeeded",genOrdinal')
     && html.includes('track("a2ui_gen_failed",genOrdinal')
-    && html.includes('track("a2ui_complete"') && html.includes('track("a2ui_share_copied"'));
+    && html.includes('JumiPlay.complete({game:"a2ui",')
+    && html.includes('JumiShare.share({') && html.includes('medium:"a2ui-share"')
+    && !html.includes('track("a2ui_complete"') && !html.includes('track("a2ui_share_copied"'));
   t('measurement never sends sentence/author text (payload = position+medium only)',
     html.includes('const extra={game:"a2ui",position,medium};')
     && !/track\([^)]*(sentence|author)/.test(html.replace('track("a2ui_prompt_submitted"','track("X"')));
