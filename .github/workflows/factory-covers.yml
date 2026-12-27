@@ -1,0 +1,46 @@
+name: factory-covers
+# 玩家工廠封面自動補齊：每日檢查 approved 投稿缺封面就實機截圖補上並 commit。
+# approve 後最遲隔日有封面，不靠人記得跑 tools/factory-covers.mjs。
+on:
+  schedule:
+    - cron: '17 3 * * *' # 11:17 Asia/Taipei
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: factory-covers
+jobs:
+  covers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: check missing covers
+        id: check
+        run: |
+          npm install --no-save playwright@1
+          if node tools/factory-covers.mjs --check; then
+            echo "missing=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "missing=1" >> "$GITHUB_OUTPUT"
+          fi
+      - name: generate missing covers
+        if: steps.check.outputs.missing == '1'
+        run: |
+          npx playwright install --with-deps chromium
+          pip install --quiet pillow
+          node tools/factory-covers.mjs
+      - name: commit new covers
+        if: steps.check.outputs.missing == '1'
+        run: |
+          git config user.name 'jumi-covers-bot'
+          git config user.email 'catjimmy.games@gmail.com'
+          git add factory/covers/
+          if git diff --cached --quiet; then
+            echo 'no cover changes'
+          else
+            git commit -m 'factory: 自動補齊投稿封面（每日排程實機截圖）'
+            git push
+          fi

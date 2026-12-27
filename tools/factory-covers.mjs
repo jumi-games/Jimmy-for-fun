@@ -9,7 +9,12 @@
 //      所以封面晚到不擋上架，但巡邏結束前必須補齊，不准長期缺封面。
 //   作品改版（version 變）或封面與實際畫面不符：`--force <id>` 重拍。
 //
-// 用法：node tools/factory-covers.mjs [--force <id>] [--base https://jumi-games.pages.dev]
+// 自動化（2026-12-27 接上，不靠人記得）：
+//   .github/workflows/factory-covers.yml 每日排程跑本腳本，缺封面就補、
+//   有新封面自動 commit+push；approve 後最遲隔日補齊。
+//   `--check` 只檢查缺哪些（exit 2 = 有缺），巡邏/CI 可先跑它。
+//
+// 用法：node tools/factory-covers.mjs [--force <id>] [--check] [--base https://jumi-games.pages.dev]
 import { createRequire } from 'node:module';
 import http from 'node:http';
 import { readFile, writeFile, mkdir, access } from 'node:fs/promises';
@@ -28,13 +33,25 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const args = process.argv.slice(2);
 const forceId = args.includes('--force') ? args[args.indexOf('--force') + 1] : null;
 const base = (args.includes('--base') ? args[args.indexOf('--base') + 1] : 'https://jumi-games.pages.dev').replace(/\/$/, '');
-const SELF_TEST = new Set(['pipeline-test', 'jumi-skill-test']);
 const outDir = path.join(root, 'factory', 'covers');
 await mkdir(outDir, { recursive: true });
 
+const SELF_TEST = new Set(['pipeline-test', 'jumi-skill-test']);
 const list = await (await fetch(base + '/api/ugc/list?limit=50')).json();
+// 自測投稿不進公開卡片（factory 頁同規則），其餘 approved 全補封面
 const games = (list.games || []).filter(g => g && g.id && !SELF_TEST.has(g.author));
 if (!games.length) { console.log('no approved external games'); process.exit(0); }
+
+if (args.includes('--check')) {
+  const missing = [];
+  for (const g of games) {
+    const ok = await access(path.join(outDir, g.id + '.webp')).then(() => true, () => false);
+    if (!ok) missing.push(`${g.id} ${g.title} by ${g.author}`);
+  }
+  if (missing.length) { console.log('MISSING COVERS:\n' + missing.join('\n')); process.exit(2); }
+  console.log(`covers complete ${games.length}/${games.length}`);
+  process.exit(0);
+}
 
 // 本地 server 供官方素材；遊戲 html 從線上抓，素材 URL 攔截改供 repo 內檔案
 // （VM 連外 tunnel 不穩，官方素材在 repo 都有，畫面與線上一致）。
@@ -75,14 +92,23 @@ for (const g of games) {
     await page.route('**/api/ugc/game**', r => r.fulfill({ contentType: 'text/html', body: html }));
     await page.goto(`${local}/api/ugc/game?id=${g.id}`, { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(1600);
-    // 進遊戲畫面再拍：找開始類按鈕點下去（找不到就拍首屏，那也是實際畫面）
-    const clicked = await page.evaluate(() => {
-      const els = [...document.querySelectorAll('button,a,[role=button]')];
-      const b = els.find(e => /開始|開吃|開玩|play|start/i.test(e.textContent || '') && e.offsetParent !== null);
-      if (b) { b.click(); return (b.textContent || '').trim().slice(0, 20); }
-      return '';
-    });
-    await page.waitForTimeout(clicked ? 1400 : 400);
+    // 進遊戲畫面再拍：開始類按鈕最多連點 3 段（說明頁→開始鈕→遊戲），
+    // 找不到就拍首屏（那也是實際畫面）
+    const clicks = [];
+    for (let i = 0; i < 3; i++) {
+      const c = await page.evaluate(() => {
+        const els = [...document.querySelectorAll('button,a,[role=button]')].filter(e => e.offsetParent !== null);
+        const b = els.find(e => /開始|開打|play|start/i.test(e.textContent || ''))
+          || els.find(e => /開搶|開吃|開玩/i.test(e.textContent || ''));
+        if (b) { b.click(); return (b.textContent || '').trim().slice(0, 20); }
+        return '';
+      });
+      if (!c) break;
+      clicks.push(c);
+      await page.waitForTimeout(900);
+    }
+    const clicked = clicks.join(' → ');
+    await page.waitForTimeout(clicked ? 600 : 400);
     const png = await page.screenshot({ type: 'png' });
     await page.close();
     // 轉 webp 640x400 + 空白檢查（像素標準差太低=空白頁，不准當封面）
