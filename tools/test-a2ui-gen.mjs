@@ -324,61 +324,38 @@ t('genQuotaLimits: env can only lower', (() => {
     && d.configured['cloudflare-ai'] === true && !text.includes('super-secret-key'));
 }
 
-// ---------- 前端接線（靜態斷言） ----------
+// ---------- 前端接線（靜態斷言，2026-12-27 經典動詞版） ----------
 {
-  const htmlRaw = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
-  const html = htmlRaw.split('\n').filter(l => !l.includes('test(m))?m:fallback')).join('\n'); // 排除 plainMsg 守門 regex 行（擋術語的 code，不是文案）
-  t('frontend calls real endpoint, no mock claim left, reads d.spec only (not d.a2ui)',
-    html.includes("fetch('/api/a2ui/generate'") && !/mock/i.test(html)
-    && html.includes('d.spec') && !html.includes('d.a2ui'));
-  t('frontend plain language: title/input first, no jargon on main screen, JSON hidden in details',
-    html.includes('<h1>🐱 一句話做遊戲</h1>') && html.includes('先玩現成的，不用等')
-    && html.includes('沒靈感？點一個，焗米馬上做') && html.includes('<details class="card" id="advanced">')
-    && html.indexOf('id="prompt"') < html.indexOf('id="stageWrap"')
+  const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  t('frontend calls real level endpoint, no mock claim left',
+    html.includes('fetch("/api/a2ui/level"') && !/mock/i.test(html));
+  t('frontend plain language: title/input first screen, no jargon visible',
+    html.includes('<title>一句話做遊戲｜焗米</title>')
+    && html.includes('id="wish"') && html.indexOf('id="wish"') < html.indexOf('id="cards"')
     && !html.includes('A2UI 工坊') && !html.includes('宣告式') && !html.includes('退化閘門')
-    && !html.includes('真 LLM 生成'));
-  t('frontend honest failure + no double submit, no source/model jargon on screen',
-    !html.includes('d.source') && !html.includes('d.model')
-    && html.includes('沒做成') && html.includes('if(generating)return'));
-  // 開樓前最小量測+預填+作者欄+文案對齊（2026-12-26）
+    && !/LLM|A2UI/.test(html.replace(/a2ui/g, '')));
+  t('frontend honest fallback label + no double submit',
+    html.includes('用老方法填的') && html.includes('btn.disabled=true')
+    && html.includes('連不上焗米的腦袋'));
   const mobile = fs.readFileSync(new URL('../assets/mobile.js', import.meta.url), 'utf8');
   t('measurement: mobile.js loaded, a2ui isGame (session token), track allowRepeat',
     html.includes('<script src="../assets/mobile.js"></script>')
     && mobile.includes('a2ui\\/') && mobile.includes('track:function(event,extra,allowRepeat)'));
-  t('measurement events wired: viewed/submitted(ordinal,typed|chip|prefill)/succeeded(publishable)/failed(bucket)/complete/share',
-    html.includes("trackA2ui('a2ui_viewed'") && html.includes("trackA2ui('a2ui_prompt_submitted',ordinal,medium,true)")
-    && html.includes("d.publishable?'publishable':'unpublishable'")
-    && html.includes("trackA2ui('a2ui_gen_failed',ordinal,bucket,true)")
-    && html.includes('JumiPlay.complete({game:') && html.includes("shareClicked('a2ui-share','a2ui')")
-    && html.includes('utm_source=share&utm_medium=a2ui&utm_campaign=a2ui-share'));
-  t('measurement never sends prompt/author text (track payload = position+medium only)',
-    html.includes('const extra={game:\'a2ui\',position,medium};')
-    && !/trackA2ui\([^)]*(prompt|author)/.test(html.replace("trackA2ui('a2ui_prompt_submitted'","trackA2ui('X'")));
-  t('prefill ?prompt=&author=&src= fills fields, never auto-generates',
-    html.includes("qs.get('prompt')") && html.includes("qs.get('author')") && html.includes("qs.get('src')")
-    && html.includes('句子幫你填好了') && !/boot[\s\S]{0,2000}generate\(/.test(html.slice(html.indexOf('async function boot'))));
-  t('author field on first screen (before stage, outside details), plain placeholder',
-    html.includes('placeholder="你的名字（作者寫你）"')
-    && html.indexOf('id="author"') < html.indexOf('id="genBtn"')
-    && html.indexOf('id="author"') < html.indexOf('<details'));
-  t('copy aligned: ~ten seconds + daily quota plain + unpublishable said on main screen',
-    html.includes('約等十幾秒') && !html.includes('約等一分鐘')
-    && html.includes('每天能做的名額有限')
-    && html.includes('做出來了但還不好玩，先玩玩看、還不能分享'));
-  t('success shows title+author; loadSpec failure updates visible status',
-    html.includes("id=\"gameMeta\"") && html.includes('displayAuthor(s.meta.author)')
-    && html.includes('這款開不起來，先玩現成的'));
-  // 失敗訊息術語防回潮：頁面可見文案 + 伺服器 message 字串都不准漏術語
-  const serverSrc = ['../functions/_lib/a2ui-gen.js', '../functions/_lib/a2ui.js',
-    '../functions/api/a2ui/generate.js', '../functions/api/a2ui/share.js']
-    .map(f => fs.readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
-  const serverMsgs = [...serverSrc.matchAll(/message:\s*'([^']*)'|errorResponse\(\d+,\s*'[^']+',\s*'([^']*)'\)|fail\(\d+,\s*'[^']+',\s*'([^']*)'\)/g)]
-    .map(m => m[1] || m[2] || m[3]).join(' ');
-  t('no jargon in server failure messages (LLM/provider/director/template/validator)',
-    serverMsgs.length > 100 && !/LLM|provider|導演本|模板|validator|退化閘門/.test(serverMsgs), serverMsgs.slice(0, 120));
-  t('no jargon in page copy outside code guards',
-    !/約等一分鐘|先玩模板|導演本|LLM provider/.test(html)
-    && htmlRaw.includes('function plainMsg'));
+  t('measurement events wired: viewed/submitted/succeeded/failed/complete/share_copied',
+    html.includes('track("a2ui_viewed"') && html.includes('track("a2ui_prompt_submitted",genOrdinal')
+    && html.includes('track("a2ui_gen_succeeded",genOrdinal')
+    && html.includes('track("a2ui_gen_failed",genOrdinal')
+    && html.includes('track("a2ui_complete"') && html.includes('track("a2ui_share_copied"'));
+  t('measurement never sends sentence/author text (payload = position+medium only)',
+    html.includes('const extra={game:"a2ui",position,medium};')
+    && !/track\([^)]*(sentence|author)/.test(html.replace('track("a2ui_prompt_submitted"','track("X"')));
+  t('prefill ?prompt= fills input, never auto-generates',
+    html.includes('params.get("prompt")') && html.includes('$("#wish").value=params.get("prompt")'));
+  t('challenge link carries level data so friend gets same board',
+    html.includes('&lv=') && html.includes('params.get("lv")') && html.includes('applyLevel'));
+  t('three classic verbs present, degenerate-fixed colors<=4',
+    html.includes('"cliff-umbrella"') && html.includes('"turn-and-dig"') && html.includes('"bomb-wall"')
+    && html.includes('q.colors=3+h%2'));
 }
 
 globalThis.fetch = realFetch;

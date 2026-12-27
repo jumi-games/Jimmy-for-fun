@@ -1,417 +1,745 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>一句話做遊戲｜焗米</title>
-<meta name="description" content="打一句話，焗米幫你變成一款能玩、能分享的小遊戲。">
+<meta name="description" content="打一句話，焗米把它變成朋友會互相陷害的小遊戲。">
 <link rel="canonical" href="https://jumi-games.pages.dev/a2ui/">
 <meta property="og:title" content="一句話做遊戲｜焗米">
-<meta property="og:description" content="你出嘴，焗米出爪。打一句話，做成遊戲，丟給朋友玩。">
+<meta property="og:description" content="你出嘴，焗米出爪。打一句話，做成遊戲，丟給朋友互坑。">
 <meta property="og:image" content="https://jumi-games.pages.dev/assets/og-jumi.jpg">
 <link rel="icon" href="../assets/favicon.png">
 <link rel="stylesheet" href="../assets/mobile.css">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans TC",sans-serif;background:#171310;color:#fff7ea}
-header{padding:14px 16px 6px;max-width:1100px;margin:auto}h1{font-size:22px;margin:0}.sub{opacity:.78;font-size:13px;margin-top:4px;line-height:1.5}
-header a{color:#ffd98a}
-main{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px;padding:12px 16px 32px;max-width:1100px;margin:auto}
-h1{font-size:30px!important}.sub{font-size:16px!important;opacity:.92!important}
-#makeCard h2{margin:2px 0 10px;font-size:20px}#prompt{width:100%;font-size:18px;padding:15px}#author{width:100%;font-size:16px;padding:12px;margin-top:8px}#genBtn{width:100%;font-size:19px;padding:14px;margin-top:10px}
-#gameMeta{font-weight:800;font-size:17px;text-align:center;color:#ffd98a}
-#jumi-fs{display:none!important}/* 表單+舞台捲動頁：全螢幕鈕壓副標又擋填表，不放 */
-details.card{grid-column:1/-1}summary{cursor:pointer;font-weight:700;padding:4px 0}details .note{margin-top:8px}
-@media(max-width:760px){main{grid-template-columns:1fr;padding-top:6px;gap:12px}
-header{padding:12px 16px 2px}h1{font-size:28px!important}.sub{font-size:15px!important}
-canvas{width:min(92vw,320px,calc(54dvh*9/16))}}
-.card{background:#241d17;border:1px solid #4a3826;border-radius:16px;padding:14px}
-#stageWrap{display:flex;flex-direction:column;align-items:center;gap:10px}
-.stageBox{position:relative;line-height:0}
-.controls{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:8px;line-height:normal;transition:opacity .25s}
-body.playing .controls{opacity:.15;pointer-events:none}
-canvas{background:linear-gradient(#2b3a55,#171310 70%);border-radius:14px;width:min(92vw,320px);aspect-ratio:9/16;touch-action:none}
-#hud{font-weight:700;font-size:18px;text-align:center}#speech{min-height:24px;color:#ffd98a;font-weight:700;text-align:center}
-button{background:#ff9f2e;color:#241300;border:0;border-radius:999px;padding:11px 18px;font-weight:800;font-size:16px;cursor:pointer}
-button.ghost{background:#3a2c1e;color:#fff7ea}button:active{transform:scale(.97)}button:disabled{opacity:.55;cursor:wait}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-input[type=text]{flex:1;min-width:160px;padding:12px;border-radius:12px;border:1px solid #6b5136;background:#171310;color:#fff7ea;font-size:16px}
-textarea{width:100%;height:300px;background:#100d0a;color:#c8f7c5;border:1px solid #4a3826;border-radius:12px;padding:10px;font:12px/1.5 ui-monospace,monospace}
-.chip{background:#3a2c1e;color:#ffd98a;padding:7px 12px;font-size:13px}
-#report{white-space:pre-wrap;font-size:13px;line-height:1.6}
-#result{display:none;text-align:center;background:#fff7ea;color:#241300;border-radius:16px;padding:18px;width:min(92vw,320px)}
-#result .title{font-size:30px;font-weight:900}
-label{font-size:13px;opacity:.85}input[type=range]{width:140px}
-.note{font-size:12px;opacity:.7;line-height:1.6}
-</style></head><body>
-<header><p style="margin:0 0 6px"><a href="../">← 首頁</a></p>
-<h1>🐱 一句話做遊戲</h1>
-<div class="sub">打一句話，焗米幫你變成一款能玩、能分享的小遊戲喵。</div></header>
-<main>
-<section class="card" id="makeCard"><h2>你想玩什麼？</h2>
-  <input type="text" id="prompt" maxlength="80" placeholder="例：接罐頭，但辣椒多到爆" aria-label="你想玩的遊戲，一句話">
-  <input type="text" id="author" maxlength="20" placeholder="你的名字（作者寫你）" aria-label="你的名字，作者寫你，可不填">
-  <button id="genBtn">🐾 做成遊戲</button>
-  <div class="note" style="margin-top:8px">約等十幾秒。每天能做的名額有限，做完焗米會先自己試玩檢查；做不好會老實說，不拿舊遊戲冒充。名字可不填，不填就寫匿名玩家。</div>
-  <div id="genStatus" class="note" style="margin-top:8px;font-size:14px;opacity:1" role="status" aria-live="polite"></div>
-  <div class="note" style="margin-top:14px">沒靈感？點一個，焗米馬上做：</div>
-  <div class="row" style="margin-top:6px">
-    <button class="chip" data-p="接罐頭但辣椒超多">🌶️ 辣椒地獄</button>
-    <button class="chip" data-p="躲垃圾車撞到變貓餅">🚚 躲垃圾車</button>
-    <button class="chip" data-p="不要按按鈕點魚乾忍耐">🔴 千萬不要按</button>
-  </div>
-  <div class="note" style="margin-top:14px">先玩現成的，不用等：</div>
-  <div class="row" style="margin-top:6px">
-    <button class="chip ghost" data-t="catch-cans">🥫 接罐頭</button>
-    <button class="chip ghost" data-t="dodge-truck">🚚 躲垃圾車</button>
-    <button class="chip ghost" data-t="dont-press">🔴 不要按</button>
-  </div>
-  <details style="margin-top:14px"><summary>調整（可不填）</summary>
-    <div class="row" style="margin-top:10px"><label>難度 <input type="range" id="diff" min="0" max="100" value="30"></label>
-    <label>玩多久 <input type="range" id="dur" min="15" max="45" step="5" value="30"></label><span id="durVal">30秒</span></div>
-  </details>
-</section>
-<section class="card" id="stageWrap">
-  <div id="gameMeta"></div>
-  <div id="hud">分數 0</div><div id="speech">先玩現成的，或打一句話做你的喵</div>
-  <div class="stageBox"><canvas id="cv" width="360" height="640" aria-label="遊戲畫面"></canvas>
-  <div class="controls"><button id="startBtn">▶ 開始玩</button><button class="ghost" id="shareBtn">複製連結，丟給朋友玩</button></div></div>
-  <div id="result"><div>你的稱號</div><div class="title" id="rTitle"></div><div id="rCaption"></div><div id="rScore"></div></div>
-  <div class="note">辣椒和垃圾車先用圖形代替，其他都是焗米的真素材喵。</div>
-</section>
-<details class="card" id="advanced"><summary>進階：看看這款遊戲怎麼組的</summary>
-  <div class="note">一般玩家不用看這裡。想自己改的人可以改下面內容，再按「套用修改」。</div>
-  <textarea id="spec" spellcheck="false" aria-label="遊戲內容（進階）" style="margin-top:10px"></textarea>
-  <div class="row" style="margin-top:10px"><button id="applyBtn">套用修改</button>
-  <button class="ghost" id="simBtn">檢查能不能玩</button>
-  <a href="catalog.json" style="color:#ffd98a">零件清單</a></div>
-  <div id="report"></div>
-</details>
-</main>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+body{margin:0;font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#14100c;color:#f5ead9;min-height:100vh}
+.wrap{max-width:480px;margin:0 auto;padding:18px 14px 40px}
+h1{font-size:25px;line-height:1.35;margin:8px 0 4px}
+.sub{color:#c9b894;font-size:14px;line-height:1.6}
+.card{display:block;width:100%;text-align:left;background:#221a12;border:1px solid #4a3823;border-radius:16px;padding:15px;margin:12px 0;color:inherit;cursor:pointer}
+.card:active{transform:scale(.99)}
+.card .s{font-size:18px;font-weight:700;line-height:1.45}
+.card .law{color:#ffb454;font-size:14px;margin-top:6px;line-height:1.5}
+.card .how{color:#c9b894;font-size:13px;margin-top:4px;line-height:1.55}
+#vsbanner{display:none;background:#3a2a12;border:1px dashed #ffd23e;border-radius:14px;padding:12px;font-size:15px;line-height:1.6;margin:12px 0}
+#stage{display:none}
+#back{background:none;border:1px solid #4a3823;color:#f5ead9;border-radius:999px;padding:8px 16px;font-size:14px;cursor:pointer}
+#sentence{font-size:21px;font-weight:800;line-height:1.45;margin:14px 0 2px}
+#lawline{color:#ffb454;font-size:14.5px;margin-bottom:10px;line-height:1.55}
+#board{background:#1d150e;border:1px solid #4a3823;border-radius:18px;padding:14px;position:relative;overflow:hidden}
+#catrow{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+#cat{width:58px;height:58px;flex:none}
+#cat.bounce{animation:bnc .45s}@keyframes bnc{0%{transform:translateY(0)}35%{transform:translateY(-13px) rotate(-4deg)}100%{transform:translateY(0)}}
+#cat.shake{animation:shk .3s 3}@keyframes shk{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+#catsay{background:#2b2013;border:1px solid #6b5233;border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.5;flex:1}
+#msg{font-size:15.5px;line-height:1.6;min-height:48px;text-align:center}
+canvas{display:block;margin:6px auto;border-radius:12px;background:#241a10;max-width:100%}
+.hud{display:flex;justify-content:space-between;font-size:14px;color:#ffd23e;margin:8px 2px;font-weight:700}
+.tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+.tool{background:#332619;border:1px solid #6b5233;color:#f5ead9;border-radius:12px;padding:10px 2px;font-size:14px;font-weight:700;cursor:pointer}
+.tool small{display:block;font-weight:400;color:#c9b894;font-size:11px;margin-top:1px}
+.tool.on{background:#ffd23e;color:#1c1206}.tool:disabled{opacity:.35}
+.ctrls{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.ctrl{background:#332619;border:1px solid #6b5233;color:#f5ead9;border-radius:12px;padding:16px 2px;font-size:19px;font-weight:800;cursor:pointer}
+.ctrl:active{background:#f08c1e;color:#1c1206}
+.modebtn{width:100%;padding:13px;border-radius:12px;border:1px solid #6b5233;background:#221a12;color:#f5ead9;font-size:15px;font-weight:700;cursor:pointer;margin-top:8px}
+.modebtn.on{background:#ffd23e;color:#1c1206}
+.grid{display:grid;gap:3px;margin:8px auto;width:fit-content}
+.cell{width:42px;height:42px;border-radius:8px;border:1px solid #6b5233;background:#3a2a12;color:#f5ead9;font-size:17px;font-weight:800;cursor:pointer;padding:0}
+.cell.open{background:#1d150e;border-color:#332619;cursor:default}
+.cell.mine{background:#e5484d}
+.cell.flag{background:#57432a}
+.bigbtn{display:block;width:100%;padding:18px;border:0;border-radius:16px;background:#f08c1e;color:#1c1206;font-size:18px;font-weight:800;cursor:pointer;margin-top:12px}
+#end{display:none;text-align:center;margin-top:16px;background:#221a12;border:1px solid #6b5233;border-radius:18px;padding:18px}
+#end .t{font-size:24px;font-weight:800;line-height:1.4}
+#end .grade{color:#ffd23e;font-size:15px;margin-top:4px}
+#end p{color:#e8dcc4;line-height:1.7;font-size:15px}
+#stamp{display:inline-block;border:3px solid #f08c1e;color:#ffb454;border-radius:10px;padding:4px 14px;font-weight:900;transform:rotate(-6deg);margin:8px 0;font-size:17px}
+#challenge{background:#0f0c08;border:1px dashed #ffd23e;border-radius:12px;padding:12px;font-size:15px;line-height:1.65;margin:10px 0;text-align:left}
+.note{color:#8a7a5c;font-size:12px;line-height:1.7;margin-top:22px}
+</style></head><body><div class="wrap">
+<div id="home">
+ <p style="margin:0 0 6px"><a href="../" style="color:#ffb454">← 首頁</a></p>
+ <div id="homecat"></div>
+ <h1>打一句話，焗米把它變成<br>朋友會互相陷害的玩具。</h1>
+ <p class="sub">動詞不發明，偷三十年驗證過的：一群貓自己往危險走（你只能指派）、罐頭連鎖引爆、翻桌子推理目擊者。你的句子決定關卡，朋友接同一局挑戰你的分數。</p>
+ <div id="vsbanner"></div>
+ <div style="display:flex;gap:8px;margin:14px 0">
+  <input id="wish" placeholder="打一句話，例：我家貓把罐頭全推下桌" style="flex:1;padding:15px;border-radius:14px;border:1px solid #6b5233;background:#221a12;color:#f5ead9;font-size:16px;min-width:0">
+  <button id="wishbtn" style="padding:15px 18px;border:0;border-radius:14px;background:#f08c1e;color:#1c1206;font-size:16px;font-weight:800;cursor:pointer">變成遊戲</button>
+ </div>
+ <div id="cards"></div>
+
+</div>
+<div id="stage">
+ <button id="back">← 換一句</button>
+ <div id="sentence"></div><div id="lawline"></div><div id="sourcenote" style="color:#8a7a5c;font-size:12.5px;margin-bottom:8px"></div>
+ <div id="board">
+  <div id="catrow"><div id="cat"></div><div id="catsay"></div></div>
+  <div id="msg"></div><div id="play"></div>
+ </div>
+ <div id="end"><div class="t"></div><div class="grade"></div><div id="stamp">🐾 焗米蓋章</div>
+  <p></p><div id="challenge"></div>
+  <button class="bigbtn" id="copy">複製挑戰連結，傳給朋友互坑</button>
+  <button class="bigbtn" id="again" style="background:#332619;color:#f5ead9">再玩一次（換一局）</button></div>
+</div>
+</div>
 <script src="../assets/mobile.js"></script>
-<script src="../assets/sfx.js"></script>
-<script src="a2ui-game.js"></script><script src="assets.js"></script><script src="templates.js"></script>
 <script>
-const $=id=>document.getElementById(id), cv=$('cv'), ctx=cv.getContext('2d');
-let spec=null, vm=null, raf=0, last=0, surface=null, playing=false;
-let input={taps:[],swipes:[],pointer:{x:180,y:540}};
-let particles=[], animAt={}, lastScore=0, lastSfxAt=0;
-const images={};
-for(const [id,a] of Object.entries(window.JUMI_A2UI_ASSETS)){
-  if(a.kind==='image'){const im=new Image(); im.src=a.src; im.onload=()=>draw(); images[id]=im;}
-}
-function sfx(name){ try{ if(window.JumiSFX) JumiSFX.play(name); }catch(e){} }
-function showReport(t){$('report').textContent=t;}
-/* --- 最小量測（複用 /api/play play_events）：只送事件名+position+medium 桶，
-       絕不送 prompt 原文/作者名。position=第幾句，medium=typed|chip|prefill
-       或成功 publishable|unpublishable、失敗原因桶。--- */
-const qs=new URLSearchParams(location.search);
-const srcTag=/^[a-z0-9-]{1,32}$/.test((qs.get('src')||'').toLowerCase())?(qs.get('src')||'').toLowerCase():'';
-function trackA2ui(event,position,medium,allowRepeat){
-  try{
-    if(!window.JumiPlay||!JumiPlay.track)return;
-    const extra={game:'a2ui',position,medium};
-    if(srcTag&&!qs.get('utm_campaign'))extra.utm_campaign=srcTag;
-    JumiPlay.track(event,extra,!!allowRepeat);
-  }catch(e){}
-}
-let genOrdinal=0;          // 本頁第幾句（1 起）；第二句 = ordinal>=2
-let currentKind=0;         // complete position：0 現成 1 自己做 2 朋友分享
-let prefilledPrompt='';
-function displayAuthor(a){return !a||a==='匿名玩家'?'匿名玩家':a==='jumi-template'?'焗米':a;}
-/* 失敗訊息白話守門：伺服器訊息若漏術語（舊快取等）一律換白話，不上首屏。 */
-function plainMsg(m,fallback){
-  return (typeof m==='string'&&m&&!/LLM|provider|導演本|模板|JSON|validator|退化閘門|spec/i.test(m))?m:fallback;
-}
-function failBucket(code,status,isAbort){
-  if(isAbort||code==='generation_timeout')return 'timeout';
-  if(code==='rate_limited')return 'quota';
-  if(code==='reserved_author')return 'author';
-  if(['usage_circuit_open','gen_disabled','quota_unavailable','db_not_bound'].includes(code))return 'busy';
-  if(['provider_unavailable','no_provider_configured'].includes(code))return 'unavailable';
-  if(code==='network')return 'network';
-  if(status>=500)return 'unavailable';
-  return 'invalid';
-}
-function loadSpec(s,note){
-  const v=JumiA2UI.validateSpec(s);
-  if(!v.ok){
-    showReport('❌ 這款組不起來：\n'+v.errors.map(e=>`${e.path} ${e.message}`).join('\n'));
-    $('genStatus').textContent='❌ 這款開不起來，先玩現成的，或換一句再做喵。';
-    $('speech').textContent='這款開不起來喵，先玩現成的。';
-    return false;
-  }
-  spec=s; cancelAnimationFrame(raf); playing=false; document.body.classList.remove('playing'); particles=[]; animAt={};
-  surface=JumiA2UI.toA2UIMessage(s).createSurface;
-  $('spec').value=JSON.stringify(s,null,2);
-  $('gameMeta').textContent='《'+(s.meta.title||'沒名字的遊戲')+'》作者：'+displayAuthor(s.meta.author);
-  $('speech').textContent=s.meta.instruction; $('result').style.display='none';
-  vm=JumiA2UI.createVM(JSON.parse(JSON.stringify(spec)),Date.now()%100000); lastScore=0; draw();
-  showReport('✅ 這款可以玩。'+(note||''));
-  return true;
-}
-let generating=false;
-function loadTemplate(key){
-  currentKind=0;
-  const s=JSON.parse(JSON.stringify(window.JUMI_TEMPLATES[key]));
-  loadSpec(s,'這是現成的。想做自己的，在上面打一句話按「做成遊戲」。');
-  /* 不清 genStatus：預填提示/分享連結失敗警告要留著給玩家看 */
-}
-async function generate(source){
-  if(generating)return; // 不可重複送
-  const prompt=$('prompt').value.trim();
-  if(!prompt){showReport('❌ 先打一句話，喵。');$('genStatus').textContent='先打一句話，再按「做成遊戲」喵。';$('prompt').focus();return;}
-  generating=true;
-  genOrdinal++;
-  const ordinal=genOrdinal;
-  const medium=source==='chip'?'chip':(prefilledPrompt&&prompt===prefilledPrompt?'prefill':'typed');
-  trackA2ui('a2ui_prompt_submitted',ordinal,medium,true);
-  const btn=$('genBtn'), chips=document.querySelectorAll('.chip');
-  btn.disabled=true; chips.forEach(c=>c.disabled=true);
-  const t0=Date.now();
-  const stages=['焗米收到啦，正在做喵…約等十幾秒','爪子還在忙，快好了…',
-    '做完會先自己試玩檢查…',
-    '還在做，先別關掉這頁喵。'];
-  const tick=()=>{const sec=Math.round((Date.now()-t0)/1000);
-    $('genStatus').textContent='⏳ '+stages[Math.min(stages.length-1,Math.floor(sec/8))]+'（已等 '+sec+' 秒）';
-    btn.textContent='正在做… '+sec+'秒';};
-  tick(); const timer=setInterval(tick,1000);
-  const ctrl=new AbortController(); const abortTimer=setTimeout(()=>ctrl.abort(),110000);
-  try{
-    const res=await fetch('/api/a2ui/generate',{method:'POST',
-      headers:{'content-type':'application/json'},signal:ctrl.signal,
-      body:JSON.stringify({prompt,difficulty:+$('diff').value,durationSec:+$('dur').value,
-        author:($('author').value||'').trim()})});
-    const d=await res.json().catch(()=>null);
-    if(!res.ok||!d||!d.ok){
-      const err=new Error(plainMsg(d&&d.message,'焗米現在忙不過來，晚點再試。'));
-      err.code=(d&&d.error)||''; err.status=res.status; throw err;
-    }
-    const note='做了 '+Math.round((d.latencyMs||0)/1000)+' 秒。'
-      +(d.publishable?'可以分享給朋友。':'這款還不好玩：先玩玩看，還不能分享。換一句再做。');
-    currentKind=1;
-    if(loadSpec(d.spec,note)){
-      trackA2ui('a2ui_gen_succeeded',ordinal,d.publishable?'publishable':'unpublishable',true);
-      const title=(d.spec.meta&&d.spec.meta.title)||'沒名字的遊戲';
-      const author=displayAuthor(d.spec.meta&&d.spec.meta.author);
-      $('genStatus').textContent=d.publishable
-        ?'✅ 做好了！《'+title+'》作者：'+author+'。按下面「開始玩」，好玩就複製連結丟給朋友喵。'
-        :'⚠️ 做出來了但還不好玩，先玩玩看、還不能分享。《'+title+'》作者：'+author+'。換一句再做一次喵。';
-      document.getElementById('stageWrap').scrollIntoView({behavior:'smooth',block:'start'});
-    }else{
-      trackA2ui('a2ui_gen_failed',ordinal,'load_failed',true);
-    }
-    btn.textContent='🐾 做成遊戲';
-  }catch(e){
-    const isAbort=e.name==='AbortError';
-    const bucket=failBucket(isAbort?'':(e.code||(e instanceof TypeError?'network':'')),e.status||0,isAbort);
-    trackA2ui('a2ui_gen_failed',ordinal,bucket,true);
-    const msg=isAbort?'等太久了，先停下來。':plainMsg(e.message,'焗米現在忙不過來，晚點再試。');
-    $('genStatus').textContent='❌ 沒做成：'+msg+' 換一句再試喵。';
-    showReport('❌ 沒做成，焗米不拿舊遊戲冒充：'+msg+'\n按「再試一次」，或先玩現成的。');
-    btn.textContent='再試一次';
-  }finally{
-    clearInterval(timer); clearTimeout(abortTimer);
-    generating=false; btn.disabled=false; chips.forEach(c=>c.disabled=false);
-    if(btn.textContent.startsWith('正在做'))btn.textContent='🐾 做成遊戲';
-  }
-}
-/* --- shape fallbacks: chili / garbage truck / red button have no real
-       sprite yet; draw labelled shapes, never fake finished art. --- */
-function drawChili(e){
-  ctx.save();ctx.translate(e.x,e.y);ctx.rotate(.5);
-  ctx.fillStyle='#e64533';ctx.beginPath();
-  ctx.moveTo(-e.w*.32,-e.h*.3);ctx.quadraticCurveTo(e.w*.42,-e.h*.1,e.w*.1,e.h*.48);
-  ctx.quadraticCurveTo(-e.w*.05,e.h*.1,-e.w*.32,-e.h*.3);ctx.fill();
-  ctx.strokeStyle='#2e7d32';ctx.lineWidth=5;ctx.beginPath();
-  ctx.moveTo(-e.w*.3,-e.h*.3);ctx.quadraticCurveTo(-e.w*.42,-e.h*.52,-e.w*.15,-e.h*.55);ctx.stroke();
-  ctx.fillStyle='rgba(255,255,255,.85)';ctx.font='bold 11px sans-serif';ctx.textAlign='center';
-  ctx.fillText('辣椒',0,e.h*.62);ctx.restore();
-}
-function drawTruck(e){
-  ctx.save();ctx.translate(e.x,e.y);
-  ctx.fillStyle='#57a773';ctx.fillRect(-e.w/2,-e.h/2,e.w,e.h*.72);          // cargo box
-  ctx.fillStyle='#3d7a52';ctx.fillRect(-e.w/2,-e.h/2,e.w,10);
-  ctx.fillStyle='#ffd23e';ctx.fillRect(-e.w/2,e.h*.22,e.w,e.h*.14);          // cab band
-  ctx.fillStyle='#222';[-e.w*.3,e.w*.3].forEach(x=>{ctx.beginPath();ctx.arc(x,e.h*.44,e.w*.16,0,7);ctx.fill();});
-  ctx.fillStyle='#fff';ctx.font='bold 15px sans-serif';ctx.textAlign='center';
-  ctx.fillText('垃圾車',0,-e.h*.08);
-  ctx.font='11px sans-serif';ctx.restore();
-}
-function drawButton(e){
-  ctx.save();ctx.translate(e.x,e.y);
-  ctx.fillStyle='#8a7a66';ctx.beginPath();ctx.ellipse(0,e.h*.34,e.w*.52,e.h*.2,0,0,7);ctx.fill();
-  const g=ctx.createRadialGradient(-e.w*.15,-e.h*.2,8,0,0,e.w*.55);
-  g.addColorStop(0,'#ff8a75');g.addColorStop(1,'#c62828');
-  ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,e.w*.5,e.h*.42,0,0,7);ctx.fill();
-  if(e.label){ctx.font='bold 22px sans-serif';ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(e.label,0,2);}
-  ctx.restore();
-}
-function drawEntity(e,now){
-  if(e.hidden)return;
-  let sx=1,sy=1;
-  if(e.anim&&animAt[e.id]===undefined)animAt[e.id]=now;
-  if(e.anim&&animAt[e.id]!==undefined){
-    const t=(now-animAt[e.id])/450;
-    if(t<1){ if(e.anim==='flatten'){sx=1+t*.7;sy=1-t*.75;}
-      else if(e.anim==='explode'){const k=1+Math.sin(t*Math.PI)*.45;sx=k;sy=k;}
-      else if(e.anim==='pawPress'){sy=1-Math.sin(t*Math.PI)*.25;} }
-  }
-  ctx.save();ctx.translate(e.x,e.y);ctx.scale(sx,sy);ctx.translate(-e.x,-e.y);
-  const a=window.JUMI_A2UI_ASSETS[e.sprite];
-  const im=a&&a.kind==='image'?images[e.sprite]:null;
-  if(im&&im.complete&&im.naturalWidth){
-    const k=Math.min(e.w/im.naturalWidth,e.h/im.naturalHeight);
-    ctx.drawImage(im,e.x-im.naturalWidth*k/2,e.y-im.naturalHeight*k/2,im.naturalWidth*k,im.naturalHeight*k);
-  }else if(a&&a.shape==='chili')drawChili(e);
-  else if(a&&a.shape==='garbage-truck')drawTruck(e);
-  else if(a&&a.shape==='red-button')drawButton(e);
-  else{ // asset still loading / unknown: role-coloured disc + emoji, visible not blank
-    const colors={player:'#ff9f2e',collectible:'#ffd23e',hazard:'#e64533',button:'#e64533',goal:'#57c785',decor:'#8a7a66'};
-    ctx.fillStyle=colors[e.role]||'#fff';ctx.beginPath();ctx.ellipse(e.x,e.y,e.w/2,e.h/2,0,0,7);ctx.fill();
-    ctx.font=`${Math.min(e.w,e.h)*0.55}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText(e.emoji||'🐱',e.x,e.y);
-  }
-  ctx.restore();
-}
-function burst(x,y,kind){
-  const conf={sparkle:['#ffd23e','#fff3b0',14],hearts:['#ff7a9e','#ffb3c6',12],explosion:['#ff9f2e','#e64533',30]}[kind]||['#fff','#ffd23e',10];
-  for(let i=0;i<conf[2];i++){const a=Math.random()*6.28,v=60+Math.random()*190;
-    particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,life:.55+Math.random()*.4,t:0,c:conf[i%2],r:2.5+Math.random()*3.5});}
-}
-function draw(now){
-  now=now||performance.now();
-  ctx.clearRect(0,0,360,640);
-  const bg=spec&&spec.meta.bg?images[spec.meta.bg]:null;
-  if(bg&&bg.complete&&bg.naturalWidth){
-    const k=Math.max(360/bg.naturalWidth,640/bg.naturalHeight);
-    ctx.drawImage(bg,(360-bg.naturalWidth*k)/2,(640-bg.naturalHeight*k)/2,bg.naturalWidth*k,bg.naturalHeight*k);
-    ctx.fillStyle='rgba(20,14,8,.45)';ctx.fillRect(0,0,360,640);
-  }
-  if(spec&&spec.meta.inputMode==='swipe'){ctx.fillStyle='rgba(255,255,255,.10)';[70,180,290].forEach(x=>ctx.fillRect(x-46,0,92,640));}
-  ctx.fillStyle='rgba(58,44,30,.9)';ctx.fillRect(0,596,360,44);
-  if(!vm||!spec)return;
-  const s=vm.state, sh=s.shake?(Math.random()-.5)*s.shake:0;
-  ctx.save();ctx.translate(sh,0);
-  let demo=[];
-  if(!playing){ // attract: goal + hazard already visible, timer not running
-    const tpls=Object.values(spec.templates||{});
-    const goal=tpls.find(t=>t.role==='collectible'), haz=tpls.find(t=>t.role==='hazard');
-    if(goal)demo.push({...goal,x:105,y:215,w:56,h:56});
-    if(haz)demo.push({...haz,x:258,y:300,w:haz.w,h:haz.h});
-  }
-  for(const e of [...demo,...s.entities])drawEntity(e,now);
-  for(const p of particles){ctx.globalAlpha=Math.max(0,1-p.t/p.life);ctx.fillStyle=p.c;
-    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();}
-  ctx.globalAlpha=1;ctx.restore();
-  if(surface){surface.dataModel.score=s.vars.score||0;surface.dataModel.phase=s.ended?'result':(playing?'playing':'attract');}
-  const lives=s.vars.lives!=null?'　❤️'.repeat(Math.max(0,Math.min(9,s.vars.lives))):'';
-  const extra=s.vars.hunger!=null?`　飢餓 ${Math.max(0,Math.round(s.vars.hunger))}`:'';
-  $('hud').textContent=`分數 ${s.vars.score||0}${lives}${extra}　⏱ ${Math.max(0,Math.ceil(spec.meta.durationSec-s.t/1000))}`;
-  if(s.speech)$('speech').textContent=s.speech;
-}
-function handleEvents(){
-  const s=vm.state, player=s.entities.find(e=>e.role==='player');
-  for(const ev of s.events.splice(0)){
-    if(ev.type==='particles'){burst(player?player.x:180,player?player.y:400,ev.kind);
-      sfx(ev.kind==='explosion'?'bonk':ev.kind==='hearts'?'coin':'pop');}
-    else if(ev.type==='sound')sfx(ev.kind||'pop');
-    else if(ev.type==='speech'&&/辣/.test(ev.text)){sfx('hiss');sfx('meow-angry');}
-  }
-  const score=s.vars.score||0, now=performance.now();
-  if(score>lastScore&&now-lastSfxAt>160){sfx('score');lastSfxAt=now;}
-  lastScore=score;
-}
-function loop(ts){
-  if(!vm)return; const dt=Math.min(50,ts-last||16); last=ts;
-  vm.step(dt,input); input.taps=[];input.swipes=[];
-  handleEvents();
-  particles=particles.filter(p=>{p.t+=dt/1000;p.x+=p.vx*dt/1000;p.y+=p.vy*dt/1000;p.vy+=420*dt/1000;return p.t<p.life;});
-  draw(ts);
-  if(vm.state.ended){
-    const r=JumiA2UI.resultFor(spec,vm.state);
-    $('rTitle').textContent=r.title;$('rCaption').textContent=r.caption;
-    $('rScore').textContent=`分數 ${r.score}｜作者 ${displayAuthor(spec.meta.author)}`;
-    $('result').style.display='block';$('speech').textContent=r.caption;playing=false;document.body.classList.remove('playing');
-    try{if(window.JumiPlay&&JumiPlay.complete)JumiPlay.complete({game:'a2ui',position:currentKind});}catch(e){}
-    sfx(r.failed?'fail':'fanfare'); if(r.failed)sfx('meow-angry'); else sfx('meow-happy');
-    draw(ts);return;
-  }
-  raf=requestAnimationFrame(loop);
-}
-$('startBtn').onclick=()=>{if(!spec)loadTemplate('catch-cans');cancelAnimationFrame(raf);playing=true;document.body.classList.add('playing');particles=[];animAt={};lastScore=0;
-  vm=JumiA2UI.createVM(JSON.parse(JSON.stringify(spec)),Date.now()%100000);
-  $('result').style.display='none';$('speech').textContent=spec.meta.instruction;last=0;sfx('click');raf=requestAnimationFrame(loop);};
-$('genBtn').onclick=()=>generate('typed');
-$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter')generate('typed');});
-document.querySelectorAll('.chip[data-p]').forEach(c=>c.onclick=()=>{$('prompt').value=c.dataset.p;generate('chip');});
-document.querySelectorAll('.chip[data-t]').forEach(c=>c.onclick=()=>{$('genStatus').textContent='';loadTemplate(c.dataset.t);});
-$('dur').oninput=()=>$('durVal').textContent=$('dur').value+'秒';
-$('applyBtn').onclick=()=>{try{if(loadSpec(JSON.parse($('spec').value),'你改的版本已套用。'))$('genStatus').textContent='✅ 你改的版本已套用，按「開始玩」喵。';}catch(e){showReport('❌ 改壞了，組不起來。');$('genStatus').textContent='❌ 改壞了，組不起來喵。';}};
-$('simBtn').onclick=()=>{if(!spec)return;const r=JumiA2UI.degenerateReport(spec,20);
-  showReport(r.pass?'✅ 檢查通過：亂玩、亂按、不動，都不會卡住，也分得出玩得好壞。':'❌ 檢查沒通過：這款還不好玩，先不要分享。');};
-$('shareBtn').onclick=async()=>{
-  if(!spec)return;
-  const gate=JumiA2UI.degenerateReport(spec,20);
-  if(!gate.pass){showReport('❌ 這款還不好玩，先不要分享。換一句再做喵。');$('speech').textContent='這款還不好玩，先不要分享喵。';return;}
-  $('speech').textContent='正在做分享連結喵…';
-  try{ // Phase 1: short id stored server-side, spec not stuffed in URL
-    const res=await fetch('/api/a2ui/share',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({spec})});
-    const d=await res.json().catch(()=>null);
-    if(!res.ok||!d||!d.ok)throw new Error(plainMsg(d&&d.message,'連結做不出來，等一下再試。'));
-    const url=location.origin+'/a2ui/?g='+d.id+'&utm_source=share&utm_medium=a2ui&utm_campaign=a2ui-share';
-    history.replaceState(null,'','?g='+d.id);
-    try{await navigator.clipboard.writeText(url);
-      try{if(window.JumiPlay&&JumiPlay.shareClicked)JumiPlay.shareClicked('a2ui-share','a2ui');}catch(e){}
-      $('speech').textContent='連結複製好了，丟給朋友玩喵：'+url;}
-    catch(e){$('speech').textContent='分享連結：'+url;}
-    showReport('✅ 連結做好了。朋友打開就能玩，也可以改一句做自己的。');
-  }catch(e){ // honest fallback: hash link still works, say so
-    const enc=btoa(unescape(encodeURIComponent(JSON.stringify(spec)))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
-    const url=location.href.split(/[?#]/)[0]+'?utm_source=share&utm_medium=a2ui&utm_campaign=a2ui-share#g='+enc;
-    try{await navigator.clipboard.writeText(url);
-      try{if(window.JumiPlay&&JumiPlay.shareClicked)JumiPlay.shareClicked('a2ui-share','a2ui');}catch(_){}}catch(_){}
-    $('speech').textContent='先用長一點的連結喵，照樣能玩。';
-    showReport('⚠️ 連結服務沒回應，先用長連結；照樣能玩。');
-  }
+"use strict";
+/* ============================================================
+   經典動詞引擎 × 關卡參數（焗米只填這份資料，不發明機制）：
+   channel "herd"   Lemmings 間接指揮：terrain/hazards/exit/tools/quota
+   channel "chain"  Puyo 連鎖：colors/quota/time/garbageEvery
+   channel "deduce" Minesweeper 推理：size/mines/theme
+   非同步挑戰：?seed=&p=<id>&vs=<分數> 同一局給朋友，失敗畫面=挑戰句
+   ============================================================ */
+const PROGRAMS=[
+{id:"herd",sentence:"一群小焗米自己往水裡走，我只能救。",
+ law:"法則：牠們不停下來等你。你只能把有限的工具貼到對的貓身上——擋路、搭橋、挖洞、傘、屁股爆炸。每關只給必需的工具，缺一個就過不了。",
+ how:"手：選工具→點貓 · 朋友在哪：同一關比誰救回多 · 失敗畫面：一排貓走進水裡",
+ channel:"herd",total:10,quota:6,spawnMs:1100,timeSec:45,
+ spawn:{x:2,y:5},exit:{x:25,y:17,w:3,h:3},
+ terrain:[[0,6,9,3],[0,20,18,2],[22,20,8,2]],steel:[],
+ hazards:[[18,20,4,2]],
+ tools:{block:0,build:1,dig:0,float:8,bomb:0},
+ cat:{idle:"牠們是我弟弟妹妹喵。牠們不聽話，你救。",good:"救到了喵！",bad:"掉下去了——牠們真的不會停喵。",win:"回家了！罐頭一人一個喵。",lose:"……水裡都是貓。你再救一次喵。"},
+ end:{winTitle:"貓群回家了。",loseTitle:"貓走進水裡了。",
+  winText:"你沒有控制任何一隻貓，你只是在對的時機把對的工具貼上去。這就是間接指揮。",
+  loseText:"牠們一隻接一隻走進水裡，連頭都不回。失敗畫面就是這個——傳給朋友看他救不救得回來。",
+  challengeWin:s=>`我救回 ${s}/10 隻自己往水裡走的貓。同一關換你，牠們不會等你。`,
+  challengeLose:s=>`我只救回 ${s}/10，貓一排走進水裡。你來救——工具就那麼幾個。`}},
+{id:"chain",sentence:"冰箱裡的罐頭越堆越多，要一次引爆。",
+ law:"法則：同味四罐相連就爆，上面的掉下來再爆就是連鎖。急著爆沒分，疊太高會被自己的罐頭埋掉。灰罐頭會自己掉下來搗亂。",
+ how:"手：移動/旋轉/落下 · 朋友在哪：同一串罐頭比誰連鎖大 · 失敗畫面：被罐頭埋住還差一顆引爆",
+ channel:"chain",colors:4,quota:700,timeSec:60,garbageEvery:6,
+ flavors:[["鮪魚","#e5484d"],["雞肉","#ffd23e"],["蝦蝦","#ff8fab"],["牛肉","#58d68d"]],
+ cat:{idle:"罐頭是我的命喵。疊好一點再爆。",good:"連鎖！罐頭雨喵！",bad:"灰罐頭又來搗亂喵。",win:"冰箱清空，今晚加菜喵。",lose:"被罐頭埋住了……還差一顆喵。"},
+ end:{winTitle:"連鎖爆開了。",loseTitle:"被罐頭埋住了。",
+  winText:"連鎖引爆了。疊著不爆、等那一顆的感覺，就是這款的靈魂。",
+  loseText:"沒過。這個畫面傳給朋友，他會想證明他疊得比你好。",
+  challengeWin:s=>`我罐頭連鎖爆了 ${s} 分。同一串罐頭換你，疊太貪心會被埋掉。`,
+  challengeLose:s=>`我被罐頭埋住只拿 ${s} 分。你來——記得忍住不要急著爆。`}},
+{id:"deduce",sentence:"辦公室藏著目擊者，翻開所有桌子別驚動他們。",
+ law:"法則：數字是周圍八格藏著幾個目擊者。第一下保證安全，之後全靠推理——推不出來的地方，你要下注。",
+ how:"手：翻格/插旗 · 朋友在哪：同一盤比誰翻得多活得久 · 失敗畫面：翻到目擊者，全辦公室看你",
+ channel:"deduce",size:8,mines:10,
+ cat:{idle:"噓。目擊者就在這些桌子底下喵。",good:"推理正確喵。",bad:"他看見你了喵！",win:"全翻完了，沒人被驚動喵。",lose:"目擊者站起來了。全辦公室都看你喵。"},
+ end:{winTitle:"桌子全翻完了。",loseTitle:"目擊者站起來了。",
+  winText:"你用數字把危險一格一格推掉，沒驚動任何人。",
+  loseText:"「就是他說的。」全辦公室看過來。同一盤傳給朋友，看他推不推得出來。",
+  challengeWin:s=>`我翻完整間辦公室沒驚動目擊者（${s} 秒）。同一盤換你。`,
+  challengeLose:s=>`我翻了 ${s} 格就驚動目擊者。同一盤你來推，數字不會騙人。`}}
+];
+
+/* ---------- 共用 ---------- */
+const $=s=>document.querySelector(s);
+const params=new URLSearchParams(location.search);
+let initialSeed=(+params.get("seed"))||((Math.random()*1e9)|0);
+let seed=initialSeed;
+const vsScore=params.get("vs"),vsProg=params.get("p");
+/* 量測：只送事件名+第幾句+桶，不送句子原文與名字 */
+let genOrdinal=0;
+const srcTag=/^[a-z0-9-]{1,32}$/.test((params.get("src")||"").toLowerCase())?(params.get("src")||"").toLowerCase():"";
+function track(event,position,medium,allowRepeat){try{
+ if(!window.JumiPlay||!JumiPlay.track)return;
+ const extra={game:"a2ui",position,medium};
+ if(srcTag&&!params.get("utm_campaign"))extra.utm_campaign=srcTag;
+ JumiPlay.track(event,extra,!!allowRepeat)}catch(e){}}
+track("a2ui_viewed",vsScore?2:(params.get("prompt")?3:0),vsScore?"share":(params.get("prompt")?"prefill":"direct"),false);
+function rng(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let AC=null;
+function audio(){if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();return AC}
+function tone(f,d=.12,type="sine",g=.15,when=0){try{const ac=audio(),o=ac.createOscillator(),v=ac.createGain();
+ o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,ac.currentTime+when);
+ v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+when+d);
+ o.connect(v).connect(ac.destination);o.start(ac.currentTime+when);o.stop(ac.currentTime+when+d)}catch(e){}}
+const sfx={pop:()=>tone(520,.08,"triangle",.16),splash:()=>{tone(300,.15,"sine",.14);tone(180,.2,"sine",.12,.08)},
+ boom:()=>{tone(90,.35,"sawtooth",.16);tone(60,.4,"square",.1,.05)},
+ chain:n=>tone(500+n*140,.14,"triangle",.18),
+ good:()=>{tone(660,.1,"triangle",.15);tone(880,.14,"triangle",.15,.09)},
+ bad:()=>{tone(220,.2,"sawtooth",.1);tone(165,.28,"sawtooth",.1,.12)},
+ meow:()=>{tone(740,.15,"sine",.13);tone(990,.18,"sine",.11,.09)},
+ win:()=>[523,659,784,1046].forEach((f,i)=>tone(f,.18,"triangle",.15,i*.11)),
+ lose:()=>[392,330,262].forEach((f,i)=>tone(f,.24,"triangle",.13,i*.16))};
+function catSVG(mood){
+ const eyes=mood==="happy"?"M28 44 q5 -6 10 0 M62 44 q5 -6 10 0":
+  mood==="panic"?"M33 40 m-4 0 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M67 40 m-4 0 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0":"M33 38 v8 M67 38 v8";
+ const mouth=mood==="happy"?"M42 58 q8 7 16 0":mood==="panic"?"M44 62 q6 -5 12 0":mood==="smug"?"M44 58 q8 4 14 -2":"M45 58 q5 4 10 0";
+ return `<svg viewBox="0 0 100 100" width="100%" height="100%" aria-label="焗米">
+ <path d="M18 34 L24 10 L42 24 Z" fill="#f08c1e"/><path d="M82 34 L76 10 L58 24 Z" fill="#f08c1e"/>
+ <path d="M22 30 L26 17 L37 25 Z" fill="#ffd9c2"/><path d="M78 30 L74 17 L63 25 Z" fill="#ffd9c2"/>
+ <ellipse cx="50" cy="54" rx="38" ry="34" fill="#fff7ec"/>
+ <path d="M12 54 a38 34 0 0 1 30 -33 l-4 20 -16 8 Z" fill="#f08c1e"/>
+ <path d="M88 54 a38 34 0 0 0 -24 -32 l2 18 14 9 Z" fill="#f08c1e"/>
+ <path d="M38 22 q3 8 0 14 M50 20 q3 8 0 14 M62 22 q3 8 0 14" stroke="#d96f06" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+ <path d="${eyes}" stroke="#2b1c0d" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+ <path d="M47 52 h6 l-3 4 Z" fill="#e57a8a"/>
+ <path d="${mouth}" stroke="#2b1c0d" stroke-width="3" fill="none" stroke-linecap="round"/>
+ <path d="M8 56 h16 M12 64 l14 -3 M92 56 H76 M88 64 l-14 -3" stroke="#c9b894" stroke-width="2" stroke-linecap="round"/></svg>`}
+function setCat(mood,line,anim){const c=$("#cat");c.innerHTML=catSVG(mood);
+ c.className="";void c.offsetWidth;if(anim)c.className=anim;
+ if(line)$("#catsay").textContent="焗米：「"+line+"」"}
+$("#homecat").innerHTML=`<div style="width:80px;height:80px">${catSVG("smug")}</div>`;
+
+/* 句子→關卡參數（確定性）：現在由 hash 填參數，之後焗米坐這個位置填同一份格式。
+   同 seed 必同關卡，朋友挑戰才成立。 */
+function hashN(n){let t=(n^0x9e3779b9)>>>0;t=Math.imul(t^t>>>15,0x85ebca6b);t^=t>>>13;return t>>>0}
+/* ---------- herd 關卡原型（關卡設計只填這份 spec）----------
+   level spec 格式：{"archetype":"<id>","params":{...},"toolsOverride":{...}?}
+   archetype 三種地形拓撲，各逼不同工具組合；params 超出範圍會被 clamp，
+   不會生出無解關（floatCount 至少 quota+1、wallH 至少 8 等硬限制在 builder 內）。
+   toolsOverride 只給 QA ablation 用（把某工具庫存設 0 證明必需），正式關卡不要填。
+   外部填入：URL ?herdSpec=<urlencoded JSON>，或程式內 p.levelSpec。 */
+const HERD_ARCHETYPES={
+ /* 懸崖傘兵：高台掉下去摔死（落差>12.5格），只有傘能活；落地後水坑要搭橋。
+    逼：float（逐隻貼）+ build。不給傘=全摔死，不給橋=傘兵全掉水坑。 */
+ "cliff-umbrella":{name:"懸崖傘兵",ranges:{pitW:[3,4],quota:[5,7],floatCount:[6,9],spawnMs:[1000,1200],plateauRow:[5,6]},
+  build(pr){const quota=pr.quota,floatCount=Math.max(pr.floatCount,quota+1);
+   return{quota,spawnMs:pr.spawnMs,timeSec:45,spawn:{x:2,y:pr.plateauRow-1},
+    exit:{x:21+pr.pitW,y:17,w:3,h:3},
+    terrain:[[0,pr.plateauRow,9,3],[0,20,18,2],[18+pr.pitW,20,12-pr.pitW,2]],steel:[],
+    hazards:[[18,20,pr.pitW,2]],
+    tools:{block:0,build:1,dig:0,float:floatCount,bomb:0},
+    law:"法則：懸崖太高，掉下去會摔死——只有傘能活。傘不夠全隊用，落地後還有水坑要搭橋。",
+    hint:`救回 <b>${quota}/10</b> 隻到右邊的家。傘只有 <b>${floatCount} 把</b>，選傘點貓；落地後在水坑邊搭橋（只有 1 次）。`,
+    note:`懸崖傘兵 · 救回 ${quota}/10 · 傘 ${floatCount} 把 · 搭橋 1 次`}}},
+ /* 擋路轉向挖土塞：貓群往右走進水，家的洞口在出生點後方的土塞底下。
+    逼：block（把貓群轉回頭）+ dig（挖土塞）。鋼板挖不穿；不擋路永遠到不了洞口，
+    不挖洞貓群只能在鋼板上來回走。擋路的那隻留守，救回上限 9。 */
+ "turn-and-dig":{name:"擋路轉向",ranges:{plugX:[3,4],quota:[6,8],spawnMs:[800,1000],slabThick:[3,4]},
+  build(pr){const px=pr.plugX,th=pr.slabThick;
+   return{quota:pr.quota,spawnMs:pr.spawnMs,timeSec:45,spawn:{x:7,y:13},
+    exit:{x:px,y:18,w:4,h:3},
+    terrain:[[px,14,2,th],[0,21,11,1]],
+    steel:[[0,14,px,th],[px+2,14,12-px,th],[18,14,12,3]],
+    hazards:[[14,14,4,1],[11,21,19,1]],
+    tools:{block:1,build:0,dig:1,float:0,bomb:0},
+    law:"法則：牠們往右走進水，家卻在出生點後方的土塞底下。灰色鋼板挖不穿、炸不開，只有土塞能挖。",
+    hint:`救回 <b>${pr.quota}/10</b> 隻。先派一隻<b>擋路</b>把貓群轉回頭，再讓轉回來的貓在<b>土塞</b>（棕色那段）上<b>挖洞</b>。擋路的會留守。`,
+    note:`擋路轉向 · 救回 ${pr.quota}/10 · 擋路 1 · 挖洞 1`}}},
+ /* 屁爆開牆：牆太高搭橋翻不過（搭橋者自己翻得過，貓群爬樓梯會被牆擋回來），
+    只能犧牲一隻屁爆開牆底隧道；牆後水坑再搭橋。逼：bomb + build。 */
+ "bomb-wall":{name:"屁爆開牆",ranges:{wallH:[8,12],pitW:[3,4],quota:[6,8],spawnMs:[800,1000]},
+  build(pr){return{quota:pr.quota,spawnMs:pr.spawnMs,timeSec:45,spawn:{x:2,y:20},
+    exit:{x:21+pr.pitW,y:18,w:3,h:3},
+    terrain:[[14,21-pr.wallH,1,pr.wallH]],
+    steel:[[0,21,21,1],[21+pr.pitW,21,9-pr.pitW,1]],
+    hazards:[[21,21,pr.pitW,1]],
+    tools:{block:0,build:1,dig:0,float:0,bomb:1},
+    law:"法則：牆太高，搭橋翻不過去。只能犧牲一隻在牆底屁股爆炸開隧道，牆後的水坑再搭橋。",
+    hint:`救回 <b>${pr.quota}/10</b> 隻。貓走到牆邊時給牠<b>屁爆</b>（牠會犧牲），穿過隧道後在水坑邊<b>搭橋</b>。`,
+    note:`屁爆開牆 · 救回 ${pr.quota}/10 · 屁爆 1 · 搭橋 1`}}}
 };
-function pos(ev){const r=cv.getBoundingClientRect();const t=ev.touches?ev.touches[0]:ev;
-  return{x:(t.clientX-r.left)/r.width*360,y:(t.clientY-r.top)/r.height*640};}
-let downAt=null;
-cv.addEventListener('pointerdown',ev=>{downAt=pos(ev);input.pointer=downAt;});
-cv.addEventListener('pointermove',ev=>{if(downAt)input.pointer=pos(ev);});
-cv.addEventListener('pointerup',ev=>{const p=pos(ev);
-  if(downAt&&Math.abs(p.x-downAt.x)>36)input.swipes.push(p.x>downAt.x?'right':'left');
-  else if(downAt)input.taps.push(p);
-  downAt=null;});
-cv.addEventListener('pointercancel',()=>{downAt=null;});
-async function boot(){
-  /* 預填連結 ?prompt=&author=&src=：只填欄位、不自動做（名額要玩家自己按）。
-     作者是填的人自己宣稱的；保留名（焗米等）伺服器照擋，防冒名不變。 */
-  const prePrompt=[...(qs.get('prompt')||'')].slice(0,80).join('').trim();
-  const preAuthor=[...(qs.get('author')||'')].slice(0,20).join('').trim();
-  if(prePrompt){$('prompt').value=prePrompt;prefilledPrompt=prePrompt;}
-  if(preAuthor)$('author').value=preAuthor;
-  const gid=qs.get('g');
-  const entry=(gid&&/^[a-f0-9]{12}$/.test(gid))?'share'
-    :location.hash.startsWith('#g=')?'hash':prePrompt?'prefill':'direct';
-  trackA2ui('a2ui_viewed',{direct:0,share:1,hash:2,prefill:3}[entry],entry,false);
-  if(prePrompt&&entry!=='share'&&entry!=='hash')
-    $('genStatus').textContent='句子幫你填好了，名字可改，按「做成遊戲」喵。';
-  if(entry==='share'){
-    try{
-      const res=await fetch('/api/a2ui/share?id='+gid); const d=await res.json();
-      if(res.ok&&d.ok){currentKind=2;
-        if(loadSpec(d.spec,'朋友分享給你的（作者 '+displayAuthor(d.author)+'，已被打開 '+d.plays+' 次；改一句就能做自己的）。'))return;}
-      showReport('⚠️ 找不到這款，先給你現成的喵。');
-      $('genStatus').textContent='⚠️ 找不到朋友那款，先給你現成的喵。';
-    }catch(e){showReport('⚠️ 打不開這款，先給你現成的喵。');
-      $('genStatus').textContent='⚠️ 打不開朋友那款，先給你現成的喵。';}
-  }
-  if(entry==='hash'){
-    try{const b=location.hash.slice(3).replaceAll('-','+').replaceAll('_','/');
-      currentKind=2;
-      if(loadSpec(JSON.parse(decodeURIComponent(escape(atob(b)))),'朋友分享給你的。改一句就能做自己的。'))return;
-    }catch(e){/* fall through to template */}
-  }
-  loadTemplate('catch-cans'); // 開頁不燒名額：先給現成的試玩，做遊戲要玩家自己按
+function herdFromSpec(spec){
+ const arch=HERD_ARCHETYPES[spec&&spec.archetype]||HERD_ARCHETYPES["cliff-umbrella"];
+ const id=HERD_ARCHETYPES[spec&&spec.archetype]?spec.archetype:"cliff-umbrella";
+ const pr={};
+ for(const[k,[lo,hi]]of Object.entries(arch.ranges)){
+  const v=spec&&spec.params?+spec.params[k]:NaN;
+  pr[k]=Number.isFinite(v)?clamp(Math.round(v),lo,hi):lo}
+ const lvl=arch.build(pr);
+ if(spec&&spec.toolsOverride)for(const k of["block","build","dig","float","bomb"])
+  if(spec.toolsOverride[k]!==undefined)lvl.tools[k]=clamp(Math.round(+spec.toolsOverride[k])||0,0,9);
+ lvl.levelSpec={archetype:id,params:pr,...(spec&&spec.toolsOverride?{toolsOverride:spec.toolsOverride}:{})};
+ return lvl;
 }
-boot();
+function deriveVariant(p,sd){
+ const q={...p};const h=hashN(sd);
+ if(q.fixedParams){ // 關卡已設計好：參數照單全收，不再隨機
+  if(q.channel==="herd"){const lvl=herdFromSpec(q.levelSpec);Object.assign(q,lvl);q.variantNote=lvl.note}
+  if(q.channel==="chain")q.variantNote=`${q.colors} 種口味 · ${q.quota} 分＋至少 2 連鎖才算過`;
+  if(q.channel==="deduce")q.variantNote=`藏著 ${q.mines} 個目擊者`;
+  return q}
+ if(q.channel==="herd"){
+  let spec=p.levelSpec||null;
+  if(!spec&&params.get("herdSpec")){try{spec=JSON.parse(params.get("herdSpec"))}catch(e){spec=null}}
+  if(!spec){const ids=Object.keys(HERD_ARCHETYPES),id=ids[h%3],pr={};
+   Object.entries(HERD_ARCHETYPES[id].ranges).forEach(([k,[lo,hi]],i)=>{
+    pr[k]=lo+((h>>>(3+i*4))%(hi-lo+1))});
+   spec={archetype:id,params:pr}}
+  const lvl=herdFromSpec(spec);
+  Object.assign(q,lvl);q.variantNote=lvl.note;
+ }
+ if(q.channel==="chain"){
+  q.colors=3+h%2;q.quota=650+(h>>>3)%4*150;q.garbageEvery=5+(h>>>5)%3;
+  q.variantNote=`${q.colors} 種口味 · ${q.quota} 分＋至少 2 連鎖才算過`;
+ }
+ if(q.channel==="deduce"){
+  q.mines=7+h%4;
+  q.variantNote=`藏著 ${q.mines} 個目擊者`;
+ }
+ return q;
+}
+function sentenceToProgram(text){
+ let h=2166136261;for(const ch of text){h^=ch.codePointAt(0);h=Math.imul(h,16777619)}
+ initialSeed=h>>>0;
+ let ch;
+ if(/貓|救|走|跟|隊|回家|掉/.test(text))ch="herd";
+ else if(/堆|爆|冰箱|罐頭|滿|疊|連/.test(text))ch="chain";
+ else if(/藏|找|誰|躲|秘密|目擊/.test(text))ch="deduce";
+ else ch=["herd","chain","deduce"][initialSeed%3];
+ const base=PROGRAMS.find(p=>p.channel===ch);
+ const p={...base};p.sentence=text;p.userSentence=text;
+ return p;
+}
+let cur=null,timers=[],raf=null,state=null;
+function clearAll(){timers.forEach(clearInterval);timers=[];if(raf)cancelAnimationFrame(raf);raf=null}
+$("#cards").innerHTML=PROGRAMS.map((p,i)=>
+ `<button class="card" data-i="${i}"><div class="s">「${p.sentence}」</div><div class="law">${p.how}</div></button>`).join("");
+document.querySelectorAll(".card").forEach(c=>c.onclick=()=>{audio();sfx.meow();initialSeed=(Math.random()*1e9)|0;start(PROGRAMS[+c.dataset.i])});
+function applyLevel(d,text){
+ const base=PROGRAMS.find(p=>p.channel===d.channel)||PROGRAMS[0];
+ const p={...base};p.sentence=text;p.userSentence=text;p.fixedParams=true;
+ p.levelData={c:d.channel,t:d.title||"",l:d.law||"",n:(d.theme&&d.theme.nouns)||[],pr:d.params||{},src:d.source};
+ if(d.title)p.sentence=text+"（"+d.title+"）";
+ if(d.law)p.law="法則："+d.law;
+ const pr=d.params||{};
+ if(d.channel==="chain"){p.colors=clamp(pr.colors||4,3,4);p.quota=pr.quota||700;
+  p.garbageEvery=pr.garbageEvery||6;p.timeSec=pr.timeSec||60;
+  const nouns=p.levelData.n;
+  if(nouns.length)p.flavors=p.flavors.map((f,i)=>[nouns[i%nouns.length].slice(0,2),f[1]])}
+ if(d.channel==="deduce"){p.mines=clamp(pr.mines||10,7,10);p.size=8}
+ if(d.channel==="herd"){const ids=Object.keys(HERD_ARCHETYPES);
+  p.levelSpec={archetype:ids[(d.seed||initialSeed)%3],
+   params:{quota:clamp(pr.quota||7,5,8),spawnMs:clamp(pr.spawnMs||900,800,1200),
+    pitW:clamp(pr.pitW||4,3,4),wallH:8,plugX:3,slabThick:3,plateauRow:6,floatCount:8}}}
+ initialSeed=(d.seed||initialSeed)>>>0;
+ p.sourceNote=d.source==="llm"?"這一關是焗米照你的句子想的喵。":"這一關焗米用老方法填的，不是照句子想的喵。";
+ return p}
+async function wishGo(){
+ const t=$("#wish").value.trim();if(!t){$("#wish").focus();return}
+ audio();sfx.meow();genOrdinal++;
+ track("a2ui_prompt_submitted",genOrdinal,params.get("prompt")&&genOrdinal===1?"prefill":"typed",true);
+ const btn=$("#wishbtn");btn.disabled=true;btn.textContent="焗米想關卡中…";
+ try{
+  const r=await fetch("/api/a2ui/level",{method:"POST",headers:{"content-type":"application/json"},
+   body:JSON.stringify({sentence:t})});
+  const d=await r.json();
+  if(!r.ok||!d.ok)throw new Error(d.error||"bad");
+  track("a2ui_gen_succeeded",genOrdinal,d.source==="llm"?"designed":"fallback",true);
+  start(applyLevel(d,t));
+ }catch(e){
+  track("a2ui_gen_failed",genOrdinal,"network",true);
+  const p=sentenceToProgram(t);
+  p.sourceNote="連不上焗米的腦袋，這一關用老方法填的喵。";
+  start(p);
+ }finally{btn.disabled=false;btn.textContent="變成遊戲"}}
+$("#wishbtn").onclick=wishGo;
+$("#wish").addEventListener("keydown",e=>{if(e.key==="Enter")$("#wishbtn").click()});
+$("#back").onclick=()=>{clearAll();$("#stage").style.display="none";$("#home").style.display="block"};
+$("#again").onclick=()=>{initialSeed=(Math.random()*1e9)|0;start(cur)};
+function start(p){seed=initialSeed;cur=deriveVariant(p,initialSeed);p=cur;clearAll();$("#home").style.display="none";$("#stage").style.display="block";
+ $("#end").style.display="none";$("#sentence").textContent="「"+p.sentence+"」";$("#lawline").textContent=p.law+(p.variantNote?"（這一局："+p.variantNote+"）":"");
+ $("#sourcenote").textContent=p.sourceNote||"";setCat("idle",p.cat.idle);
+ ({herd:playHerd,chain:playChain,deduce:playDeduce})[p.channel](p);
+ if(vsScore&&vsProg===p.id)msg(`⚔️ 朋友挑戰：他拿到 <b>${vsScore}</b>。同一局，換你。`+$("#msg").innerHTML);}
+function msg(t){$("#msg").innerHTML=t}
+function finish(win,score,grade,detail){
+ clearAll();const e=$("#end");e.style.display="block";
+ e.querySelector(".t").textContent=(win?"🏆 ":"💥 ")+(win?cur.end.winTitle:cur.end.loseTitle);
+ e.querySelector(".grade").textContent=grade||"";
+ e.querySelector("p").textContent=(win?cur.end.winText:cur.end.loseText)+(detail?" "+detail:"");
+ const ch=(win?cur.end.challengeWin:cur.end.challengeLose)(score);
+ $("#challenge").textContent="📣 "+ch;
+ track("a2ui_complete",genOrdinal||1,cur.channel+"-"+(win?"win":"lose"),true);
+ let lv="";try{if(cur.levelData)lv="&lv="+btoa(unescape(encodeURIComponent(JSON.stringify(cur.levelData)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}catch(e){}
+ const link=location.origin+location.pathname+"?seed="+initialSeed+"&p="+cur.id+"&vs="+score+lv+(cur.userSentence?"&s="+encodeURIComponent(cur.userSentence):"");
+ $("#copy").onclick=()=>{track("a2ui_share_copied",genOrdinal||1,cur.channel,true);
+  const done=()=>{$("#copy").textContent="複製好了，去互坑喵 🐾"};
+  if(navigator.clipboard)navigator.clipboard.writeText(ch+" "+link).then(done,done);else done()};
+ setCat(win?"happy":"panic",win?cur.cat.win:cur.cat.lose,win?"bounce":"shake");
+ win?sfx.win():sfx.lose();
+ if(state){state.done=true;state.win=win;state.score=score}
+ e.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+/* ============================================================
+   herd — Lemmings 間接指揮
+   朋友在哪：同一關比救回數。失敗畫面：一排貓走進水裡。
+   為什麼傳：救不回來的懊惱很具體，「那隻該擋路」。
+   ============================================================ */
+function playHerd(p){
+ const COLS=30,ROWS=22,CELL=12;
+ const solid=new Set(),steel=new Set(),hazard=new Set();
+ const key=(x,y)=>x+","+y;
+ p.terrain.forEach(([x,y,w,h])=>{for(let i=0;i<w;i++)for(let j=0;j<h;j++)solid.add(key(x+i,y+j))});
+ (p.steel||[]).forEach(([x,y,w,h])=>{for(let i=0;i<w;i++)for(let j=0;j<h;j++){solid.add(key(x+i,y+j));steel.add(key(x+i,y+j))}});
+ p.hazards.forEach(([x,y,w,h])=>{for(let i=0;i<w;i++)for(let j=0;j<h;j++)hazard.add(key(x+i,y+j))});
+ const tools={...p.tools};
+ let selTool=["block","build","dig","float","bomb"].find(k=>tools[k]>0)||"build";
+ const cats=[];let spawned=0,saved=0,dead=0,gameT=0,speedMul=1;
+ state={channel:"herd",cats,saved:0,dead:0,spawned:0,tools,done:false,actions:[],spec:p.levelSpec||null};
+ $("#play").innerHTML=`<div class="hud"><span id="hudL"></span><span id="hudR"></span></div>
+  <canvas id="cv" width="${COLS*CELL}" height="${ROWS*CELL}"></canvas>
+  <div class="tools">${[["block","✋ 擋路","站住擋貓"],["build","🪜 搭橋","往前搭階梯"],["dig","⛏️ 挖洞","往下挖穿"],["float","☂️ 傘","掉落不死"],["bomb","💨 屁爆","炸開地形"]]
+   .map(([k,t,s])=>`<button class="tool" data-t="${k}">${t}<small>${s} ×<span id="tc-${k}"></span></small></button>`).join("")}</div>
+  <button class="modebtn" id="speed">⏩ 速度 ×1（點我加速）</button>`;
+ msg(p.hint||`救回 <b>${p.quota}/${p.total}</b> 隻到右邊的家。選工具，再點一隻貓貼上去。牠們不會停。`);
+ const cv=$("#cv"),ctx=cv.getContext("2d");
+ const toolBtns=[...document.querySelectorAll(".tool")];
+ function refreshTools(){toolBtns.forEach(b=>{const k=b.dataset.t;
+   b.classList.toggle("on",k===selTool);b.disabled=tools[k]<=0;
+   document.getElementById("tc-"+k).textContent=tools[k]})}
+ toolBtns.forEach(b=>b.onclick=()=>{selTool=b.dataset.t;sfx.pop();refreshTools()});
+ $("#speed").onclick=()=>{speedMul=speedMul===1?2:speedMul===2?4:1;$("#speed").textContent="⏩ 速度 ×"+speedMul};
+ refreshTools();
+ const isSolid=(px,py)=>solid.has(key(Math.floor(px/CELL),Math.floor(py/CELL)));
+ function spawn(){cats.push({x:p.spawn.x*CELL+6,y:p.spawn.y*CELL,dir:1,vy:0,mode:"walk",floater:false,steps:0,timer:0,id:spawned});
+  spawned++;state.spawned=spawned}
+ let nextSpawnT=0;spawn();nextSpawnT=p.spawnMs/1000;
+ cv.addEventListener("pointerdown",e=>{
+  const r=cv.getBoundingClientRect();
+  const mx=(e.clientX-r.left)*cv.width/r.width,my=(e.clientY-r.top)*cv.height/r.height;
+  let best=null,bd=1e9;
+  cats.forEach(c=>{if(c.mode==="dead"||c.mode==="saved")return;
+   const d=Math.hypot(c.x-mx,c.y-8-my);if(d<bd){bd=d;best=c}});
+  if(best&&bd<58)assign(best,selTool);});
+ function assign(c,tool){
+  if(tools[tool]<=0||state.done)return;
+  if(tool==="float"&&c.floater)return;
+  tools[tool]--;state.actions.push(tool+"@"+c.id);refreshTools();sfx.pop();
+  if(tool==="block")c.mode="block";
+  if(tool==="build"){c.mode="build";c.steps=8;c.timer=0}
+  if(tool==="dig"){c.mode="dig";c.timer=0}
+  if(tool==="float")c.floater=true;
+  if(tool==="bomb"){c.mode="bomb";c.timer=0.9}
+  setCat("idle",{block:"站住！後面的轉彎喵。",build:"搭橋！一步一步來喵。",dig:"挖！往下挖喵。",float:"傘給你，慢慢飄喵。",bomb:"屁股要爆炸了，快閃喵！"}[tool]);
+ }
+ state.assign=(id,tool)=>{const c=cats.find(c=>c.id===id);if(c)assign(c,tool)};
+ let last=performance.now();
+ function frame(now){
+  const dt=Math.min(.05,(now-last)/1000)*speedMul;last=now;gameT+=dt;
+  while(spawned<p.total&&gameT>=nextSpawnT){spawn();nextSpawnT+=p.spawnMs/1000}
+  step(dt);draw();
+  const elapsed=gameT;
+  $("#hudL").textContent=`🏠 救回 ${saved}/${p.total}（要 ${p.quota}）`;
+  $("#hudR").textContent=`💀 ${dead} · ⏱ ${Math.max(0,Math.ceil(p.timeSec-elapsed))}s`;
+  state.saved=saved;state.dead=dead;
+  const aliveCats=cats.filter(c=>c.mode!=="dead"&&c.mode!=="saved");
+  const settled=spawned>=p.total&&(aliveCats.length===0||
+   (saved>=p.quota&&aliveCats.every(c=>c.mode==="block"))||saved+aliveCats.length<p.quota);
+  if(!state.done&&(settled||elapsed>p.timeSec)){
+   const win=saved>=p.quota;
+   finish(win,saved,win?`救回 ${saved}/${p.total}，超額 ${saved-p.quota} 隻。`:`只救回 ${saved}/${p.total}，需要 ${p.quota}。`,
+    dead?`${dead} 隻沒回家。`:"");return}
+  raf=requestAnimationFrame(frame);
+ }
+ function step(dt){
+  for(const c of cats){
+   if(c.mode==="saved")continue;
+   if(c.mode==="dead"){ctx.font="15px serif";ctx.fillText("💀",c.x-8,Math.min(c.y,ROWS*CELL-4));continue}
+   // 出口
+   const ex=p.exit;
+   if(c.x>ex.x*CELL&&c.x<(ex.x+ex.w)*CELL&&c.y>(ex.y-1)*CELL&&c.y<(ex.y+ex.h)*CELL){
+    c.mode="saved";saved++;sfx.good();setCat("happy",p.cat.good,"bounce");continue}
+   if(hazard.has(key(Math.floor(c.x/CELL),Math.floor((c.y+2)/CELL)))){
+    c.mode="dead";dead++;sfx.splash();setCat("panic",p.cat.bad,"shake");continue}
+   if(c.y>ROWS*CELL+20){c.mode="dead";dead++;continue}
+   const grounded=isSolid(c.x,c.y+2);
+   if(c.mode==="block")continue;
+   if(c.mode==="bomb"){c.timer-=dt;
+    if(c.timer<=0){const cx=Math.floor(c.x/CELL),cy=Math.floor(c.y/CELL);
+     for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)if(i*i+j*j<=5&&!steel.has(key(cx+i,cy+j)))solid.delete(key(cx+i,cy+j));
+     c.mode="dead";dead++;sfx.boom();setCat("panic","屁股爆炸！地形開了，貓飛了喵。","shake")}continue}
+   if(!grounded){ // 掉落
+    if(c.fallFrom===undefined)c.fallFrom=c.y;
+    c.vy=Math.min(c.floater?45:260,c.vy+700*dt);c.y+=c.vy*dt;
+    if(isSolid(c.x,c.y+2)){c.y=Math.floor((c.y+2)/CELL)*CELL-2;
+     if(c.y-c.fallFrom>150&&!c.floater){c.mode="dead";dead++;sfx.splash();setCat("panic","摔太重了喵！傘呢？","shake")}
+     c.vy=0;c.fallFrom=undefined}
+    continue}
+   c.vy=0;
+   if(c.mode==="dig"){c.timer-=dt;
+    if(c.timer<=0){c.timer=.45;const cx=Math.floor(c.x/CELL),cy=Math.floor((c.y+2)/CELL);
+     if(steel.has(key(cx,cy))){c.mode="walk";setCat("panic","鋼板挖不穿喵！找土的地方挖。","shake")}
+     else if(solid.has(key(cx,cy))){solid.delete(key(cx,cy));sfx.pop()}
+     else c.mode="walk"}continue}
+   if(c.mode==="build"){c.timer-=dt;
+    if(c.timer<=0){c.timer=.42;
+     const nx=Math.floor(c.x/CELL)+c.dir,ny=Math.floor((c.y+2)/CELL)-1;
+     if(nx<0||nx>=COLS||c.steps<=0){c.mode="walk"}
+     else{solid.add(key(nx,ny));c.steps--;sfx.pop();
+      c.x+=c.dir*CELL;c.y=ny*CELL-2;
+      if(c.steps<=0)c.mode="walk"}}
+    continue}
+   // walk
+   const aheadX=c.x+c.dir*7;
+   if(isSolid(aheadX,c.y-6)){ // 牆：能踏上一格嗎
+    if(!isSolid(aheadX,c.y-18)){c.x+=c.dir*3;c.y-=CELL}
+    else c.dir*=-1;
+   }else{
+    // 擋路貓
+    const blocker=cats.find(o=>o!==c&&o.mode==="block"&&Math.abs(o.x-c.x)<11&&Math.abs(o.y-c.y)<14);
+    if(blocker&&Math.sign(blocker.x-c.x)===c.dir)c.dir*=-1;
+    else c.x+=c.dir*36*dt;
+   }
+   if(c.x<6){c.x=6;c.dir=1}if(c.x>COLS*CELL-6){c.x=COLS*CELL-6;c.dir=-1}
+   // 貼地
+   if(isSolid(c.x,c.y+2))c.y=Math.floor((c.y+2)/CELL)*CELL-2;
+  }
+ }
+ function draw(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const grd=ctx.createLinearGradient(0,0,0,cv.height);
+  grd.addColorStop(0,"#1c2438");grd.addColorStop(.7,"#2b2013");grd.addColorStop(1,"#241a10");
+  ctx.fillStyle=grd;ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle="#f5ead9";ctx.font="20px serif";ctx.fillText("🌙",318,30);
+  ctx.fillStyle="rgba(245,234,217,.7)";
+  [[30,26],[90,16],[160,34],[230,20],[290,44],[60,58],[200,60]].forEach(([x,y])=>ctx.fillRect(x,y,2,2));
+  // 出口（家）
+  const ex=p.exit;ctx.fillStyle="#3a2a12";
+  ctx.fillRect(ex.x*CELL,ex.y*CELL,ex.w*CELL,ex.h*CELL);
+  ctx.font="26px serif";ctx.fillText("🏠",(ex.x+.4)*CELL,(ex.y+1.6)*CELL);
+  ctx.font="13px serif";ctx.fillText("🚪",p.spawn.x*CELL,p.spawn.y*CELL-2);
+  solid.forEach(k=>{const[x,y]=k.split(",").map(Number);
+   ctx.fillStyle=(x+y)%2?"#8a6a42":"#9c7a4e";ctx.fillRect(x*CELL,y*CELL,CELL,CELL)});
+  steel.forEach(k=>{const[x,y]=k.split(",").map(Number);
+   ctx.fillStyle="#5d6675";ctx.fillRect(x*CELL,y*CELL,CELL,CELL);
+   ctx.fillStyle="#8b95a5";ctx.fillRect(x*CELL,y*CELL,CELL,2);
+   ctx.fillStyle="#39404c";ctx.fillRect(x*CELL+2,y*CELL+2,2,2);ctx.fillRect(x*CELL+8,y*CELL+8,2,2)});
+  hazard.forEach(k=>{const[x,y]=k.split(",").map(Number);
+   ctx.fillStyle="#2e8eb8";ctx.fillRect(x*CELL,y*CELL+2,CELL,CELL-2);
+   ctx.fillStyle="#7ec8e3";ctx.fillRect(x*CELL,y*CELL+3,CELL,2)});
+  for(const c of cats){
+   if(c.mode==="saved")continue;
+   if(c.mode==="dead"){ctx.font="15px serif";ctx.fillText("💀",c.x-8,Math.min(c.y,ROWS*CELL-4));continue}
+   ctx.save();ctx.translate(c.x,c.y);ctx.scale(1.35,1.35);
+   if(c.floater){ctx.font="15px serif";ctx.fillText("☂️",-8,-20)}
+   // 橘白小貓（身體）
+   ctx.fillStyle="#fff7ec";ctx.beginPath();ctx.ellipse(-c.dir*3,-4,8,5.5,0,0,7);ctx.fill();
+   ctx.strokeStyle="#e8dcc4";ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(-4,0);ctx.lineTo(-4,2);ctx.moveTo(3,0);ctx.lineTo(3,2);ctx.stroke();
+   ctx.beginPath();ctx.ellipse(0,-6,7,6,0,0,7);ctx.fill();
+   ctx.fillStyle="#f08c1e";ctx.beginPath();ctx.ellipse(-2,-9,5,4.4,0,0,7);ctx.fill();
+   ctx.beginPath();ctx.moveTo(-6,-12);ctx.lineTo(-5,-17);ctx.lineTo(-1,-13);ctx.fill();
+   ctx.beginPath();ctx.moveTo(2,-13);ctx.lineTo(5,-17);ctx.lineTo(6,-12);ctx.fill();
+   ctx.strokeStyle="#f08c1e";ctx.lineWidth=2.4;ctx.beginPath();
+   ctx.moveTo(-c.dir*6,-4);ctx.quadraticCurveTo(-c.dir*11,-8,-c.dir*10,-13);ctx.stroke();
+   ctx.fillStyle="#2b1c0d";ctx.fillRect(c.dir*3-1,-10,2,2.6);
+   if(c.mode==="block"){ctx.font="12px serif";ctx.fillText("✋",-6,-20)}
+   if(c.mode==="bomb"){ctx.font="bold 13px sans-serif";ctx.fillStyle="#e5484d";
+    ctx.fillText(Math.ceil(c.timer),-3,-20)}
+   ctx.restore();
+  }
+ }
+ raf=requestAnimationFrame(frame);
+}
+
+/* ============================================================
+   chain — Puyo 連鎖
+   朋友在哪：同一串罐頭比連鎖分。失敗畫面：被埋住差一顆。
+   為什麼傳：連鎖段數是精通刻度，「我疊了三連鎖」。
+   ============================================================ */
+function playChain(p){
+ const COLS=6,ROWS=12,CELL=27;
+ let grid=Array.from({length:ROWS},()=>Array(COLS).fill(-1)); // -1空 0..colors-1味 9灰
+ let score=0,pairs=0,maxChain=0,t0=Date.now(),resolving=false;
+ let cur=null,next=null,fallAcc=0;
+ state={channel:"chain",score:0,pairs:0,maxChain:0,done:false,actions:[],grid};
+ $("#play").innerHTML=`<div class="hud"><span id="hudL"></span><span id="hudR"></span></div>
+  <canvas id="cv" width="${COLS*CELL+86}" height="${ROWS*CELL}"></canvas>
+  <div class="ctrls"><button class="ctrl" id="cL">◀</button><button class="ctrl" id="cR">▶</button>
+  <button class="ctrl" id="cRot">⟳ 轉</button><button class="ctrl" id="cDrop">▼ 落</button></div>`;
+ msg(`<b>${p.timeSec} 秒</b>內 <b>${p.quota} 分＋至少 2 連鎖</b>才算過。同味四罐爆，急著爆沒分。`);
+ const cv=$("#cv"),ctx=cv.getContext("2d");
+ let lastPairKey="",sameRun=0;
+ const newPair=()=>{let a,b,key,tries=0;
+  do{a=(rng()*p.colors)|0;b=(rng()*p.colors)|0;key=a+","+b;tries++}
+  while(key===lastPairKey&&sameRun>=1&&tries<8);
+  sameRun=key===lastPairKey?sameRun+1:0;lastPairKey=key;
+  return{a,b,x:2,y:0,rot:0}};
+ // rot: b 相對 a 的方向 0上 1右 2下 3左
+ const off=r=>[[0,-1],[1,0],[0,1],[-1,0]][r];
+ function cellsOf(pc){const[dx,dy]=off(pc.rot);return[[pc.x,pc.y,pc.a],[pc.x+dx,pc.y+dy,pc.b]]}
+ function valid(pc){return cellsOf(pc).every(([x,y])=>x>=0&&x<COLS&&y<ROWS&&(y<0||grid[y][x]===-1))}
+ function spawn(){
+  cur=next||newPair();next=newPair();cur.x=2;cur.y=1;cur.rot=0;
+  if(!valid(cur)){endGame(false,"堆到頂了，引爆點還差一顆。")}}
+ function lock(){
+  cellsOf(cur).forEach(([x,y,c])=>{if(y>=0)grid[y][x]=c});
+  pairs++;state.pairs=pairs;cur=null;
+  resolve(1,()=>{
+   if(state.done)return;
+   if(pairs%p.garbageEvery===0){dropGarbage();setCat("panic",p.cat.bad,"shake")}
+   spawn()});
+ }
+ function dropGarbage(){for(let i=0;i<2;i++){const x=(rng()*COLS)|0;
+   for(let y=ROWS-1;y>=0;y--)if(grid[y][x]===-1){grid[y][x]=9;break}}}
+ function gravity(){for(let x=0;x<COLS;x++){let w=ROWS-1;
+   for(let y=ROWS-1;y>=0;y--)if(grid[y][x]!==-1){const v=grid[y][x];grid[y][x]=-1;grid[w--][x]=v}}}
+ function resolve(chain,done){
+  resolving=true;gravity();
+  const seen=new Set(),pops=[];
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+   const c=grid[y][x];if(c<0||c===9||seen.has(x+","+y))continue;
+   const group=[],stack=[[x,y]];seen.add(x+","+y);
+   while(stack.length){const[cx,cy]=stack.pop();group.push([cx,cy]);
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const nx=cx+dx,ny=cy+dy;
+     if(nx>=0&&nx<COLS&&ny>=0&&ny<ROWS&&grid[ny][nx]===c&&!seen.has(nx+","+ny)){
+      seen.add(nx+","+ny);stack.push([nx,ny])}})}
+   if(group.length>=4)pops.push(...group)}
+  if(!pops.length){resolving=false;done();return}
+  maxChain=Math.max(maxChain,chain);state.maxChain=maxChain;
+  const gain=pops.length*10*chain*chain;score+=gain;state.score=score;
+  sfx.chain(chain);if(chain>=2)setCat("happy",`${chain} 連鎖喵！！`,"bounce");
+  const popSet=new Set(pops.map(([x,y])=>x+","+y));
+  pops.forEach(([x,y])=>{grid[y][x]=-2;
+   [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{
+    const nx=x+dx,ny=y+dy;
+    if(nx>=0&&nx<COLS&&ny>=0&&ny<ROWS&&grid[ny][nx]===9)grid[ny][nx]=-2})});
+  draw();
+  setTimeout(()=>{for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(grid[y][x]===-2)grid[y][x]=-1;
+   resolve(chain+1,done)},330);
+ }
+ function endGame(win,why){
+  if(state.done)return;
+  finish(win,score,win?`最高 ${maxChain} 連鎖，${score} 分。`:`${score}/${p.quota} 分，最高 ${maxChain} 連鎖。`,why||"")}
+ function move(dx){if(!cur||resolving)return;const t={...cur,x:cur.x+dx};if(valid(t)){cur=t;sfx.pop()}}
+ function rotate(){if(!cur||resolving)return;
+  for(const kick of[0,-1,1]){const t={...cur,rot:(cur.rot+1)%4,x:cur.x+kick};
+   if(valid(t)){cur=t;sfx.pop();return}}}
+ function hardDrop(){if(!cur||resolving)return;state.actions.push("drop");
+  while(valid({...cur,y:cur.y+1}))cur.y++;lock()}
+ $("#cL").onclick=()=>move(-1);$("#cR").onclick=()=>move(1);
+ $("#cRot").onclick=rotate;$("#cDrop").onclick=hardDrop;
+ state.move=move;state.rotate=rotate;state.drop=hardDrop;
+ state.pair=()=>cur?{a:cur.a,b:cur.b}:null;
+ state.nextPair=()=>next?{a:next.a,b:next.b}:null;
+ spawn();
+ let last=performance.now();
+ function frame(now){
+  const dt=(now-last)/1000;last=now;
+  const elapsed=(Date.now()-t0)/1000,left=p.timeSec-elapsed;
+  $("#hudL").textContent=`🥫 ${score}/${p.quota} 分`;
+  $("#hudR").textContent=`⏱ ${Math.max(0,Math.ceil(left))}s · 最高 ${maxChain} 連鎖`;
+  if(left<=0&&!state.done){const w=score>=p.quota&&maxChain>=2;endGame(w,w?"":score>=p.quota?"分數到了，但沒有 2 連鎖——急著爆不算過。":"時間到，分數沒到。");return}
+  if(cur&&!resolving){
+   fallAcc+=dt;const interval=Math.max(.3,.62-elapsed*.005);
+   if(fallAcc>interval){fallAcc=0;
+    if(valid({...cur,y:cur.y+1}))cur.y++;else lock()}}
+  draw();
+  if(!state.done)raf=requestAnimationFrame(frame);
+ }
+ function drawCan(x,y,c,px,py){
+  const cx=px+x*CELL+CELL/2,cy=py+y*CELL+CELL/2;
+  if(c===9){ctx.fillStyle="#6e6257";ctx.beginPath();ctx.arc(cx,cy,12,0,7);ctx.fill();
+   ctx.fillStyle="#3a332b";ctx.font="11px serif";ctx.fillText("灰",cx-6,cy+4);return}
+  if(c===-2){ctx.font="18px serif";ctx.fillText("💥",cx-10,cy+7);return}
+  ctx.fillStyle=p.flavors[c][1];ctx.beginPath();ctx.arc(cx,cy,13,0,7);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.85)";ctx.beginPath();ctx.ellipse(cx,cy+2,8.5,6.5,0,0,7);ctx.fill();
+  ctx.fillStyle="#2b1c0d";ctx.font="bold 10px sans-serif";
+  ctx.fillText(p.flavors[c][0][0],cx-5,cy+6);
+  ctx.fillStyle=p.flavors[c][1];
+  ctx.beginPath();ctx.moveTo(cx-8,cy-8);ctx.lineTo(cx-6,cy-15);ctx.lineTo(cx-2,cy-9);ctx.fill();
+  ctx.beginPath();ctx.moveTo(cx+8,cy-8);ctx.lineTo(cx+6,cy-15);ctx.lineTo(cx+2,cy-9);ctx.fill();
+ }
+ function draw(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.fillStyle="#241a10";ctx.fillRect(0,0,COLS*CELL,ROWS*CELL);
+  ctx.strokeStyle="#332619";
+  for(let x=0;x<=COLS;x++){ctx.beginPath();ctx.moveTo(x*CELL,0);ctx.lineTo(x*CELL,ROWS*CELL);ctx.stroke()}
+  ctx.fillStyle="#e5484d";ctx.font="bold 14px sans-serif";ctx.fillText("✕",2*CELL+9,16);
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)
+   if(grid[y][x]!==-1)drawCan(x,y,grid[y][x],0,0);
+  if(cur)cellsOf(cur).forEach(([x,y,c])=>{if(y>=0)drawCan(x,y,c,0,0)});
+  ctx.fillStyle="#c9b894";ctx.font="13px sans-serif";
+  ctx.fillText("下一對",COLS*CELL+14,30);
+  if(next){drawCan(0,0,next.a,COLS*CELL+22,44);drawCan(0,1,next.b,COLS*CELL+22,44)}
+  ctx.fillText("同味×4 爆",COLS*CELL+8,150);
+  ctx.fillText("連鎖加倍",COLS*CELL+8,172);
+ }
+ raf=requestAnimationFrame(frame);
+}
+
+/* ============================================================
+   deduce — Minesweeper 推理
+   朋友在哪：同一盤比翻格數/秒數。失敗畫面：目擊者站起來。
+   為什麼傳：數字不會騙人，輸了是自己推錯，想討回來。
+   ============================================================ */
+function playDeduce(p){
+ const N=p.size;let mines=null,revealed=new Set(),flags=new Set(),started=false,flagMode=false,t0=null,dead=false;
+ const key=(x,y)=>x+","+y;
+ state={channel:"deduce",revealed:0,flags:0,done:false,actions:[],view:null};
+ $("#play").innerHTML=`<div class="hud"><span id="hudL"></span><span id="hudR"></span></div>
+  <div class="grid" id="grid" style="grid-template-columns:repeat(${N},42px)"></div>
+  <button class="modebtn" id="flagmode">🚩 插旗模式（標記目擊者）</button>`;
+ msg(`翻開所有安全桌子，別驚動 <b>${p.mines} 個目擊者</b>。數字＝周圍八格藏幾個。第一下保證安全，長按插旗。`);
+ const gridEl=$("#grid"),btns={};
+ const numColor=["","#7ec8e3","#58d68d","#e5484d","#b388ff","#ffb454","#ff8fab","#fff","#aaa"];
+ function neighbors(x,y){const r=[];for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+  if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;
+  if(nx>=0&&nx<N&&ny>=0&&ny<N)r.push([nx,ny])}return r}
+ function placeMines(sx,sy){
+  mines=new Set();const banned=new Set([key(sx,sy),...neighbors(sx,sy).map(([x,y])=>key(x,y))]);
+  while(mines.size<p.mines){const x=(rng()*N)|0,y=(rng()*N)|0;
+   if(!banned.has(key(x,y)))mines.add(key(x,y))}}
+ const count=(x,y)=>neighbors(x,y).filter(([nx,ny])=>mines.has(key(nx,ny))).length;
+ function render(){
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+   const b=btns[key(x,y)],k=key(x,y);
+   if(dead&&mines&&mines.has(k)){b.className="cell mine";b.textContent="👀"}
+   else if(revealed.has(k)){b.className="cell open";const n=count(x,y);
+    b.textContent=n||"";b.style.color=numColor[n]}
+   else if(flags.has(k)){b.className="cell flag";b.textContent="🚩"}
+   else{b.className="cell";b.textContent=""}}
+  $("#hudL").textContent=`👀 目擊者剩 ${p.mines-flags.size}`;
+  $("#hudR").textContent=`翻開 ${revealed.size}/${N*N-p.mines}`+(t0?` · ⏱ ${Math.round((Date.now()-t0)/1000)}s`:"");
+  state.revealed=revealed.size;state.flags=flags.size;
+  state.view=Array.from({length:N},(_,y)=>Array.from({length:N},(_,x)=>{
+   const k=key(x,y);
+   if(revealed.has(k))return count(x,y);
+   if(flags.has(k))return "F";return "."}));
+ }
+ function reveal(x,y){
+  const k=key(x,y);if(revealed.has(k)||flags.has(k))return;
+  if(mines.has(k)){ // 死
+   dead=true;sfx.boom();render();
+   msg("👀 目擊者站起來了——「就是他說的。」全辦公室都看你。");
+   finish(false,revealed.size,`翻了 ${revealed.size} 格驚動目擊者。`);return}
+  const stack=[[x,y]];
+  while(stack.length){const[cx,cy]=stack.pop(),ck=key(cx,cy);
+   if(revealed.has(ck)||flags.has(ck))continue;
+   revealed.add(ck);
+   if(count(cx,cy)===0)neighbors(cx,cy).forEach(n=>stack.push(n))}
+  sfx.pop();render();
+  if(revealed.size===N*N-p.mines){
+   const sec=Math.round((Date.now()-t0)/1000);
+   finish(true,sec,`${sec} 秒全翻完。`)}}
+ function chord(x,y){
+  const n=count(x,y);
+  const fl=neighbors(x,y).filter(([nx,ny])=>flags.has(key(nx,ny))).length;
+  if(fl===n)neighbors(x,y).forEach(([nx,ny])=>{if(!state.done)reveal(nx,ny)})}
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  const b=document.createElement("button");b.className="cell";b.id="cell-"+x+"-"+y;
+  let pressTimer=null,longPressed=false;
+  b.addEventListener("pointerdown",()=>{longPressed=false;
+   pressTimer=setTimeout(()=>{longPressed=true;toggleFlag(x,y)},450)});
+  b.addEventListener("pointerup",()=>clearTimeout(pressTimer));
+  b.onclick=()=>{if(state.done||longPressed)return;
+   if(flagMode){toggleFlag(x,y);return}
+   if(!started){started=true;t0=Date.now();placeMines(x,y)}
+   if(revealed.has(key(x,y))){state.actions.push("chord");chord(x,y);return}
+   state.actions.push("reveal");reveal(x,y)};
+  btns[key(x,y)]=b;gridEl.appendChild(b)}
+ function toggleFlag(x,y){const k=key(x,y);if(revealed.has(k))return;
+  flags.has(k)?flags.delete(k):flags.add(k);state.actions.push("flag");sfx.pop();render()}
+ $("#flagmode").onclick=()=>{flagMode=!flagMode;
+  $("#flagmode").classList.toggle("on",flagMode);
+  $("#flagmode").textContent=flagMode?"🚩 插旗中（點格子標記，再點一次取消模式）":"🚩 插旗模式（標記目擊者）"};
+ render();
+}
+window.__state=()=>state;
+window.__herdFromSpec=herdFromSpec;
+if(params.get("prompt"))$("#wish").value=params.get("prompt").slice(0,80);
+if(vsProg&&vsScore){const base=PROGRAMS.find(p=>p.id===vsProg);
+ if(base){let p={...base};
+  const us=params.get("s")||base.sentence;
+  if(params.get("lv")){try{
+   const raw=params.get("lv").replace(/-/g,"+").replace(/_/g,"/");
+   const d=JSON.parse(decodeURIComponent(escape(atob(raw))));
+   p=applyLevel({channel:d.c,title:d.t,law:d.l,theme:{nouns:d.n||[]},params:d.pr||{},source:d.src,seed:initialSeed},us);
+  }catch(e){p.sentence=us;p.userSentence=us}}
+  else{p.sentence=us;p.userSentence=us}
+  start(p)}}
 </script></body></html>
