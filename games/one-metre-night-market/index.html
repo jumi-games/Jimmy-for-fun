@@ -91,14 +91,14 @@ renderer.setSize(window.innerWidth,window.innerHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.18;
+renderer.toneMappingExposure=1.12;
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.domElement.style.zIndex=2;wrap.insertBefore(renderer.domElement,document.getElementById('vignette'));
 
 var scene=new THREE.Scene();
 scene.fog=new THREE.FogExp2(0x241a44,0.055);
 var camera=new THREE.PerspectiveCamera(38,1,0.1,40);
-var camDist=2.6,camTarget=new THREE.Vector3(0,0.13,-0.04);
+var camDist=2.6,camTarget=new THREE.Vector3(0,0.20,-0.04);
 var camYaw=0.10,camPitch=0.80; // pitch: 46° 俯視
 var parX=0,parY=0,parTX=0,parTY=0;
 
@@ -107,15 +107,15 @@ function frameCamera(){
   camera.aspect=aspect;
   camera.fov=aspect<0.7?44:(aspect<1.1?40:35);
   var tan=Math.tan(camera.fov*Math.PI/360);
-  // 方形地面塊居中、周圍大量留白：寬度約佔 84%（直式）/ 高度約佔 62%（橫式）
-  camDist=Math.max(0.80/(tan*aspect),0.88/tan);
+  // 直式地塊佔寬約 85%；橫式以高度為準
+  camDist=Math.max(0.73/(tan*aspect),0.82/tan);
   camera.updateProjectionMatrix();
   renderer.setSize(w,h);
 }
 
 // ---------- 光：暖主光 + 冷環境 ----------
-scene.add(new THREE.HemisphereLight(0x8d9bff,0x2c1e3e,0.55));
-var key=new THREE.DirectionalLight(0xffb066,1.55);
+scene.add(new THREE.HemisphereLight(0x8d9bff,0x2c1e3e,0.34));
+var key=new THREE.DirectionalLight(0xffb066,2.05);
 key.position.set(-1.6,2.4,1.1);
 key.castShadow=true;
 key.shadow.mapSize.set(isMobile?512:1024,isMobile?512:1024);
@@ -125,10 +125,10 @@ key.shadow.camera.top=1.1;key.shadow.camera.bottom=-1.1;
 key.shadow.camera.near=0.5;key.shadow.camera.far=6;
 key.shadow.bias=-0.0008;key.shadow.normalBias=0.012;
 scene.add(key);
-var fill=new THREE.DirectionalLight(0x7d8cff,0.32);
+var fill=new THREE.DirectionalLight(0x7d8cff,0.16);
 fill.position.set(1.8,1.2,-1.4);scene.add(fill);
-var lanternLight=new THREE.PointLight(0xff9a3d,1.15,3.2,1.6);
-lanternLight.position.set(-0.47,0.58,-0.42);scene.add(lanternLight);
+var lanternLight=new THREE.PointLight(0xff9a3d,1.65,3.2,1.7);
+lanternLight.position.set(-0.45,0.485,-0.42);scene.add(lanternLight);
 
 // ---------- 風場（全場共用一份，含慣性） ----------
 var wind={x:0.42,z:0.04,gust:0,dir:1};
@@ -278,24 +278,30 @@ var grassMesh;
     return Math.sqrt(best)/1024;
   }
   var roots=new Float32Array(BLADES*3),ph=new Float32Array(BLADES),
-      hs=new Float32Array(BLADES),col=new Float32Array(BLADES*3);
+      hs=new Float32Array(BLADES),col=new Float32Array(BLADES*3),lean=new Float32Array(BLADES*2);
   var placed=0,guard=0;
-  var cDeep=[0.04,0.16,0.06],cMid=[0.10,0.34,0.11],cTip=[0.36,0.55,0.19],cDry=[0.48,0.42,0.18];
+  var cDeep=[0.012,0.055,0.016],cMid=[0.030,0.135,0.030],cTip=[0.13,0.30,0.055],cDry=[0.34,0.26,0.09];
   while(placed<BLADES&&guard<BLADES*30){
     guard++;
-    var x=(Math.random()-0.5)*0.985,z=(Math.random()-0.5)*0.985;
+    var x=(Math.random()-0.5)*1.09,z=(Math.random()-0.5)*1.09;
     var dens=0.42+0.38*noise(x,z);
     var cd=crackDist(x,z);
     if(cd<0.035)dens+=0.55*(1-cd/0.035);
     var edge=Math.max(Math.abs(x),Math.abs(z));
     if(edge>0.44)dens+=0.25;
+    if(edge>0.5)dens*=Math.max(0,1-(edge-0.5)/0.045)*0.95; // 毛茸溢出地塊邊緣
     var catD=Math.hypot(x+0.07,(z-0.03)*1.25);
-    if(catD<0.13)dens*=0.45;else if(catD<0.22)dens*=0.62;
+    var hMul=1;
+    if(catD<0.13){dens*=0.55;hMul=0.42;}                    // 貓身下壓扁的草
+    else if(catD<0.21){dens*=1.35;hMul=1.22;}               // 壓草凹陷外圈草簇
+    if(z>0.09&&z<0.21&&Math.abs(x+0.07)<0.115){dens*=2.4;hMul=1.55;} // 貓腳前遮擋草
     if(Math.hypot(x+0.34,z-0.26)<0.13)dens*=0.3;      // 蒸籠下
     if(Math.random()>dens)continue;
     roots[placed*3]=x;roots[placed*3+1]=0;roots[placed*3+2]=z;
     ph[placed]=Math.random()*6.283;
-    hs[placed]=0.034+Math.pow(Math.random(),1.4)*0.062;
+    hs[placed]=(0.026+Math.pow(Math.random(),1.6)*0.088)*hMul;
+    var la=Math.random()*6.283,lm=0.25+Math.random()*0.95;
+    lean[placed*2]=(Math.cos(la)*0.55+0.5)*lm;lean[placed*2+1]=Math.sin(la)*0.55*lm;
     var r=Math.random(),cc;
     if(r<0.10)cc=cDry;
     else{var k=Math.random();cc=[cDeep[0]+(cTip[0]-cDeep[0])*k*k,cDeep[1]+(cMid[1]-cDeep[1])*k,cDeep[2]+(cTip[2]-cDeep[2])*k*0.6];}
@@ -307,14 +313,15 @@ var grassMesh;
   geo.setAttribute('aPhase',new THREE.InstancedBufferAttribute(ph,1));
   geo.setAttribute('aH',new THREE.InstancedBufferAttribute(hs,1));
   geo.setAttribute('aCol',new THREE.InstancedBufferAttribute(col,3));
+  geo.setAttribute('aLean',new THREE.InstancedBufferAttribute(lean,2));
   geo.instanceCount=placed;BLADES=placed;
   var mat=new THREE.ShaderMaterial({uniforms:grassUniforms,side:THREE.DoubleSide,
     vertexShader:[
-      'attribute vec3 aRoot;attribute float aPhase;attribute float aH;attribute vec3 aCol;',
+      'attribute vec3 aRoot;attribute float aPhase;attribute float aH;attribute vec3 aCol;attribute vec2 aLean;',
       'uniform float uTime;uniform vec2 uWind;',
-      'varying float vT;varying vec3 vCol;varying float vGlow;varying float vWave;',
+      'varying float vT;varying vec3 vCol;varying float vGlow;varying float vWave;varying vec2 vRoot;varying float vFlow;',
       'void main(){',
-      ' float t=uv.y;vT=t;vCol=aCol;',
+      ' float t=uv.y;vT=t;vCol=aCol;vRoot=aRoot.xz;',
       ' float speed=length(uWind);',
       ' vec2 dir=speed>0.001?uWind/speed:vec2(1.0,0.0);',
       // 風波沿風向傳播：phase 依位置
@@ -322,24 +329,46 @@ var grassMesh;
       ' float gust=0.5+0.5*wave;gust*=gust;',
       ' vWave=gust;',
       ' float flutter=sin(uTime*8.0+aPhase*7.0)*0.06*(0.3+speed);',
-      ' vec2 bend=uWind*(0.40+0.62*gust)+dir*flutter;',
+      ' float flow=sin(dot(aRoot.xz,dir)*5.2-uTime*(1.5+speed*2.4)+aPhase*0.2);',
+      ' vFlow=0.5+0.5*flow;',
+      ' vec2 bend=uWind*(0.40+0.62*gust)+dir*(flutter+flow*0.13*(0.35+speed));',
       ' vec3 p=position;p.y*=aH;',
       ' float ca=cos(aPhase),sa=sin(aPhase);',
       ' p=vec3(p.x*ca,p.y,p.x*sa);',
       ' float k=t*t;',                                   // 根固定、尖彎
       ' p.x+=bend.x*k*0.045;p.z+=bend.y*k*0.045;',
+      ' p.x+=aLean.x*k*0.024;p.z+=aLean.y*k*0.024;',
       ' p.y-=length(bend)*k*0.018;',
+      ' float edge=max(abs(aRoot.x),abs(aRoot.z));',
+      ' float over=smoothstep(0.495,0.545,edge);',
+      ' vec2 outward=normalize(aRoot.xz+vec2(0.0001));',
+      ' p.x+=outward.x*over*t*0.055;p.z+=outward.y*over*t*0.055;',
+      ' p.y-=over*t*t*0.06;',
       ' vGlow=gust*(0.35+speed*0.55);',
       ' gl_Position=projectionMatrix*modelViewMatrix*vec4(aRoot+p,1.0);',
       '}'].join('\n'),
     fragmentShader:[
-      'varying float vT;varying vec3 vCol;varying float vGlow;varying float vWave;',
+      'varying float vT;varying vec3 vCol;varying float vGlow;varying float vWave;varying vec2 vRoot;varying float vFlow;',
       'void main(){',
-      ' vec3 root=vCol*0.16;',                            // 根部 AO
-      ' vec3 tip=vCol*1.42+vec3(0.09,0.10,0.02);',       // 尖端亮
+      ' vec3 root=vCol*0.10;',                            // 根部 AO
+      ' vec3 tip=vCol*1.12+vec3(0.018,0.030,0.003);',    // 受光尖端：深綠到黃綠
       ' vec3 c=mix(root,tip,pow(vT,1.35));',
-      ' c+=vec3(0.26,0.14,0.03)*vGlow*vT;',               // 暖色背光透葉
-      ' c*=0.84+0.28*vWave;',
+      ' c+=vec3(0.17,0.09,0.02)*vGlow*vT;',               // 暖色背光透葉
+      ' c*=0.74+0.42*vWave;',                             // 風波明暗流動
+      ' c+=vec3(0.026,0.040,0.006)*vFlow*vT;',            // 流動光帶
+      // 一盞方向暖光：左側亮、右側沉
+      ' c*=0.78+0.34*(1.0-smoothstep(-0.55,0.55,vRoot.x));',
+      // 燈籠光池（距離衰減）
+      ' vec2 ld=vRoot-vec2(-0.45,-0.40);',
+      ' float pool=1.0/(1.0+dot(ld,ld)*13.0);',
+      ' c+=vec3(0.34,0.18,0.045)*pool*(0.20+0.80*vT);',
+      // 棚布投影：後排陰影區 + 條紋微痕（主光左前，影往右後）
+      ' float canopySh=1.0-smoothstep(-0.42,-0.04,vRoot.y-0.16*vRoot.x);',
+      ' c*=1.0-0.48*canopySh;',
+      ' c*=1.0-0.10*canopySh*(0.5+0.5*sin(vRoot.x*56.0+1.2));',
+      // 貓接觸暗（壓草凹陷）
+      ' vec2 cd=(vRoot-vec2(-0.07,0.03))*vec2(1.0,1.3);',
+      ' c*=1.0-0.48/(1.0+dot(cd,cd)*170.0);',
       ' gl_FragColor=vec4(c,1.0);',
       ' #include <tonemapping_fragment>',
       ' #include <encodings_fragment>',
@@ -355,16 +384,21 @@ var catUniforms={uTime:{value:0},uWindX:{value:0},uMap:{value:null}};
   var c=document.createElement('canvas');c.width=c.height=256;
   var g=c.getContext('2d');
   var rg=g.createRadialGradient(128,128,8,128,128,128);
-  rg.addColorStop(0,'rgba(2,0,10,0.34)');rg.addColorStop(0.6,'rgba(2,0,10,0.14)');rg.addColorStop(1,'rgba(2,0,10,0)');
+  rg.addColorStop(0,'rgba(2,0,10,0.52)');rg.addColorStop(0.6,'rgba(2,0,10,0.22)');rg.addColorStop(1,'rgba(2,0,10,0)');
   g.fillStyle=rg;g.fillRect(0,0,256,256);
-  var sh=new THREE.Mesh(new THREE.PlaneGeometry(0.34,0.22),
-    new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));
-  sh.rotation.x=-Math.PI/2;sh.position.set(0.035,0.004,0.025);sh.renderOrder=1;catGroup.add(sh);
+  var shTex=new THREE.CanvasTexture(c);
+  var sh=new THREE.Mesh(new THREE.PlaneGeometry(0.40,0.25),
+    new THREE.MeshBasicMaterial({map:shTex,transparent:true,depthWrite:false}));
+  // 主光在左前上方，接觸影往右後（+x,-z）拉長
+  sh.rotation.set(-Math.PI/2,0,0.55);sh.position.set(0.060,0.004,-0.038);sh.renderOrder=1;catGroup.add(sh);
+  var core=new THREE.Mesh(new THREE.PlaneGeometry(0.20,0.13),
+    new THREE.MeshBasicMaterial({map:shTex,transparent:true,depthWrite:false}));
+  core.rotation.set(-Math.PI/2,0,0.4);core.position.set(0.018,0.006,-0.010);core.renderOrder=1;catGroup.add(core);
 })();
 new THREE.TextureLoader().load('../../assets/jumi-sit-trim.webp',function(tex){
   tex.encoding=THREE.sRGBEncoding;tex.anisotropy=4;
   catUniforms.uMap.value=tex;
-  var H=0.325,W=H*208/366;                              // 原圖比例，不壓扁
+  var H=0.295,W=H*208/366;                              // 原圖比例，不壓扁
   var m=new THREE.Mesh(new THREE.PlaneGeometry(W,H,20,20),new THREE.ShaderMaterial({
     uniforms:catUniforms,transparent:true,depthWrite:false,
     vertexShader:[
@@ -379,25 +413,32 @@ new THREE.TextureLoader().load('../../assets/jumi-sit-trim.webp',function(tex){
       'uniform sampler2D uMap;varying vec2 vUv;',
       'void main(){',
       ' vec4 c=texture2D(uMap,vUv);',
-      ' float a=smoothstep(0.02,0.42,c.a);',             // 邊緣羽化
+      // 邊緣羽化：四鄰 alpha 模糊後收邊，去貼紙硬邊
+      ' float aB=0.25*(texture2D(uMap,vUv+vec2(0.005,0.0)).a+texture2D(uMap,vUv-vec2(0.005,0.0)).a',
+      '   +texture2D(uMap,vUv+vec2(0.0,0.004)).a+texture2D(uMap,vUv-vec2(0.0,0.004)).a);',
+      ' float a=smoothstep(0.04,0.52,mix(aB,c.a,0.55));',
       ' if(a<0.01)discard;',
-      ' vec3 col=c.rgb*vec3(1.07,0.99,0.88);',           // 暖色調色
+      // 毛色統一場景暖光：整體壓暗染暖，左（燈籠側）亮、右沉入冷暗
+      ' vec3 col=c.rgb*vec3(0.96,0.83,0.68);',
+      ' col*=mix(1.12,0.74,vUv.x);',
       ' float lum=dot(col,vec3(0.333));',
-      ' col+=vec3(0.015,0.02,0.06)*(1.0-lum);',          // 陰影染冷色環境
+      ' col+=vec3(0.0,0.012,0.045)*vUv.x*(1.0-lum);',    // 右側陰影染冷色環境
       // rim：往光源方向取樣 alpha，邊緣亮一圈暖光
       ' float aL=texture2D(uMap,vUv+vec2(-0.012,0.010)).a;',
       ' float rim=clamp(c.a-aL,0.0,1.0);',
-      ' col+=vec3(1.0,0.58,0.24)*rim*0.85;',
-      ' col*=mix(0.62,1.0,smoothstep(0.0,0.16,vUv.y));',// 腳邊 AO 接地
+      ' col+=vec3(1.0,0.58,0.24)*rim*0.55;',
+      ' col*=mix(0.42,1.0,smoothstep(0.0,0.24,vUv.y));',// 腳邊 AO 陷進草
       ' gl_FragColor=vec4(col,a);',
       ' #include <tonemapping_fragment>',
       ' #include <encodings_fragment>',
       '}'].join('\n')}));
-  m.position.y=H/2-0.004;m.renderOrder=4;catGroup.add(m);
+  m.position.y=H/2-0.030; // 陷進草，腳被前景草遮
+  m.renderOrder=4;catGroup.add(m);
 });
 
 // ---------- 遮雨棚大布：grid 布料模擬 + 縫邊 + 背光透光 ----------
-var CLOTH_W=26,CLOTH_H=12,clothPts=[],clothPrev=[],clothGeo,clothMesh;
+var CLOTH_W=24,CLOTH_H=12,clothPts=[],clothPrev=[],clothGeo,clothMesh;
+function clothPin(i,j){return j===0&&i%6===0;} // 上緣只釘五點，釘點間垂墜
 (function(){
   var c=document.createElement('canvas');c.width=1024;c.height=384;
   var g=c.getContext('2d');
@@ -432,10 +473,15 @@ var CLOTH_W=26,CLOTH_H=12,clothPts=[],clothPrev=[],clothGeo,clothMesh;
   var tex=new THREE.CanvasTexture(c);
   tex.encoding=THREE.sRGBEncoding;tex.anisotropy=8;
 
-  var W=1.08,H=0.35,topY=0.74,topZ=-0.52;
+  var W=1.02,H=0.27,topY=0.625,topZ=-0.52;
   for(var j=0;j<=CLOTH_H;j++)for(var i3=0;i3<=CLOTH_W;i3++){
     var u=i3/CLOTH_W,v=j/CLOTH_H;
-    var p=new THREE.Vector3(-W/2+u*W,topY-v*H-Math.sin(u*Math.PI)*0.028*(1-v),topZ+v*0.20+Math.sin(u*Math.PI)*0.02);
+    var seg=(i3%6)/6;                                   // 釘點間垂墜曲線
+    var sag=Math.sin(seg*Math.PI)*0.026*(1-v*0.5);
+    var fold=Math.sin(u*Math.PI*10+v*1.6)*0.017*(0.35+0.65*v); // 褶皺
+    var p=new THREE.Vector3(-W/2+u*W,
+      topY-v*H-sag+Math.sin(u*Math.PI*9)*0.007*v,
+      topZ+v*0.17+fold+Math.sin(u*Math.PI)*0.015);
     clothPts.push(p);clothPrev.push(p.clone());
   }
   clothGeo=new THREE.BufferGeometry();
@@ -462,11 +508,15 @@ var CLOTH_W=26,CLOTH_H=12,clothPts=[],clothPrev=[],clothGeo,clothMesh;
       'void main(){',
       ' vec4 tx=texture2D(uMap,vUv);if(tx.a<0.5)discard;vec3 base=tx.rgb;',
       ' vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;',
-      ' float wrap=pow(clamp((dot(N,uLightDir)+0.65)/1.65,0.0,1.0),1.6);',
-      ' vec3 col=base*(vec3(0.30,0.30,0.46)+vec3(1.15,0.78,0.48)*wrap);',
-      // 背光透布：光從布後透出來的暖暈，波浪陰影隨法線移動
-      ' float through=pow(clamp(dot(-N,uLightDir),0.0,1.0),2.0);',
-      ' col+=base*vec3(1.0,0.55,0.22)*through*0.85;',
+      ' float wrap=pow(clamp((dot(N,uLightDir)+0.65)/1.65,0.0,1.0),2.3);',
+      ' vec3 col=base*(vec3(0.20,0.21,0.37)+vec3(1.38,0.94,0.55)*wrap);',
+      // 半透明背光：光透布的暖暈隨褶皺法線移動
+      ' float through=pow(clamp(dot(-N,uLightDir),0.0,1.0),1.6);',
+      ' col+=base*vec3(1.05,0.55,0.20)*through*1.15;',
+      // 燈籠近光衰減（布左下角最亮）
+      ' vec3 ld=vWp-vec3(-0.45,0.485,-0.42);',
+      ' col+=base*vec3(0.85,0.42,0.12)/(1.0+dot(ld,ld)*14.0);',
+      ' col*=0.80+0.30*vUv.y;',
       ' vec3 V=normalize(cameraPosition-vWp);',
       ' col+=vec3(1.0,0.7,0.4)*pow(1.0-abs(dot(N,V)),3.0)*0.14;',
       ' gl_FragColor=vec4(col,1.0);',
@@ -477,41 +527,45 @@ var CLOTH_W=26,CLOTH_H=12,clothPts=[],clothPrev=[],clothGeo,clothMesh;
   clothMesh.castShadow=true;clothMesh.frustumCulled=false;scene.add(clothMesh);
   // 竹竿（橫桿 + 兩側立柱）
   var bamboo=new THREE.MeshStandardMaterial({color:0x9a7a4e,roughness:0.85});
-  var bar=new THREE.Mesh(new THREE.CylinderGeometry(0.010,0.010,1.12,10),bamboo);
-  bar.rotation.z=Math.PI/2;bar.position.set(0,0.755,-0.525);bar.castShadow=true;scene.add(bar);
-  [-0.47,0.47].forEach(function(x){
-    var post=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.015,0.74,10),bamboo);
-    post.position.set(x,0.37,-0.46);post.castShadow=true;post.castShadow=true;scene.add(post);
+  var bar=new THREE.Mesh(new THREE.CylinderGeometry(0.010,0.010,1.06,10),bamboo);
+  bar.rotation.z=Math.PI/2;bar.position.set(0,0.64,-0.525);bar.castShadow=true;scene.add(bar);
+  [-0.45,0.45].forEach(function(x){
+    var post=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.015,0.63,10),bamboo);
+    post.position.set(x,0.315,-0.46);post.castShadow=true;scene.add(post);
   });
   // 燈串：沿橫桿的小暖燈
   var bulbGeo=new THREE.SphereGeometry(0.008,10,8);
   var bulbMat=new THREE.MeshBasicMaterial({color:0xff9a4d});
   for(var b2=0;b2<11;b2++){
-    var bx=-0.50+b2*0.10;
+    var bx=-0.48+b2*0.096;
     var bulb=new THREE.Mesh(bulbGeo,bulbMat);
-    bulb.position.set(bx,0.725-Math.sin(b2/10*Math.PI)*0.016,-0.49);
+    bulb.position.set(bx,0.612-Math.sin(b2/10*Math.PI)*0.020,-0.49);
     scene.add(bulb);
   }
 })();
 function clothIndex(i,j){return j*(CLOTH_W+1)+i;}
 function stepCloth(dt,w,t){
-  var restX=1.08/CLOTH_W,restY=0.35/CLOTH_H;
-  for(var j=1;j<=CLOTH_H;j++)for(var i=0;i<=CLOTH_W;i++){
+  var restX=(1.02/CLOTH_W)*0.985,restY=(0.27/CLOTH_H)*1.01;
+  for(var j=0;j<=CLOTH_H;j++)for(var i=0;i<=CLOTH_W;i++){
+    if(clothPin(i,j))continue;
     var k=clothIndex(i,j),p=clothPts[k],pr=clothPrev[k];
     var vx=(p.x-pr.x)*0.965,vy=(p.y-pr.y)*0.965,vz=(p.z-pr.z)*0.965;
     pr.copy(p);
-    var free=j/CLOTH_H;
+    var free=0.12+0.88*(j/CLOTH_H);
     var turb=Math.sin(t*3.1+i*0.55+j*0.8)*0.5+Math.sin(t*5.3-i*0.3)*0.5;
+    var wave=Math.sin(t*4.4-i*0.85+j*0.55);            // 風吹波浪沿布面傳播
     var fx=w.x*1.15*free;
-    var fy=-2.6+Math.abs(w.x)*1.05*free+turb*Math.abs(w.x)*0.65;
-    var fz=(0.55+w.z*1.4+turb*(0.25+Math.abs(w.x)*0.75))*free;
+    var fy=-2.6+Math.abs(w.x)*1.05*free+turb*Math.abs(w.x)*0.65+wave*Math.abs(w.x)*0.35*free;
+    var fz=(0.55+w.z*1.4+turb*(0.25+Math.abs(w.x)*0.75))*free
+          +wave*(0.22+Math.abs(w.x)*0.85)*free
+          +Math.sin(i*1.308+j*0.13)*0.30*free*(1-Math.min(0.75,Math.abs(w.x)*0.35)); // 褶皺維持
     p.x+=vx+fx*dt*dt;p.y+=vy+fy*dt*dt;p.z+=vz+fz*dt*dt;
   }
-  for(var iter=0;iter<2;iter++){
+  for(var iter=0;iter<3;iter++){
     for(var j2=0;j2<=CLOTH_H;j2++)for(var i2=0;i2<=CLOTH_W;i2++){
       var k2=clothIndex(i2,j2);
-      if(i2<CLOTH_W)constrain(k2,clothIndex(i2+1,j2),restX,j2===0);
-      if(j2<CLOTH_H)constrain(k2,clothIndex(i2,j2+1),restY,j2===0);
+      if(i2<CLOTH_W)constrain(k2,clothIndex(i2+1,j2),restX,clothPin(i2,j2),clothPin(i2+1,j2));
+      if(j2<CLOTH_H)constrain(k2,clothIndex(i2,j2+1),restY,clothPin(i2,j2),clothPin(i2,j2+1));
     }
   }
   var pos=clothGeo.attributes.position.array;
@@ -520,11 +574,13 @@ function stepCloth(dt,w,t){
   clothGeo.computeVertexNormals();
 }
 var _d=new THREE.Vector3();
-function constrain(a,b,rest,pinA){
+function constrain(a,b,rest,pinA,pinB){
+  if(pinA&&pinB)return;
   var pa=clothPts[a],pb=clothPts[b];
   _d.subVectors(pb,pa);var len=_d.length()||1e-6;
   var diff=(len-rest)/len;
   if(pinA){pb.addScaledVector(_d,-diff);}
+  else if(pinB){pa.addScaledVector(_d,diff);}
   else{pa.addScaledVector(_d,diff*0.5);pb.addScaledVector(_d,-diff*0.5);}
 }
 
@@ -542,10 +598,10 @@ function constrain(a,b,rest,pinA){
   var tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;
   var lan=new THREE.Mesh(new THREE.SphereGeometry(0.066,24,18),
     new THREE.MeshBasicMaterial({map:tex,color:0xe8b088}));
-  lan.scale.y=0.86;lan.position.set(-0.47,0.58,-0.42);scene.add(lan);
-  var cord=new THREE.Mesh(new THREE.CylinderGeometry(0.0022,0.0022,0.16,6),
+  lan.scale.y=0.86;lan.position.set(-0.45,0.485,-0.42);scene.add(lan);
+  var cord=new THREE.Mesh(new THREE.CylinderGeometry(0.0022,0.0022,0.13,6),
     new THREE.MeshBasicMaterial({color:0x2a1c14}));
-  cord.position.set(-0.47,0.70,-0.42);scene.add(cord);
+  cord.position.set(-0.45,0.585,-0.42);scene.add(cord);
   // 光暈 sprite
   var gc=document.createElement('canvas');gc.width=gc.height=128;
   var gg=gc.getContext('2d');
@@ -561,13 +617,13 @@ function constrain(a,b,rest,pinA){
 // ---------- 招牌旗（鏈模擬，尖端相位落後） ----------
 var FLAG_N=14,flagPts=[],flagPrev=[],flagGeo;
 (function(){
-  var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.011,0.80,10),
+  var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.011,0.66,10),
     new THREE.MeshStandardMaterial({color:0x8a6a45,roughness:0.85}));
-  pole.position.set(0.34,0.40,0.10);pole.castShadow=true;scene.add(pole);
+  pole.position.set(0.34,0.33,0.10);pole.castShadow=true;scene.add(pole);
   var knob=new THREE.Mesh(new THREE.SphereGeometry(0.016,12,10),
     new THREE.MeshStandardMaterial({color:0xc9a441,metalness:0.7,roughness:0.35}));
-  knob.position.set(0.34,0.81,0.10);scene.add(knob);
-  for(var q=0;q<FLAG_N;q++){flagPts.push(new THREE.Vector3(0.34+q*0.02,0.73,0.10));flagPrev.push(flagPts[q].clone());}
+  knob.position.set(0.34,0.675,0.10);scene.add(knob);
+  for(var q=0;q<FLAG_N;q++){flagPts.push(new THREE.Vector3(0.34+q*0.02,0.60,0.10));flagPrev.push(flagPts[q].clone());}
   flagGeo=new THREE.BufferGeometry();
   var pos=new Float32Array(FLAG_N*2*3),uv=new Float32Array(FLAG_N*2*2),idx=[];
   for(var i=0;i<FLAG_N-1;i++){var a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
@@ -636,10 +692,10 @@ var steamN=isMobile?110:190,steam=[],steamGeo;
 // ---------- 紙屑（少而小） ----------
 var leafN=isMobile?36:64,leaves=[],leafMesh;
 (function(){
-  leafMesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(0.030,0.024),
+  leafMesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(0.024,0.019),
     new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:0.95}),leafN);
   leafMesh.frustumCulled=false;scene.add(leafMesh);
-  var cols=[0xe8dcc4,0xd9b98a,0x8fae6a,0xc98a96].map(function(h){return new THREE.Color(h);});
+  var cols=[0x8f8065,0x7d6242,0x44582f,0x63444c].map(function(h){return new THREE.Color(h);});
   for(var L=0;L<leafN;L++){
     leaves.push({x:(Math.random()-0.5)*0.9,y:Math.random()*0.22,z:(Math.random()-0.5)*0.9,
       vx:0,vy:0,vz:0,rot:Math.random()*6.28,vr:(Math.random()-0.5)*6});
@@ -748,10 +804,10 @@ function animate(){
   var lan=window.__lantern;
   if(lan){
     var sway=Math.sin(t*1.9)*0.012+w.x*0.030;
-    lan.mesh.position.x=-0.47+sway;lan.sprite.position.x=-0.47+sway;
+    lan.mesh.position.x=-0.45+sway;lan.sprite.position.x=-0.45+sway;
     lan.mesh.rotation.z=-sway*2.2;
-    lanternLight.position.x=-0.47+sway;
-    lanternLight.intensity=1.08+Math.sin(t*11)*0.05+Math.sin(t*23)*0.04;
+    lanternLight.position.x=-0.45+sway;
+    lanternLight.intensity=1.58+Math.sin(t*11)*0.07+Math.sin(t*23)*0.05;
   }
   var steps=Math.max(1,Math.min(24,Math.round(realDt*60)));
   for(var st=0;st<steps;st++){stepFlag(1/60,w,t);stepCloth(1/60,w,t);}
@@ -810,7 +866,7 @@ window.__oneMetre={blades:BLADES,isMobile:isMobile,
     var savedP=flagPts.map(function(p){return p.clone();});
     var savedPr=flagPrev.map(function(p){return p.clone();});
     var savedT=simT;
-    for(var i=0;i<FLAG_N;i++){flagPts[i].set(0.34+i*0.022,0.73,0.10);flagPrev[i].copy(flagPts[i]);}
+    for(var i=0;i<FLAG_N;i++){flagPts[i].set(0.34+i*0.022,0.60,0.10);flagPrev[i].copy(flagPts[i]);}
     var s2;
     for(s2=0;s2<300;s2++)stepFlag(1/60,{x:1.7,z:0},s2/60);
     var settledTip=flagPts[FLAG_N-1].x-flagPts[0].x;
