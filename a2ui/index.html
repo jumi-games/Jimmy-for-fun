@@ -453,12 +453,19 @@ function playHerd(p){
  (p.steel||[]).forEach(([x,y,w,h])=>{for(let i=0;i<w;i++)for(let j=0;j<h;j++){solid.add(key(x+i,y+j));steel.add(key(x+i,y+j))}});
  p.hazards.forEach(([x,y,w,h])=>{for(let i=0;i<w;i++)for(let j=0;j<h;j++)hazard.add(key(x+i,y+j))});
  const tools={...p.tools};
- let selTool=["block","build","dig","float","bomb"].find(k=>tools[k]>0)||"build";
+ /* 預選這一關第一步真要用的工具：以前照清單順序選，懸崖關預選到只有 1 次的
+    搭橋，陌生人點貓就把橋浪費掉、傘還沒貼貓已摔死。順序照關卡原型：
+    懸崖先傘、轉向先擋路、屁爆先屁爆；沒原型就傘>擋路>屁爆>挖洞>搭橋。 */
+ const arch=p.levelSpec?p.levelSpec.archetype:"";
+ const firstTool={"cliff-umbrella":"float","turn-and-dig":"block","bomb-wall":"bomb"}[arch];
+ let selTool=(firstTool&&tools[firstTool]>0)?firstTool:
+  ["float","block","bomb","dig","build"].find(k=>tools[k]>0)||"build";
  const cats=[];let spawned=0,saved=0,dead=0,gameT=0,speedMul=1;
  state={channel:"herd",cats,saved:0,dead:0,spawned:0,tools,done:false,actions:[],spec:p.levelSpec||null};
  $("#play").innerHTML=`<div class="hud"><span id="hudL"></span><span id="hudR"></span></div>
   <canvas id="cv" width="${COLS*CELL}" height="${ROWS*CELL}"></canvas>
-  <div class="tools">${[["block","✋ 擋路","站住擋貓"],["build","🪜 搭橋","往前搭階梯"],["dig","⛏️ 挖洞","往下挖穿"],["float","☂️ 傘","掉落不死"],["bomb","💨 屁爆","炸開地形"]]
+  <div class="tools" style="grid-template-columns:repeat(${["block","build","dig","float","bomb"].filter(k=>tools[k]>0).length||1},1fr)">${[["block","✋ 擋路","站住擋貓"],["build","🪜 搭橋","往前搭階梯"],["dig","⛏️ 挖洞","往下挖穿"],["float","☂️ 傘","掉落不死"],["bomb","💨 屁爆","炸開地形"]]
+   .filter(([k])=>tools[k]>0)
    .map(([k,t,s])=>`<button class="tool" data-t="${k}">${t}<small>${s} ×<span id="tc-${k}"></span></small></button>`).join("")}</div>
   <button class="modebtn" id="speed">⏩ 速度 ×1（點我加速）</button>`;
  msg(p.hint||`救回 <b>${p.quota}/${p.total}</b> 隻到右邊的家。選工具，再點一隻貓貼上去。牠們不會停。`);
@@ -484,7 +491,13 @@ function playHerd(p){
  function assign(c,tool){
   if(tools[tool]<=0||state.done)return;
   if(tool==="float"&&c.floater)return;
-  tools[tool]--;state.actions.push(tool+"@"+c.id);refreshTools();sfx.pop();
+  tools[tool]--;state.actions.push(tool+"@"+c.id);
+  /* 選中的工具用完就自動切下一個有庫存的（屁爆完切搭橋），
+     不讓陌生人對著空工具一直點貓、畫面沒反應以為壞掉。 */
+  if(tool===selTool&&tools[tool]<=0){
+   const nxt=["float","block","bomb","dig","build"].find(k=>tools[k]>0);
+   if(nxt)selTool=nxt}
+  refreshTools();sfx.pop();
   if(tool==="block")c.mode="block";
   if(tool==="build"){c.mode="build";c.steps=8;c.timer=0}
   if(tool==="dig"){c.mode="dig";c.timer=0}
