@@ -396,6 +396,11 @@ check('GET byGame per-event split',
     (await post({ game: 'a2ui', event: 'a2ui_gen_succeeded', position: 1, medium: 'publishable' }, ip)).status === 201);
   check('a2ui gen succeeded unpublishable ordinal 2 -> 201',
     (await post({ game: 'a2ui', event: 'a2ui_gen_succeeded', position: 2, medium: 'unpublishable' }, ip)).status === 201);
+  // 前端實際送的桶（llm 設計=designed／hash 備援=fallback）必須在白名單，否則整筆 400 漏斗斷掉
+  check('a2ui gen succeeded designed (frontend bucket) -> 201',
+    (await post({ game: 'a2ui', event: 'a2ui_gen_succeeded', position: 3, medium: 'designed' }, ip)).status === 201);
+  check('a2ui gen succeeded fallback (frontend bucket) -> 201',
+    (await post({ game: 'a2ui', event: 'a2ui_gen_succeeded', position: 4, medium: 'fallback' }, ip)).status === 201);
   check('a2ui gen failed quota bucket -> 201',
     (await post({ game: 'a2ui', event: 'a2ui_gen_failed', position: 3, medium: 'quota' }, ip)).status === 201);
   // prompt 原文/作者名不准塞進 medium：非白名單桶整筆拒絕、不寫列
@@ -409,7 +414,7 @@ check('GET byGame per-event split',
   const a2 = gj.byGame.find(g => g.game === 'a2ui');
   check('byGame a2ui funnel columns (viewed/submitted/second/succeeded/publishable/failed)',
     a2 && a2.a2ui_viewed === 1 && a2.a2ui_prompt_submitted === 2 && a2.a2ui_second_prompt === 1
-    && a2.a2ui_gen_succeeded === 2 && a2.a2ui_gen_publishable === 1 && a2.a2ui_gen_failed === 1,
+    && a2.a2ui_gen_succeeded === 4 && a2.a2ui_gen_publishable === 1 && a2.a2ui_gen_failed === 1,
     JSON.stringify(a2));
 }
 

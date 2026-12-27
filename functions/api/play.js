@@ -12,7 +12,7 @@
 //   a2ui_viewed（到站，medium=direct|share|hash|prefill）|
 //   a2ui_prompt_submitted（送出一句，position=第幾句 ordinal，medium=typed|chip|prefill；
 //   第二句 = position>=2）| a2ui_gen_succeeded（position=ordinal，
-//   medium=publishable|unpublishable）| a2ui_gen_failed（position=ordinal，
+//   medium=designed|fallback，舊桶 publishable|unpublishable 並行）| a2ui_gen_failed（position=ordinal，
 //   medium=原因桶 quota|timeout|busy|unavailable|invalid|author|network|load_failed）。
 //   玩完複用 complete（position 0=現成 1=自己做 2=朋友分享）、分享複製成功複用
 //   share_clicked（medium=a2ui-share）。事件絕不存 prompt 原文/作者名：
@@ -58,7 +58,7 @@ const EVENTS = new Set([
 const A2UI_MEDIUMS = {
   a2ui_viewed: new Set(['direct', 'share', 'hash', 'prefill']),
   a2ui_prompt_submitted: new Set(['typed', 'chip', 'prefill']),
-  a2ui_gen_succeeded: new Set(['publishable', 'unpublishable']),
+  a2ui_gen_succeeded: new Set(['publishable', 'unpublishable', 'designed', 'fallback']),
   a2ui_gen_failed: new Set(['quota', 'timeout', 'busy', 'unavailable', 'invalid', 'author', 'network', 'load_failed']),
 };
 const RATE_LIMIT = { card_viewed: 300, card_clicked: 120 }; // 其餘 60/h

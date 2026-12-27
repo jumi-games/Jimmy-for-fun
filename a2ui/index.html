@@ -44,7 +44,7 @@ canvas{display:block;margin:6px auto;border-radius:12px;background:#241a10;max-w
 .modebtn{width:100%;padding:13px;border-radius:12px;border:1px solid #6b5233;background:#221a12;color:#f5ead9;font-size:15px;font-weight:700;cursor:pointer;margin-top:8px}
 .modebtn.on{background:#ffd23e;color:#1c1206}
 .grid{display:grid;gap:3px;margin:8px auto;width:fit-content}
-.cell{width:42px;height:42px;border-radius:8px;border:1px solid #6b5233;background:#3a2a12;color:#f5ead9;font-size:17px;font-weight:800;cursor:pointer;padding:0}
+.cell{width:min(42px,10vw);height:min(42px,10vw);border-radius:8px;border:1px solid #6b5233;background:#3a2a12;color:#f5ead9;font-size:17px;font-weight:800;cursor:pointer;padding:0}
 .cell.open{background:#1d150e;border-color:#332619;cursor:default}
 .cell.mine{background:#e5484d}
 .cell.flag{background:#57432a}
@@ -79,7 +79,7 @@ canvas{display:block;margin:6px auto;border-radius:12px;background:#241a10;max-w
  </div>
  <div id="end"><div class="t"></div><div class="grade"></div><div id="stamp">🐾 焗米蓋章</div>
   <p></p><div id="challenge"></div>
-  <button class="bigbtn" id="copy">複製挑戰連結，傳給朋友互坑</button>
+  <button class="bigbtn" id="copy">傳給朋友互坑（同一局）</button>
   <button class="bigbtn" id="again" style="background:#332619;color:#f5ead9">再玩一次（換一局）</button></div>
 </div>
 </div>
@@ -137,6 +137,8 @@ const params=new URLSearchParams(location.search);
 let initialSeed=(+params.get("seed"))||((Math.random()*1e9)|0);
 let seed=initialSeed;
 const vsScore=params.get("vs"),vsProg=params.get("p");
+/* vs 只准純數字分數：挑戰連結是別人傳來的，原文進 innerHTML 等於開注入門 */
+const vsNum=/^\d{1,6}$/.test(vsScore||"")?vsScore:null;
 /* 量測：只送事件名+第幾句+桶，不送句子原文與名字 */
 let genOrdinal=0;
 const srcTag=/^[a-z0-9-]{1,32}$/.test((params.get("src")||"").toLowerCase())?(params.get("src")||"").toLowerCase():"";
@@ -145,7 +147,7 @@ function track(event,position,medium,allowRepeat){try{
  const extra={game:"a2ui",position,medium};
  if(srcTag&&!params.get("utm_campaign"))extra.utm_campaign=srcTag;
  JumiPlay.track(event,extra,!!allowRepeat)}catch(e){}}
-track("a2ui_viewed",vsScore?2:(params.get("prompt")?3:0),vsScore?"share":(params.get("prompt")?"prefill":"direct"),false);
+track("a2ui_viewed",vsNum?2:(params.get("prompt")?3:0),vsNum?"share":(params.get("prompt")?"prefill":"direct"),false);
 function rng(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let AC=null;
@@ -334,7 +336,7 @@ function start(p){seed=initialSeed;cur=deriveVariant(p,initialSeed);p=cur;clearA
  $("#end").style.display="none";$("#sentence").textContent="「"+p.sentence+"」";$("#lawline").textContent=p.law+(p.variantNote?"（這一局："+p.variantNote+"）":"");
  $("#sourcenote").textContent=p.sourceNote||"";setCat("idle",p.themeNouns&&p.themeNouns.length?p.cat.idle+"（這關的主角："+p.themeNouns.join("、")+"）":p.cat.idle);
  ({herd:playHerd,chain:playChain,deduce:playDeduce})[p.channel](p);
- if(vsScore&&vsProg===p.id)msg(`⚔️ 朋友挑戰：他拿到 <b>${vsScore}</b>。同一局，換你。`+$("#msg").innerHTML);}
+ if(vsNum&&vsProg===p.id)msg(`⚔️ 朋友挑戰：他拿到 <b>${vsNum}</b>。同一局，換你。`+$("#msg").innerHTML);}
 function msg(t){$("#msg").innerHTML=t}
 function finish(win,score,grade,detail){
  clearAll();const e=$("#end");e.style.display="block";
@@ -343,12 +345,31 @@ function finish(win,score,grade,detail){
  e.querySelector("p").textContent=(win?cur.end.winText:cur.end.loseText)+(detail?" "+detail:"");
  const ch=((win?cur.end.challengeWin:cur.end.challengeLose)(score))+(cur.levelTitle?"《"+cur.levelTitle+"》":"");
  $("#challenge").textContent="📣 "+ch;
- track("a2ui_complete",genOrdinal||1,cur.channel+"-"+(win?"win":"lose"),true);
+ /* 完賽複用 complete（後端白名單沒有 a2ui_complete，舊寫法整筆被 400 吞掉）；
+    position：0=現成卡 1=自己打一句 2=朋友挑戰來的。走 JumiPlay.complete 等 session token。 */
+ try{if(window.JumiPlay&&JumiPlay.complete)JumiPlay.complete({game:"a2ui",
+  position:vsNum?2:(cur.userSentence?1:0),medium:cur.channel+"-"+(win?"win":"lose")})}catch(e){}
  let lv="";try{if(cur.levelData)lv="&lv="+btoa(unescape(encodeURIComponent(JSON.stringify(cur.levelData)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}catch(e){}
- const link=location.origin+location.pathname+"?seed="+initialSeed+"&p="+cur.id+"&vs="+score+lv+(cur.userSentence?"&s="+encodeURIComponent(cur.userSentence):"");
- $("#copy").onclick=()=>{track("a2ui_share_copied",genOrdinal||1,cur.channel,true);
-  const done=()=>{$("#copy").textContent="複製好了，去互坑喵 🐾"};
-  if(navigator.clipboard)navigator.clipboard.writeText(ch+" "+link).then(done,done);else done()};
+ const link=location.origin+location.pathname+"?seed="+initialSeed+"&p="+cur.id+"&vs="+score+lv+(cur.userSentence?"&s="+encodeURIComponent(cur.userSentence):"")
+  +"&utm_source=share&utm_medium=a2ui-share&utm_campaign=a2ui";
+ /* 分享走全站 JumiShare（原生分享面板＋戰書圖卡＋成功才送 share_clicked；
+    舊寫法手刻 clipboard、點下去先送後端白名單外的 a2ui_share_copied，
+    複製失敗也宣稱成功，share 數字永遠是 0）。取消/失敗照實顯示，不灌水。 */
+ $("#copy").disabled=false;$("#copy").textContent="傳給朋友互坑（同一局）";
+ $("#copy").onclick=async()=>{
+  const btn=$("#copy");btn.disabled=true;
+  let r="failed";
+  try{
+   if(window.JumiShare&&JumiShare.share)
+    r=await JumiShare.share({text:ch,url:link,title:"一句話做遊戲｜焗米",score,
+     medium:"a2ui-share",campaign:"a2ui"});
+   else if(navigator.clipboard){await navigator.clipboard.writeText(ch+" "+link);r="copied";
+    if(window.JumiPlay&&JumiPlay.shareClicked)JumiPlay.shareClicked("a2ui-share","a2ui")}
+  }catch(e){r="failed"}
+  btn.disabled=false;
+  btn.textContent=r==="shared"?"傳出去了，等他回來互坑喵 🐾":
+   r==="copied"?"複製好了，去互坑喵 🐾":
+   r==="cancelled"?"沒傳出去。再想想，傳給朋友互坑":"傳不出去，連結複製失敗。再點一次喵";};
  setCat(win?"happy":"panic",win?cur.cat.win:cur.cat.lose,win?"bounce":"shake");
  win?sfx.win():sfx.lose();
  if(state){state.done=true;state.win=win;state.score=score}
@@ -673,7 +694,7 @@ function playDeduce(p){
  const key=(x,y)=>x+","+y;
  state={channel:"deduce",revealed:0,flags:0,done:false,actions:[],view:null};
  $("#play").innerHTML=`<div class="hud"><span id="hudL"></span><span id="hudR"></span></div>
-  <div class="grid" id="grid" style="grid-template-columns:repeat(${N},42px)"></div>
+  <div class="grid" id="grid" style="grid-template-columns:repeat(${N},min(42px,10vw))"></div>
   <button class="modebtn" id="flagmode">🚩 插旗模式（標記目擊者）</button>`;
  msg(`翻開所有安全桌子，別驚動 <b>${p.mines} 個目擊者</b>。數字＝周圍八格藏幾個。第一下保證安全，長按插旗。`);
  const gridEl=$("#grid"),btns={};
@@ -743,7 +764,7 @@ function playDeduce(p){
 window.__state=()=>state;
 window.__herdFromSpec=herdFromSpec;
 if(params.get("prompt"))$("#wish").value=params.get("prompt").slice(0,80);
-if(vsProg&&vsScore){const base=PROGRAMS.find(p=>p.id===vsProg);
+if(vsProg&&vsNum){const base=PROGRAMS.find(p=>p.id===vsProg);
  if(base){let p={...base};
   const us=params.get("s")||base.sentence;
   if(params.get("lv")){try{
