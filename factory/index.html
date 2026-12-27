@@ -278,6 +278,14 @@ $('reportBtn').addEventListener('click',async()=>{
     if(want){
       const g=games.find(x=>String(x.id)===want);
       if(g)openGame(g,false);
+      else{
+        /* 訊息型投稿不進預設列表（防洪），直接連結改查公開狀態開遊戲 */
+        try{
+          const sr=await fetch('/api/ugc/status?id='+encodeURIComponent(want));
+          const sd=await sr.json().catch(()=>null);
+          if(sr.ok&&sd&&sd.ok&&sd.status==='approved')openGame(sd,false);
+        }catch(e){}
+      }
     }
   }catch(e){
     const state=$('state');

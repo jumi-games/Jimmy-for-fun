@@ -25,6 +25,20 @@ const pad = '喵'.repeat(80); // 撐過 200B 下限（UTF-8 每字 3B）
 const goodHtml = `<!doctype html><html><body><canvas id="c"></canvas>`
   + `<script>const x=1;/*${pad}*/</script></body></html>`;
 const good = { title: '接罐頭大師', author: '小明', source: 'claude-skill', html: goodHtml, rights_declared: true };
+// 防洪後同一份 html 不能重投：成功投稿各用內容真不同的變體（獨特詞彙，非換數字）
+const variantHtml = (n) => {
+  // 用不同漢字組合造詞（正規化會去數字，只換數字不算不同內容）
+  const pool = '貓罐頭夜市垃圾車拖鞋布丁月亮冰箱阿嬤廟口機車雨傘星星雲朵海邊山上河邊公園學校市場車站橋下巷口屋頂陽台窗邊門口桌上椅子杯子盤子筷子湯匙叉子刀子鍋子爐子火苗水滴冰塊雪花風車太陽';
+  const words = Array.from({ length: 60 }, (_, i) => {
+    const a = pool[(n * 31 + i * 7) % pool.length];
+    const b = pool[(n * 17 + i * 11 + 3) % pool.length];
+    const c = pool[(n * 13 + i * 5 + 9) % pool.length];
+    return a + b + c + '玩法';
+  });
+  return `<!doctype html><html><body><canvas id="c"></canvas><p>${words.join(' ')}</p>`
+    + `<script>const x=1;const theme${n}='${words.slice(0, 20).join('-')}';/*${pad}*/</script></body></html>`;
+};
+const goodN = (n, extra = {}) => ({ ...good, title: `接罐頭大師${n}`, html: variantHtml(n), ...extra });
 
 // --- 單元：正常提交驗證 ---
 const v = validateUgcSubmission(good);
@@ -161,12 +175,12 @@ t('submit returns claim_token', typeof firstClaim === 'string' && firstClaim.sta
 
 // 同 IP 每日 3 件：第 2、3 件 ok，第 4 件 429
 for (let i = 2; i <= 3; i++) {
-  res = await submit({ request: req('/api/ugc/submit', { method: 'POST', body: good, headers: ip(1) }), env });
+  res = await submit({ request: req('/api/ugc/submit', { method: 'POST', body: goodN(i), headers: ip(1) }), env });
   t(`submit #${i} same ip ok`, res.status === 201);
 }
-res = await submit({ request: req('/api/ugc/submit', { method: 'POST', body: good, headers: ip(1) }), env });
+res = await submit({ request: req('/api/ugc/submit', { method: 'POST', body: goodN(4), headers: ip(1) }), env });
 t('submit #4 same ip 429', res.status === 429 && (await res.json()).error === 'rate_limited');
-res = await submit({ request: req('/api/ugc/submit', { method: 'POST', body: good, headers: ip(2) }), env });
+res = await submit({ request: req('/api/ugc/submit', { method: 'POST', body: goodN(5), headers: ip(2) }), env });
 t('submit other ip ok', res.status === 201);
 const secondId = (await res.json()).id;
 
@@ -176,7 +190,7 @@ res = await submit({ request: req('/api/ugc/submit', {
 }), env });
 t('cross-origin submit 403', res.status === 403);
 res = await submit({ request: req('/api/ugc/submit', {
-  method: 'POST', body: { ...good, source: 'chrome-extension' },
+  method: 'POST', body: goodN(6, { source: 'chrome-extension' }),
   headers: { ...ip(4), origin: 'chrome-extension://abcdefghijklmnopabcdefghijklmnop' },
 }), env });
 t('chrome-extension origin submit 201', res.status === 201);
@@ -285,7 +299,7 @@ const ins = DB2.raw.prepare(
 for (let i = 0; i < 199; i++) {
   ins.run('f' + i.toString(16).padStart(11, '0'), 't', 'a', 'other', goodHtml, Math.floor(Date.now() / 1000));
 }
-res = await submit({ request: req('/api/ugc/submit', { method: 'POST', body: good, headers: ip(10) }), env: env2 });
+res = await submit({ request: req('/api/ugc/submit', { method: 'POST', body: goodN(7, { author: '路人乙' }), headers: ip(10) }), env: env2 });
 t('pending cap 200 -> 503', res.status === 503 && (await res.json()).error === 'pending_full');
 
 
@@ -317,7 +331,7 @@ data = await res.json();
 t('status with claim token', res.status === 200 && data.status === 'approved' && data.version === 1);
 
 // 更新：非作者擋、作者新版待審、舊版照常、過審切換 v2
-const v2Html = goodHtml.replace('const x=1', 'const x=2');
+const v2Html = variantHtml(20).replace('const x=1', 'const x=2'); // 實質改版（只換數字會被 no_change 擋）
 res = await update({ request: req('/api/ugc/update', { method: 'POST', body: { id: firstId, author_key: 'jumi_live_forged', html: v2Html, rights_declared: true } }), env });
 t('update forged key 401', res.status === 401);
 res = await update({ request: req('/api/ugc/update', { method: 'POST', body: { id: secondId, author_key: authorKey, html: v2Html, rights_declared: true } }), env });
@@ -369,14 +383,15 @@ res = await game({ request: req(`/api/ugc/game?id=${firstId}`), env });
 t('restored game live', res.status === 200);
 
 // 帶 author_key 投稿直接綁定；假鑰匙擋
-res = await submit({ request: req('/api/ugc/submit', { method: 'POST', body: { ...good, author_key: authorKey }, headers: ip(8) }), env });
+res = await submit({ request: req('/api/ugc/submit', { method: 'POST', body: goodN(8, { author_key: authorKey }), headers: ip(8) }), env });
 data = await res.json();
 t('submit with author_key binds', res.status === 201 && data.author_code === authorCode);
 res = await submit({ request: req('/api/ugc/submit', { method: 'POST', body: { ...good, author_key: 'jumi_live_forged' }, headers: ip(8) }), env });
 t('submit forged author_key 401', res.status === 401);
 
 // --- review-html：事前沙箱取待審全文（admin token 保護）---
-res = await submit({ request: req('/api/ugc/submit', { method: 'POST', body: good, headers: ip(9) }), env });
+const pendHtml = variantHtml(9);
+res = await submit({ request: req('/api/ugc/submit', { method: 'POST', body: { ...good, title: '待審變體', html: pendHtml }, headers: ip(9) }), env });
 const pendId = (await res.json()).id;
 const rh = (headers, id = pendId) => reviewHtml({
   request: req(`/api/ugc/review-html?id=${id}`, { headers }), env: envAdmin,
@@ -389,7 +404,7 @@ res = await rh({ ...ip(20), 'x-ugc-admin-token': envAdmin.UGC_ADMIN_TOKEN, origi
 t('review-html cross-origin 403', res.status === 403 && !(await res.text()).includes('canvas'));
 res = await rh({ ...ip(20), 'x-ugc-admin-token': envAdmin.UGC_ADMIN_TOKEN });
 data = await res.json();
-t('review-html admin gets pending html', res.status === 200 && data.kind === 'new' && data.html === goodHtml);
+t('review-html admin gets pending html', res.status === 200 && data.kind === 'new' && data.html === pendHtml);
 res = await rh({ ...ip(20), 'x-ugc-admin-token': envAdmin.UGC_ADMIN_TOKEN }, firstId);
 t('review-html approved game 409 no html', res.status === 409 && !(await res.text()).includes('canvas'));
 res = await rh({ ...ip(20), 'x-ugc-admin-token': envAdmin.UGC_ADMIN_TOKEN }, 'zzzzzzzzzzzz');
@@ -412,6 +427,119 @@ for (let i = 0; i < 31; i++) {
 t('review-html rate limit 429 after 30/min', lastStatus === 429);
 res = await rh({ ...ip(22), 'x-ugc-admin-token': envAdmin.UGC_ADMIN_TOKEN });
 t('review-html other ip unaffected by rate limit', res.status === 200);
+
+// --- 防洪負向測試（2026-12-27：一萬個顧問丟訊息也不能洗版）---
+import { classifyKind, htmlSimilarity } from '../functions/_lib/ugc.js';
+const advisorHtml = (n) => variantHtml(100 + n).replace('</body>',
+  '<p>KG全紅 staff-idle 文件孤島 監測中心 戰報 待審 假綠 審核通過率</p></body>');
+t('classifyKind advisor letter = message', classifyKind('顧問戰', advisorHtml(1)) === 'message');
+t('classifyKind normal game = null', classifyKind('接罐頭', variantHtml(3)) === null);
+t('similarity same template high', htmlSimilarity(advisorHtml(1), advisorHtml(1).replace('文件孤島', '文件群島')) > 0.85);
+t('similarity different games low', htmlSimilarity(variantHtml(3), variantHtml(4)) < 0.85);
+
+const DB3 = fakeD1();
+const env3 = { DB: DB3 };
+const env3Admin = { DB: DB3, UGC_ADMIN_TOKEN: 'test-admin-token-0123456789' };
+const floodIp = (i) => ({ 'cf-connecting-ip': `198.51.${(i >> 8) & 255}.${i & 255}` });
+const submit3 = (body, i) => submit({ request: req('/api/ugc/submit', { method: 'POST', body, headers: floodIp(i) }), env: env3 });
+
+// 1) 一萬個顧問縮小版：60 個不同作者/IP 的訊息型投稿，待審子上限 40 擋下後續
+let msgOk = 0, msgBlocked = 0, lastMsgErr = '';
+for (let i = 0; i < 60; i++) {
+  res = await submit3({ title: `顧問來信`, author: `顧問${i}號`, source: 'gemini-skill', html: advisorHtml(i), rights_declared: true }, 1000 + i);
+  if (res.status === 201) msgOk++;
+  else { msgBlocked++; lastMsgErr = (await res.json()).error; }
+}
+t('message flood capped at 40 pending', msgOk === 40 && msgBlocked === 20 && lastMsgErr === 'message_queue_full');
+// 訊息塞滿時真遊戲照樣進得去（保留格）
+res = await submit3(goodN(50, { author: '真玩家' }), 2000);
+t('real game still accepted during message flood', res.status === 201);
+const realGameId = (await res.json()).id;
+
+// 2) 同作者待審上限 5：換 IP 也沒用
+let authorOk = 0;
+for (let i = 0; i < 6; i++) {
+  res = await submit3(goodN(60 + i, { author: '洪水甲' }), 3000 + i);
+  if (res.status === 201) authorOk++;
+}
+t('same author pending cap 5 across IPs', authorOk === 5 && res.status === 429
+  && (await res.json()).error === 'author_pending_full');
+// 作者名換標點不重置額度
+res = await submit3(goodN(70, { author: '洪 水 甲' }), 3100);
+t('author name punctuation does not reset quota', res.status === 429);
+
+// 3) 精確重複 + 近似重複
+res = await submit3(goodN(50, { author: '抄襲者' }), 4000);
+t('exact duplicate content blocked 409', res.status === 409
+  && (await res.json()).error === 'duplicate_content');
+res = await submit3({ ...goodN(60, { author: '洪水甲' }), title: '換個標題', html: variantHtml(60).replace('玩法', '遊玩') }, 4001);
+t('near-duplicate same author blocked 409', res.status === 409
+  && (await res.json()).error === 'duplicate_similar');
+
+// 4) 待審分診：真遊戲排訊息型前面，queue 計數正確
+res = await reviewList({ request: req('/api/ugc/review', { headers: { 'x-ugc-admin-token': env3Admin.UGC_ADMIN_TOKEN } }), env: env3Admin });
+data = await res.json();
+const firstMsgIdx = data.pending.findIndex(x => x.content_kind === 'message');
+const realIdx = data.pending.findIndex(x => x.id === realGameId);
+t('review triage: games before messages', realIdx >= 0 && firstMsgIdx > realIdx
+  && data.pending.slice(0, firstMsgIdx).every(x => x.content_kind !== 'message'));
+t('review queue counts', data.queue.message_last === 40 && data.queue.pending_total === data.pending.length
+  && data.queue.message_pending_max === 40);
+
+// 5) 列表曝光：核准一批訊息型+同作者多款，預設列表不被洗
+const approve3 = (id, kind) => reviewAct({ request: req('/api/ugc/review', {
+  method: 'POST', body: { id, action: 'approve', ...(kind ? { kind } : {}) },
+  headers: { 'x-ugc-admin-token': env3Admin.UGC_ADMIN_TOKEN } }), env: env3Admin });
+const msgIds = data.pending.filter(x => x.content_kind === 'message').slice(0, 10).map(x => x.id);
+for (const id of msgIds) await approve3(id);
+await approve3(realGameId);
+res = await list({ request: req('/api/ugc/list?limit=50'), env: env3 });
+data = await res.json();
+t('default list excludes message kind', data.games.every(g => g.kind !== 'message')
+  && data.games.some(g => g.id === realGameId) && data.message_total === 10 && data.message_included === 0);
+res = await list({ request: req('/api/ugc/list?limit=50&include=message'), env: env3 });
+data = await res.json();
+t('include=message capped at 5 and 20%', data.message_included === 5
+  && data.games.filter(g => g.kind === 'message').length === 5);
+res = await game({ request: req(`/api/ugc/game?id=${msgIds[0]}`), env: env3 });
+t('message direct link still playable', res.status === 200);
+// classify 改回 game 後進預設列表；改回 message 後消失
+res = await reviewAct({ request: req('/api/ugc/review', {
+  method: 'POST', body: { id: msgIds[0], action: 'classify', kind: 'game' },
+  headers: { 'x-ugc-admin-token': env3Admin.UGC_ADMIN_TOKEN } }), env: env3Admin });
+t('classify action ok', res.status === 200 && (await res.json()).content_kind === 'game');
+res = await list({ request: req('/api/ugc/list?limit=50'), env: env3 });
+t('classified game enters default list', (await res.json()).games.some(g => g.id === msgIds[0]));
+
+// 同作者曝光上限 3：直接塞 8 款同作者 approved
+const insA = DB3.raw.prepare(
+  "INSERT INTO ugc_games (id,title,author,author_key,source,html,status,flags,ip_hash,created_at,kind) VALUES (?,?,?,?,?,'x','approved','[]','x',?,'game')");
+for (let i = 0; i < 8; i++) {
+  insA.run('a' + i.toString(16).padStart(11, '0'), `洗版${i}`, '洗版王', '洗版王', 'other', Math.floor(Date.now() / 1000) + i);
+}
+res = await list({ request: req('/api/ugc/list?limit=50'), env: env3 });
+data = await res.json();
+t('list per-author exposure cap 3', data.games.filter(g => g.author === '洗版王').length === 3);
+
+// 6) 更新限流：同作品 24h 第 4 次擋；內容沒變擋
+res = await submit3(goodN(81, { author: '更新狂' }), 5001);
+const updBody = await res.json();
+res = await claim({ request: req('/api/ugc/claim', { method: 'POST', body: { id: updBody.id, claim_token: updBody.claim_token } }), env: env3 });
+const updAuthor = await res.json();
+const doUpdate = (html) => update({ request: req('/api/ugc/update', { method: 'POST',
+  body: { id: updBody.id, author_key: updAuthor.author_key, html, rights_declared: true } }), env: env3 });
+res = await doUpdate(variantHtml(90));
+t('update #1 ok', res.status === 200);
+res = await doUpdate(variantHtml(90));
+t('update identical content 409 no_change', res.status === 409
+  && (await res.json()).error === 'no_change');
+res = await doUpdate(variantHtml(91));
+t('update #2 ok', res.status === 200);
+res = await doUpdate(variantHtml(92));
+t('update #3 ok', res.status === 200);
+res = await doUpdate(variantHtml(93));
+t('per-game update cap 3/day', res.status === 429
+  && (await res.json()).error === 'update_rate_limited');
 
 console.log(`\n${pass} PASS / ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

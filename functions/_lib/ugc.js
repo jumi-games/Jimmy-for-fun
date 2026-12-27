@@ -20,6 +20,17 @@ export const UGC_LIMITS = {
   perIpPerDay: 3,      // 同 ip_hash 滾動 24 小時
   pendingMax: 200,     // 全域待審上限，防灌爆佇列
   listMax: 50,
+  // --- 防洪（2026-12-27：一萬個顧問投稿丟訊息也不能洗版）---
+  perAuthorPerDay: 10,       // 同作者（正規化名或 author_code）滾動 24h 投稿上限
+  perAuthorPendingMax: 5,    // 同作者同時待審上限，佇列不被單一作者佔滿
+  messagePendingMax: 40,     // 訊息型待審子上限（pendingMax 的 20%），真遊戲保留 160 格
+  perAuthorUpdatesPerDay: 5, // 同作者滾動 24h 更新上限（update 原本完全不限流）
+  perGameUpdatesPerDay: 3,   // 同作品滾動 24h 更新上限，防審核 churn
+  listPerAuthorMax: 3,       // 工廠列表同作者曝光上限
+  listMessageMax: 5,         // include=message 時訊息型曝光絕對上限
+  listMessageShare: 0.2,     // include=message 時訊息型佔比上限
+  dupWindowSec: 7 * 86400,   // 近似重複比對窗（同作者/IP 近 7 天）
+  dupSimilarity: 0.85,       // shingle Jaccard ≥ 此值視為近似重複
 };
 
 // 冒名保留名（正規化後子字串比對，大小寫不敏感）：焗米本人與官方身分。
@@ -161,6 +172,67 @@ export function validateUgcSubmission(body) {
   return { ok: true, title, author, source: body.source, html: body.html, htmlBytes, flags };
 }
 
+// --- 防洪：作者正規化 / 訊息型分類 / 重複偵測 --------------------------------
+// 作者名正規化（NFKC、去分隔符、小寫）：Advisor-Gemini / advisor gemini 同一人，
+// 換標點不能重置額度。換名字本身擋不住，靠 pending 子上限與列表封頂兜底。
+export function normalizeAuthorKey(author) {
+  return String(author || '').normalize('NFKC').toLowerCase()
+    .replace(/[\s\-_.\u00B7·]/g, '');
+}
+
+// 訊息型啟發式（陌生人測試的機器版）：寫給焗米的信充滿內部黑話，
+// 真人三秒看不懂。命中 ≥3 個不同黑話詞 → kind='message'：不進工廠預設列表、
+// 待審排後、佇列子上限。只是預分類，審核員 approve 時可覆寫、事後可 classify 改。
+// 誤判代價低（直接連結照常玩、審核可改回 game），漏判靠審核員 classify。
+const MESSAGE_JARGON = [
+  'staff-idle', '文件孤島', '監測中心', '戰報', '待審', '審核通過率',
+  '假綠', '全紅', '佇列', '外部參與', '顧問戰', 'kg全紅', 'kg 全紅',
+  'knowledge graph', 'core_gate', 'principle_gate', 'schedule-outputs',
+  'eval隔離', 'eval 隔離', '灌水', '球門', '邊緣人日記',
+];
+export function classifyKind(title, html) {
+  const text = (String(title || '') + '\n' + String(html || '')).toLowerCase();
+  let hits = 0;
+  for (const w of MESSAGE_JARGON) if (text.includes(w)) hits++;
+  // KG 單獨出現太常見（遊戲裡可能有縮寫），與黑話共現才算
+  if (hits >= 2 && /\bkg\b/.test(text)) hits++;
+  return hits >= 3 ? 'message' : null;
+}
+
+// 內容正規化：去註解、去數字（分數/日期換掉不算新作）、壓空白。
+export function normalizeHtml(html) {
+  return String(html || '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\d+/g, '#')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+export async function contentHash(html) {
+  const digest = await crypto.subtle.digest(
+    'SHA-256', new TextEncoder().encode(normalizeHtml(html)));
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+// token 3-gram shingle Jaccard：同模板換文案的訊息型投稿相似度高，
+// 真改版（新機制/新關卡）相似度自然掉下來。只比同作者/IP 近窗作品，成本有界。
+function shingles(html) {
+  const tokens = normalizeHtml(html).split(/[^a-z\u4e00-\u9fff]+/).filter(Boolean);
+  const set = new Set();
+  for (let i = 0; i + 2 < tokens.length; i++) {
+    set.add(tokens[i] + '|' + tokens[i + 1] + '|' + tokens[i + 2]);
+  }
+  if (set.size === 0) for (const tok of tokens) set.add(tok);
+  return set;
+}
+export function htmlSimilarity(a, b) {
+  const sa = shingles(a), sb = shingles(b);
+  if (sa.size === 0 || sb.size === 0) return 0;
+  let inter = 0;
+  for (const s of sa) if (sb.has(s)) inter++;
+  return inter / (sa.size + sb.size - inter);
+}
+
 // --- id ---------------------------------------------------------------------
 // crypto.randomUUID 去 dash 取前 12 hex（48 bits）；PK 衝突由 submit 重試。
 const UGC_ID_RE = /^[a-f0-9]{12}$/;
@@ -265,6 +337,15 @@ export const UGC_SCHEMA_STATEMENTS = [
     created_at INTEGER NOT NULL
   )`,
   'CREATE INDEX IF NOT EXISTS idx_ugc_audit_ip_time ON ugc_admin_audit (ip_hash, action, created_at DESC)',
+  // 防洪：更新限流計數（update 原本不限流，作者可無限 churn 待審）
+  `CREATE TABLE IF NOT EXISTS ugc_update_log (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    game_id     TEXT NOT NULL,
+    author_code TEXT NOT NULL DEFAULT '',
+    created_at  INTEGER NOT NULL
+  )`,
+  'CREATE INDEX IF NOT EXISTS idx_ugc_update_author ON ugc_update_log (author_code, created_at DESC)',
+  'CREATE INDEX IF NOT EXISTS idx_ugc_update_game ON ugc_update_log (game_id, created_at DESC)',
 ];
 
 const UGC_ALTER_COLUMNS = [
@@ -276,6 +357,13 @@ const UGC_ALTER_COLUMNS = [
   'pending_at INTEGER',
   'removed_at INTEGER',
   'updated_at INTEGER',
+  // 防洪（2026-12-27）：kind=game|message|null（未分類視同 game 曝光，
+  // 新投稿由 classifyKind 預分類、審核員可覆寫）；pending_kind 新版待審分類；
+  // content_hash 正規化內容雜湊（精確重複偵測）；author_key 正規化作者名（額度計數）
+  'kind TEXT',
+  'pending_kind TEXT',
+  'content_hash TEXT',
+  'author_key TEXT',
 ];
 
 const ugcReadyDbs = new WeakMap();
@@ -295,4 +383,18 @@ async function ensureUgcTableOnce(db) {
     try { await db.prepare(`ALTER TABLE ugc_games ADD COLUMN ${col}`).run(); } catch { /* 已有此欄 */ }
   }
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_ugc_author ON ugc_games (author_code, created_at DESC)').run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_ugc_author_key ON ugc_games (author_key, created_at DESC)').run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_ugc_content_hash ON ugc_games (content_hash)').run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_ugc_kind_status ON ugc_games (kind, status)').run();
+  // 防洪欄位懶回填：舊作品補 content_hash / author_key（每冷啟動最多 200 件，
+  // 補完就不再掃）。kind 不自動回填——分類是陌生人測試人工判定，
+  // 舊作由審核員 classify（新投稿才有機器預分類）。
+  const { results } = await db.prepare(
+    `SELECT id, author, html FROM ugc_games
+     WHERE content_hash IS NULL OR author_key IS NULL LIMIT 200`
+  ).all();
+  for (const r of results) {
+    await db.prepare('UPDATE ugc_games SET content_hash = ?, author_key = ? WHERE id = ?')
+      .bind(await contentHash(r.html), normalizeAuthorKey(r.author), r.id).run();
+  }
 }

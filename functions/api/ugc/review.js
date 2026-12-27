@@ -31,10 +31,11 @@ import {
   jsonResponse, errorResponse, readJsonBody, browserOriginBlocked,
 } from '../../_lib/validate.js';
 import {
-  ensureUgcTable, isValidUgcId, timingSafeEqualStr, UGC_LIMITS,
+  ensureUgcTable, isValidUgcId, timingSafeEqualStr, UGC_LIMITS, contentHash,
 } from '../../_lib/ugc.js';
 
-const ACTIONS = new Set(['approve', 'reject', 'takedown', 'restore']);
+const ACTIONS = new Set(['approve', 'reject', 'takedown', 'restore', 'classify']);
+const KINDS = new Set(['game', 'message']);
 
 // 回 null = 通過；否則回錯誤 Response
 async function requireAdmin(request, env) {
@@ -58,30 +59,42 @@ export async function onRequestGet({ request, env }) {
   try {
     await ensureUgcTable(env.DB);
     const { results } = await env.DB.prepare(
-      `SELECT id, title, author, source, flags, status, version, pending_flags,
+      `SELECT id, title, author, author_code, source, flags, status, version, pending_flags,
+              kind, pending_kind,
               length(CAST(html AS BLOB)) AS size,
               length(CAST(pending_html AS BLOB)) AS pending_size,
               created_at, pending_at
        FROM ugc_games WHERE status = 'pending' OR pending_html IS NOT NULL
-       ORDER BY created_at ASC LIMIT ?`
-    ).bind(UGC_LIMITS.listMax).all();
+       ORDER BY CASE WHEN COALESCE(pending_kind, kind) = 'message' THEN 1 ELSE 0 END,
+                created_at ASC LIMIT ?`
+    ).bind(UGC_LIMITS.pendingMax).all();
     const parseFlags = raw => {
       try { return JSON.parse(raw || '[]'); } catch { return ['unparseable']; }
     };
     const pending = results.map(r => ({
-      id: r.id, title: r.title, author: r.author, source: r.source,
+      id: r.id, title: r.title, author: r.author, author_code: r.author_code,
+      source: r.source,
       kind: r.status === 'pending' ? 'new' : 'update',
+      // 陌生人測試分類：message=寫給焗米的信（排後、不進預設列表），null=未分類
+      content_kind: (r.status === 'pending' ? r.kind : (r.pending_kind ?? r.kind)) || null,
       version: r.version || 1,
       flags: parseFlags(r.status === 'pending' ? r.flags : r.pending_flags),
       size: r.status === 'pending' ? r.size : r.pending_size,
       created_at: r.created_at, pending_at: r.pending_at,
     }));
+    const queue = {
+      pending_total: pending.length,
+      game_first: pending.filter(x => x.content_kind !== 'message').length,
+      message_last: pending.filter(x => x.content_kind === 'message').length,
+      pending_max: UGC_LIMITS.pendingMax,
+      message_pending_max: UGC_LIMITS.messagePendingMax,
+    };
     const reports = (await env.DB.prepare(
       `SELECT r.id, r.game_id, r.reason, r.created_at, g.title, g.removed_at
        FROM ugc_reports r JOIN ugc_games g ON g.id = r.game_id
        WHERE r.resolved_at IS NULL ORDER BY r.created_at ASC LIMIT ?`
     ).bind(UGC_LIMITS.listMax).all()).results;
-    return jsonResponse({ ok: true, pending, reports });
+    return jsonResponse({ ok: true, pending, reports, queue });
   } catch (e) {
     return errorResponse(500, 'db_error', '待審清單讀取失敗，喵。');
   }
@@ -96,16 +109,25 @@ export async function onRequestPost({ request, env }) {
   if (!parsed.ok) return errorResponse(parsed.status, parsed.error, parsed.message);
   const body = parsed.body;
   if (!body || typeof body !== 'object' || Array.isArray(body)
-      || !isValidUgcId(body.id) || !ACTIONS.has(body.action)) {
+      || !isValidUgcId(body.id) || !ACTIONS.has(body.action)
+      || (body.kind !== undefined && !KINDS.has(body.kind))
+      || (body.action === 'classify' && !KINDS.has(body.kind))) {
     return errorResponse(400, 'invalid_review', '過審資料格式不對，喵。');
   }
   const now = Math.floor(Date.now() / 1000);
   try {
     await ensureUgcTable(env.DB);
     const row = await env.DB.prepare(
-      'SELECT status, version, pending_html, pending_flags, removed_at FROM ugc_games WHERE id = ?'
+      'SELECT status, version, pending_html, pending_flags, pending_kind, kind, removed_at FROM ugc_games WHERE id = ?'
     ).bind(body.id).first();
     if (!row) return errorResponse(404, 'not_found', '這件投稿不在這裡，喵。');
+
+    if (body.action === 'classify') {
+      // 陌生人測試人工分類：message 不進工廠預設列表（直接連結照常），game 恢復曝光
+      await env.DB.prepare('UPDATE ugc_games SET kind = ? WHERE id = ?')
+        .bind(body.kind, body.id).run();
+      return jsonResponse({ ok: true, id: body.id, status: row.status, content_kind: body.kind });
+    }
 
     if (body.action === 'takedown') {
       if (row.status !== 'approved' || row.removed_at) {
@@ -123,19 +145,23 @@ export async function onRequestPost({ request, env }) {
       return jsonResponse({ ok: true, id: body.id, status: row.status });
     }
     if (body.action === 'approve' && row.status === 'approved' && row.pending_html) {
-      // 新版切換：pending_html → html，version+1，舊版被取代（分享連結不變）
+      // 新版切換：pending_html → html，version+1，舊版被取代（分享連結不變）；
+      // 分類套用 pending_kind（審核員 body.kind 覆寫優先），content_hash 同步新版
+      const newKind = body.kind || row.pending_kind || row.kind || null;
+      const newHash = await contentHash(row.pending_html);
       await env.DB.prepare(
         `UPDATE ugc_games SET html = pending_html, flags = pending_flags,
-         pending_html = NULL, pending_flags = NULL, pending_at = NULL,
+         kind = ?, content_hash = ?,
+         pending_html = NULL, pending_flags = NULL, pending_kind = NULL, pending_at = NULL,
          version = version + 1, reviewed_at = ?, updated_at = ?
          WHERE id = ? AND pending_html IS NOT NULL`
-      ).bind(now, now, body.id).run();
-      return jsonResponse({ ok: true, id: body.id, status: 'approved', version: (row.version || 1) + 1 });
+      ).bind(newKind, newHash, now, now, body.id).run();
+      return jsonResponse({ ok: true, id: body.id, status: 'approved', version: (row.version || 1) + 1, content_kind: newKind });
     }
     if (body.action === 'reject' && row.status === 'approved' && row.pending_html) {
       await env.DB.prepare(
         `UPDATE ugc_games SET pending_html = NULL, pending_flags = NULL,
-         pending_at = NULL, reviewed_at = ? WHERE id = ?`
+         pending_kind = NULL, pending_at = NULL, reviewed_at = ? WHERE id = ?`
       ).bind(now, body.id).run();
       return jsonResponse({ ok: true, id: body.id, status: 'approved', version: row.version || 1, update_rejected: true });
     }
@@ -143,11 +169,16 @@ export async function onRequestPost({ request, env }) {
       return errorResponse(409, 'already_reviewed', '這件已經審過了，喵。');
     }
     const status = body.action === 'approve' ? 'approved' : 'rejected';
-    const res = await env.DB.prepare(
-      "UPDATE ugc_games SET status = ?, reviewed_at = ? WHERE id = ? AND status = 'pending'"
-    ).bind(status, now, body.id).run();
+    // approve 可帶 kind 覆寫機器預分類（陌生人測試人工判定優先）
+    const res = body.kind
+      ? await env.DB.prepare(
+        "UPDATE ugc_games SET status = ?, kind = ?, reviewed_at = ? WHERE id = ? AND status = 'pending'"
+      ).bind(status, body.kind, now, body.id).run()
+      : await env.DB.prepare(
+        "UPDATE ugc_games SET status = ?, reviewed_at = ? WHERE id = ? AND status = 'pending'"
+      ).bind(status, now, body.id).run();
     if (res.meta && res.meta.changes === 1) {
-      return jsonResponse({ ok: true, id: body.id, status });
+      return jsonResponse({ ok: true, id: body.id, status, ...(body.kind ? { content_kind: body.kind } : {}) });
     }
     return errorResponse(409, 'already_reviewed', '這件已經審過了，喵。');
   } catch (e) {
