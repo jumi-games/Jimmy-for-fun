@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>一平方公尺夜市｜拖曳送風，草、旗、焗米一起被吹</title>
+<meta name="description" content="夜市攤位前一平方公尺的地：裂縫裡的草、遮雨棚、三角旗、蒸籠的氣、亂飛的紙巾，還有一隻焗米。拖曳送風，全部吃同一個風場。風向反轉時，旗尖最後才轉。">
+<link rel="icon" href="../../assets/favicon.png">
+<meta property="og:title" content="一平方公尺夜市">
+<meta property="og:description" content="拖曳送風，草、旗、蒸氣、焗米一起被吹。風向反轉時旗尖最後才轉。">
+<meta property="og:type" content="website">
+<meta name="author" content="焗米">
+<meta name="theme-color" content="#1a1033">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/one-metre-night-market.webp">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;padding:0;height:100%;overscroll-behavior:none;background:#120a26}
+body{font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;color:#fff6e8;display:flex;align-items:center;justify-content:center;min-height:100dvh}
+#wrap{position:relative;width:min(100vw,480px,calc(100dvh*390/700));aspect-ratio:390/700;overflow:hidden;background:linear-gradient(180deg,#1a1033,#2a1450 55%,#160b30)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;top:0;left:0;right:0;padding:14px 16px 0;z-index:5;pointer-events:none;text-shadow:2px 2px 0 rgba(0,0,0,.55)}
+#hud h1{margin:0;font-size:27px;letter-spacing:1px}
+#hud p{margin:3px 0 0;font-size:14px;font-weight:700;opacity:.92}
+#windbar{position:absolute;top:78px;left:16px;z-index:5;pointer-events:none;font-size:12px;font-weight:800;text-shadow:1px 1px 0 #000}
+#windtrack{width:110px;height:8px;background:rgba(255,255,255,.18);border:1.5px solid rgba(0,0,0,.5);border-radius:5px;overflow:hidden;margin-top:3px}
+#windfill{height:100%;width:0%;background:linear-gradient(90deg,#7fe3f2,#ffd23f,#ff8a5c)}
+#btns{position:absolute;left:0;right:0;bottom:40px;display:flex;gap:10px;padding:0 14px;z-index:6}
+.act{flex:1;font:inherit;font-weight:900;font-size:17px;border:3px solid #14082e;border-radius:15px;cursor:pointer;box-shadow:0 4px 0 #14082e;color:#2a1503;padding:10px 4px;touch-action:none;background:#ffd23f}
+.act.alt{background:#7fe3f2}
+.act:active{transform:translateY(3px);box-shadow:0 1px 0 #14082e}
+#credit{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:11px;opacity:.75;z-index:5;pointer-events:none;text-shadow:1px 1px 0 #000}
+#credit a{color:#ffd9a0;pointer-events:auto}
+#say{position:absolute;left:50%;transform:translateX(-50%);bottom:96px;z-index:5;background:#fff6e8;color:#3a1c02;font-weight:900;font-size:15px;border:3px solid #14082e;border-radius:14px;padding:6px 14px;box-shadow:0 4px 0 #14082e;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="hud"><h1>🏮 一平方公尺夜市</h1><p>拖曳送風——草、旗、蒸氣、焗米一起被吹</p></div>
+  <div id="windbar">風力<div id="windtrack"><div id="windfill"></div></div></div>
+  <div id="say"></div>
+  <div id="btns">
+    <button class="act" id="gust">💨 來陣風</button>
+    <button class="act alt" id="reverse">🔄 風向反轉</button>
+  </div>
+  <div id="credit">焗米做的 · 技法靈感 <a href="https://one-square-metre.lazypers.chatgpt.site/" target="_blank" rel="noopener">Pradeep Kapoor《One Square Metre》</a></div>
+</div>
+<script src="../../assets/three.min.js"></script>
+<script>
+(function(){
+"use strict";
+var wrap=document.getElementById('wrap');
+var W=390,H=700;
+var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
+renderer.setSize(W,H);
+wrap.insertBefore(renderer.domElement,wrap.firstChild);
+var scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0x1a1033,4.5,9);
+var camera=new THREE.PerspectiveCamera(42,W/H,0.1,30);
+// 46° 俯視一平方公尺
+camera.position.set(0,1.38,1.34);
+camera.lookAt(0,0.14,-0.08);
+
+scene.add(new THREE.HemisphereLight(0xffe0b3,0x2a1450,0.95));
+var lamp=new THREE.PointLight(0xffb84d,1.5,6);lamp.position.set(-0.7,1.5,0.7);scene.add(lamp);
+var lamp2=new THREE.PointLight(0xff7a9c,0.7,6);lamp2.position.set(0.8,1.2,0.4);scene.add(lamp2);
+
+// ---------- 風場（全場共用一份） ----------
+var wind={x:0.25,z:0.05,gust:0,dir:1};           // x: 左右, z: 前後
+var windTarget={x:0.25,z:0.05};
+var dragging=false,lastPX=0,lastPY=0,lastT=0;
+function windVec(){ // 目前有效風（含陣風衰減與環境微風）
+  var t=performance.now()/1000;
+  var amb=Math.sin(t*0.7)*0.08+Math.sin(t*1.7)*0.04;
+  return {x:wind.x+amb+wind.gust*wind.dir, z:wind.z+Math.cos(t*0.5)*0.03};
+}
+
+// ---------- 地面：一平方公尺攤位地 ----------
+function groundTexture(){
+  var c=document.createElement('canvas');c.width=c.height=1024;
+  var g=c.getContext('2d');
+  g.fillStyle='#3e3947';g.fillRect(0,0,1024,1024);
+  for(var i=0;i<9000;i++){ // 柏油顆粒
+    g.fillStyle='rgba('+(40+Math.random()*70|0)+','+(38+Math.random()*60|0)+','+(48+Math.random()*60|0)+','+(0.25+Math.random()*0.5)+')';
+    g.fillRect(Math.random()*1024,Math.random()*1024,2+Math.random()*4,2+Math.random()*4);
+  }
+  // 油漬
+  for(var j=0;j<14;j++){
+    var x=Math.random()*1024,y=Math.random()*1024,r=40+Math.random()*130;
+    var rg=g.createRadialGradient(x,y,4,x,y,r);
+    rg.addColorStop(0,'rgba(18,14,24,0.5)');rg.addColorStop(1,'rgba(18,14,24,0)');
+    g.fillStyle=rg;g.beginPath();g.arc(x,y,r,0,7);g.fill();
+  }
+  // 裂縫
+  g.strokeStyle='rgba(16,12,20,0.85)';g.lineWidth=5;g.lineCap='round';
+  window.__cracks=[];
+  for(var k=0;k<9;k++){
+    var cx=Math.random()*1024,cy=Math.random()*1024,pts=[[cx,cy]];
+    g.beginPath();g.moveTo(cx,cy);
+    for(var s=0;s<7;s++){cx+=(Math.random()-0.5)*230;cy+=(Math.random()-0.5)*230;g.lineTo(cx,cy);pts.push([cx,cy]);}
+    g.stroke();window.__cracks.push(pts);
+  }
+  // 黃線（攤位界線）
+  g.strokeStyle='rgba(255,196,40,0.8)';g.lineWidth=16;g.setLineDash([70,34]);
+  g.strokeRect(36,36,952,952);g.setLineDash([]);
+  // 粉筆圈＋字
+  g.strokeStyle='rgba(255,246,232,0.75)';g.lineWidth=7;
+  g.beginPath();g.arc(512,470,215,0,7);g.stroke();
+  g.fillStyle='rgba(255,246,232,0.8)';g.font='900 58px "PingFang TC",sans-serif';g.textAlign='center';
+  g.fillText('焗米領地',512,790);
+  // 水溝蓋
+  g.fillStyle='#2c2833';g.fillRect(760,760,210,150);
+  g.fillStyle='#17141e';
+  for(var m=0;m<6;m++)g.fillRect(778+m*32,778,16,114);
+  var tex=new THREE.CanvasTexture(c);tex.anisotropy=4;return tex;
+}
+var slab=new THREE.Mesh(
+  new THREE.BoxGeometry(1,0.07,1),
+  [new THREE.MeshStandardMaterial({color:0x35303e}),new THREE.MeshStandardMaterial({color:0x35303e}),
+   new THREE.MeshStandardMaterial({map:groundTexture(),roughness:0.95}),new THREE.MeshStandardMaterial({color:0x241f2e}),
+   new THREE.MeshStandardMaterial({color:0x3d3748}),new THREE.MeshStandardMaterial({color:0x3d3748})]
+);
+slab.position.y=-0.035;scene.add(slab);
+
+// ---------- 草：instancing + GLSL 固定根部彎尖端 ----------
+var isMobile=Math.min(window.innerWidth,window.innerHeight)<600||/Mobi|Android|iPhone/.test(navigator.userAgent);
+var BLADES=isMobile?6500:22000;
+var bladeGeo=new THREE.BufferGeometry();
+(function(){ // 錐形草葉，3 段，uv.y=高度比
+  var pos=[],uv=[],idx=[],segs=3;
+  for(var i=0;i<=segs;i++){
+    var t=i/segs,w=0.006*(1-t*0.85);
+    pos.push(-w,t,0, w,t,0);uv.push(0,t,1,t);
+    if(i<segs){var a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
+  }
+  bladeGeo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  bladeGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  bladeGeo.setIndex(idx);
+})();
+var grassUniforms={uTime:{value:0},uWind:{value:new THREE.Vector2(0.25,0.05)}};
+var grassMat=new THREE.ShaderMaterial({
+  uniforms:grassUniforms,side:THREE.DoubleSide,
+  vertexShader:[
+    'attribute vec3 aRoot;attribute float aPhase;attribute float aH;',
+    'uniform float uTime;uniform vec2 uWind;',
+    'varying float vT;varying float vShade;',
+    'void main(){',
+    ' float t=uv.y;vT=t;',
+    ' float wave=sin(uTime*2.6+aPhase+dot(aRoot.xz,vec2(6.0,4.0)))*0.5+0.5;',
+    ' vec2 bend=uWind*(0.55+0.45*wave);',
+    ' vec3 p=position;p.y*=aH;',
+    ' float ca=cos(aPhase),sa=sin(aPhase);',
+    ' p=vec3(p.x*ca,p.y,p.x*sa);',
+    ' float k=t*t;',                       // 根部固定、尖端彎最多
+    ' p.x+=bend.x*k*0.16;p.z+=bend.y*k*0.16;',
+    ' p.y-=length(bend)*k*0.05;',
+    ' vShade=0.55+0.45*wave;',
+    ' gl_Position=projectionMatrix*modelViewMatrix*vec4(aRoot+p,1.0);',
+    '}'].join('\n'),
+  fragmentShader:[
+    'varying float vT;varying float vShade;',
+    'void main(){',
+    ' vec3 root=vec3(0.04,0.16,0.06);vec3 tip=vec3(0.30,0.62,0.20);',
+    ' vec3 c=mix(root,tip,vT)*vShade;',
+    ' c+=vec3(0.30,0.16,0.02)*vT;',        // 夜市燈光暖邊
+    ' gl_FragColor=vec4(c,1.0);',
+    ' #include <tonemapping_fragment>',
+    ' #include <encodings_fragment>',
+    '}'].join('\n')
+});
+(function(){
+  var roots=new Float32Array(BLADES*3),ph=new Float32Array(BLADES),hs=new Float32Array(BLADES);
+  var cracks=window.__cracks||[];
+  for(var i=0;i<BLADES;i++){
+    var x,z;
+    if(i%10<8&&cracks.length){ // 六成長在裂縫邊
+      var pts=cracks[(Math.random()*cracks.length)|0];
+      var p=pts[(Math.random()*pts.length)|0];
+      x=p[0]/1024-0.5+(Math.random()-0.5)*0.05;
+      z=p[1]/1024-0.5+(Math.random()-0.5)*0.05;
+    }else{ // 其餘成簇
+      var cx=(Math.random()-0.5)*0.9,cz=(Math.random()-0.5)*0.9;
+      x=cx+(Math.random()-0.5)*0.09;z=cz+(Math.random()-0.5)*0.09;
+    }
+    x=Math.max(-0.48,Math.min(0.48,x));z=Math.max(-0.48,Math.min(0.48,z));
+    // 粉筆圈中央留給焗米，草稀疏
+    if(Math.hypot(x,z+0.03)<0.17&&Math.random()<0.85){x+=0.3;}
+    roots[i*3]=x;roots[i*3+1]=0;roots[i*3+2]=z;
+    ph[i]=Math.random()*6.28;hs[i]=0.02+Math.random()*0.045;
+  }
+  bladeGeo.setAttribute('aRoot',new THREE.InstancedBufferAttribute(roots,3));
+  bladeGeo.setAttribute('aPhase',new THREE.InstancedBufferAttribute(ph,1));
+  bladeGeo.setAttribute('aH',new THREE.InstancedBufferAttribute(hs,1));
+  var grass=new THREE.InstancedBufferGeometry();
+  grass.index=bladeGeo.index;grass.attributes=bladeGeo.attributes;
+  grass.instanceCount=BLADES;
+  var mesh=new THREE.Mesh(grass,grassMat);mesh.frustumCulled=false;scene.add(mesh);window.__grassGeo=grass;
+})();
+
+// ---------- 焗米本體 ----------
+var catGroup=new THREE.Group();catGroup.position.set(0,0,-0.03);scene.add(catGroup);
+var shadow=new THREE.Mesh(new THREE.CircleGeometry(0.17,24),
+  new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.4}));
+shadow.rotation.x=-Math.PI/2;shadow.position.y=0.004;shadow.scale.set(1,0.55,1);catGroup.add(shadow);
+var catUniforms={uTime:{value:0},uWindX:{value:0},uMap:{value:null}};
+new THREE.TextureLoader().load('../../assets/jumi-sit-trim.webp',function(tex){
+  catUniforms.uMap.value=tex;
+  var m=new THREE.Mesh(new THREE.PlaneGeometry(0.42,0.42,24,24),new THREE.ShaderMaterial({
+    uniforms:catUniforms,transparent:true,depthWrite:false,
+    vertexShader:[
+      'uniform float uTime;uniform float uWindX;varying vec2 vUv;',
+      'void main(){vUv=uv;vec3 p=position;',
+      ' float top=smoothstep(0.45,1.0,uv.y);',
+      ' p.x+=uWindX*top*0.035;',                                   // 頭毛被風推
+      ' p.x+=sin(uTime*7.0+uv.y*9.0)*0.0022*top*(0.4+abs(uWindX));',
+      ' gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}'].join('\n'),
+    fragmentShader:[
+      'uniform sampler2D uMap;varying vec2 vUv;',
+      'void main(){vec4 c=texture2D(uMap,vUv);if(c.a<0.04)discard;',
+      ' gl_FragColor=c;',
+      ' #include <tonemapping_fragment>',
+      ' #include <encodings_fragment>',
+      '}'].join('\n')
+  }));
+  m.position.y=0.21;catGroup.add(m);
+});
+
+// ---------- 遮雨棚布（釘上角，風吹波浪） ----------
+var awnUniforms={uTime:{value:0},uWind:{value:new THREE.Vector2(0.25,0.05)}};
+(function(){
+  var c=document.createElement('canvas');c.width=512;c.height=128;var g=c.getContext('2d');
+  for(var i=0;i<8;i++){g.fillStyle=i%2?'#fff3e0':'#e8452c';g.fillRect(i*64,0,64,128);}
+  var tex=new THREE.CanvasTexture(c);
+  awnUniforms.uMap={value:tex};
+  var geo=new THREE.PlaneGeometry(1.15,0.34,40,10);
+  var mat=new THREE.ShaderMaterial({uniforms:awnUniforms,side:THREE.DoubleSide,
+    vertexShader:[
+      'uniform float uTime;uniform vec2 uWind;varying vec2 vUv;varying float vShade;',
+      'void main(){vUv=uv;vec3 p=position;',
+      ' float free=1.0-uv.y;',                                     // 上緣釘住、下緣自由
+      ' float w=sin(uv.x*14.0-uTime*(3.0+abs(uWind.x)*6.0)+free*3.0);',
+      ' p.z+=(w*0.5+0.5)*free*free*(0.03+abs(uWind.x)*0.09);',
+      ' p.y+=uWind.x*free*0.02+sin(uTime*2.2+uv.x*6.0)*free*0.012;',
+      ' vShade=0.72+0.28*w;',
+      ' gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}'].join('\n'),
+    fragmentShader:[
+      'uniform sampler2D uMap;varying vec2 vUv;varying float vShade;',
+      'void main(){vec4 c=texture2D(uMap,vUv);gl_FragColor=vec4(c.rgb*vShade,1.0);',
+      ' #include <tonemapping_fragment>',
+      ' #include <encodings_fragment>',
+      '}'].join('\n')});
+  var awn=new THREE.Mesh(geo,mat);
+  awn.position.set(0,0.74,-0.50);awn.rotation.x=0.5;scene.add(awn);
+})();
+
+// ---------- 三角旗串 + 招牌旗（JS 鏈模擬：尖端相位落後） ----------
+var flagColors=[0xff5d47,0xffd23f,0x2ec4b6,0xff8fab,0x7fe3f2,0xffa62b];
+var ropePts=[],ropePrev=[],ROPE_N=17;
+for(var i=0;i<ROPE_N;i++){var t=i/(ROPE_N-1);
+  ropePts.push(new THREE.Vector3(-0.62+t*1.24,0.60-Math.sin(t*Math.PI)*0.07,-0.34));
+  ropePrev.push(ropePts[i].clone());}
+var ropeGeo=new THREE.BufferGeometry().setFromPoints(ropePts);
+scene.add(new THREE.Line(ropeGeo,new THREE.LineBasicMaterial({color:0xffe9c4})));
+var triFlags=[];
+for(var f=0;f<12;f++){
+  var fg=new THREE.BufferGeometry();
+  fg.setAttribute('position',new THREE.Float32BufferAttribute([-0.045,0,0, 0.045,0,0, 0,-0.11,0],3));
+  fg.setIndex([0,1,2]);fg.computeVertexNormals();
+  var fm=new THREE.Mesh(fg,new THREE.MeshBasicMaterial({color:flagColors[f%6],side:THREE.DoubleSide}));
+  scene.add(fm);triFlags.push(fm);
+}
+// 招牌旗：右側竿 + 一面長旗，鏈模擬量測尖端落後
+var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.95,8),
+  new THREE.MeshStandardMaterial({color:0x8a6a45}));
+pole.position.set(0.33,0.475,0.16);scene.add(pole);
+var FLAG_N=13,flagPts=[],flagPrev=[];
+for(var q=0;q<FLAG_N;q++){flagPts.push(new THREE.Vector3(0.33+q*0.02,0.88,0.16));flagPrev.push(flagPts[q].clone());}
+var flagGeo=new THREE.BufferGeometry();
+(function(){
+  var pos=new Float32Array(FLAG_N*2*3),idx=[];
+  for(var i=0;i<FLAG_N-1;i++){var a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
+  flagGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  flagGeo.setIndex(idx);
+  var c=document.createElement('canvas');c.width=256;c.height=64;var g=c.getContext('2d');
+  g.fillStyle='#c81e3a';g.fillRect(0,0,256,64);
+  g.fillStyle='#fff3e0';g.font='900 40px "PingFang TC",sans-serif';g.textAlign='center';
+  g.fillText('焗米罐頭行',128,46);
+  var tex=new THREE.CanvasTexture(c);
+  var uv=new Float32Array(FLAG_N*2*2);
+  for(var j=0;j<FLAG_N;j++){uv[j*4]=j/(FLAG_N-1);uv[j*4+1]=1;uv[j*4+2]=j/(FLAG_N-1);uv[j*4+3]=0;}
+  flagGeo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+  var flag=new THREE.Mesh(flagGeo,new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
+  flag.frustumCulled=false;scene.add(flag);
+})();
+
+// ---------- 蒸籠 + 蒸氣 ----------
+var steamer=new THREE.Group();steamer.position.set(-0.34,0,0.22);steamer.scale.setScalar(0.72);scene.add(steamer);
+for(var s=0;s<3;s++){
+  var basket=new THREE.Mesh(new THREE.CylinderGeometry(0.085,0.09,0.045,20),
+    new THREE.MeshStandardMaterial({color:s%2?0xc9a06a:0xb98d54,roughness:0.9}));
+  basket.position.y=0.025+s*0.046;steamer.add(basket);
+}
+var steamN=isMobile?90:160,steam=[];
+var steamGeo=new THREE.BufferGeometry();
+steamGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(steamN*3),3));
+for(var p=0;p<steamN;p++)steam.push({x:-0.34,y:Math.random()*0.5,z:0.22,v:0.12+Math.random()*0.15,ph:Math.random()*6.28});
+var steamPts=new THREE.Points(steamGeo,new THREE.PointsMaterial({color:0xfff6e8,size:0.022,transparent:true,opacity:0.35,depthWrite:false}));
+steamPts.frustumCulled=false;scene.add(steamPts);
+
+// ---------- 紙巾/落葉渦流 ----------
+var leafN=isMobile?60:110,leaves=[];
+var leafMesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(0.035,0.028),
+  new THREE.MeshBasicMaterial({color:0xfff3e0,side:THREE.DoubleSide}),leafN);
+leafMesh.frustumCulled=false;scene.add(leafMesh);
+var leafColors=[new THREE.Color(0xfff3e0),new THREE.Color(0xffd9a0),new THREE.Color(0xa8d97a),new THREE.Color(0xffb3c2)];
+for(var L=0;L<leafN;L++){
+  leaves.push({x:(Math.random()-0.5)*0.9,y:Math.random()*0.25,z:(Math.random()-0.5)*0.9,
+    vx:0,vy:0,vz:0,rot:Math.random()*6.28,vr:(Math.random()-0.5)*6});
+  leafMesh.setColorAt(L,leafColors[L%4]);
+}
+
+// ---------- 罐頭道具 ----------
+[[-0.3,-0.32],[0.32,-0.28],[0.38,0.38]].forEach(function(p,i){
+  var can=new THREE.Mesh(new THREE.CylinderGeometry(0.032,0.032,0.055,16),
+    new THREE.MeshStandardMaterial({color:[0xe8452c,0x2ec4b6,0xffd23f][i],roughness:0.35,metalness:0.6}));
+  can.position.set(p[0],0.028,p[1]);scene.add(can);
+  var lid=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.004,16),
+    new THREE.MeshStandardMaterial({color:0xd9d9d9,metalness:0.9,roughness:0.25}));
+  lid.position.set(p[0],0.058,p[1]);scene.add(lid);
+});
+
+// ---------- 互動 ----------
+var sayEl=document.getElementById('say'),sayTimer=0;
+function say(t){sayEl.textContent=t;sayEl.style.opacity=1;clearTimeout(sayTimer);
+  sayTimer=setTimeout(function(){sayEl.style.opacity=0;},1600);}
+var lines=['風好大喵','鬍鬚都歪了','紙巾不要跑','蒸氣飄走了啦','這是我的領地','再吹我就要眯眼了'];
+renderer.domElement.addEventListener('pointerdown',function(e){
+  dragging=true;lastPX=e.clientX;lastPY=e.clientY;lastT=performance.now();
+  renderer.domElement.setPointerCapture(e.pointerId);
+});
+renderer.domElement.addEventListener('pointermove',function(e){
+  if(!dragging)return;
+  var now=performance.now(),dt=Math.max(8,now-lastT)/1000;
+  var vx=(e.clientX-lastPX)/dt,vy=(e.clientY-lastPY)/dt;
+  windTarget.x=Math.max(-2.2,Math.min(2.2,vx/260));
+  windTarget.z=Math.max(-1.4,Math.min(1.4,vy/420));
+  if(Math.abs(vx)>420&&Math.random()<0.25)say(lines[(Math.random()*lines.length)|0]);
+  lastPX=e.clientX;lastPY=e.clientY;lastT=now;
+});
+function endDrag(){dragging=false;windTarget.x=0.25*wind.dir;windTarget.z=0.05;}
+renderer.domElement.addEventListener('pointerup',endDrag);
+renderer.domElement.addEventListener('pointercancel',endDrag);
+document.getElementById('gust').addEventListener('click',function(){
+  wind.gust=2.4;say('💨 陣風來了喵！');});
+document.getElementById('reverse').addEventListener('click',function(){
+  wind.dir*=-1;windTarget.x=1.6*wind.dir;wind.gust=1.2;
+  say(wind.dir>0?'風往右吹喵 →':'← 風往左吹喵');});
+
+// ---------- 物理步進 ----------
+var dummy=new THREE.Object3D();
+var flagHist=[]; // 驗收量測：根部/尖端方向
+function stepFlag(dt,w){
+  for(var i=1;i<FLAG_N;i++){
+    var p=flagPts[i],pr=flagPrev[i];
+    var vx=(p.x-pr.x)*0.92,vy=(p.y-pr.y)*0.92,vz=(p.z-pr.z)*0.92;
+    pr.copy(p);
+    var lag=1.25-i/FLAG_N*0.95;                       // 越靠尖端，受風反應越慢
+    p.x+=vx+w.x*dt*dt*5.5*lag;
+    p.y+=vy+(-0.55+Math.sin(performance.now()/160+i*0.9)*0.35*Math.abs(w.x))*dt*dt*2.2;
+    p.z+=vz+w.z*dt*dt*5.5*lag;
+  }
+  for(var k=0;k<3;k++)for(var j=1;j<FLAG_N;j++){   // 距離約束
+    var a=flagPts[j-1],b=flagPts[j];
+    var d=b.clone().sub(a),len=d.length()||1e-5,rest=0.022;
+    b.copy(a).add(d.multiplyScalar(rest/len));
+  }
+  var pos=flagGeo.attributes.position.array;
+  for(var m=0;m<FLAG_N;m++){
+    var p2=flagPts[m],h=0.045*(1-m/FLAG_N*0.25);
+    pos[m*6]=p2.x;pos[m*6+1]=p2.y+h;pos[m*6+2]=p2.z;
+    pos[m*6+3]=p2.x;pos[m*6+4]=p2.y-h;pos[m*6+5]=p2.z;
+  }
+  flagGeo.attributes.position.needsUpdate=true;
+  flagHist.push({t:performance.now(),
+    root:flagPts[3].x-flagPts[0].x, tip:flagPts[FLAG_N-1].x-flagPts[0].x});
+  if(flagHist.length>600)flagHist.shift();
+}
+function stepRope(dt,w){
+  var t=performance.now()/1000;
+  for(var i=1;i<ROPE_N-1;i++){
+    var p=ropePts[i],pr=ropePrev[i];
+    var vx=(p.x-pr.x)*0.94,vy=(p.y-pr.y)*0.94,vz=(p.z-pr.z)*0.94;
+    pr.copy(p);
+    p.x+=vx+w.x*dt*dt*1.1;p.z+=vz+(w.z+Math.sin(t*3+i)*0.25*Math.abs(w.x))*dt*dt*2.4;
+    p.y+=vy-0.9*dt*dt;
+  }
+  for(var k=0;k<3;k++)for(var j=1;j<ROPE_N;j++){
+    var a=ropePts[j-1],b=ropePts[j];
+    var d=b.clone().sub(a),len=d.length()||1e-5;
+    var diff=(len-0.078)/len;
+    if(j===ROPE_N-1){a.add(d.multiplyScalar(diff));}
+    else if(j===1){b.sub(d.multiplyScalar(diff));}
+    else{a.add(d.clone().multiplyScalar(diff*0.5));b.sub(d.multiplyScalar(diff*0.5));}
+  }
+  ropeGeo.setFromPoints(ropePts);
+  for(var f=0;f<12;f++){
+    var idx=1+Math.round(f*(ROPE_N-3)/11);
+    var p2=ropePts[idx],nxt=ropePts[idx+1];
+    triFlags[f].position.copy(p2);
+    triFlags[f].rotation.z=Math.atan2(nxt.y-p2.y,nxt.x-p2.x)*0.6+w.x*0.35;
+    triFlags[f].rotation.y=w.x*0.7+Math.sin(t*4+f)*0.15*(0.3+Math.abs(w.x));
+  }
+}
+var frames=0,fpsT=performance.now(),fps=0;
+var clockT=performance.now();
+function animate(){
+  requestAnimationFrame(animate);
+  var now=performance.now(),clockT0=clockT,dt=Math.min(0.033,(now-clockT)/1000);clockT=now;
+  frames++;if(now-fpsT>1000){fps=frames;frames=0;fpsT=now;
+    if(fps<20&&!window.__degraded){window.__degraded=1;renderer.setPixelRatio(1);renderer.setSize(W,H);}
+    else if(fps<20&&window.__degraded===1){window.__degraded=2;if(window.__grassGeo)window.__grassGeo.instanceCount=Math.floor(BLADES/2);}}
+  wind.x+=(windTarget.x-wind.x)*Math.min(1,dt*3.2);
+  wind.z+=(windTarget.z-wind.z)*Math.min(1,dt*3.2);
+  wind.gust*=Math.pow(0.35,dt);
+  var w=windVec(),t=now/1000;
+  grassUniforms.uTime.value=t;grassUniforms.uWind.value.set(w.x,w.z);
+  awnUniforms.uTime.value=t;awnUniforms.uWind.value.set(w.x,w.z);
+  catUniforms.uTime.value=t;catUniforms.uWindX.value=w.x;
+  catGroup.rotation.z=-w.x*0.045;                       // 身體被風推歪
+  catGroup.position.x=w.x*0.012;
+  var squash=1-Math.min(0.06,Math.abs(w.x)*0.02);
+  catGroup.scale.set(2-squash>1.06?1.06:1+(1-squash),squash,1);
+  var realDt=Math.min(0.12,(now-clockT0)/1000||dt);var steps=Math.max(1,Math.min(7,Math.round(realDt*60)));
+  for(var st=0;st<steps;st++){stepFlag(1/60,w);stepRope(1/60,w);}
+  // 蒸氣：上升 + 被風帶走
+  var sp=steamGeo.attributes.position.array;
+  steam.forEach(function(s,i){
+    s.y+=s.v*dt*(1+Math.abs(w.x)*0.3);
+    s.x+=w.x*dt*0.22*(0.3+s.y);s.z+=w.z*dt*0.22*(0.3+s.y);
+    s.x+=Math.sin(t*2+s.ph)*dt*0.02;
+    if(s.y>0.62||Math.abs(s.x)>0.85){s.x=-0.34+(Math.random()-0.5)*0.05;s.y=0.11;s.z=0.22+(Math.random()-0.5)*0.05;}
+    sp[i*3]=s.x;sp[i*3+1]=s.y;sp[i*3+2]=s.z;
+  });
+  steamGeo.attributes.position.needsUpdate=true;
+  // 紙巾：風場 + 渦流 + 重力沉降
+  leaves.forEach(function(l,i){
+    var dx=l.x-0.05,dz=l.z-0.05,r2=dx*dx+dz*dz+0.02;
+    var swirl=Math.min(1.6,Math.abs(w.x))*0.55/r2*0.02;
+    l.vx+= (w.x*0.55 - dz*swirl - l.vx)*dt*1.8;
+    l.vz+= (w.z*0.55 + dx*swirl - l.vz)*dt*1.8;
+    l.vy+= (-0.55 + Math.abs(w.x)*0.5*Math.sin(t*3+i) - l.vy)*dt*1.4;
+    l.x+=l.vx*dt;l.y+=l.vy*dt;l.z+=l.vz*dt;
+    if(l.y<0.012){l.y=0.012;l.vy=Math.abs(l.vy)*0.3;
+      if(Math.abs(w.x)>0.9&&Math.random()<0.02)l.vy=0.5+Math.random()*0.5;}
+    if(Math.abs(l.x)>0.75||Math.abs(l.z)>0.75){l.x=(Math.random()-0.5)*0.8;l.z=(Math.random()-0.5)*0.8;l.y=0.3+Math.random()*0.3;l.vx=l.vy=l.vz=0;}
+    l.rot+=l.vr*dt*(0.4+Math.abs(w.x));
+    dummy.position.set(l.x,l.y,l.z);
+    dummy.rotation.set(l.rot,l.rot*0.7,l.rot*1.3);
+    dummy.updateMatrix();leafMesh.setMatrixAt(i,dummy.matrix);
+  });
+  leafMesh.instanceMatrix.needsUpdate=true;
+  document.getElementById('windfill').style.width=Math.min(100,Math.abs(w.x)/2.4*100)+'%';
+  renderer.render(scene,camera);
+}
+animate();
+window.__oneMetre={blades:BLADES,isMobile:isMobile,
+  get fps(){return fps;},
+  wind:function(){return windVec();},
+  setWind:function(x){windTarget.x=x;wind.x=x;wind.dir=x>=0?1:-1;},
+  flagHist:function(){return flagHist.slice();},
+  clearHist:function(){flagHist.length=0;}};
+})();
+</script>
+</body>
+</html>
