@@ -53,13 +53,15 @@ canvas{display:block;margin:6px auto;border-radius:12px;background:#241a10;max-w
 .cell.mine{background:#e5484d}
 .cell.flag{background:#57432a}
 .bigbtn{display:block;width:100%;padding:18px;border:0;border-radius:16px;background:#f08c1e;color:#1c1206;font-size:18px;font-weight:800;cursor:pointer;margin-top:12px}
-#end{display:none;text-align:center;margin-top:16px;background:#221a12;border:1px solid #6b5233;border-radius:18px;padding:18px}
-#end .t{font-size:24px;font-weight:800;line-height:1.4}
-#end .grade{color:#ffd23e;font-size:15px;margin-top:4px}
-#end p{color:#e8dcc4;line-height:1.7;font-size:15px}
-#stamp{display:inline-block;border:3px solid #f08c1e;color:#ffb454;border-radius:10px;padding:4px 14px;font-weight:900;transform:rotate(-6deg);margin:8px 0;font-size:17px}
-#challenge{background:#0f0c08;border:1px dashed #ffd23e;border-radius:12px;padding:12px;font-size:15px;line-height:1.65;margin:10px 0;text-align:left}
-#verdict{display:none;background:#3a2a12;border:2px solid #ffd23e;border-radius:14px;padding:13px;font-size:17px;font-weight:800;line-height:1.6;margin:12px 0}
+#end{display:none;text-align:center;margin-top:14px;background:#221a12;border:1px solid #6b5233;border-radius:18px;padding:16px}
+#end .trow{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+#end .t{font-size:26px;font-weight:800;line-height:1.35}
+#end .grade{color:#ffd23e;font-size:16px;font-weight:700;margin-top:6px}
+#end p{color:#e8dcc4;line-height:1.6;font-size:15px;margin:8px 0 2px}
+#stamp{display:inline-block;border:2px solid #f08c1e;color:#ffb454;border-radius:8px;padding:2px 9px;font-weight:900;transform:rotate(-6deg);font-size:13px;white-space:nowrap}
+#challenge{color:#a68f68;font-size:13px;line-height:1.6;margin:10px 2px 0;text-align:left}
+#copy{font-size:20px;padding:20px}
+#verdict{display:none;background:#3a2a12;border:2px solid #ffd23e;border-radius:14px;padding:12px;font-size:17px;font-weight:800;line-height:1.55;margin:10px 0 2px}
 .readywrap{position:relative;width:fit-content;margin:0 auto}
 #readybtn{position:absolute;inset:0;width:100%;border:0;border-radius:12px;background:rgba(20,16,12,.30);display:flex;align-items:flex-end;justify-content:center;padding:0 0 18px;cursor:pointer}
 #readybtn span{background:#f08c1e;color:#1c1206;font-size:20px;font-weight:900;padding:16px 30px;border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,.55),0 0 0 3px #fff7ec;animation:readypulse 1.2s infinite}
@@ -86,9 +88,11 @@ canvas{display:block;margin:6px auto;border-radius:12px;background:#241a10;max-w
   <div id="catrow"><div id="cat"></div><div id="catsay"></div></div>
   <div id="msg"></div><div id="play"></div>
  </div>
- <div id="end"><div class="t"></div><div class="grade"></div><div id="verdict"></div><div id="stamp">🐾 焗米蓋章</div>
-  <p></p><div id="challenge"></div>
+ <div id="end"><div class="trow"><div class="t"></div><div id="stamp">🐾 焗米蓋章</div></div>
+  <div class="grade"></div><div id="verdict"></div>
+  <p></p>
   <button class="bigbtn" id="copy">傳給朋友互坑（同一局）</button>
+  <div id="challenge"></div>
   <button class="bigbtn" id="again" style="background:#332619;color:#f5ead9">再玩一次（換一局）</button></div>
 </div>
 </div>
@@ -113,8 +117,8 @@ const PROGRAMS=[
  tools:{block:0,build:1,dig:0,float:8,bomb:0},
  cat:{idle:"牠們不聽話，你救喵。",good:"救到了喵！",bad:"掉下去了——牠們真的不會停喵。",win:"回家了！罐頭一人一個喵。",lose:"……水裡都是貓。你再救一次喵。"},
  end:{winTitle:"貓群回家了。",loseTitle:"貓走進水裡了。",
-  winText:"你沒有控制任何一隻貓，你只是在對的時機把對的工具貼上去。這就是間接指揮。",
-  loseText:"牠們一隻接一隻走進水裡，連頭都不回。失敗畫面就是這個——傳給朋友看他救不救得回來。",
+  winText:"你一隻貓都沒控制，牠們自己走回家了。",
+  loseText:"牠們一隻接一隻走進水裡，連頭都不回。",
   challengeWin:s=>`我救回 ${s}/10 隻自己往水裡走的貓。同一關換你，牠們不會等你。`,
   challengeLose:s=>`我只救回 ${s}/10，貓一排走進水裡。你來救——工具就那麼幾個。`}},
 {id:"chain",sentence:"冰箱裡的罐頭越堆越多，要一次引爆。",
@@ -124,8 +128,8 @@ const PROGRAMS=[
  flavors:[["鮪魚","#e5484d"],["雞肉","#ffd23e"],["蝦蝦","#ff8fab"],["牛肉","#58d68d"]],
  cat:{idle:"罐頭是我的命喵。疊好一點再爆。",good:"連鎖！罐頭雨喵！",bad:"灰罐頭又來搗亂喵。",win:"冰箱清空，今晚加菜喵。",lose:"被罐頭埋住了……還差一顆喵。"},
  end:{winTitle:"連鎖爆開了。",loseTitle:"被罐頭埋住了。",
-  winText:"連鎖引爆了。疊著不爆、等那一顆的感覺，就是這款的靈魂。",
-  loseText:"沒過。這個畫面傳給朋友，他會想證明他疊得比你好。",
+  winText:"疊著不爆，等到那一顆了。",
+  loseText:"被埋住了，就差那一顆。",
   challengeWin:s=>`我罐頭連鎖爆了 ${s} 分。同一串罐頭換你，疊太貪心會被埋掉。`,
   challengeLose:s=>`我被罐頭埋住只拿 ${s} 分。你來——記得忍住不要急著爆。`}},
 {id:"deduce",sentence:"辦公室藏著目擊者，翻開所有桌子別驚動他們。",
@@ -134,8 +138,8 @@ const PROGRAMS=[
  channel:"deduce",size:8,mines:10,
  cat:{idle:"噓。目擊者就在這些桌子底下喵。",good:"推理正確喵。",bad:"他看見你了喵！",win:"全翻完了，沒人被驚動喵。",lose:"目擊者站起來了。全辦公室都看你喵。"},
  end:{winTitle:"桌子全翻完了。",loseTitle:"目擊者站起來了。",
-  winText:"你用數字把危險一格一格推掉，沒驚動任何人。",
-  loseText:"「就是他說的。」全辦公室看過來。同一盤傳給朋友，看他推不推得出來。",
+  winText:"全翻完，沒人被驚動。",
+  loseText:"「就是他說的。」全辦公室看過來。",
   challengeWin:s=>`我翻完整間辦公室沒驚動目擊者（${s} 秒）。同一盤換你。`,
   challengeLose:s=>`我翻了 ${s} 格就驚動目擊者。同一盤你來推，數字不會騙人。`}}
 ];
@@ -408,6 +412,9 @@ function finish(win,score,grade,detail){
     verdict==="win"?`⚔️ 你贏了：你 ${score} ${unit}，朋友 ${f} ${unit}。他現在一定很不爽，連結丟回去讓他雪恥。`:
     `⚔️ 你輸了：你 ${score} ${unit}，朋友 ${f} ${unit}。同一局輸給朋友，雪恥連結丟回去。`}}
  const vEl=$("#verdict");vEl.textContent=verdictLine;vEl.style.display=verdictLine?"block":"none";
+ /* 結算卡只講一次：有宣判時分數已在宣判裡，成績行再講一次就是文字牆，藏掉；
+    沒朋友挑戰才靠成績行講分數。 */
+ e.querySelector(".grade").style.display=verdictLine?"none":"block";
  /* 有宣判就把分享句改成回丟雪恥句（贏了嗆、輸了討、平手決勝），仍帶我的分數；
     沒朋友挑戰（或舊連結判不了）維持原本的挑戰句。 */
  const myScore=cur.channel==="herd"?`救回 ${score}/10 隻`:
@@ -417,7 +424,8 @@ function finish(win,score,grade,detail){
   verdict==="lose"?`我剛輸給朋友（${myScore}）。同一局丟回去討回來，換你證明你比我強。`:
   verdict==="tie"?`我跟朋友平手（${myScore}）。同一局決勝，換你打破平手。`:
   (win?cur.end.challengeWin:cur.end.challengeLose)(score))+(cur.levelTitle?"《"+cur.levelTitle+"》":"");
- $("#challenge").textContent="📣 "+ch;
+ /* 挑戰句是分享鈕的預覽小字，不是主文：主角是標題＋宣判＋那顆鈕 */
+ $("#challenge").textContent="📣 會傳這句："+ch;
  /* 完賽複用 complete（後端白名單沒有 a2ui_complete，舊寫法整筆被 400 吞掉）；
     position：0=現成卡 1=自己打一句 2=朋友挑戰來的。走 JumiPlay.complete 等 session token。 */
  try{if(window.JumiPlay&&JumiPlay.complete)JumiPlay.complete({game:"a2ui",
@@ -557,7 +565,7 @@ function playHerd(p){
     "貓還在懸崖邊，傘跟橋沒用對時機。";
    cur.end={...cur.end,
     loseTitle:dead>0?"貓沒回家。":"貓被困住了。",
-    loseText:loseScene+"同一關傳給朋友，看他救不救得回來。",
+    loseText:loseScene,
     challengeLose:sc=>`我只救回 ${sc}/10。${loseScene}同一關換你，工具就那麼幾個。`};
    finish(win,saved,win?`救回 ${saved}/${p.total}，超額 ${saved-p.quota} 隻。`:`只救回 ${saved}/${p.total}，需要 ${p.quota}。`,
     "");return}
