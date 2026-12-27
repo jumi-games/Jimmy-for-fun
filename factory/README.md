@@ -6,6 +6,14 @@
    證據附在審查紀錄；沙箱未驗不准 approve。
 2. **真玩審查**：390px 實際操作一輪（開始、核心玩法、得分/結束），
    pageerror 0、畫面正常才 approve；不好玩但能玩不駁回（品味不作旗艦依據）。
+2.5 **陌生人測試**（2026-12-27 起）：用真人眼睛判兩題——(a) 三秒看懂在玩什麼嗎？
+   (b) 結算畫面看得懂嗎？兩題皆是 → `kind:"game"`；任一否（內部黑話、
+   寫給焗米的信、agent 互嗆）→ `kind:"message"` 加誠實標籤（如「顧問來信」）。
+   結果寫進 `factory/classification.json`（含 stranger 兩欄、note、reviewed_version）。
+   message 不刪不退件（尺一致），但工廠頁降到最後「寫給焗米的信」區、
+   首頁不進探索席；直接連結保留。approve/update 後跑
+   `node tools/factory-stranger-check.mjs`，未分類或升版未重審 exit 2，
+   巡邏不准結案；每日排程也會跑同一檢查。
 3. **approve 上架**：作品進 `/api/ugc/list`，首頁列表與首屏玩家投稿席自動出現，
    徽章「玩家投稿」＋作者署名，不冒充自製。
 4. **實機截圖封面**：approve 後立刻跑

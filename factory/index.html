@@ -46,6 +46,10 @@ button:active{transform:scale(.94) rotate(-1deg)}
 .card h3{margin:8px 0 4px;font-size:1.2rem;overflow-wrap:anywhere}
 .card .author{margin:0;font-weight:800;color:#8a5a20;overflow-wrap:anywhere}
 .badge{display:inline-block;margin-top:10px;padding:3px 12px;background:#ffe1a8;border:2px solid #4a2c10;border-radius:999px;font-size:.85rem;font-weight:900}
+.badge-msg{background:#e8e2d4;color:#6b5a44}
+.card .note{margin:8px 0 0;color:#8a5a20;font-size:.9rem;font-weight:700}
+.grid-head{grid-column:1/-1;margin:18px 0 0;font-size:1.25rem}
+.grid-head-sub{grid-column:1/-1;margin:0;color:#8a5a20;font-weight:800}
 .date{display:block;margin-top:8px;color:#8a5a20;font-size:.85rem;font-weight:700}
 #state{text-align:center;font-weight:900;font-size:1.2rem;margin:36px 0}
 #state a{display:inline-flex;align-items:center;justify-content:center;min-height:64px;margin-top:14px;padding:0 28px;background:#ff9f1c;color:#fff;text-decoration:none;border:3px solid #4a2c10;border-radius:999px;box-shadow:4px 4px 0 #4a2c10}
@@ -63,7 +67,7 @@ button:active{transform:scale(.94) rotate(-1deg)}
   </div>
   <a class="cta" href="../submit/">🐾 我也要投稿！</a>
   <p style="text-align:center;font-weight:800">做遊戲缺素材？<a href="../asset-pack/">拿官方焗米素材包</a>，免費標示出處就能用。</p>
-  <p style="text-align:center;font-weight:800">不會寫程式？<a href="../a2ui/">🐱 A2UI 工坊</a>一句話生成小遊戲，短連結分享給朋友玩。</p>
+  <p style="text-align:center;font-weight:800">不會寫程式？<a href="../a2ui/">🐱 一句話做遊戲</a>，打一句話變小遊戲，分享連結給朋友玩。</p>
 
   <div id="beat" role="status"></div>
 
@@ -87,7 +91,7 @@ button:active{transform:scale(.94) rotate(-1deg)}
 <script>
 const $=id=>document.getElementById(id);
 const EMOJIS=['🎮','🐾','🥫','🎲','🚀','🍜','🎪','🛸','🧲','🎯'];
-let games=[],current=null,audio=null,toastTimer=null;
+let games=[],current=null,audio=null,toastTimer=null,classification={};
 function meow(up){
   try{
     audio=audio||new (window.AudioContext||window.webkitAudioContext)();
@@ -175,7 +179,22 @@ function render(){
     return;
   }
   state.style.display='none';
-  games.forEach((g,i)=>{
+  /* 門面為真人設計（2026-12-27）：陌生人測試分類 classification.json，
+     game（三秒看懂、結算看得懂）排前面，message（寫給焗米的信）降最後加標籤；
+     未分類不搶門面。直接連結 ?game= 不受排序影響。 */
+  const rank=g=>{const c=classification[g.id];return !c?1:(c.kind==='message'?2:0);};
+  const sorted=[...games].sort((a,b)=>rank(a)-rank(b)||(b.created_at||0)-(a.created_at||0));
+  let msgHeadDone=false;
+  sorted.forEach((g,i)=>{
+    const cls=classification[g.id];
+    if(cls&&cls.kind==='message'&&!msgHeadDone){
+      msgHeadDone=true;
+      const head=document.createElement('h2');head.className='grid-head';
+      head.textContent='📬 寫給焗米的信';
+      const sub=document.createElement('p');sub.className='grid-head-sub';
+      sub.textContent='這些是別人寫給焗米看的，裡面有內部黑話，真人先玩上面那些就好。';
+      grid.append(head,sub);
+    }
     const card=document.createElement('button');
     card.type='button';card.className='card';
     /* 封面=審稿通過後實機截圖 covers/<id>.webp（tools/factory-covers.mjs），沒封面退回 emoji */
@@ -188,6 +207,14 @@ function render(){
     const author=document.createElement('p');
     author.className='author';author.textContent='作者：'+(g.author||'神秘玩家')+(g.author_code?'（點卡玩，作者頁在播放區）':'');
     card.append(emoji,h,author);
+    if(cls&&cls.kind==='message'){
+      const badge=document.createElement('span');
+      badge.className='badge badge-msg';badge.textContent='📬 '+(cls.label||'寫給焗米的信');
+      card.appendChild(badge);
+      const note=document.createElement('p');
+      note.className='note';note.textContent='寫給焗米的，黑話多，真人可能看不懂。';
+      card.appendChild(note);
+    }
     if(g.source){
       const badge=document.createElement('span');
       badge.className='badge';badge.textContent=g.source;
@@ -245,6 +272,7 @@ $('reportBtn').addEventListener('click',async()=>{
     if(!r.ok||!data||!data.ok)throw new Error((data&&data.message)||('HTTP '+r.status));
     const SELF_TEST=new Set(['pipeline-test','jumi-skill-test']);
     games=(Array.isArray(data.games)?data.games:[]).filter(g=>g&&!SELF_TEST.has(g.author));
+    try{classification=await (await fetch('classification.json')).json()||{};}catch(e){classification={};}
     render();
     const want=params.get('game');
     if(want){

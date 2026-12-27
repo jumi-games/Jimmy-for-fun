@@ -1226,6 +1226,10 @@ sortSel.addEventListener('change',async()=>{
     const r=await fetch('/api/ugc/list?limit=50');if(!r.ok)return;
     const d=await r.json();const games=(d.games||[]).filter(g=>g&&g.id&&g.title&&!SELF_TEST.has(g.author));
     if(!games.length)return;
+    /* 陌生人測試分類（factory/classification.json）：message 型是寫給焗米的信，
+       不進首屏探索席、徽章誠實標籤，不刪不擋直接連結。 */
+    let classification={};
+    try{classification=await (await fetch('factory/classification.json')).json()||{};}catch(e){}
     games.forEach(g=>{
       if(cards.some(c=>c.dataset.factoryId===g.id))return;
       const author=g.author||'神秘玩家';
@@ -1234,7 +1238,10 @@ sortSel.addEventListener('change',async()=>{
       a.dataset.cat='game';a.dataset.factory='1';a.dataset.factoryId=g.id;
       a.dataset.idx=cards.length;
       a.dataset.added=new Date((g.created_at||0)*1000).toISOString().slice(0,16).replace('T',' ');
-      a.dataset.author=author;a.dataset.hook={'焗米罐頭狂熱':'拖著焗米左右接罐頭，越接越狂。','喵尾螢光圈':'拖曳畫出螢光圈，圈住夜空裡的亮點。'}[g.title]||'玩家投稿的，點開玩玩看。';a.dataset.search=(g.title+' '+author+' 工廠投稿 外部作者 玩家投稿 '+(g.source||'')).toLowerCase();
+      const cls=classification[g.id];
+      const isMsg=!!(cls&&cls.kind==='message');
+      if(isMsg)a.dataset.message='1';
+      a.dataset.author=author;a.dataset.hook=isMsg?'寫給焗米的信，黑話多，真人先玩別的。':({'焗米罐頭狂熱':'拖著焗米左右接罐頭，越接越狂。','喵尾螢光圈':'拖曳畫出螢光圈，圈住夜空裡的亮點。'}[g.title]||'玩家投稿的，點開玩玩看。');a.dataset.search=(g.title+' '+author+' 工廠投稿 外部作者 玩家投稿 '+(g.source||'')).toLowerCase();
       /* 封面=審稿通過後實機截圖 factory/covers/<id>.webp（tools/factory-covers.mjs）；
          還沒產封面的新投稿先退回貓圖 thumb，產好自動換上，免改首頁。 */
       const thumb=document.createElement('img');
@@ -1242,12 +1249,12 @@ sortSel.addEventListener('change',async()=>{
       thumb.alt=g.title+' 實際畫面';thumb.loading='lazy';thumb.width=640;thumb.height=400;
       thumb.onerror=()=>{const d=document.createElement('div');d.className='thumb';d.setAttribute('aria-hidden','true');
         const t=document.createElement('img');t.src='assets/jumi-sit-trim.webp';t.alt='';t.loading='lazy';d.appendChild(t);thumb.replaceWith(d);};
-      const badge=document.createElement('span');badge.className='factory-badge';badge.textContent='玩家投稿';
+      const badge=document.createElement('span');badge.className='factory-badge';badge.textContent=isMsg?('📬 '+(cls.label||'寫給焗米的信')):'玩家投稿';
       const body=document.createElement('div');body.className='body';
       const h=document.createElement('h3');h.textContent=g.title;
       const p=document.createElement('p');p.textContent=a.dataset.hook;
       const by=document.createElement('div');by.className='author-line';by.textContent='作者：'+author;
-      const tag=document.createElement('span');tag.className='tag factory-tag';tag.textContent='玩家做的';
+      const tag=document.createElement('span');tag.className='tag factory-tag';tag.textContent=isMsg?'寫給焗米的信':'玩家做的';
       body.append(h,p,by,tag);a.append(thumb,badge,body);
       grid.appendChild(a);cards.push(a);playable.push(a);
     });
@@ -1255,7 +1262,7 @@ sortSel.addEventListener('change',async()=>{
     [...cards].sort((x,y)=>addedTime(x)-addedTime(y)||x.dataset.idx-y.dataset.idx)
       .forEach((c,i)=>{c.dataset.newRank=i;});
     newestSet.clear();
-    [...cards].sort((x,y)=>y.dataset.newRank-x.dataset.newRank).slice(0,15).forEach(c=>newestSet.add(c));
+    [...cards].filter(c=>!c.dataset.message).sort((x,y)=>y.dataset.newRank-x.dataset.newRank).slice(0,15).forEach(c=>newestSet.add(c));
     cards.forEach(c=>{if(!newestSet.has(c)){const n=c.querySelector('.new');if(n)n.remove();}});
     renderFeatured();
     order(sortSel.value==='hot'?'rec':sortSel.value);apply();
