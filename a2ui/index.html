@@ -25,7 +25,7 @@ h1{font-size:25px;line-height:1.35;margin:8px 0 4px}
 #back{background:none;border:1px solid #4a3823;color:#f5ead9;border-radius:999px;padding:8px 16px;font-size:14px;cursor:pointer}
 #sentence{font-size:21px;font-weight:800;line-height:1.45;margin:14px 0 2px}
 #lawline{color:#ffb454;font-size:14.5px;margin-bottom:10px;line-height:1.55}
-#board{background:#1d150e;border:1px solid #4a3823;border-radius:18px;padding:14px;position:relative;overflow:hidden}
+#board{background:#1d150e url(cc0/asphalt.webp) center/340px;border:1px solid #4a3823;border-radius:18px;padding:14px;position:relative;overflow:hidden}
 #catrow{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 #cat{width:58px;height:58px;flex:none}
 #cat.bounce{animation:bnc .45s}@keyframes bnc{0%{transform:translateY(0)}35%{transform:translateY(-13px) rotate(-4deg)}100%{transform:translateY(0)}}
@@ -156,7 +156,20 @@ function tone(f,d=.12,type="sine",g=.15,when=0){try{const ac=audio(),o=ac.create
  o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,ac.currentTime+when);
  v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+when+d);
  o.connect(v).connect(ac.destination);o.start(ac.currentTime+when);o.stop(ac.currentTime+when+d)}catch(e){}}
-const sfx={pop:()=>tone(520,.08,"triangle",.16),splash:()=>{tone(300,.15,"sine",.14);tone(180,.2,"sine",.12,.08)},
+/* 真取樣音效：Kenney Interface Sounds（CC0，見 cc0/KENNEY-LICENSE.txt），
+   首次互動才載入（總量 ~20KB）；載不到就用下面合成音 fallback，不擋遊戲。
+   舞台柏油紋理：Poly Haven asphalt_floor（CC0）縮圖壓暗。 */
+const SAMPLES={pop:"cc0/sfx-pop.mp3",splash:"cc0/sfx-splash.mp3",chain:"cc0/sfx-chain.mp3",
+ good:"cc0/sfx-good.mp3",bad:"cc0/sfx-bad.mp3",win:"cc0/sfx-win.mp3",lose:"cc0/sfx-lose.mp3"};
+const sampleBuf={};let samplesAsked=false;
+function loadSamples(){if(samplesAsked)return;samplesAsked=true;const ac=audio();
+ for(const k in SAMPLES)fetch(SAMPLES[k]).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b))
+  .then(buf=>{sampleBuf[k]=buf;window.__sfxLoaded=(window.__sfxLoaded||0)+1}).catch(()=>{})}
+function playSample(k,rate=1){const buf=sampleBuf[k];if(!buf)return false;
+ try{const ac=audio(),s=ac.createBufferSource(),v=ac.createGain();
+ s.buffer=buf;s.playbackRate.value=rate;v.gain.value=.9;
+ s.connect(v).connect(ac.destination);s.start();return true}catch(e){return false}}
+const synthSfx={pop:()=>tone(520,.08,"triangle",.16),splash:()=>{tone(300,.15,"sine",.14);tone(180,.2,"sine",.12,.08)},
  boom:()=>{tone(90,.35,"sawtooth",.16);tone(60,.4,"square",.1,.05)},
  chain:n=>tone(500+n*140,.14,"triangle",.18),
  good:()=>{tone(660,.1,"triangle",.15);tone(880,.14,"triangle",.15,.09)},
@@ -164,6 +177,9 @@ const sfx={pop:()=>tone(520,.08,"triangle",.16),splash:()=>{tone(300,.15,"sine",
  meow:()=>{tone(740,.15,"sine",.13);tone(990,.18,"sine",.11,.09)},
  win:()=>[523,659,784,1046].forEach((f,i)=>tone(f,.18,"triangle",.15,i*.11)),
  lose:()=>[392,330,262].forEach((f,i)=>tone(f,.24,"triangle",.13,i*.16))};
+const sfx={};for(const k in synthSfx)sfx[k]=(...a)=>{loadSamples();
+ if(k==="chain"&&playSample(k,1+(a[0]||1)*.18))return;
+ if(SAMPLES[k]&&playSample(k))return;synthSfx[k](...a)};
 function catSVG(mood){
  const eyes=mood==="happy"?"M28 44 q5 -6 10 0 M62 44 q5 -6 10 0":
   mood==="panic"?"M33 40 m-4 0 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M67 40 m-4 0 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0":"M33 38 v8 M67 38 v8";
