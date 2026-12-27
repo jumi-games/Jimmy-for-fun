@@ -35,10 +35,13 @@ h1{font-size:25px;line-height:1.35;margin:8px 0 4px}
 #msg{font-size:15px;line-height:1.5;min-height:24px;text-align:center;margin:4px 0}
 canvas{display:block;margin:6px auto;border-radius:12px;background:#241a10;max-width:100%}
 .hud{display:flex;justify-content:space-between;font-size:14px;color:#ffd23e;margin:8px 2px;font-weight:700}
-.tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
-.tool{background:#332619;border:1px solid #6b5233;color:#f5ead9;border-radius:12px;padding:10px 2px;font-size:14px;font-weight:700;cursor:pointer}
+.tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:18px}
+.tool{position:relative;background:#332619;border:1px solid #6b5233;color:#f5ead9;border-radius:12px;padding:10px 2px;font-size:14px;font-weight:700;cursor:pointer;opacity:.68}
+/* 已選工具要一眼看得出：黃底＋白粗框＋浮起來＋「✓ 已選」徽章，未選的壓暗 */
 .tool small{display:block;font-weight:400;color:#c9b894;font-size:11px;margin-top:1px}
-.tool.on{background:#ffd23e;color:#1c1206}.tool.on small{color:#5a3d10;font-weight:700}.tool:disabled{opacity:.35}
+.tool.on{background:#ffd23e;color:#1c1206;opacity:1;outline:3px solid #fff7ec;outline-offset:1px;box-shadow:0 0 0 5px rgba(255,210,62,.45),0 4px 14px rgba(255,210,62,.5);transform:translateY(-3px) scale(1.04);font-size:15px;z-index:1}
+.tool.on::after{content:"✓ 已選";position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:#e5484d;color:#fff;font-size:11px;font-weight:900;line-height:1;padding:3px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+.tool.on small{color:#5a3d10;font-weight:700}.tool:disabled{opacity:.35}
 .ctrls{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
 .ctrl{background:#332619;border:1px solid #6b5233;color:#f5ead9;border-radius:12px;padding:16px 2px;font-size:19px;font-weight:800;cursor:pointer}
 .ctrl:active{background:#f08c1e;color:#1c1206}
@@ -474,7 +477,8 @@ function playHerd(p){
  const cv=$("#cv"),ctx=cv.getContext("2d");
  const toolBtns=[...document.querySelectorAll(".tool")];
  function refreshTools(){toolBtns.forEach(b=>{const k=b.dataset.t;
-   b.classList.toggle("on",k===selTool);b.disabled=tools[k]<=0;
+   b.classList.toggle("on",k===selTool);b.setAttribute("aria-pressed",k===selTool?"true":"false");
+   b.disabled=tools[k]<=0;
    document.getElementById("tc-"+k).textContent=tools[k]})}
  toolBtns.forEach(b=>b.onclick=()=>{selTool=b.dataset.t;sfx.pop();refreshTools()});
  $("#speed").onclick=()=>{speedMul=speedMul===1?2:speedMul===2?4:1;$("#speed").textContent="⏩ 速度 ×"+speedMul};
@@ -616,9 +620,11 @@ function playHerd(p){
   [[52,132],[118,122],[206,118],[286,126],[330,140]].forEach(([x,y])=>ctx.fillRect(x,y,3,4));
   // 出口（家）：發光＋脈衝圈＋「家」字，目標不用猜
   const ex=p.exit,hx=(ex.x+ex.w/2)*CELL,hy=(ex.y+ex.h/2)*CELL;
-  const glow=ctx.createRadialGradient(hx,hy,4,hx,hy,52);
-  glow.addColorStop(0,"rgba(255,210,62,.5)");glow.addColorStop(1,"rgba(255,210,62,0)");
-  ctx.fillStyle=glow;ctx.fillRect(hx-52,hy-52,104,104);
+  /* 光暈半徑 34：家旁邊就是水坑（最近只隔約 42px），光暈再大會把
+     危險洗掉。家靠脈衝圈＋🏠＋「家」字已經夠亮，不用大光暈。 */
+  const glow=ctx.createRadialGradient(hx,hy,4,hx,hy,34);
+  glow.addColorStop(0,"rgba(255,210,62,.42)");glow.addColorStop(1,"rgba(255,210,62,0)");
+  ctx.fillStyle=glow;ctx.fillRect(hx-34,hy-34,68,68);
   ctx.fillStyle="#3a2a12";ctx.fillRect(ex.x*CELL,ex.y*CELL,ex.w*CELL,ex.h*CELL);
   ctx.strokeStyle="rgba(255,210,62,"+(.55+.35*Math.sin(t*3))+")";ctx.lineWidth=2.5;
   ctx.beginPath();ctx.ellipse(hx,hy+6,26+3*Math.sin(t*3),20+2*Math.sin(t*3),0,0,7);ctx.stroke();
@@ -650,27 +656,41 @@ function playHerd(p){
      ctx.moveTo(fx-6,fy1-2);ctx.lineTo(fx+6,fy1-2);ctx.lineTo(fx,fy1+8);ctx.fill();
      ctx.font="15px serif";ctx.fillText("💀",fx-8,fy1-8)}}});
   if(arch==="bomb-wall"){
+   /* 裂縫要大到不用找：白邊粗裂紋從牆中段一路劈到牆底＋兩條分叉，
+      紅圈放大圈住牆底（炸點），💥 標在裂縫上。 */
    const wx=14*CELL;
-   ctx.strokeStyle="rgba(43,28,13,.8)";ctx.lineWidth=1.6;ctx.beginPath();
-   ctx.moveTo(wx+3,15*CELL);ctx.lineTo(wx+8,16.4*CELL);ctx.lineTo(wx+4,17.6*CELL);
-   ctx.lineTo(wx+9,18.8*CELL);ctx.lineTo(wx+5,20*CELL);ctx.stroke();
-   ctx.strokeStyle="rgba(229,72,77,"+(.6+.4*Math.sin(t*4))+")";ctx.lineWidth=2.5;
-   ctx.setLineDash([5,4]);ctx.lineDashOffset=-t*16;
-   ctx.beginPath();ctx.ellipse(wx+6,19.6*CELL,15,13,0,0,7);ctx.stroke();ctx.setLineDash([]);
-   ctx.font="14px serif";ctx.fillText("💨",wx-20,18.6*CELL)}
+   const crack=()=>{ctx.beginPath();
+    ctx.moveTo(wx+2,13.6*CELL);ctx.lineTo(wx+11,15.2*CELL);ctx.lineTo(wx+1,16.6*CELL);
+    ctx.lineTo(wx+12,18*CELL);ctx.lineTo(wx+2,19.4*CELL);ctx.lineTo(wx+9,20.9*CELL);
+    ctx.moveTo(wx+11,15.2*CELL);ctx.lineTo(wx+16,15.9*CELL);
+    ctx.moveTo(wx+1,16.6*CELL);ctx.lineTo(wx-4,17.3*CELL);
+    ctx.moveTo(wx+12,18*CELL);ctx.lineTo(wx+17,18.8*CELL);ctx.stroke()};
+   ctx.lineCap="round";ctx.lineJoin="round";
+   ctx.strokeStyle="#fff7ec";ctx.lineWidth=5.5;crack();
+   ctx.strokeStyle="#2b1c0d";ctx.lineWidth=2.6;crack();
+   ctx.strokeStyle="rgba(229,72,77,"+(.65+.35*Math.sin(t*4))+")";ctx.lineWidth=3.5;
+   ctx.setLineDash([7,5]);ctx.lineDashOffset=-t*18;
+   ctx.beginPath();ctx.ellipse(wx+6,19.7*CELL,25,19,0,0,7);ctx.stroke();ctx.setLineDash([]);
+   ctx.font="19px serif";ctx.fillText("💥",wx+13,15.4*CELL);
+   ctx.font="16px serif";ctx.fillText("💨",wx-24,18.8*CELL)}
   steel.forEach(k=>{const[x,y]=k.split(",").map(Number);
    ctx.fillStyle="#5d6675";ctx.fillRect(x*CELL,y*CELL,CELL,CELL);
    ctx.fillStyle="#8b95a5";ctx.fillRect(x*CELL,y*CELL,CELL,2);
    ctx.fillStyle="#39404c";ctx.fillRect(x*CELL+2,y*CELL+2,2,2);ctx.fillRect(x*CELL+8,y*CELL+8,2,2)});
   // 水坑：深藍＋動態波浪＋紅虛線框＋骷髏上下浮，危險自己喊
   p.hazards.forEach(([hx0,hy0,hw,hh])=>{
-   ctx.fillStyle="#0d3d54";ctx.fillRect(hx0*CELL,hy0*CELL,hw*CELL,hh*CELL);
-   ctx.fillStyle="#1e86b3";ctx.fillRect(hx0*CELL,hy0*CELL+5,hw*CELL,hh*CELL-5);
-   ctx.strokeStyle="rgba(229,72,77,"+(.6+.4*Math.sin(t*4))+")";ctx.lineWidth=2;
-   ctx.setLineDash([6,4]);ctx.lineDashOffset=-t*18;
-   ctx.strokeRect(hx0*CELL+1,hy0*CELL+1,hw*CELL-2,hh*CELL-2);ctx.setLineDash([]);
-   ctx.font="17px serif";
-   ctx.fillText("💀",(hx0+hw/2)*CELL-9,hy0*CELL-4+Math.sin(t*3)*2.5)});
+   /* 水坑對比拉滿：深底＋亮藍水面＋白泡沫線＋粗紅虛線框＋大骷髏，
+      就算貼著家的光暈也一眼看得出是危險。 */
+   ctx.fillStyle="#072a3f";ctx.fillRect(hx0*CELL,hy0*CELL,hw*CELL,hh*CELL);
+   ctx.fillStyle="#25a7d8";ctx.fillRect(hx0*CELL,hy0*CELL+4,hw*CELL,hh*CELL-4);
+   ctx.fillStyle="#dff5ff";ctx.fillRect(hx0*CELL,hy0*CELL+2,hw*CELL,2.5);
+   ctx.strokeStyle="rgba(229,72,77,"+(.7+.3*Math.sin(t*4))+")";ctx.lineWidth=3;
+   ctx.setLineDash([7,4]);ctx.lineDashOffset=-t*18;
+   ctx.strokeRect(hx0*CELL+1.5,hy0*CELL+1.5,hw*CELL-3,hh*CELL-3);ctx.setLineDash([]);
+   const skx=(hx0+hw/2)*CELL,sky=hy0*CELL-6+Math.sin(t*3)*2.5;
+   ctx.fillStyle="rgba(7,42,63,.85)";ctx.beginPath();ctx.arc(skx,sky-6,12,0,7);ctx.fill();
+   ctx.strokeStyle="#e5484d";ctx.lineWidth=2;ctx.stroke();
+   ctx.font="19px serif";ctx.fillText("💀",skx-10,sky+1)});
   hazard.forEach(k=>{const[x,y]=k.split(",").map(Number);
    if(hazard.has(key(x,y-1)))return;
    ctx.strokeStyle="#a8dff2";ctx.lineWidth=2;ctx.beginPath();
@@ -701,9 +721,18 @@ function playHerd(p){
      ctx.fillStyle="#ffd23e";ctx.beginPath();
      ctx.roundRect(c.x-tw/2,ly,tw,16,8);ctx.fill();
      ctx.fillStyle="#1c1206";ctx.fillText(label,c.x-tw/2+6,ly+12)}}
-   if(c===lead&&c.mode==="walk"){
-    ctx.fillStyle="rgba(255,210,62,.75)";ctx.font="bold 13px sans-serif";
-    for(let i=1;i<=2;i++)ctx.fillText(c.dir>0?"›":"‹",c.x+c.dir*(20+i*13)-3,c.y+2)}
+   /* 行進方向：每隻走路的貓頭側一支白邊黃箭頭；領頭貓三支大箭頭
+      往行進方向流動，陌生人不用猜牠們往哪走。 */
+   if(c.mode==="walk"){
+    const chev=(x,y,s,a)=>{ctx.globalAlpha=a;ctx.font="900 "+s+"px sans-serif";
+     ctx.lineWidth=3.5;ctx.strokeStyle="rgba(43,28,13,.9)";
+     const g=c.dir>0?"›":"‹";ctx.strokeText(g,x,y);
+     ctx.fillStyle="#ffd23e";ctx.fillText(g,x,y);ctx.globalAlpha=1};
+    if(c===lead&&!state.done){
+     const flow=(t*2.2)%1;
+     for(let i=0;i<3;i++)
+      chev(c.x+c.dir*(24+i*15+flow*9)-5,c.y-8,24,1-i*.28)}
+    else chev(c.x+c.dir*17-4,c.y-9,17,.92)}
    ctx.save();ctx.translate(c.x,c.y);ctx.scale(1.65,1.65);
    if(c.floater){ctx.font="17px serif";ctx.fillText("☂️",-9,-19)}
    const stepPh=c.mode==="walk"?Math.sin(t*11+c.id*2)*2.2:0;
