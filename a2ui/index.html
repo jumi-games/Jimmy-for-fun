@@ -55,6 +55,7 @@ canvas{display:block;margin:6px auto;border-radius:12px;background:#241a10;max-w
 #end p{color:#e8dcc4;line-height:1.7;font-size:15px}
 #stamp{display:inline-block;border:3px solid #f08c1e;color:#ffb454;border-radius:10px;padding:4px 14px;font-weight:900;transform:rotate(-6deg);margin:8px 0;font-size:17px}
 #challenge{background:#0f0c08;border:1px dashed #ffd23e;border-radius:12px;padding:12px;font-size:15px;line-height:1.65;margin:10px 0;text-align:left}
+#verdict{display:none;background:#3a2a12;border:2px solid #ffd23e;border-radius:14px;padding:13px;font-size:17px;font-weight:800;line-height:1.6;margin:12px 0}
 .note{color:#8a7a5c;font-size:12px;line-height:1.7;margin-top:22px}
 </style></head><body><div class="wrap">
 <div id="home">
@@ -77,7 +78,7 @@ canvas{display:block;margin:6px auto;border-radius:12px;background:#241a10;max-w
   <div id="catrow"><div id="cat"></div><div id="catsay"></div></div>
   <div id="msg"></div><div id="play"></div>
  </div>
- <div id="end"><div class="t"></div><div class="grade"></div><div id="stamp">🐾 焗米蓋章</div>
+ <div id="end"><div class="t"></div><div class="grade"></div><div id="verdict"></div><div id="stamp">🐾 焗米蓋章</div>
   <p></p><div id="challenge"></div>
   <button class="bigbtn" id="copy">傳給朋友互坑（同一局）</button>
   <button class="bigbtn" id="again" style="background:#332619;color:#f5ead9">再玩一次（換一局）</button></div>
@@ -136,9 +137,17 @@ const $=s=>document.querySelector(s);
 const params=new URLSearchParams(location.search);
 let initialSeed=(+params.get("seed"))||((Math.random()*1e9)|0);
 let seed=initialSeed;
-const vsScore=params.get("vs"),vsProg=params.get("p");
+const vsScore=params.get("vs");
+let vsProg=params.get("p");
 /* vs 只准純數字分數：挑戰連結是別人傳來的，原文進 innerHTML 等於開注入門 */
-const vsNum=/^\d{1,6}$/.test(vsScore||"")?vsScore:null;
+let vsNum=/^\d{1,6}$/.test(vsScore||"")?vsScore:null;
+/* vw=朋友過沒過（1 過 / 0 沒過）：deduce 贏的分數是秒數、輸的是翻格數，
+   只靠 vs 判不了勝負；舊連結沒 vw 或值亂填一律當不知道（null），不宣判。 */
+let vsWin=params.get("vw")==="1"?true:params.get("vw")==="0"?false:null;
+/* 換一局／回首頁／選別的卡／自己打一句＝新局，舊朋友分數不准黏著顯示。
+   只在這些換局動作清；finish 當下不清，complete 的 position=2 照常判定。 */
+function clearVs(){vsNum=null;vsWin=null;vsProg=null;
+ const b=$("#vsbanner");if(b){b.style.display="none";b.textContent=""}}
 /* 量測：只送事件名+第幾句+桶，不送句子原文與名字 */
 let genOrdinal=0;
 const srcTag=/^[a-z0-9-]{1,32}$/.test((params.get("src")||"").toLowerCase())?(params.get("src")||"").toLowerCase():"";
@@ -305,7 +314,7 @@ let cur=null,timers=[],raf=null,state=null;
 function clearAll(){timers.forEach(clearInterval);timers=[];if(raf)cancelAnimationFrame(raf);raf=null}
 $("#cards").innerHTML=PROGRAMS.map((p,i)=>
  `<button class="card" data-i="${i}"><div class="s">「${p.sentence}」</div><div class="law">${p.how}</div></button>`).join("");
-document.querySelectorAll(".card").forEach(c=>c.onclick=()=>{audio();sfx.meow();initialSeed=(Math.random()*1e9)|0;start(PROGRAMS[+c.dataset.i])});
+document.querySelectorAll(".card").forEach(c=>c.onclick=()=>{audio();sfx.meow();clearVs();initialSeed=(Math.random()*1e9)|0;start(PROGRAMS[+c.dataset.i])});
 function applyLevel(d,text){
  const base=PROGRAMS.find(p=>p.channel===d.channel)||PROGRAMS[0];
  const p={...base};p.sentence=text;p.userSentence=text;p.fixedParams=true;
@@ -328,7 +337,7 @@ function applyLevel(d,text){
  return p}
 async function wishGo(){
  const t=$("#wish").value.trim().slice(0,80);if(!t){$("#wish").focus();return}
- audio();sfx.meow();genOrdinal++;
+ audio();sfx.meow();clearVs();genOrdinal++;
  track("a2ui_prompt_submitted",genOrdinal,params.get("prompt")&&genOrdinal===1?"prefill":"typed",true);
  const btn=$("#wishbtn");btn.disabled=true;btn.textContent="焗米想關卡中…";
  try{
@@ -346,27 +355,66 @@ async function wishGo(){
  }finally{btn.disabled=false;btn.textContent="變成遊戲"}}
 $("#wishbtn").onclick=wishGo;
 $("#wish").addEventListener("keydown",e=>{if(e.key==="Enter")$("#wishbtn").click()});
-$("#back").onclick=()=>{clearAll();$("#stage").style.display="none";$("#home").style.display="block"};
-$("#again").onclick=()=>{initialSeed=(Math.random()*1e9)|0;start(cur)};
+$("#back").onclick=()=>{clearAll();clearVs();$("#stage").style.display="none";$("#home").style.display="block"};
+$("#again").onclick=()=>{clearVs();initialSeed=(Math.random()*1e9)|0;start(cur)};
 function start(p){seed=initialSeed;cur=deriveVariant(p,initialSeed);p=cur;clearAll();$("#home").style.display="none";$("#stage").style.display="block";
  $("#end").style.display="none";$("#sentence").textContent="「"+p.sentence+"」";$("#lawline").textContent=p.law+(p.variantNote?"（這一局："+p.variantNote+"）":"");
  $("#sourcenote").textContent=p.sourceNote||"";setCat("idle",p.themeNouns&&p.themeNouns.length?p.cat.idle+"（這關的主角："+p.themeNouns.join("、")+"）":p.cat.idle);
+ $("#verdict").style.display="none";$("#verdict").textContent="";
  ({herd:playHerd,chain:playChain,deduce:playDeduce})[p.channel](p);
- if(vsNum&&vsProg===p.id)msg(`⚔️ 朋友挑戰：他拿到 <b>${vsNum}</b>。同一局，換你。`+$("#msg").innerHTML);}
+ if(vsNum&&vsProg===p.id){const f=+vsNum;
+  const friendDid=p.channel==="herd"?`救回 <b>${f} 隻</b>`:
+   p.channel==="chain"?`拿到 <b>${f} 分</b>`:
+   vsWin===true?`<b>${f} 秒</b>翻完，沒驚動目擊者`:
+   vsWin===false?`翻 <b>${f} 格</b>就驚動目擊者`:`拿到 <b>${f}</b>`;
+  msg(`⚔️ 朋友挑戰：他${friendDid}。同一局，換你，贏他。`+$("#msg").innerHTML);}}
 function msg(t){$("#msg").innerHTML=t}
 function finish(win,score,grade,detail){
  clearAll();const e=$("#end");e.style.display="block";
  e.querySelector(".t").textContent=(win?"🏆 ":"💥 ")+(win?cur.end.winTitle:cur.end.loseTitle);
  e.querySelector(".grade").textContent=grade||"";
  e.querySelector("p").textContent=(win?cur.end.winText:cur.end.loseText)+(detail?" "+detail:"");
- const ch=((win?cur.end.challengeWin:cur.end.challengeLose)(score))+(cur.levelTitle?"《"+cur.levelTitle+"》":"");
+ /* 朋友互坑宣判：同一局打完要講清楚誰贏，不然挑戰連結只是單人遊戲。
+    herd/chain 分數高者贏；deduce 看雙方過沒過再比秒數（小者贏）或翻格數（大者贏）；
+    舊連結沒寫朋友過沒過就不宣判，照實講。文案只講白話，不講內部名詞。 */
+ let verdict=null,verdictLine="";
+ if(vsNum&&vsProg===cur.id){const f=+vsNum;
+  if(cur.channel==="deduce"){
+   if(vsWin===null)verdictLine=`⚔️ 你${win?score+" 秒翻完":"翻了 "+score+" 格"}，朋友拿到 ${f}。舊連結沒寫他過沒過，這局不宣判——丟新連結回去重比。`;
+   else if(win&&vsWin){verdict=score<f?"win":score>f?"lose":"tie";
+    verdictLine=verdict==="tie"?`⚔️ 平手：你和朋友都 ${score} 秒翻完。誰也不服誰，決勝連結丟回去。`:
+     verdict==="win"?`⚔️ 你贏了：你 ${score} 秒翻完，朋友 ${f} 秒。快他一步，他現在一定很不爽。`:
+     `⚔️ 你輸了：你 ${score} 秒翻完，朋友 ${f} 秒。都過了還是輸，雪恥連結丟回去。`}
+   else if(win&&!vsWin){verdict="win";
+    verdictLine=`⚔️ 你贏了：你 ${score} 秒翻完，朋友翻 ${f} 格就驚動目擊者。連結丟回去讓他雪恥。`}
+   else if(!win&&vsWin){verdict="lose";
+    verdictLine=`⚔️ 你輸了：你翻 ${score} 格就驚動目擊者，朋友 ${f} 秒翻完。雪恥連結丟回去。`}
+   else{verdict=score>f?"win":score<f?"lose":"tie";
+    verdictLine=verdict==="tie"?`⚔️ 平手：你和朋友都翻 ${score} 格就驚動目擊者。決勝連結丟回去。`:
+     verdict==="win"?`⚔️ 你贏了：你翻 ${score} 格，朋友翻 ${f} 格，兩個都驚動目擊者，你撐比較久。`:
+     `⚔️ 你輸了：你翻 ${score} 格，朋友翻 ${f} 格，兩個都驚動目擊者，他撐比較久。雪恥連結丟回去。`}}
+  else{const unit=cur.channel==="herd"?"隻":"分";
+   verdict=score>f?"win":score<f?"lose":"tie";
+   verdictLine=verdict==="tie"?`⚔️ 平手：你 ${score} ${unit}，朋友也是 ${f} ${unit}。誰也不服誰，決勝連結丟回去。`:
+    verdict==="win"?`⚔️ 你贏了：你 ${score} ${unit}，朋友 ${f} ${unit}。他現在一定很不爽，連結丟回去讓他雪恥。`:
+    `⚔️ 你輸了：你 ${score} ${unit}，朋友 ${f} ${unit}。同一局輸給朋友，雪恥連結丟回去。`}}
+ const vEl=$("#verdict");vEl.textContent=verdictLine;vEl.style.display=verdictLine?"block":"none";
+ /* 有宣判就把分享句改成回丟雪恥句（贏了嗆、輸了討、平手決勝），仍帶我的分數；
+    沒朋友挑戰（或舊連結判不了）維持原本的挑戰句。 */
+ const myScore=cur.channel==="herd"?`救回 ${score}/10 隻`:
+  cur.channel==="chain"?`罐頭連鎖 ${score} 分`:
+  win?`${score} 秒翻完整間辦公室`:`翻了 ${score} 格才驚動目擊者`;
+ const ch=(verdict==="win"?`我剛贏了朋友（${myScore}）。同一局換你，贏我再說，他現在很不爽。`:
+  verdict==="lose"?`我剛輸給朋友（${myScore}）。同一局丟回去討回來，換你證明你比我強。`:
+  verdict==="tie"?`我跟朋友平手（${myScore}）。同一局決勝，換你打破平手。`:
+  (win?cur.end.challengeWin:cur.end.challengeLose)(score))+(cur.levelTitle?"《"+cur.levelTitle+"》":"");
  $("#challenge").textContent="📣 "+ch;
  /* 完賽複用 complete（後端白名單沒有 a2ui_complete，舊寫法整筆被 400 吞掉）；
     position：0=現成卡 1=自己打一句 2=朋友挑戰來的。走 JumiPlay.complete 等 session token。 */
  try{if(window.JumiPlay&&JumiPlay.complete)JumiPlay.complete({game:"a2ui",
   position:vsNum?2:(cur.userSentence?1:0),medium:cur.channel+"-"+(win?"win":"lose")})}catch(e){}
  let lv="";try{if(cur.levelData)lv="&lv="+btoa(unescape(encodeURIComponent(JSON.stringify(cur.levelData)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}catch(e){}
- const link=location.origin+location.pathname+"?seed="+initialSeed+"&p="+cur.id+"&vs="+score+lv+(cur.userSentence?"&s="+encodeURIComponent(cur.userSentence):"")
+ const link=location.origin+location.pathname+"?seed="+initialSeed+"&p="+cur.id+"&vs="+score+"&vw="+(win?1:0)+lv+(cur.userSentence?"&s="+encodeURIComponent(cur.userSentence):"")
   +"&utm_source=share&utm_medium=a2ui-share&utm_campaign=a2ui";
  /* 分享走全站 JumiShare（原生分享面板＋戰書圖卡＋成功才送 share_clicked；
     舊寫法手刻 clipboard、點下去先送後端白名單外的 a2ui_share_copied，
