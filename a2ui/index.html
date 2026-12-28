@@ -156,9 +156,14 @@ let vsNum=/^\d{1,6}$/.test(vsScore||"")?vsScore:null;
 /* vw=朋友過沒過（1 過 / 0 沒過）：deduce 贏的分數是秒數、輸的是翻格數，
    只靠 vs 判不了勝負；舊連結沒 vw 或值亂填一律當不知道（null），不宣判。 */
 let vsWin=params.get("vw")==="1"?true:params.get("vw")==="0"?false:null;
+/* deduce 地雷是第一下點擊時才放、且避開點擊周圍：同 seed 不同第一下＝不同盤，
+   「同一盤」就變假的。挑戰連結帶第一下座標 fx/fy，朋友開局自動翻同一格，
+   同盤同開局才公平。座標只准 0-7 整數，亂填當沒有（舊連結照舊自己點）。 */
+const fxRaw=params.get("fx"),fyRaw=params.get("fy");
+let vsOpening=(/^[0-7]$/.test(fxRaw||"")&&/^[0-7]$/.test(fyRaw||""))?{x:+fxRaw,y:+fyRaw}:null;
 /* 換一局／回首頁／選別的卡／自己打一句＝新局，舊朋友分數不准黏著顯示。
    只在這些換局動作清；finish 當下不清，complete 的 position=2 照常判定。 */
-function clearVs(){vsNum=null;vsWin=null;vsProg=null;
+function clearVs(){vsNum=null;vsWin=null;vsProg=null;vsOpening=null;
  const b=$("#vsbanner");if(b){b.style.display="none";b.textContent=""}}
 /* 量測：只送事件名+第幾句+桶，不送句子原文與名字 */
 let genOrdinal=0;
@@ -374,6 +379,8 @@ function start(p){seed=initialSeed;cur=deriveVariant(p,initialSeed);p=cur;clearA
  $("#lawline").textContent="";$("#lawline").style.display="none";
  $("#sourcenote").textContent=p.sourceNote||"";setCat("idle",p.themeNouns&&p.themeNouns.length?p.cat.idle+"（這關的主角："+p.themeNouns.join("、")+"）":p.cat.idle);
  $("#verdict").style.display="none";$("#verdict").textContent="";
+ if(p.channel==="deduce"&&vsNum&&vsProg===p.id&&vsOpening)p.opening=vsOpening;
+ else delete p.opening;/* 再玩一次/換卡是新局，舊開局座標不准黏著自動翻格 */
  ({herd:playHerd,chain:playChain,deduce:playDeduce})[p.channel](p);
  if(vsNum&&vsProg===p.id){const f=+vsNum;
   const friendDid=p.channel==="herd"?`救回 <b>${f} 隻</b>`:
@@ -431,7 +438,8 @@ function finish(win,score,grade,detail){
  try{if(window.JumiPlay&&JumiPlay.complete)JumiPlay.complete({game:"a2ui",
   position:vsNum?2:(cur.userSentence?1:0),medium:cur.channel+"-"+(win?"win":"lose")})}catch(e){}
  let lv="";try{if(cur.levelData)lv="&lv="+btoa(unescape(encodeURIComponent(JSON.stringify(cur.levelData)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}catch(e){}
- const link=location.origin+location.pathname+"?seed="+initialSeed+"&p="+cur.id+"&vs="+score+"&vw="+(win?1:0)+lv+(cur.userSentence?"&s="+encodeURIComponent(cur.userSentence):"")
+ const opening=(cur.channel==="deduce"&&state&&state.firstClick)?"&fx="+state.firstClick.x+"&fy="+state.firstClick.y:"";
+ const link=location.origin+location.pathname+"?seed="+initialSeed+"&p="+cur.id+"&vs="+score+"&vw="+(win?1:0)+opening+lv+(cur.userSentence?"&s="+encodeURIComponent(cur.userSentence):"")
   +"&utm_source=share&utm_medium=a2ui-share&utm_campaign=a2ui";
  /* 分享走全站 JumiShare（原生分享面板＋戰書圖卡＋成功才送 share_clicked；
     舊寫法手刻 clipboard、點下去先送後端白名單外的 a2ui_share_copied，
@@ -955,7 +963,8 @@ function playDeduce(p){
  $("#play").innerHTML=`<div class="hud"><span id="hudL"></span><span id="hudR"></span></div>
   <div class="grid" id="grid" style="grid-template-columns:repeat(${N},min(42px,10vw))"></div>
   <button class="modebtn" id="flagmode">🚩 插旗模式（標記目擊者）</button>`;
- msg(`<b>點格子</b>翻桌子，數字＝周圍藏幾個。別驚動 ${p.mines} 個目擊者。`);
+ msg(p.opening?`<b>第一格先幫你翻了</b>，跟朋友同一個開局。數字＝周圍藏幾個，剩下你推，別驚動 ${p.mines} 個目擊者。`
+  :`<b>點格子</b>翻桌子，數字＝周圍藏幾個。別驚動 ${p.mines} 個目擊者。`);
  const gridEl=$("#grid"),btns={};
  const numColor=["","#7ec8e3","#58d68d","#e5484d","#b388ff","#ffb454","#ff8fab","#fff","#aaa"];
  function neighbors(x,y){const r=[];for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
@@ -995,7 +1004,7 @@ function playDeduce(p){
    if(count(cx,cy)===0)neighbors(cx,cy).forEach(n=>stack.push(n))}
   sfx.pop();render();
   if(revealed.size===N*N-p.mines){
-   const sec=Math.round((Date.now()-t0)/1000);
+   const sec=t0?Math.round((Date.now()-t0)/1000):0;/* 開局自動翻滿整盤=0秒，跟原玩家第一下全開同口徑 */
    finish(true,sec,`${sec} 秒全翻完。`)}}
  function chord(x,y){
   const n=count(x,y);
@@ -1009,7 +1018,7 @@ function playDeduce(p){
   b.addEventListener("pointerup",()=>clearTimeout(pressTimer));
   b.onclick=()=>{if(state.done||longPressed)return;
    if(flagMode){toggleFlag(x,y);return}
-   if(!started){started=true;t0=Date.now();placeMines(x,y)}
+   if(!started){started=true;t0=Date.now();state.firstClick={x,y};placeMines(x,y)}
    if(revealed.has(key(x,y))){state.actions.push("chord");chord(x,y);return}
    state.actions.push("reveal");reveal(x,y)};
   btns[key(x,y)]=b;gridEl.appendChild(b)}
@@ -1019,6 +1028,11 @@ function playDeduce(p){
   $("#flagmode").classList.toggle("on",flagMode);
   $("#flagmode").textContent=flagMode?"🚩 插旗中（點格子標記，再點一次取消模式）":"🚩 插旗模式（標記目擊者）"};
  render();
+ /* 朋友挑戰帶開局座標：自動翻朋友第一下那格，地雷位置與開局盤面跟朋友一模一樣，
+    之後每一步才是自己的推理。計時從翻開那刻算：盤面資訊一出現就起跑，
+    不給免費研讀插旗的時間，原玩家第一下前盤面全黑、沒資訊可研讀。 */
+ if(p.opening){started=true;t0=Date.now();state.firstClick={x:p.opening.x,y:p.opening.y};
+  placeMines(p.opening.x,p.opening.y);reveal(p.opening.x,p.opening.y)}
 }
 window.__state=()=>state;
 window.__herdFromSpec=herdFromSpec;
