@@ -417,6 +417,22 @@ t('genQuotaLimits: env can only lower', (() => {
     t('crafted lv deduce/nouns sanitized (mines finite, nouns string array)',
       ded.mines === 10 && Array.isArray(ded.themeNouns)
       && Array.isArray(nounStr.themeNouns) && nounStr.levelTitle === '');
+    // lv 文字長度洗滌（judge 複判 2026-12-29 FAIL：title/law/noun 各 500 字
+    // 把 390px 盤面推到 top=1381px 離首屏，合法對照 287px；s=500 字 top=891px）。
+    // 上限照 server cleanText：title 16／law 72／noun 6／s 80，合法連結不誤傷。
+    const long = applyLevel({channel:'chain',title:'題'.repeat(500),law:'則'.repeat(500),
+      theme:{nouns:['名'.repeat(500),'罐頭','蝦']},params:{colors:4,quota:450,garbageEvery:6},source:'llm'}, '罐頭');
+    const legit = applyLevel({channel:'chain',title:'罐頭山大決戰',law:'四罐相連就爆，連鎖越多分越高',
+      theme:{nouns:['罐頭','冰箱']},params:{colors:3,quota:400,garbageEvery:6},source:'llm'}, '罐頭堆滿冰箱');
+    t('crafted lv text lengths capped (title16/law72/noun6, board stays first screen)',
+      long.levelTitle.length === 16 && long.levelData.t.length === 16
+      && long.levelData.l.length === 72 && long.law.length === 75
+      && long.themeNouns.every(n => n.length <= 6) && long.themeNouns[0].length === 6
+      && long.sentence.length === 20);
+    t('legit lv text untouched by length caps; s param sliced to 80 at entry',
+      legit.levelTitle === '罐頭山大決戰' && legit.levelData.l === '四罐相連就爆，連鎖越多分越高'
+      && legit.themeNouns.join('、') === '罐頭、冰箱'
+      && html.includes('const us=(params.get("s")||base.sentence).slice(0,80)'));
   }
 }
 

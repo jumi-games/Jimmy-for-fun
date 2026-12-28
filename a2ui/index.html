@@ -344,10 +344,14 @@ function applyLevel(d,text,fresh){
     數字轉整數 clamp、非有限退預設、nouns 只收字串陣列、title/law 只收字串。 */
  const chan=["herd","chain","deduce"].includes(d.channel)?d.channel:"herd";
  const num=(v,def,lo,hi)=>{v=+v;return Number.isFinite(v)?clamp(Math.round(v),lo,hi):def};
+ /* 長度也要洗（judge 複判 2026-12-29：title/law/noun 各塞 500 字，
+    390px 盤面被推到 top=1381px、離開首屏；合法對照 287px）。上限照
+    server cleanText（title 16／law 72／noun 6），合法連結本來就 ≤，
+    不誤傷舊連結。 */
  const nouns=(d.theme&&Array.isArray(d.theme.nouns))?
-  d.theme.nouns.filter(n=>typeof n==="string").slice(0,3):[];
- const title=typeof d.title==="string"?d.title:"";
- const law=typeof d.law==="string"?d.law:"";
+  d.theme.nouns.filter(n=>typeof n==="string").slice(0,3).map(n=>n.slice(0,6)):[];
+ const title=typeof d.title==="string"?d.title.slice(0,16):"";
+ const law=typeof d.law==="string"?d.law.slice(0,72):"";
  const base=PROGRAMS.find(p=>p.channel===chan)||PROGRAMS[0];
  const p={...base};p.sentence=text;p.userSentence=text;p.fixedParams=true;
  p.levelData={c:chan,t:title,l:law,n:nouns,pr:d.params||{},src:d.source};
@@ -1091,7 +1095,7 @@ window.__herdFromSpec=herdFromSpec;
 if(params.get("prompt"))$("#wish").value=params.get("prompt").slice(0,80);
 if(vsProg&&vsNum){const base=PROGRAMS.find(p=>p.id===vsProg);
  if(base){let p={...base};
-  const us=params.get("s")||base.sentence;
+  const us=(params.get("s")||base.sentence).slice(0,80);/* s 同病：塞 500 字盤面 top=891px 離首屏；wish 輸入本來就 slice 80，合法連結不誤傷 */
   if(params.get("lv")){try{
    const raw=params.get("lv").replace(/-/g,"+").replace(/_/g,"/");
    const d=JSON.parse(decodeURIComponent(escape(atob(raw))));
