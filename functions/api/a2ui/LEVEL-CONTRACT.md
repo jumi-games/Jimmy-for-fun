@@ -36,7 +36,7 @@ Content-Type: application/json
   "theme": { "nouns": ["貓", "罐頭"] },
   "title": "罐頭全下桌",
   "law": "罐頭四罐相連就爆，疊太高會被埋住，急著爆沒分。",
-  "params": { "timeSec": 60, "colors": 4, "quota": 800, "garbageEvery": 6 },
+  "params": { "timeSec": 60, "colors": 4, "quota": 450, "garbageEvery": 6 },
   "model": "glm-4.5-flash",
   "provider": "glm",
   "repairs": [],
@@ -89,7 +89,7 @@ bot 親玩驗證見 `proactivity/unbounded-phase0/qa-fun/RESULTS.md`。
 |---|---|---|---|
 | `timeSec` | 60（固定） | 60 | |
 | `colors` | 3..4 | 4 | 口味數，越多越難湊。**原型既有 bug**：deriveVariant 會產生 colors=5，但原型 `flavors` 只有 4 種，抽到第 5 色 `drawCan` 會炸；5 從未驗證過，本 endpoint 上限收 4。前端補第 5 種口味並驗證後再放寬（整合者注意：hash fallback 路徑在原型裡仍可能產生 5） |
-| `quota` | 650..1100（步距 50） | 700 | derive 值 650/800/950/1100、基準 700 |
+| `quota` | 350..550（步距 50） | 450 | derive 值 400/450/500、基準 450（2026-12-28 bot 200 局校準，舊 650..1100 真人速度勝率 1.5-6.5%） |
 | `garbageEvery` | 5..7 | 6 | 每幾對掉灰罐頭，越小越搗亂 |
 
 ### deduce（翻完安全格，別驚動 mines 個目擊者）

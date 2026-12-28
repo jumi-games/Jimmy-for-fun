@@ -12,6 +12,7 @@ import {
   reserveGenCall, ensureA2uiGenTable, genQuotaLimits, GEN_QUOTA_HARD,
 } from '../functions/_lib/a2ui-gen.js';
 import { hashIpScoped } from '../functions/_lib/validate.js';
+import { LEVEL_PARAMS, buildLevelPrompts } from '../functions/api/a2ui/level.js';
 
 let pass = 0, fail = 0;
 const t = (name, cond) => { cond ? pass++ : fail++; console.log((cond ? 'PASS ' : 'FAIL ') + name); };
@@ -355,6 +356,14 @@ t('genQuotaLimits: env can only lower', (() => {
     html.includes('params.get("prompt")') && html.includes('$("#wish").value=params.get("prompt")'));
   t('challenge link carries level data so friend gets same board',
     html.includes('&lv=') && html.includes('params.get("lv")') && html.includes('applyLevel'));
+  // chain quota 校準防漏：prompt 分級範例的 quota 必須落在參數範圍內
+  // （2026-12-28 judge FAIL：範例 800/950 被 clamp 壓到天花板，分級消失）
+  const promptText = buildLevelPrompts('罐頭堆滿冰箱').system;
+  const quotaNums = [...promptText.matchAll(/chain[^；。]*quota (\d+)/g)].map(m => +m[1]);
+  const cq = LEVEL_PARAMS.chain.quota;
+  t('chain quota examples in prompt within calibrated range',
+    quotaNums.length >= 3 && quotaNums.every(n => n >= cq.min && n <= cq.max)
+    && html.includes('q.quota=400+(h>>>3)%3*50') && html.includes('clamp(p.quota,350,550)'));
   t('three classic verbs present, degenerate-fixed colors<=4',
     html.includes('"cliff-umbrella"') && html.includes('"turn-and-dig"') && html.includes('"bomb-wall"')
     && html.includes('q.colors=3+h%2'));
