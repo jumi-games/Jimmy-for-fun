@@ -391,6 +391,8 @@ t('genQuotaLimits: env can only lower', (() => {
   // 才出結算）。只在全部工具歸零時觸發，速度鈕仍可手動改回。
   t('herd auto-fastforward when tools exhausted',
     html.includes('Object.values(tools).every(v=>v<=0)&&speedMul<4')
+    && html.includes('speedMul=4;state.speedMul=speedMul')
+    && !html.includes('false&&Object.values(tools)')
     && html.includes('工具用完了，快轉 ×4 看結局'));
   t('three classic verbs present, degenerate-fixed colors<=4',
     html.includes('"cliff-umbrella"') && html.includes('"turn-and-dig"') && html.includes('"bomb-wall"')
