@@ -336,7 +336,7 @@ function clearAll(){timers.forEach(clearInterval);timers=[];if(raf)cancelAnimati
 $("#cards").innerHTML=PROGRAMS.map((p,i)=>
  `<button class="card" data-i="${i}"><div class="s">「${p.sentence}」</div><div class="law">${p.how}</div></button>`).join("");
 document.querySelectorAll(".card").forEach(c=>c.onclick=()=>{audio();sfx.meow();clearVs();initialSeed=(Math.random()*1e9)|0;start(PROGRAMS[+c.dataset.i])});
-function applyLevel(d,text){
+function applyLevel(d,text,fresh){
  const base=PROGRAMS.find(p=>p.channel===d.channel)||PROGRAMS[0];
  const p={...base};p.sentence=text;p.userSentence=text;p.fixedParams=true;
  p.levelData={c:d.channel,t:d.title||"",l:d.law||"",n:(d.theme&&d.theme.nouns)||[],pr:d.params||{},src:d.source};
@@ -350,7 +350,10 @@ function applyLevel(d,text){
   if(nouns.length)p.flavors=p.flavors.map((f,i)=>[nouns[i%nouns.length].slice(0,2),f[1]])}
  if(d.channel==="deduce"){p.mines=clamp(pr.mines||10,7,10);p.size=8}
  if(d.channel==="herd"){const ids=Object.keys(HERD_ARCHETYPES);
-  const arch=ids[(d.seed||initialSeed)%3];
+  /* arch 寫進 pr 隨分享連結走：again 換 seed 後分享，朋友若只靠 seed%3
+     有 2/3 機率換原型（judge 量測 205/300 不同關，2026-12-29）。舊連結
+     pr 沒有 arch 才退回 seed%3，維持舊行為。 */
+  const arch=ids.includes(pr.arch)?pr.arch:ids[(d.seed||initialSeed)%3];
   /* server 的 quota 6/7/8 是難度分級（簡單/普通/困難），不是玩家配額：
      原型由 seed 決定、server 不知道是哪個，cliff 校準後配額只准 4-5
      （quota7 陌生人勝率 2-6% 是假門檻）。照分級映射進原型 ranges，
@@ -358,9 +361,25 @@ function applyLevel(d,text){
   const[lo,hi]=HERD_ARCHETYPES[arch].ranges.quota;
   const tier=clamp(pr.quota||7,6,8);
   const quota=tier<=6?lo:tier>=8?hi:lo+Math.round((hi-lo)/2);
+  /* 地形參數以前全寫死（wallH8/plugX3/slabThick3/plateauRow6/floatCount8）：
+     300 個 seed 同組生成參數只生出 3 種關卡（量測 2026-12-29），一句話
+     路徑比 hash fallback 還不變。新生成（fresh）照 seed 在各原型已校準
+     ranges 內派生地形並寫進 levelData.pr.terrain，分享連結帶著走、朋友
+     同盤；舊連結 pr 沒有 terrain 就維持寫死舊地形，不改朋友要打的局。 */
+  const legacy={wallH:8,plugX:3,slabThick:3,plateauRow:6,floatCount:8};
+  let terrain=legacy;
+  if(pr.terrain&&typeof pr.terrain==="object"){
+   terrain={wallH:clamp(+pr.terrain.wallH||8,8,12),plugX:clamp(+pr.terrain.plugX||3,3,4),
+    slabThick:clamp(+pr.terrain.slabThick||3,3,4),plateauRow:clamp(+pr.terrain.plateauRow||6,5,6),
+    floatCount:clamp(+pr.terrain.floatCount||8,6,9)}}
+  else if(fresh){
+   const h=hashN((d.seed||initialSeed)>>>0);
+   terrain={wallH:8+(h>>>3)%5,plugX:3+(h>>>6)%2,slabThick:3+(h>>>8)%2,
+    plateauRow:5+(h>>>10)%2,floatCount:6+(h>>>12)%4};
+   p.levelData.pr={...pr,terrain,arch}}
   p.levelSpec={archetype:arch,
    params:{quota,spawnMs:clamp(pr.spawnMs||900,800,1200),
-    pitW:clamp(pr.pitW||4,3,4),wallH:8,plugX:3,slabThick:3,plateauRow:6,floatCount:8}}}
+    pitW:clamp(pr.pitW||4,3,4),...terrain}}}
  initialSeed=(d.seed||initialSeed)>>>0;
  p.sourceNote=d.source==="llm"?"這一關是焗米照你的句子想的喵。":"這一關焗米用老方法填的，不是照句子想的喵。";
  return p}
@@ -375,7 +394,7 @@ async function wishGo(){
   const d=await r.json();
   if(!r.ok||!d.ok)throw new Error(d.error||"bad");
   track("a2ui_gen_succeeded",genOrdinal,d.source==="llm"?"designed":"fallback",true);
-  start(applyLevel(d,t));
+  start(applyLevel(d,t,true));
  }catch(e){
   track("a2ui_gen_failed",genOrdinal,"network",true);
   const p=sentenceToProgram(t);
@@ -385,7 +404,16 @@ async function wishGo(){
 $("#wishbtn").onclick=wishGo;
 $("#wish").addEventListener("keydown",e=>{if(e.key==="Enter")$("#wishbtn").click()});
 $("#back").onclick=()=>{clearAll();clearVs();$("#stage").style.display="none";$("#home").style.display="block"};
-$("#again").onclick=()=>{clearVs();initialSeed=(Math.random()*1e9)|0;start(cur)};
+$("#again").onclick=()=>{clearVs();initialSeed=(Math.random()*1e9)|0;
+ /* 生成的 herd 關 levelSpec 是固定的，只換 seed 重玩還是同一盤（「換一局」
+    是假的）且分享連結帶新 seed 會讓朋友換原型。剝掉 terrain/arch 用新
+    seed 重新派生，真的換一局，分享也帶新地形同盤。 */
+ if(cur.fixedParams&&cur.channel==="herd"&&cur.levelData){
+  const{terrain:_t,arch:_a,...rest}=cur.levelData.pr||{};
+  start(applyLevel({channel:"herd",title:cur.levelTitle,
+   law:(cur.law||"").replace(/^法則：/,""),theme:{nouns:cur.themeNouns||[]},
+   params:rest,source:cur.levelData.src,seed:initialSeed},cur.userSentence||cur.sentence,true))}
+ else start(cur)};
 function start(p){seed=initialSeed;cur=deriveVariant(p,initialSeed);p=cur;clearAll();$("#home").style.display="none";$("#stage").style.display="block";
  $("#end").style.display="none";$("#sentence").textContent="「"+p.sentence+"」";/* 首屏不留法則行：目標與工具數提示裡都有，再寫一次就是文字牆。盤面進第一屏優先。 */
  $("#lawline").textContent="";$("#lawline").style.display="none";

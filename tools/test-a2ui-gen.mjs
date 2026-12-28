@@ -378,6 +378,15 @@ t('genQuotaLimits: env can only lower', (() => {
   t('herd quota tier mapped per archetype, cliff capped 4-5',
     html.includes('quota:[4,5]') && html.includes('HERD_ARCHETYPES[arch].ranges.quota')
     && !html.includes('clamp(pr.quota||7,5,8)'));
+  // herd 地形防塌陷（2026-12-29 量測：地形寫死時 300 seed 只生 3 種關卡）：
+  // 新生成依 seed 派生地形寫進 pr.terrain 隨分享連結走，舊連結無 terrain 維持舊地形
+  t('herd terrain derived per seed, carried in share link, legacy links unchanged',
+    html.includes('applyLevel(d,t,true)') && html.includes('p.levelData.pr={...pr,terrain,arch}')
+    && html.includes('ids.includes(pr.arch)?pr.arch:ids[(d.seed||initialSeed)%3]')
+    && html.includes('const{terrain:_t,arch:_a,...rest}=cur.levelData.pr||{}')
+    && html.includes('wallH:8+(h>>>3)%5') && html.includes('floatCount:6+(h>>>12)%4')
+    && html.includes('const legacy={wallH:8,plugX:3,slabThick:3,plateauRow:6,floatCount:8}')
+    && !html.includes('pitW:clamp(pr.pitW||4,3,4),wallH:8,plugX:3'));
   t('three classic verbs present, degenerate-fixed colors<=4',
     html.includes('"cliff-umbrella"') && html.includes('"turn-and-dig"') && html.includes('"bomb-wall"')
     && html.includes('q.colors=3+h%2'));
