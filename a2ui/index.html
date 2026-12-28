@@ -500,6 +500,18 @@ function playHerd(p){
     已死 2 隻（2026-12-28 實測開頁 5 秒不按 dead=2、剩 41/45 秒）。
     按下前盤面凍結、計時不跑，工具可先選；點盤面任何處＝放貓。 */
  let started=false;
+ /* 點貓選目標：貓群擠成一團/掉成一列時，最近的那隻可能已經有傘
+    （或已在擋路/搭橋/挖洞/倒數），以前點下去 assign 靜默 return，
+    旁邊 8px 就有沒傘的貓也貼不到，玩家以為點了、貓照樣摔死
+    （2026-12-28 真玩複現：連點領頭貓 5 次只貼上 1 把傘、7 隻死）。
+    改選半徑內最近、還吃得下這個工具的那隻。 */
+ function pickCat(mx,my,tool){
+  let best=null,bd=1e9;
+  cats.forEach(c=>{if(c.mode==="dead"||c.mode==="saved")return;
+   if(tool==="float"&&c.floater)return;
+   if(c.mode===tool)return;
+   const d=Math.hypot(c.x-mx,c.y-8-my);if(d<bd){bd=d;best=c}});
+  return bd<58?best:null}
  $("#readybtn").onclick=e=>{if(started)return;started=true;state.started=true;
   const b=$("#readybtn");if(b)b.remove();sfx.pop();
   setCat("idle","放貓！點領頭那隻喵。");
@@ -507,10 +519,8 @@ function playHerd(p){
      貼上去，不讓教學順序反過來（judge 2026-12-28 弱點1）。 */
   const cvEl=$("#cv"),r=cvEl.getBoundingClientRect();
   const mx=(e.clientX-r.left)*cvEl.width/r.width,my=(e.clientY-r.top)*cvEl.height/r.height;
-  let best=null,bd=1e9;
-  cats.forEach(c=>{if(c.mode==="dead"||c.mode==="saved")return;
-   const d=Math.hypot(c.x-mx,c.y-8-my);if(d<bd){bd=d;best=c}});
-  if(best&&bd<58)assign(best,selTool)};
+  const best=pickCat(mx,my,selTool);
+  if(best)assign(best,selTool)};
  const isSolid=(px,py)=>solid.has(key(Math.floor(px/CELL),Math.floor(py/CELL)));
  function spawn(){cats.push({x:p.spawn.x*CELL+6,y:p.spawn.y*CELL,dir:1,vy:0,mode:"walk",floater:false,steps:0,timer:0,id:spawned});
   spawned++;state.spawned=spawned}
@@ -518,10 +528,8 @@ function playHerd(p){
  cv.addEventListener("pointerdown",e=>{
   const r=cv.getBoundingClientRect();
   const mx=(e.clientX-r.left)*cv.width/r.width,my=(e.clientY-r.top)*cv.height/r.height;
-  let best=null,bd=1e9;
-  cats.forEach(c=>{if(c.mode==="dead"||c.mode==="saved")return;
-   const d=Math.hypot(c.x-mx,c.y-8-my);if(d<bd){bd=d;best=c}});
-  if(best&&bd<58)assign(best,selTool);});
+  const best=pickCat(mx,my,selTool);
+  if(best)assign(best,selTool);});
  function assign(c,tool){
   if(!started||tools[tool]<=0||state.done)return;
   if(tool==="float"&&c.floater)return;
