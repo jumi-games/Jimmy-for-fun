@@ -12,7 +12,7 @@ import {
   reserveGenCall, ensureA2uiGenTable, genQuotaLimits, GEN_QUOTA_HARD,
 } from '../functions/_lib/a2ui-gen.js';
 import { hashIpScoped } from '../functions/_lib/validate.js';
-import { LEVEL_PARAMS, buildLevelPrompts } from '../functions/api/a2ui/level.js';
+import { LEVEL_PARAMS, buildLevelPrompts, validateLevelOutput, fallbackLevel } from '../functions/api/a2ui/level.js';
 
 let pass = 0, fail = 0;
 const t = (name, cond) => { cond ? pass++ : fail++; console.log((cond ? 'PASS ' : 'FAIL ') + name); };
@@ -363,9 +363,18 @@ t('genQuotaLimits: env can only lower', (() => {
   const cq = LEVEL_PARAMS.chain.quota;
   t('chain quota examples in prompt within calibrated range',
     quotaNums.length >= 3 && quotaNums.every(n => n >= cq.min && n <= cq.max)
-    && html.includes('q.quota=400+(h>>>3)%3*50') && html.includes('clamp(p.quota,350,550)'));
+    && html.includes('q.quota=350+(h>>>3)%3*50') && cq.max<=450 && html.includes('clamp(p.quota,350,550)'));
   // herd quota 校準防漏：server 6/7/8 只是難度分級，前端必須依原型 ranges
   // 映射（cliff 4..5），不准再 clamp(pr.quota||7,5,8) 把 cliff 全壓成 5
+  // chain quota 防回歸真測試（2026-12-28 夜 judge 建議）：LLM 必填最大值，
+  // validate 必須硬 clamp 回 450；fallback 掃 seed 不准產出 >450
+  const v500 = validateLevelOutput({channel:'chain',nouns:['罐頭'],title:'罐頭山',law:'四罐相連就爆',
+    params:{colors:4,quota:500,garbageEvery:5}}, '冰箱罐頭堆滿了');
+  t('LLM chain quota 500 clamped to 450', v500.ok && v500.params.quota === 450);
+  let fbMax = 0;
+  for (let i = 0; i < 300; i++) { const f = fallbackLevel('罐頭堆滿冰箱' + i, 'test');
+    if (f.channel === 'chain') fbMax = Math.max(fbMax, f.params.quota); }
+  t('fallback chain quota never above 450', fbMax > 0 && fbMax <= 450);
   t('herd quota tier mapped per archetype, cliff capped 4-5',
     html.includes('quota:[4,5]') && html.includes('HERD_ARCHETYPES[arch].ranges.quota')
     && !html.includes('clamp(pr.quota||7,5,8)'));

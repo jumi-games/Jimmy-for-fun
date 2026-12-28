@@ -53,7 +53,7 @@ export const LEVEL_PARAMS = {
     // （2026-12-27 builder B 發現的原型既有 bug），5 從未被驗證過，上限收 4；
     // 前端補第 5 種口味並驗證後再放寬。
     colors:       { min: 3,   max: 4,    step: 1,  def: 4,   note: '口味數；derive 3..5 但原型 flavors 僅 4 種，5 未驗證，上限 4' },
-    quota:        { min: 350, max: 550, step: 50, def: 450, note: '分數配額（另需 ≥2 連鎖）；derive 400/450/500，基準 450（2026-12-28 貪婪 bot 200 局校準：舊 650-1100 真人速度勝率 1.5-6.5%，新門檻 20 對約三成、25 對約六成），吸附 50' },
+    quota:        { min: 350, max: 450, step: 50, def: 400, note: '分數配額（另需 ≥2 連鎖）；derive 350/400/450（2026-12-28 夜 live 實測 LLM 必填最大值 500，貪婪 bot 20 對勝率僅 13-15%、450 有 35%，上限收 450 不靠 prompt 自律；舊 650-1100 勝率 1.5-6.5%），吸附 50' },
     garbageEvery: { min: 5,   max: 7,    step: 1,  def: 6,   note: '每幾對掉灰罐頭；derive 5..7，基準 6' },
     fixed: { timeSec: 60 },
   },
@@ -107,7 +107,7 @@ export function fallbackLevel(sentence, reason) {
     params = {
       ...LEVEL_PARAMS.chain.fixed,
       colors: Math.min(4, 3 + h % 3), // 唯一偏離複刻處：原型 flavors 僅 4 種，5 會炸前端
-      quota: 400 + (h >>> 3) % 3 * 50,
+      quota: 350 + (h >>> 3) % 3 * 50,
       garbageEvery: 5 + (h >>> 5) % 3,
     };
   } else {
@@ -197,9 +197,9 @@ export function buildLevelPrompts(sentence) {
     '- chain（Puyo 式連鎖）：同類東西四個相連就爆，掉下來再爆是連鎖，堆太高被埋。句子在講堆積、越堆越多、爆炸、連鎖、整理爆掉時選它。參數：' + range('chain') + '。colors 越多越難湊，quota 越高越難，garbageEvery 越小搗亂越頻繁。',
     '- deduce（踩地雷式推理）：翻格子，數字是周圍八格藏幾個危險，靠推理避開。句子在講藏、躲、找誰、秘密、推理、別被發現時選它。參數：' + range('deduce') + '。mines 越多越難。',
     '參數要反映句子的情緒強度，先判斷這句是輕鬆日常、普通、還是危急誇張，再填對應端：',
-    '  輕鬆日常（搬家、種菜、過馬路）→ 簡單端：herd quota 6、spawnMs 1000、pitW 3；chain colors 3、quota 400；deduce mines 7。',
-    '  普通（堆積、藏東西、跟著跑）→ 中間：herd quota 7、spawnMs 900；chain colors 3..4、quota 450；deduce mines 8。',
-    '  危急誇張（殭屍、一百隻、快爆了、全部衝）→ 困難端：herd quota 8、spawnMs 800、pitW 4；chain colors 4、quota 500、garbageEvery 5；deduce mines 9..10。',
+    '  輕鬆日常（搬家、種菜、過馬路）→ 簡單端：herd quota 6、spawnMs 1000、pitW 3；chain colors 3、quota 350；deduce mines 7。',
+    '  普通（堆積、藏東西、跟著跑）→ 中間：herd quota 7、spawnMs 900；chain colors 3..4、quota 400；deduce mines 8。',
+    '  危急誇張（殭屍、一百隻、快爆了、全部衝）→ 困難端：herd quota 8、spawnMs 800、pitW 4；chain colors 4、quota 450、garbageEvery 5；deduce mines 9..10。',
     '不要預設填最大值；不同句子應該填出不同參數。',
     'nouns：從句子裡「逐字複製」1..3 個名詞（必須是句子裡真的出現的詞，不准自己發明或改寫；只要名詞，不要動詞、代詞、形容詞），遊戲畫面會用這些名詞當主題。',
     'title：≤12 字的關卡名，要用到 nouns 裡的詞，讓玩家一眼認出是他的句子。不要把整句抄進標題。',
