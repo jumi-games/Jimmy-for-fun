@@ -610,6 +610,14 @@ function playHerd(p){
   if(tool==="float")c.floater=true;
   if(tool==="bomb"){c.mode="bomb";c.timer=0.9}
   setCat("idle",{block:"站住！後面的轉彎喵。",build:"搭橋！一步一步來喵。",dig:"挖！往下挖喵。",float:"傘給你，慢慢飄喵。",bomb:"屁股要爆炸了，快閃喵！"}[tool]);
+  /* 工具全用完＝玩家沒決策可做了，只剩盯著貓走完（2026-12-29 真玩量測：
+     擋路關打對救回 9/10，最後一個工具用完後死等 6.7 秒才出結算、HUD 還剩
+     35 秒，分享鈕遲遲不出現）。自動快轉 ×4 看結局，分數不變；速度鈕還在，
+     想慢慢看點它改回 ×1。 */
+  if(Object.values(tools).every(v=>v<=0)&&speedMul<4){
+   speedMul=4;state.speedMul=speedMul;
+   $("#speed").textContent="⏩ 工具用完了，快轉 ×4 看結局（點我改速度）";
+   setCat("idle","工具用完了喵，快轉看牠們回家！")}
  }
  state.assign=(id,tool)=>{const c=cats.find(c=>c.id===id);if(c)assign(c,tool)};
  let last=performance.now();
@@ -624,7 +632,7 @@ function playHerd(p){
   const elapsed=gameT;
   $("#hudL").textContent=`🏠 救回 ${saved}/${p.total}（要 ${p.quota}）`+(p.themeNouns&&p.themeNouns.length?" · "+p.themeNouns[0]:"");
   $("#hudR").textContent=`💀 ${dead} · ⏱ ${Math.max(0,Math.ceil(p.timeSec-elapsed))}s`;
-  state.saved=saved;state.dead=dead;
+  state.saved=saved;state.dead=dead;state.speedMul=speedMul;
   const aliveCats=cats.filter(c=>c.mode!=="dead"&&c.mode!=="saved");
   const settled=spawned>=p.total&&(aliveCats.length===0||
    (saved>=p.quota&&aliveCats.every(c=>c.mode==="block"))||saved+aliveCats.length<p.quota);

@@ -387,6 +387,11 @@ t('genQuotaLimits: env can only lower', (() => {
     && html.includes('wallH:8+(h>>>3)%5') && html.includes('floatCount:6+(h>>>12)%4')
     && html.includes('const legacy={wallH:8,plugX:3,slabThick:3,plateauRow:6,floatCount:8}')
     && !html.includes('pitW:clamp(pr.pitW||4,3,4),wallH:8,plugX:3'));
+  // herd 工具用完自動快轉防漏（2026-12-29 真玩量測：擋路關打對後死等 6.7 秒
+  // 才出結算）。只在全部工具歸零時觸發，速度鈕仍可手動改回。
+  t('herd auto-fastforward when tools exhausted',
+    html.includes('Object.values(tools).every(v=>v<=0)&&speedMul<4')
+    && html.includes('工具用完了，快轉 ×4 看結局'));
   t('three classic verbs present, degenerate-fixed colors<=4',
     html.includes('"cliff-umbrella"') && html.includes('"turn-and-dig"') && html.includes('"bomb-wall"')
     && html.includes('q.colors=3+h%2'));
