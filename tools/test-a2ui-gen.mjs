@@ -363,7 +363,7 @@ t('genQuotaLimits: env can only lower', (() => {
   const cq = LEVEL_PARAMS.chain.quota;
   t('chain quota examples in prompt within calibrated range',
     quotaNums.length >= 3 && quotaNums.every(n => n >= cq.min && n <= cq.max)
-    && html.includes('q.quota=350+(h>>>3)%3*50') && cq.max<=450 && html.includes('clamp(p.quota,350,550)'));
+    && html.includes('q.quota=350+(h>>>3)%3*50') && cq.max<=450 && html.includes('p.quota=num(pr.quota,450,350,550)'));
   // herd quota 校準防漏：server 6/7/8 只是難度分級，前端必須依原型 ranges
   // 映射（cliff 4..5），不准再 clamp(pr.quota||7,5,8) 把 cliff 全壓成 5
   // chain quota 防回歸真測試（2026-12-28 夜 judge 建議）：LLM 必填最大值，
@@ -390,6 +390,34 @@ t('genQuotaLimits: env can only lower', (() => {
   t('three classic verbs present, degenerate-fixed colors<=4',
     html.includes('"cliff-umbrella"') && html.includes('"turn-and-dig"') && html.includes('"bomb-wall"')
     && html.includes('q.colors=3+h%2'));
+  // lv 參數洗型別防漏（2026-12-29 真頁面 probe：timeSec 字串經 msg innerHTML
+  // 注入元素、5/9999 改比賽長度、quota/mines 字串變 NaN 永遠贏不了、
+  // nouns 字串炸盤面）。抽真頁面 applyLevel 跑惡意輸入，改壞就紅。
+  {
+    const grab = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i);
+      if (i < 0 || j < 0) throw new Error('grab ' + a); return html.slice(i, j); };
+    const code = 'const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));let initialSeed=1;'
+      + 'const PROGRAMS=[{channel:"herd",id:"herd"},{channel:"chain",id:"chain",flavors:[["鮪","#1"],["雞","#2"],["蝦","#3"],["牛","#4"]]},{channel:"deduce",id:"deduce"}];'
+      + grab('function hashN', '/* ---------- herd')
+      + grab('const HERD_ARCHETYPES=', 'function deriveVariant')
+      + grab('function applyLevel', 'async function wishGo')
+      + ';({applyLevel})';
+    const { applyLevel } = eval(code);
+    const chain = pr => applyLevel({channel:'chain',title:'t',law:'l',theme:{nouns:['罐頭']},params:pr,source:'llm'}, '罐頭');
+    const evil = chain({colors:'x',quota:'x',garbageEvery:5.5,timeSec:'<img id="pwn">'});
+    const t5 = chain({colors:4,quota:450,garbageEvery:6,timeSec:5});
+    const t9 = chain({colors:4,quota:450,garbageEvery:6,timeSec:9999});
+    const legacy = chain({colors:3,quota:550,garbageEvery:6,timeSec:60});
+    const ded = applyLevel({channel:'deduce',title:'t',law:'l',theme:{nouns:'x'},params:{mines:'x'},source:'llm'}, '桌子');
+    const nounStr = applyLevel({channel:'chain',title:1,law:2,theme:{nouns:'x'},params:{},source:'llm'}, '罐頭');
+    t('crafted lv cannot inject or retime chain (timeSec locked 60, no NaN)',
+      evil.timeSec === 60 && t5.timeSec === 60 && t9.timeSec === 60
+      && evil.quota === 450 && evil.colors === 4 && evil.garbageEvery === 6
+      && legacy.quota === 550 && legacy.colors === 3);
+    t('crafted lv deduce/nouns sanitized (mines finite, nouns string array)',
+      ded.mines === 10 && Array.isArray(ded.themeNouns)
+      && Array.isArray(nounStr.themeNouns) && nounStr.levelTitle === '');
+  }
 }
 
 globalThis.fetch = realFetch;

@@ -337,19 +337,31 @@ $("#cards").innerHTML=PROGRAMS.map((p,i)=>
  `<button class="card" data-i="${i}"><div class="s">「${p.sentence}」</div><div class="law">${p.how}</div></button>`).join("");
 document.querySelectorAll(".card").forEach(c=>c.onclick=()=>{audio();sfx.meow();clearVs();initialSeed=(Math.random()*1e9)|0;start(PROGRAMS[+c.dataset.i])});
 function applyLevel(d,text,fresh){
- const base=PROGRAMS.find(p=>p.channel===d.channel)||PROGRAMS[0];
+ /* lv 是別人傳來的挑戰連結、base64 誰都能改：vs/fx 早就驗過，lv 參數沒驗
+    是洞（2026-12-29 真頁面 probe：timeSec 字串經 msg innerHTML 注入元素、
+    timeSec=5 不可能贏/9999 隨便贏、quota/mines 字串變 NaN 永遠贏不了、
+    nouns 給字串讓 themeNouns.join 炸掉盤面空白）。進門一律洗型別：
+    數字轉整數 clamp、非有限退預設、nouns 只收字串陣列、title/law 只收字串。 */
+ const chan=["herd","chain","deduce"].includes(d.channel)?d.channel:"herd";
+ const num=(v,def,lo,hi)=>{v=+v;return Number.isFinite(v)?clamp(Math.round(v),lo,hi):def};
+ const nouns=(d.theme&&Array.isArray(d.theme.nouns))?
+  d.theme.nouns.filter(n=>typeof n==="string").slice(0,3):[];
+ const title=typeof d.title==="string"?d.title:"";
+ const law=typeof d.law==="string"?d.law:"";
+ const base=PROGRAMS.find(p=>p.channel===chan)||PROGRAMS[0];
  const p={...base};p.sentence=text;p.userSentence=text;p.fixedParams=true;
- p.levelData={c:d.channel,t:d.title||"",l:d.law||"",n:(d.theme&&d.theme.nouns)||[],pr:d.params||{},src:d.source};
- if(d.title)p.sentence=text+"（"+d.title+"）";
- if(d.law)p.law="法則："+d.law;
- p.themeNouns=(d.theme&&d.theme.nouns)||[];p.levelTitle=d.title||"";
- const pr=d.params||{};
- if(d.channel==="chain"){p.colors=clamp(pr.colors||4,3,4);p.quota=pr.quota||450;
-  p.garbageEvery=clamp(pr.garbageEvery||6,5,7);p.quota=clamp(p.quota,350,550);/* 550 是舊挑戰連結 lv 的 legacy 上限：朋友要打挑戰者實際打的門檻，不准順手收緊成新生成上限 450 */p.timeSec=pr.timeSec||60;
-  const nouns=p.levelData.n;
+ p.levelData={c:chan,t:title,l:law,n:nouns,pr:d.params||{},src:d.source};
+ if(title)p.sentence=text+"（"+title+"）";
+ if(law)p.law="法則："+law;
+ p.themeNouns=nouns;p.levelTitle=title;
+ const pr=(d.params&&typeof d.params==="object")?d.params:{};
+ if(chan==="chain"){p.colors=num(pr.colors,4,3,4);
+  p.garbageEvery=num(pr.garbageEvery,6,5,7);
+  p.quota=num(pr.quota,450,350,550);/* 550 是舊挑戰連結 lv 的 legacy 上限：朋友要打挑戰者實際打的門檻，不准順手收緊成新生成上限 450 */
+  p.timeSec=60;/* server fixed 60、quota 校準也在 60 秒：不收 lv 的 timeSec，改連結不能改比賽長度 */
   if(nouns.length)p.flavors=p.flavors.map((f,i)=>[nouns[i%nouns.length].slice(0,2),f[1]])}
- if(d.channel==="deduce"){p.mines=clamp(pr.mines||10,7,10);p.size=8}
- if(d.channel==="herd"){const ids=Object.keys(HERD_ARCHETYPES);
+ if(chan==="deduce"){p.mines=num(pr.mines,10,7,10);p.size=8}
+ if(chan==="herd"){const ids=Object.keys(HERD_ARCHETYPES);
   /* arch 寫進 pr 隨分享連結走：again 換 seed 後分享，朋友若只靠 seed%3
      有 2/3 機率換原型（judge 量測 205/300 不同關，2026-12-29）。舊連結
      pr 沒有 arch 才退回 seed%3，維持舊行為。 */
@@ -359,7 +371,7 @@ function applyLevel(d,text,fresh){
      （quota7 陌生人勝率 2-6% 是假門檻）。照分級映射進原型 ranges，
      不然一句話路徑的 cliff 永遠被 herdFromSpec 壓成 5、分級失效。 */
   const[lo,hi]=HERD_ARCHETYPES[arch].ranges.quota;
-  const tier=clamp(pr.quota||7,6,8);
+  const tier=num(pr.quota,7,6,8);
   const quota=tier<=6?lo:tier>=8?hi:lo+Math.round((hi-lo)/2);
   /* 地形參數以前全寫死（wallH8/plugX3/slabThick3/plateauRow6/floatCount8）：
      300 個 seed 同組生成參數只生出 3 種關卡（量測 2026-12-29），一句話
@@ -378,8 +390,8 @@ function applyLevel(d,text,fresh){
     plateauRow:5+(h>>>10)%2,floatCount:6+(h>>>12)%4};
    p.levelData.pr={...pr,terrain,arch}}
   p.levelSpec={archetype:arch,
-   params:{quota,spawnMs:clamp(pr.spawnMs||900,800,1200),
-    pitW:clamp(pr.pitW||4,3,4),...terrain}}}
+   params:{quota,spawnMs:num(pr.spawnMs,900,800,1200),
+    pitW:num(pr.pitW,4,3,4),...terrain}}}
  initialSeed=(d.seed||initialSeed)>>>0;
  p.sourceNote=d.source==="llm"?"這一關是焗米照你的句子想的喵。":"這一關焗米用老方法填的，不是照句子想的喵。";
  return p}
