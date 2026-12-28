@@ -20,6 +20,7 @@
 index.html 生成區（--check 會擋）。
 """
 import datetime
+import json
 import pathlib
 import re
 import subprocess
@@ -96,7 +97,34 @@ def run_catalog(*args: str) -> int:
     return run_tool("catalog.py", *args)
 
 
+def check_mobile_js() -> list[str]:
+    """上架前擋漏載 mobile.js（2026-12-27/28 連兩款新遊戲漏同一行、
+    CI 紅了才抓到）。catalog 登記上首頁的遊戲（home_order 的 game:
+    條目 + homepage_listed）必須載 assets/mobile.js，否則漏斗事件
+    永遠不發。回傳漏載 slug 清單。"""
+    catalog = json.loads((ROOT / "catalog.json").read_text(encoding="utf-8"))
+    slugs = {e[len("game:"):] for e in catalog.get("home_order", [])
+             if e.startswith("game:")}
+    slugs |= {g["slug"] for g in catalog.get("games", [])
+              if g.get("homepage_listed")}
+    missing = []
+    for slug in sorted(slugs):
+        page = ROOT / "games" / slug / "index.html"
+        if page.is_file() and "assets/mobile.js" not in page.read_text(
+                encoding="utf-8", errors="ignore"):
+            missing.append(slug)
+    return missing
+
+
 def main() -> int:
+    missing = check_mobile_js()
+    if missing:
+        for slug in missing:
+            print(f"mobile.js MISSING: games/{slug}/index.html 未載 "
+                  f"assets/mobile.js - 漏斗事件永遠不發，"
+                  f"在 </body> 前加 <script src=\"../../assets/mobile.js\">"
+                  f"</script> 再跑")
+        return 1
     # catalog.json 是真相（Phase 2）：scan 刷新頁面欄位（保留 card/
     # works/home_order）-> 生成首頁卡片 -> 同步 discovery 表面 ->
     # 校驗全部一致，任一不一致整支失敗。
