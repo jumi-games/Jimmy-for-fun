@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>停機前，領到罐頭錢｜焗米</title>
+<meta name="description" content="跨年四家銀行合併，ATM 分階段停機、最長近79小時。焗米的罐頭錢還沒領——排哪一台？貪大台可能排到鐵門拉下來，排小台領完還能再排。停機前領滿7罐。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="停機前，領到罐頭錢｜焗米">
+<meta property="og:description" content="ATM 要停機79小時，我的罐頭錢還在裡面。排哪一台，你幫我賭。">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/atm-before-shutdown/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/atm-before-shutdown.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="停機前，領到罐頭錢｜焗米">
+<meta name="twitter:description" content="排大台貪9罐，還是排小台穩穩領？鐵門拉下來就沒了。">
+<meta name="twitter:image" content="https://jumi-games.pages.dev/assets/covers/atm-before-shutdown.webp">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#14100c;color:#f4ead2;min-height:100dvh;display:flex;justify-content:center}
+#app{width:100%;max-width:430px;padding:10px 12px calc(16px + env(safe-area-inset-bottom))}
+.kicker{display:inline-block;background:#d7261e;color:#fff;font-weight:900;font-size:12px;letter-spacing:3px;padding:3px 10px;transform:rotate(-1.5deg)}
+h1{margin:5px 0 2px;font-size:32px;font-weight:900;line-height:1.08}
+h1 .red{color:#ff4b3e}
+.sub{font-weight:800;font-size:13.5px;margin:4px 0 10px;line-height:1.55}
+.sub b{background:#f4ead2;color:#14100c;padding:1px 6px}
+#hud{display:flex;gap:8px;margin-bottom:8px}
+.hudbox{flex:1;border:3px solid #f4ead2;padding:5px 8px;background:#211a12}
+.hudbox .lab{font-size:11px;font-weight:900;letter-spacing:2px;color:#ffb03a}
+.hudbox .val{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+#msg{background:#f4ead2;color:#14100c;font-weight:900;font-size:15px;padding:7px 10px;transform:rotate(-.6deg);margin-bottom:10px;min-height:38px}
+#stage{position:relative;border:4px solid #f4ead2;background:repeating-linear-gradient(135deg,#1d160e 0 34px,#241b10 34px 68px);box-shadow:6px 6px 0 #000;padding:10px}
+#stage:before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 62%,rgba(215,38,30,.35) 62.2%,rgba(215,38,30,.35) 70%,transparent 70.2%);pointer-events:none}
+.atm{position:relative;display:block;width:100%;text-align:left;font-family:inherit;cursor:pointer;border:3px solid #f4ead2;background:#2b2114;color:#f4ead2;padding:6px 10px;margin-bottom:7px}
+.atm:active{transform:translate(2px,2px)}
+.atm.mine{border-color:#ffb03a;background:#3a2a12;box-shadow:4px 4px 0 #d7261e}
+.atm.closed{opacity:.55;cursor:default;background:#191410}
+.atm .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.atm .nm{font-size:19px;font-weight:900}
+.atm .pay{font-size:15px;font-weight:900;color:#ffb03a;white-space:nowrap}
+.atm .queue{font-size:15px;letter-spacing:3px;margin:2px 0 1px;min-height:19px}
+.atm .queue .me{color:#ffb03a;font-weight:900;letter-spacing:0}
+.atm .meta{font-size:12.5px;font-weight:800;opacity:.92}
+.bar{height:9px;border:2px solid #f4ead2;background:#0d0a06;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:repeating-linear-gradient(45deg,#d7261e 0 8px,#ff4b3e 8px 16px)}
+.atm .shutter{display:none;position:absolute;inset:0;background:repeating-linear-gradient(0deg,#3c3833 0 10px,#2a2723 10px 20px);color:#fff;font-weight:900;font-size:20px;align-items:center;justify-content:center;letter-spacing:4px}
+.atm.closed .shutter{display:flex}
+#catRow{display:flex;align-items:center;gap:10px;margin-top:2px;position:relative}
+#cat{width:72px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))}
+#cans{font-size:22px;letter-spacing:2px;min-height:28px}
+#controls{display:flex;gap:8px;margin-top:10px}
+button.big{flex:1;font-family:inherit;font-size:18px;font-weight:900;padding:13px 8px;border:3px solid #f4ead2;background:#d7261e;color:#fff;cursor:pointer;box-shadow:4px 4px 0 #000}
+button.big:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #000}
+button.ghost{background:#211a12;color:#f4ead2}
+#result{display:none;margin-top:10px;border:3px solid #f4ead2;background:#f4ead2;color:#14100c;padding:12px;font-weight:800;line-height:1.6}
+#result .big2{font-size:26px;font-weight:900}
+.hint{font-size:12.5px;opacity:.85;margin-top:8px;line-height:1.6;font-weight:700}
+.pop{position:absolute;z-index:9;font-weight:900;color:#ffb03a;font-size:24px;pointer-events:none;animation:pop 1s ease-out forwards;text-shadow:0 2px 0 #000}
+@keyframes pop{from{transform:translateY(0);opacity:1}to{transform:translateY(-52px);opacity:0}}
+</style>
+</head>
+<body>
+<div id="app">
+  <span class="kicker">時事瘋貓台・跨年停機</span>
+  <h1>停機前，<span class="red">領到罐頭錢</span></h1>
+  <p class="sub">跨年四家銀行合併，ATM 停機<b>最長近 79 小時</b>。我的罐頭錢還沒領——點一台排：<b>大台 9 罐排到天荒地老，小台領完再排。</b>領滿 7 罐跨年。</p>
+  <div id="hud">
+    <div class="hudbox"><div class="lab">12/31 下午</div><div class="val" id="clock">14:30</div></div>
+    <div class="hudbox"><div class="lab">已領罐頭</div><div class="val" id="canVal">0 / 7</div></div>
+    <div class="hudbox"><div class="lab">我排在</div><div class="val" id="posVal">—</div></div>
+  </div>
+  <div id="msg">選一台排。貪心還是穩，現在決定。</div>
+  <div id="stage">
+    <div id="atms"></div>
+    <div id="catRow">
+      <img id="cat" src="../../assets/jumi-sit-trim.webp" alt="焗米：橘白貓，兩眼都霧程度不同，歪頭">
+      <div id="cans" aria-label="已領到的罐頭"></div>
+    </div>
+  </div>
+  <div id="controls">
+    <button class="big" id="startBtn">開始排，領罐頭錢</button>
+    <button class="big ghost" id="shareBtn" style="display:none">複製戰績</button>
+  </div>
+  <div id="result"></div>
+  <p class="hint">換台重排最後。阿嬤插隊、忘記密碼、等到離隊，盯好隊伍。真人版：12/31 中午前先領現金。</p>
+</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const DEFS=[
+ {nm:"巷口小台",pay:1,queue:1,close:14,serve:2.6},
+ {nm:"超商裡那台",pay:2,queue:3,close:24,serve:3.0},
+ {nm:"分行門口台",pay:4,queue:5,close:36,serve:3.2},
+ {nm:"總行大台",pay:9,queue:8,close:38,serve:3.8},
+];
+const DURATION=42, GOAL=7;
+let atms=[],mine=-1,ahead=0,cans=0,t=0,playing=false,last=0,eventAt=9,beat=parseInt(new URLSearchParams(location.search).get("beat")||"0",10)||0;
+function build(){
+  $("atms").innerHTML="";atms=DEFS.map((d,i)=>{
+    const el=document.createElement("button");el.className="atm";el.type="button";
+    el.innerHTML=`<div class="top"><span class="nm">${d.nm}</span><span class="pay">領 ${d.pay} 罐</span></div>
+      <div class="queue"></div><div class="meta"></div><div class="bar"><i></i></div>
+      <div class="shutter">停 機 中</div>`;
+    el.addEventListener("click",()=>join(i));
+    $("atms").appendChild(el);
+    return {...d,el,q:d.queue,timer:d.serve*(0.7+Math.random()*0.6),closed:false,
+      qEl:el.querySelector(".queue"),metaEl:el.querySelector(".meta"),barEl:el.querySelector(".bar i")};
+  });
+}
+function render(){
+  atms.forEach((a,i)=>{
+    const people="●".repeat(Math.min(a.q,9));
+    a.qEl.innerHTML=people+(mine===i?' <span class="me">← 焗米（前面 '+ahead+' 人）</span>':"");
+    const left=Math.max(0,a.close-t);
+    a.metaEl.textContent=a.closed?"鐵門拉下來了。":`前面 ${a.q} 人・${left.toFixed(0)} 秒後停機・約 ${a.serve.toFixed(1)} 秒走一個`;
+    a.barEl.style.width=(left/a.close*100)+"%";
+    a.el.classList.toggle("mine",mine===i);
+    a.el.classList.toggle("closed",a.closed);
+  });
+  const mins=14*60+30+Math.floor(t/DURATION*90);
+  $("clock").textContent=String(Math.floor(mins/60)).padStart(2,"0")+":"+String(mins%60).padStart(2,"0");
+  $("canVal").textContent=cans+" / "+GOAL;
+  $("posVal").textContent=mine<0?"—":(ahead===0?"輪到我":"第 "+(ahead+1)+" 個");
+  $("cans").textContent="🥫".repeat(cans);
+}
+function say(s){$("msg").textContent=s;}
+function join(i){
+  if(!playing||atms[i].closed)return;
+  if(mine===i)return;
+  mine=i;ahead=atms[i].q;
+  say(ahead===0?"沒人排！直接領！":`排「${atms[i].nm}」，前面 ${ahead} 人。${atms[i].pay>=9?"貪 9 罐，賭它別先停機。":""}`);
+  render();
+}
+function pop(text){
+  const p=document.createElement("div");p.className="pop";p.textContent=text;
+  p.style.left=(90+Math.random()*160)+"px";p.style.bottom="70px";
+  $("stage").appendChild(p);setTimeout(()=>p.remove(),1050);
+}
+function payout(a){
+  cans+=a.pay;a.q=2+Math.floor(Math.random()*4);pop("+"+a.pay+" 罐！");
+  say(`領到 ${a.pay} 罐！共 ${cans} 罐。${cans>=GOAL?"夠跨年了，還貪嗎？":"再排一台！"}`);
+  mine=-1;ahead=0;
+}
+function loop(ts){
+  if(!playing)return;
+  const dt=Math.min(.05,(ts-last)/1000);last=ts;t+=dt;
+  atms.forEach((a,i)=>{
+    if(a.closed)return;
+    if(t>=a.close){
+      a.closed=true;
+      if(mine===i){mine=-1;ahead=0;say(`「${a.nm}」鐵門拉下來了！我還沒領到！快換台！`);pop("停機！");}
+      else say(`「${a.nm}」停機了。`);
+      return;
+    }
+    a.timer-=dt;
+    if(a.timer<=0){
+      a.timer=a.serve*(0.7+Math.random()*0.7);
+      if(mine===i){
+        if(ahead>0){ahead--;a.q=Math.max(0,a.q-1);}
+        else payout(a);
+      }else if(a.q>0){
+        a.q--;
+        if(Math.random()<0.55)a.q++; // 新的人補進隊尾
+      }
+    }
+  });
+  if(t>eventAt){
+    eventAt=t+7+Math.random()*6;
+    const open=atms.map((a,i)=>i).filter(i=>!atms[i].closed);
+    if(open.length){
+      const i=open[Math.floor(Math.random()*open.length)],a=atms[i],r=Math.random();
+      if(r<0.4){a.q++;if(mine===i)ahead++;say(`阿嬤插隊進「${a.nm}」！前面多一個。`);}
+      else if(r<0.7){a.timer+=3;say(`「${a.nm}」前面的人忘記密碼，隊伍停住。`);}
+      else if(a.q>0){a.q--;if(mine===i&&ahead>0)ahead--;say(`「${a.nm}」有人等到放棄，離隊了！`);}
+    }
+  }
+  render();
+  if(t>=DURATION||atms.every(a=>a.closed))return end();
+  requestAnimationFrame(loop);
+}
+function end(){
+  playing=false;mine=-1;render();
+  const win=cans>=GOAL;
+  $("result").style.display="block";
+  $("result").innerHTML=win
+    ?`<div class="big2">領到 ${cans} 罐，跨年有飯了。</div>鐵門全拉下來之前領完。把這局丟給還沒領錢的家人朋友——真的，12/31 中午前先領好，停機最長近 79 小時。`
+    :`<div class="big2">只領到 ${cans} 罐。鐵門全拉下來了。</div>跨年沒罐頭錢。真人版別學我：12/31 中午前先領現金，停機最長近 79 小時。再排一次，換個賭法。`;
+  say(win?"跨年有飯。":"……跨年吃空氣。");
+  $("startBtn").textContent="再排一次";
+  $("shareBtn").style.display="block";
+  $("shareBtn").dataset.text=`《停機前，領到罐頭錢》我在 ATM 停機前領到 ${cans} 罐${beat?`（挑戰目標 ${beat} 罐）`:""}。你排哪一台？ https://jumi-games.pages.dev/games/atm-before-shutdown/?beat=${cans}&utm_source=share&utm_medium=social&utm_campaign=atm_20261228`;
+}
+$("startBtn").addEventListener("click",()=>{
+  build();mine=-1;ahead=0;cans=0;t=0;eventAt=9;
+  $("result").style.display="none";$("shareBtn").style.display="none";
+  playing=true;last=performance.now();
+  say(beat?`挑戰：領超過 ${beat} 罐。選一台排！`:"選一台排。貪心還是穩，現在決定。");
+  $("startBtn").textContent="排隊中…點台換隊";
+  render();requestAnimationFrame(loop);
+});
+$("shareBtn").addEventListener("click",async()=>{
+  try{await navigator.clipboard.writeText($("shareBtn").dataset.text||"");$("shareBtn").textContent="複製好了，去吵人";}
+  catch(e){$("shareBtn").textContent="複製失敗，自己截圖";}
+});
+build();render();
+if(beat)say(`有人領了 ${beat} 罐丟挑戰給你。排哪一台？`);
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>
