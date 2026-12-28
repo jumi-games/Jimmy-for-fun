@@ -70,7 +70,7 @@ bot 親玩驗證見 `proactivity/unbounded-phase0/qa-fun/RESULTS.md`。
 |---|---|---|---|
 | `total` | 10（固定） | 10 | |
 | `timeSec` | 75（固定） | 75 | |
-| `quota` | 6..8 | 7 | 救回配額 |
+| `quota` | 6..8 | 7 | 難度分級（6簡單/7普通/8困難），非玩家配額；前端 applyLevel 依原型 ranges 映射：cliff 4..5（2026-12-28 校準，quota7 陌生人勝率2-6%假門檻）、turn/bomb 6..8 |
 | `spawnMs` | 800..1000（步距 100） | 900 | 出貓間隔，越小越慌 |
 | `pitW` | 3..4 | 4 | 水坑寬（格）；地形由 pitW+exitY 依原型 deriveVariant 公式重建 |
 | `exitY` | 15..16 | 16 | 出口平台 y |

@@ -364,6 +364,11 @@ t('genQuotaLimits: env can only lower', (() => {
   t('chain quota examples in prompt within calibrated range',
     quotaNums.length >= 3 && quotaNums.every(n => n >= cq.min && n <= cq.max)
     && html.includes('q.quota=400+(h>>>3)%3*50') && html.includes('clamp(p.quota,350,550)'));
+  // herd quota 校準防漏：server 6/7/8 只是難度分級，前端必須依原型 ranges
+  // 映射（cliff 4..5），不准再 clamp(pr.quota||7,5,8) 把 cliff 全壓成 5
+  t('herd quota tier mapped per archetype, cliff capped 4-5',
+    html.includes('quota:[4,5]') && html.includes('HERD_ARCHETYPES[arch].ranges.quota')
+    && !html.includes('clamp(pr.quota||7,5,8)'));
   t('three classic verbs present, degenerate-fixed colors<=4',
     html.includes('"cliff-umbrella"') && html.includes('"turn-and-dig"') && html.includes('"bomb-wall"')
     && html.includes('q.colors=3+h%2'));

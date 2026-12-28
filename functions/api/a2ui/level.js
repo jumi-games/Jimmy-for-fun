@@ -35,7 +35,7 @@ import { aiAllowed } from '../../_lib/usage.js';
 export const LEVEL_PARAMS = {
   herd: {
     // total 10、timeSec 75：PROGRAMS 基準，deriveVariant 不改，鎖死。
-    quota:   { min: 6,   max: 8,    step: 1,   def: 7,   note: '救回配額/10；derive 6..8，基準 7' },
+    quota:   { min: 6,   max: 8,    step: 1,   def: 7,   note: '難度分級 6簡單/7普通/8困難，非玩家配額；前端 applyLevel 依原型 ranges 映射（cliff 校準後 4..5、turn/bomb 6..8）' },
     spawnMs: { min: 800, max: 1000, step: 100, def: 900, note: '出貓間隔 ms；derive 800/900/1000' },
     pitW:    { min: 3,   max: 4,    step: 1,   def: 4,   note: '水坑寬（格）；derive 3..4，基準 hazards 寬 4' },
     exitY:   { min: 15,  max: 16,   step: 1,   def: 16,  note: '出口平台 y；derive 15..16，基準 terrain y=16' },

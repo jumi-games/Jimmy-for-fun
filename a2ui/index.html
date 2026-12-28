@@ -350,8 +350,16 @@ function applyLevel(d,text){
   if(nouns.length)p.flavors=p.flavors.map((f,i)=>[nouns[i%nouns.length].slice(0,2),f[1]])}
  if(d.channel==="deduce"){p.mines=clamp(pr.mines||10,7,10);p.size=8}
  if(d.channel==="herd"){const ids=Object.keys(HERD_ARCHETYPES);
-  p.levelSpec={archetype:ids[(d.seed||initialSeed)%3],
-   params:{quota:clamp(pr.quota||7,5,8),spawnMs:clamp(pr.spawnMs||900,800,1200),
+  const arch=ids[(d.seed||initialSeed)%3];
+  /* server 的 quota 6/7/8 是難度分級（簡單/普通/困難），不是玩家配額：
+     原型由 seed 決定、server 不知道是哪個，cliff 校準後配額只准 4-5
+     （quota7 陌生人勝率 2-6% 是假門檻）。照分級映射進原型 ranges，
+     不然一句話路徑的 cliff 永遠被 herdFromSpec 壓成 5、分級失效。 */
+  const[lo,hi]=HERD_ARCHETYPES[arch].ranges.quota;
+  const tier=clamp(pr.quota||7,6,8);
+  const quota=tier<=6?lo:tier>=8?hi:lo+Math.round((hi-lo)/2);
+  p.levelSpec={archetype:arch,
+   params:{quota,spawnMs:clamp(pr.spawnMs||900,800,1200),
     pitW:clamp(pr.pitW||4,3,4),wallH:8,plugX:3,slabThick:3,plateauRow:6,floatCount:8}}}
  initialSeed=(d.seed||initialSeed)>>>0;
  p.sourceNote=d.source==="llm"?"這一關是焗米照你的句子想的喵。":"這一關焗米用老方法填的，不是照句子想的喵。";
