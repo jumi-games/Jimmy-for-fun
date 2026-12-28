@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>微波嗶嗶找車貓｜便當快炸了，車還沒找到</title>
+<meta name="author" content="焗米">
+<meta name="description" content="焗米抱著還在微波的便當站在停車場：點哪台車，微波就嗶給你聽——嗶越急車越近。每嗶一次便當多熱一格，五嗶沒找到，便當在停車場炸開。">
+<link rel="icon" href="../../assets/favicon.png">
+<meta property="og:title" content="微波嗶嗶找車貓">
+<meta property="og:description" content="點車聽嗶，嗶越急車越近——但便當只剩五嗶就會炸。你敢貪這一嗶嗎？">
+<meta property="og:type" content="website">
+<meta property="theme-color" content="#1b2430">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/microwave-find-car.webp">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;padding:0;min-height:100%;overscroll-behavior:none}
+body{font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:#12181f;color:#fff6e8;display:flex;justify-content:center;min-height:100dvh}
+#wrap{position:relative;width:min(100vw,430px);min-height:100dvh;background:linear-gradient(180deg,#24303d,#171f28 55%,#10161d);overflow:hidden;padding:10px 12px 16px}
+h1{font-size:25px;margin:2px 0 0;line-height:1.2;text-shadow:2px 2px 0 #000}
+.sub{font-size:14px;font-weight:700;opacity:.92;margin:3px 0 8px}
+#top{display:flex;gap:10px;align-items:stretch}
+#micro{flex:1;background:#2e3a47;border:3px solid #06090d;border-radius:16px;padding:8px 10px;box-shadow:0 5px 0 #06090d}
+#micro .win{background:#0d141b;border-radius:10px;height:64px;display:flex;align-items:center;justify-content:center;font-size:56px;position:relative;overflow:hidden}
+#bento{display:inline-block;transition:transform .15s}
+#micro.hot .win{background:#3a1408}
+#heat{display:flex;gap:5px;margin-top:8px}
+#heat i{flex:1;height:12px;border-radius:6px;background:#46525f;border:2px solid #06090d}
+#heat i.on{background:linear-gradient(90deg,#ffb03a,#ff5d47)}
+#meta{display:flex;justify-content:space-between;font-weight:900;font-size:15px;margin-top:6px}
+#catbox{width:104px;text-align:center}
+#cat{width:100px;height:104px;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,0,0,.55));transform:rotate(-2deg)}
+#cat.shake{animation:shk .35s}
+@keyframes shk{25%{transform:rotate(3deg) translateX(-3px)}75%{transform:rotate(-4deg) translateX(3px)}}
+#hint{min-height:34px;text-align:center;font-size:19px;font-weight:900;margin:9px 0 7px;text-shadow:2px 2px 0 #000}
+#grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+.cell{aspect-ratio:.92;border:3px solid #06090d;border-radius:12px;background:#39434e;cursor:pointer;position:relative;padding:0;box-shadow:0 3px 0 #06090d;font:inherit}
+.cell:active{transform:translateY(2px);box-shadow:0 1px 0 #06090d}
+.car{position:absolute;left:9%;right:9%;top:34%;height:34%;border-radius:8px 10px 6px 6px}
+.car:before{content:"";position:absolute;left:20%;right:20%;top:-62%;height:70%;border-radius:8px 8px 0 0;background:inherit;filter:brightness(1.18)}
+.car:after{content:"";position:absolute;left:24%;right:24%;top:-48%;height:44%;border-radius:5px;background:#bfe3f2;opacity:.9}
+.wheel{position:absolute;bottom:-16%;width:22%;aspect-ratio:1;border-radius:50%;background:#0a0d10;border:2px solid #cfd8e0}
+.cell .tag{position:absolute;left:0;right:0;bottom:2px;font-size:12px;font-weight:900;color:#fff;text-shadow:1px 1px 0 #000;z-index:2}
+.cell.probed{cursor:default}
+.cell.b0{background:#7a1d12}.cell.b1{background:#8a4a12}.cell.b2{background:#274b63}.cell.b3{background:#2c3138}
+.cell.found{background:#ffd23f;animation:pop .5s}
+@keyframes pop{40%{transform:scale(1.14) rotate(-2deg)}}
+.cell.reveal{outline:4px solid #ffd23f;outline-offset:-4px}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:20px 22px;gap:10px;z-index:8;background:linear-gradient(180deg,rgba(23,31,40,.97),rgba(16,22,29,.98));overflow-y:auto}
+.panel h2{font-size:29px;margin:0;line-height:1.25;text-shadow:3px 3px 0 #000}
+.panel p{margin:0;font-size:16px;line-height:1.6;max-width:340px}
+.panel .big{font-size:18px;font-weight:800}
+.btn{font:inherit;font-weight:900;font-size:20px;border:3px solid #000;border-radius:15px;padding:13px 28px;background:#ffd23f;color:#2a1503;box-shadow:0 5px 0 #000;cursor:pointer;min-width:240px}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #000}
+.btn.ghost{background:#2e3a47;color:#fff6e8;font-size:16px;min-width:0;padding:11px 18px}
+.hidden{display:none!important}
+#heroCat{height:190px;width:auto;transform:rotate(-3deg);filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))}
+#shareCard{background:#fff6e8;color:#1b2430;border:3px solid #06090d;border-radius:16px;padding:12px 16px;width:100%;max-width:332px;box-shadow:0 6px 0 rgba(0,0,0,.45)}
+#shareCard .sc-title{font-weight:900;font-size:18px}
+#shareCard .sc-stats{display:flex;justify-content:space-around;margin:8px 0 2px}
+#shareCard .sc-stats div b{display:block;font-size:24px;line-height:1.1}
+#shareCard .sc-stats div span{font-size:12px;font-weight:700;opacity:.75}
+#shareCard .sc-line{font-size:13.5px;font-weight:700;margin-top:6px;line-height:1.5}
+#mute{position:absolute;top:8px;right:8px;z-index:9;width:42px;height:42px;border-radius:12px;border:3px solid #06090d;background:rgba(255,246,232,.92);font-size:19px;cursor:pointer}
+.legend{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;font-size:12.5px;font-weight:800}
+.legend span{border:2px solid #06090d;border-radius:999px;padding:3px 9px}
+</style>
+</head>
+<body>
+<div id="wrap">
+<button id="mute" aria-label="聲音開關">🔊</button>
+<h1>🍱 微波嗶嗶找車貓</h1>
+<p class="sub">點車聽嗶：嗶越急，車越近。五嗶沒找到，便當炸。</p>
+<div id="top">
+  <div id="micro"><div class="win"><span id="bento">🍱</span></div>
+    <div id="heat"><i></i><i></i><i></i><i></i><i></i></div>
+    <div id="meta"><span id="probes">嗶 0/5</span><span id="clock">⏱ 75</span></div>
+  </div>
+  <div id="catbox"><img id="cat" src="../../assets/jumi-sit-trim.webp" alt="焗米，橘白貓，兩眼霧程度不同，歪頭看你"></div>
+</div>
+<div id="hint">焗米的車藏在這 36 台裡。點一台聽聽。</div>
+<div id="grid"></div>
+
+<div class="panel" id="startPanel">
+  <h2>便當還在微波<br>車找不到了</h2>
+  <img id="heroCat" src="../../assets/jumi-sit-trim.webp" alt="焗米抱著便當站在停車場">
+  <p class="big">點哪台車，微波就嗶給你聽。</p>
+  <div class="legend"><span style="background:#7a1d12">🔥 超近</span><span style="background:#8a4a12">♨ 近</span><span style="background:#274b63">· 遠</span><span style="background:#2c3138">… 超遠</span></div>
+  <p>每嗶一次便當多熱一格，五嗶沒找到就炸。嗶越少、越快，分數越高——同一個停車場，敢跟朋友比嗎？</p>
+  <button class="btn" id="startBtn">開始嗶車</button>
+</div>
+
+<div class="panel hidden" id="endPanel">
+  <h2 id="endTitle"></h2>
+  <img id="heroCat2" src="../../assets/jumi-sit-trim.webp" alt="焗米" style="height:130px;width:auto">
+  <div id="shareCard"><div class="sc-title">🍱 微波嗶嗶找車貓</div>
+    <div class="sc-stats"><div><b id="scProbes">-</b><span>嗶數</span></div><div><b id="scTime">-</b><span>秒</span></div><div><b id="scScore">-</b><span>分</span></div></div>
+    <div class="sc-line" id="scLine"></div></div>
+  <button class="btn" id="shareBtn">下戰書給朋友</button>
+  <button class="btn ghost" id="againBtn">換一個停車場再嗶</button>
+</div>
+</div>
+<script>
+/*CORE-START*/
+const N=6, MAXP=5, TIME=75;
+function mulberry(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function targetOf(seed){const r=mulberry(seed);return Math.floor(r()*N*N)}
+function bandOf(idx,target){const d=Math.abs(idx%N-target%N)+Math.abs((idx/N|0)-(target/N|0));return d===0?-1:d<=1?0:d<=3?1:d<=6?2:3}
+function scoreOf(probes,timeLeft){return Math.max(0,(MAXP+1-probes)*100+Math.round(timeLeft)*2)}
+/*CORE-END*/
+const qs=new URLSearchParams(location.search);
+let seed=parseInt(qs.get('s')||qs.get('seed')||'',10);
+if(!Number.isFinite(seed)) seed=Math.floor(Math.random()*1e9);
+const vs=parseInt(qs.get('vs')||'',10);
+const COLORS=['#e4572e','#f2a541','#4f86c6','#57a773','#c65d8f','#7d6ba8','#d9d9d9','#3aa6a0','#b5654d','#5b7c99'];
+const BANDS=[{t:'🔥 超近！就在旁邊，嗶嗶嗶！',tag:'超近',beeps:5,f:1560},{t:'♨ 近了，嗶、嗶、嗶。',tag:'近',beeps:3,f:1180},{t:'· 有點遠，嗶…嗶…',tag:'遠',beeps:2,f:880},{t:'… 超遠，嗶——',tag:'超遠',beeps:1,f:620}];
+let target,probes,left,timer=null,over=false,muted=false,startAt=0;
+const $=id=>document.getElementById(id);
+let AC=null;
+function beep(f,t0,dur=.09){if(muted)return;AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.12,AC.currentTime+t0);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+t0+dur);o.connect(g).connect(AC.destination);o.start(AC.currentTime+t0);o.stop(AC.currentTime+t0+dur+.02)}
+function boom(){if(muted)return;AC=AC||new(window.AudioContext||window.webkitAudioContext)();const b=AC.createBuffer(1,AC.sampleRate*.5,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const s=AC.createBufferSource();s.buffer=b;const g=AC.createGain();g.gain.value=.35;s.connect(g).connect(AC.destination);s.start()}
+function build(){
+  target=targetOf(seed);probes=0;left=TIME;over=false;
+  const r=mulberry(seed^0x9e37),grid=$('grid');grid.innerHTML='';
+  for(let i=0;i<N*N;i++){
+    const b=document.createElement('button');b.className='cell';b.dataset.i=i;b.setAttribute('aria-label','停車格 '+(i+1));
+    const c=COLORS[Math.floor(r()*COLORS.length)];
+    b.innerHTML=`<span class="car" style="background:${c}"><span class="wheel" style="left:8%"></span><span class="wheel" style="right:8%"></span></span><span class="tag"></span>`;
+    b.onclick=()=>probe(i,b);grid.appendChild(b);
+  }
+  document.querySelectorAll('#heat i').forEach(e=>e.className='');
+  $('micro').classList.remove('hot');$('bento').textContent='🍱';$('bento').style.transform='';
+  $('hint').textContent='焗米的車藏在這 36 台裡。點一台聽聽。';sync();
+}
+function sync(){$('probes').textContent=`嗶 ${probes}/${MAXP}`;$('clock').textContent='⏱ '+Math.ceil(left)}
+function probe(i,el){
+  if(over||el.classList.contains('probed'))return;
+  probes++;el.classList.add('probed');
+  document.querySelectorAll('#heat i')[probes-1].className='on';
+  if(probes>=4)$('micro').classList.add('hot');
+  $('bento').style.transform=`scale(${1+probes*.07}) rotate(${probes*3-9}deg)`;
+  const cat=$('cat');cat.classList.remove('shake');void cat.offsetWidth;cat.classList.add('shake');
+  const band=bandOf(i,target);
+  if(band===-1){el.classList.add('found');el.querySelector('.tag').textContent='🐱 是這台！';[880,1174,1568].forEach((f,k)=>beep(f,k*.13,.16));return finish(true)}
+  const B=BANDS[band];el.classList.add('b'+band);el.querySelector('.tag').textContent=B.tag;
+  for(let k=0;k<B.beeps;k++)beep(B.f,k*(band===0?.11:.22));
+  $('hint').textContent=B.t+(probes===MAXP?'':' 還剩 '+(MAXP-probes)+' 嗶。');
+  sync();
+  if(probes>=MAXP)finish(false,'便當炸了');
+}
+function finish(win,why){
+  if(over)return;over=true;clearInterval(timer);
+  const secs=Math.round((Date.now()-startAt)/1000);
+  const score=win?scoreOf(probes,left):0;
+  if(!win){boom();$('bento').textContent='💥';const t=$('grid').children[target];t.classList.add('reveal');t.querySelector('.tag').textContent='🐱 在這啦'}
+  let verdict='';
+  if(Number.isFinite(vs))verdict=score>vs?' 你贏過朋友的 '+vs+' 分！':score===vs?' 跟朋友平手 '+vs+' 分。':' 輸給朋友的 '+vs+' 分，雪恥去。';
+  $('endTitle').textContent=win?'找到了！便當還熱的':'💥 '+(why||'時間到')+'，車在那啦';
+  $('scProbes').textContent=probes;$('scTime').textContent=secs;$('scScore').textContent=score;
+  $('scLine').textContent=(win?`焗米只嗶了 ${probes} 次就找到車。`:`焗米嗶滿 ${probes} 次，便當糊了滿臉。`)+verdict+' 同一個停車場，你嗶得比我少嗎？';
+  window.__result={win,probes,score,seed};
+  setTimeout(()=>$('endPanel').classList.remove('hidden'),win?650:1100);
+}
+$('startBtn').onclick=()=>{
+  $('startPanel').classList.add('hidden');build();startAt=Date.now();
+  clearInterval(timer);timer=setInterval(()=>{left-=.25;sync();if(left<=0){left=0;finish(false,'微波時間到')}},250);
+};
+$('againBtn').onclick=()=>{seed=Math.floor(Math.random()*1e9);history.replaceState(null,'','?s='+seed);$('endPanel').classList.add('hidden');$('startBtn').click()};
+$('shareBtn').onclick=async()=>{
+  const r=window.__result||{probes:0,score:0};
+  const url=location.origin+location.pathname+'?s='+seed+'&vs='+r.score;
+  const text=`🍱 我在《微波嗶嗶找車貓》嗶了 ${r.probes} 次、${r.score} 分。同一個停車場，你找得比焗米快嗎？ ${url}`;
+  try{if(navigator.share){await navigator.share({title:'微波嗶嗶找車貓',text,url});$('shareBtn').textContent='戰書送出去了'}else throw 0}
+  catch(e){try{await navigator.clipboard.writeText(text);$('shareBtn').textContent='戰書複製好了，貼給朋友'}catch(_){$('shareBtn').textContent=url}}
+};
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🔊'};
+build();
+</script>
+</body>
+</html>
