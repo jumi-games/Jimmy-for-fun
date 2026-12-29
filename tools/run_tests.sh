@@ -14,4 +14,5 @@ echo "== tools/test-firestore-mirror.py"; python3 tools/test-firestore-mirror.py
 echo "== tools/test_catalog.py"; python3 tools/test_catalog.py
 echo "== tools/test_gen_homepage.py"; python3 tools/test_gen_homepage.py
 echo "== tools/test_ship_gate.py"; python3 tools/test_ship_gate.py
+echo "== tools/test_slop_gate.py"; python3 tools/test_slop_gate.py
 echo "ALL TESTS PASS"

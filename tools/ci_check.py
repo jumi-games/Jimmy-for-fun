@@ -61,6 +61,12 @@ Checks:
      (art direction + style reference, external resource evidence or
      why-not, BGM + >=3 SFX + alignment with real audio code, existing
      390px screenshot, checker PASS). Missing any = ERROR.
+ 17. Slop gate (tools/slop_gate.py, 2026-12-29 "not just art,
+     everything"): every slop-briefs/*.json (post/report/video/game/
+     code) must carry exclusive real material, a replaceability-test
+     self-answer, concrete evidence, and an independent checker slop
+     PASS, plus type substance (no generic motivational post, no
+     event-less report, no silent video, no mock-as-real code).
 """
 import argparse, base64, glob, json, os, re, shutil, subprocess, sys, tempfile
 import urllib.parse, xml.etree.ElementTree as ET
@@ -203,7 +209,11 @@ def resolve_ref(root, page, url):
     """Map a reference to a local Path, or None if not a local file ref."""
     url = url.strip()
     if not url or url.startswith(("#", "data:", "mailto:", "tel:", "javascript:",
-                                   "blob:", "about:")) or "${" in url or "{{" in url:
+                                   "blob:", "about:", "%23")) or "${" in url or "{{" in url or "%3C" in url:
+        # %23 = percent-encoded "#" fragment inside a data: SVG URI
+        # (e.g. filter='url(%23n)'); the CSS url() regex also matches the
+        # nested url() inside data:image/svg+xml,... -- not a file ref.
+        # Root-cause fix 2026-12-29 (ktv frost noise false positive).
         return None
     if url.startswith("//"):
         return None
@@ -767,6 +777,14 @@ def main():
     import ship_gate
     for e in ship_gate.check_new_games(root):
         err("shipgate", e)
+
+    # 17. slop gate (2026-12-29): not just art, everything -- any brief
+    # committed under slop-briefs/ (post/report/video/game/code) must
+    # prove exclusive real material, replaceability self-answer,
+    # concrete evidence, independent checker slop PASS + type substance.
+    import slop_gate
+    for e in slop_gate.check_brief_dir(root):
+        err("slopgate", e)
 
     # 8. size budgets
     total = 0
