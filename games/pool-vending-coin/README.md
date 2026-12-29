@@ -42,3 +42,31 @@
 - `index.html` — 單檔遊戲（邏輯核心在 `/*CORE-START*/` 段，無 DOM 依賴；
   `?seed=N` 同泳道挑戰）
 - `sim.mjs` — 退化模擬，抽核心跑真規則
+
+## 2026-12-29 美術/聲音修復（審計 B：美術4 聲音3 外部4）
+
+機制不變。美術改「Hockney 泳池水光 × 錢湯磁磚」：午後暖陽統一光源
+（右上暖高光、左下青影）、預渲染磁磚紋理（每磚色差/釉面斑/焦散光網）、
+浮標球體受光+投影、販賣機鈑金漸層/玻璃斜反光/拉絲鋼投幣面板/燈暈/
+甲板投影、焗米毛色漸層+虎斑+輪廓光+接觸陰影+水下罩染+水線泡沫、
+首尾真貓照片加暖陽暈/接觸影/水線融入場景、HUD 與按鈕去 emoji、
+全場暖陽暈+暗角+顆粒烘焙 overlay 綁同一張畫。效能快取：磁磚整條、
+浮標 sprite、販賣機三態 sprite、甲板與 grade 半解析烘焙；dt 上限
+0.05→0.1 低 fps 不膨脹遊戲時間。
+
+外部/既有資產（授權）：池邊木紋 Poly Haven `old_wooden_floor_02`
+（CC0，`assets/sprites/pool-wood-cc0.webp`，首屏頁尾標示）；BGM
+`assets/music/bgm-cheerful-loop.mp3`、結算 sting
+`jingle-victory/jingle-fail`、出罐 `jingle-can-open` 皆焗米音樂庫
+本機原創程序合成（見 `assets/music/README.md`）；真貓照片為自家資產。
+
+聲音對位：開局 BGM loop（結算退至 0.16）、投幣金屬泛音+進槽喀噠、
+卡幣悶卡聲、拍機台鈑金砰+共鳴（拍對加確認音）、划水低通水花、
+超車 whoosh+上行三音、出罐 can-open jingle、勝/負 sting；
+「聲音：開/關」鈕同時控制 BGM 與合成音效。
+
+驗證：headless Chromium 390×844 真玩整局（bot 依遊戲時間交替划+
+綠區拍機）超車 5/6、卡幣 1、拍機 3 全對、警報 0、1095 分時間到；
+pageerror 0（本機 /api/* 404 為 mobile.js 既有行為）；mp3 四檔皆
+實際載入；`node sim.mjs 500` 退化策略仍全 0%、懂玩 93%（機制未動）。
+before/after 截圖在公司帳本 `fix-pool-vending/`。
