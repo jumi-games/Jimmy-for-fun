@@ -372,7 +372,7 @@ function deriveVariant(p,sd){
   return q}
  if(q.channel==="herd"){
   let spec=p.levelSpec||null;
-  if(!spec&&params.get("herdSpec")){try{spec=JSON.parse(params.get("herdSpec"))}catch(e){spec=null}}
+  if(!spec&&!p.noHerdSpecUrl&&params.get("herdSpec")){try{spec=JSON.parse(params.get("herdSpec"))}catch(e){spec=null}}
   if(!spec){const ids=Object.keys(HERD_ARCHETYPES),id=ids[h%3],pr={};
    Object.entries(HERD_ARCHETYPES[id].ranges).forEach(([k,[lo,hi]],i)=>{
     pr[k]=lo+((h>>>(3+i*4))%(hi-lo+1))});
@@ -520,6 +520,14 @@ $("#again").onclick=()=>{clearVs();initialSeed=(Math.random()*1e9)|0;
   start(applyLevel({channel:"herd",title:cur.levelTitle,
    law:(cur.law||"").replace(/^(法則：|Rule: )/,""),theme:{nouns:cur.themeNouns||[]},
    params:rest,source:cur.levelData.src,seed:initialSeed},cur.userSentence||cur.sentence,true))}
+ /* 非生成 herd（預設卡/fallback）同病：deriveVariant 把派生的 levelSpec 寫回
+    cur，again 只換 seed 直接 start(cur) 會沿用舊 spec——「換一局」是假的，
+    分享連結 seed 卻是新的，朋友照 seed 派生出另一原型（實測 turn-and-dig
+    變 bomb-wall，畫面還寫同一局）。剝掉 levelSpec 用新 seed 重派生，
+    盤面與分享 seed 才對齊。herdSpec URL 是 QA 入口，again 後不准再讀，
+    不然 QA 進場 again 仍同盤。 */
+ else if(cur.channel==="herd"&&!cur.fixedParams){
+  const p={...cur};delete p.levelSpec;p.noHerdSpecUrl=true;start(p)}
  else start(cur)};
 function start(p){seed=initialSeed;cur=deriveVariant(p,initialSeed);p=cur;clearAll();$("#home").style.display="none";$("#stage").style.display="block";
  $("#end").style.display="none";$("#sentence").textContent=EN?"“"+p.sentence+"”":"「"+p.sentence+"」";/* 首屏不留法則行：目標與工具數提示裡都有，再寫一次就是文字牆。盤面進第一屏優先。 */

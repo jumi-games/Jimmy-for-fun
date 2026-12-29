@@ -103,3 +103,9 @@ Wired 6款：cocoa(bg8-winter-alley+jumi8-bowl-head開場)/nap(輸局jumi-motion
 foggy-gifts(tex-snowflake-cut舞台底紋)/dance3d(tex-papercut-red地板)/arena-sumo(tex-papercut-cream土俵)。
 分工：員工A姿勢表(首版退回)/員工B配角道具表12/員工C貼圖4+影片盤點+接入稽核/老闆bg2+重生姿勢+切圖+motion+接入驗收。
 影片盤點：原始影片只有2支不重複(media_library與files為同檔副本)，無蹭人/吃東西段落；待抽 pin(A19.5-24s)/lounge(B8-11s)。
+
+## 洗衣批 2026-12-29 (6)
+程式 sprite（Pillow 4x 超取樣，256×256 透明 PNG，四角 alpha=0 驗證過），家風達達拼貼：奶油/褪橘/深綠、粗墨描邊、抖線撕邊、紙紋顆粒。
+laundry-sock（條紋襪，濕滴水）/ laundry-shirt（褪橘 T 恤，濕下襬）/ laundry-towel（深綠厚毛巾，流蘇+濕斑）/
+laundry-bubble（泡泡串/泡沫團）/ laundry-net（夜市撈金魚紙網，半透明紙面+濕破洞）/ laundry-detergent（洗衣精瓶，泡泡波浪標籤無字）。
+接入 spin-scoop-cat《脫水撈衣貓》（洗衣機脫水×夜市撈金魚）。預覽 contact sheet 存 goal hidden_files/token-burn/2026-12-29-am/laundry-sprites-contact.png（棋盤+深底親眼驗過）。

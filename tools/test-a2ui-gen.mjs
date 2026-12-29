@@ -569,6 +569,16 @@ t('genQuotaLimits: env can only lower', (() => {
       && !/[\u3400-\u9fff]/.test(cjkEn.law + cjkEn.sourceNote));
   }
 
+// herd again 假同盤防漏（2026-12-29 真頁面量測：預設卡 again 沿用舊 levelSpec、
+// 分享 seed 卻換新，朋友拿到另一原型）。行為證據在 hidden probe；此處守修復不被刪。
+{
+  const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  const againOk = (h) => h.includes('delete p.levelSpec') && h.includes('noHerdSpecUrl=true')
+    && h.includes('!p.noHerdSpecUrl&&params.get("herdSpec")');
+  t('herd again strips levelSpec + blocks herdSpec URL re-read', againOk(html));
+  t('negative: removing levelSpec strip is caught',
+    !againOk(html.replace('delete p.levelSpec', '/*gone*/')));
+}
 globalThis.fetch = realFetch;
 console.log(`\n${pass} pass, ${fail} fail`);
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');

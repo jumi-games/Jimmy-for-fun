@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>脫水撈衣貓｜洗衣機甩出濕衣服，紙網撈得住嗎</title>
+<meta name="author" content="焗米">
+<meta name="description" content="洗衣機脫水把襪子、T恤、濕毛巾全甩出來，焗米只有夜市撈金魚的紙網。拖網接衣服衝 360 分：毛巾分數最高、一撈紙網撕一大塊，躲掉又會淹水。">
+<link rel="icon" href="../../assets/favicon.png">
+<meta property="og:title" content="脫水撈衣貓">
+<meta property="og:description" content="濕毛巾 55 分，紙網撕 5 格。你貪不貪？同一個連結，朋友跟你撈同一批衣服。">
+<meta property="og:type" content="website"><meta name="theme-color" content="#0b2e35">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/spin-scoop-cat.webp">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;min-height:100%;overscroll-behavior:none}
+body{font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:#06222a;color:#fff6e8;display:flex;justify-content:center;min-height:100dvh}
+#wrap{position:relative;width:min(100vw,430px);min-height:100dvh;overflow:hidden;padding:10px 12px 16px;background:linear-gradient(180deg,#0e3d47,#0b2e35 55%,#06222a)}
+h1{font-size:27px;margin:2px 0 0;text-shadow:2px 2px 0 #000}
+.sub{font-size:14px;font-weight:800;opacity:.94;margin:3px 0 8px}
+#hud{display:flex;gap:8px;align-items:stretch}
+.hudbox{flex:1;background:#fff6e8;color:#17303a;border:3px solid #06090d;border-radius:13px;padding:6px 9px;box-shadow:0 4px 0 #06090d;font-weight:900}
+.hudbox .lab{font-size:11px;opacity:.75}.hudbox .val{font-size:19px;line-height:1.15}
+#netBar{height:10px;background:#cfe3ea;border:2px solid #06090d;border-radius:6px;overflow:hidden;margin-top:3px}
+#netFill{height:100%;width:100%;background:linear-gradient(90deg,#37c978,#ffd23f);transition:width .3s}
+#hint{min-height:30px;text-align:center;font-size:17px;font-weight:900;margin:7px 0 5px;text-shadow:2px 2px 0 #000}
+#stage{position:relative;border:3px solid #06090d;border-radius:18px;overflow:hidden;box-shadow:0 6px 0 #06090d;background:#0a3540}
+canvas{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:20px;gap:11px;z-index:8;background:linear-gradient(180deg,rgba(11,46,53,.96),rgba(6,34,42,.98));overflow-y:auto}
+.panel h2{font-size:29px;margin:0;line-height:1.3;text-shadow:3px 3px 0 #000}
+.panel p{margin:0;font-size:16px;line-height:1.65;max-width:340px}
+.btn{font:inherit;font-weight:900;font-size:20px;border:3px solid #000;border-radius:15px;padding:13px 28px;background:#ffd23f;color:#2a1503;box-shadow:0 5px 0 #000;cursor:pointer;min-width:240px}
+.btn.ghost{background:#1d4353;color:#fff6e8;font-size:16px;min-width:0;padding:11px 18px}
+.hidden{display:none!important}
+#heroCat{height:160px;width:auto;filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))}
+#shareCard{background:#fff6e8;color:#17303a;border:3px solid #06090d;border-radius:16px;padding:12px 16px;width:100%;max-width:332px}
+#shareCard .t{font-weight:900;font-size:18px}
+.legend{display:flex;gap:8px;justify-content:center}
+.legend div{background:rgba(255,246,232,.12);border:2px solid rgba(255,246,232,.4);border-radius:12px;padding:6px 8px;font-size:13px;font-weight:900}
+.legend img{width:40px;height:40px;object-fit:contain;display:block;margin:0 auto}
+</style></head><body>
+<div id="wrap">
+<h1>🧺 脫水撈衣貓</h1>
+<div class="sub">洗衣機脫水甩出濕衣服，你只有夜市撈金魚的紙網。</div>
+<div id="hud">
+ <div class="hudbox"><div class="lab">分數 / 目標 360</div><div class="val" id="scoreVal">0</div></div>
+ <div class="hudbox"><div class="lab">紙網耐久</div><div class="val" id="netVal">24</div><div id="netBar"><div id="netFill"></div></div></div>
+ <div class="hudbox"><div class="lab">落地淹水 / 6</div><div class="val" id="floodVal">💧0</div></div>
+</div>
+<div id="hint">拖紙網接衣服！毛巾最貴，也最撕網。</div>
+<div id="stage"><canvas id="cv" width="390" height="600"></canvas></div>
+
+<div class="panel" id="startPanel">
+ <img id="heroCat" src="../../assets/jumi-stand-trim.webp" alt="焗米">
+ <h2>洗衣機門彈開了<br>衣服全飛出來</h2>
+ <div class="legend">
+  <div><img src="../../assets/sprites/laundry-sock.png" alt="襪子">襪子 12 分<br>撕網 1</div>
+  <div><img src="../../assets/sprites/laundry-shirt.png" alt="T恤">T恤 30 分<br>撕網 2</div>
+  <div><img src="../../assets/sprites/laundry-towel.png" alt="濕毛巾">濕毛巾 55 分<br>撕網 5・斷連鎖</div>
+ </div>
+ <p>拖紙網接衣服，連續接有連鎖加分，衝 <b>360 分</b>。<br>毛巾分數最高，一撈紙網撕一大塊；躲掉它，落地淹水，<b>淹 6 件</b>就完了。紙網破了也完了。<br>貪不貪那條毛巾，你決定。</p>
+ <button class="btn" id="startBtn">拿紙網，開撈</button>
+ <p style="font-size:13px;opacity:.85">同一個連結，朋友跟你撈同一批衣服。</p>
+</div>
+
+<div class="panel hidden" id="endPanel">
+ <h2 id="endTitle"></h2>
+ <div id="shareCard"><div class="t">🧺 脫水撈衣貓</div><div id="shareText"></div></div>
+ <button class="btn" id="shareBtn">丟給朋友撈同一批</button>
+ <button class="btn ghost" id="againBtn">再撈一次（同一批）</button>
+ <a class="btn ghost" href="../../" style="text-decoration:none">回焗米遊戲公司</a>
+</div>
+</div>
+<script src="../../assets/sfx.js"></script>
+<script src="../../assets/meow.js"></script>
+<script src="../../assets/jumi-juice.js"></script>
+<script src="../../assets/jumi-cloth.js"></script>
+<script src="../../assets/jumi-sprite.js"></script>
+<script src="../../assets/share-card.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+let seed=parseInt(params.get('seed'))||20261229;
+/* CORE（與 sim.mjs 同常數）：決策=毛巾 55 分撕網 5 斷連鎖，躲毛巾省網但淹水 6 件敗。
+   sim4000：閒置 0%／亂拖 0%／全貪 56.7%／只接輕 68.5%／懂取捨 86.5% */
+const TYPES=[
+ {id:'sock',p:.45,score:12,tear:1,size:52,img:'laundry-sock.png',name:'襪子'},
+ {id:'shirt',p:.30,score:30,tear:2,size:66,img:'laundry-shirt.png',name:'T恤'},
+ {id:'towel',p:.25,score:55,tear:5,size:78,img:'laundry-towel.png',name:'濕毛巾'}];
+const HP=24,FLOOD=6,TIME=45,SPAWN=.8,WIN=360,NET_Y=492,W=390,H=600;
+function rng(s){let x=s>>>0;return()=>{x=(x*1664525+1013904223)>>>0;return x/4294967296}}
+const imgs={};
+for(const n of['laundry-sock.png','laundry-shirt.png','laundry-towel.png','laundry-bubble.png','laundry-net.png','laundry-detergent.png']){
+ const i=new Image();i.src='../../assets/sprites/'+n;imgs[n]=i;}
+const cv=$('cv'),ctx=cv.getContext('2d');
+let queue,items,parts,pops,netX,targetX,hp,miss,score,combo,caught,towels,spawnT,elapsed,running,over,lastT,drumA,catState,catT;
+const cat=(window.JumiSprite)?JumiSprite.create({pose:'stand'}):null;
+/* 背景曬衣繩毛巾：jumi-cloth verlet 真布料，兩夾固定、風吹飄 */
+let cloth=null;
+if(window.JumiCloth){cloth=JumiCloth.create({x:292,y:36,w:76,h:54,cols:11,rows:8});cloth.pin(0,0);cloth.pin(10,0);}
+function reset(newSeed){
+ seed=newSeed;const rand=rng(seed);queue=[];
+ for(let i=0;i<Math.floor(TIME/SPAWN);i++){
+   const r=rand();let acc=0,type=TYPES[0];
+   for(const ty of TYPES){acc+=ty.p;if(r<acc){type=ty;break}}
+   queue.push({type,x:30+rand()*(W-60)});
+ }
+ items=[];parts=[];pops=[];netX=W/2;targetX=W/2;hp=HP;miss=0;score=0;combo=0;caught=0;towels=0;
+ spawnT=0;elapsed=0;running=true;over=false;drumA=0;catState='idle';catT=0;
+ $('endPanel').classList.add('hidden');$('startPanel').classList.add('hidden');
+ $('hint').textContent='拖紙網接衣服！毛巾最貴，也最撕網。';
+ render();lastT=performance.now();requestAnimationFrame(tick);
+}
+function render(){
+ $('scoreVal').textContent=score;$('netVal').textContent=Math.max(0,hp);
+ $('netFill').style.width=Math.max(0,hp/HP*100)+'%';
+ $('floodVal').textContent='💧'.repeat(Math.min(miss,6))+(miss?'':'0');
+}
+function splash(x,y,n,color){
+ for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*220,vy:-Math.random()*200-40,t:.5+Math.random()*.3,r:2+Math.random()*4,c:color||'#9be7ff'});
+}
+function tick(now){
+ if(!running)return;
+ const dt=Math.min(.05,(now-lastT)/1000);lastT=now;elapsed+=dt;drumA+=dt*9;catT-=dt;
+ if(catT<=0)catState='idle';
+ /* 網跟手，速度上限逼走位決策（sim NET_SPEED 同量級） */
+ const d=targetX-netX,step=560*dt;
+ netX+=Math.max(-step,Math.min(step,d));netX=Math.max(40,Math.min(W-40,netX));
+ spawnT-=dt;
+ if(spawnT<=0&&queue.length){
+   spawnT=SPAWN;const q=queue.shift();
+   items.push({type:q.type,x:q.x,y:150,vy:30,vx:(q.x-W/2)*.25,rot:(Math.random()-.5)*.6,vr:(Math.random()-.5)*2.4,done:false});
+   try{JumiSFX.play('pop')}catch(e){}
+ }
+ for(const it of items){
+   if(it.done)continue;
+   it.vy+=320*dt;it.y+=it.vy*dt;it.x+=it.vx*dt;it.rot+=it.vr*dt;
+   if(it.y>=NET_Y&&it.y<NET_Y+46&&Math.abs(it.x-netX)<=46){it.done=true;onCatch(it);}
+   else if(it.y>H-42){it.done=true;onMiss(it);}
+ }
+ items=items.filter(i=>!i.done);
+ parts=parts.filter(p=>p.t>0);
+ for(const p of parts){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=520*dt;}
+ pops=pops.filter(p=>p.t>0);for(const p of pops){p.t-=dt;p.y-=42*dt;}
+ if(cloth)cloth.step(dt,{wind:150,gravity:420,turb:55,t:elapsed});
+ draw(dt);
+ if(!over){
+   if(score>=WIN)finish(true,'score');
+   else if(hp<=0)finish(false,'net');
+   else if(miss>=FLOOD)finish(false,'flood');
+   else if(elapsed>=TIME&&!items.length&&!queue.length)finish(score>=WIN,'time');
+ }
+ if(running)requestAnimationFrame(tick);
+}
+function onCatch(it){
+ caught++;hp-=it.type.tear;splash(netX,NET_Y,it.type.id==='towel'?26:12);
+ let gain;
+ if(it.type.id==='towel'){gain=it.type.score;combo=0;towels++;
+   $('hint').textContent='🫧 濕毛巾撈到了 +55，紙網撕一大塊！';
+   catState='hurt';catT=.7;try{JumiSFX.play('splash');JumiMeow.play('angry')}catch(e){}
+   try{JumiJuice.shake(7)}catch(e){}
+ }else{combo++;gain=it.type.score+Math.min(combo,10)*3;
+   $('hint').textContent=`撈到${it.type.name} +${gain}`+(combo>=3?`・連鎖 ×${combo}`:'');
+   catState='celebrate';catT=.5;try{JumiSFX.play('score')}catch(e){}
+   if(combo>0&&combo%6===0)try{JumiMeow.play('happy')}catch(e){}
+ }
+ score+=gain;pops.push({x:netX,y:NET_Y-34,t:.9,text:'+'+gain,c:it.type.id==='towel'?'#ffd23f':'#fff6e8'});
+ render();
+}
+function onMiss(it){
+ miss++;combo=0;splash(it.x,H-40,16);
+ $('hint').textContent=`💧 ${it.type.name}落地淹水（${miss}/${FLOOD}），連鎖斷了`;
+ catState='hurt';catT=.5;try{JumiSFX.play('splash')}catch(e){}
+ render();
+}
+function draw(dt){
+ /* 夜市洗衣攤：深綠底、燈串、水盆 */
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#10505e');g.addColorStop(.6,'#0b3a45');g.addColorStop(1,'#072a33');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ /* 磁磚牆+掛衣繩剪影，攤位不空 */
+ ctx.strokeStyle='rgba(255,246,232,.07)';ctx.lineWidth=2;
+ for(let y=70;y<H-60;y+=46){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+ for(let x=24;x<W;x+=48){ctx.beginPath();ctx.moveTo(x,60);ctx.lineTo(x,H-60);ctx.stroke();}
+ ctx.strokeStyle='rgba(255,246,232,.55)';ctx.beginPath();ctx.moveTo(0,196);ctx.quadraticCurveTo(60,214,118,198);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(272,198);ctx.quadraticCurveTo(332,214,W,196);ctx.stroke();
+ ctx.strokeStyle='rgba(255,246,232,.5)';ctx.lineWidth=2;ctx.beginPath();
+ ctx.moveTo(0,26);ctx.quadraticCurveTo(W/2,58,W,22);ctx.stroke();
+ for(let i=0;i<9;i++){const x=18+i*44,y=30+Math.sin(i/8*Math.PI)*20;
+   ctx.fillStyle=['#ffd23f','#ff8fa3','#9be7ff'][i%3];ctx.beginPath();ctx.arc(x,y,6,0,6.283);ctx.fill();
+   ctx.fillStyle='rgba(255,210,63,.16)';ctx.beginPath();ctx.arc(x,y,15,0,6.283);ctx.fill();}
+ /* 洗衣機：門開著、滾筒在轉，衣服從這裡甩出來 */
+ ctx.fillStyle='#eaf6fa';ctx.strokeStyle='#06090d';ctx.lineWidth=4;
+ roundRect(118,44,154,132,18);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#17303a';ctx.beginPath();ctx.arc(195,112,50,0,6.283);ctx.fill();ctx.stroke();
+ ctx.save();ctx.beginPath();ctx.arc(195,112,46,0,6.283);ctx.clip();
+ ctx.translate(195,112);ctx.rotate(drumA);
+ for(let i=0;i<6;i++){ctx.rotate(1.047);ctx.fillStyle=['#ffd23f','#ff8fa3','#7fd8c9','#fff6e8'][i%4];
+   ctx.beginPath();ctx.ellipse(30,0,20,13,.5,0,6.283);ctx.fill();}
+ ctx.restore();
+ ctx.fillStyle='#17303a';ctx.font='900 13px sans-serif';ctx.textAlign='center';
+ ctx.fillText('脫水中！',195,64);
+ const det=imgs['laundry-detergent.png'];
+ if(det.complete&&det.naturalWidth)ctx.drawImage(det,282,116,54,54);
+ const bub=imgs['laundry-bubble.png'];
+ if(bub.complete&&bub.naturalWidth){ctx.globalAlpha=.55;ctx.drawImage(bub,124,40,38,38);ctx.drawImage(bub,232,34,32,32);ctx.globalAlpha=1;}
+ /* 曬衣繩真布料毛巾（jumi-cloth） */
+ ctx.strokeStyle='rgba(255,246,232,.75)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(282,34);ctx.lineTo(360,34);ctx.stroke();
+ if(cloth)cloth.draw(ctx,{fill:'#2e7d6b',shade:true,pattern:(c)=>{c.fillStyle='rgba(255,246,232,.85)';c.fillRect(292,72,76,8);c.fillStyle='rgba(240,140,30,.8)';c.fillRect(292,84,76,5);}});
+ const hangS=imgs['laundry-shirt.png'],hangK=imgs['laundry-sock.png'];
+ if(hangS.complete&&hangS.naturalWidth){ctx.globalAlpha=.92;ctx.drawImage(hangS,8,196,62,62);ctx.drawImage(hangS,318,196,62,62);}
+ if(hangK.complete&&hangK.naturalWidth){ctx.drawImage(hangK,66,200,44,44);ctx.globalAlpha=1;}
+ /* 地面水盆與淹水水位 */
+ const waterY=H-38-Math.min(miss,FLOOD)*5;
+ ctx.fillStyle='rgba(64,164,196,.75)';ctx.fillRect(0,waterY,W,H-waterY);
+ ctx.fillStyle='rgba(155,231,255,.8)';
+ for(let x=0;x<W;x+=26){ctx.beginPath();ctx.arc(x+13,waterY,13,Math.PI,0);ctx.fill();}
+ /* 落下衣物（新 sprite） */
+ for(const it of items){
+   const im=imgs[it.type.img],s=it.type.size;
+   ctx.save();ctx.translate(it.x,it.y);ctx.rotate(it.rot);
+   if(im.complete&&im.naturalWidth)ctx.drawImage(im,-s/2,-s/2,s,s);
+   else{ctx.font=s+'px serif';ctx.textAlign='center';ctx.fillText('👕',0,s/3);}
+   ctx.restore();
+   if(it.type.id==='towel'){ctx.fillStyle='#ffd23f';ctx.font='900 13px sans-serif';ctx.textAlign='center';
+     ctx.fillText('55分・撕5',it.x,it.y-s/2-4);}
+ }
+ /* 紙網（新 sprite）+ 撕裂紋（耐久越低裂越多） */
+ const net=imgs['laundry-net.png'];
+ ctx.save();ctx.translate(netX,NET_Y+16);
+ if(net.complete&&net.naturalWidth)ctx.drawImage(net,-52,-52,104,104);
+ else{ctx.strokeStyle='#ffd23f';ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,-8,40,0,6.283);ctx.stroke();}
+ const tears=Math.round((1-Math.max(0,hp)/HP)*7);
+ ctx.strokeStyle='rgba(23,48,58,.85)';ctx.lineWidth=2;
+ for(let i=0;i<tears;i++){const a=i*2.4;ctx.beginPath();
+   ctx.moveTo(Math.cos(a)*6,-14+Math.sin(a)*5);
+   ctx.lineTo(Math.cos(a)*30,-14+Math.sin(a)*22);ctx.stroke();}
+ ctx.restore();
+ /* 焗米在網邊（jumi-sprite 骨骼變形） */
+ if(cat)cat.draw(ctx,Math.max(52,Math.min(W-52,netX-86)),H-34,104,{dt,state:catState,flip:netX<W/2});
+ if(window.JumiSprite)JumiSprite.drawFX(ctx,dt);
+ for(const p of parts){ctx.globalAlpha=Math.max(0,p.t*1.6);ctx.fillStyle=p.c;
+   ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill();}
+ ctx.globalAlpha=1;
+ for(const p of pops){ctx.globalAlpha=Math.min(1,p.t*1.8);ctx.fillStyle=p.c;
+   ctx.font='900 24px sans-serif';ctx.textAlign='center';ctx.strokeStyle='#06090d';ctx.lineWidth=4;
+   ctx.strokeText(p.text,p.x,p.y);ctx.fillText(p.text,p.x,p.y);}
+ ctx.globalAlpha=1;
+}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);
+ ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function pointerX(e){const r=cv.getBoundingClientRect();return (e.clientX-r.left)/r.width*W;}
+cv.addEventListener('pointermove',e=>{targetX=pointerX(e);});
+cv.addEventListener('pointerdown',e=>{targetX=pointerX(e);try{JumiSFX.play('pop')}catch(err){}});
+function finish(win,why){
+ if(over)return;over=true;running=false;render();draw(.016);
+ $('endTitle').innerHTML=win?(hp>0?'🧺 撈滿了！<br>紙網還活著':'🧺 撈滿了！<br>紙網也破了'):
+   why==='net'?'🕸️ 紙網破大洞<br>毛巾糊臉了':
+   why==='flood'?'🌊 攤位淹水了<br>衣服全泡湯':'⏰ 脫水結束<br>還差一點';
+ const txt=`${score} 分・撈到 ${caught} 件（毛巾 ${towels} 條）・紙網剩 ${Math.max(0,hp)}・淹水 ${miss} 件。${win?'你敢撈毛巾嗎？':'換你貪一次看看。'}`;
+ $('shareText').textContent=txt;
+ $('endPanel').classList.remove('hidden');
+ try{win?JumiMeow.play('happy'):JumiMeow.play('hungry')}catch(e){}
+ if(win)try{JumiJuice.confetti()}catch(e){}
+}
+$('shareBtn').onclick=async()=>{
+ const url=location.origin+location.pathname+'?seed='+seed+'&utm_source=share&utm_medium=spin-scoop';
+ const text=`🧺 脫水撈衣貓：${$('shareText').textContent} 同一批衣服挑戰：${url}`;
+ try{if(window.JumiCard)await JumiCard.share({title:'脫水撈衣貓',text,url,score});
+ else if(navigator.share)await navigator.share({title:'脫水撈衣貓',text,url});
+ else{await navigator.clipboard.writeText(text);$('shareBtn').textContent='已複製，貼給朋友！'}}catch(e){}
+};
+$('againBtn').onclick=()=>reset(seed);
+$('startBtn').onclick=()=>{try{JumiSFX.play('pop')}catch(e){}reset(seed);};
+/* 首屏先畫一幀盤面（未開始不跑） */
+queue=[];items=[];parts=[];pops=[];netX=W/2;targetX=W/2;hp=HP;miss=0;score=0;combo=0;caught=0;towels=0;
+elapsed=0;running=false;over=false;drumA=.6;catState='idle';catT=0;render();
+items=[{type:TYPES[2],x:250,y:250,rot:.3},{type:TYPES[0],x:120,y:330,rot:-.2},{type:TYPES[1],x:190,y:180,rot:.15}];
+draw(.016);items=[];
+window.__game={get state(){return{score,hp,miss,caught,towels,combo,over,netX,items:items.map(i=>({id:i.type.id,x:i.x,y:i.y}))}},reset,setTarget:x=>{targetX=x}};
+</script><script src="../../assets/mobile.js" defer></script></body></html>
