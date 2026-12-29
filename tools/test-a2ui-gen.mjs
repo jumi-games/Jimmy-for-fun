@@ -644,6 +644,33 @@ t('genQuotaLimits: env can only lower', (() => {
     html.includes('"?seed="+initialSeed+"&p="+cur.id+"&vs="+score+"&vw="+(win?1:0)+opening+lv')
     && html.includes('+(EN?"&lang=en":"")+"&"+utm.toString()'));
 }
+// 生成等待＋非同步劫局（2026-12-30）：伺服器最久等 70 秒，舊版等待中只有
+// 按鈕寫「想關卡中…」，無秒數、無取消；等待中點現成卡開玩，生成回來還會
+// 無條件 start 把正在玩的局劫走（本機延遲 mock 實測重現）。守衛：秒數＋
+// 取消鈕存在、fetch 可 abort、遲到結果丟棄、任何 start 作廢待生成、
+// 取消不冒充 timeout 送失敗事件。
+{
+  const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  const waitGuard = (h) =>
+    h.includes('id="wishwait"') && h.includes('id="wishcancel"')
+    && h.includes('已等 ${s} 秒') && h.includes('不等了，先玩現成的')
+    && h.includes('Skip the wait, play a ready-made one')
+    && h.includes('signal:ac.signal')
+    && (h.match(/myGen!==genSeq/g) || []).length >= 3
+    && h.includes('function start(p){genSeq++;if(genAbort){genAbort.abort();genAbort=null}resetWishUI();')
+    && h.includes('$("#wishcancel").onclick=cancelGen')
+    && !h.includes('"timeout"');
+  t('gen wait: seconds + cancel button + abort + stale-result discard + start invalidates pending gen',
+    waitGuard(html));
+  t('negative: removing stale-result guard is caught',
+    !waitGuard(html.replaceAll('myGen!==genSeq', 'false')));
+  t('negative: removing start invalidation (hijack returns) is caught',
+    !waitGuard(html.replace('function start(p){genSeq++;if(genAbort){genAbort.abort();genAbort=null}resetWishUI();',
+      'function start(p){')));
+  t('negative: cancel faking a timeout failure event is caught',
+    !waitGuard(html.replace('function cancelGen(){if(!genAbort)return;genSeq++;genAbort.abort();',
+      'function cancelGen(){if(!genAbort)return;track("a2ui_gen_failed",genOrdinal,"timeout",true);genSeq++;genAbort.abort();')));
+}
 globalThis.fetch = realFetch;
 console.log(`\n${pass} pass, ${fail} fail`);
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');

@@ -79,6 +79,9 @@ canvas{display:block;margin:6px auto;border-radius:12px;background:#241a10;max-w
 body.lang-en .tool.on::after{content:"✓ Selected"}
 body.lang-en #sourcenote{padding-left:54px}
 #wisherror{min-height:22px;color:#ffb454;font-size:14px;line-height:1.5;margin:-6px 0 8px}
+#wishwait{align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+#wishwaittext{color:#ffb454;font-size:14px;line-height:1.5;flex:1;min-width:180px}
+#wishcancel{padding:10px 14px;border:1px solid #6b5233;border-radius:12px;background:#332619;color:#f5ead9;font-size:14px;font-weight:800;cursor:pointer}
 </style></head><body><div class="wrap">
 <div id="home">
  <p style="margin:0 0 6px"><a id="homelink" href="../" style="color:#ffb454">← 首頁</a></p>
@@ -91,6 +94,7 @@ body.lang-en #sourcenote{padding-left:54px}
   <button id="wishbtn" style="padding:15px 18px;border:0;border-radius:14px;background:#f08c1e;color:#1c1206;font-size:16px;font-weight:800;cursor:pointer">變成遊戲</button>
  </div>
  <div id="wisherror" role="status" aria-live="polite"></div>
+ <div id="wishwait" style="display:none"><span id="wishwaittext" role="status" aria-live="polite"></span><button id="wishcancel" type="button">不等了，先玩現成的</button></div>
  <div id="cards"></div>
 
 </div>
@@ -498,17 +502,37 @@ function applyLevel(d,text,fresh){
  initialSeed=(d.seed||initialSeed)>>>0;
  p.sourceNote=d.source==="llm"?L("這一關是焗米照你的句子想的喵。","Designed by Jumi from your sentence, meow."):L("這一關焗米用老方法填的，不是照句子想的喵。","Filled the old way, not from your sentence, meow.");
  return p}
+/* 生成等待：伺服器最久等 70 秒，陌生人看不到進度就走人。等待中給已等秒數
+   ＋取消鈕；取消或先點現成卡開玩，遲到的生成結果一律丟棄，不准劫局。
+   取消不送失敗事件：事件白名單沒有「使用者取消」，寧可不送也不冒充 timeout。 */
+let genSeq=0,genAbort=null,genWaitTimer=null;
+function resetWishUI(){if(genWaitTimer){clearInterval(genWaitTimer);genWaitTimer=null}
+ const w=$("#wishwait");if(w)w.style.display="none";
+ const btn=$("#wishbtn");btn.disabled=false;btn.textContent=L("變成遊戲","Make my game")}
+function cancelGen(){if(!genAbort)return;genSeq++;genAbort.abort();
+ const errEl=$("#wisherror");if(errEl)errEl.textContent=L("好，不等了喵。下面的現成的直接玩，或換一句再試。","OK, no more waiting, meow. Play a ready-made one below, or try another sentence.")}
 async function wishGo(){
  const t=$("#wish").value.trim().slice(0,80);
  const errEl=$("#wisherror");if(errEl)errEl.textContent="";
  if(!t){if(errEl)errEl.textContent=L("先打一句話喵。","Type one sentence first, meow.");$("#wish").focus();return}
  audio();sfx.meow();clearVs();genOrdinal++;
  track("a2ui_prompt_submitted",genOrdinal,params.get("prompt")&&genOrdinal===1?"prefill":"typed",true);
+ const myGen=++genSeq;const ac=new AbortController();genAbort=ac;
  const btn=$("#wishbtn");btn.disabled=true;btn.textContent=L("焗米想關卡中…","Jumi is designing…");
+ const waitEl=$("#wishwait"),waitTxt=$("#wishwaittext"),cancelBtn=$("#wishcancel");
+ if(cancelBtn)cancelBtn.textContent=L("不等了，先玩現成的","Skip the wait, play a ready-made one");
+ const t0=Date.now();
+ const tick=()=>{const s=Math.floor((Date.now()-t0)/1000);
+  if(waitTxt)waitTxt.textContent=L(`焗米想關卡中…已等 ${s} 秒。太久就先玩下面的現成的喵。`,`Jumi is designing… ${s}s so far. Too slow? Play a ready-made one below, meow.`)};
+ tick();if(waitEl)waitEl.style.display="flex";
+ if(genWaitTimer)clearInterval(genWaitTimer);
+ genWaitTimer=setInterval(tick,500);
  try{
   const r=await fetch("/api/a2ui/level",{method:"POST",headers:{"content-type":"application/json"},
-   body:JSON.stringify({sentence:t,lang:EN?"en":"zh"})});
+   body:JSON.stringify({sentence:t,lang:EN?"en":"zh"}),signal:ac.signal});
+  if(myGen!==genSeq)return;/* 已取消或已先開玩：遲到結果丟棄，不劫局 */
   const d=await r.json().catch(()=>({}));
+  if(myGen!==genSeq)return;
   if(!r.ok||!d.ok){
    const code=d.error||"bad";
    if(["sentence_required","sentence_too_long","invalid_body"].includes(code)){
@@ -523,12 +547,14 @@ async function wishGo(){
   track("a2ui_gen_succeeded",genOrdinal,d.source==="llm"?"designed":"fallback",true);
   start(applyLevel(d,t,true));
  }catch(e){
+  if(myGen!==genSeq)return;/* 取消／被取代：不 fallback 開局、不送失敗事件 */
   track("a2ui_gen_failed",genOrdinal,"network",true);
   const p=sentenceToProgram(t);
   p.sourceNote=L("連不上焗米的腦袋，這一關用老方法填的喵。","Could not reach Jumi's brain. Filled the old way, meow.");
   start(p);
- }finally{btn.disabled=false;btn.textContent=L("變成遊戲","Make my game")}}
+ }finally{if(genAbort===ac){genAbort=null;resetWishUI()}}}
 $("#wishbtn").onclick=wishGo;
+$("#wishcancel").onclick=cancelGen;
 $("#wish").addEventListener("keydown",e=>{if(e.key==="Enter")$("#wishbtn").click()});
 if(params.get("autostart")==="1"&&params.get("prompt"))setTimeout(()=>wishGo(),0);
 $("#back").onclick=()=>{clearAll();clearVs();$("#stage").style.display="none";$("#home").style.display="block"};
@@ -550,7 +576,8 @@ $("#again").onclick=()=>{clearVs();initialSeed=(Math.random()*1e9)|0;
  else if(cur.channel==="herd"&&!cur.fixedParams){
   const p={...cur};delete p.levelSpec;p.noHerdSpecUrl=true;start(p)}
  else start(cur)};
-function start(p){seed=initialSeed;cur=deriveVariant(p,initialSeed);p=cur;clearAll();$("#home").style.display="none";$("#stage").style.display="block";
+function start(p){genSeq++;if(genAbort){genAbort.abort();genAbort=null}resetWishUI();/* 任何開局都作廢還在等的生成，遲到結果不准把正在玩的局劫走 */
+ seed=initialSeed;cur=deriveVariant(p,initialSeed);p=cur;clearAll();$("#home").style.display="none";$("#stage").style.display="block";
  $("#end").style.display="none";$("#sentence").textContent=EN?"“"+p.sentence+"”":"「"+p.sentence+"」";/* 首屏不留法則行：目標與工具數提示裡都有，再寫一次就是文字牆。盤面進第一屏優先。 */
  $("#lawline").textContent="";$("#lawline").style.display="none";
  $("#sourcenote").textContent=p.sourceNote||"";setCat("idle",p.themeNouns&&p.themeNouns.length?p.cat.idle+L("（這關的主角："," (starring: ")+p.themeNouns.join(L("、",", "))+L("）",")"):p.cat.idle);
