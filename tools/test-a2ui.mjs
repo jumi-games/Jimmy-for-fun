@@ -173,6 +173,21 @@ for (let i = 0; i < 31; i++) {
 }
 t('per-IP daily share limit 429 at 31st', limited);
 
+// 短螢幕版面守衛（2026-12-30）：360x640/375x667 三玩法控制鈕曾掉到摺線下。
+// a2ui/index.html 必須保留 max-height media query：header 壓縮、canvas 受 vh
+// 約束、deduce 格子解除 mobile.css 的 48px min 並受 vh 約束。拿掉任一條要紅。
+{
+  const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  const mq = html.match(/@media \(max-height:700px\)\{([\s\S]*?)\n\}/);
+  t('short-screen media query exists', !!mq);
+  const body = mq ? mq[1] : '';
+  t('short-screen canvas capped by vh', /canvas\{[^}]*max-height:\d+vh/.test(body));
+  t('short-screen deduce cell vh-capped + 48px min released',
+    /\.cell\{[^}]*min\([^)]*vh\)[^}]*min-width:0!important[^}]*min-height:0!important/.test(body));
+  t('short-screen header compressed (board padding + cat shrunk)',
+    /#board\{padding:8px 10px\}/.test(body) && /#cat\{width:32px/.test(body));
+}
+
 console.log(`\n${pass} pass, ${fail} fail`);
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);
