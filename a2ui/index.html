@@ -122,6 +122,27 @@ body.lang-en #sourcenote{padding-left:54px}
 const params=new URLSearchParams(location.search);
 const EN=params.get("lang")==="en";
 const GAME_SLUG=EN?"a2ui-en":"a2ui";
+/* 分享外送歸因：外送連結永遠 utm_source=share，朋友點進來才量得到是分享回流；
+   原本從哪個渠道進站（Bluesky/Dev.to/Threads…）不丟，洗淨後編進 utm_campaign
+   （a2ui-en-from-bluesky-en-video），第二代再分享保留同一 origin 不巢狀。
+   舊寫法把進站 utm 原樣複製，share 回流被原渠道吞掉、量不到第二代傳播。 */
+function shareUtm(incoming,en){
+ const clean=v=>String(v||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+ const base=en?"a2ui-en":"a2ui";
+ const src=clean(incoming.get("utm_source")),med=clean(incoming.get("utm_medium")),camp=clean(incoming.get("utm_campaign"));
+ let campaign=base;
+ if(src==="share"&&/^(a2ui|a2ui-en)-from-/.test(camp))campaign=base+camp.slice(camp.indexOf("-from-"));
+ else{
+  const origin=[src,med,camp].filter((v,i,a)=>v&&v!==base&&v!=="share"&&v!=="a2ui-share"&&v!=="a2ui-en-share"&&a.indexOf(v)===i);
+  if(origin.length)campaign=base+"-from-"+origin.join("-");
+ }
+ campaign=campaign.slice(0,60).replace(/-+$/,"");
+ const utm=new URLSearchParams();
+ utm.set("utm_source","share");
+ utm.set("utm_medium",en?"a2ui-en-share":"a2ui-share");
+ utm.set("utm_campaign",campaign);
+ return utm;
+}
 const L=(zh,en)=>EN?en:zh;
 const PROGRAMS=[
 {id:"herd",sentence:"一群小焗米自己往水裡走，我只能救。",
@@ -594,9 +615,7 @@ function finish(win,score,grade,detail){
   position:vsNum?2:(cur.userSentence?1:0),medium:cur.channel+"-"+(win?"win":"lose")})}catch(e){}
  let lv="";try{if(cur.levelData)lv="&lv="+btoa(unescape(encodeURIComponent(JSON.stringify(cur.levelData)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}catch(e){}
  const opening=(cur.channel==="deduce"&&state&&state.firstClick)?"&fx="+state.firstClick.x+"&fy="+state.firstClick.y:"";
- const utm=new URLSearchParams();
- ["utm_source","utm_medium","utm_campaign"].forEach(k=>{if(params.get(k))utm.set(k,params.get(k))});
- if(!utm.has("utm_source")){utm.set("utm_source","share");utm.set("utm_medium",EN?"a2ui-en-share":"a2ui-share");utm.set("utm_campaign",EN?"a2ui-en":"a2ui")}
+ const utm=shareUtm(params,EN);
  /* EN 分享連結走 /en/one-sentence/ 入口：/a2ui/ 靜態 OG 是中文，英文朋友看到的連結卡會是中文（12/29 Bluesky 實證）；入口頁英文 OG 且原樣轉送全部參數並強制 lang=en，同盤不變 */
  const link=location.origin+(EN?"/en/one-sentence/":location.pathname)+"?seed="+initialSeed+"&p="+cur.id+"&vs="+score+"&vw="+(win?1:0)+opening+lv+(cur.userSentence?"&s="+encodeURIComponent(cur.userSentence):"")
   +(EN?"&lang=en":"")+"&"+utm.toString();
@@ -621,7 +640,7 @@ function finish(win,score,grade,detail){
       stamp:win?L("敢點才算數","Beat that"):L("輸了別裝沒看到","No hiding"),
       dare:L("輸的人請罐頭 · 贏的人傳給下一個","Loser buys cans · Winner passes it on"),
       quote:ch},
-     medium:EN?"a2ui-en-share":"a2ui-share",campaign:EN?"a2ui-en":"a2ui"});
+     medium:EN?"a2ui-en-share":"a2ui-share",campaign:utm.get("utm_campaign")});
    else if(navigator.clipboard){await navigator.clipboard.writeText(ch+" "+link);r="copied";
     if(window.JumiPlay&&JumiPlay.shareClicked)JumiPlay.shareClicked(EN?"a2ui-en-share":"a2ui-share",GAME_SLUG)}
   }catch(e){r="failed"}

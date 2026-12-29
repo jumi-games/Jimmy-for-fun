@@ -513,7 +513,7 @@ t('genQuotaLimits: env can only lower', (() => {
     t('measurement distinguishes english in existing play_events slug; UTM preserved',
       html.includes('const GAME_SLUG=EN?"a2ui-en":"a2ui"')
       && mobile.includes("return 'a2ui-en'")
-      && html.includes('["utm_source","utm_medium","utm_campaign"].forEach')
+      && html.includes('const utm=shareUtm(params,EN)') // 外送分享永遠 source=share，原渠道編進 campaign（見檔尾行為測試）
       && enHome.includes("['utm_source','utm_medium','utm_campaign'].forEach"));
     // Negative tests: the gates above must actually go red when language is lost
     // or Chinese leaks into the English copy block.
@@ -594,6 +594,55 @@ t('genQuotaLimits: env can only lower', (() => {
   t('negative: syntax-broken inline script is caught', !parses(html.replace('const cardLines', 'if(1) const cardLines')));
   t('negative: dropping a2ui card lines is caught',
     !cardOk(html.replace('card:{lines:cardLines', 'card:null /*')));
+}
+// 分享回流歸因（2026-12-29）：舊寫法把進站 utm 原樣複製進外送連結，
+// 從 Bluesky/Dev.to/Threads 進來的人分享給朋友，朋友連結仍掛原渠道，
+// share 回流被吞、量不到第二代傳播。行為測試直接 eval 頁面裡的 shareUtm。
+{
+  const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  const i = html.indexOf('function shareUtm'), j = html.indexOf('\nconst L=', i);
+  if (i < 0 || j < 0) throw new Error('shareUtm not found');
+  const shareUtm = eval(html.slice(i, j) + ';shareUtm');
+  const q = (str) => new URLSearchParams(str);
+  const en = shareUtm(q('utm_source=bluesky&utm_medium=en-video&utm_campaign=a2ui-en'), true);
+  t('share utm EN: source=share, medium=a2ui-en-share, origin kept in campaign',
+    en.get('utm_source') === 'share' && en.get('utm_medium') === 'a2ui-en-share'
+    && en.get('utm_campaign') === 'a2ui-en-from-bluesky-en-video');
+  const zh = shareUtm(q('utm_source=devto&utm_medium=post&utm_campaign=winter-push'), false);
+  t('share utm zh: source=share, medium=a2ui-share, source/medium/campaign all preserved',
+    zh.get('utm_source') === 'share' && zh.get('utm_medium') === 'a2ui-share'
+    && zh.get('utm_campaign') === 'a2ui-from-devto-post-winter-push');
+  const bare = shareUtm(q(''), false), bareEn = shareUtm(q(''), true);
+  t('share utm no incoming utm: campaign falls back to a2ui / a2ui-en',
+    bare.get('utm_campaign') === 'a2ui' && bareEn.get('utm_campaign') === 'a2ui-en'
+    && bare.get('utm_source') === 'share' && bareEn.get('utm_source') === 'share');
+  const dirty = shareUtm(q('utm_source=' + encodeURIComponent('BlueSky!!<script>')
+    + '&utm_medium=' + encodeURIComponent('En Video 中文')
+    + '&utm_campaign=' + 'x'.repeat(200)), true);
+  t('share utm sanitize: only a-z0-9-, total length <= 60 (backend clean cap)',
+    /^[a-z0-9-]+$/.test(dirty.get('utm_campaign')) && dirty.get('utm_campaign').length <= 60
+    && dirty.get('utm_campaign').startsWith('a2ui-en-from-bluesky-script-en-video-'));
+  const gen2 = shareUtm(q('utm_source=share&utm_medium=a2ui-en-share&utm_campaign=a2ui-en-from-bluesky-en-video'), true);
+  t('share utm second generation: origin preserved, not nested, not lost',
+    gen2.get('utm_source') === 'share'
+    && gen2.get('utm_campaign') === 'a2ui-en-from-bluesky-en-video');
+  // Negative: the old copy-incoming-utm behavior must go red under the same predicate.
+  const isShare = (u) => u.get('utm_source') === 'share'
+    && /-from-bluesky/.test(u.get('utm_campaign') || '');
+  const oldCopy = (incoming) => { const u = new URLSearchParams();
+    ['utm_source', 'utm_medium', 'utm_campaign'].forEach(k => { if (incoming.get(k)) u.set(k, incoming.get(k)); });
+    if (!u.has('utm_source')) { u.set('utm_source', 'share'); u.set('utm_campaign', 'a2ui-en'); }
+    return u; };
+  t('negative: old copy-incoming-utm behavior is caught',
+    isShare(en) && !isShare(oldCopy(q('utm_source=bluesky&utm_medium=en-video'))));
+  const guard = (h) => h.includes('const utm=shareUtm(params,EN)')
+    && !h.includes('if(!utm.has("utm_source"))');
+  t('negative: reverting to copy-incoming-utm in page is caught',
+    guard(html) && !guard(html.replace('const utm=shareUtm(params,EN);',
+      'const utm=new URLSearchParams();if(!utm.has("utm_source"))utm.set("utm_source","share");')));
+  t('share link same-board params unchanged (seed/p/vs/vw/lv/s/lang)',
+    html.includes('"?seed="+initialSeed+"&p="+cur.id+"&vs="+score+"&vw="+(win?1:0)+opening+lv')
+    && html.includes('+(EN?"&lang=en":"")+"&"+utm.toString()'));
 }
 globalThis.fetch = realFetch;
 console.log(`\n${pass} pass, ${fail} fail`);
