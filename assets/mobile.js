@@ -333,9 +333,14 @@
     if(navigator.share){
       var wantCard=opts.via!=='copy'&&opts.card!==false&&text.length<=180&&
         navigator.canShare&&window.JumiCard;
+      var cardOpts={text:text,title:opts.title,score:opts.score,
+            campaign:opts.campaign||slug(),url:url};
+      /* 呼叫端給的圖卡字（單位/語言正確的點名句）原樣轉送；不給就照舊推導 */
+      if(opts.card&&typeof opts.card==='object')
+        ['lines','stamp','kicker','dare','game','quote'].forEach(function(k){
+          if(opts.card[k]!=null)cardOpts[k]=opts.card[k];});
       var attempt=wantCard
-        ?window.JumiCard.share({text:text,title:opts.title,score:opts.score,
-            campaign:opts.campaign||slug(),url:url})
+        ?window.JumiCard.share(cardOpts)
         :Promise.resolve('unsupported');
       return attempt.then(function(r){
         if(r==='shared')return trackShare(opts,'shared');

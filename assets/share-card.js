@@ -110,11 +110,15 @@
   }
   function wrap(ctx, text, maxW) {
     var lines = [], line = '';
-    String(text).split('').forEach(function (ch) {
-      if (line && ctx.measureText(line + ch).width > maxW) { lines.push(line); line = ch; }
-      else line += ch;
+    /* 拉丁文照詞斷行（逐字斷會把 0/10 切成 0/1+0）；中文照字斷 */
+    var tokens = String(text).match(/[^\s\u3400-\u9fff]+|\s+|[\u3400-\u9fff]/g) || [];
+    tokens.forEach(function (tok) {
+      if (line && ctx.measureText(line + tok).width > maxW) {
+        lines.push(line.replace(/\s+$/, ''));
+        line = /^\s+$/.test(tok) ? '' : tok;
+      } else line += tok;
     });
-    if (line) lines.push(line);
+    if (line.trim()) lines.push(line.replace(/\s+$/, ''));
     return lines;
   }
   function fitFont(ctx, text, maxW, start, weight, F) {
@@ -160,7 +164,7 @@
       ctx.fillStyle = S.barInk; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       ctx.fillText(d.kicker, P + 28, 114);
       ctx.fillStyle = S.ink; ctx.textAlign = 'right'; ctx.font = '900 34px ' + F;
-      ctx.fillText('《' + d.game + '》', W - P, 114);
+      ctx.fillText((/[\u3400-\u9fff]/.test(d.game) ? '《' + d.game + '》' : d.game), W - P, 114);
       /* 點名句：全卡最大，第二行換警戒色 */
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       var y = 340;
@@ -207,7 +211,7 @@
       if (d.quote) {
         ctx.fillStyle = S.ink; ctx.globalAlpha = 0.82;
         ctx.font = '800 33px ' + F; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-        wrap(ctx, '「' + d.quote + '」', 560).slice(0, 3).forEach(function (l, i) {
+        wrap(ctx, (/[\u3400-\u9fff]/.test(d.quote) ? '「' + d.quote + '」' : '“' + d.quote + '”'), 560).slice(0, 3).forEach(function (l, i) {
           ctx.fillText(l, P, 972 + i * 46);
         });
         ctx.globalAlpha = 1;

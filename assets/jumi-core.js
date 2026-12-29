@@ -193,9 +193,13 @@
          圖卡不支援/失敗退回純文字，取消不送事件的規則不變 */
       var wantCard = opts.card !== false && text.length <= 180 &&
         navigator.canShare && global.JumiCard;
+      var cardOpts = { text: text, title: opts.title, score: opts.score,
+            campaign: opts.campaign || slug(), url: url };
+      if (opts.card && typeof opts.card === 'object')
+        ['lines','stamp','kicker','dare','game','quote'].forEach(function (k) {
+          if (opts.card[k] != null) cardOpts[k] = opts.card[k]; });
       var cardAttempt = wantCard
-        ? global.JumiCard.share({ text: text, title: opts.title, score: opts.score,
-            campaign: opts.campaign || slug(), url: url })
+        ? global.JumiCard.share(cardOpts)
         : Promise.resolve('unsupported');
       return cardAttempt.then(function (r) {
         if (r === 'shared') return trackShare(opts, 'shared');

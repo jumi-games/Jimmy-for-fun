@@ -607,9 +607,20 @@ function finish(win,score,grade,detail){
  $("#copy").onclick=async()=>{
   const btn=$("#copy");btn.disabled=true;
   let r="failed";
+  /* 圖卡點名句自己給：預設推導把救貓隻數/翻格數寫成「我 N 分」，
+      英文版整張圖卡還是中文（朋友三秒看不懂，分享就死在圖上）。 */
+  const cardLines=cur.channel==="herd"?[L(`我救回 ${score}/10 隻`,`I saved ${score}/10 cats`),L("換你救","Your turn")]
+    :cur.channel==="chain"?[L(`罐頭爆了 ${score} 分`,`I scored ${score} pts`),L("換你疊","Stack higher")]
+    :win?[L(`${score} 秒翻完辦公室`,`Cleared in ${score}s`),L("換你翻","Your turn")]
+    :[L(`翻 ${score} 格就被抓`,`Woke them at ${score} desks`),L("換你推","Your turn")];
   try{
    if(window.JumiShare&&JumiShare.share)
     r=await JumiShare.share({text:ch,url:link,title:L("一句話做遊戲｜焗米","One Sentence Becomes a Game | Jumi"),score,
+     card:{lines:cardLines,game:L("一句話做遊戲","One Sentence Game"),
+      kicker:L("戰書 · 同一局","SAME BOARD"),
+      stamp:win?L("敢點才算數","Beat that"):L("輸了別裝沒看到","No hiding"),
+      dare:L("輸的人請罐頭 · 贏的人傳給下一個","Loser buys cans · Winner passes it on"),
+      quote:ch},
      medium:EN?"a2ui-en-share":"a2ui-share",campaign:EN?"a2ui-en":"a2ui"});
    else if(navigator.clipboard){await navigator.clipboard.writeText(ch+" "+link);r="copied";
     if(window.JumiPlay&&JumiPlay.shareClicked)JumiPlay.shareClicked(EN?"a2ui-en-share":"a2ui-share",GAME_SLUG)}

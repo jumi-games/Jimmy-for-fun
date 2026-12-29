@@ -579,6 +579,22 @@ t('genQuotaLimits: env can only lower', (() => {
   t('negative: removing levelSpec strip is caught',
     !againOk(html.replace('delete p.levelSpec', '/*gone*/')));
 }
+// 分享圖卡字（2026-12-29）：預設推導把救貓 0 隻寫成「我 0 分」、英文卡整張中文，
+// a2ui 必須自己給單位/語言正確的 card，mobile/core 轉送在 test-share-card 守。
+{
+  const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  const cardOk = (h) => h.includes('card:{lines:cardLines')
+    && h.includes('I saved ${score}/10 cats') && h.includes('我救回 ${score}/10 隻')
+    && h.includes('SAME BOARD') && h.includes('Woke them at ${score} desks') && h.includes('I scored ${score} pts');
+  t('a2ui share card lines are unit+language correct', cardOk(html));
+  // 字串斷言擋不住語法錯（const 塞進 if 無括號分支曾讓整頁死掉）：真解析 inline script
+  const parses = (h) => { try { [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .forEach(m => new Function(m[1])); return true; } catch { return false; } };
+  t('a2ui inline script parses', parses(html));
+  t('negative: syntax-broken inline script is caught', !parses(html.replace('const cardLines', 'if(1) const cardLines')));
+  t('negative: dropping a2ui card lines is caught',
+    !cardOk(html.replace('card:{lines:cardLines', 'card:null /*')));
+}
 globalThis.fetch = realFetch;
 console.log(`\n${pass} pass, ${fail} fail`);
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');

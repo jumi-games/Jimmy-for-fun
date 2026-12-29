@@ -41,6 +41,17 @@ ok('core auto-card', core.includes('JumiCard.share') && core.includes("opts.via 
 ok('core lazy-loads engine', core.includes('share-card.js'));
 ok('mobile fallback auto-card', mobile.includes('JumiCard.share') && mobile.includes('share-card.js'));
 ok('floating button is challenge', mobile.includes('下戰書'));
+// 呼叫端圖卡字轉送：a2ui 救貓隻數/英文圖卡靠這個，斷了就退回「我 N 分」中文卡
+const fwd = (src) => src.includes("opts.card[k]") && src.includes("JumiCard.share(cardOpts)");
+ok('mobile forwards caller card lines', fwd(mobile));
+ok('core forwards caller card lines', fwd(core));
+ok('negative: dropping card forward is caught', !fwd(mobile.replace('JumiCard.share(cardOpts)', 'JumiCard.share({})')));
+const enCard = C.derive({ text: 'I only saved 0/10.', score: 0, campaign: 'a2ui-en',
+  lines: ['I saved 0/10 cats', 'Your turn'], game: 'One Sentence Game',
+  kicker: 'SAME BOARD', stamp: 'No hiding',
+  dare: 'Loser buys cans · Winner passes it on' });
+ok('english caller card has no CJK anywhere',
+  !/[\u3400-\u9fff]/.test(JSON.stringify(enCard)) && enCard.lines[0].includes('0/10 cats'));
 const arena = readFileSync(new URL('../arena/index.html', import.meta.url), 'utf8');
 ok('arena uses engine, no old polite card', arena.includes('JumiCard.file') && !arena.includes('function drawCard'));
 ok('arena absence taunt', arena.includes('連路過都不敢'));
