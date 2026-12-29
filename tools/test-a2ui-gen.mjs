@@ -508,6 +508,7 @@ t('genQuotaLimits: env can only lower', (() => {
       && enHome.includes("count.textContent=(filter==='all'&&!term)?'':shown+' shown'"));
     t('english entry preserves query and forces lang=en; sitemap lists it',
       enEntry.includes("q.set('lang','en')") && enEntry.includes("location.replace('../../a2ui/?'+q.toString())")
+      && !enEntry.includes('http-equiv="refresh"') // refresh 會在 JS 停用時丟棄挑戰參數，只准 JS 轉送+手動連結
       && enEntry.includes('hreflang="en"') && sitemap.includes('https://jumi-games.pages.dev/en/one-sentence/'));
     t('measurement distinguishes english in existing play_events slug; UTM preserved',
       html.includes('const GAME_SLUG=EN?"a2ui-en":"a2ui"')
