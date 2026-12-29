@@ -6,7 +6,7 @@
 
 ▶️ **主站：https://jumi-games.pages.dev/** ｜ English: https://jumi-games.pages.dev/en/
 
-![焗米遊戲公司首頁](assets/readme/home.png)
+![焗米遊戲公司首頁](assets/readme/home.webp)
 
 | 🥊 焗米拳擊場 | 🥫 焗米罐頭塔 3D |
 |---|---|
