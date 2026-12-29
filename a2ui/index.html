@@ -1157,10 +1157,15 @@ function playDeduce(p){
  const N=p.size;let mines=null,revealed=new Set(),flags=new Set(),started=false,flagMode=false,t0=null,dead=false;
  const key=(x,y)=>x+","+y;
  state={channel:"deduce",revealed:0,flags:0,done:false,actions:[],view:null};
+ /* 朋友挑戰開局閘門：以前開頁就自動翻第一格＋計時起跑，朋友讀目標與
+    提示的時間全算進秒數（2026-12-30 實測：同打法讀題 5 秒＝結算多 5 秒，
+    贏局比秒數直接翻轉宣判）；原玩家是黑盤點第一格才計時。照 herd/chain
+    的 ready 閘門：按開始才翻朋友那一格、才計時，盤面資訊不提前洩漏。 */
  $("#play").innerHTML=`<div class="hud"><span id="hudL"></span><span id="hudR"></span></div>
-  <div class="grid" id="grid" style="grid-template-columns:repeat(${N},min(42px,10vw))"></div>
+  ${p.opening?`<div class="readywrap">`:""}<div class="grid" id="grid" style="grid-template-columns:repeat(${N},min(42px,10vw))"></div>
+  ${p.opening?`<button id="readybtn" aria-label="${L("開始翻桌子","Start flipping desks")}"><span>▶ ${L("開始翻桌子","Start flipping")}</span></button></div>`:""}
   <button class="modebtn" id="flagmode">🚩 ${L("插旗模式（標記目擊者）","Flag mode (mark witnesses)")}</button>`;
- msg(p.opening?L(`<b>第一格先幫你翻了</b>，跟朋友同一個開局。數字＝周圍藏幾個，剩下你推，別驚動 ${p.mines} 個目擊者。`,`<b>First desk flipped for you</b> — same opening as your friend. Numbers count nearby witnesses. Do not disturb the ${p.mines} witnesses.`)
+ msg(p.opening?L(`<b>第一格跟朋友同一格</b>，按開始才翻、才計時。數字＝周圍藏幾個，剩下你推，別驚動 ${p.mines} 個目擊者。`,`<b>Same first desk as your friend.</b> It flips and the clock starts when you tap start. Numbers count nearby witnesses. Do not disturb the ${p.mines} witnesses.`)
   :L(`<b>點格子</b>翻桌子，數字＝周圍藏幾個。別驚動 ${p.mines} 個目擊者。`,`<b>Tap a desk</b> to flip it. The number counts witnesses around it. Do not disturb the ${p.mines} witnesses.`));
  const gridEl=$("#grid"),btns={};
  const numColor=["","#7ec8e3","#58d68d","#e5484d","#b388ff","#ffb454","#ff8fab","#fff","#aaa"];
@@ -1214,22 +1219,27 @@ function playDeduce(p){
    pressTimer=setTimeout(()=>{longPressed=true;toggleFlag(x,y)},450)});
   b.addEventListener("pointerup",()=>clearTimeout(pressTimer));
   b.onclick=()=>{if(state.done||longPressed)return;
+   if(p.opening&&!started){startOpening();return}
    if(flagMode){toggleFlag(x,y);return}
    if(!started){started=true;t0=Date.now();state.firstClick={x,y};placeMines(x,y)}
    if(revealed.has(key(x,y))){state.actions.push("chord");chord(x,y);return}
    state.actions.push("reveal");reveal(x,y)};
   btns[key(x,y)]=b;gridEl.appendChild(b)}
- function toggleFlag(x,y){const k=key(x,y);if(revealed.has(k))return;
+ function toggleFlag(x,y){if(p.opening&&!started){startOpening();return}
+  const k=key(x,y);if(revealed.has(k))return;
   flags.has(k)?flags.delete(k):flags.add(k);state.actions.push("flag");sfx.pop();render()}
- $("#flagmode").onclick=()=>{flagMode=!flagMode;
+ $("#flagmode").onclick=()=>{if(p.opening&&!started)startOpening();flagMode=!flagMode;
   $("#flagmode").classList.toggle("on",flagMode);
   $("#flagmode").textContent=flagMode?L("🚩 插旗中（點格子標記，再點一次取消模式）","🚩 Flagging (tap desks to mark, tap again to exit)"):L("🚩 插旗模式（標記目擊者）","🚩 Flag mode (mark witnesses)")};
  render();
- /* 朋友挑戰帶開局座標：自動翻朋友第一下那格，地雷位置與開局盤面跟朋友一模一樣，
-    之後每一步才是自己的推理。計時從翻開那刻算：盤面資訊一出現就起跑，
-    不給免費研讀插旗的時間，原玩家第一下前盤面全黑、沒資訊可研讀。 */
- if(p.opening){started=true;t0=Date.now();state.firstClick={x:p.opening.x,y:p.opening.y};
+ /* 朋友挑戰帶開局座標：按開始才翻朋友第一下那格，地雷位置與開局盤面
+    跟朋友一模一樣，計時也從那刻起跑——跟原玩家黑盤點第一格同口徑，
+    讀目標與提示的時間不算進秒數（herd/chain 的 ready 閘門同理）。 */
+ function startOpening(){if(started||!p.opening)return;started=true;t0=Date.now();
+  state.firstClick={x:p.opening.x,y:p.opening.y};
+  const b=$("#readybtn");if(b)b.remove();sfx.pop();
   placeMines(p.opening.x,p.opening.y);reveal(p.opening.x,p.opening.y)}
+ if(p.opening)$("#readybtn").onclick=startOpening;
 }
 window.__state=()=>state;
 window.__herdFromSpec=herdFromSpec;
