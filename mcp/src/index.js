@@ -7,7 +7,7 @@
 //   own limits too. This protects the free-tier quota; over-limit = HTTP 429.
 
 const SITE = 'https://jumi-games.pages.dev';
-const VERSION = '0.6.1';
+const VERSION = '0.7.0';
 const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const MAX_BODY_BYTES = 262144; // submit_game carries a whole HTML game; other tools stay small in practice
 const MAX_BATCH = 20;
@@ -270,6 +270,35 @@ const TOOLS = [
       required: ['html'],
     },
     annotations: { title: 'QA Check a Single-File HTML Game', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: 'one_sentence_challenge',
+    title: 'One-Sentence Game Challenge Link',
+    description:
+      'Build a same-board friend-challenge link for "One sentence becomes a game" (herd/chain/deduce classic-verb engines). Optional seed (same seed = same board for everyone), lang en or zh, vs score to beat, engine herd|chain|deduce. Returns play and challenge URLs; English links never hit a Chinese wall. Read-only, nothing is stored.',
+    inputSchema: { type:'object', properties:{
+      seed:{type:'string',maxLength:32,description:'Board seed. Omit for today (Asia/Taipei YYYYMMDD).'},
+      lang:{type:'string',enum:['en','zh'],description:'en (default) or zh.'},
+      vs:{type:'integer',minimum:0,maximum:100000,description:'Score for the friend to beat.'},
+      engine:{type:'string',enum:['herd','chain','deduce'],description:'Optional engine hint.'},
+    }},
+    annotations:{title:'One-Sentence Game Challenge Link',readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:true},
+  },
+  {
+    name: 'asset_pack',
+    title: 'Jumi Asset Pack Manifest',
+    description:
+      'List the public Jumi asset pack (sprites, props, backgrounds, audio) from GET /api/v1/assets so you can build a Jumi game with real parts instead of plastic placeholders. Optional category: jumi|prop|enemy|background|ui|audio. Character sprites are limited-license (free games, attribution, no merch, never fix the cloudy eyes). Read-only.',
+    inputSchema:{type:'object',properties:{category:{type:'string',enum:['jumi','prop','enemy','background','ui','audio']}}},
+    annotations:{title:'Jumi Asset Pack Manifest',readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:true},
+  },
+  {
+    name: 'no_slop_check',
+    title: 'No-Slop Check a Game HTML',
+    description:
+      'Static anti-slop audit of a single-file game HTML: silent game (no audio code), emoji-as-art, purple-blue gradient defaults, text wall, missing share, generic quality-word copy. Returns issues with fixes. Pure local analysis, nothing fetched or stored. Run before submit_game; fix, then re-run.',
+    inputSchema:{type:'object',properties:{html:{type:'string',description:'Complete single-file HTML, max 200KB.'}},required:['html']},
+    annotations:{title:'No-Slop Check a Game HTML',readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false},
   },
 ];
 
@@ -687,6 +716,35 @@ async function callTool(name, args = {}) {
       if (args.html.length > QA_MAX_HTML) return { isError: true, text: 'html too large (max 200KB, same cap as submit_game).' };
       return { text: JSON.stringify(qaHtml(args.html)) };
     }
+
+    case 'one_sentence_challenge': {
+      const lang = args.lang === 'zh' ? 'zh' : 'en';
+      const seed = String(args.seed ?? new Date(Date.now()+8*3600e3).toISOString().slice(0,10).replaceAll('-','')).replace(/[^A-Za-z0-9_-]/g,'').slice(0,32);
+      const q = new URLSearchParams({ seed, utm_source:'mcp', utm_medium:'one-sentence-challenge' });
+      if (Number.isInteger(args.vs)) q.set('vs', String(Math.min(Math.max(args.vs,0),100000)));
+      if (['herd','chain','deduce'].includes(args.engine)) q.set('engine', args.engine);
+      const base = lang==='en' ? `${SITE}/en/one-sentence/` : `${SITE}/a2ui/`;
+      const url = `${base}?${q}`;
+      return { text: JSON.stringify({ game:'one-sentence', lang, seed, vs: Number.isInteger(args.vs)?args.vs:null, play_url:url, challenge_url:url, how:'Open the link, play the same board, beat the vs score, then send the link back with your score as vs.' }) };
+    }
+    case 'asset_pack': {
+      const cat = ['jumi','prop','enemy','background','ui','audio'].includes(args.category) ? `?category=${args.category}` : '';
+      return proxyJson(`${SITE}/api/v1/assets${cat}`);
+    }
+    case 'no_slop_check': {
+      if (typeof args.html !== 'string' || !args.html) return { isError:true, text:'html (string) is required.' };
+      if (args.html.length > QA_MAX_HTML) return { isError:true, text:'html too large (max 200KB).' };
+      const h = args.html; const issues=[];
+      const add=(code,msg,fix)=>issues.push({code,message:msg,fix});
+      if (!/AudioContext|webkitAudioContext|<audio|new Audio/i.test(h)) add('silent_game','No audio code: music/sound is half the soul, silent games do not ship.','Add WebAudio SFX synced to hits plus a simple BGM loop; mute button required.');
+      const emoji=(h.match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu)??[]).length;
+      if (emoji>12) add('emoji_as_art',`${emoji} emoji: emoji is not art direction.`,'Use real sprites/asset_pack parts or drawn shapes; keep emoji for one joke max.');
+      if (/linear-gradient\([^)]*(#667eea|#764ba2|purple|violet|indigo)/i.test(h)) add('gradient_default','Purple-blue gradient default reads as AI slop.','Pick one light source, a named palette, material texture and wear.');
+      if (/stunning|beautiful|amazing|immersive|seamless|delightful/i.test(h)) add('quality_words','Quality adjectives in copy instead of concrete nouns.','Delete quality words; name the thing, the number, the consequence.');
+      const qa=qaHtml(h);
+      for (const i of qa.issues.filter(x=>x.severity==='error')) add('qa_'+i.code,i.message,i.hint);
+      return { text: JSON.stringify({ ok: issues.length===0, verdict: issues.length===0?'ship_candidate':'fix_first', issues, qa_score: qa.score }) };
+    }
     default:
       return null;
   }
@@ -711,7 +769,7 @@ async function handleRpc(msg) {
         capabilities: { tools: {} },
         serverInfo: { name: 'jumi-games', title: 'Jumi Games', version: VERSION },
         instructions:
-          'Tools list the free browser games at jumi-games.pages.dev, read public leaderboards, and play two API games: Feed Jumi (start_game, act) and Foggy-Eye Can Hunt (can_new_game, can_act).',
+          'Play Jumi games, build same-board one-sentence challenges, fetch the asset pack, no-slop check and submit your own game. Two API games: Feed Jumi and Foggy-Eye Can Hunt.',
       });
     }
     case 'ping':

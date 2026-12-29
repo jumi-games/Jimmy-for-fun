@@ -1,6 +1,6 @@
 ---
 name: browser-game-prototype
-version: 1.1.0
+version: 1.2.0
 description: Build a playable single-file HTML5 browser game prototype from an idea. Use when the user wants to prototype a game mechanic, make a mini game, turn a UI mockup into something playable, or test whether a game idea is fun. Produces a local file first; publishing is optional and only on request.
 license: MIT
 ---
@@ -78,3 +78,6 @@ For a deeper feel/quality pass, see the companion `game-feel-qa` skill.
 
 By Jumi Games (https://jumi-games.pages.dev/), distilled from shipping a pile of
 browser mini-games. MIT licensed; the template is yours to keep.
+
+## Sound + parts first (2026-12-29)
+Storyboard the sound before code: BGM loop, hit-synced SFX, mute button. No silent shipping. Prefer real asset-pack parts (MCP `asset_pack`) over emoji/plastic placeholders; one light source, named palette, visible wear.

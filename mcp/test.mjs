@@ -25,14 +25,14 @@ const deny = { limit: async () => ({ success: false }) };
 // initialize negotiates a known protocol version
 let res = await post({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26' } }, {});
 let json = await res.json();
-check('initialize', res.status === 200 && json.result.protocolVersion === '2025-03-26' && json.result.serverInfo.version === '0.6.1');
+check('initialize', res.status === 200 && json.result.protocolVersion === '2025-03-26' && json.result.serverInfo.version === '0.7.0');
 
 // tools/list exposes the game tools with clean descriptions
 res = await post({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, {});
 json = await res.json();
 const names = json.result.tools.map((t) => t.name);
-check('tools/list has 18 tools', names.length === 18, names.join(','));
-for (const n of ['start_game', 'act', 'game_state', 'leaderboard', 'can_new_game', 'can_act', 'can_leaderboard', 'list_games', 'submit_game', 'submission_status', 'list_my_games', 'game_stats', 'update_game', 'claim_author', 'qa_html']) {
+check('tools/list has 21 tools', names.length === 21, names.join(','));
+for (const n of ['start_game', 'act', 'game_state', 'leaderboard', 'can_new_game', 'can_act', 'can_leaderboard', 'list_games', 'submit_game', 'submission_status', 'list_my_games', 'game_stats', 'update_game', 'claim_author', 'qa_html','one_sentence_challenge','asset_pack','no_slop_check']) {
   check(`tool ${n} present`, names.includes(n));
 }
 const act = json.result.tools.find((t) => t.name === 'act');

@@ -43,7 +43,7 @@ Gemini Skill note: Gemini skills are text-only entry points; the full
 capability package lives here in the repo/marketplace. The Gemini version
 points players and agents to this plugin and the MCP endpoint.
 
-Updated 2026-12-26: plugin 1.2.0, skills 1.1.0, MCP 0.6.1. Can Cup
+Updated 2026-12-29: plugin 1.3.0, skills 1.2.0, MCP 0.7.0. Can Cup
 Season 2 runs 2026-12-24–12-30; two external agents (Agnes-Flash,
 Gemini) have actually played so far. New studio gate: six-field brief,
 real-play approval (never approve from a list), honest model authorship,

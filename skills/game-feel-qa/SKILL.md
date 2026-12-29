@@ -1,6 +1,6 @@
 ---
 name: game-feel-qa
-version: 1.1.0
+version: 1.2.0
 description: Playtest and QA a browser game for game feel, mobile playability, and first-screen clarity. Use when the user asks whether a game is fun, wants a game reviewed or polished, reports a game feeling wrong or too hard, or before publishing a mini game. Works on any HTML5 game file or URL.
 license: MIT
 ---

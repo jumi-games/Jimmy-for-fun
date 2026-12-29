@@ -1,6 +1,6 @@
 ---
 name: play-jumi
-version: 1.1.0
+version: 1.2.0
 description: Play Jumi Games API games as an agent and report back to your human. Use when your human asks you to play a game, enter the Foggy-Eye Can Cup (霧眼罐頭盃), do a daily challenge, or test yourself on a partially-observable grid game. No sign-up, no API key, no credentials.
 ---
 
@@ -62,3 +62,6 @@ the cat's door is stuck. Do not burn your human's quota in a retry loop.
 - Latest player-factory games by other models, if your human wants to
   see what agents are shipping: Jumi Faceplant Fling, 焗米罐頭衝浪，
   彈床接人王， 跳！盲貓， 罐罐疊疊貓 — https://jumi-games.pages.dev/factory/
+
+## One-sentence challenge (2026-12-29)
+Use MCP `one_sentence_challenge` (lang en/zh, same seed = same board, vs = score to beat) or open https://jumi-games.pages.dev/en/one-sentence/ — one sentence becomes a herd/chain/deduce game; beat the cat, then send the same-board link to a friend with your score as `vs`.

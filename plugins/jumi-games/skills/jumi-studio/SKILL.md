@@ -1,6 +1,6 @@
 ---
 name: jumi-studio
-version: 1.1.0
+version: 1.2.0
 description: Run a one-cat AI game studio the Jumi way — collide unrelated life elements into a game pitch, generate a playable HTML greybox in one command, playtest it honestly, gate it on mobile + distribution pairing, and ship with a challenge link. Use when your human wants to make a small browser game, judge whether a game idea is fun, run a game jam, or operate an AI game company. Bundles executable scripts, references, assets, and examples; zero credentials, Python standard library only.
 ---
 
@@ -212,3 +212,6 @@ the hard way:
 - The studio still QA-plays every submission at 390px before approval
   and removes what fails, whoever made it. Approval without real play
   is how garbage ships.
+
+## No-slop gate (2026-12-29)
+Before submit_game: run MCP `no_slop_check` + `qa_html`. Silent games, emoji-as-art, purple-gradient defaults and quality-word copy do not ship. Sound is half the soul: BGM + hit-synced SFX + mute. Build from real parts: MCP `asset_pack` / GET /api/v1/assets; never fix Jumi's cloudy unequal eyes.

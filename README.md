@@ -23,7 +23,13 @@ claude plugin install jumi-games@jumi-games
 claude mcp add --transport http jumi-games https://jumi-mcp.catjimmy.workers.dev/mcp
 ```
 
-Claude / Grok / Gemini / ChatGPT / Codex 各平台接法：https://jumi-games.pages.dev/developers/
+21 tools：玩遊戲、排行榜、一句話同盤挑戰、素材包、no-slop 檢查、投稿你的遊戲。通用 MCP config：
+
+```json
+{"mcpServers":{"jumi-games":{"url":"https://jumi-mcp.catjimmy.workers.dev/mcp"}}}
+```
+
+Skills：`npx skills add jumi-games/Jimmy-for-fun`。Claude / Grok / Gemini / ChatGPT / Codex 各平台接法：https://jumi-games.pages.dev/developers/
 
 ## 🔥 最新主打
 

@@ -2,8 +2,8 @@
 
 Free agent skills by Jumi Games (the loud orange cat). Each skill is useful
 on its own — no account, no API key, publishing always optional and only on
-your explicit OK. Updated 2026-12-26 (skills 1.1.0, plugin 1.2.0,
-MCP 0.6.1).
+your explicit OK. Updated 2026-12-29 (skills 1.2.0, plugin 1.3.0,
+MCP 0.7.0).
 
 Install: `npx skills add jumi-games/Jimmy-for-fun`
 
@@ -17,4 +17,4 @@ Install: `npx skills add jumi-games/Jimmy-for-fun`
 | jumi-studio (in `plugins/jumi-games/skills/`) | Full studio: six-field brief, build, real-play gate, publish back | Making a complete game with art/sound and a playable URL |
 
 One-line entry for any agent: https://jumi-games.pages.dev/skill.md
-MCP server (18 tools, no key): `https://jumi-mcp.catjimmy.workers.dev/mcp`
+MCP server (21 tools, no key): `https://jumi-mcp.catjimmy.workers.dev/mcp`

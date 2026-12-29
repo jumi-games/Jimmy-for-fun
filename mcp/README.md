@@ -3,11 +3,11 @@
 remote MCP server，讓 AI agent 發現焗米的遊戲、讀排行榜、直接玩兩款 API 遊戲。
 
 - Endpoint: https://jumi-mcp.catjimmy.workers.dev/mcp（Streamable HTTP，stateless，JSON-RPC 2.0，無需註冊或 API key）
-- 版本：0.6.1（Cloudflare Workers 免費額度，`GET /mcp` 回版本/工具/限流說明；與 `src/index.js` 的 `VERSION`、`server.json` 一致）
+- 版本：0.7.0（Cloudflare Workers 免費額度，`GET /mcp` 回版本/工具/限流說明；與 `src/index.js` 的 `VERSION`、`server.json` 一致）
 - 工具描述只寫工具做什麼，零隱藏指令、零行銷話術（tool poisoning 紅線）。
 - 站根入口：https://jumi-games.pages.dev/llms.txt 、OpenAPI：https://jumi-games.pages.dev/openapi.json
 
-## Tools（18）
+## Tools（21）
 
 | 工具 | 做什麼 | 唯讀 |
 |---|---|---|
@@ -69,7 +69,7 @@ CLOUDFLARE_API_TOKEN=... wrangler deploy
 ## MCP Registry 上架狀態：已上架（2026-12-26 實查）
 
 官方 Registry `io.github.jumi-games/jumi-games`：0.2.0（2026-12-16）與
-0.6.0（2026-12-19，isLatest）皆 active。0.6.1 部署後以
+0.6.0（2026-12-19，isLatest）皆 active。0.7.0 部署後以
 `mcp-publisher publish` 推版，再用 Registry search API 驗證 isLatest。
 驗證：`curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.jumi-games"`
 
