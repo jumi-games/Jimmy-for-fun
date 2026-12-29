@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>秤重疊菜貓｜疊太高會倒，疊太重客人不要</title>
+<meta name="author" content="焗米">
+<meta name="description" content="菜市場秤重台疊羅漢：客人只要剛剛好的重量，你一顆一顆往上疊。疊偏塔會晃，超重客人直接拒買。3 位客人衝 450 元。">
+<link rel="icon" href="../../assets/favicon.png">
+<meta property="og:title" content="秤重疊菜貓">
+<meta property="og:description" content="再疊一顆就好？塔在晃、針在爆。同一個連結，朋友疊同一籃菜。">
+<meta property="og:type" content="website"><meta name="theme-color" content="#3a2a1c">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/market-scale-tower.webp">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;min-height:100%;overscroll-behavior:none}
+body{font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:#241a10;color:#f5e8c8;display:flex;justify-content:center;min-height:100dvh}
+#wrap{position:relative;width:min(100vw,430px);min-height:100dvh;overflow:hidden;padding:12px 12px 16px;background:#3a2a1c;box-shadow:0 0 0 1px #17100a}
+#wrap:after{content:"";position:absolute;inset:0;z-index:40;pointer-events:none;opacity:.5;mix-blend-mode:overlay;background-image:repeating-linear-gradient(37deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px),repeating-linear-gradient(-53deg,rgba(0,0,0,.06) 0 1px,transparent 1px 4px)}
+.top{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+h1{font-family:"Noto Serif TC","Songti TC",serif;font-size:31px;font-weight:900;line-height:1.08;margin:0;letter-spacing:.06em;color:#f5e8c8;text-shadow:2px 2px 0 #a83c2a}
+.sub{font-size:14px;font-weight:700;color:#e0c491;margin:5px 0 10px}
+#muteBtn{flex:0 0 auto;width:40px;height:40px;border-radius:4px;transform:rotate(2deg);border:2px solid #2a2119;background:#f5e8c8;color:#2a2119;font-size:18px;cursor:pointer;box-shadow:2px 2px 0 #17100a}
+#hud{position:relative;display:flex;gap:8px}
+.hudbox{position:relative;flex:1;background:#f5e8c8;color:#2a2119;border:2px solid #2a2119;border-radius:4px;padding:7px 10px 8px;box-shadow:3px 3px 0 rgba(0,0,0,.45);font-weight:900}
+.hudbox:before{content:"";position:absolute;inset:3px;border:1.5px dashed rgba(42,33,25,.45);border-radius:2px;pointer-events:none}
+.hudbox .lab{font-size:11px;letter-spacing:.08em;color:#8a5a28}.hudbox .val{font-size:18px;white-space:nowrap;line-height:1.15}
+.hudbox.pop{animation:hudpop .32s ease-out}@keyframes hudpop{40%{transform:translateY(-2px) rotate(-.6deg)}}
+#hint{position:relative;min-height:30px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:16px;font-weight:900;margin:8px 0 7px;color:#f5e8c8}
+#stage{position:relative;border:3px solid #2a2119;border-radius:6px;overflow:hidden;box-shadow:5px 5px 0 rgba(0,0,0,.5);background:#f0dfba}
+canvas{display:block;width:100%;height:auto;touch-action:none;cursor:pointer}
+#btnRow{position:relative;display:flex;gap:10px;margin-top:12px}
+.actBtn{flex:1;font:inherit;font-weight:900;font-size:18px;letter-spacing:.04em;border:3px solid #2a2119;border-radius:4px;padding:14px 8px;cursor:pointer;box-shadow:4px 4px 0 #17100a}
+.actBtn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #17100a}
+#skipBtn{background:#e8dcc0;color:#2a2119;flex:.8}
+#sellBtn{background:#c9973f;color:#2a2119;font-size:21px}
+.actBtn:disabled{opacity:.45}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:40px 20px 22px;gap:11px;z-index:8;overflow-y:auto;background:radial-gradient(300px 180px at 18% 30%,rgba(201,151,63,.14),transparent 70%),radial-gradient(260px 200px at 85% 72%,rgba(168,60,42,.14),transparent 70%),linear-gradient(180deg,#4a3420,#33241a 70%,#241a10)}
+.panel:before{content:"";position:absolute;top:0;left:0;right:0;height:18px;background:repeating-linear-gradient(90deg,#a83c2a 0 34px,#f0dfba 34px 68px);border-bottom:3px solid #2a2119}
+.panel>*{position:relative}
+.panel h2{font-family:"Noto Serif TC","Songti TC",serif;font-size:31px;margin:4px 0 0;line-height:1.3;letter-spacing:.05em;color:#f5e8c8;text-shadow:2px 2px 0 #a83c2a}
+.panel p{margin:0;font-size:16px;line-height:1.65;max-width:340px;color:#efe0bc}
+.btn{font:inherit;font-weight:900;font-size:20px;letter-spacing:.06em;border:3px solid #2a2119;border-radius:3px;outline:1.5px dashed rgba(42,33,25,.55);outline-offset:-7px;padding:13px 28px;background:#c9973f;color:#2a2119;box-shadow:4px 4px 0 #17100a;cursor:pointer;min-width:240px}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #17100a}
+.btn.ghost{background:#5a6e3c;color:#f5e8c8;font-size:16px;min-width:0;padding:11px 18px}
+.hidden{display:none!important}
+.heroCat{height:112px;width:auto;margin-top:2px;margin-bottom:-30px;filter:drop-shadow(3px 5px 0 rgba(0,0,0,.4))}
+.catShadow{width:170px;height:22px;margin-top:0;margin-bottom:-20px;z-index:2;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.55),transparent 68%)}
+.catCounter{position:relative;width:300px;height:56px;margin-top:0;border:3px solid #2a2119;border-radius:3px;background:repeating-linear-gradient(0deg,#8a5f36 0 12px,#75502c 12px 14px);box-shadow:4px 4px 0 rgba(0,0,0,.45)}
+.catCounter:before{content:'';position:absolute;left:-10px;right:-10px;top:-11px;height:16px;border:3px solid #2a2119;background:repeating-linear-gradient(90deg,#9a6c3e 0 26px,#866034 26px 28px)}
+.catCounter:after{content:'焗 米 菜 攤';position:absolute;inset:16px 0 auto;text-align:center;color:#f5e8c8;font-family:"Noto Serif TC",serif;font-weight:900;font-size:19px;letter-spacing:.3em;text-shadow:1.5px 1.5px 0 #4a2f18}
+#shareCard{position:relative;background:#f5e8c8;color:#2a2119;border:2.5px solid #2a2119;border-radius:4px;padding:14px 16px;width:100%;max-width:332px;box-shadow:4px 4px 0 rgba(0,0,0,.45)}
+#shareCard:before{content:"";position:absolute;inset:4px;border:1.5px dashed rgba(42,33,25,.5);pointer-events:none}
+#shareCard .t{font-family:"Noto Serif TC",serif;font-weight:900;font-size:19px;letter-spacing:.12em}
+.legend{display:flex;gap:8px;justify-content:center}
+.legend div{background:#f5e8c8;color:#2a2119;border:2px solid #2a2119;border-radius:4px;padding:9px 10px;font-size:13px;font-weight:900;line-height:1.55;box-shadow:3px 3px 0 rgba(0,0,0,.45)}
+.legend div:nth-child(2){transform:rotate(.8deg)}.legend div:nth-child(3){transform:rotate(-.8deg)}
+#jumi-fs{top:auto!important;bottom:14px!important;left:auto!important;right:14px!important;z-index:20!important;background:#f5e8c8!important;color:#2a2119!important;border:2px solid #2a2119!important;border-radius:4px!important;box-shadow:3px 3px 0 rgba(0,0,0,.45)!important}
+@media(prefers-reduced-motion:reduce){.hudbox.pop{animation:none}}
+</style></head><body>
+<div id="wrap">
+ <div class="top"><div><h1>秤重疊菜貓</h1><div class="sub">菜市場疊羅漢：疊太高會倒，疊太重客人不要。</div></div>
+ <button id="muteBtn" aria-label="音效開關">♪</button></div>
+<div id="hud">
+ <div class="hudbox" id="scoreBox"><div class="lab">收入 / 目標 450 元</div><div class="val" id="scoreVal">0 元</div></div>
+ <div class="hudbox"><div class="lab">客人</div><div class="val" id="custVal">第 1 / 3 位</div></div>
+ <div class="hudbox"><div class="lab">秤上重量</div><div class="val" id="weightVal">0 克</div></div>
+</div>
+<div id="hint">拖動對準塔心，放開疊上去！</div>
+<div id="stage"><canvas id="cv" width="390" height="600" aria-label="秤重疊菜遊戲畫面"></canvas></div>
+<div id="btnRow">
+ <button class="actBtn" id="skipBtn">跳過這件（剩 4）</button>
+ <button class="actBtn" id="sellBtn">按鈴結帳</button>
+</div>
+
+<div class="panel" id="startPanel">
+ <img class="heroCat" src="../../assets/jumi-sit-trim.webp" alt="焗米坐在菜攤後面"><div class="catShadow"></div><div class="catCounter"></div>
+ <h2>客人只要<br>剛剛好的重量</h2>
+ <div class="legend">
+  <div>拖動放開<br>疊上秤盤</div>
+  <div>針進綠區<br>按鈴結帳</div>
+  <div>超重或倒塔<br>整籃歸零</div>
+ </div>
+ <p>3 位客人，各要 <b>1000／1300／1600 克</b>。菜一顆一顆疊，疊偏塔就晃，疊太高晃更兇。<br>香菇輕又貴、南瓜重又便宜——<b>再疊一顆，還是現在結帳？</b><br>跳過只有 4 次，省著用。</p>
+ <button class="btn" id="startBtn">開攤，疊菜</button>
+ <p style="font-size:13px;opacity:.88">同一個連結，朋友疊同一籃菜。</p>
+</div>
+<div class="panel hidden" id="endPanel">
+ <img class="heroCat" src="../../assets/jumi-stand-trim.webp" alt="焗米"><div class="catShadow"></div><div class="catCounter"></div>
+ <h2 id="endTitle"></h2>
+ <div id="shareCard"><div class="t">秤重疊菜貓</div><div id="shareText"></div></div>
+ <button class="btn" id="shareBtn">丟給朋友疊同一籃</button>
+ <button class="btn ghost" id="againBtn">再疊一次（同一籃）</button>
+ <a class="btn ghost" href="../../" style="text-decoration:none">回焗米遊戲公司</a>
+</div>
+</div>
+<script src="../../assets/sfx.js"></script>
+<script src="../../assets/meow.js"></script>
+<script src="../../assets/jumi-juice.js"></script>
+<script src="../../assets/jumi-cloth.js"></script>
+<script src="../../assets/jumi-sprite.js"></script>
+<script src="../../assets/share-card.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+let seed=parseInt(params.get('seed'))||20261229;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let muted=localStorage.getItem('market-scale-muted')==='1';
+function sound(k){if(muted)return;try{JumiSFX.play(k)}catch(e){}}
+function meow(k){if(muted)return;try{JumiMeow.play(k)}catch(e){}}
+function bgm(on){try{if(on&&!muted)JumiSFX.bgm.play('march');else JumiSFX.bgm.stop();}catch(e){}}
+$('muteBtn').textContent=muted?'×':'♪';
+$('muteBtn').onclick=()=>{muted=!muted;localStorage.setItem('market-scale-muted',muted?'1':'0');$('muteBtn').textContent=muted?'×':'♪';bgm(running&&!over);};
+/* CORE（與 sim.mjs 同常數）：只疊輕菜 69.7、全貪 0、亂放 9.5、懂取捨 495.4，WIN=450 */
+const ITEMS=[
+ {id:'cabbage',name:'高麗菜',w:450,p:35,wid:150,h:44,c:'#7fa653',c2:'#5a7d3c'},
+ {id:'pumpkin',name:'南瓜',w:600,p:45,wid:160,h:46,c:'#d9822b',c2:'#b05f18'},
+ {id:'potato',name:'馬鈴薯',w:300,p:18,wid:110,h:38,c:'#c8a165',c2:'#a07a44'},
+ {id:'corn',name:'玉米',w:250,p:25,wid:120,h:36,c:'#e8c33c',c2:'#c49a22'},
+ {id:'eggplant',name:'茄子',w:200,p:22,wid:115,h:36,c:'#6e4a7d',c2:'#4e3260'},
+ {id:'carrot',name:'蘿蔔',w:180,p:20,wid:100,h:34,c:'#e07a35',c2:'#b85a22'},
+ {id:'tomato',name:'番茄',w:120,p:30,wid:80,h:34,c:'#c93c2e',c2:'#9c2a20'},
+ {id:'mushroom',name:'香菇',w:90,p:40,wid:75,h:32,c:'#a87d5a',c2:'#7d5a3c'},
+ {id:'chili',name:'辣椒',w:40,p:15,wid:55,h:28,c:'#d92b2b',c2:'#a81c1c'}];
+const TARGETS=[1000,1300,1600],TOLR=0.07,SKIPS=4,LEAN_MAX=30,WIN=450,W=390,H=600;
+const PAN_X=185,PAN_Y=512;
+function rng(s){let x=s>>>0;return()=>{x=(x*1664525+1013904223)>>>0;return x/4294967296}}
+const cv=$('cv'),ctx=cv.getContext('2d');
+let queue,qi,skips,score,custIdx,tower,falling,parts,pops,aimX,running,over,elapsed,lastT,catState,catT,shakeT,roundMsg,roundMsgT,toppling,soldCount;
+const cat=(window.JumiSprite)?JumiSprite.create({pose:'stand'}):null;
+let cloth=null;
+if(window.JumiCloth){cloth=JumiCloth.create({x:10,y:34,w:370,h:26,cols:19,rows:4});for(let i=0;i<19;i++)cloth.pin(i,0);}
+function target(){return TARGETS[custIdx];}
+function tol(){return Math.max(60,target()*TOLR);}
+function totalW(){return tower.reduce((s,t)=>s+t.it.w,0);}
+function totalP(){return tower.reduce((s,t)=>s+t.it.p,0);}
+function lean(){const Wsum=totalW();if(!Wsum)return 0;return tower.reduce((s,t)=>s+t.it.w*t.dx,0)/Wsum;}
+function towerTopY(){return PAN_Y-tower.reduce((s,t)=>s+t.it.h,0);}
+function curItem(){return queue[qi];}
+function render(){
+ $('scoreVal').textContent=score+' 元';
+ $('custVal').textContent='第 '+Math.min(3,custIdx+1)+' / 3 位';
+ $('weightVal').textContent=totalW()+' 克';
+ $('skipBtn').textContent='跳過這件（剩 '+skips+'）';
+ $('skipBtn').disabled=!running||over||!!falling||skips<=0;
+ $('sellBtn').disabled=!running||over||!!falling||tower.length===0;
+ const b=$('scoreBox');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
+}
+function hintFor(){
+ const Wsum=totalW(),T=target(),it=curItem();
+ if(Wsum>=T-tol()&&Wsum<=T+tol())return '針在綠區！按鈴結帳，或再貪一顆？';
+ if(it&&Wsum+it.w>T+tol())return it.name+' '+it.w+' 克疊上去會超重！跳過或結帳。';
+ if(Math.abs(lean())>LEAN_MAX-tower.length*1.6-6)return '塔晃得很兇！疊正中心，不然要倒了。';
+ return '客人要 '+T+' 克，拖動對準塔心，放開疊上去！';
+}
+function reset(newSeed){
+ seed=newSeed;const rand=rng(seed);
+ queue=[];for(let i=0;i<40;i++)queue.push(ITEMS[Math.floor(rand()*ITEMS.length)]);
+ qi=0;skips=SKIPS;score=0;custIdx=0;tower=[];falling=null;parts=[];pops=[];
+ aimX=PAN_X;running=true;over=false;elapsed=0;catState='idle';catT=0;shakeT=0;
+ roundMsg='';roundMsgT=0;toppling=0;soldCount=0;
+ $('endPanel').classList.add('hidden');$('startPanel').classList.add('hidden');
+ $('hint').textContent=hintFor();render();bgm(true);
+ lastT=performance.now();requestAnimationFrame(tick);
+}
+function nextCustomer(msg,earned){
+ roundMsg=msg;roundMsgT=1.6;
+ if(earned>0){score+=earned;soldCount++;sound('coin');meow('happy');}
+ custIdx++;tower=[];falling=null;toppling=0;
+ if(custIdx>=3){render();setTimeout(finish,900);return;}
+ $('hint').textContent=hintFor();render();
+}
+function sell(){
+ if(!running||over||falling||!tower.length)return;
+ const Wsum=totalW(),P=totalP(),T=target();
+ if(Wsum>=T-tol()&&Wsum<=T+tol()){
+   const bonus=Math.round(30*(1-Math.abs(Wsum-T)/tol()));
+   pops.push({x:PAN_X,y:300,text:'+'+(P+bonus)+' 元',c:'#5a7d3c',t:1.4,big:true});
+   nextCustomer('剛剛好！客人滿意付錢',P+bonus);
+ }else{
+   const earned=Math.round(P*(Wsum/T)*0.8);
+   pops.push({x:PAN_X,y:300,text:'+'+earned+' 元',c:'#8a5a28',t:1.4,big:true});
+   nextCustomer('還沒秤夠就結帳，客人只付一部分',earned);
+ }
+}
+function skip(){
+ if(!running||over||falling||skips<=0)return;
+ skips--;qi++;sound('click');
+ $('hint').textContent=hintFor();render();
+}
+function drop(){
+ if(!running||over||falling||toppling)return;
+ const it=curItem();if(!it)return;
+ falling={it,x:aimX,y:118,vy:0};qi++;sound('pop');
+}
+function land(){
+ const it=falling.it,dx=falling.x-PAN_X;
+ tower.push({it,dx});falling=null;
+ sound('land');shakeT=Math.min(.3,.08+it.w/3000);
+ for(let i=0;i<8;i++)parts.push({x:PAN_X+dx+(Math.random()*2-1)*it.wid/2,y:towerTopY()+it.h,vx:(Math.random()*2-1)*40,vy:-Math.random()*50,t:.5,r:2.5,c:'#c8a165'});
+ const Wsum=totalW(),T=target();
+ if(Math.abs(lean())>LEAN_MAX-tower.length*1.6){
+   toppling=Math.sign(lean())||1;sound('fail');meow('hungry');shakeT=.5;
+   $('hint').textContent='塔倒了！整籃歸零……';
+   setTimeout(()=>nextCustomer('塔倒了，客人走了',0),1300);render();return;
+ }
+ if(Wsum>T+tol()){
+   sound('fail');meow('hungry');shakeT=.4;
+   pops.push({x:PAN_X,y:280,text:'超重！',c:'#a83c2a',t:1.4,big:true});
+   $('hint').textContent='超重了！客人拒買，整籃歸零。';
+   setTimeout(()=>nextCustomer('超重拒買，客人走了',0),1300);render();return;
+ }
+ catState='attack';catT=.35;
+ $('hint').textContent=hintFor();render();
+}
+function tick(now){
+ const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+ if(running&&!over){
+   elapsed+=dt;
+   if(falling){falling.vy+=1500*dt;falling.y+=falling.vy*dt;
+     const landY=towerTopY()-falling.it.h/2;
+     if(falling.y>=landY){falling.y=landY;land();}}
+   if(catT>0){catT-=dt;if(catT<=0)catState='idle';}
+   if(shakeT>0)shakeT-=dt;
+   if(roundMsgT>0)roundMsgT-=dt;
+   parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=300*dt;p.t-=dt;});
+   parts=parts.filter(p=>p.t>0);
+   pops.forEach(p=>{p.y-=34*dt;p.t-=dt;});pops=pops.filter(p=>p.t>0);
+   if(cloth)cloth.step(dt,Math.sin(elapsed*1.7)*14);
+   draw(dt);
+   requestAnimationFrame(tick);
+ }
+}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function ellipse(x,y,rx,ry){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,6.283);}
+function drawItem(it,x,y,scale,rot){
+ ctx.save();ctx.translate(x,y);ctx.rotate(rot||0);ctx.scale(scale||1,scale||1);
+ const w=it.wid,h=it.h;
+ ctx.lineWidth=3;ctx.strokeStyle='#2a2119';
+ if(it.id==='cabbage'||it.id==='pumpkin'){
+   ctx.fillStyle=it.c;ellipse(0,0,w/2,h/2);ctx.fill();ctx.stroke();
+   ctx.strokeStyle=it.c2;ctx.lineWidth=2.4;
+   [-.55,-.28,0,.28,.55].forEach(k=>{ctx.beginPath();ctx.ellipse(k*w/2,0,w*.16,h/2-2,0,-1.2,1.2);ctx.stroke();});
+   ctx.fillStyle='#5a7d3c';rr(-5,-h/2-7,10,9,3);ctx.fill();ctx.strokeStyle='#2a2119';ctx.lineWidth=2;ctx.stroke();
+ }else if(it.id==='corn'){
+   ctx.fillStyle=it.c;rr(-w/2,-h/2,w,h,h/2);ctx.fill();ctx.stroke();
+   ctx.fillStyle=it.c2;for(let i=0;i<7;i++)for(let j=0;j<2;j++){ctx.beginPath();ctx.arc(-w/2+14+i*(w-28)/6,-h/4+j*h/2,3.4,0,6.283);ctx.fill();}
+   ctx.fillStyle='#7fa653';ctx.beginPath();ctx.moveTo(-w/2,4);ctx.quadraticCurveTo(-w/2-14,h/2+4,-w/2+16,h/2);ctx.closePath();ctx.fill();ctx.stroke();
+ }else if(it.id==='eggplant'){
+   ctx.fillStyle=it.c;ctx.beginPath();ctx.moveTo(-w/2,2);ctx.quadraticCurveTo(-w/2,-h/2,-w/6,-h/2);ctx.lineTo(w/2-8,-h/3);ctx.quadraticCurveTo(w/2+4,0,w/2-8,h/3);ctx.lineTo(-w/6,h/2);ctx.quadraticCurveTo(-w/2,h/2,-w/2,2);ctx.fill();ctx.stroke();
+   ctx.fillStyle='#5a7d3c';rr(w/2-16,-h/2-4,16,h*.7,5);ctx.fill();ctx.stroke();
+ }else if(it.id==='carrot'){
+   ctx.fillStyle=it.c;ctx.beginPath();ctx.moveTo(-w/2,-h/2);ctx.lineTo(w/2,-h/4);ctx.lineTo(w/2,h/4);ctx.lineTo(-w/2,h/2);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.strokeStyle=it.c2;ctx.lineWidth=2.4;[-.3,0,.3].forEach(k=>{ctx.beginPath();ctx.moveTo(k*w,-h/3);ctx.lineTo(k*w+6,h/3);ctx.stroke();});
+   ctx.strokeStyle='#5a7d3c';ctx.lineWidth=4;[-8,0,8].forEach(o=>{ctx.beginPath();ctx.moveTo(-w/2,-2);ctx.quadraticCurveTo(-w/2-14,o-8,-w/2-20,o*1.6);ctx.stroke();});
+ }else if(it.id==='tomato'){
+   ctx.fillStyle=it.c;ellipse(0,0,w/2,h/2);ctx.fill();ctx.stroke();
+   ctx.fillStyle='rgba(255,255,255,.35)';ellipse(-w/5,-h/5,w/6,h/7);ctx.fill();
+   ctx.fillStyle='#5a7d3c';ctx.beginPath();ctx.moveTo(-12,-h/2+2);ctx.lineTo(0,-h/2-9);ctx.lineTo(12,-h/2+2);ctx.lineTo(4,-h/2+6);ctx.lineTo(-4,-h/2+6);ctx.closePath();ctx.fill();ctx.stroke();
+ }else if(it.id==='mushroom'){
+   ctx.fillStyle=it.c;ctx.beginPath();ctx.arc(0,2,w/2,Math.PI,0);ctx.quadraticCurveTo(0,h/2+6,-w/2,2);ctx.fill();ctx.stroke();
+   ctx.fillStyle='#f0dfba';rr(-w/6,0,w/3,h/2,4);ctx.fill();ctx.stroke();
+   ctx.fillStyle='rgba(255,255,255,.5)';[[-w/4,-h/4],[w/5,-h/3],[0,-h/6]].forEach(p=>{ctx.beginPath();ctx.arc(p[0],p[1],4,0,6.283);ctx.fill();});
+ }else if(it.id==='chili'){
+   ctx.fillStyle=it.c;ctx.beginPath();ctx.moveTo(-w/2,-h/3);ctx.quadraticCurveTo(0,h/2+8,w/2,-h/4);ctx.quadraticCurveTo(0,h/4,-w/2,-h/3);ctx.fill();ctx.stroke();
+   ctx.strokeStyle='#5a7d3c';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-w/2,-h/3);ctx.quadraticCurveTo(-w/2-8,-h/2-6,-w/2+2,-h/2-8);ctx.stroke();
+ }else{ /* potato */
+   ctx.fillStyle=it.c;ellipse(0,0,w/2,h/2);ctx.fill();ctx.stroke();
+   ctx.fillStyle=it.c2;[[-w/4,0],[w/6,-h/5],[w/4,h/5],[0,h/6]].forEach(p=>{ellipse(p[0],p[1],5,3);ctx.fill();});
+ }
+ ctx.restore();
+}
+function drawDial(){
+ const cx=322,cy=452,r=50,T=target(),Wsum=totalW();
+ ctx.fillStyle='#8a5f36';rr(cx-16,cy+r-4,32,44,4);ctx.fill();ctx.strokeStyle='#2a2119';ctx.lineWidth=2.5;ctx.stroke();
+ ctx.fillStyle='#f5e8c8';ctx.beginPath();ctx.arc(cx,cy,r,0,6.283);ctx.fill();ctx.stroke();
+ /* 綠區：目標±容忍，針角 -120..120 對應 0..T*1.5 */
+ const ang=w=>-Math.PI*0.75+(w/(T*1.5))*Math.PI*1.5;
+ ctx.strokeStyle='#5a7d3c';ctx.lineWidth=9;
+ ctx.beginPath();ctx.arc(cx,cy,r-9,ang(T-tol()),ang(T+tol()));ctx.stroke();
+ ctx.strokeStyle='#a83c2a';ctx.beginPath();ctx.arc(cx,cy,r-9,ang(T+tol()),ang(T*1.5));ctx.stroke();
+ ctx.fillStyle='#2a2119';ctx.font='900 11px "PingFang TC",sans-serif';ctx.textAlign='center';
+ ctx.fillText(T+'克',cx,cy+r-14);
+ const a=ang(Math.min(Wsum,T*1.5));
+ ctx.strokeStyle='#a83c2a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(cx,cy);
+ ctx.lineTo(cx+Math.cos(a)*(r-14),cy+Math.sin(a)*(r-14));ctx.stroke();
+ ctx.fillStyle='#2a2119';ctx.beginPath();ctx.arc(cx,cy,5,0,6.283);ctx.fill();
+}
+function draw(dt){
+ ctx.save();
+ if(shakeT>0&&!reduced)ctx.translate((Math.random()*2-1)*shakeT*14,(Math.random()*2-1)*shakeT*10);
+ /* 市場牆面與攤位 */
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#f3e3bc');g.addColorStop(.7,'#ecd3a0');g.addColorStop(1,'#e0bd82');
+ ctx.fillStyle=g;ctx.fillRect(-10,-10,W+20,H+20);
+ ctx.fillStyle='rgba(138,95,54,.16)';
+ for(let i=0;i<5;i++)ctx.fillRect(0,120+i*86,W,3);
+ /* 遮陽棚布料 */
+ if(cloth){cloth.draw(ctx,{fill:'#a83c2a',shade:true,pattern:c=>{c.fillStyle='#f0dfba';for(let i=0;i<6;i++)c.fillRect(10+i*62,30,31,36);}});}
+ else{ctx.fillStyle='#a83c2a';ctx.fillRect(0,30,W,26);}
+ /* 客人泡泡 */
+ if(running&&!over){
+   ctx.fillStyle='#fffaf0';rr(196,66,182,52,10);ctx.fill();ctx.strokeStyle='#2a2119';ctx.lineWidth=2.5;ctx.stroke();
+   ctx.beginPath();ctx.moveTo(230,118);ctx.lineTo(218,134);ctx.lineTo(248,118);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle='#2a2119';ctx.font='900 17px "PingFang TC",sans-serif';ctx.textAlign='center';
+   ctx.fillText('我要 '+target()+' 克！',287,90);
+   ctx.font='700 12px "PingFang TC",sans-serif';ctx.fillStyle='#8a5a28';
+   ctx.fillText('多一點少一點都不行',287,109);
+ }
+ /* 下一件預告 */
+ if(running&&!over&&queue&&queue[qi+1]){
+   ctx.fillStyle='rgba(42,33,25,.75)';ctx.font='900 12px "PingFang TC",sans-serif';ctx.textAlign='left';
+   ctx.fillText('下一件',14,84);
+   drawItem(queue[qi+1],44,112,.55,0);
+   ctx.fillStyle='#2a2119';ctx.font='900 12px "PingFang TC",sans-serif';ctx.textAlign='center';
+   ctx.fillText(queue[qi+1].name+' '+queue[qi+1].w+'克',44,142);
+ }
+ /* 秤盤與塔 */
+ const sway=reduced?0:Math.sin(elapsed*2.2)*Math.abs(lean())*.0016;
+ const leanAng=lean()*.0035+sway+(toppling?toppling*Math.min(.9,(elapsed%1))*.0:0);
+ ctx.fillStyle='#6e4a28';rr(20,PAN_Y+34,W-40,66,4);ctx.fill();ctx.strokeStyle='#2a2119';ctx.lineWidth=3;ctx.stroke();
+ ctx.fillStyle='rgba(245,232,200,.85)';ctx.font='900 15px "PingFang TC",sans-serif';ctx.textAlign='center';
+ ctx.fillText('焗 米 菜 攤',W/2,PAN_Y+74);
+ ctx.strokeStyle='#2a2119';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(PAN_X,PAN_Y+34);ctx.lineTo(PAN_X,PAN_Y+8);ctx.stroke();
+ ctx.fillStyle='#c8a165';ctx.beginPath();ctx.moveTo(PAN_X-96,PAN_Y);ctx.quadraticCurveTo(PAN_X,PAN_Y+30,PAN_X+96,PAN_Y);ctx.quadraticCurveTo(PAN_X,PAN_Y+12,PAN_X-96,PAN_Y);ctx.fill();
+ ctx.lineWidth=3;ctx.stroke();
+ /* 塔心虛線 */
+ if(running&&!over&&!falling){
+   ctx.strokeStyle='rgba(90,125,60,.65)';ctx.lineWidth=2.5;ctx.setLineDash([6,7]);
+   ctx.beginPath();ctx.moveTo(PAN_X,150);ctx.lineTo(PAN_X,PAN_Y);ctx.stroke();ctx.setLineDash([]);
+ }
+ let y=PAN_Y;
+ tower.forEach((t,i)=>{
+   y-=t.it.h;
+   const rot=leanAng*(i+1)*.55+(toppling?toppling*i*.06:0);
+   const offX=Math.sin(leanAng)*(PAN_Y-y)*.9+(toppling?toppling*i*i*1.4:0);
+   drawItem(t.it,PAN_X+t.dx+offX,y+t.it.h/2,1,rot);
+ });
+ /* 手上這件 */
+ if(running&&!over&&!falling&&!toppling&&curItem()){
+   const it=curItem();
+   ctx.strokeStyle='rgba(42,33,25,.4)';ctx.lineWidth=2;ctx.setLineDash([4,6]);
+   ctx.beginPath();ctx.moveTo(aimX,140);ctx.lineTo(aimX,towerTopY());ctx.stroke();ctx.setLineDash([]);
+   ctx.fillStyle='rgba(42,33,25,.18)';ellipse(aimX,towerTopY()+4,it.wid/2,7);ctx.fill();
+   drawItem(it,aimX,118+Math.sin(elapsed*3)*3,1,Math.sin(elapsed*2)*.03);
+   ctx.fillStyle='#2a2119';ctx.font='900 15px "PingFang TC",sans-serif';ctx.textAlign='center';
+   ctx.fillText(it.name+' '+it.w+'克・'+it.p+'元',aimX,158);
+ }
+ if(falling)drawItem(falling.it,falling.x,falling.y,1,0);
+ drawDial();
+ /* 焗米站在攤邊 */
+ ctx.fillStyle='rgba(42,33,25,.25)';ellipse(58,592,42,8);ctx.fill();
+ if(cat)cat.draw(ctx,58,598,104,{dt:dt||.016,state:catState,flip:false});
+ if(window.JumiSprite)JumiSprite.drawFX(ctx,dt||.016);
+ for(const p of parts){ctx.globalAlpha=Math.max(0,Math.min(1,p.t*2));ctx.fillStyle=p.c;
+   ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill();}
+ ctx.globalAlpha=1;
+ if(roundMsgT>0&&roundMsg){
+   ctx.globalAlpha=Math.min(1,roundMsgT);
+   ctx.fillStyle='#2a2119';rr(45,196,300,44,8);ctx.fill();
+   ctx.fillStyle='#f5e8c8';ctx.font='900 18px "PingFang TC",sans-serif';ctx.textAlign='center';
+   ctx.fillText(roundMsg,W/2,224);ctx.globalAlpha=1;
+ }
+ for(const p of pops){
+   ctx.globalAlpha=Math.min(1,p.t*1.6);ctx.fillStyle=p.c;
+   ctx.font='900 '+(p.big?34:24)+'px "PingFang TC",sans-serif';ctx.textAlign='center';
+   ctx.strokeStyle='#f5e8c8';ctx.lineWidth=6;ctx.strokeText(p.text,p.x,p.y);ctx.fillText(p.text,p.x,p.y);
+ }
+ ctx.globalAlpha=1;
+ ctx.restore();
+}
+function pointerX(e){const r=cv.getBoundingClientRect();return Math.max(50,Math.min(W-50,(e.clientX-r.left)/r.width*W));}
+cv.addEventListener('pointerdown',e=>{aimX=pointerX(e);});
+cv.addEventListener('pointermove',e=>{aimX=pointerX(e);});
+cv.addEventListener('pointerup',e=>{aimX=pointerX(e);drop();});
+$('skipBtn').onclick=skip;
+$('sellBtn').onclick=sell;
+function finish(){
+ if(over)return;over=true;running=false;bgm(false);render();draw(.016);
+ const win=score>=WIN;
+ $('endTitle').innerHTML=win?'賣滿 450 元！<br>菜攤女王是焗米':'收攤了<br>客人比塔還難搞';
+ const txt=score+' 元・賣出 '+soldCount+' 籃。'+(win?'你疊得出剛剛好的重量嗎？':'香菇輕又貴，記得留到最後補重量。');
+ $('shareText').textContent=txt;
+ $('endPanel').classList.remove('hidden');
+ if(win){meow('happy');sound('fanfare');}else meow('hungry');
+}
+$('shareBtn').onclick=async()=>{
+ const url=location.origin+location.pathname+'?seed='+seed+'&utm_source=share&utm_medium=market-scale';
+ const text='秤重疊菜貓：'+$('shareText').textContent+' 同一籃菜挑戰：'+url;
+ let r=null;
+ try{if(window.JumiCard)r=await JumiCard.share({title:'秤重疊菜貓',text,url,score});}catch(e){}
+ if(r==='shared'||r==='cancelled')return;
+ if(navigator.share){try{await navigator.share({title:'秤重疊菜貓',text,url});return;}
+   catch(e){if(e&&e.name==='AbortError')return;}}
+ try{await navigator.clipboard.writeText(text);$('shareBtn').textContent='已複製，貼給朋友！';}
+ catch(e){$('shareBtn').textContent='複製失敗，複製網址列連結給朋友';}
+};
+$('againBtn').onclick=()=>reset(seed);
+$('startBtn').onclick=()=>{sound('pop');reset(seed);};
+/* 首屏先畫一幀盤面 */
+queue=[ITEMS[0],ITEMS[6],ITEMS[7],ITEMS[3]];qi=0;skips=SKIPS;score=0;custIdx=0;
+tower=[{it:ITEMS[1],dx:-6},{it:ITEMS[0],dx:8},{it:ITEMS[6],dx:-2}];
+falling=null;parts=[];pops=[];aimX=PAN_X;running=false;over=false;elapsed=1.2;
+catState='idle';catT=0;shakeT=0;roundMsg='';roundMsgT=0;toppling=0;soldCount=0;
+render();draw(.016);
+window.__game={get state(){return{score,custIdx,weight:totalW(),lean:lean(),tower:tower.length,skips,over,cur:curItem()?curItem().id:null,curW:curItem()?curItem().w:0,target:target()}},reset,drop,sell,skip,
+ setAim:x=>{aimX=x;}};
+</script><script src="../../assets/mobile.js" defer></script></body></html>
