@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>泳道套圈貓｜鴨子在漂、水流在推，圈套得住嗎</title>
+<meta name="author" content="焗米">
+<meta name="description" content="夜市套圈搬進游泳池：五條泳道的鴨子被水流推著漂，你丟的圈也被水流帶偏。近道鴨慢分低，遠道金鴨 100 分還會潛水。12 個圈衝 300 分。">
+<link rel="icon" href="../../assets/favicon.png">
+<meta property="og:title" content="泳道套圈貓">
+<meta property="og:description" content="金鴨 100 分，但它會潛水、水流還推你的圈。同一個連結，朋友套同一池鴨子。">
+<meta property="og:type" content="website"><meta name="theme-color" content="#073b5c">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/pool-ring-cat.webp">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;min-height:100%;overscroll-behavior:none}
+body{font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:#052a42;color:#fff6e8;display:flex;justify-content:center;min-height:100dvh}
+#wrap{position:relative;width:min(100vw,430px);min-height:100dvh;overflow:hidden;padding:10px 12px 16px;background:linear-gradient(180deg,#0a4a73,#073b5c 55%,#052a42)}
+h1{font-size:27px;margin:2px 0 0;text-shadow:2px 2px 0 #000}
+.sub{font-size:14px;font-weight:800;opacity:.94;margin:3px 0 8px}
+#hud{display:flex;gap:8px}
+.hudbox{flex:1;background:#fff6e8;color:#17303a;border:3px solid #06090d;border-radius:13px;padding:6px 9px;box-shadow:0 4px 0 #06090d;font-weight:900}
+.hudbox .lab{font-size:11px;opacity:.75}.hudbox .val{font-size:19px;line-height:1.15}
+#hint{min-height:30px;text-align:center;font-size:17px;font-weight:900;margin:7px 0 5px;text-shadow:2px 2px 0 #000}
+#stage{position:relative;border:3px solid #06090d;border-radius:18px;overflow:hidden;box-shadow:0 6px 0 #06090d;background:#0a5a8a}
+canvas{display:block;width:100%;height:auto;touch-action:none;cursor:pointer}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:20px;gap:11px;z-index:8;background:linear-gradient(180deg,rgba(7,59,92,.96),rgba(5,42,66,.98));overflow-y:auto}
+.panel h2{font-size:29px;margin:0;line-height:1.3;text-shadow:3px 3px 0 #000}
+.panel p{margin:0;font-size:16px;line-height:1.65;max-width:340px}
+.btn{font:inherit;font-weight:900;font-size:20px;border:3px solid #000;border-radius:15px;padding:13px 28px;background:#ffd23f;color:#2a1503;box-shadow:0 5px 0 #000;cursor:pointer;min-width:240px}
+.btn.ghost{background:#155a80;color:#fff6e8;font-size:16px;min-width:0;padding:11px 18px}
+.hidden{display:none!important}
+#heroCat{height:150px;width:auto;filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))}
+#shareCard{background:#fff6e8;color:#17303a;border:3px solid #06090d;border-radius:16px;padding:12px 16px;width:100%;max-width:332px}
+#shareCard .t{font-weight:900;font-size:18px}
+.legend{display:flex;gap:8px;justify-content:center}
+.legend div{background:rgba(255,246,232,.12);border:2px solid rgba(255,246,232,.4);border-radius:12px;padding:8px;font-size:13px;font-weight:900;line-height:1.5}
+</style></head><body>
+<div id="wrap">
+<h1>🏊 泳道套圈貓</h1>
+<div class="sub">夜市套圈搬進游泳池，鴨子在漂、水流在推。</div>
+<div id="hud">
+ <div class="hudbox"><div class="lab">分數 / 目標 300</div><div class="val" id="scoreVal">0</div></div>
+ <div class="hudbox"><div class="lab">剩下的圈</div><div class="val" id="ringVal">⭕×12</div></div>
+ <div class="hudbox"><div class="lab">套中鴨子</div><div class="val" id="duckVal">🦆0</div></div>
+</div>
+<div id="hint">按住蓄力、放開丟圈！水流會把圈往右推。</div>
+<div id="stage"><canvas id="cv" width="390" height="600"></canvas></div>
+
+<div class="panel" id="startPanel">
+ <img id="heroCat" src="../../assets/jumi-stand-trim.webp" alt="焗米">
+ <h2>五條泳道<br>鴨子全在漂</h2>
+ <div class="legend">
+  <div>🦆 近道鴨<br>15 分・慢</div>
+  <div>🦆 中道鴨<br>40 分</div>
+  <div>✨ 金鴨<br>100 分・會潛水</div>
+ </div>
+ <p><b>按住</b>蓄力（力道決定丟多遠）、<b>拖動</b>瞄準、<b>放開</b>丟圈，12 個圈衝 <b>300 分</b>。<br>鴨子往左漂，水流把圈往右推——要提前量。<br>金鴨最貴，但它會潛水，潛下去就套不到了。</p>
+ <button class="btn" id="startBtn">拿圈，開套</button>
+ <p style="font-size:13px;opacity:.85">同一個連結，朋友套同一池鴨子。</p>
+</div>
+
+<div class="panel hidden" id="endPanel">
+ <h2 id="endTitle"></h2>
+ <div id="shareCard"><div class="t">🏊 泳道套圈貓</div><div id="shareText"></div></div>
+ <button class="btn" id="shareBtn">丟給朋友套同一池</button>
+ <button class="btn ghost" id="againBtn">再套一次（同一池）</button>
+ <a class="btn ghost" href="../../" style="text-decoration:none">回焗米遊戲公司</a>
+</div>
+</div>
+<script src="../../assets/sfx.js"></script>
+<script src="../../assets/meow.js"></script>
+<script src="../../assets/jumi-juice.js"></script>
+<script src="../../assets/jumi-cloth.js"></script>
+<script src="../../assets/jumi-sprite.js"></script>
+<script src="../../assets/share-card.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+let seed=parseInt(params.get('seed'))||20261229;
+/* CORE（與 sim.mjs 同常數）：近道安全贏不了、全貪金鴨被潛水吃掉、懂取捨最高。
+   sim4000：閒置 0／亂丟 42.6／只丟近道 179.7（0% 勝）／全貪金鴨 184.6／懂取捨 320.9，WIN=300 */
+const LANES=[
+ {y:428,v:22,cur:8,score:15,r:36,c:'#ffffff',name:'近道鴨'},
+ {y:358,v:34,cur:18,score:25,r:34,c:'#ffe9a8',name:'二道鴨'},
+ {y:288,v:50,cur:32,score:40,r:32,c:'#ffd23f',name:'中道鴨'},
+ {y:218,v:72,cur:52,score:65,r:30,c:'#ffb347',name:'四道鴨'},
+ {y:148,v:102,cur:80,score:100,r:28,c:'#ffe600',name:'金鴨'}];
+const RINGS=12,WIN=300,W=390,H=600,DIVE_CYCLE=5.5,DIVE_LEN=2.5;
+function rng(s){let x=s>>>0;return()=>{x=(x*1664525+1013904223)>>>0;return x/4294967296}}
+const cv=$('cv'),ctx=cv.getContext('2d');
+let ducks,ring,parts,pops,score,ringsLeft,caught,goldCaught,aimX,power,powerDir,charging,running,over,elapsed,lastT,catState,catT,combo;
+const cat=(window.JumiSprite)?JumiSprite.create({pose:'stand'}):null;
+/* 池邊三角旗串：jumi-cloth verlet 真布料 */
+let cloth=null;
+if(window.JumiCloth){cloth=JumiCloth.create({x:270,y:18,w:100,h:44,cols:11,rows:7});cloth.pin(0,0);cloth.pin(10,0);}
+function goldUnder(){return (elapsed%DIVE_CYCLE)>DIVE_CYCLE-DIVE_LEN;}
+function reset(newSeed){
+ seed=newSeed;const rand=rng(seed);
+ ducks=LANES.map((l,i)=>({lane:i,x:50+rand()*(W-100),wob:rand()*6.28,ringed:0}));
+ ring=null;parts=[];pops=[];score=0;ringsLeft=RINGS;caught=0;goldCaught=0;combo=0;
+ aimX=W/2;power=0;powerDir=1;charging=false;running=true;over=false;elapsed=0;catState='idle';catT=0;
+ $('endPanel').classList.add('hidden');$('startPanel').classList.add('hidden');
+ $('hint').textContent='按住蓄力、放開丟圈！水流會把圈往右推。';
+ render();lastT=performance.now();requestAnimationFrame(tick);
+}
+function render(){
+ $('scoreVal').textContent=score;
+ $('ringVal').textContent='⭕×'+ringsLeft;
+ $('duckVal').textContent='🦆'+caught+(goldCaught?' ✨'+goldCaught:'');
+}
+function splash(x,y,n,color){
+ for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*240,vy:-Math.random()*220-40,t:.5+Math.random()*.3,r:2+Math.random()*4,c:color||'#bdeaff'});
+}
+function throwRing(){
+ if(ring||ringsLeft<=0||over)return;
+ ringsLeft--;charging=false;
+ const targetY=455-power*3.35; /* power 0..100 -> y 455..120，涵蓋五道 */
+ const laneFloat=Math.max(0,Math.min(4,(428-targetY)/70));
+ const t=.45+laneFloat*.16;
+ ring={x:aimX,y:520,tx:aimX,ty:targetY,t:0,dur:t,lane:Math.round(laneFloat)};
+ try{JumiSFX.play('pop')}catch(e){}
+ power=0;render();
+}
+function landRing(){
+ const l=LANES[ring.lane];
+ const landX=ring.tx+l.cur*ring.dur; /* 水流往右推 */
+ let best=null;
+ ducks.forEach((d,i)=>{
+   if(i===4&&goldUnder())return;
+   const dist=Math.hypot(landX-d.x,ring.ty-LANES[i].y);
+   if(dist<=LANES[i].r&&(!best||LANES[i].score>LANES[best].score))best=i;
+ });
+ splash(landX,ring.ty,best!==null?26:14,best===4?'#ffe600':'#bdeaff');
+ if(best!==null){
+   const gain=LANES[best].score;score+=gain;caught++;combo++;
+   if(best===4)goldCaught++;
+   ducks[best].ringed=1.2;
+   pops.push({x:landX,y:ring.ty-36,t:1,text:'+'+gain,c:best===4?'#ffe600':'#fff6e8'});
+   $('hint').textContent=best===4?'✨ 金鴨套中了 +100！':`套中${LANES[best].name} +${gain}`+(combo>=3?`・連中 ×${combo}`:'');
+   catState='celebrate';catT=.6;
+   try{JumiSFX.play('score');if(best===4){JumiMeow.play('happy');JumiJuice.shake(6);JumiJuice.confetti();}}catch(e){}
+ }else{
+   combo=0;
+   $('hint').textContent=ring.lane===4&&goldUnder()?'🫧 金鴨潛水了，圈套了個空！':'💦 落空，水花噴焗米一臉';
+   catState='hurt';catT=.5;try{JumiSFX.play('splash')}catch(e){}
+ }
+ ring=null;render();
+ if(score>=WIN)finish(true);
+ else if(ringsLeft<=0)finish(false);
+}
+function tick(now){
+ if(!running)return;
+ const dt=Math.min(.05,(now-lastT)/1000);lastT=now;elapsed+=dt;catT-=dt;
+ if(catT<=0)catState='idle';
+ if(charging){power+=powerDir*dt*95;if(power>=100){power=100;powerDir=-1}if(power<=0){power=0;powerDir=1}}
+ for(const d of ducks){
+   d.x-=LANES[d.lane].v*dt;if(d.x<-46)d.x=W+46;
+   if(d.ringed>0)d.ringed-=dt;
+ }
+ if(ring){ring.t+=dt;if(ring.t>=ring.dur)landRing();}
+ parts=parts.filter(p=>p.t>0);
+ for(const p of parts){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=560*dt;}
+ pops=pops.filter(p=>p.t>0);for(const p of pops){p.t-=dt;p.y-=44*dt;}
+ if(cloth)cloth.step(dt,{wind:170,gravity:420,turb:60,t:elapsed});
+ draw(dt);
+ if(running)requestAnimationFrame(tick);
+}
+function drawDuck(x,y,s,color,gold,under,ringed){
+ if(under){
+   ctx.strokeStyle='rgba(189,234,255,.9)';ctx.lineWidth=3;
+   for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(x,y+8,(16+i*13)*(1+Math.sin(elapsed*4+i)*.12),6+i*3,0,0,6.283);ctx.stroke();}
+   ctx.fillStyle='#fff6e8';ctx.font='900 13px sans-serif';ctx.textAlign='center';
+   ctx.fillText('潛水中…',x,y-16);return;
+ }
+ const bob=Math.sin(elapsed*3+x*.05)*3;
+ ctx.save();ctx.translate(x,y+bob);ctx.scale(s,s);
+ ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(0,16,30,8,0,0,6.283);ctx.fill();
+ ctx.fillStyle=color;ctx.strokeStyle='#06090d';ctx.lineWidth=3;
+ ctx.beginPath();ctx.ellipse(0,4,30,19,0,0,6.283);ctx.fill();ctx.stroke(); /* 身體 */
+ ctx.beginPath();ctx.arc(-22,-12,14,0,6.283);ctx.fill();ctx.stroke(); /* 頭（朝左游） */
+ ctx.fillStyle='#ff8c1a';ctx.beginPath();ctx.moveTo(-34,-12);ctx.lineTo(-48,-8);ctx.lineTo(-34,-4);ctx.closePath();ctx.fill();ctx.stroke(); /* 嘴 */
+ ctx.fillStyle='#06090d';ctx.beginPath();ctx.arc(-26,-15,2.6,0,6.283);ctx.fill(); /* 眼 */
+ ctx.strokeStyle='rgba(6,9,13,.45)';ctx.lineWidth=2.5;
+ ctx.beginPath();ctx.arc(4,4,15,.3,2.6);ctx.stroke(); /* 翅膀 */
+ ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(26,-2);ctx.lineTo(40,-14);ctx.lineTo(34,6);ctx.closePath();ctx.fill();ctx.stroke(); /* 尾巴 */
+ if(gold){ctx.fillStyle='#fff6e8';ctx.font='900 15px sans-serif';ctx.textAlign='center';ctx.fillText('✨',8,-26);}
+ if(ringed>0){ctx.strokeStyle='#ff4757';ctx.lineWidth=7;ctx.beginPath();ctx.ellipse(-6,-8,26,12,-.25,0,6.283);ctx.stroke();
+   ctx.strokeStyle='#fff6e8';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(-6,-8,26,12,-.25,.4,1.6);ctx.stroke();}
+ ctx.restore();
+}
+function draw(dt){
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0e6ea8');g.addColorStop(.75,'#0a5a8a');g.addColorStop(1,'#073b5c');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ /* 泳道：水道繩浮標串 + 水流箭頭（越遠越兇） */
+ LANES.forEach((l,i)=>{
+   ctx.fillStyle=i%2?'rgba(255,255,255,.05)':'rgba(0,0,0,.06)';
+   ctx.fillRect(0,l.y-35,W,70);
+   for(let x=8;x<W;x+=24){
+     ctx.fillStyle=(x/24+i)%2?'#ff4757':'#fff6e8';
+     ctx.beginPath();ctx.arc(x,l.y-35,5,0,6.283);ctx.fill();
+     ctx.beginPath();ctx.arc(x,l.y+35,5,0,6.283);ctx.fill();
+   }
+   ctx.fillStyle='rgba(189,234,255,.75)';ctx.font='900 '+(12+i*2)+'px sans-serif';ctx.textAlign='left';
+   ctx.fillText('›'.repeat(i+1),6,l.y+5);
+   ctx.fillStyle='rgba(255,246,232,.92)';ctx.font='900 13px sans-serif';ctx.textAlign='right';
+   ctx.fillText(l.score+'分',W-6,l.y-40);
+ });
+ /* 池底磁磚線 */
+ ctx.strokeStyle='rgba(255,246,232,.08)';ctx.lineWidth=2;
+ for(let x=0;x<W;x+=39){ctx.beginPath();ctx.moveTo(x,100);ctx.lineTo(x,470);ctx.stroke();}
+ /* 旗串真布料 */
+ ctx.strokeStyle='rgba(255,246,232,.7)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(262,16);ctx.lineTo(378,16);ctx.stroke();
+ if(cloth)cloth.draw(ctx,{fill:'#ff8fa3',shade:true,pattern:(c)=>{c.fillStyle='rgba(255,210,63,.9)';c.fillRect(270,34,100,7);}});
+ ctx.fillStyle='#fff6e8';ctx.font='900 15px sans-serif';ctx.textAlign='left';
+ ctx.fillText('🏊 焗米泳池',12,34);
+ ctx.font='800 12px sans-serif';ctx.fillStyle='rgba(255,246,232,.85)';
+ ctx.fillText('鴨子往左漂 → 水流把圈往右推',12,54);
+ /* 鴨子（遠道先畫） */
+ for(let i=4;i>=0;i--){
+   const d=ducks[i],s=.72+i*-0.0+(4-i)*.09;
+   drawDuck(d.x,LANES[i].y,.62+(4-i)*.1,LANES[i].c,i===4,i===4&&goldUnder(),d.ringed);
+ }
+ /* 瞄準線與蓄力 */
+ if(running&&!ring&&!over){
+   const ty=455-power*3.35;
+   ctx.strokeStyle=charging?'rgba(255,210,63,.95)':'rgba(255,246,232,.4)';
+   ctx.lineWidth=3;ctx.setLineDash([7,7]);
+   ctx.beginPath();ctx.moveTo(aimX,516);ctx.quadraticCurveTo(aimX,(516+ty)/2,aimX+LANES[Math.max(0,Math.min(4,Math.round((428-ty)/70)))].cur*.7,ty);ctx.stroke();
+   ctx.setLineDash([]);
+   ctx.strokeStyle=charging?'#ffd23f':'rgba(255,246,232,.55)';ctx.lineWidth=4;
+   ctx.beginPath();ctx.ellipse(aimX,ty,30,13,0,0,6.283);ctx.stroke();
+   if(charging){
+     ctx.fillStyle='rgba(6,9,13,.55)';ctx.fillRect(14,478,16,92);
+     const ph=power/100*88;
+     ctx.fillStyle=power>82?'#ff4757':power>55?'#ffb347':'#37c978';
+     ctx.fillRect(16,478+92-ph-2,12,ph);
+     ctx.fillStyle='#fff6e8';ctx.font='900 12px sans-serif';ctx.textAlign='center';
+     ctx.fillText('力道',22,472);
+   }
+ }
+ /* 飛行的圈 */
+ if(ring){
+   const k=ring.t/ring.dur;
+   const x=ring.x+(LANES[ring.lane].cur*ring.dur)*k;
+   const y=ring.y+(ring.ty-ring.y)*k-Math.sin(k*Math.PI)*46;
+   const s=1-k*.45;
+   ctx.save();ctx.translate(x,y);ctx.rotate(k*2.4);ctx.scale(s,s);
+   ctx.strokeStyle='#ff4757';ctx.lineWidth=9;
+   ctx.beginPath();ctx.ellipse(0,0,30,14,0,0,6.283);ctx.stroke();
+   ctx.strokeStyle='#fff6e8';ctx.lineWidth=4;
+   ctx.beginPath();ctx.ellipse(0,0,30,14,0,.3,1.7);ctx.stroke();
+   ctx.beginPath();ctx.ellipse(0,0,30,14,0,3.4,4.8);ctx.stroke();
+   ctx.restore();
+ }
+ /* 池邊與焗米 */
+ ctx.fillStyle='#e8dcc4';ctx.fillRect(0,486,W,H-486);
+ ctx.fillStyle='#cbbfa3';for(let x=0;x<W;x+=39)ctx.fillRect(x,486,2,H-486);
+ ctx.fillStyle='#06090d';ctx.fillRect(0,486,W,4);
+ if(cat)cat.draw(ctx,Math.max(56,Math.min(W-56,aimX-78)),H-16,112,{dt,state:catState,flip:aimX<W/2});
+ if(window.JumiSprite)JumiSprite.drawFX(ctx,dt);
+ /* 手邊待丟的圈 */
+ if(running&&!ring&&ringsLeft>0&&!over){
+   ctx.strokeStyle='#ff4757';ctx.lineWidth=8;
+   ctx.beginPath();ctx.ellipse(aimX,522,28,13,0,0,6.283);ctx.stroke();
+   ctx.strokeStyle='#fff6e8';ctx.lineWidth=3.5;
+   ctx.beginPath();ctx.ellipse(aimX,522,28,13,0,.3,1.7);ctx.stroke();
+ }
+ for(const p of parts){ctx.globalAlpha=Math.max(0,p.t*1.6);ctx.fillStyle=p.c;
+   ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill();}
+ ctx.globalAlpha=1;
+ for(const p of pops){ctx.globalAlpha=Math.min(1,p.t*1.8);ctx.fillStyle=p.c;
+   ctx.font='900 26px sans-serif';ctx.textAlign='center';ctx.strokeStyle='#06090d';ctx.lineWidth=4;
+   ctx.strokeText(p.text,p.x,p.y);ctx.fillText(p.text,p.x,p.y);}
+ ctx.globalAlpha=1;
+}
+function pointerX(e){const r=cv.getBoundingClientRect();return Math.max(24,Math.min(W-24,(e.clientX-r.left)/r.width*W));}
+cv.addEventListener('pointerdown',e=>{if(!running||over||ring)return;aimX=pointerX(e);charging=true;power=0;powerDir=1;});
+cv.addEventListener('pointermove',e=>{aimX=pointerX(e);});
+cv.addEventListener('pointerup',e=>{aimX=pointerX(e);if(charging)throwRing();});
+cv.addEventListener('pointercancel',()=>{charging=false;power=0;});
+function finish(win){
+ if(over)return;over=true;running=false;render();draw(.016);
+ $('endTitle').innerHTML=win?'🏊 套滿 300 分！<br>金鴨都怕你':'🫧 圈丟完了<br>鴨子游走了';
+ const txt=`${score} 分・套中 ${caught} 隻鴨子（金鴨 ${goldCaught} 隻）。${win?'你套得到金鴨嗎？':'金鴨潛水時別丟，換你試。'}`;
+ $('shareText').textContent=txt;
+ $('endPanel').classList.remove('hidden');
+ try{win?JumiMeow.play('happy'):JumiMeow.play('hungry')}catch(e){}
+ if(win)try{JumiJuice.confetti()}catch(e){}
+}
+$('shareBtn').onclick=async()=>{
+ const url=location.origin+location.pathname+'?seed='+seed+'&utm_source=share&utm_medium=pool-ring';
+ const text=`🏊 泳道套圈貓：${$('shareText').textContent} 同一池鴨子挑戰：${url}`;
+ let r=null;
+ try{if(window.JumiCard)r=await JumiCard.share({title:'泳道套圈貓',text,url,score});}catch(e){}
+ if(r==='shared'||r==='cancelled')return;
+ if(navigator.share){try{await navigator.share({title:'泳道套圈貓',text,url});return;}
+   catch(e){if(e&&e.name==='AbortError')return;}}
+ try{await navigator.clipboard.writeText(text);$('shareBtn').textContent='已複製，貼給朋友！';}
+ catch(e){$('shareBtn').textContent='複製失敗，複製網址列連結給朋友';}
+};
+$('againBtn').onclick=()=>reset(seed);
+$('startBtn').onclick=()=>{try{JumiSFX.play('pop')}catch(e){}reset(seed);};
+/* 首屏先畫一幀盤面 */
+ducks=LANES.map((l,i)=>({lane:i,x:[300,90,240,140,300][i],wob:0,ringed:i===2?1:0}));
+ring=null;parts=[];pops=[];score=0;ringsLeft=RINGS;caught=0;goldCaught=0;aimX=W/2;power=0;charging=false;
+running=false;over=false;elapsed=1.2;catState='idle';catT=0;render();draw(.016);
+window.__game={get state(){return{score,ringsLeft,caught,goldCaught,over,aimX,power,goldUnder:goldUnder(),ducks:ducks.map(d=>({lane:d.lane,x:d.x}))}},reset,throwRing,
+ setAim:(x,p)=>{aimX=x;power=p;charging=true;}};
+</script><script src="../../assets/mobile.js" defer></script></body></html>

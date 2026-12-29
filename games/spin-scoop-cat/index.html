@@ -134,6 +134,10 @@ function tick(now){
  for(const it of items){
    if(it.done)continue;
    it.vy+=320*dt;it.y+=it.vy*dt;it.x+=it.vx*dt;it.rot+=it.vr*dt;
+   /* 撞牆彈回：vx 漂移原本把邊緣衣物甩出畫面（預設 seed 第一件落點 x=-10.7），
+      紙網可達 [40,350]±46 搆不到＝必淹、跟取捨決策無關。彈回後每件都接得到，淹不淹才是玩家選擇。 */
+   if(it.x<36){it.x=36;it.vx=Math.abs(it.vx);}
+   else if(it.x>W-36){it.x=W-36;it.vx=-Math.abs(it.vx);}
    if(it.y>=NET_Y&&it.y<NET_Y+46&&Math.abs(it.x-netX)<=46){it.done=true;onCatch(it);}
    else if(it.y>H-42){it.done=true;onMiss(it);}
  }
@@ -264,9 +268,15 @@ function finish(win,why){
 $('shareBtn').onclick=async()=>{
  const url=location.origin+location.pathname+'?seed='+seed+'&utm_source=share&utm_medium=spin-scoop';
  const text=`🧺 脫水撈衣貓：${$('shareText').textContent} 同一批衣服挑戰：${url}`;
- try{if(window.JumiCard)await JumiCard.share({title:'脫水撈衣貓',text,url,score});
- else if(navigator.share)await navigator.share({title:'脫水撈衣貓',text,url});
- else{await navigator.clipboard.writeText(text);$('shareBtn').textContent='已複製，貼給朋友！'}}catch(e){}
+ /* JumiCard.share 在無 navigator.share/canShare 時回 'unsupported' 不 throw，
+    舊寫法 if(JumiCard) 就結束＝分享鈕在桌機/不支援圖卡的瀏覽器按了沒反應。逐層退：圖卡→純文字分享→複製。 */
+ let r=null;
+ try{if(window.JumiCard)r=await JumiCard.share({title:'脫水撈衣貓',text,url,score});}catch(e){}
+ if(r==='shared'||r==='cancelled')return;
+ if(navigator.share){try{await navigator.share({title:'脫水撈衣貓',text,url});return;}
+   catch(e){if(e&&e.name==='AbortError')return;}}
+ try{await navigator.clipboard.writeText(text);$('shareBtn').textContent='已複製，貼給朋友！';}
+ catch(e){$('shareBtn').textContent='複製失敗，複製網址列連結給朋友';}
 };
 $('againBtn').onclick=()=>reset(seed);
 $('startBtn').onclick=()=>{try{JumiSFX.play('pop')}catch(e){}reset(seed);};
