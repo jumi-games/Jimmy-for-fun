@@ -5,4 +5,4 @@
 同 seed 同一籃菜，朋友同盤比誰疊得準。
 
 素材：jumi-cloth 遮陽棚真布料、jumi-sprite 真焗米、sfx-meow 真喵、BGM march、share-card 戰書。
-退化模擬：`node sim.mjs`（閒置 0／亂放 9.5／只疊輕菜 69.7／全貪 0／懂取捨 495.4，WIN=450）。
+退化模擬：`node sim.mjs`（閒置 0／亂放 10.7／只疊輕菜 91.9／全貪 0.7／懂取捨 495.4，WIN=450；超重退回扣10元、每客最多退2次）。

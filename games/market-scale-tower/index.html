@@ -78,7 +78,7 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:pointer}
  <div class="legend">
   <div>拖動放開<br>疊上秤盤</div>
   <div>針進綠區<br>按鈴結帳</div>
-  <div>超重或倒塔<br>整籃歸零</div>
+  <div>超重退回扣10<br>倒塔整籃歸零</div>
  </div>
  <p>3 位客人，各要 <b>1000／1300／1600 克</b>。菜一顆一顆疊，疊偏塔就晃，疊太高晃更兇。<br>香菇輕又貴、南瓜重又便宜——<b>再疊一顆，還是現在結帳？</b><br>跳過只有 4 次，省著用。</p>
  <button class="btn" id="startBtn">開攤，疊菜</button>
@@ -110,7 +110,7 @@ function meow(k){if(muted)return;try{JumiMeow.play(k)}catch(e){}}
 function bgm(on){try{if(on&&!muted)JumiSFX.bgm.play('march');else JumiSFX.bgm.stop();}catch(e){}}
 $('muteBtn').textContent=muted?'×':'♪';
 $('muteBtn').onclick=()=>{muted=!muted;localStorage.setItem('market-scale-muted',muted?'1':'0');$('muteBtn').textContent=muted?'×':'♪';bgm(running&&!over);};
-/* CORE（與 sim.mjs 同常數）：只疊輕菜 69.7、全貪 0、亂放 9.5、懂取捨 495.4，WIN=450 */
+/* CORE（與 sim.mjs 同常數）：見 README sim，WIN=450 */
 const ITEMS=[
  {id:'cabbage',name:'高麗菜',w:450,p:35,wid:150,h:44,c:'#7fa653',c2:'#5a7d3c'},
  {id:'pumpkin',name:'南瓜',w:600,p:45,wid:160,h:46,c:'#d9822b',c2:'#b05f18'},
@@ -125,7 +125,7 @@ const TARGETS=[1000,1300,1600],TOLR=0.07,SKIPS=4,LEAN_MAX=30,WIN=450,W=390,H=600
 const PAN_X=185,PAN_Y=512;
 function rng(s){let x=s>>>0;return()=>{x=(x*1664525+1013904223)>>>0;return x/4294967296}}
 const cv=$('cv'),ctx=cv.getContext('2d');
-let queue,qi,skips,score,custIdx,tower,falling,parts,pops,aimX,running,over,elapsed,lastT,catState,catT,shakeT,roundMsg,roundMsgT,toppling,soldCount;
+let queue,qi,skips,score,custIdx,tower,falling,parts,pops,aimX,running,over,elapsed,lastT,catState,catT,shakeT,roundMsg,roundMsgT,toppling,soldCount,returns;
 const cat=(window.JumiSprite)?JumiSprite.create({pose:'stand'}):null;
 let cloth=null;
 if(window.JumiCloth){cloth=JumiCloth.create({x:10,y:34,w:370,h:26,cols:19,rows:4});for(let i=0;i<19;i++)cloth.pin(i,0);}
@@ -157,7 +157,7 @@ function reset(newSeed){
  queue=[];for(let i=0;i<40;i++)queue.push(ITEMS[Math.floor(rand()*ITEMS.length)]);
  qi=0;skips=SKIPS;score=0;custIdx=0;tower=[];falling=null;parts=[];pops=[];
  aimX=PAN_X;running=true;over=false;elapsed=0;catState='idle';catT=0;shakeT=0;
- roundMsg='';roundMsgT=0;toppling=0;soldCount=0;
+ roundMsg='';roundMsgT=0;toppling=0;soldCount=0;returns=0;
  $('endPanel').classList.add('hidden');$('startPanel').classList.add('hidden');
  $('hint').textContent=hintFor();render();bgm(true);
  lastT=performance.now();requestAnimationFrame(tick);
@@ -165,7 +165,7 @@ function reset(newSeed){
 function nextCustomer(msg,earned){
  roundMsg=msg;roundMsgT=1.6;
  if(earned>0){score+=earned;soldCount++;sound('coin');meow('happy');}
- custIdx++;tower=[];falling=null;toppling=0;
+ custIdx++;tower=[];falling=null;toppling=0;returns=0;
  if(custIdx>=3){render();setTimeout(finish,900);return;}
  $('hint').textContent=hintFor();render();
 }
@@ -204,10 +204,17 @@ function land(){
    setTimeout(()=>nextCustomer('塔倒了，客人走了',0),1300);render();return;
  }
  if(Wsum>T+tol()){
-   sound('fail');meow('hungry');shakeT=.4;
-   pops.push({x:PAN_X,y:280,text:'超重！',c:'#a83c2a',t:1.4,big:true});
-   $('hint').textContent='超重了！客人拒買，整籃歸零。';
-   setTimeout(()=>nextCustomer('超重拒買，客人走了',0),1300);render();return;
+   returns++;shakeT=.4;
+   if(returns>2){
+     sound('fail');meow('hungry');
+     pops.push({x:PAN_X,y:280,text:'超重第三次！',c:'#a83c2a',t:1.4,big:true});
+     $('hint').textContent='超重第三次，客人拒買整籃歸零。';
+     setTimeout(()=>nextCustomer('超重拒買，客人走了',0),1300);render();return;
+   }
+   tower.pop();score-=10;sound('bonk');meow('hungry');
+   pops.push({x:PAN_X,y:280,text:'超重退回 -10元',c:'#a83c2a',t:1.4,big:true});
+   $('hint').textContent='超重！客人把'+it.name+'退回來，扣 10 元（還能退 '+(2-returns)+' 次）。';
+   render();return;
  }
  catState='attack';catT=.35;
  $('hint').textContent=hintFor();render();

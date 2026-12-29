@@ -11,7 +11,7 @@ function queue(rand){const q=[];for(let i=0;i<40;i++)q.push(ITEMS[Math.floor(ran
 function play(seed,strategy){
  const rand=rng(seed),q=queue(rand);let qi=0,skips=SKIPS,score=0;
  for(const T of TARGETS){
-  const tol=Math.max(60,T*TOLR);let W=0,P=0,torque=0,n=0,done=false;
+  const tol=Math.max(60,T*TOLR);let W=0,P=0,torque=0,n=0,done=false,returns=0,fee=0;
   while(!done){
    const it=q[qi++];
    if(strategy==='idle'){done=true;break;}
@@ -28,13 +28,14 @@ function play(seed,strategy){
    W+=it.w;P+=it.p;torque+=it.w*err;n++;
    const lean=Math.abs(torque/W);
    if(lean>LEAN_MAX-n*1.6){P=0;done=true;break;}        // 塔倒整籃歸零
-   if(W>T+tol){P=0;done=true;break;}              // 超重客人拒買
+   if(W>T+tol){returns++;if(returns>2){P=0;done=true;break;}W-=it.w;P-=it.p;torque-=it.w*err;n--;fee+=10;continue;} // 超重退回扣10,第3次拒買
    if(strategy==='random'&&rand()<0.25)break;     // 亂玩隨便結帳
    if(n>=14)break;
   }
   if(strategy!=='idle'&&P>0){
    if(W>=T-tol&&W<=T+tol)score+=P+Math.round(30*(1-Math.abs(W-T)/tol));
    else if(W<T-tol)score+=Math.round(P*(W/T)*0.8);
+   score-=fee;
   }
  }
  return score;
