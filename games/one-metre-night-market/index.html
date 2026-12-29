@@ -60,10 +60,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
   <div id="btns">
     <button class="act" id="gust">來陣風</button>
     <button class="act" id="reverse">風向反轉</button>
+    <button class="act" id="music" aria-pressed="false">♪ 夜市聲</button>
   </div>
   <div id="credit">焗米 · 技法靈感 <a href="https://one-square-metre.lazypers.chatgpt.site/" target="_blank" rel="noopener">Pradeep Kapoor《One Square Metre》</a></div>
 </div>
 <script src="../../assets/three.min.js"></script>
+<script src="../../assets/jumi-music.js"></script>
 <script>
 (function(){
 "use strict";
@@ -745,8 +747,26 @@ var sayEl=document.getElementById('say'),sayTimer=0;
 function say(t){sayEl.textContent=t;sayEl.style.opacity=1;clearTimeout(sayTimer);
   sayTimer=setTimeout(function(){sayEl.style.opacity=0;},1700);}
 var lines=['風好大喵','鬍鬚都歪了','紙屑不要跑','蒸氣飄走了啦','這是我的領地','再吹我就要眯眼了'];
+// 夜市聲：自家主題曲 lyria-theme-night-market（assets/music/，原創）。
+// 首次手勢（拖曳/陣風/反轉）啟動，♪ 鈕開關；使用者關掉後不再自動重啟。
+var musicBtn=document.getElementById('music'),musicOn=false,musicOffByUser=false;
+function setMusic(on){
+  musicOn=on;
+  musicBtn.textContent=on?'♪ 夜市聲開':'♪ 夜市聲';
+  musicBtn.setAttribute('aria-pressed',on?'true':'false');
+  if(!window.JumiMusic)return;
+  if(on){ if(JumiMusic.isMuted())JumiMusic.toggleMute();
+    JumiMusic.play('lyria-theme-night-market',0.35); }
+  else JumiMusic.stop();
+}
+function musicFirstGesture(){ if(!musicOn&&!musicOffByUser)setMusic(true); }
+musicBtn.addEventListener('click',function(){
+  if(musicOn){ musicOffByUser=true; setMusic(false); }
+  else{ musicOffByUser=false; setMusic(true); }
+});
 var dom=renderer.domElement;
 dom.addEventListener('pointerdown',function(e){
+  musicFirstGesture();
   dragging=true;lastPX=e.clientX;lastPY=e.clientY;lastT=performance.now();
   dragVelX=0;dragVelY=0;dom.setPointerCapture(e.pointerId);
 });
@@ -772,8 +792,9 @@ function endDrag(){
 dom.addEventListener('pointerup',endDrag);
 dom.addEventListener('pointercancel',endDrag);
 document.getElementById('gust').addEventListener('click',function(){
-  wind.gust=2.5;say('陣風來了喵');});
+  musicFirstGesture();wind.gust=2.5;say('陣風來了喵');});
 document.getElementById('reverse').addEventListener('click',function(){
+  musicFirstGesture();
   wind.dir*=-1;windTarget.x=1.7*wind.dir;wind.gust=1.3;
   say(wind.dir>0?'風往右吹喵':'風往左吹喵');});
 
