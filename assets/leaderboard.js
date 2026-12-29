@@ -26,6 +26,8 @@
 (function () {
   'use strict';
   if (window.JumiBoard) return;
+  var EN = new URLSearchParams(location.search).get('lang') === 'en';
+  function L(zh, en) { return EN ? en : zh; }
 
   var CSS = [
     '.jumi-board{flex:none;box-sizing:border-box;width:min(92vw,340px);max-height:42vh;overflow-y:auto;',
@@ -78,7 +80,7 @@
     if (!scores || !scores.length) {
       var empty = document.createElement('div');
       empty.className = 'jumi-board-empty';
-      empty.textContent = '還沒有人上榜，第一名等你，喵！';
+      empty.textContent = L('還沒有人上榜，第一名等你，喵！', 'Nobody on the board yet. First place is yours, meow!');
       listEl.appendChild(empty);
       return;
     }
@@ -96,7 +98,7 @@
       left.className = 'nm';
       left.textContent = (s.rank || i + 1) + '. ' + s.name;
       var right = document.createElement('span');
-      right.textContent = s.score + ' 分';
+      right.textContent = s.score + L(' 分', ' pts');
       row.appendChild(left);
       row.appendChild(right);
       listEl.appendChild(row);
@@ -107,7 +109,7 @@
     return fetch('/api/scores?game=' + encodeURIComponent(game))
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (!d || !d.ok) throw new Error((d && d.message) || '排行榜連不上，喵。');
+        if (!d || !d.ok) throw new Error((d && d.message) || L('排行榜連不上，喵。', 'Leaderboard unreachable, meow.'));
         return d.scores || [];
       });
   }
@@ -126,7 +128,7 @@
 
     var title = document.createElement('p');
     title.className = 'jumi-board-title';
-    title.textContent = opts.title || '🏆 全球排行榜';
+    title.textContent = opts.title || L('🏆 全球排行榜', '🏆 Global leaderboard');
     board.appendChild(title);
 
     var msg = document.createElement('p');
@@ -139,18 +141,18 @@
       row.className = 'jumi-board-row';
       input = document.createElement('input');
       input.maxLength = 12;
-      input.placeholder = '你的暱稱';
-      input.setAttribute('aria-label', '排行榜暱稱');
+      input.placeholder = L('你的暱稱', 'Your nickname');
+      input.setAttribute('aria-label', L('排行榜暱稱', 'Leaderboard nickname'));
       btn = document.createElement('button');
       btn.type = 'button';
-      btn.textContent = '上傳分數';
+      btn.textContent = L('上傳分數', 'Upload score');
       row.appendChild(input);
       row.appendChild(btn);
       board.appendChild(row);
       shareBtn = document.createElement('button');
       shareBtn.type = 'button';
       shareBtn.className = 'jumi-board-share';
-      shareBtn.textContent = '⚔️ 傳戰書，輸的請罐頭';
+      shareBtn.textContent = L('⚔️ 傳戰書，輸的請罐頭', '⚔️ Send a challenge, loser buys cans');
       board.appendChild(shareBtn);
     }
 
@@ -186,7 +188,7 @@
       list.replaceChildren();
       var loading = document.createElement('div');
       loading.className = 'jumi-board-empty';
-      loading.textContent = '排行榜載入中…喵';
+      loading.textContent = L('排行榜載入中…喵', 'Loading leaderboard… meow');
       list.appendChild(loading);
       fetchBoard(opts.game).then(function (scores) {
         renderList(list, scores, myName != null ? myName : savedNick(), myScore);
@@ -194,7 +196,7 @@
         list.replaceChildren();
         var fail = document.createElement('div');
         fail.className = 'jumi-board-empty';
-        fail.textContent = '排行榜連不上，本地最高分還在，喵。';
+        fail.textContent = L('排行榜連不上，本地最高分還在，喵。', 'Leaderboard unreachable. Your local best is safe, meow.');
         list.appendChild(fail);
       });
     }
@@ -208,13 +210,13 @@
         uploading = false;
         if (btn) {
           btn.disabled = roundScore == null;
-          btn.textContent = '上傳分數';
+          btn.textContent = L('上傳分數', 'Upload score');
         }
         if (input && !input.value) input.value = savedNick();
         if (!opts.listOnly) {
           msg.textContent = roundScore == null
-            ? '這局分數讀不到，先不傳了，喵。'
-            : '這局 ' + roundScore + ' 分，上傳全球排行榜，喵！';
+            ? L('這局分數讀不到，先不傳了，喵。', 'Could not read this score, so no upload, meow.')
+            : L('這局 ', 'You scored ') + roundScore + L(' 分，上傳全球排行榜，喵！', '. Upload to the global board, meow!');
         }
         loadBoard(savedNick(), null);
       }, 60);
@@ -224,29 +226,29 @@
       btn.addEventListener('click', function () {
         if (uploaded || uploading) return;
         var name = (input.value || '').trim();
-        if (!name) { msg.textContent = '先填暱稱，喵！'; input.focus(); return; }
+        if (!name) { msg.textContent = L('先填暱稱，喵！', 'Nickname first, meow!'); input.focus(); return; }
         if (roundScore == null) roundScore = readScore();
-        if (roundScore == null) { msg.textContent = '這局分數讀不到，先不傳了，喵。'; return; }
+        if (roundScore == null) { msg.textContent = L('這局分數讀不到，先不傳了，喵。', 'Could not read this score, so no upload, meow.'); return; }
         uploading = true;
         btn.disabled = true;
-        btn.textContent = '上傳中…';
+        btn.textContent = L('上傳中…', 'Uploading…');
         fetch('/api/scores', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ game: opts.game, name: name, score: roundScore, session_token: window.__jumiSessionToken || (function(){try{return sessionStorage.getItem('jumi-session-'+opts.game)||'';}catch(e){return '';}})() })
         }).then(function (r) { return r.json(); }).then(function (d) {
           uploading = false;
-          if (!d || !d.ok) throw new Error((d && d.message) || '上傳失敗，喵。');
+          if (!d || !d.ok) throw new Error((d && d.message) || L('上傳失敗，喵。', 'Upload failed, meow.'));
           uploaded = true;
           saveNick(name);
-          btn.textContent = '已上傳 ✓';
-          msg.textContent = '上傳成功！全球第 ' + d.rank + ' 名，喵！';
+          btn.textContent = L('已上傳 ✓', 'Uploaded ✓');
+          msg.textContent = L('上傳成功！全球第 ', 'Uploaded! Global rank #') + d.rank + L(' 名，喵！', ', meow!');
           renderList(list, d.scores || [], name, roundScore);
         }).catch(function (e) {
           uploading = false;
           btn.disabled = false;
-          btn.textContent = '上傳分數';
-          msg.textContent = (e && e.message) || '排行榜連不上，等等再試，喵。';
+          btn.textContent = L('上傳分數', 'Upload score');
+          msg.textContent = (e && e.message) || L('排行榜連不上，等等再試，喵。', 'Leaderboard unreachable. Try again soon, meow.');
         });
       });
       input.addEventListener('keydown', function (e) {
@@ -258,14 +260,14 @@
     if (shareBtn) {
       shareBtn.addEventListener('click', function () {
         if (roundScore == null) roundScore = readScore();
-        var name = (document.title || '焗米小遊戲').split(/[｜|]/)[0].trim();
+        var name = (document.title || L('焗米小遊戲', 'a Jumi game')).split(/[｜|]/)[0].trim();
         var text = roundScore == null
-          ? '我在玩《' + name + '》，焗米很吵但很好玩，來挑戰，喵！'
-          : '我在《' + name + '》拿到 ' + roundScore + ' 分！來挑戰焗米，喵！';
+          ? L('我在玩《', 'I am playing ') + name + L('》，焗米很吵但很好玩，來挑戰，喵！', '. Jumi is loud but fun. Challenge me, meow!')
+          : L('我在《', 'I scored ') + (EN ? roundScore + ' in ' + name : name + '》拿到 ' + roundScore + ' 分') + L('！來挑戰焗米，喵！', '! Challenge Jumi, meow!');
         var done = function (r) {
           if (r === 'copied') {
-            shareBtn.textContent = '已複製分享文 ✓ 貼給朋友吧';
-            setTimeout(function () { shareBtn.textContent = '⚔️ 傳戰書，輸的請罐頭'; }, 2000);
+            shareBtn.textContent = L('已複製分享文 ✓ 貼給朋友吧', 'Challenge copied ✓ Send it to a friend');
+            setTimeout(function () { shareBtn.textContent = L('⚔️ 傳戰書，輸的請罐頭', '⚔️ Send a challenge, loser buys cans'); }, 2000);
           }
         };
         if (window.JumiShare) {

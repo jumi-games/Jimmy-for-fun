@@ -276,7 +276,7 @@ def check_count(root):
 def expected_sitemap_paths(root):
     """Mirror tools/gen_sitemap.py scan rules."""
     os.chdir(root)
-    paths = ["index.html", "en/index.html"]
+    paths = ["index.html", "en/index.html", "en/one-sentence/index.html"]
     paths += sorted(glob.glob("games/*/index.html"))
     paths += sorted(glob.glob("comics/*/index.html"))
     paths += sorted(p for p in glob.glob("*/index.html")

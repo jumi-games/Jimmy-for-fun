@@ -7,6 +7,15 @@
 <meta property="og:title" content="一句話做遊戲｜焗米">
 <meta property="og:description" content="你出嘴，焗米出爪。打一句話，做成遊戲，丟給朋友互坑。">
 <meta property="og:image" content="https://jumi-games.pages.dev/assets/og-jumi.jpg">
+<meta property="og:url" content="https://jumi-games.pages.dev/a2ui/">
+<link rel="alternate" hreflang="zh-Hant" href="https://jumi-games.pages.dev/a2ui/">
+<link rel="alternate" hreflang="en" href="https://jumi-games.pages.dev/en/one-sentence/">
+<link rel="alternate" hreflang="x-default" href="https://jumi-games.pages.dev/a2ui/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="一句話做遊戲｜焗米">
+<meta name="twitter:description" content="你出嘴，焗米出爪。打一句話，變成一關，再傳給朋友互坑。">
+<meta name="twitter:image" content="https://jumi-games.pages.dev/assets/og-jumi.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"一句話做遊戲","alternateName":"One Sentence Becomes a Game","url":"https://jumi-games.pages.dev/a2ui/","inLanguage":["zh-Hant","en"],"genre":"Puzzle","gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"author":{"@type":"Organization","name":"Jumi Games"}}</script>
 <link rel="icon" href="../assets/favicon.png">
 <link rel="stylesheet" href="../assets/mobile.css">
 <style>
@@ -67,17 +76,21 @@ canvas{display:block;margin:6px auto;border-radius:12px;background:#241a10;max-w
 #readybtn span{background:#f08c1e;color:#1c1206;font-size:20px;font-weight:900;padding:16px 30px;border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,.55),0 0 0 3px #fff7ec;animation:readypulse 1.2s infinite}
 @keyframes readypulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 .note{color:#8a7a5c;font-size:12px;line-height:1.7;margin-top:22px}
+body.lang-en .tool.on::after{content:"✓ Selected"}
+body.lang-en #sourcenote{padding-left:54px}
+#wisherror{min-height:22px;color:#ffb454;font-size:14px;line-height:1.5;margin:-6px 0 8px}
 </style></head><body><div class="wrap">
 <div id="home">
- <p style="margin:0 0 6px"><a href="../" style="color:#ffb454">← 首頁</a></p>
+ <p style="margin:0 0 6px"><a id="homelink" href="../" style="color:#ffb454">← 首頁</a></p>
  <div id="homecat"></div>
- <h1>打一句話，焗米把它變成<br>朋友會互相陷害的玩具。</h1>
- <p class="sub">玩完丟給朋友，同一局比誰厲害。</p>
+ <h1 id="title">打一句話，焗米把它變成<br>朋友會互相陷害的玩具。</h1>
+ <p class="sub" id="subtitle">玩完丟給朋友，同一局比誰厲害。</p>
  <div id="vsbanner"></div>
  <div style="display:flex;gap:8px;margin:14px 0">
-  <input id="wish" maxlength="80" placeholder="例：貓把布丁推下桌" style="flex:1;padding:15px;border-radius:14px;border:1px solid #6b5233;background:#221a12;color:#f5ead9;font-size:16px;min-width:0">
+  <input id="wish" maxlength="80" aria-label="打一句話" placeholder="例：貓把布丁推下桌" style="flex:1;padding:15px;border-radius:14px;border:1px solid #6b5233;background:#221a12;color:#f5ead9;font-size:16px;min-width:0">
   <button id="wishbtn" style="padding:15px 18px;border:0;border-radius:14px;background:#f08c1e;color:#1c1206;font-size:16px;font-weight:800;cursor:pointer">變成遊戲</button>
  </div>
+ <div id="wisherror" role="status" aria-live="polite"></div>
  <div id="cards"></div>
 
 </div>
@@ -86,7 +99,7 @@ canvas{display:block;margin:6px auto;border-radius:12px;background:#241a10;max-w
  <div id="sentence"></div><div id="lawline"></div><div id="sourcenote" style="color:#8a7a5c;font-size:12.5px;margin-bottom:8px"></div>
  <div id="board">
   <div id="catrow"><div id="cat"></div><div id="catsay"></div></div>
-  <div id="msg"></div><div id="play"></div>
+  <div id="msg" role="status" aria-live="polite"></div><div id="play"></div>
  </div>
  <div id="end"><div class="trow"><div class="t"></div><div id="stamp">🐾 焗米蓋章</div></div>
   <div class="grade"></div><div id="verdict"></div>
@@ -106,6 +119,10 @@ canvas{display:block;margin:6px auto;border-radius:12px;background:#241a10;max-w
    channel "deduce" Minesweeper 推理：size/mines/theme
    非同步挑戰：?seed=&p=<id>&vs=<分數> 同一局給朋友，失敗畫面=挑戰句
    ============================================================ */
+const params=new URLSearchParams(location.search);
+const EN=params.get("lang")==="en";
+const GAME_SLUG=EN?"a2ui-en":"a2ui";
+const L=(zh,en)=>EN?en:zh;
 const PROGRAMS=[
 {id:"herd",sentence:"一群小焗米自己往水裡走，我只能救。",
  law:"法則：牠們不停下來等你。你只能把有限的工具貼到對的貓身上——擋路、搭橋、挖洞、傘、屁股爆炸。每關只給必需的工具，缺一個就過不了。",
@@ -146,7 +163,61 @@ const PROGRAMS=[
 
 /* ---------- 共用 ---------- */
 const $=s=>document.querySelector(s);
-const params=new URLSearchParams(location.search);
+if(EN){
+ const EN_PROGRAMS={
+  herd:{sentence:"My cat pushed every pudding off the table",
+   law:"Rule: They never stop to wait for you. Stick a limited tool on the right cat — block, bridge, dig, umbrella, fart blast. Each level gives only the tools it needs.",
+   how:"Pick a tool, tap a cat, get them home.",
+   cat:{idle:"They do not listen. Save them, meow.",good:"Saved, meow!",bad:"Down they go. They really do not stop, meow.",win:"Home! One can for everyone, meow.",lose:"...The water is full of cats. Save them again, meow."},
+   end:{winTitle:"The cats made it home.",loseTitle:"The cats walked into the water.",
+    winText:"You controlled no cat at all. They walked home themselves.",
+    loseText:"One after another into the water, without looking back.",
+    challengeWin:s=>`I saved ${s}/10 cats who were walking into the water. Same board. They will not wait for you.`,
+    challengeLose:s=>`I only saved ${s}/10. The cats marched into the water. Your turn — the tools are limited.`}},
+  chain:{sentence:"The fridge cans keep piling up. Blow them all up at once.",
+   law:"Rule: Four cans of one flavor touching will pop. Cans falling into another pop make a chain. Pop too early for few points; stack too high and bury yourself. Grey cans drop in to ruin your day.",
+   how:"Match four of a flavor. Build a chain.",
+   flavors:[["Tuna","#e5484d"],["Chicken","#ffd23e"],["Shrimp","#ff8fab"],["Beef","#58d68d"]],
+   cat:{idle:"Cans are my life, meow. Stack well before you pop.",good:"Chain! Can rain, meow!",bad:"Grey can again, meow.",win:"Fridge cleared. Extra dinner tonight, meow.",lose:"Buried by cans... one can short, meow."},
+   end:{winTitle:"The chain blew open.",loseTitle:"Buried by cans.",
+    winText:"You held the pop until the right can landed.",
+    loseText:"Buried, one can short.",
+    challengeWin:s=>`I scored ${s} stacking cans. Same can sequence. Stack too greedy and get buried.`,
+    challengeLose:s=>`I got buried for only ${s} points. Your turn — do not pop too early.`}},
+  deduce:{sentence:"Witnesses are hiding in the office. Flip every desk without waking them.",
+   law:"Rule: The number counts witnesses in the eight surrounding desks. Your first flip is safe. After that, it is all deduction — and some guesses.",
+   how:"Read the numbers. Flip desks. Do not wake witnesses.",
+   cat:{idle:"Shh. Witnesses are under these desks, meow.",good:"Good deduction, meow.",bad:"He saw you, meow!",win:"All flipped. Nobody disturbed, meow.",lose:"A witness stood up. The whole office is staring, meow."},
+   end:{winTitle:"Every desk flipped.",loseTitle:"A witness stood up.",
+    winText:"All flipped. Nobody disturbed.",
+    loseText:"“That is the cat.” The whole office turns around.",
+    challengeWin:s=>`I flipped the whole office without waking a witness (${s} seconds). Same board. Your turn.`,
+    challengeLose:s=>`I flipped ${s} desks before waking a witness. Same board. The numbers do not lie.`}}
+ };
+ PROGRAMS.forEach(p=>{if(EN_PROGRAMS[p.id])Object.assign(p,EN_PROGRAMS[p.id])});
+ document.documentElement.lang="en";document.body.classList.add("lang-en");
+ document.title="One Sentence Becomes a Game | Jumi";
+ const setMeta=(sel,val)=>{const e=document.querySelector(sel);if(e)e.setAttribute("content",val)};
+ setMeta('meta[name="description"]',"Type one sentence. Jumi turns it into a game. Beat the cat, then trap a friend on the exact same board.");
+ setMeta('meta[property="og:title"]',"One Sentence Becomes a Game | Jumi");
+ setMeta('meta[property="og:description"]',"You say it. Jumi builds it. Beat the cat, then trap a friend.");
+ setMeta('meta[property="og:url"]',"https://jumi-games.pages.dev/en/one-sentence/");
+ setMeta('meta[name="twitter:title"]',"One Sentence Becomes a Game | Jumi");
+ setMeta('meta[name="twitter:description"]',"You say it. Jumi builds it. Beat the cat, then trap a friend.");
+ const canon=document.querySelector('link[rel="canonical"]');
+ if(canon)canon.href="https://jumi-games.pages.dev/en/one-sentence/";
+ const ld=document.querySelector('script[type="application/ld+json"]');
+ if(ld){try{const j=JSON.parse(ld.textContent);j.name="One Sentence Becomes a Game";j.url="https://jumi-games.pages.dev/en/one-sentence/";j.inLanguage="en";ld.textContent=JSON.stringify(j);}catch(e){}}
+ const home=$("#homelink");home.href="../en/";home.textContent="← Jumi Games";
+ $("#title").innerHTML="One sentence becomes a game.<br>Beat the cat, then trap a friend.";
+ $("#subtitle").textContent="Finish it, send it to a friend, same board. See who suffers better.";
+ const wish=$("#wish");wish.placeholder="e.g. My cat pushed every pudding off the table";wish.setAttribute("aria-label","Type one sentence");
+ $("#wishbtn").textContent="Make my game";
+ $("#back").textContent="← New sentence";
+ $("#stamp").textContent="🐾 Jumi approved";
+ $("#copy").textContent="Trap a friend (same board)";
+ $("#again").textContent="Play again (new board)";
+}
 let initialSeed=(+params.get("seed"))||((Math.random()*1e9)|0);
 let seed=initialSeed;
 const vsScore=params.get("vs");
@@ -170,7 +241,7 @@ let genOrdinal=0;
 const srcTag=/^[a-z0-9-]{1,32}$/.test((params.get("src")||"").toLowerCase())?(params.get("src")||"").toLowerCase():"";
 function track(event,position,medium,allowRepeat){try{
  if(!window.JumiPlay||!JumiPlay.track)return;
- const extra={game:"a2ui",position,medium};
+ const extra={game:GAME_SLUG,position,medium};
  if(srcTag&&!params.get("utm_campaign"))extra.utm_campaign=srcTag;
  JumiPlay.track(event,extra,!!allowRepeat)}catch(e){}}
 track("a2ui_viewed",vsNum?2:(params.get("prompt")?3:0),vsNum?"share":(params.get("prompt")?"prefill":"direct"),false);
@@ -210,7 +281,7 @@ function catSVG(mood){
  const eyes=mood==="happy"?"M28 44 q5 -6 10 0 M62 44 q5 -6 10 0":
   mood==="panic"?"M33 40 m-4 0 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M67 40 m-4 0 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0":"M33 38 v8 M67 38 v8";
  const mouth=mood==="happy"?"M42 58 q8 7 16 0":mood==="panic"?"M44 62 q6 -5 12 0":mood==="smug"?"M44 58 q8 4 14 -2":"M45 58 q5 4 10 0";
- return `<svg viewBox="0 0 100 100" width="100%" height="100%" aria-label="焗米">
+ return `<svg viewBox="0 0 100 100" width="100%" height="100%" aria-label="${EN?"Jumi the cat":"焗米"}">
  <path d="M18 34 L24 10 L42 24 Z" fill="#f08c1e"/><path d="M82 34 L76 10 L58 24 Z" fill="#f08c1e"/>
  <path d="M22 30 L26 17 L37 25 Z" fill="#ffd9c2"/><path d="M78 30 L74 17 L63 25 Z" fill="#ffd9c2"/>
  <ellipse cx="50" cy="54" rx="38" ry="34" fill="#fff7ec"/>
@@ -223,7 +294,7 @@ function catSVG(mood){
  <path d="M8 56 h16 M12 64 l14 -3 M92 56 H76 M88 64 l-14 -3" stroke="#c9b894" stroke-width="2" stroke-linecap="round"/></svg>`}
 function setCat(mood,line,anim){const c=$("#cat");c.innerHTML=catSVG(mood);
  c.className="";void c.offsetWidth;if(anim)c.className=anim;
- if(line)$("#catsay").textContent="焗米：「"+line+"」"}
+ if(line)$("#catsay").textContent=EN?"Jumi: “"+line+"”":"焗米：「"+line+"」"}
 $("#homecat").innerHTML=`<div style="width:80px;height:80px">${catSVG("smug")}</div>`;
 
 /* 句子→關卡參數（確定性）：現在由 hash 填參數，之後焗米坐這個位置填同一份格式。
@@ -249,9 +320,9 @@ const HERD_ARCHETYPES={
     terrain:[[0,pr.plateauRow,9,3],[0,20,18,2],[18+pr.pitW,20,12-pr.pitW,2]],steel:[],
     hazards:[[18,20,pr.pitW,2]],
     tools:{block:0,build:1,dig:0,float:floatCount,bomb:0},
-    law:"法則：懸崖太高，掉下去會摔死——只有傘能活。傘不夠全隊用，落地後還有水坑要搭橋。",
-    hint:`<b>選傘，點貓</b>——傘 ${floatCount} 把，救回 ${quota}/10。落地後水坑邊搭橋。`,
-    note:`懸崖傘兵 · 救回 ${quota}/10 · 傘 ${floatCount} 把 · 搭橋 1 次`}}},
+    law:L("法則：懸崖太高，掉下去會摔死——只有傘能活。傘不夠全隊用，落地後還有水坑要搭橋。","Rule: The cliff is too high to survive without an umbrella. There are not enough for everyone, and water waits below."),
+    hint:L(`<b>選傘，點貓</b>——傘 ${floatCount} 把，救回 ${quota}/10。落地後水坑邊搭橋。`,`<b>Pick the umbrella, tap a cat</b> — ${floatCount} umbrellas, save ${quota}/10. Bridge the water after landing.`),
+    note:L(`懸崖傘兵 · 救回 ${quota}/10 · 傘 ${floatCount} 把 · 搭橋 1 次`,`Cliff umbrellas · save ${quota}/10 · ${floatCount} umbrellas · 1 bridge`)}}},
  /* 擋路轉向挖土塞：貓群往右走進水，家的洞口在出生點後方的土塞底下。
     逼：block（把貓群轉回頭）+ dig（挖土塞）。鋼板挖不穿；不擋路永遠到不了洞口，
     不挖洞貓群只能在鋼板上來回走。擋路的那隻留守，救回上限 9。 */
@@ -263,9 +334,9 @@ const HERD_ARCHETYPES={
     steel:[[0,14,px,th],[px+2,14,12-px,th],[18,14,12,3]],
     hazards:[[14,14,4,1],[11,21,19,1]],
     tools:{block:1,build:0,dig:1,float:0,bomb:0},
-    law:"法則：牠們往右走進水，家卻在出生點後方的土塞底下。灰色鋼板挖不穿、炸不開，只有土塞能挖。",
-    hint:`<b>先擋路</b>把貓群轉回頭，再在棕色土塞上<b>挖洞</b>。救回 ${pr.quota}/10。`,
-    note:`擋路轉向 · 救回 ${pr.quota}/10 · 擋路 1 · 挖洞 1`}}},
+    law:L("法則：牠們往右走進水，家卻在出生點後方的土塞底下。灰色鋼板挖不穿、炸不開，只有土塞能挖。","Rule: They walk right into water, but home is under the dirt plug behind them. Grey steel cannot be dug or blasted. Only dirt digs."),
+    hint:L(`<b>先擋路</b>把貓群轉回頭，再在棕色土塞上<b>挖洞</b>。救回 ${pr.quota}/10。`,`<b>Block first</b> to turn the herd, then <b>dig</b> through the brown dirt plug. Save ${pr.quota}/10.`),
+    note:L(`擋路轉向 · 救回 ${pr.quota}/10 · 擋路 1 · 挖洞 1`,`Block and dig · save ${pr.quota}/10 · 1 block · 1 dig`)}}},
  /* 屁爆開牆：牆太高搭橋翻不過（搭橋者自己翻得過，貓群爬樓梯會被牆擋回來），
     只能犧牲一隻屁爆開牆底隧道；牆後水坑再搭橋。逼：bomb + build。 */
  "bomb-wall":{name:"屁爆開牆",ranges:{wallH:[8,12],pitW:[3,4],quota:[6,8],spawnMs:[800,1000]},
@@ -275,9 +346,9 @@ const HERD_ARCHETYPES={
     steel:[[0,21,21,1],[21+pr.pitW,21,9-pr.pitW,1]],
     hazards:[[21,21,pr.pitW,1]],
     tools:{block:0,build:1,dig:0,float:0,bomb:1},
-    law:"法則：牆太高，搭橋翻不過去。只能犧牲一隻在牆底屁股爆炸開隧道，牆後的水坑再搭橋。",
-    hint:`貓到牆邊給牠<b>屁爆</b>開隧道，過水坑再<b>搭橋</b>。救回 ${pr.quota}/10。`,
-    note:`屁爆開牆 · 救回 ${pr.quota}/10 · 屁爆 1 · 搭橋 1`}}}
+    law:L("法則：牆太高，搭橋翻不過去。只能犧牲一隻在牆底屁股爆炸開隧道，牆後的水坑再搭橋。","Rule: The wall is too high to bridge. Sacrifice one cat to fart-blast a tunnel, then bridge the water behind it."),
+    hint:L(`貓到牆邊給牠<b>屁爆</b>開隧道，過水坑再<b>搭橋</b>。救回 ${pr.quota}/10。`,`When a cat reaches the wall, give it <b>Fart Blast</b>. Then <b>bridge</b> the water. Save ${pr.quota}/10.`),
+    note:L(`屁爆開牆 · 救回 ${pr.quota}/10 · 屁爆 1 · 搭橋 1`,`Blast the wall · save ${pr.quota}/10 · 1 blast · 1 bridge`)}}}
 };
 function herdFromSpec(spec){
  const arch=HERD_ARCHETYPES[spec&&spec.archetype]||HERD_ARCHETYPES["cliff-umbrella"];
@@ -296,8 +367,8 @@ function deriveVariant(p,sd){
  const q={...p};const h=hashN(sd);
  if(q.fixedParams){ // 關卡已設計好：參數照單全收，不再隨機
   if(q.channel==="herd"){const lvl=herdFromSpec(q.levelSpec);Object.assign(q,lvl);q.variantNote=lvl.note}
-  if(q.channel==="chain")q.variantNote=`${q.colors} 種口味 · ${q.quota} 分＋至少 2 連鎖才算過`;
-  if(q.channel==="deduce")q.variantNote=`藏著 ${q.mines} 個目擊者`;
+  if(q.channel==="chain")q.variantNote=L(`${q.colors} 種口味 · ${q.quota} 分＋至少 2 連鎖才算過`,`${q.colors} flavors · ${q.quota} points + at least a 2-chain`);
+  if(q.channel==="deduce")q.variantNote=L(`藏著 ${q.mines} 個目擊者`,`${q.mines} witnesses hiding`);
   return q}
  if(q.channel==="herd"){
   let spec=p.levelSpec||null;
@@ -311,11 +382,11 @@ function deriveVariant(p,sd){
  }
  if(q.channel==="chain"){
   q.colors=3+h%2;q.quota=350+(h>>>3)%3*50;q.garbageEvery=5+(h>>>5)%3;
-  q.variantNote=`${q.colors} 種口味 · ${q.quota} 分＋至少 2 連鎖才算過`;
+  q.variantNote=L(`${q.colors} 種口味 · ${q.quota} 分＋至少 2 連鎖才算過`,`${q.colors} flavors · ${q.quota} points + at least a 2-chain`);
  }
  if(q.channel==="deduce"){
   q.mines=7+h%4;
-  q.variantNote=`藏著 ${q.mines} 個目擊者`;
+  q.variantNote=L(`藏著 ${q.mines} 個目擊者`,`${q.mines} witnesses hiding`);
  }
  return q;
 }
@@ -323,7 +394,12 @@ function sentenceToProgram(text){
  let h=2166136261;for(const ch of text){h^=ch.codePointAt(0);h=Math.imul(h,16777619)}
  initialSeed=h>>>0;
  let ch;
- if(/貓|救|走|跟|隊|回家|掉/.test(text))ch="herd";
+ if(EN){
+  if(/boss|witness|steal|stealing|caught|office|secret|hide|hiding|deduce|mine/i.test(text))ch="deduce";
+  else if(/fridge|refrigerator|milk|cans?|stack|pile|packed|expired|chain|explode|blow up|clear out/i.test(text))ch="chain";
+  else if(/cat|cats|save|rescue|walk|follow|home|fall|pushed|table|herd/i.test(text))ch="herd";
+  else ch=["herd","chain","deduce"][initialSeed%3];
+ }else if(/貓|救|走|跟|隊|回家|掉/.test(text))ch="herd";
  else if(/堆|爆|冰箱|罐頭|滿|疊|連/.test(text))ch="chain";
  else if(/藏|找|誰|躲|秘密|目擊/.test(text))ch="deduce";
  else ch=["herd","chain","deduce"][initialSeed%3];
@@ -334,7 +410,7 @@ function sentenceToProgram(text){
 let cur=null,timers=[],raf=null,state=null;
 function clearAll(){timers.forEach(clearInterval);timers=[];if(raf)cancelAnimationFrame(raf);raf=null}
 $("#cards").innerHTML=PROGRAMS.map((p,i)=>
- `<button class="card" data-i="${i}"><div class="s">「${p.sentence}」</div><div class="law">${p.how}</div></button>`).join("");
+ `<button class="card" data-i="${i}" aria-label="${EN?"Play: ":"玩："}${p.sentence}"><div class="s">${EN?"“"+p.sentence+"”":"「"+p.sentence+"」"}</div><div class="law">${p.how}</div></button>`).join("");
 document.querySelectorAll(".card").forEach(c=>c.onclick=()=>{audio();sfx.meow();clearVs();initialSeed=(Math.random()*1e9)|0;start(PROGRAMS[+c.dataset.i])});
 function applyLevel(d,text,fresh){
  /* lv 是別人傳來的挑戰連結、base64 誰都能改：vs/fx 早就驗過，lv 參數沒驗
@@ -348,22 +424,24 @@ function applyLevel(d,text,fresh){
     390px 盤面被推到 top=1381px、離開首屏；合法對照 287px）。上限照
     server cleanText（title 16／law 72／noun 6），合法連結本來就 ≤，
     不誤傷舊連結。 */
+ const nounMax=EN?18:6,titleMax=EN?42:16,lawMax=EN?140:72;
+ const hasCJK=t=>/[\u3400-\u9fff]/.test(t||"");
  const nouns=(d.theme&&Array.isArray(d.theme.nouns))?
-  d.theme.nouns.filter(n=>typeof n==="string").slice(0,3).map(n=>n.slice(0,6)):[];
- const title=typeof d.title==="string"?d.title.slice(0,16):"";
- const law=typeof d.law==="string"?d.law.slice(0,72):"";
+  d.theme.nouns.filter(n=>typeof n==="string"&&!(EN&&hasCJK(n))).slice(0,3).map(n=>[...n.trim()].slice(0,nounMax).join("")):[];
+ const title=typeof d.title==="string"&&!(EN&&hasCJK(d.title))?[...d.title.trim()].slice(0,titleMax).join(""):"";
+ const law=typeof d.law==="string"&&!(EN&&hasCJK(d.law))?[...d.law.trim()].slice(0,lawMax).join(""):"";
  const base=PROGRAMS.find(p=>p.channel===chan)||PROGRAMS[0];
  const p={...base};p.sentence=text;p.userSentence=text;p.fixedParams=true;
  p.levelData={c:chan,t:title,l:law,n:nouns,pr:d.params||{},src:d.source};
- if(title)p.sentence=text+"（"+title+"）";
- if(law)p.law="法則："+law;
+ if(title)p.sentence=EN?text+" ("+title+")":text+"（"+title+"）";
+ if(law)p.law=L("法則：","Rule: ")+law;
  p.themeNouns=nouns;p.levelTitle=title;
  const pr=(d.params&&typeof d.params==="object")?d.params:{};
  if(chan==="chain"){p.colors=num(pr.colors,4,3,4);
   p.garbageEvery=num(pr.garbageEvery,6,5,7);
   p.quota=num(pr.quota,450,350,550);/* 550 是舊挑戰連結 lv 的 legacy 上限：朋友要打挑戰者實際打的門檻，不准順手收緊成新生成上限 450 */
   p.timeSec=60;/* server fixed 60、quota 校準也在 60 秒：不收 lv 的 timeSec，改連結不能改比賽長度 */
-  if(nouns.length)p.flavors=p.flavors.map((f,i)=>[nouns[i%nouns.length].slice(0,2),f[1]])}
+  if(nouns.length)p.flavors=p.flavors.map((f,i)=>[EN?nouns[i%nouns.length]:nouns[i%nouns.length].slice(0,2),f[1]])}
  if(chan==="deduce"){p.mines=num(pr.mines,10,7,10);p.size=8}
  if(chan==="herd"){const ids=Object.keys(HERD_ARCHETYPES);
   /* arch 寫進 pr 隨分享連結走：again 換 seed 後分享，朋友若只靠 seed%3
@@ -397,28 +475,41 @@ function applyLevel(d,text,fresh){
    params:{quota,spawnMs:num(pr.spawnMs,900,800,1200),
     pitW:num(pr.pitW,4,3,4),...terrain}}}
  initialSeed=(d.seed||initialSeed)>>>0;
- p.sourceNote=d.source==="llm"?"這一關是焗米照你的句子想的喵。":"這一關焗米用老方法填的，不是照句子想的喵。";
+ p.sourceNote=d.source==="llm"?L("這一關是焗米照你的句子想的喵。","Designed by Jumi from your sentence, meow."):L("這一關焗米用老方法填的，不是照句子想的喵。","Filled the old way, not from your sentence, meow.");
  return p}
 async function wishGo(){
- const t=$("#wish").value.trim().slice(0,80);if(!t){$("#wish").focus();return}
+ const t=$("#wish").value.trim().slice(0,80);
+ const errEl=$("#wisherror");if(errEl)errEl.textContent="";
+ if(!t){if(errEl)errEl.textContent=L("先打一句話喵。","Type one sentence first, meow.");$("#wish").focus();return}
  audio();sfx.meow();clearVs();genOrdinal++;
  track("a2ui_prompt_submitted",genOrdinal,params.get("prompt")&&genOrdinal===1?"prefill":"typed",true);
- const btn=$("#wishbtn");btn.disabled=true;btn.textContent="焗米想關卡中…";
+ const btn=$("#wishbtn");btn.disabled=true;btn.textContent=L("焗米想關卡中…","Jumi is designing…");
  try{
   const r=await fetch("/api/a2ui/level",{method:"POST",headers:{"content-type":"application/json"},
-   body:JSON.stringify({sentence:t})});
-  const d=await r.json();
-  if(!r.ok||!d.ok)throw new Error(d.error||"bad");
+   body:JSON.stringify({sentence:t,lang:EN?"en":"zh"})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok||!d.ok){
+   const code=d.error||"bad";
+   if(["sentence_required","sentence_too_long","invalid_body"].includes(code)){
+    track("a2ui_gen_failed",genOrdinal,"invalid",true);
+    if(errEl)errEl.textContent=code==="sentence_too_long"
+     ?L("一句話最多 80 字喵。","One sentence, 80 characters max, meow.")
+     :L("這句話焗米讀不懂，換一句喵。","Jumi could not read that sentence. Try another, meow.");
+    return;
+   }
+   throw new Error(code);
+  }
   track("a2ui_gen_succeeded",genOrdinal,d.source==="llm"?"designed":"fallback",true);
   start(applyLevel(d,t,true));
  }catch(e){
   track("a2ui_gen_failed",genOrdinal,"network",true);
   const p=sentenceToProgram(t);
-  p.sourceNote="連不上焗米的腦袋，這一關用老方法填的喵。";
+  p.sourceNote=L("連不上焗米的腦袋，這一關用老方法填的喵。","Could not reach Jumi's brain. Filled the old way, meow.");
   start(p);
- }finally{btn.disabled=false;btn.textContent="變成遊戲"}}
+ }finally{btn.disabled=false;btn.textContent=L("變成遊戲","Make my game")}}
 $("#wishbtn").onclick=wishGo;
 $("#wish").addEventListener("keydown",e=>{if(e.key==="Enter")$("#wishbtn").click()});
+if(params.get("autostart")==="1"&&params.get("prompt"))setTimeout(()=>wishGo(),0);
 $("#back").onclick=()=>{clearAll();clearVs();$("#stage").style.display="none";$("#home").style.display="block"};
 $("#again").onclick=()=>{clearVs();initialSeed=(Math.random()*1e9)|0;
  /* 生成的 herd 關 levelSpec 是固定的，只換 seed 重玩還是同一盤（「換一局」
@@ -427,23 +518,23 @@ $("#again").onclick=()=>{clearVs();initialSeed=(Math.random()*1e9)|0;
  if(cur.fixedParams&&cur.channel==="herd"&&cur.levelData){
   const{terrain:_t,arch:_a,...rest}=cur.levelData.pr||{};
   start(applyLevel({channel:"herd",title:cur.levelTitle,
-   law:(cur.law||"").replace(/^法則：/,""),theme:{nouns:cur.themeNouns||[]},
+   law:(cur.law||"").replace(/^(法則：|Rule: )/,""),theme:{nouns:cur.themeNouns||[]},
    params:rest,source:cur.levelData.src,seed:initialSeed},cur.userSentence||cur.sentence,true))}
  else start(cur)};
 function start(p){seed=initialSeed;cur=deriveVariant(p,initialSeed);p=cur;clearAll();$("#home").style.display="none";$("#stage").style.display="block";
- $("#end").style.display="none";$("#sentence").textContent="「"+p.sentence+"」";/* 首屏不留法則行：目標與工具數提示裡都有，再寫一次就是文字牆。盤面進第一屏優先。 */
+ $("#end").style.display="none";$("#sentence").textContent=EN?"“"+p.sentence+"”":"「"+p.sentence+"」";/* 首屏不留法則行：目標與工具數提示裡都有，再寫一次就是文字牆。盤面進第一屏優先。 */
  $("#lawline").textContent="";$("#lawline").style.display="none";
- $("#sourcenote").textContent=p.sourceNote||"";setCat("idle",p.themeNouns&&p.themeNouns.length?p.cat.idle+"（這關的主角："+p.themeNouns.join("、")+"）":p.cat.idle);
+ $("#sourcenote").textContent=p.sourceNote||"";setCat("idle",p.themeNouns&&p.themeNouns.length?p.cat.idle+L("（這關的主角："," (starring: ")+p.themeNouns.join(L("、",", "))+L("）",")"):p.cat.idle);
  $("#verdict").style.display="none";$("#verdict").textContent="";
  if(p.channel==="deduce"&&vsNum&&vsProg===p.id&&vsOpening)p.opening=vsOpening;
  else delete p.opening;/* 再玩一次/換卡是新局，舊開局座標不准黏著自動翻格 */
  ({herd:playHerd,chain:playChain,deduce:playDeduce})[p.channel](p);
  if(vsNum&&vsProg===p.id){const f=+vsNum;
-  const friendDid=p.channel==="herd"?`救回 <b>${f} 隻</b>`:
-   p.channel==="chain"?`拿到 <b>${f} 分</b>`:
-   vsWin===true?`<b>${f} 秒</b>翻完，沒驚動目擊者`:
-   vsWin===false?`翻 <b>${f} 格</b>就驚動目擊者`:`拿到 <b>${f}</b>`;
-  msg(`⚔️ 朋友${friendDid}，同一局贏他。<br>`+$("#msg").innerHTML);}}
+  const friendDid=p.channel==="herd"?L(`救回 <b>${f} 隻</b>`,`saved <b>${f} cats</b>`):
+   p.channel==="chain"?L(`拿到 <b>${f} 分</b>`,`scored <b>${f} points</b>`):
+   vsWin===true?L(`<b>${f} 秒</b>翻完，沒驚動目擊者`,`cleared it in <b>${f} seconds</b> without waking a witness`):
+   vsWin===false?L(`翻 <b>${f} 格</b>就驚動目擊者`,`flipped <b>${f} desks</b> before waking a witness`):L(`拿到 <b>${f}</b>`,`scored <b>${f}</b>`);
+  msg(L(`⚔️ 朋友${friendDid}，同一局贏他。<br>`,`⚔️ Your friend ${friendDid}. Same board. Beat them.<br>`)+$("#msg").innerHTML);}}
 function msg(t){$("#msg").innerHTML=t}
 function finish(win,score,grade,detail){
  clearAll();const e=$("#end");e.style.display="block";
@@ -456,65 +547,68 @@ function finish(win,score,grade,detail){
  let verdict=null,verdictLine="";
  if(vsNum&&vsProg===cur.id){const f=+vsNum;
   if(cur.channel==="deduce"){
-   if(vsWin===null)verdictLine=`⚔️ 你${win?score+" 秒翻完":"翻了 "+score+" 格"}，朋友拿到 ${f}。舊連結沒寫他過沒過，這局不宣判——丟新連結回去重比。`;
+   if(vsWin===null)verdictLine=L(`⚔️ 你${win?score+" 秒翻完":"翻了 "+score+" 格"}，朋友拿到 ${f}。舊連結沒寫他過沒過，這局不宣判——丟新連結回去重比。`,`⚔️ You ${win?"cleared it in "+score+" seconds":"flipped "+score+" desks"}. Your friend scored ${f}. This old link does not say whether they cleared it, so no verdict — send a fresh link back.`);
    else if(win&&vsWin){verdict=score<f?"win":score>f?"lose":"tie";
-    verdictLine=verdict==="tie"?`⚔️ 平手：你和朋友都 ${score} 秒翻完。誰也不服誰，決勝連結丟回去。`:
-     verdict==="win"?`⚔️ 你贏了：你 ${score} 秒翻完，朋友 ${f} 秒。快他一步，他現在一定很不爽。`:
-     `⚔️ 你輸了：你 ${score} 秒翻完，朋友 ${f} 秒。都過了還是輸，雪恥連結丟回去。`}
+    verdictLine=verdict==="tie"?L(`⚔️ 平手：你和朋友都 ${score} 秒翻完。誰也不服誰，決勝連結丟回去。`,`⚔️ Dead tie: you both cleared it in ${score} seconds. Send the decider back.`):
+     verdict==="win"?L(`⚔️ 你贏了：你 ${score} 秒翻完，朋友 ${f} 秒。快他一步，他現在一定很不爽。`,`⚔️ You win: ${score} seconds to their ${f}. They are annoyed now.`):
+     L(`⚔️ 你輸了：你 ${score} 秒翻完，朋友 ${f} 秒。都過了還是輸，雪恥連結丟回去。`,`⚔️ You lose: ${score} seconds to their ${f}. Cleared it and still lost. Send the revenge link.`)}
    else if(win&&!vsWin){verdict="win";
-    verdictLine=`⚔️ 你贏了：你 ${score} 秒翻完，朋友翻 ${f} 格就驚動目擊者。連結丟回去讓他雪恥。`}
+    verdictLine=L(`⚔️ 你贏了：你 ${score} 秒翻完，朋友翻 ${f} 格就驚動目擊者。連結丟回去讓他雪恥。`,`⚔️ You win: cleared in ${score} seconds. Your friend woke a witness after ${f} desks. Send it back.`)}
    else if(!win&&vsWin){verdict="lose";
-    verdictLine=`⚔️ 你輸了：你翻 ${score} 格就驚動目擊者，朋友 ${f} 秒翻完。雪恥連結丟回去。`}
+    verdictLine=L(`⚔️ 你輸了：你翻 ${score} 格就驚動目擊者，朋友 ${f} 秒翻完。雪恥連結丟回去。`,`⚔️ You lose: you woke a witness after ${score} desks. Your friend cleared it in ${f} seconds. Send the revenge link.`)}
    else{verdict=score>f?"win":score<f?"lose":"tie";
-    verdictLine=verdict==="tie"?`⚔️ 平手：你和朋友都翻 ${score} 格就驚動目擊者。決勝連結丟回去。`:
-     verdict==="win"?`⚔️ 你贏了：你翻 ${score} 格，朋友翻 ${f} 格，兩個都驚動目擊者，你撐比較久。`:
-     `⚔️ 你輸了：你翻 ${score} 格，朋友翻 ${f} 格，兩個都驚動目擊者，他撐比較久。雪恥連結丟回去。`}}
-  else{const unit=cur.channel==="herd"?"隻":"分";
+    verdictLine=verdict==="tie"?L(`⚔️ 平手：你和朋友都翻 ${score} 格就驚動目擊者。決勝連結丟回去。`,`⚔️ Dead tie: you both woke a witness after ${score} desks. Send the decider back.`):
+     verdict==="win"?L(`⚔️ 你贏了：你翻 ${score} 格，朋友翻 ${f} 格，兩個都驚動目擊者，你撐比較久。`,`⚔️ You win: ${score} desks to their ${f}. You both woke a witness, but you lasted longer.`):
+     L(`⚔️ 你輸了：你翻 ${score} 格，朋友翻 ${f} 格，兩個都驚動目擊者，他撐比較久。雪恥連結丟回去。`,`⚔️ You lose: ${score} desks to their ${f}. You both woke a witness, but they lasted longer. Send the revenge link.`)} }
+  else{const unit=cur.channel==="herd"?L("隻","cats"):L("分","points");
    verdict=score>f?"win":score<f?"lose":"tie";
-   verdictLine=verdict==="tie"?`⚔️ 平手：你 ${score} ${unit}，朋友也是 ${f} ${unit}。誰也不服誰，決勝連結丟回去。`:
-    verdict==="win"?`⚔️ 你贏了：你 ${score} ${unit}，朋友 ${f} ${unit}。他現在一定很不爽，連結丟回去讓他雪恥。`:
-    `⚔️ 你輸了：你 ${score} ${unit}，朋友 ${f} ${unit}。同一局輸給朋友，雪恥連結丟回去。`}}
+   verdictLine=verdict==="tie"?L(`⚔️ 平手：你 ${score} ${unit}，朋友也是 ${f} ${unit}。誰也不服誰，決勝連結丟回去。`,`⚔️ Dead tie: ${score} ${unit} each. Nobody is satisfied. Send the decider back.`):
+    verdict==="win"?L(`⚔️ 你贏了：你 ${score} ${unit}，朋友 ${f} ${unit}。他現在一定很不爽，連結丟回去讓他雪恥。`,`⚔️ You win: ${score} ${unit} to their ${f}. They are annoyed. Send it back.`):
+    L(`⚔️ 你輸了：你 ${score} ${unit}，朋友 ${f} ${unit}。同一局輸給朋友，雪恥連結丟回去。`,`⚔️ You lose: ${score} ${unit} to their ${f}. Same board, beaten by your friend. Send the revenge link.`)} }
  const vEl=$("#verdict");vEl.textContent=verdictLine;vEl.style.display=verdictLine?"block":"none";
  /* 結算卡只講一次：有宣判時分數已在宣判裡，成績行再講一次就是文字牆，藏掉；
     沒朋友挑戰才靠成績行講分數。 */
  e.querySelector(".grade").style.display=verdictLine?"none":"block";
  /* 有宣判就把分享句改成回丟雪恥句（贏了嗆、輸了討、平手決勝），仍帶我的分數；
     沒朋友挑戰（或舊連結判不了）維持原本的挑戰句。 */
- const myScore=cur.channel==="herd"?`救回 ${score}/10 隻`:
-  cur.channel==="chain"?`罐頭連鎖 ${score} 分`:
-  win?`${score} 秒翻完整間辦公室`:`翻了 ${score} 格才驚動目擊者`;
- const ch=(verdict==="win"?`我剛贏了朋友（${myScore}）。同一局換你，贏我再說，他現在很不爽。`:
-  verdict==="lose"?`我剛輸給朋友（${myScore}）。同一局丟回去討回來，換你證明你比我強。`:
-  verdict==="tie"?`我跟朋友平手（${myScore}）。同一局決勝，換你打破平手。`:
-  (win?cur.end.challengeWin:cur.end.challengeLose)(score))+(cur.levelTitle?"《"+cur.levelTitle+"》":"");
+ const myScore=cur.channel==="herd"?L(`救回 ${score}/10 隻`,`saved ${score}/10 cats`):
+  cur.channel==="chain"?L(`罐頭連鎖 ${score} 分`,`${score} points stacking cans`):
+  win?L(`${score} 秒翻完整間辦公室`,`cleared the office in ${score} seconds`):L(`翻了 ${score} 格才驚動目擊者`,`flipped ${score} desks before waking a witness`);
+ const ch=(verdict==="win"?L(`我剛贏了朋友（${myScore}）。同一局換你，贏我再說，他現在很不爽。`,`I just beat my friend (${myScore}). Same board. Beat me first, then talk.`):
+  verdict==="lose"?L(`我剛輸給朋友（${myScore}）。同一局丟回去討回來，換你證明你比我強。`,`I just lost to my friend (${myScore}). Same board. Avenge me and prove you are better.`):
+  verdict==="tie"?L(`我跟朋友平手（${myScore}）。同一局決勝，換你打破平手。`,`Dead tie with my friend (${myScore}). Same board. Break the tie.`):
+  (win?cur.end.challengeWin:cur.end.challengeLose)(score))+(cur.levelTitle?(EN?" “"+cur.levelTitle+"”":"《"+cur.levelTitle+"》"):"");
  /* 挑戰句是分享鈕的預覽小字，不是主文：主角是標題＋宣判＋那顆鈕 */
- $("#challenge").textContent="📣 會傳這句："+ch;
+ $("#challenge").textContent=L("📣 會傳這句：","📣 This is the message: ")+ch;
  /* 完賽複用 complete（後端白名單沒有 a2ui_complete，舊寫法整筆被 400 吞掉）；
     position：0=現成卡 1=自己打一句 2=朋友挑戰來的。走 JumiPlay.complete 等 session token。 */
- try{if(window.JumiPlay&&JumiPlay.complete)JumiPlay.complete({game:"a2ui",
+ try{if(window.JumiPlay&&JumiPlay.complete)JumiPlay.complete({game:GAME_SLUG,
   position:vsNum?2:(cur.userSentence?1:0),medium:cur.channel+"-"+(win?"win":"lose")})}catch(e){}
  let lv="";try{if(cur.levelData)lv="&lv="+btoa(unescape(encodeURIComponent(JSON.stringify(cur.levelData)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}catch(e){}
  const opening=(cur.channel==="deduce"&&state&&state.firstClick)?"&fx="+state.firstClick.x+"&fy="+state.firstClick.y:"";
+ const utm=new URLSearchParams();
+ ["utm_source","utm_medium","utm_campaign"].forEach(k=>{if(params.get(k))utm.set(k,params.get(k))});
+ if(!utm.has("utm_source")){utm.set("utm_source","share");utm.set("utm_medium",EN?"a2ui-en-share":"a2ui-share");utm.set("utm_campaign",EN?"a2ui-en":"a2ui")}
  const link=location.origin+location.pathname+"?seed="+initialSeed+"&p="+cur.id+"&vs="+score+"&vw="+(win?1:0)+opening+lv+(cur.userSentence?"&s="+encodeURIComponent(cur.userSentence):"")
-  +"&utm_source=share&utm_medium=a2ui-share&utm_campaign=a2ui";
+  +(EN?"&lang=en":"")+"&"+utm.toString();
  /* 分享走全站 JumiShare（原生分享面板＋戰書圖卡＋成功才送 share_clicked；
     舊寫法手刻 clipboard、點下去先送後端白名單外的 a2ui_share_copied，
     複製失敗也宣稱成功，share 數字永遠是 0）。取消/失敗照實顯示，不灌水。 */
- $("#copy").disabled=false;$("#copy").textContent="傳給朋友互坑（同一局）";
+ $("#copy").disabled=false;$("#copy").textContent=L("傳給朋友互坑（同一局）","Trap a friend (same board)");
  $("#copy").onclick=async()=>{
   const btn=$("#copy");btn.disabled=true;
   let r="failed";
   try{
    if(window.JumiShare&&JumiShare.share)
-    r=await JumiShare.share({text:ch,url:link,title:"一句話做遊戲｜焗米",score,
-     medium:"a2ui-share",campaign:"a2ui"});
+    r=await JumiShare.share({text:ch,url:link,title:L("一句話做遊戲｜焗米","One Sentence Becomes a Game | Jumi"),score,
+     medium:EN?"a2ui-en-share":"a2ui-share",campaign:EN?"a2ui-en":"a2ui"});
    else if(navigator.clipboard){await navigator.clipboard.writeText(ch+" "+link);r="copied";
-    if(window.JumiPlay&&JumiPlay.shareClicked)JumiPlay.shareClicked("a2ui-share","a2ui")}
+    if(window.JumiPlay&&JumiPlay.shareClicked)JumiPlay.shareClicked(EN?"a2ui-en-share":"a2ui-share",GAME_SLUG)}
   }catch(e){r="failed"}
   btn.disabled=false;
-  btn.textContent=r==="shared"?"傳出去了，等他回來互坑喵 🐾":
-   r==="copied"?"複製好了，去互坑喵 🐾":
-   r==="cancelled"?"沒傳出去。再想想，傳給朋友互坑":"傳不出去，連結複製失敗。再點一次喵";};
+  btn.textContent=r==="shared"?L("傳出去了，等他回來互坑喵 🐾","Sent. Now wait for revenge, meow 🐾"):
+   r==="copied"?L("複製好了，去互坑喵 🐾","Copied. Go trap a friend 🐾"):
+   r==="cancelled"?L("沒傳出去。再想想，傳給朋友互坑","Not sent. Think again. Trap a friend."):L("傳不出去，連結複製失敗。再點一次喵","Could not send or copy. Tap again, meow.");};
  setCat(win?"happy":"panic",win?cur.cat.win:cur.cat.lose,win?"bounce":"shake");
  win?sfx.win():sfx.lose();
  if(state){state.done=true;state.win=win;state.score=score}
@@ -545,12 +639,12 @@ function playHerd(p){
  state={channel:"herd",cats,saved:0,dead:0,spawned:0,tools,done:false,started:false,actions:[],spec:p.levelSpec||null};
  $("#play").innerHTML=`<div class="hud"><span id="hudL"></span><span id="hudR"></span></div>
   <div class="readywrap"><canvas id="cv" width="${COLS*CELL}" height="${ROWS*CELL}"></canvas>
-  <button id="readybtn" aria-label="放貓出來開始"><span>▶ 放貓出來</span></button></div>
-  <div class="tools" style="grid-template-columns:repeat(${["block","build","dig","float","bomb"].filter(k=>tools[k]>0).length||1},1fr)">${[["block","✋ 擋路","站住擋貓"],["build","🪜 搭橋","往前搭階梯"],["dig","⛏️ 挖洞","往下挖穿"],["float","☂️ 傘","掉落不死"],["bomb","💨 屁爆","炸開地形"]]
+  <button id="readybtn" aria-label="${L("放貓出來開始","Release the cats")}"><span>▶ ${L("放貓出來","Release the cats")}</span></button></div>
+  <div class="tools" style="grid-template-columns:repeat(${["block","build","dig","float","bomb"].filter(k=>tools[k]>0).length||1},1fr)">${[["block",L("✋ 擋路","✋ Block"),L("站住擋貓","Stand and turn them")],["build",L("🪜 搭橋","🪜 Bridge"),L("往前搭階梯","Build stairs forward")],["dig",L("⛏️ 挖洞","⛏️ Dig"),L("往下挖穿","Dig straight down")],["float",L("☂️ 傘","☂️ Umbrella"),L("掉落不死","Survive the fall")],["bomb",L("💨 屁爆","💨 Fart Blast"),L("炸開地形","Blast the terrain")]]
    .filter(([k])=>tools[k]>0)
    .map(([k,t,s])=>`<button class="tool" data-t="${k}">${t}<small>${s} ×<span id="tc-${k}"></span></small></button>`).join("")}</div>
-  <button class="modebtn" id="speed">⏩ 速度 ×1（點我加速）</button>`;
- msg(p.hint||`<b>選工具，點貓</b>貼上去。救回 ${p.quota}/${p.total} 隻，牠們不會停。`);
+  <button class="modebtn" id="speed">⏩ ${L("速度 ×1（點我加速）","Speed ×1 (tap to speed up)")}</button>`;
+ msg(p.hint||L(`<b>選工具，點貓</b>貼上去。救回 ${p.quota}/${p.total} 隻，牠們不會停。`,`<b>Pick a tool, tap a cat.</b> Save ${p.quota} of ${p.total}. They never stop.`));
  const cv=$("#cv"),ctx=cv.getContext("2d");
  const toolBtns=[...document.querySelectorAll(".tool")];
  function refreshTools(){toolBtns.forEach(b=>{const k=b.dataset.t;
@@ -558,7 +652,7 @@ function playHerd(p){
    b.disabled=tools[k]<=0;
    document.getElementById("tc-"+k).textContent=tools[k]})}
  toolBtns.forEach(b=>b.onclick=()=>{selTool=b.dataset.t;sfx.pop();refreshTools()});
- $("#speed").onclick=()=>{if(!started)return;speedMul=speedMul===1?2:speedMul===2?4:1;$("#speed").textContent="⏩ 速度 ×"+speedMul};
+ $("#speed").onclick=()=>{if(!started)return;speedMul=speedMul===1?2:speedMul===2?4:1;$("#speed").textContent=L("⏩ 速度 ×","⏩ Speed ×")+speedMul};
  refreshTools();
  /* 放貓閘門：朋友點開挑戰連結會直接進局，貓若立刻走，陌生人看懂提示前
     已死 2 隻（2026-12-28 實測開頁 5 秒不按 dead=2、剩 41/45 秒）。
@@ -578,7 +672,7 @@ function playHerd(p){
   return bd<58?best:null}
  $("#readybtn").onclick=e=>{if(started)return;started=true;state.started=true;
   const b=$("#readybtn");if(b)b.remove();sfx.pop();
-  setCat("idle","放貓！點領頭那隻喵。");
+  setCat("idle",L("放貓！點領頭那隻喵。","Release! Tap the lead cat, meow."));
   /* 文案說「選傘，點貓」：第一點若正好點在領頭貓上，放貓同時把預選工具
      貼上去，不讓教學順序反過來（judge 2026-12-28 弱點1）。 */
   const cvEl=$("#cv"),r=cvEl.getBoundingClientRect();
@@ -609,28 +703,28 @@ function playHerd(p){
   if(tool==="dig"){c.mode="dig";c.timer=0}
   if(tool==="float")c.floater=true;
   if(tool==="bomb"){c.mode="bomb";c.timer=0.9}
-  setCat("idle",{block:"站住！後面的轉彎喵。",build:"搭橋！一步一步來喵。",dig:"挖！往下挖喵。",float:"傘給你，慢慢飄喵。",bomb:"屁股要爆炸了，快閃喵！"}[tool]);
+  setCat("idle",EN?{block:"Stand there! Turn the herd, meow.",build:"Bridge! One step at a time, meow.",dig:"Dig! Straight down, meow.",float:"Umbrella on. Float gently, meow.",bomb:"That butt is about to explode. Move, meow!"}[tool]:{block:"站住！後面的轉彎喵。",build:"搭橋！一步一步來喵。",dig:"挖！往下挖喵。",float:"傘給你，慢慢飄喵。",bomb:"屁股要爆炸了，快閃喵！"}[tool]);
   /* 工具全用完＝玩家沒決策可做了，只剩盯著貓走完（2026-12-29 真玩量測：
      擋路關打對救回 9/10，最後一個工具用完後死等 6.7 秒才出結算、HUD 還剩
      35 秒，分享鈕遲遲不出現）。自動快轉 ×4 看結局，分數不變；速度鈕還在，
      想慢慢看點它改回 ×1。 */
   if(Object.values(tools).every(v=>v<=0)&&speedMul<4){
    speedMul=4;state.speedMul=speedMul;
-   $("#speed").textContent="⏩ 工具用完了，快轉 ×4 看結局（點我改速度）";
-   setCat("idle","工具用完了喵，快轉看牠們回家！")}
+   $("#speed").textContent=L("⏩ 工具用完了，快轉 ×4 看結局（點我改速度）","⏩ Tools gone. Fast-forward ×4 (tap to change speed)");
+   setCat("idle",L("工具用完了喵，快轉看牠們回家！","Tools gone, meow. Fast-forward home!"))}
  }
  state.assign=(id,tool)=>{const c=cats.find(c=>c.id===id);if(c)assign(c,tool)};
  let last=performance.now();
  function frame(now){
   if(!started){last=now;draw();
-   $("#hudL").textContent=`🏠 救回 0/${p.total}（要 ${p.quota}）`;
+   $("#hudL").textContent=L(`🏠 救回 0/${p.total}（要 ${p.quota}）`,`🏠 Saved 0/${p.total} (need ${p.quota})`);
    $("#hudR").textContent=`💀 0 · ⏱ ${p.timeSec}s`;
    raf=requestAnimationFrame(frame);return}
   const dt=Math.min(.05,(now-last)/1000)*speedMul;last=now;gameT+=dt;
   while(spawned<p.total&&gameT>=nextSpawnT){spawn();nextSpawnT+=p.spawnMs/1000}
   step(dt);draw();
   const elapsed=gameT;
-  $("#hudL").textContent=`🏠 救回 ${saved}/${p.total}（要 ${p.quota}）`+(p.themeNouns&&p.themeNouns.length?" · "+p.themeNouns[0]:"");
+  $("#hudL").textContent=L(`🏠 救回 ${saved}/${p.total}（要 ${p.quota}）`,`🏠 Saved ${saved}/${p.total} (need ${p.quota})`)+(p.themeNouns&&p.themeNouns.length?" · "+p.themeNouns[0]:"");
   $("#hudR").textContent=`💀 ${dead} · ⏱ ${Math.max(0,Math.ceil(p.timeSec-elapsed))}s`;
   state.saved=saved;state.dead=dead;state.speedMul=speedMul;
   const aliveCats=cats.filter(c=>c.mode!=="dead"&&c.mode!=="saved");
@@ -639,15 +733,15 @@ function playHerd(p){
   if(!state.done&&(settled||elapsed>p.timeSec)){
    const win=saved>=p.quota;
    const arch=p.levelSpec?p.levelSpec.archetype:"";
-   const loseScene=dead>0?`${dead} 隻回不來了。`:
-    arch==="bomb-wall"?"貓全擠在牆邊，牆沒開，誰也過不去。":
-    arch==="turn-and-dig"?"貓群還在鋼板上來回走，家的洞口沒挖開。":
-    "貓還在懸崖邊，傘跟橋沒用對時機。";
+   const loseScene=dead>0?L(`${dead} 隻回不來了。`,`${dead} cats are not coming home.`):
+    arch==="bomb-wall"?L("貓全擠在牆邊，牆沒開，誰也過不去。","The cats are stuck at the wall. It never opened."):
+    arch==="turn-and-dig"?L("貓群還在鋼板上來回走，家的洞口沒挖開。","The herd is pacing on steel. The way home never opened."):
+    L("貓還在懸崖邊，傘跟橋沒用對時機。","The cats are still at the cliff. The umbrella and bridge were mistimed.");
    cur.end={...cur.end,
-    loseTitle:dead>0?"貓沒回家。":"貓被困住了。",
+    loseTitle:dead>0?L("貓沒回家。","The cats did not make it."):L("貓被困住了。","The cats are trapped."),
     loseText:loseScene,
-    challengeLose:sc=>`我只救回 ${sc}/10。${loseScene}同一關換你，工具就那麼幾個。`};
-   finish(win,saved,win?`救回 ${saved}/${p.total}，超額 ${saved-p.quota} 隻。`:`只救回 ${saved}/${p.total}，需要 ${p.quota}。`,
+    challengeLose:sc=>L(`我只救回 ${sc}/10。${loseScene}同一關換你，工具就那麼幾個。`,`I only saved ${sc}/10 cats. ${loseScene} Same board, same tools. Your turn.`)};
+   finish(win,saved,win?L(`救回 ${saved}/${p.total}，超額 ${saved-p.quota} 隻。`,`Saved ${saved}/${p.total}, ${saved-p.quota} over quota.`):L(`只救回 ${saved}/${p.total}，需要 ${p.quota}。`,`Only saved ${saved}/${p.total}. Needed ${p.quota}.`),
     "");return}
   raf=requestAnimationFrame(frame);
  }
@@ -667,18 +761,18 @@ function playHerd(p){
    if(c.mode==="bomb"){c.timer-=dt;
     if(c.timer<=0){const cx=Math.floor(c.x/CELL),cy=Math.floor(c.y/CELL);
      for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)if(i*i+j*j<=5&&!steel.has(key(cx+i,cy+j)))solid.delete(key(cx+i,cy+j));
-     c.mode="dead";dead++;sfx.boom();setCat("panic","屁股爆炸！地形開了，貓飛了喵。","shake")}continue}
+     c.mode="dead";dead++;sfx.boom();setCat("panic",L("屁股爆炸！地形開了，貓飛了喵。","Butt explosion! Terrain open, cat airborne, meow."),"shake")}continue}
    if(!grounded){ // 掉落
     if(c.fallFrom===undefined)c.fallFrom=c.y;
     c.vy=Math.min(c.floater?45:260,c.vy+700*dt);c.y+=c.vy*dt;
     if(isSolid(c.x,c.y+2)){c.y=Math.floor((c.y+2)/CELL)*CELL-2;
-     if(c.y-c.fallFrom>150&&!c.floater){c.mode="dead";dead++;sfx.splash();setCat("panic","摔太重了喵！傘呢？","shake")}
+     if(c.y-c.fallFrom>150&&!c.floater){c.mode="dead";dead++;sfx.splash();setCat("panic",L("摔太重了喵！傘呢？","That fall was too hard, meow! Where was the umbrella?"),"shake")}
      c.vy=0;c.fallFrom=undefined}
     continue}
    c.vy=0;
    if(c.mode==="dig"){c.timer-=dt;
     if(c.timer<=0){c.timer=.45;const cx=Math.floor(c.x/CELL),cy=Math.floor((c.y+2)/CELL);
-     if(steel.has(key(cx,cy))){c.mode="walk";setCat("panic","鋼板挖不穿喵！找土的地方挖。","shake")}
+     if(steel.has(key(cx,cy))){c.mode="walk";setCat("panic",L("鋼板挖不穿喵！找土的地方挖。","Steel does not dig, meow! Find dirt."),"shake")}
      else if(solid.has(key(cx,cy))){solid.delete(key(cx,cy));sfx.pop()}
      else c.mode="walk"}continue}
    if(c.mode==="build"){c.timer-=dt;
@@ -742,7 +836,7 @@ function playHerd(p){
   ctx.beginPath();ctx.ellipse(hx,hy+6,26+3*Math.sin(t*3),20+2*Math.sin(t*3),0,0,7);ctx.stroke();
   ctx.font="34px serif";ctx.fillText("🏠",hx-19,hy+8);
   ctx.font="bold 13px sans-serif";ctx.fillStyle="#ffd23e";
-  ctx.fillText("家",hx-7,ex.y*CELL-6);
+  ctx.fillText(L("家","HOME"),hx-(EN?18:7),ex.y*CELL-6);
   ctx.font="20px serif";ctx.fillText("🚪",p.spawn.x*CELL-2,p.spawn.y*CELL-4);
   // 地形：草皮頂＋土色斑點，邊緣看得出是地面不是色塊
   solid.forEach(k=>{const[x,y]=k.split(",").map(Number);
@@ -826,7 +920,7 @@ function playHerd(p){
     ctx.moveTo(c.x-7,ay);ctx.lineTo(c.x+7,ay);ctx.lineTo(c.x,ay+10);ctx.fill();
     if(state.actions.length===0){
      const tooEarly=arch==="bomb-wall"&&c.x<14*CELL-42;
-     const label=tooEarly?"等牠到牆邊再點":"點牠";
+     const label=tooEarly?L("等牠到牆邊再點","Wait for the wall"):L("點牠","Tap me");
      ctx.font="bold 12px sans-serif";
      const tw=ctx.measureText(label).width+12;
      const ly=Math.max(2,ay-19);
@@ -887,10 +981,10 @@ function playChain(p){
  state={channel:"chain",score:0,pairs:0,maxChain:0,done:false,started:false,actions:[],grid};
  $("#play").innerHTML=`<div class="hud"><span id="hudL"></span><span id="hudR"></span></div>
   <div class="readywrap"><canvas id="cv" width="${COLS*CELL+86}" height="${ROWS*CELL}"></canvas>
-  <button id="readybtn" aria-label="開始疊罐頭"><span>▶ 開始疊罐頭</span></button></div>
-  <div class="ctrls"><button class="ctrl" id="cL">◀</button><button class="ctrl" id="cR">▶</button>
-  <button class="ctrl" id="cRot">⟳ 轉</button><button class="ctrl" id="cDrop">▼ 落</button></div>`;
- msg(`湊<b>四罐同味</b>引爆，忍住疊連鎖。${p.timeSec} 秒拿 ${p.quota} 分＋2 連鎖。`);
+  <button id="readybtn" aria-label="${L("開始疊罐頭","Start stacking cans")}"><span>▶ ${L("開始疊罐頭","Start stacking")}</span></button></div>
+  <div class="ctrls"><button class="ctrl" id="cL" aria-label="${L("往左","Move left")}">◀</button><button class="ctrl" id="cR" aria-label="${L("往右","Move right")}">▶</button>
+  <button class="ctrl" id="cRot">⟳ ${L("轉","Rotate")}</button><button class="ctrl" id="cDrop">▼ ${L("落","Drop")}</button></div>`;
+ msg(L(`湊<b>四罐同味</b>引爆，忍住疊連鎖。${p.timeSec} 秒拿 ${p.quota} 分＋2 連鎖。`,`Match <b>four cans of one flavor</b> to pop them. Hold out for a chain. ${p.quota} points + a 2-chain in ${p.timeSec} seconds.`));
  const cv=$("#cv"),ctx=cv.getContext("2d");
  let lastPairKey="",sameRun=0;
  const newPair=()=>{let a,b,key,tries=0;
@@ -904,13 +998,13 @@ function playChain(p){
  function valid(pc){return cellsOf(pc).every(([x,y])=>x>=0&&x<COLS&&y<ROWS&&(y<0||grid[y][x]===-1))}
  function spawn(){
   cur=next||newPair();next=newPair();cur.x=2;cur.y=1;cur.rot=0;
-  if(!valid(cur)){const w=score>=p.quota&&maxChain>=2;endGame(w,w?"達標後堆到頂，照樣算過。":"堆到頂了，引爆點還差一顆。")}}
+  if(!valid(cur)){const w=score>=p.quota&&maxChain>=2;endGame(w,w?L("達標後堆到頂，照樣算過。","Stacked out after hitting quota. Still counts."):L("堆到頂了，引爆點還差一顆。","Stacked out, one can short of the pop."))}}
  function lock(){
   cellsOf(cur).forEach(([x,y,c])=>{if(y>=0)grid[y][x]=c});
   pairs++;state.pairs=pairs;cur=null;
   resolve(1,()=>{
    if(state.done)return;
-   if(score>=p.quota&&maxChain>=2){endGame(true,"達標就鎖定，剩下的時間不用賭。");return}
+   if(score>=p.quota&&maxChain>=2){endGame(true,L("達標就鎖定，剩下的時間不用賭。","Quota locked. No need to gamble the remaining time."));return}
    if(pairs%p.garbageEvery===0){dropGarbage();setCat("panic",p.cat.bad,"shake")}
    spawn()});
  }
@@ -932,7 +1026,7 @@ function playChain(p){
   if(!pops.length){resolving=false;done();return}
   maxChain=Math.max(maxChain,chain);state.maxChain=maxChain;
   const gain=pops.length*10*chain*chain;score+=gain;state.score=score;
-  sfx.chain(chain);if(chain>=2)setCat("happy",`${chain} 連鎖喵！！`,"bounce");
+  sfx.chain(chain);if(chain>=2)setCat("happy",L(`${chain} 連鎖喵！！`,`${chain}-chain, meow!!`),"bounce");
   const popSet=new Set(pops.map(([x,y])=>x+","+y));
   pops.forEach(([x,y])=>{grid[y][x]=-2;
    [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{
@@ -944,7 +1038,7 @@ function playChain(p){
  }
  function endGame(win,why){
   if(state.done)return;
-  finish(win,score,win?`最高 ${maxChain} 連鎖，${score} 分。`:`${score}/${p.quota} 分，最高 ${maxChain} 連鎖。`,why||"")}
+  finish(win,score,win?L(`最高 ${maxChain} 連鎖，${score} 分。`,`Best ${maxChain}-chain, ${score} points.`):L(`${score}/${p.quota} 分，最高 ${maxChain} 連鎖。`,`${score}/${p.quota} points, best ${maxChain}-chain.`),why||"")}
  function move(dx){if(!started||!cur||resolving)return;const t={...cur,x:cur.x+dx};if(valid(t)){cur=t;sfx.pop()}}
  function rotate(){if(!started||!cur||resolving)return;
   for(const kick of[0,-1,1]){const t={...cur,rot:(cur.rot+1)%4,x:cur.x+kick};
@@ -970,13 +1064,13 @@ function playChain(p){
  let last=performance.now();
  function frame(now){
   const dt=(now-last)/1000;last=now;
-  if(!started){$("#hudL").textContent=`🥫 0/${p.quota} 分`;
-   $("#hudR").textContent=`⏱ ${p.timeSec}s · 最高 0 連鎖`;
+  if(!started){$("#hudL").textContent=L(`🥫 0/${p.quota} 分`,`🥫 0/${p.quota} pts`);
+   $("#hudR").textContent=L(`⏱ ${p.timeSec}s · 最高 0 連鎖`,`⏱ ${p.timeSec}s · best 0-chain`);
    draw();if(!state.done)raf=requestAnimationFrame(frame);return}
   const elapsed=(Date.now()-t0)/1000,left=p.timeSec-elapsed;
-  $("#hudL").textContent=`🥫 ${score}/${p.quota} 分`;
-  $("#hudR").textContent=`⏱ ${Math.max(0,Math.ceil(left))}s · 最高 ${maxChain} 連鎖`;
-  if(left<=0&&!state.done){const w=score>=p.quota&&maxChain>=2;endGame(w,w?"":score>=p.quota?"分數到了，但沒有 2 連鎖——急著爆不算過。":"時間到，分數沒到。");return}
+  $("#hudL").textContent=L(`🥫 ${score}/${p.quota} 分`,`🥫 ${score}/${p.quota} pts`);
+  $("#hudR").textContent=L(`⏱ ${Math.max(0,Math.ceil(left))}s · 最高 ${maxChain} 連鎖`,`⏱ ${Math.max(0,Math.ceil(left))}s · best ${maxChain}-chain`);
+  if(left<=0&&!state.done){const w=score>=p.quota&&maxChain>=2;endGame(w,w?"":score>=p.quota?L("分數到了，但沒有 2 連鎖——急著爆不算過。","Points done, but no 2-chain. Popping early does not count."):L("時間到，分數沒到。","Time up. Points short."));return}
   if(cur&&!resolving){
    fallAcc+=dt;const interval=Math.max(.3,.62-elapsed*.005);
    if(fallAcc>interval){fallAcc=0;
@@ -987,7 +1081,7 @@ function playChain(p){
  function drawCan(x,y,c,px,py){
   const cx=px+x*CELL+CELL/2,cy=py+y*CELL+CELL/2;
   if(c===9){ctx.fillStyle="#6e6257";ctx.beginPath();ctx.arc(cx,cy,12,0,7);ctx.fill();
-   ctx.fillStyle="#3a332b";ctx.font="11px serif";ctx.fillText("灰",cx-6,cy+4);return}
+   ctx.fillStyle="#3a332b";ctx.font="11px serif";ctx.fillText(L("灰","G"),cx-6,cy+4);return}
   if(c===-2){ctx.font="18px serif";ctx.fillText("💥",cx-10,cy+7);return}
   ctx.fillStyle=p.flavors[c][1];ctx.beginPath();ctx.arc(cx,cy,13,0,7);ctx.fill();
   ctx.fillStyle="rgba(255,255,255,.85)";ctx.beginPath();ctx.ellipse(cx,cy+2,8.5,6.5,0,0,7);ctx.fill();
@@ -1007,10 +1101,10 @@ function playChain(p){
    if(grid[y][x]!==-1)drawCan(x,y,grid[y][x],0,0);
   if(cur)cellsOf(cur).forEach(([x,y,c])=>{if(y>=0)drawCan(x,y,c,0,0)});
   ctx.fillStyle="#c9b894";ctx.font="13px sans-serif";
-  ctx.fillText("下一對",COLS*CELL+14,30);
+  ctx.fillText(L("下一對","Next"),COLS*CELL+14,30);
   if(next){drawCan(0,0,next.a,COLS*CELL+22,44);drawCan(0,1,next.b,COLS*CELL+22,44)}
-  ctx.fillText("同味×4 爆",COLS*CELL+8,150);
-  ctx.fillText("連鎖加倍",COLS*CELL+8,172);
+  ctx.fillText(L("同味×4 爆","4 same = pop"),COLS*CELL+8,150);
+  ctx.fillText(L("連鎖加倍","Chains multiply"),COLS*CELL+8,172);
  }
  raf=requestAnimationFrame(frame);
 }
@@ -1026,9 +1120,9 @@ function playDeduce(p){
  state={channel:"deduce",revealed:0,flags:0,done:false,actions:[],view:null};
  $("#play").innerHTML=`<div class="hud"><span id="hudL"></span><span id="hudR"></span></div>
   <div class="grid" id="grid" style="grid-template-columns:repeat(${N},min(42px,10vw))"></div>
-  <button class="modebtn" id="flagmode">🚩 插旗模式（標記目擊者）</button>`;
- msg(p.opening?`<b>第一格先幫你翻了</b>，跟朋友同一個開局。數字＝周圍藏幾個，剩下你推，別驚動 ${p.mines} 個目擊者。`
-  :`<b>點格子</b>翻桌子，數字＝周圍藏幾個。別驚動 ${p.mines} 個目擊者。`);
+  <button class="modebtn" id="flagmode">🚩 ${L("插旗模式（標記目擊者）","Flag mode (mark witnesses)")}</button>`;
+ msg(p.opening?L(`<b>第一格先幫你翻了</b>，跟朋友同一個開局。數字＝周圍藏幾個，剩下你推，別驚動 ${p.mines} 個目擊者。`,`<b>First desk flipped for you</b> — same opening as your friend. Numbers count nearby witnesses. Do not disturb the ${p.mines} witnesses.`)
+  :L(`<b>點格子</b>翻桌子，數字＝周圍藏幾個。別驚動 ${p.mines} 個目擊者。`,`<b>Tap a desk</b> to flip it. The number counts witnesses around it. Do not disturb the ${p.mines} witnesses.`));
  const gridEl=$("#grid"),btns={};
  const numColor=["","#7ec8e3","#58d68d","#e5484d","#b388ff","#ffb454","#ff8fab","#fff","#aaa"];
  function neighbors(x,y){const r=[];for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
@@ -1047,8 +1141,8 @@ function playDeduce(p){
     b.textContent=n||"";b.style.color=numColor[n]}
    else if(flags.has(k)){b.className="cell flag";b.textContent="🚩"}
    else{b.className="cell";b.textContent=""}}
-  $("#hudL").textContent=`👀 目擊者剩 ${p.mines-flags.size}`+(p.themeNouns&&p.themeNouns.length?" · 藏著"+p.themeNouns[0]:"");
-  $("#hudR").textContent=`翻開 ${revealed.size}/${N*N-p.mines}`+(t0?` · ⏱ ${Math.round((Date.now()-t0)/1000)}s`:"");
+  $("#hudL").textContent=L(`👀 目擊者剩 ${p.mines-flags.size}`,`👀 Witnesses left ${p.mines-flags.size}`)+(p.themeNouns&&p.themeNouns.length?L(" · 藏著"," · hiding ")+p.themeNouns[0]:"");
+  $("#hudR").textContent=L(`翻開 ${revealed.size}/${N*N-p.mines}`,`Flipped ${revealed.size}/${N*N-p.mines}`)+(t0?` · ⏱ ${Math.round((Date.now()-t0)/1000)}s`:"");
   state.revealed=revealed.size;state.flags=flags.size;
   state.view=Array.from({length:N},(_,y)=>Array.from({length:N},(_,x)=>{
    const k=key(x,y);
@@ -1059,8 +1153,8 @@ function playDeduce(p){
   const k=key(x,y);if(revealed.has(k)||flags.has(k))return;
   if(mines.has(k)){ // 死
    dead=true;sfx.boom();render();
-   msg("👀 目擊者站起來了——「就是他說的。」全辦公室都看你。");
-   finish(false,revealed.size,`翻了 ${revealed.size} 格驚動目擊者。`);return}
+   msg(L("👀 目擊者站起來了——「就是他說的。」全辦公室都看你。","👀 A witness stood up. “That is the cat.” The whole office is staring."));
+   finish(false,revealed.size,L(`翻了 ${revealed.size} 格驚動目擊者。`,`Flipped ${revealed.size} desks before waking a witness.`));return}
   const stack=[[x,y]];
   while(stack.length){const[cx,cy]=stack.pop(),ck=key(cx,cy);
    if(revealed.has(ck)||flags.has(ck))continue;
@@ -1069,13 +1163,13 @@ function playDeduce(p){
   sfx.pop();render();
   if(revealed.size===N*N-p.mines){
    const sec=t0?Math.round((Date.now()-t0)/1000):0;/* 開局自動翻滿整盤=0秒，跟原玩家第一下全開同口徑 */
-   finish(true,sec,`${sec} 秒全翻完。`)}}
+   finish(true,sec,L(`${sec} 秒全翻完。`,`Cleared in ${sec} seconds.`))}}
  function chord(x,y){
   const n=count(x,y);
   const fl=neighbors(x,y).filter(([nx,ny])=>flags.has(key(nx,ny))).length;
   if(fl===n)neighbors(x,y).forEach(([nx,ny])=>{if(!state.done)reveal(nx,ny)})}
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-  const b=document.createElement("button");b.className="cell";b.id="cell-"+x+"-"+y;
+  const b=document.createElement("button");b.className="cell";b.id="cell-"+x+"-"+y;b.setAttribute("aria-label",L(`第 ${x+1} 欄第 ${y+1} 列桌子`,`Desk column ${x+1}, row ${y+1}`));
   let pressTimer=null,longPressed=false;
   b.addEventListener("pointerdown",()=>{longPressed=false;
    pressTimer=setTimeout(()=>{longPressed=true;toggleFlag(x,y)},450)});
@@ -1090,7 +1184,7 @@ function playDeduce(p){
   flags.has(k)?flags.delete(k):flags.add(k);state.actions.push("flag");sfx.pop();render()}
  $("#flagmode").onclick=()=>{flagMode=!flagMode;
   $("#flagmode").classList.toggle("on",flagMode);
-  $("#flagmode").textContent=flagMode?"🚩 插旗中（點格子標記，再點一次取消模式）":"🚩 插旗模式（標記目擊者）"};
+  $("#flagmode").textContent=flagMode?L("🚩 插旗中（點格子標記，再點一次取消模式）","🚩 Flagging (tap desks to mark, tap again to exit)"):L("🚩 插旗模式（標記目擊者）","🚩 Flag mode (mark witnesses)")};
  render();
  /* 朋友挑戰帶開局座標：自動翻朋友第一下那格，地雷位置與開局盤面跟朋友一模一樣，
     之後每一步才是自己的推理。計時從翻開那刻算：盤面資訊一出現就起跑，

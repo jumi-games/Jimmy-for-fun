@@ -95,6 +95,26 @@
 <script>
 'use strict';
 var $ = function (id) { return document.getElementById(id); };
+var EN = new URLSearchParams(location.search).get('lang') === 'en';
+var L = function (zh, en) { return EN ? en : zh; };
+if (EN) {
+  document.documentElement.lang = 'en';
+  document.title = "Jumi Daily Challenge | Today's Can Rain";
+  var home = document.querySelector('.top a'); home.href = '../en/'; home.textContent = '← Home';
+  $('mute-btn').setAttribute('aria-label', 'Mute');
+  document.querySelector('#start-screen h1').innerHTML = '🥫 Jumi Daily Challenge<br>Today\'s can rain';
+  document.querySelector('.seed-line').innerHTML = '📅 <span id="today-label"></span> · seed <span id="seed-label"></span>';
+  var rules = document.querySelectorAll('#start-screen p')[3];
+  rules.innerHTML = 'Same day, same can rain for everyone: every drop identical.<br>Fast paws, not luck, meow!<br>🥫 +100　🐟 +50　👑 golden can +300<br>🔫 Do not catch the water gun! Lose a heart and 50 points<br>🔥 Catch streaks for combo points; a miss resets it<br>⏱ 60 seconds · 3 hearts · arrow keys / drag to move';
+  $('start-btn').textContent = 'Start catching! Where is dinner?';
+  document.querySelector('#start-screen .hint').textContent = 'Replays use the same seed. Practice today, new rain tomorrow.';
+  $('end-title').textContent = "Time's up!";
+  var scoreP = document.querySelectorAll('#end-screen p')[1];
+  scoreP.innerHTML = '⭐ Today\'s score <b id="final-score">0</b> pts<br>🥫 Caught <b id="final-caught">0</b> · best combo <b id="final-combo">0</b>';
+  $('share-btn').textContent = '📋 Copy share card';
+  $('restart-btn').textContent = 'Catch again (same seed)';
+  document.querySelector('body > .hint').textContent = 'Jumi is hungry. Where are the cans? Where? Meow——';
+}
 var cv = $('cv'), ctx = cv.getContext('2d');
 var W = 560, H = 560;
 
@@ -133,9 +153,9 @@ var VS_Q = new URLSearchParams(location.search);
 var VS_SCORE = parseInt(VS_Q.get('vs_score'), 10);
 var HAS_VS = isFinite(VS_SCORE);
 if (HAS_VS) VS_SCORE = Math.max(0, Math.min(999999, VS_SCORE));
-var VS_FROM = (VS_Q.get('vs_from') || '').trim().slice(0, 16) || '挑戰者';
+var VS_FROM = (VS_Q.get('vs_from') || '').trim().slice(0, 16) || L('挑戰者', 'Challenger');
 if (HAS_VS) {
-  $('vs-line').textContent = '⚔️ ' + VS_FROM + ' ' + VS_SCORE + ' 分，你敢來嗎？同一場罐頭雨！';
+  $('vs-line').textContent = '⚔️ ' + VS_FROM + ' ' + VS_SCORE + L(' 分，你敢來嗎？同一場罐頭雨！', ' pts. Dare you? Same can rain!');
 }
 var seedFn = xmur3('jumi-daily-' + TODAY);
 var SEED = seedFn();
@@ -167,7 +187,7 @@ var combo = 0, maxCombo = 0, caught = 0, elapsed = 0, spawnIdx = 0;
 var items = [], keys = {}, pointerX = null, lastT = 0, raf = 0, speechT = 0, shake = 0;
 var cat = { x: W / 2, y: H - 78, r: 44 };
 var POINTS = { can: 100, fish: 50, gold: 300 };
-var SHOUTS = ['飯呢？', '罐頭呢？', '快點快點，喵！', '那個那個！', '我很餓——'];
+var SHOUTS = EN ? ['Where is dinner?', 'Where are the cans?', 'Faster, meow!', 'That one!', 'I am hungry——'] : ['飯呢？', '罐頭呢？', '快點快點，喵！', '那個那個！', '我很餓——'];
 
 var muted = false;
 try { muted = localStorage.getItem('jumi-muted') === '1'; } catch (e) {}
@@ -289,7 +309,7 @@ function draw() {
   drawCat();
   if (combo >= 3 && state === 'playing') {
     ctx.fillStyle = '#e07b00'; ctx.font = '900 26px sans-serif';
-    ctx.fillText('🔥 連擊 x' + combo, W / 2, 44);
+    ctx.fillText(L('🔥 連擊 x', '🔥 Combo x') + combo, W / 2, 44);
   }
 }
 
@@ -301,7 +321,7 @@ function reset() {
 function endGame(reason) {
   state = 'over';
   cancelAnimationFrame(raf);
-  $('end-title').textContent = hearts <= 0 ? '被水槍打跑了！' : '時間到！';
+  $('end-title').textContent = hearts <= 0 ? L('被水槍打跑了！', 'Chased off by the water gun!') : L('時間到！', "Time's up!");
   $('end-msg').textContent = reason;
   $('final-score').textContent = score;
   $('final-caught').textContent = caught;
@@ -342,14 +362,14 @@ function loop(now) {
     if (caughtIt) {
       if (it.kind === 'gun') {
         hearts--; combo = 0; score = Math.max(0, score - 50); shake = 0.35;
-        say('喵——！水槍！', 1100); beep(160, 0.3, 'sawtooth', 0.16);
-        if (hearts <= 0) { syncHud(); endGame('愛心被水槍打光了，焗米全身濕答答逃走，喵！'); }
+        say(L('喵——！水槍！', 'Meow——! Water gun!'), 1100); beep(160, 0.3, 'sawtooth', 0.16);
+        if (hearts <= 0) { syncHud(); endGame(L('愛心被水槍打光了，焗米全身濕答答逃走，喵！', 'The water gun took every heart. Jumi fled, soaking wet, meow!')); }
       } else {
         combo++; maxCombo = Math.max(maxCombo, combo); caught++;
         var bonus = Math.min(combo - 1, 10) * 5;
         score += POINTS[it.kind] + bonus;
         beep(it.kind === 'gold' ? 1180 : it.kind === 'fish' ? 760 : 620, 0.12, 'sine', 0.12);
-        if (it.kind === 'gold') say('金罐頭！我的！', 1200);
+        if (it.kind === 'gold') say(L('金罐頭！我的！', 'Golden can! Mine!'), 1200);
         else if (combo > 0 && combo % 8 === 0) say(SHOUTS[combo / 8 % SHOUTS.length | 0], 1000);
       }
       syncHud();
@@ -364,7 +384,7 @@ function loop(now) {
 
   syncHud(); draw();
   if (state !== 'playing') return;
-  if (timeLeft <= 0) { timeLeft = 0; syncHud(); endGame('60 秒到！今天的罐頭雨接完了，上傳今日榜，喵！'); return; }
+  if (timeLeft <= 0) { timeLeft = 0; syncHud(); endGame(L('60 秒到！今天的罐頭雨接完了，上傳今日榜，喵！', "60 seconds! Today's can rain is caught. Uploading to today's board, meow!")); return; }
   raf = requestAnimationFrame(loop);
 }
 function startGame() {
@@ -372,7 +392,7 @@ function startGame() {
   state = 'playing';
   $('start-screen').classList.add('hidden');
   $('end-screen').classList.add('hidden');
-  say('罐頭雨來了！飯呢？', 1600); meow(false);
+  say(L('罐頭雨來了！飯呢？', 'Can rain is here! Where is dinner?'), 1600); meow(false);
   lastT = performance.now();
   raf = requestAnimationFrame(loop);
 }
@@ -400,8 +420,8 @@ function loadStreak() {
   try { return JSON.parse(localStorage.getItem('jumi-daily-streak') || 'null'); } catch (e) { return null; }
 }
 function streakText(n) {
-  return n >= 2 ? '🔥 連續 ' + n + ' 天！斷掉焗米會哭（大聲哭）'
-       : n === 1 ? '🔥 連續 1 天，明天也要來，喵！' : '';
+  return n >= 2 ? L('🔥 連續 ', '🔥 ') + n + L(' 天！斷掉焗米會哭（大聲哭）', ' days in a row! Break it and Jumi cries (loudly)')
+       : n === 1 ? L('🔥 連續 1 天，明天也要來，喵！', '🔥 Day 1. Come back tomorrow, meow!') : '';
 }
 function showStreak() {
   var st = loadStreak(), n = 0;
@@ -425,26 +445,26 @@ var curStreak = showStreak();
 /* ===== 分享卡：結算文字一鍵複製（剪貼簿失敗就顯示出來手動複製） ===== */
 function shareText() {
   var blocks = Math.max(1, Math.min(10, Math.round(score / 400)));
-  return '🥫 焗米每日挑戰 ' + TODAY + '\n' +
-    '⭐ ' + score + ' 分・接住 ' + caught + ' 個・最高連擊 ' + maxCombo + '\n' +
+  return L('🥫 焗米每日挑戰 ', '🥫 Jumi Daily Challenge ') + TODAY + '\n' +
+    '⭐ ' + score + L(' 分・接住 ', ' pts · caught ') + caught + L(' 個・最高連擊 ', ' · best combo ') + maxCombo + '\n' +
     '🟧'.repeat(blocks) + '⬜'.repeat(10 - blocks) + '\n' +
-    (curStreak >= 1 ? '🔥 連續 ' + curStreak + ' 天\n' : '') +
-    (HAS_VS ? '⚔️ 對照：我 ' + score + ' 分 vs ' + VS_FROM + ' ' + VS_SCORE + ' 分——' +
-      (score > VS_SCORE ? '我贏了，罐頭歸我，喵！' : score === VS_SCORE ? '平手，再來！' : '我輸了，明天雪恥，喵！') + '\n' : '') +
-    '我 ' + score + ' 分，你敢來嗎？同一天同種子，飯呢？';
+    (curStreak >= 1 ? L('🔥 連續 ', '🔥 ') + curStreak + L(' 天\n', ' days in a row\n') : '') +
+    (HAS_VS ? L('⚔️ 對照：我 ', '⚔️ Me ') + score + L(' 分 vs ', ' pts vs ') + VS_FROM + ' ' + VS_SCORE + L(' 分——', ' pts——') +
+      (score > VS_SCORE ? L('我贏了，罐頭歸我，喵！', 'I win, cans are mine, meow!') : score === VS_SCORE ? L('平手，再來！', 'Tie. Again!') : L('我輸了，明天雪恥，喵！', 'I lost. Revenge tomorrow, meow!')) + '\n' : '') +
+    L('我 ', 'I scored ') + score + L(' 分，你敢來嗎？同一天同種子，飯呢？', '. Dare you? Same day, same seed. Where is dinner?');
 }
 function shareUrl() {
   return 'https://jumi-games.pages.dev/daily-challenge/?vs_score=' + score +
-    '&vs_from=' + encodeURIComponent('挑戰者') +
+    '&vs_from=' + encodeURIComponent(L('挑戰者', 'Challenger')) + (EN ? '&lang=en' : '') +
     '&utm_source=share&utm_medium=result&utm_campaign=daily-challenge';
 }
 $('share-btn').onclick = function () {
   var t = shareText() + '\n' + shareUrl();
-  function done() { $('share-msg').textContent = '複製好了！貼去炫耀，喵！'; }
+  function done() { $('share-msg').textContent = L('複製好了！貼去炫耀，喵！', 'Copied! Go brag, meow!'); }
   function fallback() {
     var ta = document.createElement('textarea');
     ta.value = t; ta.style.cssText = 'width:min(92vw,340px);height:110px;font-size:15px';
-    $('share-msg').textContent = '複製被擋，自己複製下面這段：';
+    $('share-msg').textContent = L('複製被擋，自己複製下面這段：', 'Copy blocked. Copy this yourself:');
     $('share-msg').appendChild(document.createElement('br'));
     $('share-msg').appendChild(ta); ta.select();
   }
@@ -472,9 +492,9 @@ window.__daily = {
 <script>
   /* 開始畫面：今日 top10（只看榜）；結算畫面：上傳＋今日榜 */
   JumiBoard.init({ game: window.__daily.gameId, mount: '#start-screen',
-                   listOnly: true, title: '🏆 今日排行榜 Top 10' });
+                   listOnly: true, title: L('🏆 今日排行榜 Top 10', "🏆 Today's Top 10") });
   JumiBoard.init({ game: window.__daily.gameId, mount: '#end-screen',
-                   scoreEl: '#final-score', title: '🏆 今日排行榜' });
+                   scoreEl: '#final-score', title: L('🏆 今日排行榜', "🏆 Today's leaderboard") });
 </script>
 <script src="../assets/jumi-core.js"></script><script src="../assets/mobile.js" defer></script><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics --></body>
 </html>

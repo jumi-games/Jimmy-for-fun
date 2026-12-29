@@ -4,7 +4,7 @@ import os, glob, datetime
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = 'https://jumi-games.pages.dev'
 os.chdir(ROOT)
-paths = ['index.html', 'en/index.html']
+paths = ['index.html', 'en/index.html', 'en/one-sentence/index.html']
 paths += sorted(glob.glob('games/*/index.html'))
 paths += sorted(glob.glob('comics/*/index.html'))
 paths += sorted(p for p in glob.glob('*/index.html')

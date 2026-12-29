@@ -1,5 +1,5 @@
 // 一句話做遊戲 — LLM 關卡設計師（經典動詞版）
-// POST /api/a2ui/level {sentence}
+// POST /api/a2ui/level {sentence, lang?:'zh'|'en'}
 //   -> {ok:true, source:'llm'|'fallback-hash', channel:'herd'|'chain'|'deduce',
 //       sentence, seed, theme:{nouns:[...]}, title, law, params:{...},
 //       model?, providerAttempts, repairs, fallbackReason?, latencyMs}
@@ -85,10 +85,27 @@ const FALLBACK_LAW = {
   chain: '法則：同味四罐相連就爆，上面的掉下來再爆就是連鎖。急著爆沒分，疊太高會被自己的罐頭埋掉。',
   deduce: '法則：數字是周圍八格藏著幾個目擊者。第一下保證安全，之後全靠推理——推不出來的地方，你要下注。',
 };
-export function fallbackLevel(sentence, reason) {
+const FALLBACK_LAW_EN = {
+  herd: 'They never stop to wait for you. Stick a limited tool on the right cat — block, bridge, dig, umbrella, fart blast.',
+  chain: 'Four cans of one flavor touching will pop. Cans falling into another pop make a chain. Stack too high and bury yourself.',
+  deduce: 'The number counts witnesses in the eight surrounding desks. Your first flip is safe. After that, deduce.',
+};
+const FALLBACK_TITLE_EN = {
+  herd: 'Save the herd',
+  chain: 'Stack and pop',
+  deduce: 'Dodge the witnesses',
+};
+export function normalizeLang(lang) { return lang === 'en' ? 'en' : 'zh'; }
+export function fallbackLevel(sentence, reason, lang = 'zh') {
+  lang = normalizeLang(lang);
   const seed = sentenceSeed(sentence);
   let channel;
-  if (/貓|救|走|跟|隊|回家|掉/.test(sentence)) channel = 'herd';
+  if (lang === 'en') {
+    if (/boss|witness|steal|stealing|caught|office|secret|hide|hiding|deduce|mine/i.test(sentence)) channel = 'deduce';
+    else if (/fridge|refrigerator|milk|cans?|stack|pile|packed|expired|chain|explode|blow up|clear out/i.test(sentence)) channel = 'chain';
+    else if (/cat|cats|save|rescue|walk|follow|home|fall|pushed|table|herd/i.test(sentence)) channel = 'herd';
+    else channel = CHANNELS[seed % 3];
+  } else if (/貓|救|走|跟|隊|回家|掉/.test(sentence)) channel = 'herd';
   else if (/堆|爆|冰箱|罐頭|滿|疊|連/.test(sentence)) channel = 'chain';
   else if (/藏|找|誰|躲|秘密|目擊/.test(sentence)) channel = 'deduce';
   else channel = CHANNELS[seed % 3];
@@ -116,8 +133,9 @@ export function fallbackLevel(sentence, reason) {
   return {
     ok: true, source: 'fallback-hash', channel, sentence, seed,
     theme: { nouns: [] }, // hash 不抽名詞，誠實留空，不假裝懂句子
-    title: [...sentence].slice(0, 16).join(''),
-    law: FALLBACK_LAW[channel],
+    title: lang === 'en' ? FALLBACK_TITLE_EN[channel] : [...sentence].slice(0, 16).join(''),
+    law: lang === 'en' ? FALLBACK_LAW_EN[channel] : FALLBACK_LAW[channel],
+    lang,
     params, repairs: [], fallbackReason: reason || 'llm_unavailable',
   };
 }
@@ -139,7 +157,12 @@ function cleanText(s, maxCp) {
   return [...s.replace(/[\u0000-\u001F\u007F<>]/g, '').replace(/\s+/g, ' ').trim()]
     .slice(0, maxCp).join('');
 }
-export function validateLevelOutput(raw, sentence) {
+export function validateLevelOutput(raw, sentence, lang = 'zh') {
+  lang = normalizeLang(lang);
+  const nounMax = lang === 'en' ? 18 : 6;
+  const titleMax = lang === 'en' ? 42 : 16;
+  const lawMax = lang === 'en' ? 140 : 72;
+  const hasCJK = (t) => /[\u3400-\u9fff]/.test(t || '');
   const codes = [], repairs = [];
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { ok: false, codes: ['NOT_OBJECT'] };
@@ -150,19 +173,24 @@ export function validateLevelOutput(raw, sentence) {
   const rawNouns = Array.isArray(raw.nouns) ? raw.nouns
     : (raw.theme && Array.isArray(raw.theme.nouns) ? raw.theme.nouns : []);
   const nouns = [];
+  const sentenceLower = sentence.toLowerCase();
   for (const n of rawNouns) {
-    const noun = cleanText(n, 6);
+    const noun = cleanText(n, nounMax);
     if (!noun) continue;
-    if (!sentence.includes(noun)) { repairs.push('drop-noun-not-in-sentence:' + noun); continue; }
-    if (!nouns.includes(noun)) nouns.push(noun);
+    if (lang === 'en' && hasCJK(noun)) { repairs.push('drop-noun-not-english:' + noun); continue; }
+    const at = lang === 'en' ? sentenceLower.indexOf(noun.toLowerCase()) : sentence.indexOf(noun);
+    if (at < 0) { repairs.push('drop-noun-not-in-sentence:' + noun); continue; }
+    const exact = [...sentence].slice([...sentence.slice(0, at)].length,
+      [...sentence.slice(0, at)].length + [...noun].length).join('');
+    if (!nouns.some((x) => x.toLowerCase() === exact.toLowerCase())) nouns.push(exact);
     if (nouns.length >= 3) break;
   }
   if (!nouns.length) codes.push('NO_NOUN_FROM_SENTENCE');
 
-  const title = cleanText(raw.title, 16);
-  if (!title) codes.push('NO_TITLE');
-  const law = cleanText(raw.law, 72);
-  if (!law) codes.push('NO_LAW');
+  const title = cleanText(raw.title, titleMax);
+  if (!title || (lang === 'en' && hasCJK(title))) codes.push('NO_TITLE');
+  const law = cleanText(raw.law, lawMax);
+  if (!law || (lang === 'en' && hasCJK(law))) codes.push('NO_LAW');
   if (codes.length) return { ok: false, codes, repairs };
 
   const spec = LEVEL_PARAMS[channel];
@@ -183,7 +211,39 @@ export function validateLevelOutput(raw, sentence) {
 }
 
 /* ---------------- prompt：LLM 只當關卡設計師 ---------------- */
-export function buildLevelPrompts(sentence) {
+export function buildLevelPrompts(sentence, lang = 'zh') {
+  lang = normalizeLang(lang);
+  if (lang === 'en') {
+    const rangeEn = (ch) => Object.entries(LEVEL_PARAMS[ch])
+      .filter(([k]) => k !== 'fixed' && k !== 'tools')
+      .map(([k, v]) => `${k} ${v.min}..${v.max}`).join(', ')
+      + (LEVEL_PARAMS[ch].tools
+        ? ', tools.block ' + LEVEL_PARAMS[ch].tools.block.min + '..' + LEVEL_PARAMS[ch].tools.block.max
+          + ' (build/dig/float/bomb fixed at 2/2/2/1; do not change them)' : '');
+    const system = [
+      'You are the level designer for Jumi, an orange-and-white cat. The player gives one English sentence. Turn it into a level for a classic-verb game.',
+      'Do not invent mechanics. Choose exactly one channel and fill its parameters:',
+      '- herd (Lemmings-style indirect command): little cats keep walking into danger; the player sticks limited tools on cats to get them home. Choose this when a group moves, follows, escapes, goes home, or needs rescue/guidance. Parameters: ' + rangeEn('herd') + '. Higher quota is harder; lower spawnMs is faster and more panicky; pitW 4 is harder than 3.',
+      '- chain (Puyo-style chains): four matching things touching pop; falling into another pop makes a chain; stack too high and get buried. Choose this for piling up, stacking, exploding, chains, or clearing a mess. Parameters: ' + rangeEn('chain') + '. More colors are harder to match; higher quota is harder; lower garbageEvery means more interference.',
+      '- deduce (Minesweeper-style deduction): flip cells; the number counts danger in the eight surrounding cells; deduce and avoid it. Choose this for hiding, secrets, finding who, deduction, or not being caught. Parameters: ' + rangeEn('deduce') + '. More mines are harder.',
+      'Parameters must reflect the sentence intensity. First judge whether it is calm everyday, normal, or urgent/absurd, then fill the matching end:',
+      '  Calm everyday (moving house, gardening, crossing the street) -> easy end: herd quota 6, spawnMs 1000, pitW 3; chain colors 3, quota 350; deduce mines 7.',
+      '  Normal (piling up, hiding something, following along) -> middle: herd quota 7, spawnMs 900; chain colors 3..4, quota 400; deduce mines 8.',
+      '  Urgent/absurd (zombies, a hundred of them, about to explode, everyone charging) -> hard end: herd quota 8, spawnMs 800, pitW 4; chain colors 4, quota 450, garbageEvery 5; deduce mines 9..10.',
+      'Do not default to maximum values. Different sentences should produce different parameters.',
+      'nouns: copy 1..3 nouns verbatim from the sentence. They must really appear in the sentence; do not invent or rewrite them. Nouns only — no verbs, pronouns, or adjectives. The game uses them as the theme.',
+      'title: an English level name, at most 42 characters, using a word from nouns so the player recognizes their sentence. Do not copy the whole sentence.',
+      'law: one plain-English rule, at most 140 characters, using the nouns to explain how this level plays and how you lose. Sound like a friend beside the player. No technical jargon. Describe only the chosen channel mechanic; do not invent win/lose conditions:',
+      '  herd law must say: they keep walking and never stop, you stick limited tools on them, save enough of them home, falling into the pit loses them.',
+      '  chain law must say: four matching cans touching pop, falling into another pop makes a chain, stacking too high and getting buried loses.',
+      '  deduce law must say: flip desks, the number counts witnesses in the eight surrounding desks, flipping a witness loses, flipping every safe desk wins (not finding every witness).',
+      'Reply with one JSON object only. No markdown, no explanation:',
+      '{"channel":"herd|chain|deduce","nouns":["..."],"title":"...","law":"...","params":{...}}',
+      'Fill only the chosen channel parameters. Numbers must be inside the ranges above. Title, law, and nouns must be English copied from the sentence where required.',
+    ].join('\n');
+    const user = `Player sentence: "${sentence}"\nDesign this level. Reply with JSON only.`;
+    return { system, user };
+  }
   const range = (ch) => Object.entries(LEVEL_PARAMS[ch])
     .filter(([k]) => k !== 'fixed' && k !== 'tools')
     .map(([k, v]) => `${k} ${v.min}..${v.max}`).join('、')
@@ -218,19 +278,20 @@ export function buildLevelPrompts(sentence) {
 /* ---------------- 核心：provider chain + 修復輪 + 誠實 fallback ----------------
    reserve(provider) 同 generateGame 契約；測試可注入。任何失敗都回
    fallbackLevel 並帶 fallbackReason，不 throw、不冒充。 */
-export async function designLevel({ env, sentence, reserve, fetchImpl, now = () => Date.now() }) {
+export async function designLevel({ env, sentence, lang = 'zh', reserve, fetchImpl, now = () => Date.now() }) {
+  lang = normalizeLang(lang);
   const t0 = now();
   const chain = configuredProviders(env);
   const providerAttempts = [];
   const done = (level) => ({ ...level, providerAttempts, latencyMs: now() - t0 });
-  if (!chain.length) return done(fallbackLevel(sentence, 'no_provider_configured'));
+  if (!chain.length) return done(fallbackLevel(sentence, 'no_provider_configured', lang));
 
-  const { system, user: firstUser } = buildLevelPrompts(sentence);
+  const { system, user: firstUser } = buildLevelPrompts(sentence, lang);
   let user = firstUser, temperature = 0.7, attempts = 0, providerIdx = 0;
 
   while (attempts < MAX_CALLS && providerIdx < chain.length) {
     if (attempts > 0 && now() - t0 > TOTAL_DEADLINE_MS) {
-      return done(fallbackLevel(sentence, 'deadline'));
+      return done(fallbackLevel(sentence, 'deadline', lang));
     }
     const provider = chain[providerIdx];
     const reserved = await reserve(provider);
@@ -239,7 +300,7 @@ export async function designLevel({ env, sentence, reserve, fetchImpl, now = () 
       if (reserved.reason === 'provider_day' && providerIdx < chain.length - 1) {
         providerIdx++; continue; // 子額度滿換下一家，不算 call
       }
-      return done(fallbackLevel(sentence, 'quota:' + reserved.reason));
+      return done(fallbackLevel(sentence, 'quota:' + reserved.reason, lang));
     }
     attempts++;
     const callT0 = now();
@@ -257,7 +318,7 @@ export async function designLevel({ env, sentence, reserve, fetchImpl, now = () 
       continue;
     }
     const extracted = extractJSON(content);
-    const v = extracted ? validateLevelOutput(extracted.spec, sentence)
+    const v = extracted ? validateLevelOutput(extracted.spec, sentence, lang)
       : { ok: false, codes: ['NOT_JSON'] };
     if (!v.ok) {
       providerAttempts.push({
@@ -265,9 +326,13 @@ export async function designLevel({ env, sentence, reserve, fetchImpl, now = () 
         codes: v.codes, ms: now() - callT0,
       });
       if (attempts >= MAX_CALLS) break;
-      user = `玩家的一句話：「${sentence}」\n你上次的 JSON 不合格（${v.codes.join(',')}）。`
-        + '記住：channel 只能 herd/chain/deduce；nouns 必須逐字複製句子裡真的出現的名詞；'
-        + 'title 與 law 不能空；params 數字要在範圍內。只回修正後的完整 JSON。';
+      user = lang === 'en'
+        ? `Player sentence: "${sentence}"\nYour last JSON was invalid (${v.codes.join(',')}). `
+          + 'Remember: channel must be herd/chain/deduce; nouns must be copied verbatim from nouns really in the sentence; '
+          + 'title and law must be non-empty English; params must be in range. Reply with the corrected complete JSON only.'
+        : `玩家的一句話：「${sentence}」\n你上次的 JSON 不合格（${v.codes.join(',')}）。`
+          + '記住：channel 只能 herd/chain/deduce；nouns 必須逐字複製句子裡真的出現的名詞；'
+          + 'title 與 law 不能空；params 數字要在範圍內。只回修正後的完整 JSON。';
       temperature = 0.3;
       continue; // 同一家修復
     }
@@ -275,12 +340,12 @@ export async function designLevel({ env, sentence, reserve, fetchImpl, now = () 
     return done({
       ok: true, source: 'llm', channel: v.channel, sentence,
       seed: sentenceSeed(sentence),
-      theme: { nouns: v.nouns }, title: v.title, law: v.law, params: v.params,
+      theme: { nouns: v.nouns }, title: v.title, law: v.law, params: v.params, lang,
       model: provider.model, provider: provider.source,
       repairs: v.repairs, attempts,
     });
   }
-  return done(fallbackLevel(sentence, 'llm_invalid_output'));
+  return done(fallbackLevel(sentence, 'llm_invalid_output', lang));
 }
 
 /* ---------------- HTTP ---------------- */
@@ -306,41 +371,47 @@ export async function onRequestGet({ env }) {
 }
 
 export async function onRequestPost({ request, env }) {
+  let lang = 'zh';
+  try {
+    const peek = await request.clone().json();
+    if (peek && typeof peek === 'object' && !Array.isArray(peek)) lang = normalizeLang(peek.lang);
+  } catch { /* lang peek only; real parse below reports bad JSON */ }
+  const msg = (zh, en) => lang === 'en' ? en : zh;
   if (browserOriginBlocked(request)) {
-    return errorResponse(403, 'origin_blocked', '別站的網頁不准借焗米做遊戲，喵。');
+    return errorResponse(403, 'origin_blocked', msg('別站的網頁不准借焗米做遊戲，喵。', 'Other sites may not borrow Jumi to make games, meow.'));
   }
   const parsed = await readJsonBody(request, GEN_LIMITS.bodyMax);
   if (!parsed.ok) return errorResponse(parsed.status, parsed.error, parsed.message);
   const body = parsed.body;
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    return errorResponse(400, 'invalid_body', '資料格式不對，喵。');
+    return errorResponse(400, 'invalid_body', msg('資料格式不對，喵。', 'That data is not shaped right, meow.'));
   }
   let sentence = typeof body.sentence === 'string' ? body.sentence : '';
   sentence = sentence.replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim();
-  if (!sentence) return errorResponse(400, 'sentence_required', '先給焗米一句話，喵。');
+  if (!sentence) return errorResponse(400, 'sentence_required', msg('先給焗米一句話，喵。', 'Give Jumi one sentence first, meow.'));
   if ([...sentence].length > SENTENCE_MAX) {
-    return errorResponse(400, 'sentence_too_long', `一句話最多 ${SENTENCE_MAX} 字，喵。`);
+    return errorResponse(400, 'sentence_too_long', msg(`一句話最多 ${SENTENCE_MAX} 字，喵。`, `One sentence, ${SENTENCE_MAX} characters max, meow.`));
   }
 
   // 以下任何「做不出 AI 關卡」的狀況都降級 fallback-hash（標示清楚），不回錯誤：
   // 生成被關、無 provider、無 DB（額度計不了就不燒錢）、熔斷、額度滿、LLM 壞掉。
-  if (!genEnabled(env)) return jsonResponse(fallbackLevel(sentence, 'gen_disabled'));
+  if (!genEnabled(env)) return jsonResponse(fallbackLevel(sentence, 'gen_disabled', lang));
   if (!configuredProviders(env).length) {
-    return jsonResponse(fallbackLevel(sentence, 'no_provider_configured'));
+    return jsonResponse(fallbackLevel(sentence, 'no_provider_configured', lang));
   }
-  if (!env.DB) return jsonResponse(fallbackLevel(sentence, 'db_not_bound'));
+  if (!env.DB) return jsonResponse(fallbackLevel(sentence, 'db_not_bound', lang));
   if (!(await aiAllowed(env))) {
-    return jsonResponse(fallbackLevel(sentence, 'usage_circuit_open'));
+    return jsonResponse(fallbackLevel(sentence, 'usage_circuit_open', lang));
   }
   let ipHash;
   try {
     ipHash = await hashIpScoped(env.DB, env,
       request.headers.get('cf-connecting-ip') || '', 'a2ui-gen');
   } catch {
-    return jsonResponse(fallbackLevel(sentence, 'quota_unavailable'));
+    return jsonResponse(fallbackLevel(sentence, 'quota_unavailable', lang));
   }
   const limits = genQuotaLimits(env);
   const reserve = (provider) =>
     reserveGenCall(env.DB, ipHash, provider.source, Math.floor(Date.now() / 1000), limits);
-  return jsonResponse(await designLevel({ env, sentence, reserve }));
+  return jsonResponse(await designLevel({ env, sentence, lang, reserve }));
 }

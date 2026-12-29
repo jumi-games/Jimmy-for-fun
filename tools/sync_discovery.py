@@ -39,7 +39,7 @@ def tracked_pages() -> list[str]:
     for p in out:
         if not p.endswith("index.html"):
             continue
-        if p in ("index.html", "en/index.html"):
+        if p in ("index.html", "en/index.html", "en/one-sentence/index.html"):
             pages.append(p)
         elif p.startswith(("games/", "comics/")) and p.count("/") == 2:
             pages.append(p)
@@ -47,7 +47,7 @@ def tracked_pages() -> list[str]:
             pages.append(p)
     # index/en, games, comics, other pages — same order gen_sitemap.py produced,
     # so an already-synced sitemap diffs to zero
-    head = [p for p in ("index.html", "en/index.html") if p in pages]
+    head = [p for p in ("index.html", "en/index.html", "en/one-sentence/index.html") if p in pages]
     games = sorted(p for p in pages if p.startswith("games/"))
     comics = sorted(p for p in pages if p.startswith("comics/"))
     other = sorted(p for p in pages if p not in head + games + comics)

@@ -346,14 +346,15 @@ t('genQuotaLimits: env can only lower', (() => {
     html.includes('track("a2ui_viewed"') && html.includes('track("a2ui_prompt_submitted",genOrdinal')
     && html.includes('track("a2ui_gen_succeeded",genOrdinal')
     && html.includes('track("a2ui_gen_failed",genOrdinal')
-    && html.includes('JumiPlay.complete({game:"a2ui",')
-    && html.includes('JumiShare.share({') && html.includes('medium:"a2ui-share"')
+    && html.includes('JumiPlay.complete({game:GAME_SLUG,')
+    && html.includes('JumiShare.share({') && html.includes('medium:EN?"a2ui-en-share":"a2ui-share"')
     && !html.includes('track("a2ui_complete"') && !html.includes('track("a2ui_share_copied"'));
   t('measurement never sends sentence/author text (payload = position+medium only)',
-    html.includes('const extra={game:"a2ui",position,medium};')
+    html.includes('const extra={game:GAME_SLUG,position,medium};')
     && !/track\([^)]*(sentence|author)/.test(html.replace('track("a2ui_prompt_submitted"','track("X"')));
-  t('prefill ?prompt= fills input, never auto-generates',
-    html.includes('params.get("prompt")') && html.includes('$("#wish").value=params.get("prompt")'));
+  t('prefill ?prompt= fills input; only explicit autostart=1 generates',
+    html.includes('params.get("prompt")') && html.includes('$("#wish").value=params.get("prompt")')
+    && html.includes('params.get("autostart")==="1"&&params.get("prompt")'));
   t('challenge link carries level data so friend gets same board',
     html.includes('&lv=') && html.includes('params.get("lv")') && html.includes('applyLevel'));
   // chain quota 校準防漏：prompt 分級範例的 quota 必須落在參數範圍內
@@ -403,7 +404,7 @@ t('genQuotaLimits: env can only lower', (() => {
   {
     const grab = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i);
       if (i < 0 || j < 0) throw new Error('grab ' + a); return html.slice(i, j); };
-    const code = 'const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));let initialSeed=1;'
+    const code = 'const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));let initialSeed=1;const EN=false;const L=(zh,en)=>zh;'
       + 'const PROGRAMS=[{channel:"herd",id:"herd"},{channel:"chain",id:"chain",flavors:[["鮪","#1"],["雞","#2"],["蝦","#3"],["牛","#4"]]},{channel:"deduce",id:"deduce"}];'
       + grab('function hashN', '/* ---------- herd')
       + grab('const HERD_ARCHETYPES=', 'function deriveVariant')
@@ -442,6 +443,123 @@ t('genQuotaLimits: env can only lower', (() => {
       && html.includes('const us=(params.get("s")||base.sentence).slice(0,80)'));
   }
 }
+
+  // ---------- English market funnel (2026-12-29) ----------
+  {
+    const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+    const mobile = fs.readFileSync(new URL('../assets/mobile.js', import.meta.url), 'utf8');
+    const enPrompt = buildLevelPrompts('My cat pushed every pudding off the table', 'en');
+    const cq = LEVEL_PARAMS.chain.quota;
+    const enQuotaNums = [...enPrompt.system.matchAll(/chain[^;\n]*quota (\d+)/g)].map(m => +m[1]);
+    t('english prompt: English designer, classic verbs, quota examples in range',
+      enPrompt.system.includes('You are the level designer for Jumi')
+      && enPrompt.system.includes('Do not invent mechanics')
+      && enPrompt.user.includes('Player sentence:')
+      && !/[\u3400-\u9fff]/.test(enPrompt.system + enPrompt.user)
+      && enQuotaNums.length >= 3 && enQuotaNums.every(n => n >= cq.min && n <= cq.max));
+    const enSentence = 'My Cat pushed every pudding off the table';
+    const enValid = validateLevelOutput({
+      channel: 'herd', nouns: ['cat', 'pudding', 'table'],
+      title: 'Pudding stampede at the table tonight',
+      law: 'The cats keep walking and never stop. Stick limited tools on them, save enough home, and do not let them fall into the pit.',
+      params: { quota: 7, spawnMs: 900, pitW: 3 },
+    }, enSentence, 'en');
+    t('english validator: nouns case-insensitive but exact sentence casing kept',
+      enValid.ok && enValid.nouns.join(',') === 'Cat,pudding,table'
+      && enValid.title.length <= 42 && enValid.law.length <= 140);
+    const enLong = validateLevelOutput({
+      channel: 'chain', nouns: ['refrigerator-door-handle'], title: 'T'.repeat(80),
+      law: 'L'.repeat(220), params: { colors: 4, quota: 500, garbageEvery: 5 },
+    }, 'The refrigerator-door-handle is packed with expired milk', 'en');
+    t('english validator: noun/title/law caps are English-sized, quota still clamped',
+      enLong.ok && enLong.nouns[0].length === 18 && enLong.title.length === 42
+      && enLong.law.length === 140 && enLong.params.quota === 450);
+    const enCjk = validateLevelOutput({
+      channel: 'herd', nouns: ['cat'], title: '貓群回家', law: '牠們一直走',
+      params: { quota: 7, spawnMs: 900, pitW: 3 },
+    }, 'My cat ran home', 'en');
+    const enInvented = validateLevelOutput({
+      channel: 'herd', nouns: ['spaceship'], title: 'Space cats',
+      law: 'The cats keep walking. Save enough of them home.',
+      params: { quota: 7, spawnMs: 900, pitW: 3 },
+    }, 'My cat ran home', 'en');
+    t('english validator rejects CJK title/law and invented nouns',
+      !enCjk.ok && enCjk.codes.includes('NO_TITLE') && enCjk.codes.includes('NO_LAW')
+      && !enInvented.ok && enInvented.codes.includes('NO_NOUN_FROM_SENTENCE'));
+    const fbHerd = fallbackLevel('My cat pushed every pudding off the table', 'test', 'en');
+    const fbChain = fallbackLevel('The fridge is packed with expired milk', 'test', 'en');
+    const fbDeduce = fallbackLevel('My boss saw me stealing cans', 'test', 'en');
+    t('english fallback: keyword channels + honest English title/law, nouns empty',
+      fbHerd.channel === 'herd' && fbChain.channel === 'chain' && fbDeduce.channel === 'deduce'
+      && [fbHerd, fbChain, fbDeduce].every(f => f.lang === 'en' && f.theme.nouns.length === 0
+        && !/[\u3400-\u9fff]/.test(f.title + f.law)));
+    const fbZh = fallbackLevel('冰箱罐頭堆滿了', 'test');
+    t('chinese fallback unchanged by english path',
+      fbZh.channel === 'chain' && fbZh.lang === 'zh' && /[\u3400-\u9fff]/.test(fbZh.law));
+
+    const enHome = fs.readFileSync(new URL('../en/index.html', import.meta.url), 'utf8');
+    const enEntry = fs.readFileSync(new URL('../en/one-sentence/index.html', import.meta.url), 'utf8');
+    const sitemap = fs.readFileSync(new URL('../sitemap.xml', import.meta.url), 'utf8');
+    t('english homepage is one door: sentence form, Faceplant + today secondary, catalogue behind',
+      enHome.includes('One sentence becomes a game.') && enHome.includes('Beat the cat, then trap a friend.')
+      && enHome.includes('id="sentenceDoor"') && enHome.includes('name="lang" value="en"')
+      && enHome.includes('name="autostart" value="1"') && enHome.includes('Jumi Faceplant Fling')
+      && enHome.includes("Today's challenge") && enHome.indexOf('id="sentenceDoor"') < enHome.indexOf('id="featured"')
+      && enHome.includes("count.textContent=(filter==='all'&&!term)?'':shown+' shown'"));
+    t('english entry preserves query and forces lang=en; sitemap lists it',
+      enEntry.includes("q.set('lang','en')") && enEntry.includes("location.replace('../../a2ui/?'+q.toString())")
+      && enEntry.includes('hreflang="en"') && sitemap.includes('https://jumi-games.pages.dev/en/one-sentence/'));
+    t('measurement distinguishes english in existing play_events slug; UTM preserved',
+      html.includes('const GAME_SLUG=EN?"a2ui-en":"a2ui"')
+      && mobile.includes("return 'a2ui-en'")
+      && html.includes('["utm_source","utm_medium","utm_campaign"].forEach')
+      && enHome.includes("['utm_source','utm_medium','utm_campaign'].forEach"));
+    // Negative tests: the gates above must actually go red when language is lost
+    // or Chinese leaks into the English copy block.
+    const enBlock = html.slice(html.indexOf('const EN_PROGRAMS='), html.indexOf('PROGRAMS.forEach(p=>{if(EN_PROGRAMS'));
+    const englishBlockClean = (block) => block.length > 500 && !/[\u3400-\u9fff]/.test(block);
+    const linkKeepsLang = (src) => src.includes('+(EN?"&lang=en":"")');
+    t('negative: Chinese leak in English copy is caught',
+      englishBlockClean(enBlock) && !englishBlockClean(enBlock + '貓'));
+    t('negative: dropping lang=en from challenge link is caught',
+      linkKeepsLang(html) && !linkKeepsLang(html.replace('+(EN?"&lang=en":"")', '')));
+    // Broader leak gates (checker): every L(zh,en) English arg, every English
+    // homepage card, and mobile.js English aria labels must stay CJK-free.
+    const lPairs = [...html.matchAll(/L\("((?:[^"\\]|\\.)*)","((?:[^"\\]|\\.)*)"\)/g)];
+    const lClean = (pairs) => pairs.length > 40 && pairs.every(m => !/[\u3400-\u9fff]/.test(m[2]));
+    t('all L() English args CJK-free (' + lPairs.length + ' pairs)', lClean(lPairs));
+    t('negative: Chinese in an L() English arg is caught',
+      !lClean([...lPairs, [null, 'x', '貓']]));
+    const enCards = enHome.match(/<a class="card"[\s\S]*?<\/a>/g) || [];
+    const cardsClean = (cards) => cards.length > 100 && cards.every(c => !/[\u3400-\u9fff]/.test(c));
+    t('english homepage cards CJK-free (' + enCards.length + ' cards)', cardsClean(enCards));
+    t('negative: Chinese card on English homepage is caught',
+      !cardsClean([...enCards, '<a class="card">貓</a>']));
+    t('home_viewed UTM falls back to URL before first-touch is written',
+      enHome.includes("q.get('utm_source')") && enHome.includes("q.get('utm_campaign')"));
+    // English applyLevel: crafted long text capped at English sizes; CJK level
+    // text from an old/crafted link is dropped instead of leaking into EN UI.
+    const grab2 = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i);
+      if (i < 0 || j < 0) throw new Error('grab ' + a); return html.slice(i, j); };
+    const codeEn = 'const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));let initialSeed=1;const EN=true;const L=(zh,en)=>en;'
+      + 'const PROGRAMS=[{channel:"herd",id:"herd"},{channel:"chain",id:"chain",flavors:[["Tuna","#1"],["Chicken","#2"],["Shrimp","#3"],["Beef","#4"]]},{channel:"deduce",id:"deduce"}];'
+      + grab2('function hashN', '/* ---------- herd')
+      + grab2('const HERD_ARCHETYPES=', 'function deriveVariant')
+      + grab2('function applyLevel', 'async function wishGo')
+      + ';({applyLevel})';
+    const { applyLevel: applyLevelEn } = eval(codeEn);
+    const longEn = applyLevelEn({ channel: 'chain', title: 'T'.repeat(200), law: 'L'.repeat(400),
+      theme: { nouns: ['refrigerator-door-handle'] }, params: { colors: 4, quota: 450, garbageEvery: 6 }, source: 'llm' },
+      'The fridge is packed');
+    const cjkEn = applyLevelEn({ channel: 'chain', title: '罐頭山', law: '四罐相連就爆',
+      theme: { nouns: ['罐頭'] }, params: { colors: 4, quota: 450, garbageEvery: 6 }, source: 'llm' },
+      'The fridge is packed');
+    t('english crafted lv capped 42/140/18; CJK title/law/nouns dropped in EN mode',
+      longEn.levelTitle.length === 42 && longEn.levelData.l.length === 140
+      && longEn.themeNouns[0].length === 18
+      && cjkEn.levelTitle === '' && cjkEn.themeNouns.length === 0
+      && !/[\u3400-\u9fff]/.test(cjkEn.law + cjkEn.sourceNote));
+  }
 
 globalThis.fetch = realFetch;
 console.log(`\n${pass} pass, ${fail} fail`);

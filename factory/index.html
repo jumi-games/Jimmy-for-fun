@@ -90,6 +90,26 @@ button:active{transform:scale(.94) rotate(-1deg)}
 
 <script>
 const $=id=>document.getElementById(id);
+const EN=new URLSearchParams(location.search).get('lang')==='en';
+const L=(zh,en)=>EN?en:zh;
+if(EN){
+  document.documentElement.lang='en';document.title='Player Factory 🏭 Jumi Games';
+  const top=document.querySelectorAll('.top a');
+  top[0].href='../en/';top[0].textContent='← Home';top[1].textContent='🐾 Submit a game';
+  document.querySelector('h1').textContent='Player Factory 🏭';
+  document.querySelector('.sub').textContent='Games made by players, head-tilt checked by Jumi. Tap and play!';
+  document.querySelector('.cta').textContent='🐾 Submit mine too!';
+  const ps=document.querySelectorAll('.wrap > p');
+  ps[0].innerHTML='Need game assets? <a href="../asset-pack/">Get the official Jumi asset pack</a>, free with credit.';
+  ps[1].innerHTML='No code? <a href="../en/one-sentence/">🐱 One sentence becomes a game</a> — type a sentence, share the link, trap a friend.';
+  $('player').setAttribute('aria-label','Game player');
+  $('gameFrame').title='Player game';
+  $('shareBtn').textContent='🔗 Copy share link';
+  $('closeBtn').textContent='Close';
+  $('reportBtn').textContent='🚩 Report';
+  document.querySelector('.beat-tip').innerHTML='🏆 Challenge a friend: add <b>?beat=your-score</b> to the share link and make them beat it!';
+  $('state').textContent='Loading… meow meow meow';
+}
 const EMOJIS=['🎮','🐾','🥫','🎲','🚀','🍜','🎪','🛸','🧲','🎯'];
 let games=[],current=null,audio=null,toastTimer=null,classification={};
 function meow(up){
@@ -119,7 +139,7 @@ function fmtDate(v){
   if(!v)return '';
   const d=new Date(v<1e12?v*1000:v);
   if(isNaN(d))return String(v).slice(0,10);
-  return d.toLocaleDateString('zh-TW',{year:'numeric',month:'numeric',day:'numeric'});
+  return d.toLocaleDateString(EN?'en-US':'zh-TW',{year:'numeric',month:'numeric',day:'numeric'});
 }
 const sessionTokens={}; /* ugc-<id> -> 開遊戲時領的 session token（complete 必帶，擋灌數） */
 function track(event,g){
@@ -147,13 +167,13 @@ window.addEventListener('message',e=>{
 });
 function openGame(g,scroll){
   current=g;
-  $('playerTitle').textContent=g.title||'無名遊戲';
+  $('playerTitle').textContent=g.title||L('無名遊戲','Untitled game');
   const meta=$('playerMeta');
-  meta.replaceChildren(document.createTextNode('作者：'+(g.author||'神秘玩家')+(g.source?' · '+g.source:'')+(g.version?' · v'+g.version:'')));
+  meta.replaceChildren(document.createTextNode(L('作者：','by ')+(g.author||L('神秘玩家','a mystery player'))+(g.source?' · '+g.source:'')+(g.version?' · v'+g.version:'')));
   if(g.author_code){
     const a=document.createElement('a');
     a.href='/factory/author/'+encodeURIComponent(g.author_code)+'/';
-    a.textContent=' 作者作品牆 →';
+    a.textContent=L(' 作者作品牆 →',' Author wall →');
     meta.appendChild(a);
   }
   $('gameFrame').src='/api/ugc/game?id='+encodeURIComponent(g.id);
@@ -170,10 +190,10 @@ function render(){
   grid.replaceChildren();
   if(!games.length){
     state.replaceChildren();
-    state.appendChild(document.createTextNode('還沒有作品，第一個就是你 🐱'));
+    state.appendChild(document.createTextNode(L('還沒有作品，第一個就是你 🐱','No games yet. Be the first 🐱')));
     state.appendChild(document.createElement('br'));
     const a=document.createElement('a');
-    a.href='/submit/';a.textContent='🐾 投稿第一款！';
+    a.href='/submit/';a.textContent=L('🐾 投稿第一款！','🐾 Submit the first game!');
     state.appendChild(a);
     state.style.display='block';
     return;
@@ -190,9 +210,9 @@ function render(){
     if(cls&&cls.kind==='message'&&!msgHeadDone){
       msgHeadDone=true;
       const head=document.createElement('h2');head.className='grid-head';
-      head.textContent='📬 寫給焗米的信';
+      head.textContent=L('📬 寫給焗米的信','📬 Letters to Jumi');
       const sub=document.createElement('p');sub.className='grid-head-sub';
-      sub.textContent='這些是別人寫給焗米看的，裡面有內部黑話，真人先玩上面那些就好。';
+      sub.textContent=L('這些是別人寫給焗米看的，裡面有內部黑話，真人先玩上面那些就好。','These were written for Jumi and full of inside jokes. Humans: play the games above first.');
       grid.append(head,sub);
     }
     const card=document.createElement('button');
@@ -200,19 +220,19 @@ function render(){
     /* 封面=審稿通過後實機截圖 covers/<id>.webp（tools/factory-covers.mjs），沒封面退回 emoji */
     const emoji=document.createElement('img');
     emoji.className='cover';emoji.src='covers/'+encodeURIComponent(g.id)+'.webp';
-    emoji.alt=(g.title||'投稿遊戲')+' 實際畫面';emoji.loading='lazy';emoji.width=640;emoji.height=400;
+    emoji.alt=(g.title||L('投稿遊戲','Submitted game'))+L(' 實際畫面',' gameplay screenshot');emoji.loading='lazy';emoji.width=640;emoji.height=400;
     emoji.onerror=()=>{const s=document.createElement('span');s.className='emoji';s.textContent=EMOJIS[i%EMOJIS.length];emoji.replaceWith(s);};
     const h=document.createElement('h3');
-    h.textContent=g.title||'無名遊戲';
+    h.textContent=g.title||L('無名遊戲','Untitled game');
     const author=document.createElement('p');
-    author.className='author';author.textContent='作者：'+(g.author||'神秘玩家')+(g.author_code?'（點卡玩，作者頁在播放區）':'');
+    author.className='author';author.textContent=L('作者：','by ')+(g.author||L('神秘玩家','a mystery player'))+(g.author_code?L('（點卡玩，作者頁在播放區）',' (tap to play; author page in player)'):'');
     card.append(emoji,h,author);
     if(cls&&cls.kind==='message'){
       const badge=document.createElement('span');
-      badge.className='badge badge-msg';badge.textContent='📬 '+(cls.label||'寫給焗米的信');
+      badge.className='badge badge-msg';badge.textContent='📬 '+(EN?'Letter to Jumi':(cls.label||'寫給焗米的信'));
       card.appendChild(badge);
       const note=document.createElement('p');
-      note.className='note';note.textContent='寫給焗米的，黑話多，真人可能看不懂。';
+      note.className='note';note.textContent=L('寫給焗米的，黑話多，真人可能看不懂。','Written for Jumi; inside jokes ahead.');
       card.appendChild(note);
     }
     if(g.source){
@@ -223,7 +243,7 @@ function render(){
     const date=fmtDate(g.created_at);
     if(date){
       const d=document.createElement('span');
-      d.className='date';d.textContent=date+' 上架';
+      d.className='date';d.textContent=date+L(' 上架',' listed');
       card.appendChild(d);
     }
     card.addEventListener('click',()=>openGame(g));
@@ -240,30 +260,30 @@ $('shareBtn').addEventListener('click',async()=>{
   const url=location.origin+'/factory/?game='+encodeURIComponent(current.id)+'&utm_source=factory&utm_medium=ugc';
   try{
     await navigator.clipboard.writeText(url);
-    toast('連結複製好了！丟給朋友，喵 🐾');
+    toast(L('連結複製好了！丟給朋友，喵 🐾','Link copied! Throw it at a friend, meow 🐾'));
     track('share_clicked',current); /* 只在複製成功送；失敗/prompt 取消不算分享 */
   }catch(e){
-    window.prompt('複製這個連結，喵：',url);
+    window.prompt(L('複製這個連結，喵：','Copy this link, meow:'),url);
   }
   meow(true);
 });
 $('reportBtn').addEventListener('click',async()=>{
   if(!current)return;
-  const reason=window.prompt('檢舉原因（侵權/不當內容/其他，焗米會親自看）：','');
+  const reason=window.prompt(L('檢舉原因（侵權/不當內容/其他，焗米會親自看）：','Report reason (copyright / inappropriate / other — Jumi reads these):'),'');
   if(reason===null)return;
   try{
     const r=await fetch('/api/ugc/report',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({id:current.id,reason})});
     const d=await r.json().catch(()=>null);
-    toast(r.ok?'收到檢舉，焗米歪頭檢查中 🐾':('檢舉失敗：'+((d&&d.message)||r.status)));
-  }catch(e){toast('檢舉送不出去，網路歪了…')}
+    toast(r.ok?L('收到檢舉，焗米歪頭檢查中 🐾','Report received. Jumi is head-tilting at it 🐾'):(L('檢舉失敗：','Report failed: ')+((d&&d.message)||r.status)));
+  }catch(e){toast(L('檢舉送不出去，網路歪了…','Report did not send. The network tilted…'))}
 });
 (async()=>{
   const params=new URLSearchParams(location.search);
   const beat=params.get('beat');
   if(beat){
     const b=$('beat');
-    b.textContent='🏆 有人下戰帖：贏過 '+beat+' 分！輸了請罐頭，喵！';
+    b.textContent=L('🏆 有人下戰帖：贏過 ','🏆 Challenge: beat ')+beat+L(' 分！輸了請罐頭，喵！',' points! Loser buys the cans, meow!');
     b.classList.add('show');
   }
   try{
@@ -290,10 +310,10 @@ $('reportBtn').addEventListener('click',async()=>{
   }catch(e){
     const state=$('state');
     state.replaceChildren();
-    state.appendChild(document.createTextNode('工廠暫時歪掉了…等一下再來，喵 🐱'));
+    state.appendChild(document.createTextNode(L('工廠暫時歪掉了…等一下再來，喵 🐱','The factory tilted for a bit… come back soon, meow 🐱')));
     state.appendChild(document.createElement('br'));
     const a=document.createElement('a');
-    a.href='/submit/';a.textContent='🐾 先投稿你的遊戲';
+    a.href='/submit/';a.textContent=L('🐾 先投稿你的遊戲','🐾 Submit your game first');
     state.appendChild(a);
   }
 })();

@@ -1,7 +1,8 @@
 // 焗米手機升級：PWA 註冊＋震動回饋＋全螢幕＋安裝鈕（2026-12-12）
 // 安裝鈕只在首頁顯示（2026-12-12 使用者回報：遊戲頁右下角卡畫面）＋可關閉、關了記住
 (function(){
-  if(window.__jumiMobile)return; window.__jumiMobile=1; /* 重複 include 防全螢幕鈕/listener 疊加 */
+  if(window.__jumiMobile)return; window.__jumiMobile=1;
+  var isEnPage=/(^|\/)en(\/|$)/.test(location.pathname)||new URLSearchParams(location.search).get('lang')==='en'; /* 重複 include 防全螢幕鈕/listener 疊加 */
   if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}
   var buzz=function(ms){try{if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}};
   window.jumiBuzz=buzz;
@@ -20,7 +21,7 @@
        舊快取 CSS 都蓋不掉。 */
     fs.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
     fs.style.cssText='width:48px;height:48px;min-width:48px;min-height:48px;aspect-ratio:1/1;box-sizing:border-box;padding:0;margin:0;border-radius:50%;display:flex;align-items:center;justify-content:center;line-height:0;box-shadow:none;appearance:none;-webkit-appearance:none;flex:none';
-    fs.setAttribute('aria-label','全螢幕');fs.title='全螢幕';
+    fs.setAttribute('aria-label',isEnPage?'Fullscreen':'全螢幕');fs.title=isEnPage?'Fullscreen':'全螢幕';
     fs.onclick=function(){buzz(15);
       if(document.fullscreenElement)document.exitFullscreen();
       else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(function(){});};
@@ -33,10 +34,10 @@
     try{if(localStorage.getItem('jumi-install-dismissed'))return;}catch(err){}
     if(document.getElementById('jumi-install'))return;
     var wrap=document.createElement('div');wrap.id='jumi-install-wrap';
-    var b=document.createElement('button');b.id='jumi-install';b.textContent='📲 裝到桌面';
+    var b=document.createElement('button');b.id='jumi-install';b.textContent=isEnPage?'📲 Add to home screen':'📲 裝到桌面';
     b.onclick=function(){buzz(15);wrap.remove();deferred.prompt();};
     var x=document.createElement('button');x.id='jumi-install-close';x.textContent='✕';
-    x.setAttribute('aria-label','關閉安裝提示');x.title='關閉';
+    x.setAttribute('aria-label',isEnPage?'Dismiss install prompt':'關閉安裝提示');x.title=isEnPage?'Close':'關閉';
     x.onclick=function(){buzz(8);wrap.remove();
       try{localStorage.setItem('jumi-install-dismissed','1');}catch(err){}};
     wrap.appendChild(b);wrap.appendChild(x);
@@ -98,6 +99,7 @@
       window.__jumiAttr=attr||{utm_source:'',utm_medium:'',utm_campaign:'',referrer_host:''};
     }catch(e){window.__jumiAttr={utm_source:'',utm_medium:'',utm_campaign:'',referrer_host:''};}
     function pageSlug(){
+      if(/(^|\/)a2ui\//.test(location.pathname)&&q.get('lang')==='en')return 'a2ui-en';
       var m=location.pathname.match(/\/games\/([a-z0-9-]+)\//);
       if(m)return m[1];
       var p=location.pathname.replace(/\/index\.html$/,'/').replace(/^\/|\/$/g,'');
@@ -364,7 +366,7 @@
        ≤640px 改 48x48 圓鈕（與右下全螢幕鈕對稱，遮擋面積 -60%），
        文字靠 aria-label/title；桌機保留藥丸。safe-area 防瀏海/手勢條壓鈕。
        /en/ 頁面標籤英文化（舊版英文首頁也寫「分享焗米」）。 */
-    var isEn=/(^|\/)en(\/|$)/.test(location.pathname);
+    var isEn=/(^|\/)en(\/|$)/.test(location.pathname)||new URLSearchParams(location.search).get('lang')==='en';
     var small=window.matchMedia&&matchMedia('(max-width:640px)').matches;
     var label=small?'⚔️':(isEn?'⚔️ Challenge':'⚔️ 下戰書');
     var copiedLabel=small?'✓':(isEn?'Link copied ✓':'已複製連結 ✓');
