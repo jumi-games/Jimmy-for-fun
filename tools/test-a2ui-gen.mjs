@@ -523,6 +523,13 @@ t('genQuotaLimits: env can only lower', (() => {
       englishBlockClean(enBlock) && !englishBlockClean(enBlock + '貓'));
     t('negative: dropping lang=en from challenge link is caught',
       linkKeepsLang(html) && !linkKeepsLang(html.replace('+(EN?"&lang=en":"")', '')));
+    // EN share link must go through the English entry (English OG card);
+    // /a2ui/ static OG is Chinese, so English friends got a Chinese card.
+    const enShareBase = (src) => src.includes('location.origin+(EN?"/en/one-sentence/":location.pathname)');
+    t('english share link uses english entry for english OG card',
+      enShareBase(html) && enEntry.includes('property="og:title" content="One Sentence Becomes a Game | Jumi"'));
+    t('negative: reverting EN share base to /a2ui/ pathname is caught',
+      !enShareBase(html.replace('location.origin+(EN?"/en/one-sentence/":location.pathname)', 'location.origin+location.pathname')));
     // Broader leak gates (checker): every L(zh,en) English arg, every English
     // homepage card, and mobile.js English aria labels must stay CJK-free.
     const lPairs = [...html.matchAll(/L\("((?:[^"\\]|\\.)*)","((?:[^"\\]|\\.)*)"\)/g)];
