@@ -56,6 +56,11 @@ Checks:
      UI) in games/ is an ERROR - demos live under skills/*/examples/.
      A games/ entry with no homepage card is a WARN (orphan: card it,
      or it is not a game and must leave games/).
+ 16. Ship gate (tools/ship_gate.py, 2026-12-29): a game not in
+     tools/ship_gate_baseline.txt must carry games/<slug>/ship-brief.json
+     (art direction + style reference, external resource evidence or
+     why-not, BGM + >=3 SFX + alignment with real audio code, existing
+     390px screenshot, checker PASS). Missing any = ERROR.
 """
 import argparse, base64, glob, json, os, re, shutil, subprocess, sys, tempfile
 import urllib.parse, xml.etree.ElementTree as ET
@@ -754,6 +759,14 @@ def main():
 
     # 15. demo != game gate
     check_no_demo_games(root)
+
+    # 16. ship gate (2026-12-29): games not in ship_gate_baseline.txt must
+    # ship games/<slug>/ship-brief.json proving art direction + style ref,
+    # external resource use (or why not), BGM + >=3 SFX with real audio
+    # code, an existing 390px screenshot, and a checker PASS record.
+    import ship_gate
+    for e in ship_gate.check_new_games(root):
+        err("shipgate", e)
 
     # 8. size budgets
     total = 0
