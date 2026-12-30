@@ -274,6 +274,17 @@ def check_count(root):
     zh = (root / "index.html").read_text(encoding="utf-8", errors="ignore")
     zh_cards = zh.count('class="card')
     stats["cards_zh"] = zh_cards
+    # 公開上卡凍結（2026-12-30 分配改革）：首頁卡數上限 200，
+    # 新作只進實驗室路徑不上首頁卡、不進 sitemap 主推。
+    # 解凍條件：真人硬門檻達成——2027-01-06 前 5 名已證明真人
+    # 完成一句話生成+玩完（晨報每日對帳）。未達成前改這個數字
+    # 等於改球門，禁止。
+    CARD_FREEZE_LIMIT = 200
+    if zh_cards > CARD_FREEZE_LIMIT:
+        err("card-freeze", f"index.html has {zh_cards} cards > freeze limit "
+                           f"{CARD_FREEZE_LIMIT} (公開上卡凍結 2026-12-30；"
+                           f"解凍條件：2027-01-06 前 5 名已證明真人完成"
+                           f"一句話生成+玩完；新作只進實驗室路徑)")
     if data.get("works") != zh_cards:
         err("count", f"count.json works={data.get('works')} but index.html "
                      f"has {zh_cards} cards (run tools/sync_count.py)")
