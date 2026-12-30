@@ -148,6 +148,9 @@ canvas{display:block;margin:6px auto;border-radius:6px;background:var(--night2);
 .rembtn{padding:13px 4px;border:2px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);font:inherit;font-size:15px;font-weight:900;cursor:pointer;box-shadow:3px 3px 0 rgba(10,14,28,.55)}
 .rembtn.cover{background:var(--lantern);color:var(--paper)}
 .rembtn:disabled{opacity:.4;cursor:default}
+.bankrow{display:grid;grid-template-columns:1fr;gap:8px;margin:8px auto 0;max-width:340px}
+#bankbtn{padding:15px 4px;border:2px solid var(--ink);border-radius:6px;background:var(--lantern);color:var(--paper);font:inherit;font-size:18px;font-weight:900;cursor:pointer;box-shadow:3px 3px 0 rgba(10,14,28,.55)}
+#bankbtn:disabled{opacity:.4;cursor:default}
 .bigbtn{display:block;width:100%;padding:18px;border:2px solid var(--ink);border-radius:8px;background:var(--lantern);color:var(--paper);font-size:18px;font-weight:900;cursor:pointer;margin-top:12px;box-shadow:4px 4px 0 rgba(10,14,28,.6)}
 .bigbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(10,14,28,.6)}
 #end{display:none;text-align:center;margin-top:14px;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:8px;padding:16px;box-shadow:5px 5px 0 rgba(10,14,28,.6)}
@@ -224,13 +227,16 @@ body.lang-en .cell{width:min(36px,8.8vw,5.5vh);height:min(36px,8.8vw,5.5vh)}
 .letter{height:min(62px,8.4vh);min-height:0!important}
 .remrow{margin-top:6px}.rembtn{padding:8px 2px}
 body.lang-en .letter .dname{font-size:14px}
+canvas.bankcv{max-height:38vh}
+body.lang-en canvas.bankcv{max-height:35vh}
+.bankrow{margin-top:6px}#bankbtn{padding:9px 2px}
 }
 </style></head><body><div class="wrap">
 <div id="home">
  <p style="margin:0 0 6px"><a id="homelink" href="../" style="color:#d9a441;font-weight:800">← 首頁</a></p>
  <div class="hero"><img class="herobg" src="../assets/bg-night-market-alley.webp" alt=""><span class="herosign" id="herosign">焗米夜市攤</span><span class="heroshadow"></span><img class="herocat" src="../assets/jumi-sit-trim.webp" alt="焗米"></div>
  <h1 id="title">一句話做遊戲<br>你出句子，焗米把你變成一關。</h1>
- <p class="sub" id="subtitle">你出句子，焗米挑一種玩法（趕貓回家／罐頭連鎖／抓小偷／背信寄郵局）把你變成關卡。玩完丟給朋友，同一局比誰厲害。</p>
+ <p class="sub" id="subtitle">你出句子，焗米挑一種玩法（趕貓回家／罐頭連鎖／抓小偷／背信寄郵局／烤箱麵包蛇）把你變成關卡。玩完丟給朋友，同一局比誰厲害。</p>
  <div id="vsbanner"></div>
  <div style="display:flex;gap:8px;margin:14px 0">
   <input id="wish" maxlength="80" aria-label="打一句話" placeholder="例：貓把布丁推下桌" style="flex:1;padding:15px;border-radius:6px;border:2px solid #2b2118;background:#f3e5c8;color:#2b2118;font-size:16px;min-width:0;box-shadow:3px 3px 0 rgba(10,14,28,.6)">
@@ -265,6 +271,7 @@ body.lang-en .letter .dname{font-size:14px}
    channel "chain"  Puyo 連鎖：colors/quota/time/garbageEvery
    channel "deduce" Minesweeper 推理：size/mines/theme
    channel "remember" 郵局記信（post-memory-cat）：previewSec/peekMax/quota
+   channel "bank" 烤箱麵包蛇（oven-bread-snake-cat）：quota/goldSec/tickMs，出爐停損
    非同步挑戰：?seed=&p=<id>&vs=<分數> 同一局給朋友，失敗畫面=挑戰句
    ============================================================ */
 const params=new URLSearchParams(location.search);
@@ -337,7 +344,17 @@ const PROGRAMS=[
   winText:"背得住，客人喊哪封你點哪封。",
   loseText:"蓋牌那一刻，你的記憶也一起蓋上了。",
   challengeWin:s=>`我背 12 封信拿了 ${s} 分，蓋牌後客人喊地名我照點。同一桌信換你，背不住別偷看。`,
-  challengeLose:s=>`我背 12 封信只拿 ${s} 分，蓋牌就忘光。同一桌信你來，偷看一次扣 120。`}}
+  challengeLose:s=>`我背 12 封信只拿 ${s} 分，蓋牌就忘光。同一桌信你來，偷看一次扣 120。`}},
+{id:"bank",sentence:"麵包蛇在烤箱裡越吃越長，我貪著不肯出爐。",
+ law:"法則：滑動轉向吃酵母和奶油，蛇越吃越長、爐子越烤越快。隨時按出爐結算，烤滿 25 秒分數乘 1.5、50 秒乘 2；撞牆或咬到自己烤焦，只剩四成。金可頌只在加熱管旁，幾秒就涼。",
+ how:"吃麵包變長，貪夠就按出爐。",
+ channel:"bank",quota:500,goldSec:9,tickMs:190,timeSec:75,medals:[350,500,700,900],
+ cat:{idle:"麵包是我的命喵。貪可以，別烤焦。",good:"香！再一口喵。",bad:"焦了焦了喵！",win:"香噴噴出爐，今晚吃麵包喵。",lose:"烤焦了……四成也好，總比沒得吃喵。"},
+ end:{winTitle:"香噴噴出爐了。",loseTitle:"烤焦了，只剩四成。",
+  winText:"貪夠了，準時出爐。",
+  loseText:"太貪了，烤箱不等人。",
+  challengeWin:s=>`我烤箱麵包蛇拿了 ${s} 分，貪到最後一刻才出爐。同一盤換你，撞牆只剩四成。`,
+  challengeLose:s=>`我烤箱麵包蛇只拿 ${s} 分，太貪烤焦了。同一盤你來，記得早點出爐。`}}
 ];
 
 /* 最佳分＋獎牌（學 2048/Floppy 參數自寫）：分玩法存 a2ui-best-<id>。
@@ -407,25 +424,34 @@ if(EN){
     winText:"You remembered. Customers called, you tapped.",
     loseText:"The moment they flipped shut, your memory flipped shut too.",
     challengeWin:s=>`I memorized 12 letters for ${s} points, tapping from memory after they flipped shut. Same table of letters. No peeking.`,
-    challengeLose:s=>`I only got ${s} points memorizing 12 letters — blank the second they flipped. Same table. One peek costs 120.`}}
+    challengeLose:s=>`I only got ${s} points memorizing 12 letters — blank the second they flipped. Same table. One peek costs 120.`}},
+  bank:{sentence:"A bread snake keeps eating in the oven, and I am too greedy to take it out.",
+   law:"Rule: Swipe to steer and eat yeast and butter. The snake grows longer and the oven gets faster. Take it out any time to settle: after 25 seconds points multiply by 1.5, after 50 by 2. Hit a wall or bite yourself and it burns — only 40% of the points survive. The gold croissant appears by the heating coil and cools in seconds.",
+   how:"Eat, grow longer, take it out in time.",
+   cat:{idle:"Bread is my life, meow. Be greedy, but do not burn it.",good:"Smells great! One more bite, meow.",bad:"Burning, burning, meow!",win:"Out of the oven, smelling wonderful. Bread tonight, meow.",lose:"Burnt... 40% is better than nothing, meow."},
+   end:{winTitle:"Out of the oven, smelling great.",loseTitle:"Burnt. Only 40% survived.",
+    winText:"Greedy enough, out right on time.",
+    loseText:"Too greedy. The oven does not wait.",
+    challengeWin:s=>`I scored ${s} baking the bread snake, greedy until the last moment. Same oven. Hit a wall and only 40% survives.`,
+    challengeLose:s=>`I only scored ${s} baking the bread snake — too greedy, it burnt. Same oven. Take yours out earlier.`}}
  };
  PROGRAMS.forEach(p=>{if(EN_PROGRAMS[p.id])Object.assign(p,EN_PROGRAMS[p.id])});
  document.documentElement.lang="en";document.body.classList.add("lang-en");
  document.title="One Sentence Becomes a Game | Jumi";
  const setMeta=(sel,val)=>{const e=document.querySelector(sel);if(e)e.setAttribute("content",val)};
- setMeta('meta[name="description"]',"Type one sentence. Four ways to play — herd cats home, chain cans, catch the thief, or memorize the mail. Your sentence becomes the level. Send the same board to a friend.");
+ setMeta('meta[name="description"]',"Type one sentence. Five ways to play — herd cats home, chain cans, catch the thief, memorize the mail, or bake the bread snake. Your sentence becomes the level. Send the same board to a friend.");
  setMeta('meta[property="og:title"]',"One Sentence Becomes a Game | Jumi");
- setMeta('meta[property="og:description"]',"Four ways to play — herd cats home, chain cans, catch the thief, or memorize the mail. Your sentence becomes the level. Send the same board to a friend.");
+ setMeta('meta[property="og:description"]',"Five ways to play — herd cats home, chain cans, catch the thief, memorize the mail, or bake the bread snake. Your sentence becomes the level. Send the same board to a friend.");
  setMeta('meta[property="og:url"]',"https://jumi-games.pages.dev/en/one-sentence/");
  setMeta('meta[name="twitter:title"]',"One Sentence Becomes a Game | Jumi");
- setMeta('meta[name="twitter:description"]',"Four ways to play — herd cats home, chain cans, catch the thief, or memorize the mail. Your sentence becomes the level. Send the same board to a friend.");
+ setMeta('meta[name="twitter:description"]',"Five ways to play — herd cats home, chain cans, catch the thief, memorize the mail, or bake the bread snake. Your sentence becomes the level. Send the same board to a friend.");
  const canon=document.querySelector('link[rel="canonical"]');
  if(canon)canon.href="https://jumi-games.pages.dev/en/one-sentence/";
  const ld=document.querySelector('script[type="application/ld+json"]');
  if(ld){try{const j=JSON.parse(ld.textContent);j.name="One Sentence Becomes a Game";j.url="https://jumi-games.pages.dev/en/one-sentence/";j.inLanguage="en";ld.textContent=JSON.stringify(j);}catch(e){}}
  const home=$("#homelink");home.href="../en/";home.textContent="← Jumi Games";
  $("#title").innerHTML="One sentence becomes a game.<br>Beat the cat, then trap a friend.";
- $("#subtitle").textContent="Four ways to play — herd cats home, chain cans, catch the thief, or memorize the mail. Your sentence becomes the level. Send the same board to a friend.";
+ $("#subtitle").textContent="Five ways to play — herd cats home, chain cans, catch the thief, memorize the mail, or bake the bread snake. Your sentence becomes the level. Send the same board to a friend.";
  const wish=$("#wish");wish.placeholder="e.g. My cat pushed every pudding off the table";wish.setAttribute("aria-label","Type one sentence");
  $("#wishbtn").textContent="Make my level";
  $("#back").textContent="← New sentence";
@@ -626,6 +652,7 @@ function deriveVariant(p,sd){
   if(q.channel==="chain")q.variantNote=L(`${q.colors} 種口味 · ${q.quota} 分＋至少 2 連鎖才算過`,`${q.colors} flavors · ${q.quota} points + at least a 2-chain`);
   if(q.channel==="deduce")q.variantNote=L(`藏著 ${q.mines} 個目擊者`,`${q.mines} witnesses hiding`);
   if(q.channel==="remember")q.variantNote=L(`背 ${q.previewSec} 秒 · 目標 ${q.quota} 分 · 偷看 ${q.peekMax} 次`,`Memorize ${q.previewSec}s · target ${q.quota} pts · ${q.peekMax} peeks`);
+  if(q.channel==="bank")q.variantNote=L(`目標 ${q.quota} 分 · 金可頌 ${q.goldSec} 秒`,`Target ${q.quota} pts · gold croissant ${q.goldSec}s`);
   return q}
  if(q.channel==="herd"){
   let spec=p.levelSpec||null;
@@ -649,6 +676,10 @@ function deriveVariant(p,sd){
   q.previewSec=5+h%3;q.peekMax=2+(h>>>3)%2;q.quota=850+(h>>>5)%3*50;
   q.variantNote=L(`背 ${q.previewSec} 秒 · 目標 ${q.quota} 分 · 偷看 ${q.peekMax} 次`,`Memorize ${q.previewSec}s · target ${q.quota} pts · ${q.peekMax} peeks`);
  }
+ if(q.channel==="bank"){
+  q.quota=450+h%3*50;q.goldSec=8+(h>>>3)%3;q.tickMs=175+h%3*15;/* 目標越高蛇越慢補償，不生出 550 分配最快蛇的假門檻 */
+  q.variantNote=L(`目標 ${q.quota} 分 · 金可頌 ${q.goldSec} 秒`,`Target ${q.quota} pts · gold croissant ${q.goldSec}s`);
+ }
  return q;
 }
 function sentenceToProgram(text){
@@ -656,16 +687,18 @@ function sentenceToProgram(text){
  initialSeed=h>>>0;
  let ch;
  if(EN){
-  if(/letters?|mail|post office|remember|memory|forget|forgot|envelope|parcel|package/i.test(text))ch="remember";
+  if(/\b(snake|bread|oven|bake|baking|baked|croissant|yeast|greedy|greed)\b/i.test(text))ch="bank";
+  else if(/letters?|mail|post office|remember|memory|forget|forgot|envelope|parcel|package/i.test(text))ch="remember";
   else if(/boss|witness|steal|stealing|caught|office|secret|hide|hiding|deduce|mine/i.test(text))ch="deduce";
   else if(/fridge|refrigerator|milk|cans?|stack|pile|packed|expired|chain|explode|blow up|clear out/i.test(text))ch="chain";
   else if(/cat|cats|save|rescue|walk|follow|home|fall|pushed|table|herd/i.test(text))ch="herd";
-  else ch=["herd","chain","deduce","remember"][initialSeed%4];
- }else if(/記憶|記住|忘記|忘了|信件|來信|寫信|寄信|收信|郵局|明信片|包裹|背(?!包|後|影)/.test(text))ch="remember";
+  else ch=["herd","chain","deduce","remember","bank"][initialSeed%5];
+ }else if(/蛇|麵包|烤箱|出爐|貪吃|太貪|酵母|可頌|烤/.test(text))ch="bank";
+ else if(/記憶|記住|忘記|忘了|信件|來信|寫信|寄信|收信|郵局|明信片|包裹|背(?!包|後|影)/.test(text))ch="remember";
  else if(/貓|救|走|跟|隊|回家|掉/.test(text))ch="herd";
  else if(/堆|爆|冰箱|罐頭|滿|疊|連/.test(text))ch="chain";
  else if(/藏|找|誰|躲|秘密|目擊/.test(text))ch="deduce";
- else ch=["herd","chain","deduce","remember"][initialSeed%4];
+ else ch=["herd","chain","deduce","remember","bank"][initialSeed%5];
  const base=PROGRAMS.find(p=>p.channel===ch)||PROGRAMS[0];
  const p={...base};p.sentence=text;p.userSentence=text;
  return p;
@@ -686,7 +719,7 @@ function applyLevel(d,text,fresh){
     timeSec=5 不可能贏/9999 隨便贏、quota/mines 字串變 NaN 永遠贏不了、
     nouns 給字串讓 themeNouns.join 炸掉盤面空白）。進門一律洗型別：
     數字轉整數 clamp、非有限退預設、nouns 只收字串陣列、title/law 只收字串。 */
- const chan=["herd","chain","deduce","remember"].includes(d.channel)?d.channel:"herd";
+ const chan=["herd","chain","deduce","remember","bank"].includes(d.channel)?d.channel:"herd";
  const num=(v,def,lo,hi)=>{v=+v;return Number.isFinite(v)?clamp(Math.round(v),lo,hi):def};
  /* 長度也要洗（judge 複判 2026-12-29：title/law/noun 各塞 500 字，
     390px 盤面被推到 top=1381px、離開首屏；合法對照 287px）。上限照
@@ -715,6 +748,9 @@ function applyLevel(d,text,fresh){
  if(chan==="remember"){p.previewSec=num(pr.previewSec,6,4,8);
   p.peekMax=num(pr.peekMax,3,0,3);p.quota=num(pr.quota,900,700,1000);
   p.timeSec=60;p.letters=12}
+ if(chan==="bank"){p.quota=num(pr.quota,500,350,650);
+  p.goldSec=num(pr.goldSec,9,6,12);p.tickMs=num(pr.tickMs,190,150,220);
+  p.timeSec=75}
  if(chan==="herd"){const ids=Object.keys(HERD_ARCHETYPES);
   /* arch 寫進 pr 隨分享連結走：again 換 seed 後分享，朋友若只靠 seed%3
      有 2/3 機率換原型（judge 量測 205/300 不同關，2026-12-29）。舊連結
@@ -840,10 +876,10 @@ function start(p){genSeq++;if(genAbort){genAbort.abort();genAbort=null}resetWish
  else if(p.channel==="deduce"&&vsNum&&vsProg===p.id&&vsOpening){p.opening=vsOpening;delete p.openingSelf}
  else{delete p.opening;delete p.openingSelf}/* 換一局/換卡是新局，舊開局座標不准黏著自動翻格 */
  replayOpening=null;/* 同盤重玩座標只消費一次，下一個 start 不准沿用 */
- ({herd:playHerd,chain:playChain,deduce:playDeduce,remember:playRemember})[p.channel](p);
+ ({herd:playHerd,chain:playChain,deduce:playDeduce,remember:playRemember,bank:playBank})[p.channel](p);
  if(vsNum&&vsProg===p.id){const f=+vsNum;
   const friendDid=p.channel==="herd"?L(`救回 <b>${f} 隻</b>`,`saved <b>${f} cats</b>`):
-   p.channel==="chain"||p.channel==="remember"?L(`拿到 <b>${f} 分</b>`,`scored <b>${f} points</b>`):
+   p.channel==="chain"||p.channel==="remember"||p.channel==="bank"?L(`拿到 <b>${f} 分</b>`,`scored <b>${f} points</b>`):
    vsWin===true?L(`<b>${f} 秒</b>翻完，沒驚動目擊者`,`cleared it in <b>${f} seconds</b> without waking a witness`):
    vsWin===false?L(`翻 <b>${f} 格</b>就驚動目擊者`,`flipped <b>${f} desks</b> before waking a witness`):L(`拿到 <b>${f}</b>`,`scored <b>${f}</b>`);
   msg(L(`朋友${friendDid}，同一局贏他。<br>`,`Your friend ${friendDid}. Same board. Beat them.<br>`)+$("#msg").innerHTML);}}
@@ -903,6 +939,7 @@ function finish(win,score,grade,detail){
  const myScore=cur.channel==="herd"?L(`救回 ${score}/10 隻`,`saved ${score}/10 cats`):
   cur.channel==="chain"?L(`罐頭連鎖 ${score} 分`,`${score} points stacking cans`):
   cur.channel==="remember"?L(`背信拿了 ${score} 分`,`${score} points memorizing letters`):
+  cur.channel==="bank"?L(`烤箱麵包蛇拿了 ${score} 分`,`${score} points baking the bread snake`):
   win?L(`${score} 秒翻完整間辦公室`,`cleared the office in ${score} seconds`):L(`翻了 ${score} 格才驚動目擊者`,`flipped ${score} desks before waking a witness`);
  const ch=(verdict==="win"?L(`我剛贏了朋友（${myScore}）。同一局換你，贏我再說，他現在很不爽。`,`I just beat my friend (${myScore}). Same board. Beat me first, then talk.`):
   verdict==="lose"?L(`我剛輸給朋友（${myScore}）。同一局丟回去討回來，換你證明你比我強。`,`I just lost to my friend (${myScore}). Same board. Avenge me and prove you are better.`):
@@ -932,6 +969,7 @@ function finish(win,score,grade,detail){
   const cardLines=cur.channel==="herd"?[L(`我救回 ${score}/10 隻`,`I saved ${score}/10 cats`),L("換你救","Your turn")]
     :cur.channel==="chain"?[L(`罐頭爆了 ${score} 分`,`I scored ${score} pts`),L("換你疊","Stack higher")]
     :cur.channel==="remember"?[L(`背信拿了 ${score} 分`,`Letters: ${score} pts`),L("換你背","Your memory?")]
+    :cur.channel==="bank"?[L(`烤麵包蛇 ${score} 分`,`Baked ${score} pts`),L("換你烤","Your turn to bake")]
     :win?[L(`${score} 秒翻完辦公室`,`Cleared in ${score}s`),L("換你翻","Your turn")]
     :[L(`翻 ${score} 格就被抓`,`Woke them at ${score} desks`),L("換你推","Your turn")];
   try{
@@ -1899,6 +1937,192 @@ function playRemember(p){
   if(phase==="preview"&&Date.now()>=previewEnd)cover();
   else if(phase==="play"&&p.timeSec-(Date.now()-playStart)/1000-penalty<=0)end();
   else hud()},100));
+}
+
+/* ============================================================
+   bank — 烤箱麵包蛇出爐停損（oven-bread-snake-cat CORE 重用）
+   原作常數：12x15、75 秒、酵母10/奶油30（每4個）/金可頌80、
+   倍率 25 秒 x1.5、50 秒 x2、撞牆烤焦只剩四成、金可頌在加熱管旁
+   （20/45 秒出現、限時）、爐溫每 15 秒一階蛇變快。關卡設計只填
+   quota/goldSec/tickMs，機制不發明。朋友同盤：同 seed 同食物序列。
+   ============================================================ */
+function playBank(p){
+ const COLS=12,ROWS=15,CELL=25;
+ const TICK_RATIO=[1,170/190,150/190,130/190,115/190];
+ const multOf=t=>t<25?1:t<50?1.5:2;
+ let snake=[[5,7],[4,7],[3,7]],dir=[1,0],queue=[],food=null,gold=null;
+ let raw=0,grow=0,spawnN=0,elapsed=0,eaten=0,goldEaten=0,phase="ready";
+ let lastTick=0,lastFrame=0,g1=false,g2=false,endKind="",stageShown=0,multShown=1;
+ state={channel:"bank",phase,raw:0,score:0,eaten:0,goldEaten:0,elapsed:0,mult:1,
+  quota:p.quota,goldSec:p.goldSec,tickMs:p.tickMs,snake,food:null,gold:null,
+  done:false,actions:[],setDir:(x,y)=>setDir(x,y),bank:()=>bankOut(),startReady:()=>startReady()};
+ const myState=state;
+ $("#play").innerHTML=`<div class="hud"><span id="hudL"></span><span id="hudR"></span></div>
+  <div class="readywrap"><canvas id="cv" class="bankcv" width="${COLS*CELL}" height="${ROWS*CELL}" style="touch-action:none" aria-label="${L("烤箱麵包蛇遊戲畫面","Bread snake oven game")}"></canvas>
+  <button id="readybtn" aria-label="${L("進烤箱開始","Into the oven")}"><span>▶ ${L("進烤箱","Into the oven")}</span></button></div>
+  <div class="bankrow"><button id="bankbtn" disabled></button></div>
+  <div class="ctrls">${[["◀",-1,0,L("左","Left")],["▲",0,-1,L("上","Up")],["▼",0,1,L("下","Down")],["▶",1,0,L("右","Right")]]
+   .map(([t,x,y,a])=>`<button class="ctrl" data-x="${x}" data-y="${y}" aria-label="${a}">${t}</button>`).join("")}</div>`;
+ msg(L(`<b>滑動或按方向吃麵包</b>，貪夠按出爐。撞牆只剩四成，目標 ${p.quota} 分。`,
+  `<b>Swipe or tap a direction to eat.</b> Greedy enough? Take it out. Hit a wall and only 40% survives. Target ${p.quota} points.`));
+ const cv=$("#cv"),ctx=cv.getContext("2d");
+ function occupied(){return new Set(snake.map(([x,y])=>y*COLS+x))}
+ function spawnFood(){spawnN++;const occ=occupied();let x=0,y=0,ok=false;
+  for(let a=0;a<200&&!ok;a++){x=(rng()*COLS)|0;y=(rng()*ROWS)|0;ok=!occ.has(y*COLS+x)}
+  if(!ok){outer:for(y=0;y<ROWS;y++)for(x=0;x<COLS;x++)if(!occ.has(y*COLS+x))break outer}
+  food={x,y,kind:spawnN%4===0?"butter":"yeast"}}
+ function sync(){state.phase=phase;state.raw=raw;state.elapsed=elapsed;state.mult=multOf(elapsed);
+  state.eaten=eaten;state.goldEaten=goldEaten;state.snake=snake;state.food=food;state.gold=gold;
+  state.dir=[...dir];state.grow=grow;state.queue=queue.map(q=>[...q]);
+  state.endKind=endKind}
+ function hud(){sync();
+  $("#hudL").textContent=L(`${raw} 分 · 出爐 x${multOf(elapsed)} = ${Math.floor(raw*multOf(elapsed))}`,
+   `${raw} pts · out now x${multOf(elapsed)} = ${Math.floor(raw*multOf(elapsed))}`);
+  $("#hudR").textContent=L(`${Math.max(0,Math.ceil(p.timeSec-elapsed))} 秒 · 目標 ${p.quota}`,
+   `${Math.max(0,Math.ceil(p.timeSec-elapsed))}s · target ${p.quota}`);
+  $("#bankbtn").textContent=L(`出爐！x${multOf(elapsed)} = ${Math.floor(raw*multOf(elapsed))} 分`,
+   `Take it out! x${multOf(elapsed)} = ${Math.floor(raw*multOf(elapsed))} pts`)}
+ function setDir(dx,dy){if(phase==="over"||state!==myState)return;
+  if(phase==="ready")startReady();
+  const last=queue.length?queue[queue.length-1]:dir;
+  if(last[0]===-dx&&last[1]===-dy)return;
+  if(last[0]===dx&&last[1]===dy)return;
+  if(queue.length<3){queue.push([dx,dy]);state.actions.push("dir"+dx+","+dy)}}
+ function startReady(){if(phase!=="ready")return;phase="play";
+  const b=$("#readybtn");if(b)b.remove();sfx.open();state.actions.push("ready");
+  $("#bankbtn").disabled=false;
+  msg(L(`<b>吃酵母長大！</b>烤滿 25 秒出爐分數乘 1.5，撞牆只剩四成。`,
+   `<b>Eat yeast and grow!</b> After 25 seconds, taking it out pays x1.5. Hit a wall and only 40% survives.`));
+  lastTick=performance.now();lastFrame=performance.now();hud();
+  raf=requestAnimationFrame(loop)}
+ function bankOut(){if(phase==="play")endGame("bank")}
+ function step(){
+  if(queue.length)dir=queue.shift();
+  const head=[snake[0][0]+dir[0],snake[0][1]+dir[1]];
+  const body=grow>0?snake:snake.slice(0,-1);
+  if(head[0]<0||head[1]<0||head[0]>=COLS||head[1]>=ROWS||body.some(([x,y])=>x===head[0]&&y===head[1])){
+   endGame("crash");return}
+  snake.unshift(head);
+  if(gold&&head[0]===gold.x&&head[1]===gold.y){raw+=80;grow+=1;gold=null;goldEaten++;eaten++;
+   sfx.good();sfx.meow();setCat("happy",L("金可頌！這一口值 80 喵。","Gold croissant! That bite is worth 80, meow."),"bounce");
+   msg(L(`<b>金可頌 +80！</b>現在出爐 x${multOf(elapsed)} = ${Math.floor(raw*multOf(elapsed))} 分，還是再貪一口？`,
+    `<b>Gold croissant +80!</b> Out now pays x${multOf(elapsed)} = ${Math.floor(raw*multOf(elapsed))} points. Or one more bite?`))}
+  else if(food&&head[0]===food.x&&head[1]===food.y){eaten++;
+   if(food.kind==="butter"){raw+=30;grow+=2;sfx.chain(2)}else{raw+=10;grow+=1;sfx.pop()}
+   spawnFood()}
+  if(grow>0)grow--;else snake.pop();
+  hud()}
+ function loop(ts){
+  if(phase!=="play"||state!==myState)return;
+  const dt=Math.min(.05,(ts-lastFrame)/1000||0);lastFrame=ts;elapsed+=dt;
+  const stage=Math.min(4,(elapsed/15)|0);
+  if(multOf(elapsed)>multShown){multShown=multOf(elapsed);sfx.chain(3);
+   msg(L(`<b>倍率升到 x${multShown}！</b>現在出爐 = ${Math.floor(raw*multShown)} 分，再貪就往 x2 烤。`,
+    `<b>Multiplier up to x${multShown}!</b> Out now pays ${Math.floor(raw*multShown)} points. Keep going for x2.`))}
+  if(stage>stageShown){stageShown=stage;sfx.open();
+   msg(L(`爐子更熱了，蛇變快！出爐 x${multOf(elapsed)} = ${Math.floor(raw*multOf(elapsed))} 分。`,
+    `The oven is hotter and the snake is faster! Out now pays x${multOf(elapsed)} = ${Math.floor(raw*multOf(elapsed))} points.`))}
+  if(!gold&&((elapsed>=20&&!g1)||(elapsed>=45&&!g2))){
+   if(elapsed>=45)g2=true;else g1=true;
+   const occ=occupied();let x=-1;
+   for(let a=0;a<60;a++){const cx=(rng()*COLS)|0;if(!occ.has(cx)||!occ.has(14*COLS+cx)){x=cx;break}}
+   if(x>=0){gold={x,y:occ.has(x)?ROWS-1:occ.has(14*COLS+x)?0:(rng()<.5?0:ROWS-1),until:elapsed+p.goldSec};
+    sfx.chain(4);setCat("idle",L("金可頌在加熱管旁！幾秒就涼喵。","Gold croissant by the heating coil! It cools in seconds, meow."));
+    msg(L(`<b>金可頌出現了</b>，在加熱管旁，${p.goldSec} 秒後涼掉。貪那一口，還是出爐？`,
+     `<b>A gold croissant appeared</b> by the heating coil. It cools in ${p.goldSec} seconds. Grab it, or take the snake out?`))}}
+  if(gold&&elapsed>gold.until){gold=null;
+   msg(L("金可頌涼了……繼續吃酵母，或是出爐。","The gold croissant cooled... keep eating, or take it out."))}
+  if(elapsed>=p.timeSec){endGame("timeup");return}
+  if(ts-lastTick>=p.tickMs*TICK_RATIO[stage]){lastTick=ts;step();if(phase!=="play")return}
+  hud();draw();raf=requestAnimationFrame(loop)}
+ function endGame(kind){
+  if(phase==="over")return;phase="over";endKind=kind;state.actions.push(kind);
+  $("#bankbtn").disabled=true;
+  const final=Math.max(0,kind==="crash"?Math.floor(raw*0.4):Math.floor(raw*multOf(elapsed)));
+  state.score=final;sync();draw();
+  const win=final>=p.quota;
+  if(kind==="crash"){sfx.bad();setCat("panic",p.cat.bad,"shake")}
+  else if(!win)cur.end={...cur.end,
+   loseTitle:L("出爐了，有點生。","Out of the oven, a bit underdone."),
+   loseText:L("沒烤焦，就是還不夠香。","Not burnt. Just not tasty enough yet."),
+   challengeLose:sc=>L(`我烤箱麵包蛇只拿 ${sc} 分，出爐太早有點生。同一盤你來，貪久一點。`,
+    `I only scored ${sc} baking the bread snake — out too early, underdone. Same oven. Stay greedy longer.`)};
+  finish(win,final,
+   L(`${final} 分 · 吃了 ${eaten} 口 · 蛇長 ${snake.length} 節 · 目標 ${p.quota} 分`,
+     `${final} points · ate ${eaten} bites · ${snake.length} segments · target ${p.quota}`),
+   kind==="crash"?L(`撞牆烤焦，原本 ${raw} 分只剩四成。下次貪夠就出爐。`,
+     `It hit the wall and burnt: ${raw} points cut to 40%. Next time, take it out while it smells good.`)
+    :win?"":elapsed<25?L("出爐太早了，烤滿 25 秒分數乘 1.5。","Out too early. After 25 seconds the points multiply by 1.5.")
+    :L("倍率拿到了，但吃得還不夠多。","You got the multiplier, but the snake needed more bites."))}
+ function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+ function draw(){
+  const W=COLS*CELL,H=ROWS*CELL,stage=Math.min(4,(elapsed/15)|0);
+  const g=ctx.createRadialGradient(W/2,H/2,40,W/2,H/2,H*.72);
+  g.addColorStop(0,"#4a2410");g.addColorStop(1,"#1c0d05");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle="rgba(247,234,210,.09)";ctx.lineWidth=1;
+  for(let i=0;i<=COLS;i++){ctx.beginPath();ctx.moveTo(i*CELL,0);ctx.lineTo(i*CELL,H);ctx.stroke()}
+  for(let i=0;i<=ROWS;i++){ctx.beginPath();ctx.moveTo(0,i*CELL);ctx.lineTo(W,i*CELL);ctx.stroke()}
+  for(const y of[7,H-7])for(let i=0;i<5;i++){const x=8+i*62;
+   ctx.strokeStyle=`rgba(255,${90+stage*30},30,${.55+stage*.11})`;ctx.lineWidth=5;ctx.lineCap="round";
+   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+46,y);ctx.stroke()}
+  if(food){const cx=food.x*CELL+13,cy=food.y*CELL+13;
+   ctx.fillStyle="rgba(0,0,0,.35)";ctx.beginPath();ctx.ellipse(cx,cy+9,9,3,0,0,7);ctx.fill();
+   if(food.kind==="butter"){ctx.fillStyle="#ffe27a";rr(cx-10,cy-6,20,12,3);ctx.fill();
+    ctx.strokeStyle="#c79a1e";ctx.lineWidth=1.6;ctx.stroke();
+    ctx.fillStyle="#8a6410";ctx.font='900 8px sans-serif';ctx.textAlign="center";
+    ctx.fillText(EN?"BUTTER":"奶油",cx,cy+3)}
+   else{ctx.fillStyle="#e8dcc0";rr(cx-9,cy-9,18,18,3);ctx.fill();
+    ctx.strokeStyle="#a83c2a";ctx.lineWidth=1.8;ctx.stroke();
+    ctx.fillStyle="#a83c2a";ctx.font='900 10px sans-serif';ctx.textAlign="center";
+    ctx.fillText(EN?"Y":"酵",cx,cy+4)}}
+  if(gold){const cx=gold.x*CELL+13,cy=gold.y*CELL+13,pulse=1+Math.sin(performance.now()/160)*.1;
+   ctx.save();ctx.translate(cx,cy);ctx.scale(pulse,pulse);
+   ctx.fillStyle="rgba(255,210,62,.28)";ctx.beginPath();ctx.arc(0,0,17,0,7);ctx.fill();
+   ctx.fillStyle="#e8a83e";ctx.strokeStyle="#9a5f10";ctx.lineWidth=1.8;
+   ctx.beginPath();ctx.ellipse(0,1,12,7.5,0,0,7);ctx.fill();ctx.stroke();
+   for(const s of[-1,1]){ctx.beginPath();ctx.ellipse(s*11,4,5.5,4,s*.7,0,7);ctx.fill();ctx.stroke()}
+   ctx.restore();
+   ctx.fillStyle="#ffd23e";ctx.font='900 10px sans-serif';ctx.textAlign="center";
+   ctx.fillText((EN?"GOLD ":"金可頌 ")+Math.max(0,gold.until-elapsed).toFixed(0)+"s",cx,cy+(gold.y===0?26:-18))}
+  const brown=Math.min(1,elapsed/60);
+  for(let i=snake.length-1;i>=0;i--){const[x,y]=snake[i],cx=x*CELL+13,cy=y*CELL+13;
+   const r=i===0?12.5:11.8-Math.min(3,i*.12);
+   const cr=Math.round(243-47*brown),cg=Math.round(222-98*brown),cb=Math.round(178-126*brown);
+   ctx.fillStyle="rgba(0,0,0,.35)";ctx.beginPath();ctx.ellipse(cx,cy+r*.75,r*.9,r*.32,0,0,7);ctx.fill();
+   ctx.fillStyle=i===0?"#e8933c":`rgb(${cr},${cg},${cb})`;
+   ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();
+   ctx.strokeStyle="rgba(90,45,10,.55)";ctx.lineWidth=1.6;ctx.stroke();
+   ctx.fillStyle="rgba(255,255,255,.35)";ctx.beginPath();ctx.ellipse(cx-r*.35,cy-r*.4,r*.32,r*.18,-.6,0,7);ctx.fill()}
+  const[hx,hy]=snake[0],cx=hx*CELL+13,cy=hy*CELL+13;
+  ctx.fillStyle="#e8933c";
+  for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(cx+s*9,cy-7);ctx.lineTo(cx+s*12,cy-16);
+   ctx.lineTo(cx+s*3,cy-11);ctx.closePath();ctx.fill();
+   ctx.strokeStyle="rgba(90,45,10,.55)";ctx.stroke()}
+  ctx.fillStyle="#fff3df";ctx.beginPath();ctx.ellipse(cx,cy+3.5,7,5,0,0,7);ctx.fill();
+  ctx.fillStyle="#2a1509";const ex=dir[0]*2.2,ey=dir[1]*2.2;
+  ctx.beginPath();ctx.arc(cx-4.4+ex,cy-2.6+ey,1.9,0,7);ctx.arc(cx+4.4+ex,cy-2.6+ey,1.9,0,7);ctx.fill();
+  ctx.fillStyle="#c25b6e";ctx.beginPath();ctx.moveTo(cx-2.1,cy+2.3);ctx.lineTo(cx+2.1,cy+2.3);
+  ctx.lineTo(cx,cy+4.7);ctx.closePath();ctx.fill();
+  paperGrain(ctx,W,H,.16);lanternVignette(ctx,W,H,W/2,H/2,H*.62,.34)}
+ $("#readybtn").onclick=startReady;
+ $("#bankbtn").onclick=bankOut;
+ document.querySelectorAll(".ctrl").forEach(b=>b.onclick=()=>setDir(+b.dataset.x,+b.dataset.y));
+ let px0=0,py0=0;
+ cv.addEventListener("pointerdown",e=>{px0=e.clientX;py0=e.clientY});
+ cv.addEventListener("pointerup",e=>{const dx=e.clientX-px0,dy=e.clientY-py0;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;
+  if(Math.abs(dx)>Math.abs(dy))setDir(dx>0?1:-1,0);else setDir(0,dy>0?1:-1)});
+ document.addEventListener("keydown",e=>{
+  if(state!==myState||phase==="over")return;
+  const k=e.key.toLowerCase();
+  if(k==="arrowup"||k==="w")setDir(0,-1);
+  else if(k==="arrowdown"||k==="s")setDir(0,1);
+  else if(k==="arrowleft"||k==="a")setDir(-1,0);
+  else if(k==="arrowright"||k==="d")setDir(1,0);
+  else if(k===" "||k==="enter"){if(phase==="play")bankOut();else startReady()}
+  else return;
+  if(k.startsWith("arrow")||k===" ")e.preventDefault()});
+ spawnFood();hud();draw();
 }
 
 window.__state=()=>state;
