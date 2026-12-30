@@ -3,6 +3,9 @@
 // one_cat_log 最近指令帳本。貓有自己的意志：每 7 秒若沒人下令或
 // 指令太單調，她自己亂走一步（server 在 GET/POST 時結算，誠實標示）。
 // 限流：同 IP 雜湊 800ms 冷卻（log 表查），不存原始 IP。
+// 2026-12-30 讀開源碼學：nolenroyalty/one-million-checkboxes (MIT) 原子真相觀念——
+// 移動改 CAS（UPDATE ... WHERE seq=舊值，changes=0 就重讀重算），
+// 兩隻手同時推不會互相覆蓋丟指令；state 附 seq 版本號供前端條件同步。觀念致謝，不抄碼。
 import { jsonResponse, errorResponse, hashIp, readJsonBody, browserOriginBlocked } from '../_lib/validate.js';
 
 export const W = 24, H = 14;
@@ -47,7 +50,7 @@ async function state(db) {
   const wall = await db.prepare('SELECT hand,total,at FROM one_cat_grabs ORDER BY id DESC LIMIT 8').all().catch(()=>({results:[]}));
   const fac = await db.prepare("SELECT cmd,COUNT(*) c FROM one_cat_log WHERE at>? AND cmd IN ('left','right','up','down') GROUP BY cmd")
     .bind(Date.now()-300000).all().catch(()=>({results:[]}));
-  return { ...s, w: W, h: H, log: log.results || [], hands: online ? online.c : 0,
+  return { ...s, seq: (s.total || 0) + (s.rebels || 0), w: W, h: H, log: log.results || [], hands: online ? online.c : 0,
     wall: wall.results||[], factions: fac.results||[] };
 }
 
@@ -91,27 +94,33 @@ export async function onRequestPost({ request, env }) {
   if (last && now - last.at < COOLDOWN_MS) {
     return jsonResponse({ ...(await state(env.DB)), cooldown: true });
   }
-  const s = await env.DB.prepare('SELECT * FROM one_cat_state WHERE id=1').first();
-  let { x, y, tx, ty } = s;
-  let grabbed = false;
-  if (DIRS[cmd]) {
-    x = Math.max(0, Math.min(W - 1, x + DIRS[cmd][0]));
-    y = Math.max(0, Math.min(H - 1, y + DIRS[cmd][1]));
+  // CAS：以讀到的 total+rebels（seq）為版本，搶輸（changes=0）就重讀重算，最多 3 次。
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const s = await env.DB.prepare('SELECT * FROM one_cat_state WHERE id=1').first();
+    let { x, y, tx, ty } = s;
+    let grabbed = false;
+    if (DIRS[cmd]) {
+      x = Math.max(0, Math.min(W - 1, x + DIRS[cmd][0]));
+      y = Math.max(0, Math.min(H - 1, y + DIRS[cmd][1]));
+    }
+    if (x === tx && y === ty) {
+      grabbed = true;
+      [tx, ty] = targetFrom(s.grabs + 1 + Math.floor(now / 1000));
+      if (tx === x && ty === y) tx = (tx + 5) % W;
+    }
+    const upd = await env.DB.prepare(`UPDATE one_cat_state SET x=?,y=?,tx=?,ty=?,total=total+1,
+        grabs=grabs+?,meows=meows+?,cans=cans+?,updated_at=? WHERE id=1 AND total=? AND rebels=?`)
+      .bind(x, y, tx, ty, grabbed ? 1 : 0, cmd === 'meow' ? 1 : 0, cmd === 'can' ? 1 : 0, now, s.total, s.rebels)
+      .run();
+    if (!upd.meta || upd.meta.changes === 0) continue; // 別人先推了，重算
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO one_cat_log(cmd,ip_hash,x,y,at) VALUES(?,?,?,?,?)')
+        .bind(cmd, ipHash, x, y, now),
+      ...(grabbed ? [env.DB.prepare('INSERT INTO one_cat_grabs(hand,total,at) VALUES(?,?,?)')
+        .bind(ipHash.slice(0, 4), s.total + 1, now)] : []),
+      env.DB.prepare('DELETE FROM one_cat_log WHERE id NOT IN (SELECT id FROM one_cat_log ORDER BY id DESC LIMIT 500)'),
+    ]);
+    return jsonResponse({ ...(await state(env.DB)), grabbed, yourCmd: cmd });
   }
-  if (x === tx && y === ty) {
-    grabbed = true;
-    [tx, ty] = targetFrom(s.grabs + 1 + Math.floor(now / 1000));
-    if (tx === x && ty === y) tx = (tx + 5) % W;
-  }
-  await env.DB.batch([
-    env.DB.prepare(`UPDATE one_cat_state SET x=?,y=?,tx=?,ty=?,total=total+1,
-      grabs=grabs+?,meows=meows+?,cans=cans+?,updated_at=? WHERE id=1`)
-      .bind(x, y, tx, ty, grabbed ? 1 : 0, cmd === 'meow' ? 1 : 0, cmd === 'can' ? 1 : 0, now),
-    env.DB.prepare('INSERT INTO one_cat_log(cmd,ip_hash,x,y,at) VALUES(?,?,?,?,?)')
-      .bind(cmd, ipHash, x, y, now),
-    ...(grabbed ? [env.DB.prepare('INSERT INTO one_cat_grabs(hand,total,at) VALUES(?,?,?)')
-      .bind(ipHash.slice(0,4), s.total+1, now)] : []),
-    env.DB.prepare('DELETE FROM one_cat_log WHERE id NOT IN (SELECT id FROM one_cat_log ORDER BY id DESC LIMIT 500)'),
-  ]);
-  return jsonResponse({ ...(await state(env.DB)), grabbed, yourCmd: cmd });
+  return jsonResponse({ ...(await state(env.DB)), busy: true, yourCmd: cmd });
 }
