@@ -210,7 +210,7 @@ h1 br{display:none}h1 .sub{display:none}
 .hatch-form input{padding:10px 14px;font-size:16px;border-width:2px;border-radius:999px}
 .hatch-form button{padding:10px 16px;font-size:1rem;border-width:2px;border-radius:999px;box-shadow:3px 3px 0 #fff8ec}
 .hatch-examples,.hero-note{display:none}
-.hero-actions{margin:0;flex:1 1 100%;justify-content:flex-start;gap:8px}
+.hero-actions{display:none}
 .hero-actions a{padding:6px 14px;font-size:.92rem;border-width:2px;box-shadow:3px 3px 0 rgba(255,248,236,.9)}
 .section-head{margin:14px 2px 8px}.section-head h2{font-size:1.25rem}.section-head p{display:none}
 .feat-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -232,6 +232,7 @@ h1 br{display:none}h1 .sub{display:none}
 .card p,.card .tag,.card .best,.author-line{display:none}
 .new,.factory-badge{top:6px;left:6px;font-size:.68rem;padding:1px 8px;border-width:1.5px}
 .sort-note{display:none}
+.feat-badge{display:none}
 .show-more{background:transparent;color:var(--brown);border:0;box-shadow:none;font-size:.95rem;padding:16px}
 @media(max-width:900px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.feat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:640px){
@@ -335,7 +336,7 @@ h1 br{display:none}h1 .sub{display:none}
 </section>
 
 <div class="toolbar"><div class="wrap toolbar-in" role="group" aria-label="搜尋與分類篩選">
-  <label class="home-search"><input id="q" type="search" placeholder="找遊戲，例如釣鉤" aria-label="搜尋作品"></label>
+  <label class="home-search"><input id="q" type="search" placeholder="找遊戲" aria-label="搜尋作品"></label>
   <button class="chip" data-filter="all" aria-pressed="true">全部</button>
   <button class="chip" data-filter="new" aria-pressed="false">最新</button>
   <button class="chip" data-filter="game" aria-pressed="false">遊戲</button>
@@ -1193,7 +1194,7 @@ const chips=[...document.querySelectorAll('.chip[data-filter]')];
 const clearBtn=document.getElementById('clearFilter');
 const q=document.getElementById('q'),count=document.getElementById('count'),empty=document.getElementById('empty');
 const sortSel=document.getElementById('sortSel'),sortNote=document.getElementById('sortNote');
-let filter='all',mood='',expanded=false;const PAGE_SIZE=36;let limit=PAGE_SIZE;
+let filter='game',mood='',expanded=false;const PAGE_SIZE=36;let limit=PAGE_SIZE;
 /* 品味校準（2026-12-17 鑑賞力會議）：老闆自選旗艦加分廢除——
    foggy-gifts 開始0、draw-feed 開始2、ai-grandma 開始11完成0，證明焗米品味未校準。
    SIGNAL = 外部/漏斗訊號快照（2026-12-17，7天，自測污染未清，僅作相對排序）：
@@ -1216,7 +1217,7 @@ function order(mode,hot){
 }
 function apply(){
   const term=q.value.trim().toLowerCase();let matched=0,shown=0;
-  const browsing=!term&&filter==='all'&&!mood;
+  const browsing=!term&&(filter==='all'||filter==='game')&&!mood;
   [...grid.children].filter(c=>c.classList.contains('card')).forEach(c=>{
     const okF=filter==='all'||(filter==='new'?newestSet.has(c):filter==='factory'?c.dataset.factory==='1':c.dataset.cat===filter);
     const okM=!mood||MOOD[mood].test(c.dataset.search+' '+(c.querySelector('h3')?.textContent||''))||(mood==='chill'&&c.dataset.cat!=='game');
@@ -1228,9 +1229,9 @@ function apply(){
   count.textContent=shown+' / '+matched;empty.style.display=matched?'none':'block';
   const more=document.getElementById('showMore');
   if(more){more.hidden=!(browsing&&!expanded&&matched>limit);more.textContent='往下滑，更多貓遊戲…';}
-  document.getElementById('featured').style.display=(term||filter!=='all')?'none':'';
+  document.getElementById('featured').style.display=(term||(filter!=='all'&&filter!=='game'))?'none':'';
   chips.forEach(x=>x.setAttribute('aria-pressed',x.dataset.filter===filter?'true':'false'));
-  if(clearBtn)clearBtn.hidden=!(term||filter!=='all');
+  if(clearBtn)clearBtn.hidden=!(term||filter!=='game');
 }
 /* P1-2 (2026-12-16): toolbar sits above featured, catalogue below it — after
    search/filter/sort, bring results into view. Search input lives in the sticky
@@ -1247,8 +1248,8 @@ function resultsInView(){
   const stickyBottom=document.querySelector('.toolbar').getBoundingClientRect().bottom;
   return head.top>=Math.min(stickyBottom,innerHeight*.5)&&head.top<innerHeight;
 }
-chips.forEach(ch=>ch.addEventListener('click',()=>{filter=(filter===ch.dataset.filter&&filter!=='all')?'all':ch.dataset.filter;apply();scrollToResults();}));
-if(clearBtn)clearBtn.addEventListener('click',()=>{filter='all';q.value='';expanded=false;apply();});
+chips.forEach(ch=>ch.addEventListener('click',()=>{filter=(filter===ch.dataset.filter&&filter!=='game')?'game':ch.dataset.filter;apply();scrollToResults();}));
+if(clearBtn)clearBtn.addEventListener('click',()=>{filter='game';q.value='';expanded=false;apply();});
 const moreBtn=document.getElementById('showMore');
 moreBtn?.addEventListener('click',()=>{limit+=PAGE_SIZE;apply();});
 if(moreBtn&&'IntersectionObserver' in window){new IntersectionObserver(es=>{if(es[0].isIntersecting&&!moreBtn.hidden){limit+=PAGE_SIZE;apply();}},{rootMargin:'600px'}).observe(moreBtn);}
@@ -1312,7 +1313,7 @@ function renderFeatured(){
   const explore=[...playable].sort((a,b)=>b.dataset.newRank-a.dataset.newRank).filter(c=>!ev.includes(c)&&!c.dataset.factory&&!DEMOTE.has(slug(c)))[0];
   if(explore)box.appendChild(featCard(explore,'新作試玩'));
   const sub=document.createElement('a');sub.className='feat-card is-submit';sub.href='submit/';
-  sub.innerHTML='<h3>下一席，空著。</h3><p>你做的焗米遊戲審過就進首頁列表，玩家投稿保證有一席。</p><span class="feat-play">投稿一款</span>';
+  sub.innerHTML='<h3>你的遊戲放這裡 →</h3><p>你做的焗米遊戲審過就進首頁列表，玩家投稿保證有一席。</p><span class="feat-play">投稿一款</span>';
   box.appendChild(sub);
 }
 renderFeatured();
