@@ -278,6 +278,31 @@ t('per-IP daily share limit 429 at 31st', limited);
     !manualCopyOk(html.replace('const mcOld=$("#manualcopy");if(mcOld)mcOld.style.display="none";', '')));
 }
 
+
+// 夜市水彩美術落地守衛（2026-12-30）：三引擎同色盤、emoji 場景清零、
+// 真焗米/夜市背景真素材、BGM＋真喵＋Kenney SFX 都在（聲音半個靈魂，無聲不出廠）。
+// 拿掉任一項本守衛要紅（負向在下面逐項驗）。
+{
+  const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  const artOk = (h) =>
+    ['#1d2a4a', '#c8402e', '#d9a441', '#1f6f6b', '#f3e5c8', '#2b2118']
+      .every(c => h.toLowerCase().includes(c))
+    && !/(🏠|🌙|💀|🚪|👀|🚩|🥫|☂️|💥|⚔️|✋|🪜|⛏️|💨)/u.test(h)
+    && h.includes('../assets/bg-night-market-alley.webp')
+    && h.includes('../assets/jumi-sit-trim.webp')
+    && !h.includes('scaleX(-1)')               // 霧眼不翻面
+    && h.includes('theme-jumi-night-market.mp3') // BGM
+    && h.includes('meow-06.mp3') && h.includes('meow-07.mp3') // 真喵候選段
+    && ['sfx-pop', 'sfx-splash', 'sfx-chain', 'sfx-win'].every(k => h.includes(k));
+  t('night-market art: palette + no scene emoji + real assets + BGM/meow/SFX', artOk(html));
+  t('art guard red if scene emoji returns (negative)', !artOk(html + '🏠'));
+  t('art guard red if BGM removed (negative)',
+    !artOk(html.replaceAll('theme-jumi-night-market.mp3', 'gone.mp3')));
+  t('art guard red if real meow removed (negative)',
+    !artOk(html.replace('meow-06.mp3', 'gone.mp3')));
+  t('art guard red if cat flipped (negative)', !artOk(html + 'scaleX(-1)'));
+}
+
 console.log(`\n${pass} pass, ${fail} fail`);
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);
