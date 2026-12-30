@@ -36,8 +36,8 @@ h1 .cat{color:#ff8c42}
 <body>
 <div class="wrap">
 <div class="kicker">全 網 同 一 隻</div>
-<h1>十萬人搶<br><span class="cat">一隻貓</span></h1>
-<p class="sub">所有人同時推焗米去搶罐頭塔。<br>你下一令，她就動一步——別人也在下。</p>
+<h1>全網搶<br><span class="cat">一隻貓</span></h1>
+<p class="sub">全網只有一隻焗米，所有人同時推她搶罐頭塔。<br>搶到的那隻手，名字上牆。</p>
 <div class="stats">
 <div class="stat"><b id="hands">–</b><span>隻手在搶（1分鐘內）</span></div>
 <div class="stat"><b id="total">–</b><span>總指令</span></div>
@@ -54,7 +54,13 @@ h1 .cat{color:#ff8c42}
 <button data-cmd="down">↓</button>
 <button data-cmd="right">→</button>
 </div>
-<div id="stream">指令帳本載入中…</div>
+<div id="factions"></div>
+<div id="stream">戰況載入中…</div>
+<h2 style="margin:16px 0 6px">搶塔署名牆</h2>
+<div id="wall" class="honest">還沒人搶到。第一個名字可能是你。</div>
+<div id="settle" style="display:none;background:#c63b2e;border-radius:16px;padding:16px;margin:14px 0">
+<div style="font-size:26px;font-weight:900" id="settleTitle"></div>
+<button class="share" id="cardBtn">下載戰報卡</button></div>
 <button class="share" id="share">叫朋友來搶</button>
 <p class="honest">誠實標示：真的全網同一隻，位置與帳本存在伺服器，重新整理不會重置。沒人下令超過 7 秒她會自己亂走一步（帳本寫「焗米自己走」）。指令冷卻 0.8 秒防洗版。</p>
 </div>
@@ -84,11 +90,11 @@ function draw(){
   ctx.font='26px serif';ctx.textAlign='center';ctx.fillText('🥫',tx,ty+9);
   // cat: real photo, white chest untouched
   var x=S.x*cw+cw/2,y=S.y*ch+ch/2;
-  ctx.save();ctx.beginPath();ctx.arc(x,y,24,0,7);ctx.clip();
-  if(img.complete&&img.naturalWidth)ctx.drawImage(img,x-24,y-30,48,48);
+  ctx.save();ctx.beginPath();ctx.arc(x,y,34,0,7);ctx.clip();
+  if(img.complete&&img.naturalWidth)ctx.drawImage(img,x-34,y-42,68,68);
   else{ctx.fillStyle='#ff8c42';ctx.fillRect(x-24,y-24,48,48);}
   ctx.restore();
-  ctx.strokeStyle='#ff8c42';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,24,0,7);ctx.stroke();
+  ctx.strokeStyle='#ff8c42';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,34,0,7);ctx.stroke();
 }
 function render(s){
   if(S&&(s.x!==S.x||s.y!==S.y)){trail.push([S.x,S.y]);if(trail.length>40)trail.shift();}
@@ -99,8 +105,23 @@ function render(s){
   document.getElementById('rebels').textContent=s.rebels;
   document.getElementById('stream').innerHTML=s.log.slice(0,6).map(function(l){
     var t=new Date(l.at).toLocaleTimeString('zh-TW',{hour12:false});
-    return '<div class="'+(l.cmd==='rebel'?'rebel':'')+'">'+t+'　'+(LABEL[l.cmd]||l.cmd)+'　→ ('+l.x+','+l.y+')</div>';
+    return '<div class="'+(l.cmd==='rebel'?'rebel':'')+'">'+t+'　手#'+(l.hand||'貓')+'　'+(LABEL[l.cmd]||l.cmd)+'</div>';
   }).join('')||'還沒人下令，你是第一隻手。';
+  var F={left:0,right:0,up:0,down:0};(s.factions||[]).forEach(function(f){F[f.cmd]=f.c;});
+  var tot=Math.max(1,F.left+F.right+F.up+F.down);
+  document.getElementById('factions').innerHTML='<div style="display:flex;height:26px;border-radius:999px;overflow:hidden;margin:10px 0;font-size:12px;font-weight:900">'
+   +'<div style="background:#3a7bd5;width:'+(F.left/tot*100)+'%">左派 '+F.left+'</div>'
+   +'<div style="background:#c63b2e;width:'+(F.right/tot*100)+'%">右派 '+F.right+'</div>'
+   +'<div style="background:#2e8b6e;width:'+(F.up/tot*100)+'%">上派 '+F.up+'</div>'
+   +'<div style="background:#e8b64c;color:#2a1503;width:'+(F.down/tot*100)+'%">下派 '+F.down+'</div></div>';
+  if(s.wall&&s.wall.length)document.getElementById('wall').innerHTML=s.wall.map(function(g){
+    return '手#'+g.hand+' 在第 '+g.total+' 令搶到罐頭塔';}).join('<br>');
+  if(window._grabs!==undefined&&s.grabs>window._grabs){
+    document.getElementById('settle').style.display='block';
+    document.getElementById('settleTitle').textContent='罐頭塔被搶了！第 '+s.grabs+' 次';
+    var j=new Audio('../assets/music/jingle-victory.mp3');j.play().catch(function(){});
+  }
+  window._grabs=s.grabs;
   draw();
 }
 function toast(t){document.getElementById('toast').textContent=t;}
@@ -113,7 +134,7 @@ function meow(){
 }
 function poll(){
   fetch('/api/one-cat').then(function(r){return r.json();}).then(function(s){
-    render(s);if(!S||true)toast('她在 ('+s.x+','+s.y+')，罐頭塔在 ('+s.tx+','+s.ty+')');
+    render(s);if(!S||true)toast(s.hands>1?('現在 '+s.hands+' 隻手在搶同一隻貓'):'現在只有你一隻手，叫人來搶');
   }).catch(function(){toast('連不上伺服器，焗米躲起來了');});
 }
 document.querySelectorAll('.pad button').forEach(function(b){
@@ -135,6 +156,20 @@ document.getElementById('share').addEventListener('click',function(){
   else if(navigator.clipboard)navigator.clipboard.writeText(text).then(function(){toast('複製好了，丟給朋友來搶');});
 });
 img.onload=draw;bg.onload=draw;
+var bgm=new Audio('../assets/music/bgm-tense-loop.mp3');bgm.loop=true;bgm.volume=.3;
+document.addEventListener('pointerdown',function(){bgm.play().catch(function(){});},{once:true});
+document.getElementById('cardBtn').addEventListener('click',function(){
+  var c=document.createElement('canvas');c.width=1080;c.height=1350;var x=c.getContext('2d');
+  x.fillStyle='#17142b';x.fillRect(0,0,1080,1350);x.fillStyle='#f5ead9';x.textAlign='center';
+  x.font='900 110px sans-serif';x.fillText('全網搶一隻貓',540,220);
+  x.font='700 54px sans-serif';x.fillStyle='#ffb347';
+  x.fillText('罐頭塔第 '+(S?S.grabs:0)+' 次被搶',540,360);
+  x.fillStyle='#f5ead9';x.font='48px sans-serif';
+  x.fillText('總指令 '+(S?S.total:0)+'　她自己亂走 '+(S?S.rebels:0)+' 次',540,470);
+  if(img.complete)x.drawImage(img,290,560,500,500);
+  x.font='44px sans-serif';x.fillText('jumi-games.pages.dev/one-cat',540,1200);
+  var a=document.createElement('a');a.download='one-cat-war.png';a.href=c.toDataURL();a.click();
+});
 poll();setInterval(poll,1800);
 </script>
 </body>

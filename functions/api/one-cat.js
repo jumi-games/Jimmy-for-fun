@@ -22,6 +22,8 @@ async function ensure(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS one_cat_log(
       id INTEGER PRIMARY KEY AUTOINCREMENT, cmd TEXT, ip_hash TEXT,
       x INTEGER, y INTEGER, at INTEGER)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS one_cat_grabs(
+      id INTEGER PRIMARY KEY AUTOINCREMENT, hand TEXT, total INTEGER, at INTEGER)`),
     db.prepare(`INSERT OR IGNORE INTO one_cat_state(id,x,y,tx,ty,total,grabs,meows,cans,rebels,updated_at)
       VALUES(1,12,7,20,3,0,0,0,0,0,?)`).bind(Date.now()),
   ]);
@@ -38,11 +40,15 @@ function targetFrom(seed) {
 async function state(db) {
   const s = await db.prepare('SELECT * FROM one_cat_state WHERE id=1').first();
   const log = await db.prepare(
-    'SELECT cmd,x,y,at FROM one_cat_log ORDER BY id DESC LIMIT 24').all();
+    'SELECT cmd,x,y,at,substr(ip_hash,1,4) hand FROM one_cat_log ORDER BY id DESC LIMIT 24').all();
   const online = await db.prepare(
     'SELECT COUNT(DISTINCT ip_hash) c FROM one_cat_log WHERE at>?')
     .bind(Date.now() - 60000).first();
-  return { ...s, w: W, h: H, log: log.results || [], hands: online ? online.c : 0 };
+  const wall = await db.prepare('SELECT hand,total,at FROM one_cat_grabs ORDER BY id DESC LIMIT 8').all().catch(()=>({results:[]}));
+  const fac = await db.prepare("SELECT cmd,COUNT(*) c FROM one_cat_log WHERE at>? AND cmd IN ('left','right','up','down') GROUP BY cmd")
+    .bind(Date.now()-300000).all().catch(()=>({results:[]}));
+  return { ...s, w: W, h: H, log: log.results || [], hands: online ? online.c : 0,
+    wall: wall.results||[], factions: fac.results||[] };
 }
 
 // 貓的意志：距上次更新 >7 秒，她自己走一步（朝罐頭塔反方向或隨機），
@@ -103,6 +109,8 @@ export async function onRequestPost({ request, env }) {
       .bind(x, y, tx, ty, grabbed ? 1 : 0, cmd === 'meow' ? 1 : 0, cmd === 'can' ? 1 : 0, now),
     env.DB.prepare('INSERT INTO one_cat_log(cmd,ip_hash,x,y,at) VALUES(?,?,?,?,?)')
       .bind(cmd, ipHash, x, y, now),
+    ...(grabbed ? [env.DB.prepare('INSERT INTO one_cat_grabs(hand,total,at) VALUES(?,?,?)')
+      .bind(ipHash.slice(0,4), s.total+1, now)] : []),
     env.DB.prepare('DELETE FROM one_cat_log WHERE id NOT IN (SELECT id FROM one_cat_log ORDER BY id DESC LIMIT 500)'),
   ]);
   return jsonResponse({ ...(await state(env.DB)), grabbed, yourCmd: cmd });
