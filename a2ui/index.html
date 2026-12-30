@@ -647,6 +647,11 @@ function herdFromSpec(spec){
 }
 function deriveVariant(p,sd){
  const q={...p};const h=hashN(sd);
+ /* 結算覆寫（bank 早出爐改 end/cat、herd 改 end）只准活在當局：replay/again
+    走 start(cur) 淺拷貝會把覆寫帶進下一局（早出爐後重玩撞牆還寫有點生）。
+    每局開局從 PROGRAMS 原版重置 cat/end（複製，不動原版物件）。 */
+ const baseProg=PROGRAMS.find(x=>x.channel===q.channel);
+ if(baseProg){q.cat={...baseProg.cat};q.end={...baseProg.end}}
  if(q.fixedParams){ // 關卡已設計好：參數照單全收，不再隨機
   if(q.channel==="herd"){const lvl=herdFromSpec(q.levelSpec);Object.assign(q,lvl);q.variantNote=lvl.note}
   if(q.channel==="chain")q.variantNote=L(`${q.colors} 種口味 · ${q.quota} 分＋至少 2 連鎖才算過`,`${q.colors} flavors · ${q.quota} points + at least a 2-chain`);
@@ -2042,11 +2047,14 @@ function playBank(p){
   state.score=final;sync();draw();
   const win=final>=p.quota;
   if(kind==="crash"){sfx.bad();setCat("panic",p.cat.bad,"shake")}
-  else if(!win)cur.end={...cur.end,
+  else if(!win){cur.end={...cur.end,
    loseTitle:L("出爐了，有點生。","Out of the oven, a bit underdone."),
    loseText:L("沒烤焦，就是還不夠香。","Not burnt. Just not tasty enough yet."),
    challengeLose:sc=>L(`我烤箱麵包蛇只拿 ${sc} 分，出爐太早有點生。同一盤你來，貪久一點。`,
     `I only scored ${sc} baking the bread snake — out too early, underdone. Same oven. Stay greedy longer.`)};
+   /* finish() 輸局貓台詞讀 cur.cat.lose，原版是烤焦四成版——早出爐沒烤焦
+      沒打折，台詞不跟著換就跟標題自打自己（judge 2026-12-30 抓到）。 */
+   cur.cat={...cur.cat,lose:L("有點生……下次貪久一點喵。","A bit underdone... stay greedy longer, meow.")}}
   finish(win,final,
    L(`${final} 分 · 吃了 ${eaten} 口 · 蛇長 ${snake.length} 節 · 目標 ${p.quota} 分`,
      `${final} points · ate ${eaten} bites · ${snake.length} segments · target ${p.quota}`),

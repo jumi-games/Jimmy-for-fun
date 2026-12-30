@@ -440,6 +440,17 @@ t('per-IP daily share limit 429 at 31st', limited);
     !bankOk(html.replace('Math.floor(raw*0.4)', 'Math.floor(raw)')));
   t('bank guard red if share card line removed (negative)',
     !bankOk(html.replace('cur.channel==="bank"?[L(`烤麵包蛇 ${score} 分`', 'cur.channel==="gone"?[L(`烤麵包蛇 ${score} 分`')));
+  // 早出爐未達標：標題寫有點生，貓台詞也必須換掉烤焦四成版（judge
+  // 2026-12-30 FAIL）；且覆寫不准殘留到重玩/換局——deriveVariant 每局
+  // 從 PROGRAMS 重置 cat/end。拿掉任一處守衛要紅。
+  const underdoneOk = (h) =>
+    h.includes('cur.cat={...cur.cat,lose:L("有點生……下次貪久一點喵。","A bit underdone... stay greedy longer, meow.")}')
+    && h.includes('q.cat={...baseProg.cat};q.end={...baseProg.end}');
+  t('bank early-out lose cat line overridden + per-game cat/end reset', underdoneOk(html));
+  t('bank guard red if underdone cat override removed (negative)',
+    !underdoneOk(html.replace('cur.cat={...cur.cat,lose:L("有點生……下次貪久一點喵。","A bit underdone... stay greedy longer, meow.")}', '')));
+  t('bank guard red if per-game cat/end reset removed (negative)',
+    !underdoneOk(html.replace('q.cat={...baseProg.cat};q.end={...baseProg.end}', '')));
   // 玩家文案禁黑話：bank 卡/結算句不得出現 seed/eval/challenge 分
   const cardSeg = html.slice(html.indexOf('id:"bank"'), html.indexOf('id:"bank"') + 1400);
   const enSeg = html.slice(html.indexOf('bank:{sentence:'), html.indexOf('bank:{sentence:') + 1800);
