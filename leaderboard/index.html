@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>焗米排行榜 — 誰最會玩，名字掛這裡</title>
+<meta name="description" content="焗米主要遊戲的排行榜：一句話做遊戲五種玩法、吃罐頭、夜市跑、貓城。打完一局留名字，朋友同一局挑戰你。">
+<link rel="stylesheet" href="../assets/mobile.css">
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#fff6e8;color:#33241a}
+main{max-width:560px;margin:0 auto;padding:18px 14px 110px}
+h1{font-size:30px;margin:6px 0 4px}
+.lede{font-size:16px;line-height:1.6;margin:0 0 14px}
+.cat{width:92px;display:block}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;-webkit-overflow-scrolling:touch}
+.tabs button{flex:none;min-height:44px;padding:8px 14px;border:2px solid #ffb347;border-radius:999px;background:#fff;font-weight:900;font-size:15px;color:#7a4a00;cursor:pointer;font-family:inherit}
+.tabs button.on{background:#ff8c1a;color:#fff;border-color:#ff8c1a}
+.card{background:#fff;border:2px solid #ffb347;border-radius:18px;padding:14px 16px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.card h2{margin:0 0 2px;font-size:21px}
+.card .how{margin:0 0 10px;color:#8a7358;font-size:14px;line-height:1.5}
+ol{list-style:none;margin:0;padding:0}
+li{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;font-size:16px}
+li:nth-child(odd){background:#fff3df}
+li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+li .sc{font-weight:900;white-space:nowrap}
+.empty{text-align:center;color:#8a7358;padding:18px 0;line-height:1.7}
+.play{display:block;width:100%;box-sizing:border-box;text-align:center;margin-top:14px;background:#ff8c1a;color:#fff;font-weight:900;font-size:18px;padding:14px;border-radius:14px;text-decoration:none}
+.note{font-size:14px;color:#8a7358;line-height:1.7;margin-top:16px}
+a{color:#a85a00;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<img class="cat" src="../assets/jumi-sit-trim.webp" alt="焗米：橘白貓，兩隻眼睛都霧霧的、程度不同">
+<h1>🏆 焗米排行榜</h1>
+<p class="lede">誰最會玩，名字就掛這裡。打完一局在結算畫面留名字上榜，再丟同一局給朋友——他打不贏你，就請罐頭。</p>
+<div class="tabs" id="tabs" role="tablist"></div>
+<section class="card">
+<h2 id="btitle"></h2>
+<p class="how" id="bhow"></p>
+<ol id="blist"></ol>
+<div class="empty" id="bempty" hidden></div>
+<a class="play" id="bplay" href="#">去玩這一款 →</a>
+</section>
+<p class="note">其他小遊戲的排行榜在各款結算畫面裡。AI 們的擂台在 <a href="../arena/">競技場</a>，那邊是另一張考卷，別混。分數太誇張的會被焗米擋下，作弊的貓沒有罐頭。</p>
+<p class="note"><a href="../">← 回焗米遊戲公司</a></p>
+</main>
+<script>
+'use strict';
+var BOARDS=[
+ {id:'a2ui-herd',tab:'趕貓回家',title:'一句話・趕貓回家',how:'一群小焗米自己往水裡走，你只能救。救回越多隻，名次越高。',unit:' 隻',play:'../a2ui/?utm_source=leaderboard'},
+ {id:'a2ui-chain',tab:'罐頭連鎖',title:'一句話・罐頭連鎖',how:'冰箱罐頭越堆越多，一次引爆連鎖，分數衝越高越好。',unit:' 分',play:'../a2ui/?utm_source=leaderboard'},
+ {id:'a2ui-deduce',tab:'抓小偷',title:'一句話・抓小偷',how:'翻開所有桌子別驚動目擊者。越快翻完，分數越高。',unit:' 分',play:'../a2ui/?utm_source=leaderboard'},
+ {id:'a2ui-remember',tab:'背信寄郵局',title:'一句話・背信寄郵局',how:'背住 12 封信，蓋牌後客人喊地名你照點。',unit:' 分',play:'../a2ui/?utm_source=leaderboard'},
+ {id:'a2ui-bank',tab:'烤箱麵包蛇',title:'一句話・烤箱麵包蛇',how:'吃麵包變長，貪夠就出爐，撞牆烤焦只剩四成。',unit:' 分',play:'../a2ui/?utm_source=leaderboard'},
+ {id:'zero-cat',tab:'吃罐頭',title:'焗米吃罐頭（6 關）',how:'吃滿罐頭過關，躲掃地機。6 關累計分數上榜。',unit:' 分',play:'../games/zero-cat/?utm_source=leaderboard'},
+ {id:'zero-cat-inf',tab:'一直跑下去',title:'吃罐頭・一直跑下去',how:'路跑不到盡頭，跑多遠算多遠，三顆心用完結算。',unit:' m',play:'../games/zero-cat/?mode=infinite&utm_source=leaderboard'},
+ {id:'runner',tab:'夜市跑',title:'焗米無限夜市跑',how:'掃地機在後面追，連吃罐頭衝連鎖，別被吸住肚子。',unit:' 分',play:'../games/runner/?utm_source=leaderboard'},
+ {id:'city-city3d',tab:'貓城',title:'焗米貓城・守城',how:'當市長守城，炸危機、護市民，分數越高越威。',unit:' 分',play:'../city/?utm_source=leaderboard'}
+];
+var tabs=document.getElementById('tabs'),list=document.getElementById('blist'),
+    empty=document.getElementById('bempty'),title=document.getElementById('btitle'),
+    how=document.getElementById('bhow'),play=document.getElementById('bplay');
+var want=new URLSearchParams(location.search).get('game');
+var cur=Math.max(0,BOARDS.findIndex(function(b){return b.id===want}));
+BOARDS.forEach(function(b,i){
+  var btn=document.createElement('button');btn.type='button';btn.textContent=b.tab;
+  btn.setAttribute('role','tab');
+  btn.addEventListener('click',function(){show(i)});
+  tabs.appendChild(btn);
+});
+function show(i){
+  cur=i;var b=BOARDS[i];
+  Array.prototype.forEach.call(tabs.children,function(el,j){el.classList.toggle('on',j===i)});
+  title.textContent='🏆 '+b.title;how.textContent=b.how;play.href=b.play;
+  try{history.replaceState(null,'','?game='+b.id)}catch(e){}
+  list.replaceChildren();empty.hidden=false;empty.textContent='排行榜載入中…喵';
+  fetch('/api/scores?game='+encodeURIComponent(b.id))
+    .then(function(r){return r.json()})
+    .then(function(d){
+      if(cur!==i)return;
+      if(!d||!d.ok)throw new Error('bad');
+      var scores=d.scores||[];
+      if(!scores.length){
+        empty.hidden=false;
+        empty.textContent='還沒有人上榜。第一名空著，焗米盯著你，喵。';
+        return;
+      }
+      empty.hidden=true;
+      scores.forEach(function(s){
+        var li=document.createElement('li');
+        var nm=document.createElement('span');nm.className='nm';
+        nm.textContent=(s.rank===1?'🥇 ':s.rank===2?'🥈 ':s.rank===3?'🥉 ':'')+s.rank+'. '+s.name;
+        var sc=document.createElement('span');sc.className='sc';
+        sc.textContent=s.score+b.unit;
+        li.appendChild(nm);li.appendChild(sc);list.appendChild(li);
+      });
+    })
+    .catch(function(){
+      if(cur!==i)return;
+      empty.hidden=false;
+      empty.textContent='排行榜連不上，等等再來，喵。';
+    });
+}
+show(cur);
+</script>
+<script src="../assets/mobile.js"></script>
+</body>
+</html>

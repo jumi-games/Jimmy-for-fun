@@ -75,7 +75,7 @@
     try { localStorage.setItem('jumi-nick', name); } catch (e) { /* 隱私模式就算了 */ }
   }
 
-  function renderList(listEl, scores, myName, myScore) {
+  function renderList(listEl, scores, myName, myScore, unit) {
     listEl.replaceChildren();
     if (!scores || !scores.length) {
       var empty = document.createElement('div');
@@ -98,7 +98,7 @@
       left.className = 'nm';
       left.textContent = (s.rank || i + 1) + '. ' + s.name;
       var right = document.createElement('span');
-      right.textContent = s.score + L(' 分', ' pts');
+      right.textContent = s.score + (unit || L(' 分', ' pts'));
       row.appendChild(left);
       row.appendChild(right);
       listEl.appendChild(row);
@@ -117,6 +117,9 @@
   function init(opts) {
     opts = opts || {};
     if (!opts.game) return null;
+    // game/title/unit/challengeUrl 可傳函數：一頁多榜（一句話五種玩法）每局現算
+    var gameOf = function () { return typeof opts.game === 'function' ? opts.game() : opts.game; };
+    var unitOf = function () { return typeof opts.unit === 'function' ? opts.unit() : opts.unit; };
     injectStyle();
 
     var mount = document.querySelector(opts.mount || '#end-screen');
@@ -124,11 +127,11 @@
 
     var board = document.createElement('div');
     board.className = 'jumi-board';
-    board.setAttribute('data-jumi-board', opts.game);
+    board.setAttribute('data-jumi-board', gameOf());
 
     var title = document.createElement('p');
     title.className = 'jumi-board-title';
-    title.textContent = opts.title || L('🏆 全球排行榜', '🏆 Global leaderboard');
+    title.textContent = (typeof opts.title === 'function' ? opts.title() : opts.title) || L('🏆 全球排行榜', '🏆 Global leaderboard');
     board.appendChild(title);
 
     var msg = document.createElement('p');
@@ -159,6 +162,11 @@
     var list = document.createElement('div');
     list.className = 'jumi-board-list';
     board.appendChild(list);
+    var allLink = document.createElement('a');
+    allLink.href = '/leaderboard/';
+    allLink.textContent = L('看全部遊戲的排行榜 →', 'All game leaderboards →');
+    allLink.style.cssText = 'display:block;margin-top:6px;font-size:13px;font-weight:700;color:#a85a00';
+    board.appendChild(allLink);
 
     // 插入結算畫面：優先 before，其次 restart/again 按鈕之前，否則 append
     var anchor = opts.before ? mount.querySelector(opts.before) : null;
@@ -190,8 +198,8 @@
       loading.className = 'jumi-board-empty';
       loading.textContent = L('排行榜載入中…喵', 'Loading leaderboard… meow');
       list.appendChild(loading);
-      fetchBoard(opts.game).then(function (scores) {
-        renderList(list, scores, myName != null ? myName : savedNick(), myScore);
+      fetchBoard(gameOf()).then(function (scores) {
+        renderList(list, scores, myName != null ? myName : savedNick(), myScore, unitOf());
       }).catch(function () {
         list.replaceChildren();
         var fail = document.createElement('div');
@@ -213,10 +221,12 @@
           btn.textContent = L('上傳分數', 'Upload score');
         }
         if (input && !input.value) input.value = savedNick();
+        board.setAttribute('data-jumi-board', gameOf());
+        title.textContent = (typeof opts.title === 'function' ? opts.title() : opts.title) || L('🏆 全球排行榜', '🏆 Global leaderboard');
         if (!opts.listOnly) {
           msg.textContent = roundScore == null
             ? L('這局分數讀不到，先不傳了，喵。', 'Could not read this score, so no upload, meow.')
-            : L('這局 ', 'You scored ') + roundScore + L(' 分，上傳全球排行榜，喵！', '. Upload to the global board, meow!');
+            : L('這局 ', 'You scored ') + roundScore + (unitOf() || L(' 分', ' pts')) + L('，上傳全球排行榜，喵！', '. Upload to the global board, meow!');
         }
         loadBoard(savedNick(), null);
       }, 60);
@@ -235,7 +245,7 @@
         fetch('/api/scores', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ game: opts.game, name: name, score: roundScore, session_token: window.__jumiSessionToken || (function(){try{return sessionStorage.getItem('jumi-session-'+opts.game)||'';}catch(e){return '';}})() })
+          body: JSON.stringify({ game: gameOf(), name: name, score: roundScore, session_token: window.__jumiSessionToken || (function(){try{return sessionStorage.getItem('jumi-session-'+gameOf().split('-')[0])||'';}catch(e){return '';}})() })
         }).then(function (r) { return r.json(); }).then(function (d) {
           uploading = false;
           if (!d || !d.ok) throw new Error((d && d.message) || L('上傳失敗，喵。', 'Upload failed, meow.'));
@@ -243,7 +253,7 @@
           saveNick(name);
           btn.textContent = L('已上傳 ✓', 'Uploaded ✓');
           msg.textContent = L('上傳成功！全球第 ', 'Uploaded! Global rank #') + d.rank + L(' 名，喵！', ', meow!');
-          renderList(list, d.scores || [], name, roundScore);
+          renderList(list, d.scores || [], name, roundScore, unitOf());
         }).catch(function (e) {
           uploading = false;
           btn.disabled = false;
@@ -264,6 +274,8 @@
         var text = roundScore == null
           ? L('我在玩《', 'I am playing ') + name + L('》，焗米很吵但很好玩，來挑戰，喵！', '. Jumi is loud but fun. Challenge me, meow!')
           : L('我在《', 'I scored ') + (EN ? roundScore + ' in ' + name : name + '》拿到 ' + roundScore + ' 分') + L('！來挑戰焗米，喵！', '! Challenge Jumi, meow!');
+        var chUrl = null;
+        try { chUrl = typeof opts.challengeUrl === 'function' ? opts.challengeUrl(roundScore, (input && input.value || '').trim()) : opts.challengeUrl; } catch (e) {}
         var done = function (r) {
           if (r === 'copied') {
             shareBtn.textContent = L('已複製分享文 ✓ 貼給朋友吧', 'Challenge copied ✓ Send it to a friend');
@@ -271,10 +283,10 @@
           }
         };
         if (window.JumiShare) {
-          window.JumiShare.share({ text: text, medium: 'leaderboard', campaign: opts.game }).then(done);
+          window.JumiShare.share({ text: text, url: chUrl || undefined, medium: 'leaderboard', campaign: gameOf() }).then(done);
         } else { /* mobile.js 沒載到的頁面也要能分享，自帶 UTM 連結 */
-          var url = location.origin + location.pathname +
-            '?utm_source=share&utm_medium=leaderboard&utm_campaign=' + encodeURIComponent(opts.game);
+          var url = chUrl || (location.origin + location.pathname +
+            '?utm_source=share&utm_medium=leaderboard&utm_campaign=' + encodeURIComponent(gameOf()));
           if (navigator.share) navigator.share({ title: name, text: text, url: url }).catch(function () {});
           else if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + url).then(function () { done('copied'); }).catch(function () {});
         }

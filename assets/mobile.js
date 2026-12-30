@@ -107,7 +107,7 @@
       if(p==='en')return 'en-home';
       return p.replace(/\//g,'-').replace(/[^a-z0-9-]/g,'-').slice(0,60);
     }
-    var game=pageSlug(), isGame=/\/games\/[a-z0-9-]+\//.test(location.pathname)||/(^|\/)city\/city3d\//.test(location.pathname)||/(^|\/)a2ui\//.test(location.pathname), sent={}; /* a2ui（一句話做遊戲）同 city3d：要領 session token，complete 才過後端驗證 */
+    var game=pageSlug(), isGame=/\/games\/[a-z0-9-]+\//.test(location.pathname)||/(^|\/)city\//.test(location.pathname)||/(^|\/)a2ui\//.test(location.pathname)||/(^|\/)arena\//.test(location.pathname), sent={}; /* a2ui（一句話做遊戲）同 city3d：要領 session token，complete 才過後端驗證 */
     /* 貓城3D 漏斗斷點修復（2026-12-23）：city3d 不在 games/ 下，舊 isGame=false
        → 不領 session token → complete 被 /api/play 403 session_required 全擋、
        game_started 只靠手動 track、referral complete 也不送。量測實況（7天 external）：

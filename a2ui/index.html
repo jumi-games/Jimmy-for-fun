@@ -890,6 +890,7 @@ function start(p){genSeq++;if(genAbort){genAbort.abort();genAbort=null}resetWish
   msg(L(`朋友${friendDid}，同一局贏他。<br>`,`Your friend ${friendDid}. Same board. Beat them.<br>`)+$("#msg").innerHTML);}}
 function msg(t){$("#msg").innerHTML=t}
 function finish(win,score,grade,detail){
+ window.__lbResult={channel:cur.channel,win:win,score:score};
  clearAll();const e=$("#end");e.style.display="block";
  /* 上一局全失敗攤開的 #manualcopy 是舊挑戰句＋舊連結：#again 不 reload，
     元素會留著。結算卡初始必須先藏它，只准本局分享全失敗時再出現，
@@ -2146,4 +2147,16 @@ if(vsProg&&vsNum){const base=PROGRAMS.find(p=>p.id===vsProg);
   }catch(e){p.sentence=us;p.userSentence=us}}
   else{p.sentence=us;p.userSentence=us}
   start(p)}}
-</script></body></html>
+</script>
+<script src="../assets/leaderboard.js"></script>
+<script>(function(){var NAMES={herd:'趕貓回家',chain:'罐頭連鎖',deduce:'抓小偷',remember:'背信寄郵局',bank:'烤箱麵包蛇'};
+var ENN={herd:'Herd cats home',chain:'Chain cans',deduce:'Catch the thief',remember:'Memory post office',bank:'Bread snake'};
+function ch(){return (window.__lbResult||{}).channel||'herd'}
+JumiBoard.init({mount:'#end',before:'#copy',
+ game:function(){return 'a2ui-'+ch()},
+ title:function(){return '🏆 '+(EN?ENN[ch()]:NAMES[ch()])+(EN?' leaderboard':'排行榜')},
+ unit:function(){return ch()==='herd'?(EN?' cats':' 隻'):(EN?' pts':' 分')},
+ score:function(){var r=window.__lbResult;if(!r)return null;
+   if(r.channel==='deduce')return r.win?Math.max(1,1000-r.score):r.score;
+   return r.score}});})();</script>
+</body></html>

@@ -57,7 +57,9 @@ export async function verifySession(db, env, request, game, token, minAgeSec = 3
   try { data = JSON.parse(new TextDecoder().decode(unb64url(payload))); }
   catch { return { ok: false, error: 'session_invalid' }; }
   const now = Math.floor(Date.now() / 1000);
-  if (data.g !== game) return { ok: false, error: 'session_game_mismatch' };
+  // 同頁多榜（a2ui 五種玩法、zero-cat 兩模式）：token 綁頁面家族，
+  // 榜 id = 頁面 slug 或 slug-子榜，證明真的開過那頁即可。
+  if (!(data.g === game || game.startsWith(data.g + '-'))) return { ok: false, error: 'session_game_mismatch' };
   if (!data.exp || data.exp < now) return { ok: false, error: 'session_expired' };
   if (now - (data.iat || 0) < minAgeSec) return { ok: false, error: 'session_too_young' };
   const ipHash = await hashIp(request.headers.get('cf-connecting-ip') || '');
