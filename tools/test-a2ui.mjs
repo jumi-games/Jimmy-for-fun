@@ -220,6 +220,29 @@ t('per-IP daily share limit 429 at 31st', limited);
     !ownOk(html.replace('id="own"', 'id="gone"')));
 }
 
+// 分享結果文案單行守衛（2026-12-30 judge 抓到）：舊 EN 文案
+// "Sent. Now wait for revenge, meow 🐾" 在 360 寬折兩行，#copy 高
+// 64→87px，把 #again/#own 推下約 23px、底部約 6px 被螢幕邊切掉。
+// 四種結果（shared/copied/cancelled/failed）中英各一都必須在單行預算內
+// （#copy 內容約 270px、字級 20px：EN≤26 字、ZH≤11 字），且文案存在。
+{
+  const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  const shareTextsOk = (h) => {
+    const at = h.indexOf('btn.textContent=r==="shared"');
+    if (at < 0) return false;
+    const seg = h.slice(at, at + 600);
+    const pairs = [...seg.matchAll(/L\("([^"]*)","([^"]*)"\)/g)].map(m => [m[1], m[2]]);
+    if (pairs.length !== 4) return false;
+    return pairs.every(([zh, en]) =>
+      zh.length > 0 && en.length > 0
+      && [...zh].length <= 11 && [...en].length <= 26
+      && !zh.includes('\n') && !en.includes('\n'));
+  };
+  t('share result texts exist x4 and fit one line (ZH<=11, EN<=26)', shareTextsOk(html));
+  t('share-text guard goes red if a result text grows (negative)',
+    !shareTextsOk(html.replace('Sent! Wait for revenge 🐾', 'Sent. Now wait for revenge, meow 🐾')));
+}
+
 console.log(`\n${pass} pass, ${fail} fail`);
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);
