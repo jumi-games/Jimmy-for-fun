@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>郵局記信貓｜背 4 秒，客人喊地名你點信</title>
+<meta name="author" content="焗米">
+<meta name="description" content="郵局分信台記憶翻牌：12 封信全開 4 秒讓你背郵遞區號，蓋牌後客人一封封下單。點對連鎖加分，點錯扣 3 秒，偷看要扣 80 分。">
+<link rel="icon" href="../../assets/favicon.png">
+<meta property="og:title" content="郵局記信貓">
+<meta property="og:description" content="背 4 秒就蓋牌。金信在哪一格，你記得住嗎？同一個連結，朋友背同一桌信。">
+<meta property="og:type" content="website"><meta name="theme-color" content="#1e4d3a">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/post-memory-cat.webp">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;min-height:100%;overscroll-behavior:none}
+body{font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:#123528;color:#f5eedd;display:flex;justify-content:center;min-height:100dvh}
+#wrap{position:relative;width:min(100vw,430px);min-height:100dvh;overflow:hidden;padding:12px 12px 16px;background:#1e4d3a;box-shadow:0 0 0 1px #0b241a}
+#wrap:after{content:"";position:absolute;inset:0;z-index:40;pointer-events:none;opacity:.5;mix-blend-mode:overlay;background-image:repeating-linear-gradient(37deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px),repeating-linear-gradient(-53deg,rgba(0,0,0,.06) 0 1px,transparent 1px 4px)}
+.top{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+h1{font-family:"Noto Serif TC","Songti TC",serif;font-size:31px;font-weight:900;line-height:1.08;margin:0;letter-spacing:.06em;color:#f5eedd;text-shadow:2px 2px 0 #a83c2a}
+.sub{font-size:14px;font-weight:700;color:#cfe3c8;margin:5px 0 10px}
+#muteBtn{flex:0 0 auto;width:40px;height:40px;border-radius:4px;transform:rotate(2deg);border:2px solid #17382a;background:#f5eedd;color:#17382a;font-size:18px;cursor:pointer;box-shadow:2px 2px 0 #0b241a}
+#hud{position:relative;display:flex;gap:8px}
+.hudbox{position:relative;flex:1;background:#f5eedd;color:#17382a;border:2px solid #17382a;border-radius:4px;padding:7px 10px 8px;box-shadow:3px 3px 0 rgba(0,0,0,.45);font-weight:900}
+.hudbox:before{content:"";position:absolute;inset:3px;border:1.5px dashed rgba(23,56,42,.45);border-radius:2px;pointer-events:none}
+.hudbox .lab{font-size:11px;letter-spacing:.08em;color:#2e7d5b}.hudbox .val{font-size:18px;white-space:nowrap;line-height:1.15}
+.hudbox.pop{animation:hudpop .32s ease-out}@keyframes hudpop{40%{transform:translateY(-2px) rotate(-.6deg)}}
+#hint{position:relative;min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:16px;font-weight:900;margin:8px 0 7px;color:#f5eedd}
+#stage{position:relative;border:3px solid #17382a;border-radius:6px;overflow:hidden;box-shadow:5px 5px 0 rgba(0,0,0,.5);background:#f0e6cc}
+canvas{display:block;width:100%;height:auto;touch-action:none;cursor:pointer}
+#btnRow{position:relative;display:flex;gap:10px;margin-top:12px}
+.actBtn{flex:1;font:inherit;font-weight:900;font-size:18px;letter-spacing:.04em;border:3px solid #17382a;border-radius:4px;padding:14px 8px;cursor:pointer;box-shadow:4px 4px 0 #0b241a}
+.actBtn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #0b241a}
+#peekBtn{background:#e8dcc0;color:#17382a}
+#coverBtn{background:#c9973f;color:#17382a;font-size:21px}
+.actBtn:disabled{opacity:.45}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:40px 20px 22px;gap:11px;z-index:8;overflow-y:auto;background:radial-gradient(300px 180px at 18% 30%,rgba(201,151,63,.16),transparent 70%),radial-gradient(260px 200px at 85% 72%,rgba(168,60,42,.16),transparent 70%),linear-gradient(180deg,#27624a,#1e4d3a 70%,#123528)}
+.panel:before{content:"";position:absolute;top:0;left:0;right:0;height:18px;background:repeating-linear-gradient(90deg,#a83c2a 0 34px,#f0e6cc 34px 68px);border-bottom:3px solid #17382a}
+.panel>*{position:relative}
+.panel h2{font-family:"Noto Serif TC","Songti TC",serif;font-size:31px;margin:4px 0 0;line-height:1.3;letter-spacing:.05em;color:#f5eedd;text-shadow:2px 2px 0 #a83c2a}
+.panel p{margin:0;font-size:16px;line-height:1.65;max-width:340px;color:#eef3da}
+.btn{font:inherit;font-weight:900;font-size:20px;letter-spacing:.06em;border:3px solid #17382a;border-radius:3px;outline:1.5px dashed rgba(23,56,42,.55);outline-offset:-7px;padding:13px 28px;background:#c9973f;color:#17382a;box-shadow:4px 4px 0 #0b241a;cursor:pointer;min-width:240px}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #0b241a}
+.btn.ghost{background:#2e7d5b;color:#f5eedd;font-size:16px;min-width:0;padding:11px 18px}
+.hidden{display:none!important}
+.heroCat{height:112px;width:auto;margin-top:2px;margin-bottom:-30px;filter:drop-shadow(3px 5px 0 rgba(0,0,0,.4))}
+.catShadow{width:170px;height:22px;margin-top:0;margin-bottom:-20px;z-index:2;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.55),transparent 68%)}
+.catCounter{position:relative;width:300px;height:56px;margin-top:0;border:3px solid #17382a;border-radius:3px;background:repeating-linear-gradient(0deg,#2e7d5b 0 12px,#25684c 12px 14px);box-shadow:4px 4px 0 rgba(0,0,0,.45)}
+.catCounter:before{content:'';position:absolute;left:-10px;right:-10px;top:-11px;height:16px;border:3px solid #17382a;background:repeating-linear-gradient(90deg,#3a8a66 0 26px,#2e7d5b 26px 28px)}
+.catCounter:after{content:'焗 米 郵 局';position:absolute;inset:16px 0 auto;text-align:center;color:#f5eedd;font-family:"Noto Serif TC",serif;font-weight:900;font-size:19px;letter-spacing:.3em;text-shadow:1.5px 1.5px 0 #123528}
+#shareCard{position:relative;background:#f5eedd;color:#17382a;border:2.5px solid #17382a;border-radius:4px;padding:14px 16px;width:100%;max-width:332px;box-shadow:4px 4px 0 rgba(0,0,0,.45)}
+#shareCard:before{content:"";position:absolute;inset:4px;border:1.5px dashed rgba(23,56,42,.5);pointer-events:none}
+#shareCard .t{font-family:"Noto Serif TC",serif;font-weight:900;font-size:19px;letter-spacing:.12em}
+.legend{display:flex;gap:8px;justify-content:center}
+.legend div{background:#f5eedd;color:#17382a;border:2px solid #17382a;border-radius:4px;padding:9px 10px;font-size:13px;font-weight:900;line-height:1.55;box-shadow:3px 3px 0 rgba(0,0,0,.45)}
+.legend div:nth-child(2){transform:rotate(.8deg)}.legend div:nth-child(3){transform:rotate(-.8deg)}
+#jumi-fs{top:auto!important;bottom:14px!important;left:auto!important;right:14px!important;z-index:20!important;background:#f5eedd!important;color:#17382a!important;border:2px solid #17382a!important;border-radius:4px!important;box-shadow:3px 3px 0 rgba(0,0,0,.45)!important}
+@media(prefers-reduced-motion:reduce){.hudbox.pop{animation:none}}
+</style></head><body>
+<div id="wrap">
+ <div class="top"><div><h1>郵局記信貓</h1><div class="sub">背 4 秒就蓋牌，客人喊地名你點信。</div></div>
+ <button id="muteBtn" aria-label="音效開關">♪</button></div>
+<div id="hud">
+ <div class="hudbox" id="scoreBox"><div class="lab">分數 / 目標 900</div><div class="val" id="scoreVal">0 分</div></div>
+ <div class="hudbox"><div class="lab">寄出</div><div class="val" id="shipVal">0 / 12 封</div></div>
+ <div class="hudbox"><div class="lab">時間</div><div class="val" id="timeVal">60 秒</div></div>
+</div>
+<div id="hint">按開始，信封全開 4 秒快背！</div>
+<div id="stage"><canvas id="cv" width="390" height="600" aria-label="郵局記信遊戲畫面"></canvas></div>
+<div id="btnRow">
+ <button class="actBtn" id="peekBtn">偷看-80（剩3）</button>
+ <button class="actBtn" id="coverBtn" disabled>蓋牌開始</button>
+</div>
+
+<div class="panel" id="startPanel">
+ <img class="heroCat" src="../../assets/jumi-sit-trim.webp" alt="焗米坐在郵局櫃台後面"><div class="catShadow"></div><div class="catCounter"></div>
+ <h2>12 封信全開 4 秒<br>背完就蓋牌</h2>
+ <div class="legend">
+  <div>台北100・台中400<br>高雄800・花蓮970</div>
+  <div>客人喊地名<br>點對連鎖加分</div>
+  <div>點錯扣 3 秒<br>金信 +100</div>
+ </div>
+ <p>每地 3 封，其中 <b>1 封金信</b>。蓋牌後客人一封封下單，60 秒寄完 12 封。<br>偷看全桌扣 80 分（最多 3 次）——<b>背得住，還是偷看保通關？</b></p>
+ <button class="btn" id="startBtn">開桌，背信</button>
+ <p style="font-size:13px;opacity:.88">同一個連結，朋友背同一桌信。</p>
+</div>
+<div class="panel hidden" id="endPanel">
+ <img class="heroCat" src="../../assets/jumi-stand-trim.webp" alt="焗米"><div class="catShadow"></div><div class="catCounter"></div>
+ <h2 id="endTitle"></h2>
+ <div id="shareCard"><div class="t">郵局記信貓</div><div id="shareText"></div></div>
+ <button class="btn" id="shareBtn">丟給朋友背同一桌</button>
+ <button class="btn ghost" id="againBtn">再背一次（同一桌）</button>
+ <a class="btn ghost" href="../../" style="text-decoration:none">回焗米遊戲公司</a>
+</div>
+</div>
+<script src="../../assets/sfx.js"></script>
+<script src="../../assets/meow.js"></script>
+<script src="../../assets/jumi-juice.js"></script>
+<script src="../../assets/jumi-cloth.js"></script>
+<script src="../../assets/jumi-sprite.js"></script>
+<script src="../../assets/share-card.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+let seed=parseInt(params.get('seed'))||20261230;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let muted=localStorage.getItem('post-memory-muted')==='1';
+function sound(k){if(muted)return;try{JumiSFX.play(k)}catch(e){}}
+function meow(k){if(muted)return;try{JumiMeow.play(k)}catch(e){}}
+function bgm(on){try{if(on&&!muted)JumiSFX.bgm.play('march');else JumiSFX.bgm.stop();}catch(e){}}
+$('muteBtn').textContent=muted?'×':'♪';
+$('muteBtn').onclick=()=>{muted=!muted;localStorage.setItem('post-memory-muted',muted?'1':'0');$('muteBtn').textContent=muted?'×':'♪';bgm(phase==='play');};
+/* CORE（與 sim.mjs 同常數）：WIN=900 */
+const DISTRICTS=[
+ {name:'台北',code:'100',c:'#2e6da4',icon:'tower'},
+ {name:'台中',code:'400',c:'#d9822b',icon:'sun'},
+ {name:'高雄',code:'800',c:'#a83c2a',icon:'anchor'},
+ {name:'花蓮',code:'970',c:'#2e7d5b',icon:'mountain'}];
+const TIME=60,PREVIEW=4,WRONG_PENALTY=3,PEEK_COST=80,PEEK_MAX=3,GOLD_BONUS=100,WIN=900,W=390,H=600;
+const COLS=3,ROWS=4,CW=114,CH=88,GX=14,GY=150;
+function rng(s){let x=s>>>0;return()=>{x=(x*1664525+1013904223)>>>0;return x/4294967296}}
+function shuffle(a,rand){for(let i=a.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const cv=$('cv'),ctx=cv.getContext('2d');
+/* 素材真用：客人 sprite 輪流下單、寄出跳金幣 sprite */
+const custImgs=['customer-rabbit','customer-pig','customer-penguin','customer-dog'].map(n=>{
+ const im=new Image();im.src='../../assets/sprites/'+n+'.webp';return im;});
+const coinImg=new Image();coinImg.src='../../assets/sprites/coin.webp';
+let cells,orders,oi,gold,phase,previewT,timeLeft,score,streak,shipped,peeks,wrongIdx,wrongT,peekT,stampIdx,stampT,parts,pops,coins,elapsed,lastT,catState,catT,shakeT,over;
+const cat=(window.JumiSprite)?JumiSprite.create({pose:'stand'}):null;
+let cloth=null;
+if(window.JumiCloth){cloth=JumiCloth.create({x:10,y:30,w:370,h:24,cols:19,rows:4});for(let i=0;i<19;i++)cloth.pin(i,0);}
+function cellXY(i){return{x:GX+(i%COLS)*(CW+8),y:GY+Math.floor(i/COLS)*(CH+8)};}
+function order(){return orders[oi];}
+function render(){
+ $('scoreVal').textContent=score+' 分';
+ $('shipVal').textContent=shipped+' / 12 封';
+ $('timeVal').textContent=Math.max(0,Math.ceil(timeLeft))+' 秒';
+ $('peekBtn').textContent= '偷看-80（剩'+(PEEK_MAX-peeks)+'）';
+ $('peekBtn').disabled=phase!=='play'||peeks>=PEEK_MAX||peekT>0;
+ $('coverBtn').disabled=phase!=='preview';
+ const b=$('scoreBox');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
+}
+function hintPlay(){
+ if(phase==='preview')return '快背！金信在哪一格？'+Math.ceil(previewT)+' 秒後蓋牌';
+ if(phase==='play'&&oi<12)return '客人要寄「'+DISTRICTS[order()].name+'」的信，點那一封！';
+ return '';
+}
+function reset(newSeed){
+ seed=newSeed;const rand=rng(seed);
+ cells=[];for(let d=0;d<4;d++)for(let i=0;i<3;i++)cells.push({d,alive:true});
+ shuffle(cells,rand);
+ gold=Math.floor(rand()*12);
+ orders=shuffle(cells.map(c=>c.d),rand);
+ oi=0;phase='preview';previewT=PREVIEW;timeLeft=TIME;score=0;streak=0;shipped=0;peeks=0;
+ wrongIdx=-1;wrongT=0;peekT=0;stampIdx=-1;stampT=0;parts=[];pops=[];coins=[];
+ elapsed=0;catState='idle';catT=0;shakeT=0;over=false;
+ $('endPanel').classList.add('hidden');$('startPanel').classList.add('hidden');
+ $('hint').textContent=hintPlay();render();bgm(true);
+ lastT=performance.now();requestAnimationFrame(tick);
+}
+function cover(){
+ if(phase!=='preview')return;
+ phase='play';sound('bell');
+ $('hint').textContent=hintPlay();render();
+}
+function peek(){
+ if(phase!=='play'||peeks>=PEEK_MAX||peekT>0)return;
+ peeks++;score-=PEEK_COST;peekT=0.8;sound('pop');
+ pops.push({x:W/2,y:120,text:'偷看 -80',c:'#a83c2a',t:1.1,big:false});
+ $('hint').textContent='快看快記！';render();
+}
+function tapCell(i){
+ if(phase!=='play'||peekT>0||wrongT>0||!cells[i].alive)return;
+ if(cells[i].d===order()){
+   const isGold=i===gold;
+   const gain=50+streak*10+(isGold?GOLD_BONUS:0);
+   score+=gain;streak++;shipped++;cells[i].alive=false;
+   stampIdx=i;stampT=.55;oi++;
+   sound(isGold?'fanfare':'coin');meow('happy');catState='attack';catT=.35;
+   const p=cellXY(i);
+   pops.push({x:p.x+CW/2,y:p.y+10,text:'+'+gain+(isGold?' 金信!':''),c:isGold?'#b8860b':'#2e7d5b',t:1.2,big:isGold});
+   coins.push({x:p.x+CW/2,y:p.y+CH/2,vy:-160,t:.8});
+   for(let k=0;k<10;k++)parts.push({x:p.x+CW/2,y:p.y+CH/2,vx:(Math.random()*2-1)*90,vy:-Math.random()*110,t:.6,r:3,c:DISTRICTS[cells[i].d].c});
+   if(shipped>=12){score+=Math.max(0,Math.round(timeLeft))*3;render();setTimeout(finish,650);return;}
+   $('hint').textContent=hintPlay();
+ }else{
+   streak=0;timeLeft-=WRONG_PENALTY;wrongIdx=i;wrongT=.75;shakeT=.35;
+   sound('bonk');meow('surprise');catState='hurt';catT=.4;
+   pops.push({x:W/2,y:120,text:'不是這封！-3 秒',c:'#a83c2a',t:1.1,big:false});
+   $('hint').textContent='那是「'+DISTRICTS[cells[i].d].name+'」的信！客人要「'+DISTRICTS[order()].name+'」。';
+   if(timeLeft<=0){timeLeft=0;render();setTimeout(finish,500);return;}
+ }
+ render();
+}
+function tick(now){
+ const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+ if(phase==='preview'||phase==='play'){
+   elapsed+=dt;
+   if(phase==='preview'){previewT-=dt;$('hint').textContent=hintPlay();if(previewT<=0)cover();}
+   if(phase==='play'){
+     timeLeft-=dt;
+     if(timeLeft<=0){timeLeft=0;render();finish();return;}
+     $('timeVal').textContent=Math.ceil(timeLeft)+' 秒';
+   }
+   if(wrongT>0){wrongT-=dt;if(wrongT<=0){wrongIdx=-1;$('hint').textContent=hintPlay();}}
+   if(peekT>0){peekT-=dt;if(peekT<=0)$('hint').textContent=hintPlay();}
+   if(stampT>0)stampT-=dt;
+   if(catT>0){catT-=dt;if(catT<=0)catState='idle';}
+   if(shakeT>0)shakeT-=dt;
+   parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=320*dt;p.t-=dt;});
+   parts=parts.filter(p=>p.t>0);
+   pops.forEach(p=>{p.y-=34*dt;p.t-=dt;});pops=pops.filter(p=>p.t>0);
+   coins.forEach(c=>{c.y+=c.vy*dt;c.vy+=260*dt;c.t-=dt;});coins=coins.filter(c=>c.t>0);
+   if(cloth)cloth.step(dt,Math.sin(elapsed*1.7)*14);
+   draw(dt);
+   requestAnimationFrame(tick);
+ }
+}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function drawIcon(icon,x,y,s,c){
+ ctx.save();ctx.translate(x,y);ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=3;ctx.lineCap='round';
+ if(icon==='tower'){ctx.beginPath();ctx.moveTo(-s*.32,s*.5);ctx.lineTo(-s*.12,-s*.28);ctx.lineTo(0,-s*.55);ctx.lineTo(s*.12,-s*.28);ctx.lineTo(s*.32,s*.5);ctx.closePath();ctx.fill();
+   ctx.strokeStyle='#f5eedd';ctx.lineWidth=2;[-.1,.12,.34].forEach(k=>{ctx.beginPath();ctx.moveTo(-s*.2,s*k);ctx.lineTo(s*.2,s*k);ctx.stroke();});}
+ else if(icon==='sun'){ctx.beginPath();ctx.arc(0,0,s*.34,0,6.283);ctx.fill();
+   for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(Math.cos(a)*s*.44,Math.sin(a)*s*.44);ctx.lineTo(Math.cos(a)*s*.6,Math.sin(a)*s*.6);ctx.stroke();}}
+ else if(icon==='anchor'){ctx.beginPath();ctx.arc(0,-s*.38,s*.16,0,6.283);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(0,-s*.22);ctx.lineTo(0,s*.42);ctx.moveTo(-s*.3,-s*.02);ctx.lineTo(s*.3,-s*.02);ctx.stroke();
+   ctx.beginPath();ctx.arc(0,s*.05,s*.42,Math.PI*.15,Math.PI*.85);ctx.stroke();}
+ else{ctx.beginPath();ctx.moveTo(-s*.55,s*.42);ctx.lineTo(-s*.15,-s*.4);ctx.lineTo(s*.08,s*.02);ctx.lineTo(s*.28,-s*.28);ctx.lineTo(s*.58,s*.42);ctx.closePath();ctx.fill();}
+ ctx.restore();
+}
+function drawEnvelope(i){
+ const p=cellXY(i),cell=cells[i],D=DISTRICTS[cell.d];
+ const faceUp=phase==='preview'||peekT>0||i===wrongIdx;
+ ctx.save();
+ if(!cell.alive){
+   ctx.globalAlpha=.28;ctx.fillStyle='#d8cba6';rr(p.x,p.y,CW,CH,6);ctx.fill();
+   ctx.strokeStyle='#8a7a52';ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.stroke();ctx.setLineDash([]);
+   ctx.globalAlpha=1;ctx.fillStyle='#2e7d5b';ctx.font='900 15px "PingFang TC",sans-serif';ctx.textAlign='center';
+   ctx.fillText('已寄出 ✓',p.x+CW/2,p.y+CH/2+5);
+   if(i===stampIdx&&stampT>0){
+     ctx.save();ctx.translate(p.x+CW/2,p.y+CH/2);ctx.rotate(-.22);
+     const sc=1+stampT*1.4;ctx.scale(sc,sc);
+     ctx.strokeStyle='#a83c2a';ctx.lineWidth=3;rr(-42,-17,84,34,4);ctx.stroke();
+     ctx.fillStyle='#a83c2a';ctx.font='900 17px "PingFang TC",sans-serif';ctx.fillText('焗米郵局',0,6);
+     ctx.restore();
+   }
+   ctx.restore();return;
+ }
+ const isGold=i===gold;
+ ctx.fillStyle='rgba(23,56,42,.22)';rr(p.x+3,p.y+4,CW,CH,6);ctx.fill();
+ if(faceUp){
+   ctx.fillStyle=isGold?'#fdf3cf':'#fffaf0';rr(p.x,p.y,CW,CH,6);ctx.fill();
+   ctx.strokeStyle=isGold?'#b8860b':'#17382a';ctx.lineWidth=isGold?4:2.5;ctx.stroke();
+   /* 信封摺線 */
+   ctx.strokeStyle='rgba(23,56,42,.28)';ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(p.x+2,p.y+2);ctx.lineTo(p.x+CW/2,p.y+30);ctx.lineTo(p.x+CW-2,p.y+2);ctx.stroke();
+   /* 郵票 */
+   ctx.fillStyle=D.c;rr(p.x+CW-34,p.y+7,27,32,2);ctx.fill();
+   ctx.strokeStyle='#fffaf0';ctx.lineWidth=1.6;ctx.setLineDash([3,3]);rr(p.x+CW-34,p.y+7,27,32,2);ctx.stroke();ctx.setLineDash([]);
+   drawIcon(D.icon,p.x+CW-20,p.y+23,20,'#fffaf0');
+   drawIcon(D.icon,p.x+26,p.y+52,34,D.c);
+   ctx.fillStyle='#17382a';ctx.font='900 24px "PingFang TC",sans-serif';ctx.textAlign='left';
+   ctx.fillText(D.name,p.x+46,p.y+56);
+   ctx.fillStyle=D.c;ctx.font='900 15px "PingFang TC",sans-serif';
+   ctx.fillText('郵遞區號 '+D.code,p.x+14,p.y+CH-10);
+   if(isGold){ctx.fillStyle='#b8860b';ctx.font='900 19px "PingFang TC",sans-serif';ctx.textAlign='left';
+     ctx.fillText('★金信',p.x+8,p.y+22);}
+ }else{
+   ctx.fillStyle='#2e7d5b';rr(p.x,p.y,CW,CH,6);ctx.fill();
+   ctx.strokeStyle='#17382a';ctx.lineWidth=2.5;ctx.stroke();
+   ctx.strokeStyle='rgba(245,238,221,.5)';ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(p.x+2,p.y+2);ctx.lineTo(p.x+CW/2,p.y+32);ctx.lineTo(p.x+CW-2,p.y+2);ctx.stroke();
+   /* 貓掌印 */
+   ctx.fillStyle='rgba(245,238,221,.85)';
+   ctx.beginPath();ctx.ellipse(p.x+CW/2,p.y+CH-24,13,10,0,0,6.283);ctx.fill();
+   [-20,-7,7,20].forEach(dx=>{ctx.beginPath();ctx.ellipse(p.x+CW/2+dx,p.y+CH-40-Math.abs(dx)*.14,5.5,7,0,0,6.283);ctx.fill();});
+ }
+ ctx.restore();
+}
+function draw(dt){
+ ctx.save();
+ if(shakeT>0&&!reduced)ctx.translate((Math.random()*2-1)*shakeT*14,(Math.random()*2-1)*shakeT*10);
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#f3ecd4');g.addColorStop(.7,'#e9dcba');g.addColorStop(1,'#dcc794');
+ ctx.fillStyle=g;ctx.fillRect(-10,-10,W+20,H+20);
+ ctx.fillStyle='rgba(46,125,91,.14)';
+ for(let i=0;i<5;i++)ctx.fillRect(0,140+i*96,W,3);
+ /* 郵局布簾（jumi-cloth 真布料） */
+ if(cloth){cloth.draw(ctx,{fill:'#2e7d5b',shade:true,pattern:c=>{c.fillStyle='#f5eedd';c.font='900 15px "PingFang TC",sans-serif';c.textAlign='center';c.fillText('焗 米 郵 局',195,47);}});}
+ else{ctx.fillStyle='#2e7d5b';ctx.fillRect(0,28,W,26);}
+ /* 客人下單 */
+ if(phase==='play'&&oi<12){
+   const im=custImgs[oi%custImgs.length];
+   ctx.fillStyle='#fffaf0';ctx.beginPath();ctx.arc(52,98,37,0,6.283);ctx.fill();ctx.strokeStyle='#17382a';ctx.lineWidth=2.5;ctx.stroke();
+   if(im.complete&&im.naturalWidth)ctx.drawImage(im,18,64,68,68);
+   ctx.fillStyle='#fffaf0';rr(96,64,278,58,10);ctx.fill();ctx.strokeStyle='#17382a';ctx.lineWidth=2.5;ctx.stroke();
+   ctx.beginPath();ctx.moveTo(104,92);ctx.lineTo(88,104);ctx.lineTo(108,108);ctx.closePath();ctx.fill();ctx.stroke();
+   const D=DISTRICTS[order()];
+   drawIcon(D.icon,128,93,36,D.c);
+   ctx.fillStyle='#17382a';ctx.font='900 21px "PingFang TC",sans-serif';ctx.textAlign='left';
+   ctx.fillText('我要寄「'+D.name+'」的信！',152,90);
+   ctx.font='700 13px "PingFang TC",sans-serif';ctx.fillStyle='#2e7d5b';
+   ctx.fillText('連鎖 x'+streak+'・點對 +'+(50+streak*10)+' 分起',152,112);
+ }else if(phase==='preview'){
+   ctx.fillStyle='#17382a';ctx.font='900 22px "PingFang TC",sans-serif';ctx.textAlign='center';
+   ctx.fillText('快背！'+Math.ceil(previewT)+' 秒後蓋牌',W/2,96);
+   ctx.fillStyle='#d8cba6';rr(45,108,300,12,6);ctx.fill();
+   ctx.fillStyle='#a83c2a';rr(45,108,300*Math.max(0,previewT/PREVIEW),12,6);ctx.fill();
+ }
+ for(let i=0;i<12;i++)drawEnvelope(i);
+ /* 焗米站在櫃台邊 */
+ ctx.fillStyle='rgba(23,56,42,.25)';ctx.beginPath();ctx.ellipse(352,592,36,7,0,0,6.283);ctx.fill();
+ if(cat)cat.draw(ctx,352,598,92,{dt:dt||.016,state:catState,flip:true});
+ if(window.JumiSprite)JumiSprite.drawFX(ctx,dt||.016);
+ for(const c of coins){if(coinImg.complete&&coinImg.naturalWidth){
+   ctx.globalAlpha=Math.max(0,Math.min(1,c.t*1.8));
+   ctx.drawImage(coinImg,c.x-17,c.y-17,34,34);ctx.globalAlpha=1;}}
+ for(const p of parts){ctx.globalAlpha=Math.max(0,Math.min(1,p.t*2));ctx.fillStyle=p.c;
+   ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill();}
+ ctx.globalAlpha=1;
+ for(const p of pops){
+   ctx.globalAlpha=Math.min(1,p.t*1.6);ctx.fillStyle=p.c;
+   ctx.font='900 '+(p.big?34:24)+'px "PingFang TC",sans-serif';ctx.textAlign='center';
+   ctx.strokeStyle='#f5eedd';ctx.lineWidth=6;ctx.strokeText(p.text,p.x,p.y);ctx.fillText(p.text,p.x,p.y);
+ }
+ ctx.globalAlpha=1;
+ ctx.restore();
+}
+cv.addEventListener('pointerup',e=>{
+ const r=cv.getBoundingClientRect();
+ const x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+ for(let i=0;i<12;i++){const p=cellXY(i);
+   if(x>=p.x&&x<=p.x+CW&&y>=p.y&&y<=p.y+CH){tapCell(i);return;}}
+});
+$('peekBtn').onclick=peek;
+$('coverBtn').onclick=cover;
+function finish(){
+ if(over)return;over=true;phase='over';bgm(false);render();draw(.016);
+ const win=score>=WIN;
+ $('endTitle').innerHTML=win?'郵局女王！<br>金信也沒躲過你':'打烊了<br>信還在桌上瞪你';
+ const txt=score+' 分・寄出 '+shipped+'/12 封・偷看 '+peeks+' 次。'+(win?'你背得住同一桌信嗎？':'先背金信跟四個角，偷看留到最後。');
+ $('shareText').textContent=txt;
+ $('endPanel').classList.remove('hidden');
+ if(win){meow('happy');sound('fanfare');}else meow('hungry');
+}
+$('shareBtn').onclick=async()=>{
+ const url=location.origin+location.pathname+'?seed='+seed+'&utm_source=share&utm_medium=post-memory';
+ const text='郵局記信貓：'+$('shareText').textContent+' 同一桌信挑戰：'+url;
+ let r=null;
+ try{if(window.JumiCard)r=await JumiCard.share({title:'郵局記信貓',text,url,score});}catch(e){}
+ if(r==='shared'||r==='cancelled')return;
+ if(navigator.share){try{await navigator.share({title:'郵局記信貓',text,url});return;}
+   catch(e){if(e&&e.name==='AbortError')return;}}
+ try{await navigator.clipboard.writeText(text);$('shareBtn').textContent='已複製，貼給朋友！';}
+ catch(e){$('shareBtn').textContent='複製失敗，複製網址列連結給朋友';}
+};
+$('againBtn').onclick=()=>reset(seed);
+$('startBtn').onclick=()=>{sound('pop');reset(seed);};
+/* 首屏先畫一幀盤面 */
+(function(){
+ const rand=rng(seed);
+ cells=[];for(let d=0;d<4;d++)for(let i=0;i<3;i++)cells.push({d,alive:true});
+ shuffle(cells,rand);gold=Math.floor(rand()*12);
+ orders=shuffle(cells.map(c=>c.d),rand);oi=0;
+ phase='preview';previewT=PREVIEW;timeLeft=TIME;score=0;streak=0;shipped=0;peeks=0;
+ wrongIdx=-1;wrongT=0;peekT=0;stampIdx=-1;stampT=0;parts=[];pops=[];coins=[];
+ elapsed=1.2;catState='idle';catT=0;shakeT=0;over=false;
+ render();draw(.016);
+})();
+window.__game={get state(){return{score,shipped,phase,timeLeft,peeks,over,order:phase==='play'?order():null,
+ cells:cells.map(c=>c.d),alive:cells.map(c=>c.alive),gold}},reset,tapCell,cover,peek};
+</script><script src="../../assets/mobile.js" defer></script></body></html>
