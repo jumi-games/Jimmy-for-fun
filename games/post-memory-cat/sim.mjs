@@ -1,5 +1,5 @@
 // 退化模擬：與 index.html 同常數。策略：閒置/亂點/偷看狂/半背/全背
-const TIME=60,WRONG_PENALTY=3,PEEK_COST=80,PEEK_MAX=3,GOLD_BONUS=100,WIN=900;
+const TIME=60,WRONG_PENALTY=3,PEEK_COST=120,PEEK_MAX=3,GOLD_BONUS=100,WIN=900;
 function rng(s){let x=s>>>0;return()=>{x=(x*1664525+1013904223)>>>0;return x/4294967296}}
 function run(seed,strategy){
   const rand=rng(seed);
