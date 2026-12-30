@@ -185,7 +185,7 @@ t('per-IP daily share limit 429 at 31st', limited);
   t('short-screen deduce cell vh-capped + 48px min released',
     /\.cell\{[^}]*min\([^)]*vh\)[^}]*min-width:0!important[^}]*min-height:0!important/.test(body));
   t('short-screen header compressed (board padding + cat shrunk)',
-    /#board\{padding:8px 10px\}/.test(body) && /#cat\{width:32px/.test(body));
+    /#board\{padding:20px 10px 8px\}/.test(body) && /#cat\{width:32px/.test(body));
   // EN 短螢幕（judge 複判 2026-12-30 FAIL）：英文句子/msg 行數多，
   // 360x640 chain 控制鈕 bottom=651、deduce 插旗 644 掉出首屏。
   // media query 內必須有 EN 專屬壓縮：句子/msg 字級、canvas 上限、
@@ -196,7 +196,7 @@ t('per-IP daily share limit 429 at 31st', limited);
   t('short-screen EN canvas capped tighter (42vh)',
     /body\.lang-en canvas\{max-height:42vh\}/.test(body));
   t('short-screen EN deduce cell vh-capped tighter (5.5vh)',
-    /body\.lang-en \.cell\{[^}]*min\(40px,10vw,5\.5vh\)/.test(body));
+    /body\.lang-en \.cell\{[^}]*min\(36px,8\.8vw,5\.5vh\)/.test(body));
   t('short-screen ctrl line-height collapsed (was 67px tall)',
     /\.ctrl\{[^}]*line-height:1\.15/.test(body));
 }
@@ -301,6 +301,19 @@ t('per-IP daily share limit 429 at 31st', limited);
   t('art guard red if real meow removed (negative)',
     !artOk(html.replace('meow-06.mp3', 'gone.mp3')));
   t('art guard red if cat flipped (negative)', !artOk(html + 'scaleX(-1)'));
+  // 修復輪守衛（checker FAIL 1-8）：hero 接地影、紙紋/暗角 helper、招牌燈籠
+  // 不壓字、白胸白襪霧膜、首頁手勢起播、靜音全標籤、貓列讓開全螢幕鈕。
+  const fixOk=(h)=>h.includes('heroshadow')&&h.includes('paperGrain')
+    &&h.includes('lanternVignette')&&h.includes('px0+60,222')
+    &&h.includes('白胸白腹')&&h.includes('白襪')&&h.includes('霧膜')
+    &&h.includes('pointerdown')&&h.includes('聲音開')&&h.includes('Sound on')
+    &&h.includes('#catrow{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding-left:44px}')
+    &&!h.includes('"Snd"')&&h.includes('cell.mine::after');
+  t('checker-fix round: hero shadow/grain/vignette/sign/cat/home-bgm/mute',fixOk(html));
+  t('fix guard red if home gesture BGM removed (negative)',
+    !fixOk(html.replaceAll('pointerdown','gone')));
+  t('fix guard red if mute label shrinks back (negative)',
+    !fixOk(html.replaceAll('聲音開','聲')));
 }
 
 console.log(`\n${pass} pass, ${fail} fail`);
