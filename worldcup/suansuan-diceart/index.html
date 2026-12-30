@@ -123,7 +123,7 @@
       <div class="bar"><i id="barFill"></i></div>
       <div class="barlabel"><span id="strokeLabel">0 / 100 筆</span><span id="pctLabel">完成度 0%</span></div>
       <div class="meow" id="meow">喵。紙是空的，骰子在等。飯呢？先畫我。</div>
-      <div class="note" id="fingerprint" aria-live="polite">畫作指紋：—（擲了才有，同一種子同一指紋）</div>
+      <div class="note" id="fingerprint" aria-live="polite">畫作指紋：—（擲了才有，同一個號碼同一指紋）</div>
       <button class="primary" id="btnOne">🎲 擲一筆！</button>
       <!-- 結算時 #shareWrap 會被搬到這裡（btnOne 之後）；平時住控制卡 -->
     </div>
@@ -141,7 +141,7 @@
         <button id="btnTen">連擲 10 筆</button>
         <button id="btnAll">一口氣 100 筆</button>
         <button id="btnUndo">↩ 退一筆</button>
-        <button id="btnReset">↺ 同種子重畫</button>
+        <button id="btnReset">↺ 同一幅重畫</button>
         <button class="go" id="btnPng" style="grid-column:1/-1">⬇ 下載 PNG（不含骨架線）</button>
       </div>
       <div id="shareHome">
@@ -154,15 +154,15 @@
       <label class="chk"><input type="checkbox" id="chkSound" checked> 骰子聲 / 喵聲</label>
     </section>
 
-    <section class="card" aria-label="種子">
-      <h2>🌱 種子 Seed</h2>
-      <p>同一個種子 = 同一串骰子 = 同一幅畫。平衡部保證：可重現，才叫機率，不叫亂畫。</p>
+    <section class="card" aria-label="這一幅的號碼">
+      <h2>🌱 這一幅的號碼</h2>
+      <p>同一個號碼 = 同一串骰子 = 同一幅畫。平衡部保證：可重現，才叫機率，不叫亂畫。</p>
       <div class="seedrow">
-        <input type="number" id="seedInput" value="42" aria-label="種子數字">
-        <button class="seedbtn" id="btnSeed">用這個種子</button>
-        <button class="seedbtn" id="btnRandom">🎲 隨機種子</button>
+        <input type="number" id="seedInput" value="42" aria-label="這一幅的號碼">
+        <button class="seedbtn" id="btnSeed">用這個號碼</button>
+        <button class="seedbtn" id="btnRandom">🎲 換一幅</button>
       </div>
-      <p class="note" style="margin-top:10px">三張範例種子，點了直接開畫：</p>
+      <p class="note" style="margin-top:10px">三張範例，點了直接開畫：</p>
       <div class="seedrow">
         <button class="seedbtn" data-seed="42">42<small>宇宙貓・最乖</small></button>
         <button class="seedbtn" data-seed="8888">8888<small>發發罐頭・粗筆多</small></button>
@@ -201,7 +201,7 @@
         <tr><td><span class="sw" style="background:#b9cbd3"></span>霧眼藍灰 #B9CBD3</td><td>6%</td><td>兩隻眼都霧：一隻很霧、一隻小塊霧</td></tr>
         <tr><td><span class="sw" style="background:#e88ca0"></span>粉 #E88CA0</td><td>4%</td><td>鼻子、內耳、肉球</td></tr>
       </table>
-      <p class="note">權重是「目標」，實際比例隨種子浮動；但骨架鎖住區域——肚子不會被骰成橘色，眼睛不會被骰沒。機率管風格，骨架管身分。</p>
+      <p class="note">權重是「目標」，實際比例隨號碼浮動；但骨架鎖住區域——肚子不會被骰成橘色，眼睛不會被骰沒。機率管風格，骨架管身分。</p>
     </section>
   </div>
 </main>
@@ -587,8 +587,8 @@ function updateUI(last){
   const fp = n ? fingerprint() : "—";
   const avg = rollN ? (rollSum/rollN).toFixed(2) : "—";
   $("fingerprint").textContent = n
-    ? `畫作指紋 #${fp} · 種子 ${seed} · 六點 ${faceCount[5]} 次 · 平均骰值 ${avg}`
-    : "畫作指紋：—（擲了才有，同一種子同一指紋）";
+    ? `畫作指紋 #${fp} · 號碼 ${seed} · 六點 ${faceCount[5]} 次 · 平均骰值 ${avg}`
+    : "畫作指紋：—（擲了才有，同一個號碼同一指紋）";
   /* 分享腳本讀 dataset，不讀輸入框——打了新種子沒按「用這個種子」也不會分享錯種子 */
   document.body.dataset.seed = seed;
   document.body.dataset.strokes = n;
@@ -635,7 +635,7 @@ function reset(newSeed){
   rng = mulberry32(seed);
   ops = []; faceCount = [0,0,0,0,0,0]; rollSum = 0; rollN = 0;
   setDie($("die1"), 1); setDie($("die2"), 6);
-  $("lastRoll").innerHTML = `種子 <b>${seed}</b> 就緒。<br>第一顆定<b>筆觸</b>，第二顆定<b>粗細與偏移</b>。`;
+  $("lastRoll").innerHTML = `號碼 <b>${seed}</b> 就緒。<br>第一顆定<b>筆觸</b>，第二顆定<b>粗細與偏移</b>。`;
   redraw(); updateUI(null);
 }
 function rollOnce(){
@@ -746,13 +746,13 @@ show();
   }
   function shareText(s){
     if (s.n >= 100)
-      return "我擲骰畫焗米，種子 " + s.seed + "，100 筆畫完了！戰績：六點 " + s.sixes
+      return "我擲骰畫焗米，號碼 " + s.seed + "，100 筆畫完了！戰績：六點 " + s.sixes
         + " 次、平均骰值 " + s.avg + "、畫作指紋 #" + s.fp
-        + "。連結打開就是同一幅，你用同種子擲，指紋應該一模一樣。";
+        + "。連結打開就是同一幅，你用同一個號碼擲，指紋應該一模一樣。";
     if (s.n > 0)
-      return "我擲骰畫焗米，種子 " + s.seed + "，已經 " + s.n + "/100 筆，六點 " + s.sixes
+      return "我擲骰畫焗米，號碼 " + s.seed + "，已經 " + s.n + "/100 筆，六點 " + s.sixes
         + " 次、指紋 #" + s.fp + "。連結打開接著同一幅，你來擲完它？";
-    return "機率畫的焗米：擲 100 筆骰子畫一隻雙眼都霧的貓，骨架定貓形、骰子定每一筆，種子 " + s.seed + "。你擲出來會是貓還是災難？";
+    return "機率畫的焗米：擲 100 筆骰子畫一隻雙眼都霧的貓，骨架定貓形、骰子定每一筆，號碼 " + s.seed + "。你擲出來會是貓還是災難？";
   }
   function copied(){ fb.textContent = "已複製！貼給朋友，傳給朋友，傳給朋友！";
     setTimeout(function(){ fb.textContent = ""; }, 4000); }

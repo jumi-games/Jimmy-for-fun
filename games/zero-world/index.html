@@ -107,12 +107,12 @@ body.tw-pre main{visibility:hidden}
 <p class="hint">🧊滑 🌊沖 🍄彈 📦推去堵路</p>
 
 <details><summary>給 agent / 工程師（人類不用看）</summary>
-<p>世界由一支 zerolang <b>leaf</b>（≤128 bytes x86-64 hex）決定：leaf bytes 經 FNV-1a 雜湊成種子，
-程序生成 28×20 地圖（河、冰面、樹、木箱、彈跳蘑菇、5 罐頭，BFS 保證可達）。
+<p>世界由一支 zerolang <b>leaf</b>（≤128 bytes x86-64 hex）決定：leaf bytes 經 FNV-1a 雜湊成一個號碼，
+拼出 28×20 地圖（河、冰面、樹、木箱、彈跳蘑菇、5 罐頭，BFS 保證可達）。
 leaf 的 byte[3]／byte[7]／byte[11] 是掃地機王 AI 權重（追殺／守罐／堵路），換 leaf 同時換世界與 AI 個性。
 verifier 規則：≤128 bytes、禁 syscall（<code>0f05</code>）、須以 <code>c3</code>（ret）結尾，違規拒絕生成。</p>
 <p>目前 leaf（<span id="leafLen"></span> bytes）：<br><code id="leafHex"></code></p>
-<p>種子 <code id="seedHex"></code>　地圖雜湊 <code id="mapHash"></code>　AI 權重 <code id="aiWeights"></code></p>
+<p>這一局號碼 <code id="seedHex"></code>　地圖雜湊 <code id="mapHash"></code>　AI 權重 <code id="aiWeights"></code></p>
 <p><input type="text" id="leafInput" aria-label="自訂 leaf hex" spellcheck="false"></p>
 <p><button id="btnLeaf">用這支 leaf 生成世界</button>
 <button data-preset="chase">追殺型 leaf</button>
@@ -120,8 +120,8 @@ verifier 規則：≤128 bytes、禁 syscall（<code>0f05</code>）、須以 <co
 <button data-preset="cut">堵路型 leaf</button>
 <button id="btnCheat">試著作弊 leaf（syscall）</button></p>
 <p id="leafOut" aria-live="polite"></p>
-<p>存檔碼格式（20 bytes → 40 hex 字元）：<code>ZW2-</code> + 版本1B、種子4B、貓格2B、掃地機格2B、
-愛心1B、罐頭 bitmask 1B、木箱 3×2B、秒數2B、XOR checksum 1B。種子還原同一張地圖，不必存整張圖。</p>
+<p>存檔碼格式（20 bytes → 40 hex 字元）：<code>ZW2-</code> + 版本1B、號碼4B、貓格2B、掃地機格2B、
+愛心1B、罐頭 bitmask 1B、木箱 3×2B、秒數2B、XOR checksum 1B。號碼還原同一張地圖，不必存整張圖。</p>
 <p>Bot / agent API：<code>?bot=1</code> 自動玩；<code>window.__zeroWorld</code> 暴露
 <code>state / save() / load(code) / newWorld(leafHex) / mapHash() / verify(hex) / core</code>。
 上一代：<a href="../zero-cat/">128 Bytes 開放世界（像素版）</a>。</p>
@@ -132,7 +132,7 @@ verifier 規則：≤128 bytes、禁 syscall（<code>0f05</code>）、須以 <co
 'use strict';
 /* =====================================================================
    CORE（無 DOM，node 可直接載入測試）
-   leaf → 種子 → 程序生成世界 + 掃地機王 leaf 決策 AI + 物理 + 存檔壓縮
+   leaf → 號碼 → 拼出世界 + 掃地機王 leaf 決策 AI + 物理 + 存檔壓縮
    ===================================================================== */
 const TILE=16, GW=28, GH=20, VIEW_W=192, VIEW_H=160, CAN_TOTAL=5;
 const T={GRASS:0,WALL:1,ICE:2,WATER:3,BOUNCE:4,BRIDGE:5};
@@ -654,7 +654,7 @@ function syncHud(){
     pill.classList.toggle('warn',Math.hypot(g.cat.x-g.vac.x,g.cat.y-g.vac.y)<64);}
 }
 function syncLeafPanel(){
-  $('leafHex').textContent=g.leaf||'（存檔種子模式，無 leaf）';
+  $('leafHex').textContent=g.leaf||'（存檔號碼模式，無 leaf）';
   $('leafLen').textContent=g.leaf?(hexToBytes(g.leaf)||[]).length:0;
   $('seedHex').textContent='0x'+g.seed.toString(16).padStart(8,'0');
   $('mapHash').textContent=mapHashOf(g.world);
