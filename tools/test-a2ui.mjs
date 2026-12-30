@@ -328,17 +328,17 @@ t('per-IP daily share limit 429 at 31st', limited);
   const rememberOk = (h) =>
     h.includes('id:"remember"') && h.includes('channel:"remember"')
     && h.includes('remember:playRemember') && h.includes('function playRemember(p)')
-    && h.includes('["herd","chain","deduce","remember","bank","wind"][initialSeed%6]')
-    && h.includes('["herd","chain","deduce","remember","bank","wind"].includes(d.channel)')
+    && h.includes('["herd","chain","deduce","remember","bank","wind","charge"][initialSeed%7]')
+    && h.includes('["herd","chain","deduce","remember","bank","wind","charge"].includes(d.channel)')
     && h.includes('cur.channel==="remember"?L(`背信拿了 ${score} 分`')
     && h.includes('cur.channel==="remember"?[L(`背信拿了 ${score} 分`')
-    && h.includes('Six ways to play') && h.includes('背信寄郵局')
+    && h.includes('Seven ways to play') && h.includes('背信寄郵局')
     && !h.includes('Five ways to play');
-  t('remember: 4th card + dispatch + routing %6 + verdict/share lines + six-ways copy', rememberOk(html));
+  t('remember: 4th card + dispatch + routing %7 + verdict/share lines + seven-ways copy', rememberOk(html));
   t('remember guard red if dispatch removed (negative)',
     !rememberOk(html.replace('remember:playRemember', 'remember:gone')));
-  t('remember guard red if fallback rotation back to %5 (negative)',
-    !rememberOk(html.replaceAll('[initialSeed%6]', '[initialSeed%5]')));
+  t('remember guard red if fallback rotation back to %6 (negative)',
+    !rememberOk(html.replaceAll('[initialSeed%7]', '[initialSeed%6]')));
   t('remember guard red if share card line removed (negative)',
     !rememberOk(html.replace('cur.channel==="remember"?[L(`背信拿了 ${score} 分`', 'cur.channel==="gone"?[L(`背信拿了 ${score} 分`')));
   // 玩家文案禁黑話：remember 卡/結算句不得出現 seed/eval/can/challenge 分
@@ -348,7 +348,7 @@ t('per-IP daily share limit 429 at 31st', limited);
     !/seed|eval|challenge\s*分/i.test(cardSeg + enSeg)
     && cardSeg.includes('背住 12 封信') && enSeg.includes('Memorize 12 letters'));
   // server：channel 白名單、關鍵字路由（中英）、參數 clamp、prompt 同步
-  t('server CHANNELS includes remember', CHANNELS.includes('remember') && CHANNELS.length === 6);
+  t('server CHANNELS includes remember', CHANNELS.includes('remember') && CHANNELS.length === 7);
   const fbZh = fallbackLevel('郵局要打烊了，我把信都忘了', 'test');
   const fbEn = fallbackLevel('I forgot where every letter goes', 'test', 'en');
   const fbCat = fallbackLevel('貓把布丁推下桌', 'test');
@@ -367,13 +367,13 @@ t('per-IP daily share limit 429 at 31st', limited);
   const prZh = buildLevelPrompts('郵局的信我都忘了').system;
   const prEn = buildLevelPrompts('I forgot the letters', 'en').system;
   t('prompts teach remember channel + law contract (ZH+EN, EN no CJK)',
-    prZh.includes('remember（郵局記信）') && prZh.includes('herd|chain|deduce|remember|bank|wind')
-    && prEn.includes('remember (post-office memory)') && prEn.includes('herd|chain|deduce|remember|bank|wind')
+    prZh.includes('remember（郵局記信）') && prZh.includes('herd|chain|deduce|remember|bank|wind|charge')
+    && prEn.includes('remember (post-office memory)') && prEn.includes('herd|chain|deduce|remember|bank|wind|charge')
     && !/[\u3400-\u9fff]/.test(prEn));
   // 無關鍵字 fallback 輪替六種：掃一串無關鍵字句，六種都要出現
   const seen = new Set();
   for (let i = 0; i < 300; i++) seen.add(fallbackLevel('今天天氣不錯啊' + i, 'test').channel);
-  t('no-keyword fallback rotates all six channels', seen.size === 6 && seen.has('remember') && seen.has('bank') && seen.has('wind'));
+  t('no-keyword fallback rotates all seven channels', seen.size === 7 && seen.has('remember') && seen.has('bank') && seen.has('wind') && seen.has('charge'));
 }
 
 // 最佳分＋獎牌＋同盤重玩守衛（2026-12-30）：分玩法最佳、deduce 只存
@@ -430,10 +430,10 @@ t('per-IP daily share limit 429 at 31st', limited);
     && h.includes('medals:[350,500,700,900]')
     && h.includes('cur.channel==="bank"?L(`烤箱麵包蛇拿了 ${score} 分`')
     && h.includes('cur.channel==="bank"?[L(`烤麵包蛇 ${score} 分`')
-    && h.includes('Six ways to play') && h.includes('烤箱麵包蛇')
+    && h.includes('Seven ways to play') && h.includes('烤箱麵包蛇')
     && h.includes('Math.floor(raw*0.4)')
     && !h.includes('Five ways to play');
-  t('bank: 5th card + dispatch + medals + verdict/share lines + crash-40% + six-ways copy', bankOk(html));
+  t('bank: 5th card + dispatch + medals + verdict/share lines + crash-40% + seven-ways copy', bankOk(html));
   t('bank guard red if dispatch removed (negative)',
     !bankOk(html.replace('bank:playBank', 'bank:gone')));
   t('bank guard red if crash keeps full score (negative)',
@@ -458,7 +458,7 @@ t('per-IP daily share limit 429 at 31st', limited);
     !/seed|eval|challenge\s*分/i.test(cardSeg + enSeg)
     && cardSeg.includes('貪夠就按出爐') && enSeg.includes('Take it out'));
   // server：channel 白名單、關鍵字路由（中英，bank 優先於 herd/chain）、clamp、prompt
-  t('server CHANNELS includes bank', CHANNELS.includes('bank') && CHANNELS.length === 6);
+  t('server CHANNELS includes bank', CHANNELS.includes('bank') && CHANNELS.length === 7);
   const fbZh = fallbackLevel('麵包蛇在烤箱裡太貪吃，不肯出爐', 'test');
   const fbEn = fallbackLevel('The greedy snake will not leave the oven', 'test', 'en');
   const fbCat = fallbackLevel('貓把布丁推下桌', 'test');
@@ -480,8 +480,8 @@ t('per-IP daily share limit 429 at 31st', limited);
   const prZh = buildLevelPrompts('麵包蛇太貪吃').system;
   const prEn = buildLevelPrompts('The greedy snake in the oven', 'en').system;
   t('prompts teach bank channel + law contract (ZH+EN, EN no CJK)',
-    prZh.includes('bank（烤箱麵包蛇）') && prZh.includes('herd|chain|deduce|remember|bank|wind')
-    && prEn.includes('bank (bread snake in an oven)') && prEn.includes('herd|chain|deduce|remember|bank|wind')
+    prZh.includes('bank（烤箱麵包蛇）') && prZh.includes('herd|chain|deduce|remember|bank|wind|charge')
+    && prEn.includes('bank (bread snake in an oven)') && prEn.includes('herd|chain|deduce|remember|bank|wind|charge')
     && !/[\u3400-\u9fff]/.test(prEn));
 }
 // 第六種經典動詞 wind 站上風處躲煙（2026-12-31）：重用 stand-upwind
@@ -497,10 +497,10 @@ t('per-IP daily share limit 429 at 31st', limited);
     && h.includes('medals:[120,170,200,230]')
     && h.includes('cur.channel==="wind"?L(`站上風處躲煙拿了 ${score} 分`')
     && h.includes('cur.channel==="wind"?[L(`躲煙 ${score} 分`')
-    && h.includes('Six ways to play') && h.includes('站上風處躲煙')
+    && h.includes('Seven ways to play') && h.includes('站上風處躲煙')
     && h.includes('catX>168&&catX<222)?1.5:1')
     && !h.includes('Five ways to play');
-  t('wind: 6th card + dispatch + medals + verdict/share lines + gold-1.5x + six-ways copy', windOk(html));
+  t('wind: 6th card + dispatch + medals + verdict/share lines + gold-1.5x + seven-ways copy', windOk(html));
   t('wind guard red if dispatch removed (negative)',
     !windOk(html.replace('wind:playWind', 'wind:gone')));
   t('wind guard red if gold spot multiplier removed (negative)',
@@ -514,7 +514,7 @@ t('per-IP daily share limit 429 at 31st', limited);
     !/seed|eval|challenge\s*分/i.test(cardSeg + enSeg)
     && cardSeg.includes('站到煙吹不到的地方') && enSeg.includes('where the smoke cannot reach'));
   // server：channel 白名單、關鍵字路由（中英，wind 優先於 bank 的烤）、clamp、prompt
-  t('server CHANNELS includes wind', CHANNELS.includes('wind') && CHANNELS.length === 6);
+  t('server CHANNELS includes wind', CHANNELS.includes('wind') && CHANNELS.length === 7);
   const fbZh = fallbackLevel('烤肉的煙一直往我這邊吹，站哪邊都流淚', 'test');
   const fbEn = fallbackLevel('The barbecue smoke keeps blowing at me', 'test', 'en');
   const fbOven = fallbackLevel('麵包蛇在烤箱裡太貪吃，不肯出爐', 'test');
@@ -537,10 +537,128 @@ t('per-IP daily share limit 429 at 31st', limited);
   const prZh = buildLevelPrompts('烤肉的煙一直吹我').system;
   const prEn = buildLevelPrompts('The barbecue smoke blows at me', 'en').system;
   t('prompts teach wind channel + law contract (ZH+EN, EN no CJK)',
-    prZh.includes('wind（站上風處躲煙）') && prZh.includes('herd|chain|deduce|remember|bank|wind')
-    && prEn.includes('wind (stand upwind)') && prEn.includes('herd|chain|deduce|remember|bank|wind')
+    prZh.includes('wind（站上風處躲煙）') && prZh.includes('herd|chain|deduce|remember|bank|wind|charge')
+    && prEn.includes('wind (stand upwind)') && prEn.includes('herd|chain|deduce|remember|bank|wind|charge')
     && !/[\u3400-\u9fff]/.test(prEn));
 }
+
+// 第七種經典動詞 charge 停針充電（2026-12-31）：重用 key-charge-cat
+// CORE（選座決定針速/綠區寬/收益、金心 1.5 倍＋連鎖上限 x3、黃區一半、
+// 紅區震飛 -30 電 -40 分、全滿加剩餘次數 x50），接挑戰宣判（分數高者
+// 贏）＋最佳/獎牌。sim 分層（6000 局 attempts7）：連點/亂停 avg -64
+// 全滿 0%／只停邊緣 -280／懂停綠區 485 全滿 91.5%／只等金心 413 全滿
+// 66%／懂選座 442 全滿 80.2%。負向改壞要紅。
+{
+  const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  const chargeOk = (h) =>
+    h.includes('id:"charge"') && h.includes('channel:"charge"')
+    && h.includes('charge:playCharge') && h.includes('function playCharge(p)')
+    && h.includes('medals:[300,400,480,560]')
+    && h.includes('cur.channel==="charge"?L(`停針充電拿了 ${score} 分`')
+    && h.includes('cur.channel==="charge"?[L(`充電 ${score} 分`')
+    && h.includes('Seven ways to play') && h.includes('停針充電')
+    && h.includes('let seat=SEATS[1]') /* 第一步預選中間座 */
+    && h.includes('Math.round(seat.gain*1.5)+Math.min(combo,3)*5') /* 金心連鎖上限 x3 */
+    && h.includes('phones[ki]=Math.max(0,phones[ki]-30)') /* 紅區倒扣電 */
+    && h.includes('elapsed>=p.timeSec') /* 45 秒擋永遠不點 */
+    && !h.includes('Six ways to play');
+  t('charge: 7th card + dispatch + medals + verdict/share lines + preselect/gold-chain/red-drain/timeout + seven-ways copy', chargeOk(html));
+  t('charge guard red if dispatch removed (negative)',
+    !chargeOk(html.replace('charge:playCharge', 'charge:gone')));
+  t('charge guard red if middle-seat preselect removed (negative)',
+    !chargeOk(html.replace('let seat=SEATS[1]', 'let seat=SEATS[0]')));
+  t('charge guard red if gold chain cap removed (negative)',
+    !chargeOk(html.replace('Math.min(combo,3)*5', 'combo*5')));
+  t('charge guard red if red-zone drain removed (negative)',
+    !chargeOk(html.replace('phones[ki]=Math.max(0,phones[ki]-30)', 'phones[ki]=phones[ki]')));
+  t('charge guard red if share card line removed (negative)',
+    !chargeOk(html.replace('cur.channel==="charge"?[L(`充電 ${score} 分`', 'cur.channel==="gone"?[L(`充電 ${score} 分`')));
+  // 玩家文案禁黑話：charge 卡/結算句不得出現 seed/eval/LLM/channel
+  const cardSeg = html.slice(html.indexOf('id:"charge"'), html.indexOf('id:"charge"') + 1200);
+  const enSeg = html.slice(html.indexOf('charge:{sentence:'), html.indexOf('charge:{sentence:') + 1600);
+  t('charge player copy has no jargon (seed/eval/LLM/channel)',
+    !/seed|eval|LLM/i.test(cardSeg.replace('channel:"charge"','') + enSeg)
+    && cardSeg.includes('針跑進綠區就按停') && enSeg.includes('Stop the needle in the green'));
+  // server：channel 白名單、關鍵字路由（中英；wind 煙、bank 烤箱優先，
+  // charge 不搶既有六句）、clamp、prompt
+  t('server CHANNELS includes charge', CHANNELS.includes('charge') && CHANNELS.length === 7);
+  const fbZh = fallbackLevel('手機剩 1%，充電線接觸不良，插頭一直跑', 'test');
+  const fbEn = fallbackLevel('My phone is at 1% and the charging plug keeps running away', 'test', 'en');
+  const fbWind = fallbackLevel('烤肉的煙一直往我這邊吹，站哪邊都流淚', 'test');
+  const fbOven = fallbackLevel('麵包蛇在烤箱裡太貪吃，不肯出爐', 'test');
+  const fbCat = fallbackLevel('貓把布丁推下桌', 'test');
+  const fbMail = fallbackLevel('郵局要打烊了，我把信都忘了', 'test');
+  const fbSmokeEn = fallbackLevel('The barbecue smoke keeps blowing at me', 'test', 'en');
+  const fbOvenEn = fallbackLevel('The greedy snake will not leave the oven', 'test', 'en');
+  t('fallback routing: ZH/EN charge sentences -> charge, smoke/oven/cat/mail keep theirs',
+    fbZh.channel === 'charge' && fbEn.channel === 'charge'
+    && fbWind.channel === 'wind' && fbOven.channel === 'bank'
+    && fbCat.channel === 'herd' && fbMail.channel === 'remember'
+    && fbSmokeEn.channel === 'wind' && fbOvenEn.channel === 'bank'
+    && fbZh.params.timeSec === 45 && fbZh.params.attempts === 7
+    && fbZh.params.quota >= 380 && fbZh.params.quota <= 420
+    && fbZh.params.speedPct >= 90 && fbZh.params.speedPct <= 110
+    && !/[\u3400-\u9fff]/.test(fbEn.title + fbEn.law));
+  const v = validateLevelOutput({ channel: 'charge', nouns: ['手機'], title: '剩 1% 的手機',
+    law: '針一直跑，停在綠區才充得到電，停在中間金心充更多，黃區只充一半，紅區插頭震飛倒扣電，三支手機充滿且達到目標分數才贏',
+    params: { quota: 99999, attempts: 99, speedPct: 999 } }, '手機剩 1% 充電線接觸不良');
+  t('LLM charge params clamped (quota<=460, attempts<=8, speedPct<=115)',
+    v.ok && v.params.quota === LEVEL_PARAMS.charge.quota.max
+    && v.params.attempts === 8 && v.params.speedPct === 115
+    && v.params.timeSec === 45);
+  const vLow = validateLevelOutput({ channel: 'charge', nouns: ['手機'], title: '剩 1% 的手機',
+    law: '針一直跑，停在綠區才充得到電，三支手機充滿且達到目標分數才贏',
+    params: { quota: 1, attempts: 1, speedPct: 1 } }, '手機剩 1% 充電線接觸不良');
+  t('LLM charge params clamped low (quota>=340, attempts>=6, speedPct>=85)',
+    vLow.ok && vLow.params.quota === 340 && vLow.params.attempts === 6
+    && vLow.params.speedPct === 85);
+  const prZh = buildLevelPrompts('手機剩 1% 充電線接觸不良').system;
+  const prEn = buildLevelPrompts('My phone battery is dying', 'en').system;
+  t('prompts teach charge channel + law contract (ZH+EN, EN no CJK)',
+    prZh.includes('charge（停針充電）') && prZh.includes('herd|chain|deduce|remember|bank|wind|charge')
+    && prEn.includes('charge (stop-the-needle charging)') && prEn.includes('herd|chain|deduce|remember|bank|wind|charge')
+    && !/[\u3400-\u9fff]/.test(prEn));
+  // 退化策略 sim（規則與 playCharge 一致，600 局）：連點/只停邊緣/只等
+  // 金心都不能贏過懂停綠區；永遠不點被 45 秒擋（分數 0）。
+  const ST = { slow: { gain: 30, width: 26, gold: 7, sigma: 3.9 },
+    mid: { gain: 50, width: 18, gold: 5, sigma: 6.0 },
+    fast: { gain: 75, width: 12, gold: 3.5, sigma: 8.8 } };
+  const simPlay = (strategy, seed) => {
+    let s = seed >>> 0;
+    const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296 };
+    const gauss = () => { let u = 0, w = 0; while (!u) u = r(); while (!w) w = r();
+      return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * w) };
+    const phones = [0, 0, 0]; let attempts = 7, combo = 0, score = 0;
+    if (strategy === 'idle') return 0;
+    while (attempts > 0 && phones.some(k => k < 100)) {
+      const ki = phones.findIndex(k => k < 100);
+      const st = ST.mid; const center = 35 + r() * 30; attempts--;
+      const pos = strategy === 'spam' ? r() * 100
+        : strategy === 'edge' ? (r() < .5 ? 2 : 98) + gauss() * 2
+        : center + gauss() * st.sigma * (strategy === 'goldwait' ? 1.35 : 1);
+      const d = Math.abs(pos - center);
+      if (d <= st.gold / 2) { const g = Math.round(st.gain * 1.5) + Math.min(combo, 3) * 5;
+        phones[ki] = Math.min(100, phones[ki] + g); combo++; score += g + 30; }
+      else if (d <= st.width / 2) { const g = st.gain + Math.min(combo, 3) * 5;
+        phones[ki] = Math.min(100, phones[ki] + g); combo++; score += g; }
+      else if (d <= st.width / 2 + 9) { const g = Math.round(st.gain / 2);
+        phones[ki] = Math.min(100, phones[ki] + g); combo = 0; score += g; }
+      else { phones[ki] = Math.max(0, phones[ki] - 30); combo = 0; score -= 40; }
+    }
+    if (phones.every(k => k >= 100)) score += attempts * 50;
+    return score;
+  };
+  const avg = (strategy) => { let sum = 0;
+    for (let i = 0; i < 600; i++) sum += simPlay(strategy, 100000 + i * 7);
+    return sum / 600; };
+  const aIdle = avg('idle'), aSpam = avg('spam'), aEdge = avg('edge'),
+    aGold = avg('goldwait'), aGreen = avg('green');
+  console.log('charge sim avg', { idle: aIdle, spam: Math.round(aSpam),
+    edge: Math.round(aEdge), goldwait: Math.round(aGold), green: Math.round(aGreen) });
+  t('charge degenerate strategies cannot beat stopping in the green',
+    aIdle === 0 && aSpam < 100 && aEdge < 0 && aGold < aGreen && aGreen > 400);
+}
+
 
 console.log(`\n${pass} pass, ${fail} fail`);
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
