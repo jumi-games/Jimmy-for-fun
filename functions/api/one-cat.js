@@ -74,8 +74,8 @@ export async function onRequestPost({ request, env }) {
   if (!env.DB) return errorResponse(503, 'db_not_bound', 'D1 未綁');
   if (browserOriginBlocked(request)) return errorResponse(403, 'origin', '來源不對');
   await ensure(env.DB);
-  const body = await readJsonBody(request).catch(() => null);
-  const cmd = body && body.cmd;
+  const parsed = await readJsonBody(request).catch(() => null);
+  const cmd = parsed && parsed.ok && parsed.body && parsed.body.cmd;
   if (!CMDS.includes(cmd)) return errorResponse(400, 'bad_cmd', '指令只有上下左右喵罐頭');
   const ip = request.headers.get('cf-connecting-ip') || 'local';
   const ipHash = await hashIp(ip);
