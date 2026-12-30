@@ -158,7 +158,7 @@ function meow(rate){
  s.connect(filter);s.start();
 }
 /* ---------- game state ---------- */
-var running=false,count=0,level=0,t0=performance.now(),lastDouble=0,frames=0,fps=60,fpsT=0,lowSince=0,raf=0,startWall=0;
+var running=false,count=0,level=0,t0=performance.now(),lastDouble=0,frames=0,levelFrames=0,fps=60,fpsT=0,lowSince=0,raf=0,startWall=0;
 var TIME_CAP=75000;
 function sizeFor(n){ /* sprite 尺寸隨數量縮，但下限保住 overdraw 崩壞點 */
   var s=0.30/Math.sqrt(Math.max(1,n/100));
@@ -187,20 +187,22 @@ function draw(now){
 }
 function loop(now){
   if(!running)return;
-  frames++;
+  frames++;levelFrames++;
   if(now-fpsT>=500){fps=Math.round(frames*1000/(now-fpsT));frames=0;fpsT=now;
     fpsEl.textContent=count.toLocaleString()+' 隻 · '+fps+' FPS'+(fps<20?' · 快不行了喵':'');
     if(filter)filter.frequency.value=800+fps*90;
   }
-  if(now-lastDouble>=1200&&count<CAP){
-    count=Math.min(CAP,count*2);level++;lastDouble=now;
-    countEl.textContent=count.toLocaleString();
-    meow(0.7+Math.min(0.8,level*0.07));
-    if(navigator.vibrate)navigator.vibrate(15);
+  /* 逐階過關：每階停留量測，達標才翻倍，死在哪階由量測決定不賽跑 */
+  if(now-lastDouble>=1400){
+    var levelFps=levelFrames*1000/(now-lastDouble);
+    if(levelFps<18&&count>=800)return settle('fps');
+    if(count<CAP){
+      count=Math.min(CAP,count*2);level++;lastDouble=now;levelFrames=0;
+      countEl.textContent=count.toLocaleString();
+      meow(0.7+Math.min(0.8,level*0.07));
+      if(navigator.vibrate)navigator.vibrate(15);
+    }
   }
-  if(fps<15&&count>=1600&&now-startWall>3000){if(!lowSince)lowSince=now;
-    if(now-lowSince>2000)return settle('fps');}
-  else lowSince=0;
   if(count>=CAP&&now-lastDouble>2500)return settle('cap');
   if(now-startWall>TIME_CAP)return settle('time');
   draw(now);
@@ -227,6 +229,7 @@ function settle(why){
   document.getElementById('certCause').textContent=finalGrade[1];
   document.getElementById('cert').style.display='block';
   stopBtn.style.display='none';startBtn.style.display='none';
+  fpsEl.textContent=count.toLocaleString()+' 隻 · 陣亡確認';
   meow(0.45);
   track('complete',{position:count});
   window.__jupuResult={count:count,why:why,fps:fps,fallback:fallback};
@@ -236,7 +239,7 @@ function start(){
   if(!AC)initAudio();
   if(AC&&AC.state==='suspended')AC.resume();
   document.getElementById('cert').style.display='none';
-  count=100;level=0;fps=60;lowSince=0;frames=0;
+  count=100;level=0;fps=60;lowSince=0;frames=0;levelFrames=0;
   countEl.textContent='100';
   startBtn.style.display='none';stopBtn.style.display='block';
   running=true;t0=performance.now();lastDouble=t0;fpsT=t0;startWall=t0;
