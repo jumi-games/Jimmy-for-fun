@@ -3,193 +3,316 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Rumi — Rust 焗米引擎實驗室</title>
-<meta name="description" content="同一套貓群步態＋steering，Rust WASM 和 JS 正面對決。點哪裡，罐頭就丟哪裡，整群焗米衝過去。">
-<meta property="og:title" content="Rumi — Rust 焗米">
-<meta property="og:description" content="Rust 編譯的貓群引擎跑在瀏覽器裡，跟 JS 版同場競速。">
+<title>十萬隻焗米搶一罐 — Rumi Rust 引擎</title>
+<meta name="description" content="每一隻焗米都是 Rust 真模擬：步態、steering、spatial hash。一直按貓×2，看你的手機死在第幾隻。點哪裡，罐頭丟哪裡，十萬隻衝過去。">
+<meta property="og:title" content="十萬隻焗米搶一罐">
+<meta property="og:description" content="Rust 真模擬每一隻貓。按到手機投降，領死亡證明書。">
 <meta property="og:image" content="https://jumi-games.pages.dev/assets/jumi-photo.jpg">
 <link rel="stylesheet" href="../../assets/mobile.css">
 <style>
-*{box-sizing:border-box}html,body{margin:0;height:100%;background:#1d1712;color:#fff7ea;font-family:system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#171008;color:#fff7ea;font-family:system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.hud{position:fixed;top:0;left:0;right:0;padding:12px 16px;text-align:center;pointer-events:none;text-shadow:0 2px 10px #000}
-.hud h1{font-size:clamp(22px,6vw,38px);margin:0}
-.hud .sub{opacity:.88;font-size:14px;margin-top:3px}
-#stats{font-size:15px;font-variant-numeric:tabular-nums;margin-top:6px;color:#ffb347;font-weight:700}
-.panel{position:fixed;left:0;right:0;bottom:0;padding:12px 14px 22px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;background:linear-gradient(transparent,rgba(10,6,3,.9) 45%)}
-button{font:inherit;border:0;border-radius:999px;padding:12px 20px;font-size:16px;font-weight:900;cursor:pointer;background:#ff8c42;color:#2a1503}
-button.ghost{background:rgba(255,247,234,.16);color:#fff7ea}
-button.on{outline:3px solid #fff7ea}
-#bench{width:100%;text-align:center;font-size:14px;min-height:20px;color:#ffd9a8}
-.note{width:100%;text-align:center;font-size:12px;opacity:.65}
+.vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,rgba(0,0,0,0) 45%,rgba(0,0,0,.55) 100%)}
+.hud{position:fixed;top:0;left:0;right:0;padding:14px 16px 26px;text-align:center;pointer-events:none;text-shadow:0 2px 14px #000;background:linear-gradient(rgba(10,5,2,.88),rgba(10,5,2,0))}
+.hud h1{font-size:clamp(25px,7.6vw,46px);margin:0;font-weight:900;letter-spacing:.01em;white-space:nowrap}
+.hud h1 .n{color:#ffb347}
+.hud .sub{opacity:.92;font-size:15px;margin-top:4px;font-weight:700}
+#stats{display:inline-block;font-size:12.5px;max-width:96vw;white-space:nowrap;font-variant-numeric:tabular-nums;margin-top:7px;color:#ffb347;font-weight:900;background:rgba(10,5,2,.72);border-radius:999px;padding:5px 14px}
+#challenge{display:none;margin:8px auto 0;max-width:520px;background:rgba(255,140,66,.18);border:1px dashed #ff8c42;border-radius:12px;padding:7px 12px;font-weight:800}
+#banner{display:none;margin:10px auto 0;max-width:520px;font-size:clamp(24px,7vw,38px);font-weight:900;color:#ffb347;text-shadow:0 3px 18px #000}
+#can{position:fixed;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#ffd9a8,#ffb347 55%,#b96a14);border:4px solid #8a4b12;color:#5c2d05;font-weight:900;font-size:28px;display:flex;align-items:center;justify-content:center;pointer-events:none;box-shadow:0 0 34px rgba(255,179,71,.75);z-index:3}
+.panel{position:fixed;left:0;right:0;bottom:0;padding:10px 14px 24px;display:flex;flex-wrap:wrap;gap:9px;justify-content:center;align-items:center;background:linear-gradient(transparent,rgba(10,5,2,.92) 42%);z-index:4}
+button{font:inherit;border:0;border-radius:999px;cursor:pointer;font-weight:900}
+#double{background:#ff8c42;color:#2a1503;font-size:clamp(22px,6vw,30px);padding:17px 38px;box-shadow:0 8px 34px rgba(255,140,66,.55)}
+#double:active{transform:scale(.96)}
+#double:disabled{opacity:.45}
+.ghost{background:rgba(255,247,234,.16);color:#fff7ea;font-size:15px;padding:12px 18px}
+.note{width:100%;text-align:center;font-size:12px;opacity:.68}
+#cert{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(8,4,2,.86);z-index:9;padding:18px}
+#cert img{max-height:68vh;max-width:92vw;border-radius:16px;border:3px solid #ff8c42}
+#cert .row{display:flex;gap:9px;flex-wrap:wrap;justify-content:center}
+#cert button{background:#ff8c42;color:#2a1503;font-size:17px;padding:13px 24px}
+#cert button.ghost{background:rgba(255,247,234,.16);color:#fff7ea}
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
+<div class="vig"></div>
+<div id="can">罐</div>
 <div class="hud">
-  <h1>Rumi — Rust 焗米</h1>
-  <div class="sub">點哪裡，罐頭丟哪裡，整群焗米衝過去搶</div>
+  <h1><span class="n" id="titleN">100</span> 隻焗米搶一罐</h1>
+  <div class="sub">每一隻都是 Rust 真模擬 · 點哪裡，罐頭丟哪裡</div>
+  <div id="challenge"></div><div id="banner"></div>
   <div id="stats">引擎載入中…</div>
 </div>
 <div class="panel">
-  <button id="engWasm" class="on">Rust WASM</button>
-  <button id="engJs" class="ghost">JS 版</button>
-  <button id="more" class="ghost">貓 ×2</button>
-  <button id="benchBtn">競速 500 貓 × 600 步</button>
-  <div id="bench"></div>
-  <div class="note">Rumi 實驗室 · 同一套步態＋steering 數學，Rust 與 JS 同場 · 34KB WASM，零 wasm-bindgen</div>
+  <button id="double">貓 ×2</button>
+  <button id="settle" class="ghost">結算領證書</button>
+  <button id="sound" class="ghost">聲音：開</button>
+  <div class="note">Rumi Rust 引擎室 · 按到手機投降為止</div>
 </div>
-<script type="module">
-import { createWorld, stepWorld, checksum } from './engine.js';
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-const stats = document.getElementById('stats'), benchOut = document.getElementById('bench');
-let W = 0, H = 0;
-function resize(){ W = cv.width = innerWidth * devicePixelRatio; H = cv.height = innerHeight * devicePixelRatio; }
-addEventListener('resize', resize); resize();
+<div id="cert">
+  <img id="certImg" alt="焗米死亡證明書">
+  <div class="row">
+    <button id="dl">下載證明書</button>
+    <button id="share">丟給朋友挑戰</button>
+    <button id="again" class="ghost">再壓一次</button>
+  </div>
+</div>
+<script>
+'use strict';
+var cv=document.getElementById('cv'),stats=document.getElementById('stats'),
+    titleN=document.getElementById('titleN'),canEl=document.getElementById('can'),
+    doubleBtn=document.getElementById('double');
+var CAP=102400,cats=100,target={x:0,z:0},wasm=null,dead=false,soundOn=true;
+var params=new URLSearchParams(location.search);
+var challengeTarget=parseInt(params.get('target')||'0',10),challengeBy=params.get('by')||'';
+if(challengeTarget>0){var ch=document.getElementById('challenge');ch.style.display='block';
+  ch.textContent=(challengeBy||'有人')+' 撐到 '+challengeTarget.toLocaleString()+' 隻，你的手機呢？';}
+function track(ev,extra){try{if(window.JumiPlay)JumiPlay.track(ev,extra||{},true);}catch(e){}}
 
-let wasm = null, engine = 'wasm', cats = 160;
-let jsWorld = createWorld(cats, 42);
-let target = { x: 8, z: -6 };
-const meow = new Audio('../../assets/meow/meow-06.mp3');
+/* ---------- WebGL2 instanced real Jumi heads ---------- */
+var gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
+var prog=null,tex=null,stateBuf=null,loc={};
+function shader(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
+function initGL(){
+  var vs='#version 300 es\n'+
+  'layout(location=0) in vec2 corner;layout(location=1) in vec4 st;\n'+
+  'uniform vec2 uRes;uniform float uScale;uniform float uSize;\n'+
+  'out vec2 vUv;out float vShade;\n'+
+  'void main(){float i=float(gl_InstanceID);\n'+
+  'float bob=sin((st.w+fract(i*0.61803))*6.2831)*0.16;\n'+
+  'vec2 center=vec2(st.x,-(st.y+bob))*uScale;\n'+
+  'vec2 c=corner;c.x*=(cos(st.z)>=0.0?1.0:-1.0);\n'+
+  'float tilt=clamp(sin(st.z),-1.0,1.0)*0.20+sin((st.w+fract(i*0.37))*6.2831)*0.07;\n'+
+  'mat2 rot=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt));\n'+
+  'vec2 p=center+rot*(c*uSize)*uScale;\n'+
+  'p.x*=uRes.y/uRes.x;\n'+
+  'vUv=corner+0.5;vShade=0.82+fract(i*0.61803)*0.3;\n'+
+  'gl_Position=vec4(p,0.0,1.0);}';
+  var fs='#version 300 es\nprecision mediump float;in vec2 vUv;in float vShade;\n'+
+  'uniform sampler2D uTex;out vec4 o;\n'+
+  'void main(){vec4 c=texture(uTex,vec2(vUv.x,1.0-vUv.y));\n'+
+  'if(c.a<0.08)discard;o=vec4(c.rgb*vShade,c.a);}';
+  prog=gl.createProgram();
+  gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));
+  gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));
+  gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error('link fail');
+  var quad=new Float32Array([-0.5,-0.5,0.5,-0.5,-0.5,0.5,0.5,0.5]);
+  var qb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,qb);
+  gl.bufferData(gl.ARRAY_BUFFER,quad,gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  stateBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,stateBuf);
+  gl.bufferData(gl.ARRAY_BUFFER,CAP*4*4,gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,0,0);
+  gl.vertexAttribDivisor(1,1);
+  tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([240,140,46,255]));
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  var img=new Image();
+  img.onload=function(){gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);};
+  img.src='../../assets/jumi-head-keyed.webp';
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  ['uRes','uScale','uSize'].forEach(function(n){loc[n]=gl.getUniformLocation(prog,n);});
+}
+function resize(){var dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.floor(innerWidth*dpr);cv.height=Math.floor(innerHeight*dpr);
+  if(gl)gl.viewport(0,0,cv.width,cv.height);placeCan();}
+addEventListener('resize',resize);
 
-async function loadWasm(){
-  const res = await fetch('./rumi_wasm.wasm');
-  const { instance } = await WebAssembly.instantiate(await res.arrayBuffer(), {});
-  wasm = instance.exports;
-  wasm.rumi_init(cats, 42);
-  wasm.rumi_set_target(target.x, target.z);
+/* world: arena half 70; scale so arena height fills screen */
+function scale(){return 2/150;}
+function placeCan(){
+  var s=scale(),x=(target.x*s*(cv.height/cv.width)*0.5+0.5)*innerWidth,
+      y=(-target.z*s*0.5+0.5)*innerHeight;
+  canEl.style.left=x+'px';canEl.style.top=y+'px';
 }
-function reset(){
-  jsWorld = createWorld(cats, 42);
-  jsWorld.tx = target.x; jsWorld.tz = target.z;
-  if (wasm){ wasm.rumi_init(cats, 42); wasm.rumi_set_target(target.x, target.z); }
+function toWorld(px,py){
+  var s=scale();
+  return {x:((px/innerWidth)-0.5)*2/(s*(cv.height/cv.width)),
+          z:-(((py/innerHeight)-0.5)*2)/s};
 }
-function setEngine(e){
-  engine = e;
-  document.getElementById('engWasm').className = e === 'wasm' ? 'on' : 'ghost';
-  document.getElementById('engJs').className = e === 'js' ? 'on' : 'ghost';
-  reset();
-}
-document.getElementById('engWasm').onclick = () => setEngine('wasm');
-document.getElementById('engJs').onclick = () => setEngine('js');
-document.getElementById('more').onclick = () => { cats = Math.min(4096, cats * 2); reset(); };
 
-const SCALE = () => Math.min(W, H) / 46;
-function toWorld(px, py){
-  const s = SCALE();
-  return { x: (px * devicePixelRatio - W / 2) / s, z: (py * devicePixelRatio - H / 2) / s };
+/* ---------- sound: meow chorus + purr + stampede rumble ---------- */
+var AC=null,meowBufs=[],rumbleGain=null,purrGain=null;
+function initAudio(){
+  if(AC||!soundOn)return;
+  try{
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    ['meow-06','meow-07','meow-03'].forEach(function(n){
+      fetch('../../assets/meow/'+n+'.mp3').then(function(r){return r.arrayBuffer();})
+        .then(function(b){return AC.decodeAudioData(b);})
+        .then(function(buf){meowBufs.push(buf);}).catch(function(){});
+    });
+    var len=AC.sampleRate*2,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0),last=0;
+    for(var i=0;i<len;i++){var w=Math.random()*2-1;last=(last+0.02*w)/1.02;d[i]=last*3.2;}
+    var src=AC.createBufferSource();src.buffer=buf;src.loop=true;
+    var lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=140;
+    rumbleGain=AC.createGain();rumbleGain.gain.value=0;
+    src.connect(lp);lp.connect(rumbleGain);rumbleGain.connect(AC.destination);src.start();
+    fetch('../../assets/meow/purr-01.mp3').then(function(r){return r.arrayBuffer();})
+      .then(function(b){return AC.decodeAudioData(b);}).then(function(b){
+        var s=AC.createBufferSource();s.buffer=b;s.loop=true;
+        purrGain=AC.createGain();purrGain.gain.value=0.12;
+        s.connect(purrGain);purrGain.connect(AC.destination);s.start();
+      }).catch(function(){});
+  }catch(e){}
 }
-cv.addEventListener('pointerdown', e => {
-  target = toWorld(e.clientX, e.clientY);
-  jsWorld.tx = target.x; jsWorld.tz = target.z;
-  if (wasm) wasm.rumi_set_target(target.x, target.z);
-  meow.currentTime = 0; meow.play().catch(() => {});
-});
-
-document.getElementById('benchBtn').onclick = async () => {
-  benchOut.textContent = '競速中…';
-  await new Promise(r => setTimeout(r, 30));
-  const N = 500, STEPS = 600;
-  let t0 = performance.now();
-  const jw = createWorld(N, 42);
-  for (let i = 0; i < STEPS; i++) stepWorld(jw, 1 / 60);
-  const jsMs = performance.now() - t0, jsSum = checksum(jw);
-  let wasmMs = NaN, wasmSum = NaN;
-  if (wasm){
-    wasm.rumi_init(N, 42); wasm.rumi_set_target(14, 0);
-    t0 = performance.now();
-    wasmSum = wasm.rumi_bench(STEPS);
-    wasmMs = performance.now() - t0;
+function chorus(n){
+  if(!AC||!soundOn||!meowBufs.length)return;
+  var voices=Math.min(14,2+Math.floor(Math.log2(Math.max(1,n/100)))*2);
+  for(var i=0;i<voices;i++){
+    var s=AC.createBufferSource();
+    s.buffer=meowBufs[i%meowBufs.length];
+    s.playbackRate.value=0.8+Math.random()*0.7+Math.min(0.5,n/CAP);
+    var g=AC.createGain();g.gain.value=0.16;
+    s.connect(g);g.connect(AC.destination);
+    s.start(AC.currentTime+i*0.07+Math.random()*0.12);
   }
-  benchOut.textContent = `JS ${jsMs.toFixed(0)} ms · Rust WASM ${wasmMs.toFixed(0)} ms · WASM 快 ${(jsMs / wasmMs).toFixed(1)}×（checksum JS ${jsSum.toFixed(1)} / WASM ${wasmSum.toFixed(1)}）`;
-  reset();
+  if(rumbleGain)rumbleGain.gain.setTargetAtTime(Math.min(0.85,n/CAP*0.9),AC.currentTime,0.4);
+  if(purrGain)purrGain.gain.setTargetAtTime(0.10+Math.min(0.25,n/CAP*0.3),AC.currentTime,0.4);
+}
+document.getElementById('sound').onclick=function(){
+  soundOn=!soundOn;this.textContent='聲音：'+(soundOn?'開':'關');
+  if(!soundOn&&AC)AC.suspend();else if(AC)AC.resume();
 };
 
-function drawCat(x, z, vx, vz, phase, gait, bob){
-  const s = SCALE();
-  const px = W / 2 + x * s, py = H / 2 + z * s + bob * s * 0.4;
-  const ang = Math.atan2(vz, vx || 0.0001);
-  const r = Math.max(4, s * 0.30);
-  ctx.save(); ctx.translate(px, py); ctx.rotate(ang);
-  // legs: four feet, phase-offset by gait
-  const offs = [[0.25,0.75,0,0.5],[0,0.5,0.5,0],[0.55,0.65,0,0.1]][gait];
-  ctx.strokeStyle = '#e8e0d0'; ctx.lineWidth = Math.max(1.5, r * 0.22); ctx.lineCap = 'round';
-  const hip = [[0.55,0.42],[0.55,-0.42],[-0.55,0.42],[-0.55,-0.42]];
-  for (let i = 0; i < 4; i++){
-    const swing = Math.sin((phase + offs[i]) * Math.PI * 2) * 0.55;
-    ctx.beginPath();
-    ctx.moveTo(hip[i][0] * r, hip[i][1] * r);
-    ctx.lineTo((hip[i][0] + swing) * r, hip[i][1] * r * 1.55);
-    ctx.stroke();
-  }
-  // body: orange back, white belly stripe
-  ctx.fillStyle = '#f08c2e';
-  ctx.beginPath(); ctx.ellipse(0, 0, r * 1.15, r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#fff7ea';
-  ctx.beginPath(); ctx.ellipse(r * 0.15, r * 0.34, r * 0.8, r * 0.34, 0, 0, Math.PI * 2); ctx.fill();
-  // head + ears
-  ctx.fillStyle = '#f08c2e';
-  ctx.beginPath(); ctx.arc(r * 1.15, 0, r * 0.55, 0, Math.PI * 2); ctx.fill();
-  for (const side of [-1, 1]){
-    ctx.beginPath();
-    ctx.moveTo(r * 0.95, side * r * 0.42);
-    ctx.lineTo(r * 1.05, side * r * 0.95);
-    ctx.lineTo(r * 1.45, side * r * 0.5);
-    ctx.closePath(); ctx.fill();
-  }
-  ctx.restore();
+/* ---------- engine ---------- */
+function reset(n,grow){
+  cats=n;dead=false;
+  titleN.textContent=n.toLocaleString();
+  doubleBtn.disabled=n>=CAP;
+  doubleBtn.textContent=n>=CAP?'十萬了，壓不動了':'貓 ×2 → '+(n*2).toLocaleString()+' 隻';
+  if(wasm){if(grow&&wasm.rumi_grow)wasm.rumi_grow(n,42);else wasm.rumi_init(n,42);wasm.rumi_set_target(target.x,target.z);}
 }
+doubleBtn.onclick=function(){
+  initAudio();if(AC&&AC.state==='suspended')AC.resume();
+  if(cats>=CAP)return;
+  reset(Math.min(CAP,cats*2),true);
+  var milestones={6400:'六千四百隻，貓海嘯來了',25600:'兩萬五千隻，地面消失',102400:'十萬隻，顯卡在哭'};
+  if(milestones[cats]){var b=document.getElementById('banner');b.textContent=milestones[cats];b.style.display='block';
+    setTimeout(function(){b.style.display='none';},2600);}
+  chorus(cats);
+  track('game_started',{game:'lab-rumi',cats:cats});
+};
+cv.addEventListener('pointerdown',function(e){
+  initAudio();if(AC&&AC.state==='suspended')AC.resume();
+  target=toWorld(e.clientX,e.clientY);
+  target.x=Math.max(-68,Math.min(68,target.x));
+  target.z=Math.max(-68,Math.min(68,target.z));
+  if(wasm)wasm.rumi_set_target(target.x,target.z);
+  placeCan();chorus(Math.min(cats,6400));
+});
 
-let last = performance.now(), fps = 60, stepMs = 0;
+var fps=60,engineMs=0,last=performance.now(),lowSince=0,startedAt=Date.now(),nearCan=0,lastNear=0;
 function frame(now){
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  fps = fps * 0.92 + (1 / Math.max(dt, 1e-4)) * 0.08;
-  const t0 = performance.now();
-  let state = null;
-  if (engine === 'wasm' && wasm){
-    wasm.rumi_step(1 / 60);
-    const ptr = wasm.rumi_state_ptr(), stride = wasm.rumi_stride();
-    state = new Float32Array(wasm.memory.buffer, ptr, cats * stride);
-    stepMs = stepMs * 0.9 + (performance.now() - t0) * 0.1;
-  } else {
-    stepWorld(jsWorld, 1 / 60);
-    stepMs = stepMs * 0.9 + (performance.now() - t0) * 0.1;
-  }
-  // night-market ground
-  ctx.fillStyle = '#241a12'; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = 'rgba(255,179,71,.08)'; ctx.lineWidth = 1;
-  const s = SCALE();
-  for (let gx = -24; gx <= 24; gx += 4){
-    ctx.beginPath(); ctx.moveTo(W/2 + gx*s, 0); ctx.lineTo(W/2 + gx*s, H); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, H/2 + gx*s); ctx.lineTo(W, H/2 + gx*s); ctx.stroke();
-  }
-  // the can
-  const cx = W/2 + target.x*s, cy = H/2 + target.z*s;
-  ctx.fillStyle = '#ffb347';
-  ctx.beginPath(); ctx.arc(cx, cy, s*0.95, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = '#8a4b12';
-  ctx.beginPath(); ctx.arc(cx, cy, s*0.62, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = '#fff7ea'; ctx.font = `900 ${Math.max(12, s*0.85)}px system-ui`;
-  ctx.textAlign = 'center'; ctx.fillText('罐', cx, cy + s*0.3);
-  if (state){
-    const stride = wasm.rumi_stride();
-    for (let i = 0; i < cats; i++){
-      const b = i * stride;
-      drawCat(state[b], state[b+1], state[b+2], state[b+3], state[b+4], state[b+5]|0, state[b+6]);
-    }
-  } else {
-    for (const c of jsWorld.cats){
-      const sp = Math.hypot(c.vx, c.vz);
-      drawCat(c.x, c.z, c.vx, c.vz, c.phase, sp < 1.6 ? 0 : sp < 4.5 ? 1 : 2, 0);
-    }
-  }
-  stats.textContent = `${engine === 'wasm' ? 'Rust WASM' : 'JS'} · ${cats} 隻焗米 · ${fps.toFixed(0)} fps · 引擎 ${stepMs.toFixed(2)} ms/步`;
+  var dt=Math.min(0.1,(now-last)/1000);last=now;
+  if(dt>0)fps=fps*0.92+(1/dt)*0.08;
+  if(!wasm||!gl)return;
+  var t0=performance.now();
+  wasm.rumi_step(1/60);
+  engineMs=engineMs*0.9+(performance.now()-t0)*0.1;
+  var ptr=wasm.rumi_state_ptr();
+  var state=new Float32Array(wasm.memory.buffer,ptr,cats*4);
+  gl.bindBuffer(gl.ARRAY_BUFFER,stateBuf);
+  gl.bufferSubData(gl.ARRAY_BUFFER,0,state);
+  if(now-lastNear>500){lastNear=now;nearCan=wasm.rumi_near_can?wasm.rumi_near_can(4):0;}
+  gl.clearColor(0.10,0.065,0.035,1);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.useProgram(prog);
+  gl.uniform2f(loc.uRes,cv.width,cv.height);
+  gl.uniform1f(loc.uScale,scale());
+  gl.uniform1f(loc.uSize,Math.max(1.05,Math.min(6.0,112/Math.sqrt(cats))));
+  gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,cats);
+  stats.textContent=cats.toLocaleString()+' 隻 · '+fps.toFixed(0)+' FPS · Rust '+engineMs.toFixed(1)+' ms/步 · '+nearCan.toLocaleString()+' 隻摸到罐'+
+    (fps<15?' · 快死了喵':'');
+  if(!dead&&cats>=6400&&fps<12){
+    if(!lowSince)lowSince=now;
+    else if(now-lowSince>2000)settle('你的手機投降了');
+  }else lowSince=0;
 }
-loadWasm().then(() => requestAnimationFrame(frame)).catch(e => {
-  stats.textContent = 'WASM 載入失敗，改用 JS：' + e.message;
-  setEngine('js'); requestAnimationFrame(frame);
-});
+
+/* ---------- death certificate ---------- */
+function grade(n,f){
+  if(f>=30&&n>=102400)return '十萬隻還跑 '+f.toFixed(0)+' FPS，這手機是怪物';
+  if(n>=102400)return '顯卡殺手，貓已佔領';
+  if(n>=51200)return '五萬貓壓境';
+  if(n>=25600)return '貓海嘯';
+  if(n>=12800)return '一萬隻還站著';
+  if(n>=6400)return '六千貓小意思';
+  return '還沒壓到就結算，膽小貓';
+}
+var certURL='';
+function settle(cause){
+  if(dead)return;dead=true;
+  track('complete',{game:'lab-rumi',cats:cats,fps:Math.round(fps)});
+  var c=document.createElement('canvas');c.width=1080;c.height=1350;
+  var x=c.getContext('2d');
+  x.fillStyle='#171008';x.fillRect(0,0,1080,1350);
+  x.strokeStyle='#ff8c42';x.lineWidth=10;x.strokeRect(36,36,1008,1278);
+  x.fillStyle='#ffb347';x.textAlign='center';
+  x.font='900 64px system-ui';x.fillText('焗米死亡證明書',540,150);
+  x.fillStyle='#fff7ea';x.font='700 34px system-ui';
+  x.fillText(cause||'結算',540,220);
+  x.font='900 150px system-ui';x.fillStyle='#ff8c42';
+  x.fillText(cats.toLocaleString(),540,430);
+  x.fillStyle='#fff7ea';x.font='900 52px system-ui';
+  x.fillText('隻焗米同屏搶一罐',540,520);
+  x.font='700 40px system-ui';x.fillStyle='#ffd9a8';
+  x.fillText(grade(cats,fps),540,620);
+  x.font='500 34px system-ui';x.fillStyle='#fff7ea';
+  x.fillText('結算時 '+fps.toFixed(0)+' FPS · Rust 引擎 '+engineMs.toFixed(1)+' ms/步',540,710);
+  x.fillText('每一隻位置都是 Rust 真模擬',540,760);
+  x.fillText('頭像是同一張真焗米，複製十萬次',540,812);
+  var img=new Image();
+  img.onload=function(){
+    x.drawImage(img,340,830,400,400);
+    x.font='700 32px system-ui';x.fillStyle='#ffb347';
+    x.fillText('jumi-games.pages.dev/lab/rumi',540,1290);
+    certURL=c.toDataURL('image/png');
+    document.getElementById('certImg').src=certURL;
+    document.getElementById('cert').style.display='flex';
+  };
+  img.src='../../assets/jumi-head-keyed.webp';
+  chorus(cats);
+}
+document.getElementById('settle').onclick=function(){initAudio();settle(fps<15?'你的手機投降了':'手機還活著，自己結算的');};
+document.getElementById('dl').onclick=function(){
+  var a=document.createElement('a');a.href=certURL;a.download='rumi-cert-'+cats+'.png';a.click();
+  track('share_clicked',{game:'lab-rumi',kind:'png'});
+};
+document.getElementById('share').onclick=function(){
+  var url=location.origin+location.pathname+'?target='+cats+'&by='+encodeURIComponent('一隻焗米');
+  var text='我撐到 '+cats.toLocaleString()+' 隻焗米同屏搶罐，你的手機呢？ '+url;
+  track('share_clicked',{game:'lab-rumi',kind:'challenge'});
+  if(navigator.share)navigator.share({text:text,url:url}).catch(function(){});
+  else if(navigator.clipboard)navigator.clipboard.writeText(text);
+};
+document.getElementById('again').onclick=function(){
+  document.getElementById('cert').style.display='none';reset(100);
+};
+
+/* ---------- boot ---------- */
+resize();
+if(!gl){stats.textContent='這台裝置沒有 WebGL2，十萬貓進不來喵';}
+else{
+  try{initGL();}catch(e){stats.textContent='WebGL 壞了：'+e.message;}
+  fetch('./rumi_wasm.wasm').then(function(r){return r.arrayBuffer();})
+    .then(function(b){return WebAssembly.instantiate(b,{});})
+    .then(function(res){
+      wasm=res.instance.exports;window.__rumi=function(){var ptr=wasm.rumi_state_ptr();var st=new Float32Array(wasm.memory.buffer,ptr,Math.min(cats,8)*4);return {cats:cats,ptr:ptr,first:Array.from(st),mean:wasm.rumi_mean_dist()};};
+      reset(100);placeCan();
+      track('game_started',{game:'lab-rumi',cats:100});
+      requestAnimationFrame(frame);
+    }).catch(function(e){stats.textContent='Rust 引擎載入失敗：'+e.message;});
+}
 </script>
+<script src="../../assets/mobile.js" defer></script>
 </body>
 </html>
