@@ -31,6 +31,9 @@ Gemini Apps 內建 Lyria 可生成音樂並下載 MP3、每首有 AI 浮水印�
 | lyria-theme-8bit.mp3 | 66.8s | 主題曲 8-bit 版《Ready Player Paws》，Gemini Lyria 3 生成 2026-12-26，授權待確認（AI 生成） | 首頁 footer「8-bit 主題曲」鈕 |
 | lyria-theme-jazz.mp3 | 62.5s | 主題曲爵士版《Midnight Snack for Baked Rice》，Gemini Lyria 3 生成 2026-12-26，授權待確認（AI 生成） | 首頁 footer「爵士主題曲」鈕 |
 | lyria-theme-temple-fair.mp3 | 61.3s | 主題曲廟會版《Festive Paws at Midnight》（鑼鼓嗩吶），Gemini Lyria 3 生成 2026-12-26，授權待確認（AI 生成） | 首頁 footer「廟會主題曲」鈕 |
+| lyria-theme-garbage-truck.mp3 | 61.8s | 主題曲垃圾車致敬版《橘貓與垃圾車》（原創旋律、不抄既有曲），Gemini Lyria 3 生成 2026-12-30，授權待確認（AI 生成） | 一鍵追垃圾車（首次按下後播放）、首頁 footer 試聽 |
+| lyria-short-loop-noisy.mp3 | 15.0s loop | 短影音配樂「吵」《橘貓討罐音樂》（Lyria 全曲 62.8s 剪 5–20s＋頭尾淡入淡出），Gemini Lyria 3 生成 2026-12-30，授權待確認（AI 生成） | 首頁 footer 試聽（短影音素材） |
+| lyria-short-loop-hungry.mp3 | 15.0s loop | 短影音配樂「餓」《餓貓 Lo-fi 循環曲》（Lyria 全曲 62.7s 剪 10–25s＋頭尾淡入淡出），Gemini Lyria 3 生成 2026-12-30，授權待確認（AI 生成） | 首頁 footer 試聽（短影音素材） |
 | theme-jumi-night-market.mp3 | 43.6s | 主題曲：夜市五聲音階＋合成喵呼應，吵餓貓 | 待接首頁/MV |
 | bgm-cheerful-loop.mp3 | 15.0s loop | 輕快 | 畫線餵焗米 |
 | bgm-tense-loop.mp3 | 13.7s loop | 緊張追逐 | 待接（競速/防守類） |
@@ -41,7 +44,7 @@ Gemini Apps 內建 Lyria 可生成音樂並下載 MP3、每首有 AI 浮水印�
 | jingle-can-open.mp3 | 1.1s | 罐頭開啟＋合成喵 | 待接 |
 | jingle-levelup.mp3 | 2.1s | 升級 | 待接 |
 
-程序合成曲 64kbps、Lyria 曲 96kbps（2026-12-26 主題曲變體三首因 repo 120MB 預算壓 64kbps）。播放器：`assets/jumi-music.js`
+程序合成曲 64kbps、Lyria 曲原 96kbps，2026-12-26 起因 repo 120MB 預算新曲壓 64kbps，2026-12-30 六首舊全曲亦改壓 64kbps 騰預算。播放器：`assets/jumi-music.js`
 （`JumiMusic.play/jingle/mountButton`，靜音狀態存 localStorage）。
 
 ## 缺口（原盤點）
