@@ -54,8 +54,9 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:pointer}
 .legend{display:flex;gap:8px;justify-content:center}
 .legend div{background:#f5eedd;color:#17382a;border:2px solid #17382a;border-radius:4px;padding:9px 10px;font-size:13px;font-weight:900;line-height:1.55;box-shadow:3px 3px 0 rgba(0,0,0,.45)}
 .legend div:nth-child(2){transform:rotate(.8deg)}.legend div:nth-child(3){transform:rotate(-.8deg)}
-#jumi-fs{top:auto!important;bottom:14px!important;left:auto!important;right:14px!important;z-index:20!important;background:#f5eedd!important;color:#17382a!important;border:2px solid #17382a!important;border-radius:4px!important;box-shadow:3px 3px 0 rgba(0,0,0,.45)!important}
+#jumi-fs{top:148px!important;bottom:auto!important;left:14px!important;right:auto!important;z-index:20!important;background:#f5eedd!important;color:#17382a!important;border:2px solid #17382a!important;border-radius:4px!important;box-shadow:3px 3px 0 rgba(0,0,0,.45)!important}
 @media(prefers-reduced-motion:reduce){.hudbox.pop{animation:none}}
+@media(max-height:780px){h1{font-size:24px}.sub{margin:2px 0 6px;font-size:13px}#hint{min-height:32px;font-size:14px;margin:5px 0 5px}#stage{width:min(100%,calc((100dvh - 308px)*0.65));margin:0 auto}.actBtn{padding:10px 8px}}
 </style></head><body>
 <div id="wrap">
  <div class="top"><div><h1>郵局記信貓</h1><div class="sub">背 6 秒就蓋牌，客人喊地名你點信。</div></div>
@@ -109,7 +110,7 @@ function sound(k){if(muted)return;try{JumiSFX.play(k)}catch(e){}}
 function meow(k){if(muted)return;try{JumiMeow.play(k)}catch(e){}}
 function bgm(on){try{if(on&&!muted)JumiSFX.bgm.play('march');else JumiSFX.bgm.stop();}catch(e){}}
 $('muteBtn').textContent=muted?'×':'♪';
-$('muteBtn').onclick=()=>{muted=!muted;localStorage.setItem('post-memory-muted',muted?'1':'0');$('muteBtn').textContent=muted?'×':'♪';bgm(phase==='play');};
+$('muteBtn').onclick=()=>{muted=!muted;localStorage.setItem('post-memory-muted',muted?'1':'0');$('muteBtn').textContent=muted?'×':'♪';bgm(phase==='play'||phase==='preview');};
 /* CORE（與 sim.mjs 同常數）：WIN=900 */
 const DISTRICTS=[
  {name:'台北',code:'100',c:'#2e6da4',icon:'tower'},
@@ -136,7 +137,7 @@ function render(){
  $('shipVal').textContent=shipped+' / 12 封';
  $('timeVal').textContent=Math.max(0,Math.ceil(timeLeft))+' 秒';
  $('peekBtn').textContent= '偷看-120（剩'+(PEEK_MAX-peeks)+'）';
- $('peekBtn').disabled=phase!=='play'||peeks>=PEEK_MAX||peekT>0;
+ $('peekBtn').disabled=phase!=='play'||peeks>=PEEK_MAX||peekT>0||shipped>=12;
  $('coverBtn').disabled=phase!=='preview';
  const b=$('scoreBox');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
 }
@@ -154,7 +155,7 @@ function reset(newSeed){
  oi=0;phase='preview';previewT=PREVIEW;timeLeft=TIME;score=0;streak=0;shipped=0;peeks=0;
  wrongIdx=-1;wrongT=0;peekT=0;stampIdx=-1;stampT=0;parts=[];pops=[];coins=[];
  elapsed=0;catState='idle';catT=0;shakeT=0;over=false;
- $('endPanel').classList.add('hidden');$('startPanel').classList.add('hidden');
+ $('endPanel').classList.add('hidden');$('startPanel').classList.add('hidden');$('shareBtn').textContent='丟給朋友背同一桌';
  $('hint').textContent=hintPlay();render();bgm(true);
  lastT=performance.now();requestAnimationFrame(tick);
 }
@@ -164,7 +165,7 @@ function cover(){
  $('hint').textContent=hintPlay();render();
 }
 function peek(){
- if(phase!=='play'||peeks>=PEEK_MAX||peekT>0)return;
+ if(phase!=='play'||peeks>=PEEK_MAX||peekT>0||shipped>=12)return;
  peeks++;score-=PEEK_COST;peekT=0.8;sound('pop');
  pops.push({x:W/2,y:120,text:'偷看 -120',c:'#a83c2a',t:1.1,big:false});
  $('hint').textContent='快看快記！';render();
@@ -203,7 +204,7 @@ function tick(now){
      $('timeVal').textContent=Math.ceil(timeLeft)+' 秒';
    }
    if(wrongT>0){wrongT-=dt;if(wrongT<=0){wrongIdx=-1;$('hint').textContent=hintPlay();}}
-   if(peekT>0){peekT-=dt;if(peekT<=0)$('hint').textContent=hintPlay();}
+   if(peekT>0){peekT-=dt;if(peekT<=0){$('hint').textContent=hintPlay();render();}}
    if(stampT>0)stampT-=dt;
    if(catT>0){catT-=dt;if(catT<=0)catState='idle';}
    if(shakeT>0)shakeT-=dt;
@@ -326,12 +327,17 @@ function draw(dt){
  ctx.globalAlpha=1;
  ctx.restore();
 }
-cv.addEventListener('pointerup',e=>{
- const r=cv.getBoundingClientRect();
+function cellAt(e){const r=cv.getBoundingClientRect();
  const x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
  for(let i=0;i<12;i++){const p=cellXY(i);
-   if(x>=p.x&&x<=p.x+CW&&y>=p.y&&y<=p.y+CH){tapCell(i);return;}}
-});
+   if(x>=p.x&&x<=p.x+CW&&y>=p.y&&y<=p.y+CH)return i;}
+ return -1;}
+let downCell=-1;
+cv.addEventListener('pointerdown',e=>{downCell=cellAt(e);});
+cv.addEventListener('pointerup',e=>{const i=cellAt(e);if(i>=0&&i===downCell)tapCell(i);downCell=-1;});
+addEventListener('keydown',e=>{const keys='1234567890qw';const i=keys.indexOf(e.key.toLowerCase());
+ if(i>=0&&phase==='play')tapCell(i);
+ else if((e.key===' '||e.key==='Enter')&&phase==='preview'){e.preventDefault();cover();}});
 $('peekBtn').onclick=peek;
 $('coverBtn').onclick=cover;
 function finish(){
