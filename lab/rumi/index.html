@@ -7,17 +7,17 @@
 <meta name="description" content="十萬太少。貓×2 一路翻到 1,638,400 隻，每一隻真模擬：WebGPU compute 或 Rust WASM。點哪裡，罐頭丟哪裡，百萬隻衝過去。看你的手機死在第幾隻。">
 <meta property="og:title" content="百萬隻焗米搶一罐">
 <meta property="og:description" content="十萬根本太少。按到手機投降，領死亡證明書。">
-<meta property="og:image" content="https://jumi-games.pages.dev/assets/jumi-photo.jpg">
+<meta property="og:image" content="https://jumi-games.pages.dev/lab/rumi/og.webp">
 <link rel="stylesheet" href="../../assets/mobile.css">
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:#171008;color:#fff7ea;font-family:system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden}
-#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;background:#171008}
 .vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,rgba(0,0,0,0) 45%,rgba(0,0,0,.55) 100%)}
 .hud{position:fixed;top:0;left:0;right:0;padding:14px 16px 26px;text-align:center;pointer-events:none;text-shadow:0 2px 14px #000;background:linear-gradient(rgba(10,5,2,.88),rgba(10,5,2,0))}
 .hud h1{font-size:clamp(25px,7.6vw,46px);margin:0;font-weight:900;letter-spacing:.01em;white-space:nowrap}
 .hud h1 .n{color:#ffb347}
 .hud .sub{opacity:.92;font-size:15px;margin-top:4px;font-weight:700}
-#stats{display:inline-block;font-size:12.5px;max-width:96vw;white-space:nowrap;font-variant-numeric:tabular-nums;margin-top:7px;color:#ffb347;font-weight:900;background:rgba(10,5,2,.72);border-radius:999px;padding:5px 14px}
+#stats{display:inline-block;font-size:11.5px;max-width:96vw;white-space:nowrap;font-variant-numeric:tabular-nums;margin-top:7px;color:#ffb347;font-weight:900;background:rgba(10,5,2,.72);border-radius:999px;padding:5px 14px}
 #challenge{display:none;margin:8px auto 0;max-width:520px;background:rgba(255,140,66,.18);border:1px dashed #ff8c42;border-radius:12px;padding:7px 12px;font-weight:800}
 #banner{display:none;margin:10px auto 0;max-width:520px;font-size:clamp(24px,7vw,38px);font-weight:900;color:#ffb347;text-shadow:0 3px 18px #000}
 #can{position:fixed;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#ffd9a8,#ffb347 55%,#b96a14);border:4px solid #8a4b12;color:#5c2d05;font-weight:900;font-size:28px;display:flex;align-items:center;justify-content:center;pointer-events:none;box-shadow:0 0 34px rgba(255,179,71,.75);z-index:3}
@@ -27,8 +27,8 @@ button{font:inherit;border:0;border-radius:999px;cursor:pointer;font-weight:900}
 #double:active{transform:scale(.96)}
 #double:disabled{opacity:.45}
 .ghost{background:rgba(255,247,234,.16);color:#fff7ea;font-size:15px;padding:12px 18px}
-.note{width:100%;text-align:center;font-size:12px;opacity:.68}
-#cert{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(8,4,2,.86);z-index:9;padding:18px}
+.note{width:100%;text-align:center;font-size:12px;opacity:.68;padding:0 70px}
+#cert{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(8,4,2,.97);z-index:9;padding:18px}
 #cert img{max-height:68vh;max-width:92vw;border-radius:16px;border:3px solid #ff8c42}
 #cert .row{display:flex;gap:9px;flex-wrap:wrap;justify-content:center}
 #cert button{background:#ff8c42;color:#2a1503;font-size:17px;padding:13px 24px}
@@ -68,7 +68,7 @@ var CAP=1638400,cats=100,target={x:0,z:0},dead=false,soundOn=true,mode='boot';
 var params=new URLSearchParams(location.search);
 var challengeTarget=parseInt(params.get('target')||'0',10),challengeBy=params.get('by')||'';
 if(challengeTarget>0){var ch=document.getElementById('challenge');ch.style.display='block';
-  ch.textContent=(challengeBy||'有人')+' 撐到 '+challengeTarget.toLocaleString()+' 隻，你的手機呢？';}
+  ch.textContent=(challengeBy||'有人')+' 開到 '+challengeTarget.toLocaleString()+' 隻，你的裝置呢？';}
 function track(ev,extra){try{if(window.JumiPlay)JumiPlay.track(ev,extra||{},true);}catch(e){}}
 function scale(){return 2/150;}
 function placeCan(){
@@ -201,7 +201,8 @@ var WGSL_RENDER=
 'var cc=corner; cc.x=cc.x*select(-1.0,1.0,c.dirx>=0.0);'+
 'let tilt=c.dirx*0.12+sin((c.phase+fract(fi*0.37))*6.2831)*0.07;'+
 'let rot=mat2x2f(cos(tilt),sin(tilt),-sin(tilt),cos(tilt));'+
-'var p=center+rot*(cc*u.size)*u.scale; p.x=p.x*u.res.y/u.res.x;'+
+'let hero=select(1.0,4.0,fract(fi*0.00390625)<0.004);'+
+'var p=center+rot*(cc*u.size*hero)*u.scale; p.x=p.x*u.res.y/u.res.x;'+
 'var o:VSOut; o.p=vec4f(p,0.0,1.0); o.uv=corner+0.5;'+
 'o.shade=0.82+fract(fi*0.61803)*0.3; return o;}\n'+
 '@fragment fn fs(in:VSOut)->@location(0) vec4f{'+
@@ -309,7 +310,7 @@ function gpuFrame(dt){
     gpu.inFlight--;
     gpu.busy=gpu.inFlight>=2;
     var now=performance.now();
-    if(gpu.lastDone)fps=fps*0.85+(1000/Math.max(1,now-gpu.lastDone))*0.15;
+    if(gpu.lastDone){var inst=1000/Math.max(1,now-gpu.lastDone);fps=fps?fps*0.85+inst*0.15:inst;}
     gpu.lastDone=now;
   }).catch(function(){gpu.inFlight--;gpu.busy=gpu.inFlight>=2;});
   if(wantRead){
@@ -348,7 +349,8 @@ function initGL(){
   'vec2 c=corner;c.x*=(dirx>=0.0?1.0:-1.0);\n'+
   'float tilt=dirx*0.12+sin((phase+fract(i*0.37))*6.2831)*0.07;\n'+
   'mat2 rot=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt));\n'+
-  'vec2 p=center+rot*(c*uSize)*uScale;\n'+
+  'float hero=(fract(i*0.00390625)<0.004)?4.0:1.0;\n'+
+  'vec2 p=center+rot*(c*uSize*hero)*uScale;\n'+
   'p.x*=uRes.y/uRes.x;\n'+
   'vUv=corner+0.5;vShade=0.82+fract(i*0.61803)*0.3;\n'+
   'gl_Position=vec4(p,0.0,1.0);}';
@@ -409,7 +411,7 @@ function rustFrame(dt){
 function reset(n,grow){
   var prev=cats;
   if(mode==='webgpu'&&gpu)gpuReset(n,grow);
-  cats=n;dead=false;
+  cats=n;dead=false;fps=0;engineMs=0;nearCan=0;stageAt=performance.now();if(gpu)gpu.lastDone=0;
   titleN.textContent=n.toLocaleString();
   doubleBtn.disabled=n>=CAP;
   doubleBtn.textContent=n>=CAP?'163 萬了，壓不動了':'貓 ×2 → '+(n*2).toLocaleString()+' 隻';
@@ -440,30 +442,30 @@ cv.addEventListener('pointerdown',function(e){
   placeCan();chorus(Math.min(cats,6400));
 });
 
-var fps=60,engineMs=0,last=performance.now(),lowSince=0,nearCan=0,lastNear=0;
+var fps=0,engineMs=0,stageAt=0,last=performance.now(),lowSince=0,nearCan=0,lastNear=0;
 function frame(now){
   requestAnimationFrame(frame);
   var rawDt=(now-last)/1000;last=now;
-  if(rawDt>0&&mode!=='webgpu')fps=fps*0.92+(1/Math.max(rawDt,1/240))*0.08;
+  if(rawDt>0&&mode!=='webgpu'){var inst2=1/Math.max(rawDt,1/240);fps=fps?fps*0.92+inst2*0.08:inst2;}
   var dt=Math.min(0.05,Math.max(1/240,rawDt));
   if(mode==='webgpu'&&gpu){if(!gpu.busy)gpuFrame(dt);}
   else if(mode==='rust-wasm'&&wasm){
     rustFrame(dt);
     if(now-lastNear>500){lastNear=now;nearCan=wasm.rumi_near_can?wasm.rumi_near_can(4):0;}
   }else return;
-  stats.textContent=cats.toLocaleString()+' 隻 · '+fps.toFixed(0)+' FPS · '+
+  stats.textContent=cats.toLocaleString()+' 隻 · '+(fps?fps.toFixed(0):'—')+' FPS · '+
     (mode==='webgpu'?'WebGPU compute':'Rust '+engineMs.toFixed(1)+' ms/步')+' · '+
     nearCan.toLocaleString()+' 隻摸到罐'+(fps<15?' · 快死了喵':'');
-  if(!dead&&cats>=6400&&fps<12){
+  if(!dead&&cats>=6400&&fps>0&&fps<12&&now-stageAt>3000){
     if(!lowSince)lowSince=now;
-    else if(now-lowSince>2000)settle('你的手機投降了');
+    else if(now-lowSince>2000)settle('FPS 撐不住了');
   }else lowSince=0;
 }
 
 /* ---------- death certificate ---------- */
 function grade(n,f){
   if(f>=30&&n>=1638400)return '163 萬隻還跑 '+f.toFixed(0)+' FPS，這手機是怪物';
-  if(n>=1638400)return '百萬貓佔領，顯卡投降';
+  if(n>=1638400)return '百萬貓佔領';
   if(n>=819200)return '八十一萬隻，螢幕全橘';
   if(n>=409600)return '四十萬隻貓霧';
   if(n>=204800)return '二十萬隻還站著';
@@ -497,9 +499,11 @@ function settle(cause){
     ' 引擎 '+(engineMs<1?engineMs.toFixed(2):engineMs.toFixed(1))+' ms/步',540,710);
   x.fillText('每一隻位置都是真模擬',540,760);
   x.fillText('頭像是同一張真焗米，複製 '+cats.toLocaleString()+' 次',540,812);
+  try{x.drawImage(cv,0,cv.height*0.25,cv.width,cv.height*0.5,90,850,900,300);}catch(e){}
+  x.strokeStyle='#ff8c42';x.lineWidth=4;x.strokeRect(90,850,900,300);
   var img=new Image();
   img.onload=function(){
-    x.drawImage(img,340,830,400,400);
+    x.drawImage(img,440,830,200,200);
     x.font='700 32px system-ui';x.fillStyle='#ffb347';
     x.fillText('jumi-games.pages.dev/lab/rumi',540,1290);
     certURL=c.toDataURL('image/png');
@@ -509,14 +513,14 @@ function settle(cause){
   img.src='../../assets/jumi-head-keyed.webp';
   chorus(cats);
 }
-document.getElementById('settle').onclick=function(){initAudio();settle(fps<15?'你的手機投降了':'手機還活著，自己結算的');};
+document.getElementById('settle').onclick=function(){initAudio();settle(fps<15?'FPS 撐不住了':'還跑得動，自己結算的');};
 document.getElementById('dl').onclick=function(){
   var a=document.createElement('a');a.href=certURL;a.download='rumi-cert-'+cats+'.png';a.click();
   track('share_clicked',{game:'lab-rumi',kind:'png'});
 };
 document.getElementById('share').onclick=function(){
   var url=location.origin+location.pathname+'?target='+cats+'&by='+encodeURIComponent('一隻焗米');
-  var text='我撐到 '+cats.toLocaleString()+' 隻焗米同屏搶罐，你的手機呢？ '+url;
+  var text='我開到 '+cats.toLocaleString()+' 隻焗米同屏搶罐，你的裝置呢？ '+url;
   track('share_clicked',{game:'lab-rumi',kind:'challenge'});
   if(navigator.share)navigator.share({text:text,url:url}).catch(function(){});
   else if(navigator.clipboard)navigator.clipboard.writeText(text);
