@@ -790,8 +790,10 @@ def main():
     total = 0
     for f in files:
         size = f.stat().st_size
-        total += size
         rel = f.relative_to(root).as_posix()
+        # packages/ 是 npm 發布源碼（素材副本），不進站台部署，不計站台體積預算
+        if not rel.startswith("packages/"):
+            total += size
         kinds = ["file"]
         if f.suffix == ".html":
             kinds.append("html")
