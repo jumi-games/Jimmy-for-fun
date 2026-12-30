@@ -42,3 +42,13 @@ button.big:not(.alt),a.btn.primary,a.focus-play,.focus-badge{color:#333}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+/* 按鈕 micro-interaction 全站層（2026-12-31）：按下 60ms 壓扁、放開 350ms overshoot 彈回。
+   以前只寫在 motion.css（僅 25 頁有掛），排行榜等頁按鈕完全沒動畫；mobile.css 全站 279 頁有掛，是全站載體。
+   :where() 零特異度：各遊戲自己寫的 button transition/:active 永遠贏，這層只補沒寫的，不搶方向鍵/長按鈕的手感。
+   token 與 jumi-design.css --jumi-press-in/out、motion.css --m-dur-press/release 同值，改一處要三處同步（DESIGN-SYSTEM.md）。 */
+:root{--jumi-press-in:60ms;--jumi-press-out:350ms;--jumi-ease-pop:cubic-bezier(.34,1.56,.64,1);--jumi-ease:cubic-bezier(.23,1,.32,1)}
+:where(button,[role="button"],input[type="button"],input[type="submit"],a.btn,.btn,.jumi-btn,.m-btn){
+  transition:transform var(--jumi-press-out) var(--jumi-ease-pop)}
+:where(button,[role="button"],input[type="button"],input[type="submit"],a.btn,.btn,.jumi-btn,.m-btn):active{
+  transform:scale(.96,.94);transition-duration:var(--jumi-press-in);transition-timing-function:var(--jumi-ease)}
