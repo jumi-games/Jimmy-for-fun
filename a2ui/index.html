@@ -491,7 +491,8 @@ function applyLevel(d,text,fresh){
  const base=PROGRAMS.find(p=>p.channel===chan)||PROGRAMS[0];
  const p={...base};p.sentence=text;p.userSentence=text;p.fixedParams=true;
  p.levelData={c:chan,t:title,l:law,n:nouns,pr:d.params||{},src:d.source};
- if(title)p.sentence=EN?text+" ("+title+")":text+"（"+title+"）";
+ /* ZH fallback 的 title 是句子前 16 字，無條件接括號會變「句子（句子前段）」重複（2026-12-30 稽核實測）；title 已是句子前綴就不接 */
+ if(title&&!text.startsWith(title))p.sentence=EN?text+" ("+title+")":text+"（"+title+"）";
  if(law)p.law=L("法則：","Rule: ")+law;
  p.themeNouns=nouns;p.levelTitle=title;
  const pr=(d.params&&typeof d.params==="object")?d.params:{};
@@ -1292,6 +1293,12 @@ function playDeduce(p){
   $("#flagmode").classList.toggle("on",flagMode);
   $("#flagmode").textContent=flagMode?L("🚩 插旗中（點格子標記，再點一次取消模式）","🚩 Flagging (tap desks to mark, tap again to exit)"):L("🚩 插旗模式（標記目擊者）","🚩 Flag mode (mark witnesses)")};
  render();
+ /* HUD 計時要自己走：以前秒數只在 render()（翻格/插旗）更新，玩家思考
+    時 HUD 凍結在上次點擊的秒數，結算卻用真實流逝時間——比秒數的挑戰
+    會看著假表配速、結算突然跳一大截（2026-12-30 稽核：思考 3.2 秒
+    HUD 仍 0s）。herd/chain 都在 rAF 每幀更新，deduce 補 interval，
+    推入 timers 讓 clearAll 一併清掉。 */
+ timers.push(setInterval(()=>{if(t0&&!state.done)render()},500));
  /* 朋友挑戰帶開局座標：按開始才翻朋友第一下那格，地雷位置與開局盤面
     跟朋友一模一樣，計時也從那刻起跑——跟原玩家黑盤點第一格同口徑，
     讀目標與提示的時間不算進秒數（herd/chain 的 ready 閘門同理）。 */
