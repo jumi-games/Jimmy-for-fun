@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>十萬人搶一隻貓｜全網同一隻焗米</title>
+<meta name="description" content="全網只有一隻焗米。所有人同時下指令推她去搶罐頭塔，她還會反抗。你下的每一令，全世界都看得到。">
+<meta property="og:title" content="十萬人搶一隻貓">
+<meta property="og:description" content="全網同一隻焗米，所有人同時搶方向盤。她還會自己亂走。">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/jumi-photo.jpg">
+<link rel="stylesheet" href="../assets/mobile.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#17142b;color:#f5ead9;font-family:system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;text-align:center}
+.wrap{max-width:520px;margin:0 auto;padding:14px 14px 40px}
+.kicker{letter-spacing:.35em;font-size:12px;font-weight:800;color:#e8b64c}
+h1{font-size:clamp(38px,11vw,56px);line-height:1.05;margin:6px 0 4px;font-weight:900}
+h1 .cat{color:#ff8c42}
+.sub{font-size:16px;opacity:.92;margin:0 0 10px;line-height:1.5}
+.stats{display:flex;gap:8px;margin:10px 0}
+.stat{flex:1;background:#221d3d;border:1px solid #3a3260;border-radius:14px;padding:8px 2px}
+.stat b{display:block;font-size:22px;color:#ffb347}
+.stat span{font-size:12px;opacity:.8}
+#board{width:100%;border-radius:18px;border:3px solid #3a3260;background:#1d1836;touch-action:manipulation}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:330px;margin:14px auto 6px}
+.pad button{font:inherit;font-size:26px;font-weight:900;padding:16px 0;border:0;border-radius:16px;background:#2b2450;color:#f5ead9;cursor:pointer}
+.pad button:active{background:#ff8c42;color:#2a1503;transform:scale(.96)}
+.pad .meow{background:#c63b2e;color:#fff}
+.pad .can{background:#e8b64c;color:#2a1503}
+#toast{min-height:28px;font-weight:900;color:#ffb347;font-size:17px;margin:6px 0}
+#stream{text-align:left;background:#221d3d;border:1px solid #3a3260;border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.9;min-height:96px}
+#stream .rebel{color:#ff6b5e;font-weight:800}
+.honest{font-size:13px;opacity:.75;line-height:1.7;margin-top:14px}
+.share{font:inherit;font-size:17px;font-weight:900;padding:14px 26px;border:0;border-radius:999px;background:#ff8c42;color:#2a1503;cursor:pointer;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="kicker">全 網 同 一 隻</div>
+<h1>十萬人搶<br><span class="cat">一隻貓</span></h1>
+<p class="sub">所有人同時推焗米去搶罐頭塔。<br>你下一令，她就動一步——別人也在下。</p>
+<div class="stats">
+<div class="stat"><b id="hands">–</b><span>隻手在搶（1分鐘內）</span></div>
+<div class="stat"><b id="total">–</b><span>總指令</span></div>
+<div class="stat"><b id="grabs">–</b><span>搶到罐頭塔</span></div>
+<div class="stat"><b id="rebels">–</b><span>她自己亂走</span></div>
+</div>
+<canvas id="board" width="480" height="280"></canvas>
+<div id="toast">載入焗米中…</div>
+<div class="pad">
+<button data-cmd="meow" class="meow">喵！</button>
+<button data-cmd="up">↑</button>
+<button data-cmd="can" class="can">罐頭</button>
+<button data-cmd="left">←</button>
+<button data-cmd="down">↓</button>
+<button data-cmd="right">→</button>
+</div>
+<div id="stream">指令帳本載入中…</div>
+<button class="share" id="share">叫朋友來搶</button>
+<p class="honest">誠實標示：真的全網同一隻，位置與帳本存在伺服器，重新整理不會重置。沒人下令超過 7 秒她會自己亂走一步（帳本寫「焗米自己走」）。指令冷卻 0.8 秒防洗版。</p>
+</div>
+<script>
+var cv=document.getElementById('board'),ctx=cv.getContext('2d');
+var S=null,trail=[],pitch=0;
+var img=new Image();img.src='../assets/jumi-photo.jpg';
+var bg=new Image();bg.src='../assets/bg-night-market-alley.webp';
+var LABEL={left:'← 左',right:'→ 右',up:'↑ 上',down:'↓ 下',meow:'喵！',can:'丟罐頭',rebel:'焗米自己走'};
+function draw(){
+  ctx.clearRect(0,0,480,280);
+  if(bg.complete&&bg.naturalWidth){ctx.globalAlpha=.55;ctx.drawImage(bg,0,0,480,280);ctx.globalAlpha=1;}
+  ctx.fillStyle='rgba(23,20,43,.55)';ctx.fillRect(0,0,480,280);
+  if(!S)return;
+  var cw=480/S.w,ch=280/S.h;
+  ctx.strokeStyle='rgba(245,234,217,.08)';
+  for(var i=1;i<S.w;i++){ctx.beginPath();ctx.moveTo(i*cw,0);ctx.lineTo(i*cw,280);ctx.stroke();}
+  for(var j=1;j<S.h;j++){ctx.beginPath();ctx.moveTo(0,j*ch);ctx.lineTo(480,j*ch);ctx.stroke();}
+  // trail
+  ctx.fillStyle='rgba(255,140,66,.5)';
+  trail.forEach(function(p){ctx.beginPath();ctx.arc(p[0]*cw+cw/2,p[1]*ch+ch/2,3,0,7);ctx.fill();});
+  // can tower: single warm light
+  var tx=S.tx*cw+cw/2,ty=S.ty*ch+ch/2;
+  var g=ctx.createRadialGradient(tx,ty,2,tx,ty,46);
+  g.addColorStop(0,'rgba(232,182,76,.95)');g.addColorStop(1,'rgba(232,182,76,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(tx,ty,46,0,7);ctx.fill();
+  ctx.font='26px serif';ctx.textAlign='center';ctx.fillText('🥫',tx,ty+9);
+  // cat: real photo, white chest untouched
+  var x=S.x*cw+cw/2,y=S.y*ch+ch/2;
+  ctx.save();ctx.beginPath();ctx.arc(x,y,24,0,7);ctx.clip();
+  if(img.complete&&img.naturalWidth)ctx.drawImage(img,x-24,y-30,48,48);
+  else{ctx.fillStyle='#ff8c42';ctx.fillRect(x-24,y-24,48,48);}
+  ctx.restore();
+  ctx.strokeStyle='#ff8c42';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,24,0,7);ctx.stroke();
+}
+function render(s){
+  if(S&&(s.x!==S.x||s.y!==S.y)){trail.push([S.x,S.y]);if(trail.length>40)trail.shift();}
+  S=s;
+  document.getElementById('hands').textContent=s.hands;
+  document.getElementById('total').textContent=s.total;
+  document.getElementById('grabs').textContent=s.grabs;
+  document.getElementById('rebels').textContent=s.rebels;
+  document.getElementById('stream').innerHTML=s.log.slice(0,6).map(function(l){
+    var t=new Date(l.at).toLocaleTimeString('zh-TW',{hour12:false});
+    return '<div class="'+(l.cmd==='rebel'?'rebel':'')+'">'+t+'　'+(LABEL[l.cmd]||l.cmd)+'　→ ('+l.x+','+l.y+')</div>';
+  }).join('')||'還沒人下令，你是第一隻手。';
+  draw();
+}
+function toast(t){document.getElementById('toast').textContent=t;}
+function meow(){
+  try{
+    var a=new Audio('../assets/meow/meow-0'+(6+(pitch%2))+'.mp3');
+    a.playbackRate=0.9+Math.pow(2,[0,2,4,7,9,12][pitch%6]/12)*0.12;
+    pitch++;a.play().catch(function(){});
+  }catch(e){}
+}
+function poll(){
+  fetch('/api/one-cat').then(function(r){return r.json();}).then(function(s){
+    render(s);if(!S||true)toast('她在 ('+s.x+','+s.y+')，罐頭塔在 ('+s.tx+','+s.ty+')');
+  }).catch(function(){toast('連不上伺服器，焗米躲起來了');});
+}
+document.querySelectorAll('.pad button').forEach(function(b){
+  b.addEventListener('click',function(){
+    var cmd=b.dataset.cmd;meow();
+    fetch('/api/one-cat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({cmd:cmd})})
+      .then(function(r){return r.json();}).then(function(s){
+        render(s);
+        if(s.grabbed)toast('搶到罐頭塔了！新塔出現，繼續搶！');
+        else if(s.cooldown)toast('冷卻中，別人正在搶。');
+        else toast('你的「'+LABEL[cmd]+'」生效了，全世界都看到。');
+      }).catch(function(){toast('指令沒送到，再按一次');});
+  });
+});
+document.getElementById('share').addEventListener('click',function(){
+  var url='https://jumi-games.pages.dev/one-cat/?utm_source=share&utm_medium=one-cat';
+  var text='全網同一隻貓，所有人同時搶方向盤，她還會自己亂走。來搶：'+url;
+  if(navigator.share)navigator.share({title:'十萬人搶一隻貓',text:text,url:url}).catch(function(){});
+  else if(navigator.clipboard)navigator.clipboard.writeText(text).then(function(){toast('複製好了，丟給朋友來搶');});
+});
+img.onload=draw;bg.onload=draw;
+poll();setInterval(poll,1800);
+</script>
+</body>
+</html>
