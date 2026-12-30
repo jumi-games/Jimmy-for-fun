@@ -41,15 +41,15 @@ def esc(value):
     return html.escape(str(value), quote=True).replace("\xa0", "&nbsp;")
 
 
-def img_srcset(img):
+def img_srcset(img, img_w=800):
     """封面 480w 縮圖 srcset（PSI 2026-12-31：800w 原圖在 173px 卡片上
     浪費，image-delivery 估省 518KiB）。縮圖由 tools/make_cover_thumbs.py
     產；檔案不存在就不掛 srcset，新封面忘了產縮圖也只是載原圖，不 404。"""
-    prefix = "assets/covers/"
-    if img.startswith(prefix) and img.endswith(".webp"):
-        thumb = f"{prefix}480/{img[len(prefix):]}"
+    if "/" in img and not img.startswith(("http://", "https://")):
+        directory, name = img.rsplit("/", 1)
+        thumb = f"{directory}/480/{name.rsplit('.', 1)[0]}.webp"
         if (ROOT / thumb).is_file():
-            return (f' srcset="{thumb} 480w, {img} 800w"'
+            return (f' srcset="{thumb} 480w, {img} {img_w}w"'
                     f' sizes="(max-width:640px) 46vw, 260px"')
     return ""
 
@@ -74,7 +74,7 @@ def render_card(card):
         f'    <img src="{esc(card["img"])}" alt="{esc(card["alt"])}"'
         f' loading="lazy" decoding="async"'
         f' width="{card["img_w"]}" height="{card["img_h"]}"'
-        f'{img_srcset(card["img"])}>'
+        f'{img_srcset(card["img"], card["img_w"])}>'
         f'{badge}\n'
         f'    <div class="body"><h3>{esc(card["title"])}</h3>'
         f'<p>{esc(card["desc"])}</p>'
