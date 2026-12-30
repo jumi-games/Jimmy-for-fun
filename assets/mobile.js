@@ -306,17 +306,23 @@
     u.searchParams.set('utm_campaign',campaign||slug());
     return u.toString();
   }
+  /* writeText 被擋也要降級 execCommand（對齊 jumi-core.js copy）：跨源 iframe
+     （itch 等門戶嵌入）預設 permissions-policy 不給 clipboard-write/web-share，
+     writeText 直接 NotAllowedError；舊寫法 catch 回 false 就死路，
+     2026-12-30 itch iframe 實測分享鈕只剩「Send failed. Tap again」無限重試。 */
   function copyText(t){
     if(navigator.clipboard&&navigator.clipboard.writeText)
-      return navigator.clipboard.writeText(t).then(function(){return true;}).catch(function(){return false;});
-    return new Promise(function(res){
-      try{
-        var ta=document.createElement('textarea');
-        ta.value=t;ta.style.cssText='position:fixed;opacity:0';
-        document.body.appendChild(ta);ta.select();
-        var ok=document.execCommand('copy');ta.remove();res(ok);
-      }catch(e){res(false);}
-    });
+      return navigator.clipboard.writeText(t).then(function(){return true;})
+        .catch(function(){return copyFallback(t);});
+    return Promise.resolve(copyFallback(t));
+  }
+  function copyFallback(t){
+    try{
+      var ta=document.createElement('textarea');
+      ta.value=t;ta.style.cssText='position:fixed;opacity:0';
+      document.body.appendChild(ta);ta.select();
+      var ok=document.execCommand('copy');ta.remove();return !!ok;
+    }catch(e){return false;}
   }
   function trackShare(opts,result){
     /* 分享事件：成功/複製才送；使用者取消（AbortError）不算分享，不灌水 */
