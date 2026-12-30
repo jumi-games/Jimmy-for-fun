@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rumi — Rust 焗米引擎實驗室</title>
+<meta name="description" content="同一套貓群步態＋steering，Rust WASM 和 JS 正面對決。點哪裡，罐頭就丟哪裡，整群焗米衝過去。">
+<meta property="og:title" content="Rumi — Rust 焗米">
+<meta property="og:description" content="Rust 編譯的貓群引擎跑在瀏覽器裡，跟 JS 版同場競速。">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/jumi-photo.jpg">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#1d1712;color:#fff7ea;font-family:system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:fixed;top:0;left:0;right:0;padding:12px 16px;text-align:center;pointer-events:none;text-shadow:0 2px 10px #000}
+.hud h1{font-size:clamp(22px,6vw,38px);margin:0}
+.hud .sub{opacity:.88;font-size:14px;margin-top:3px}
+#stats{font-size:15px;font-variant-numeric:tabular-nums;margin-top:6px;color:#ffb347;font-weight:700}
+.panel{position:fixed;left:0;right:0;bottom:0;padding:12px 14px 22px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;background:linear-gradient(transparent,rgba(10,6,3,.9) 45%)}
+button{font:inherit;border:0;border-radius:999px;padding:12px 20px;font-size:16px;font-weight:900;cursor:pointer;background:#ff8c42;color:#2a1503}
+button.ghost{background:rgba(255,247,234,.16);color:#fff7ea}
+button.on{outline:3px solid #fff7ea}
+#bench{width:100%;text-align:center;font-size:14px;min-height:20px;color:#ffd9a8}
+.note{width:100%;text-align:center;font-size:12px;opacity:.65}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="hud">
+  <h1>Rumi — Rust 焗米</h1>
+  <div class="sub">點哪裡，罐頭丟哪裡，整群焗米衝過去搶</div>
+  <div id="stats">引擎載入中…</div>
+</div>
+<div class="panel">
+  <button id="engWasm" class="on">Rust WASM</button>
+  <button id="engJs" class="ghost">JS 版</button>
+  <button id="more" class="ghost">貓 ×2</button>
+  <button id="benchBtn">競速 500 貓 × 600 步</button>
+  <div id="bench"></div>
+  <div class="note">Rumi 實驗室 · 同一套步態＋steering 數學，Rust 與 JS 同場 · 34KB WASM，零 wasm-bindgen</div>
+</div>
+<script type="module">
+import { createWorld, stepWorld, checksum } from './engine.js';
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const stats = document.getElementById('stats'), benchOut = document.getElementById('bench');
+let W = 0, H = 0;
+function resize(){ W = cv.width = innerWidth * devicePixelRatio; H = cv.height = innerHeight * devicePixelRatio; }
+addEventListener('resize', resize); resize();
+
+let wasm = null, engine = 'wasm', cats = 160;
+let jsWorld = createWorld(cats, 42);
+let target = { x: 8, z: -6 };
+const meow = new Audio('../../assets/meow/meow-06.mp3');
+
+async function loadWasm(){
+  const res = await fetch('./rumi_wasm.wasm');
+  const { instance } = await WebAssembly.instantiate(await res.arrayBuffer(), {});
+  wasm = instance.exports;
+  wasm.rumi_init(cats, 42);
+  wasm.rumi_set_target(target.x, target.z);
+}
+function reset(){
+  jsWorld = createWorld(cats, 42);
+  jsWorld.tx = target.x; jsWorld.tz = target.z;
+  if (wasm){ wasm.rumi_init(cats, 42); wasm.rumi_set_target(target.x, target.z); }
+}
+function setEngine(e){
+  engine = e;
+  document.getElementById('engWasm').className = e === 'wasm' ? 'on' : 'ghost';
+  document.getElementById('engJs').className = e === 'js' ? 'on' : 'ghost';
+  reset();
+}
+document.getElementById('engWasm').onclick = () => setEngine('wasm');
+document.getElementById('engJs').onclick = () => setEngine('js');
+document.getElementById('more').onclick = () => { cats = Math.min(4096, cats * 2); reset(); };
+
+const SCALE = () => Math.min(W, H) / 46;
+function toWorld(px, py){
+  const s = SCALE();
+  return { x: (px * devicePixelRatio - W / 2) / s, z: (py * devicePixelRatio - H / 2) / s };
+}
+cv.addEventListener('pointerdown', e => {
+  target = toWorld(e.clientX, e.clientY);
+  jsWorld.tx = target.x; jsWorld.tz = target.z;
+  if (wasm) wasm.rumi_set_target(target.x, target.z);
+  meow.currentTime = 0; meow.play().catch(() => {});
+});
+
+document.getElementById('benchBtn').onclick = async () => {
+  benchOut.textContent = '競速中…';
+  await new Promise(r => setTimeout(r, 30));
+  const N = 500, STEPS = 600;
+  let t0 = performance.now();
+  const jw = createWorld(N, 42);
+  for (let i = 0; i < STEPS; i++) stepWorld(jw, 1 / 60);
+  const jsMs = performance.now() - t0, jsSum = checksum(jw);
+  let wasmMs = NaN, wasmSum = NaN;
+  if (wasm){
+    wasm.rumi_init(N, 42); wasm.rumi_set_target(14, 0);
+    t0 = performance.now();
+    wasmSum = wasm.rumi_bench(STEPS);
+    wasmMs = performance.now() - t0;
+  }
+  benchOut.textContent = `JS ${jsMs.toFixed(0)} ms · Rust WASM ${wasmMs.toFixed(0)} ms · WASM 快 ${(jsMs / wasmMs).toFixed(1)}×（checksum JS ${jsSum.toFixed(1)} / WASM ${wasmSum.toFixed(1)}）`;
+  reset();
+};
+
+function drawCat(x, z, vx, vz, phase, gait, bob){
+  const s = SCALE();
+  const px = W / 2 + x * s, py = H / 2 + z * s + bob * s * 0.4;
+  const ang = Math.atan2(vz, vx || 0.0001);
+  const r = Math.max(4, s * 0.30);
+  ctx.save(); ctx.translate(px, py); ctx.rotate(ang);
+  // legs: four feet, phase-offset by gait
+  const offs = [[0.25,0.75,0,0.5],[0,0.5,0.5,0],[0.55,0.65,0,0.1]][gait];
+  ctx.strokeStyle = '#e8e0d0'; ctx.lineWidth = Math.max(1.5, r * 0.22); ctx.lineCap = 'round';
+  const hip = [[0.55,0.42],[0.55,-0.42],[-0.55,0.42],[-0.55,-0.42]];
+  for (let i = 0; i < 4; i++){
+    const swing = Math.sin((phase + offs[i]) * Math.PI * 2) * 0.55;
+    ctx.beginPath();
+    ctx.moveTo(hip[i][0] * r, hip[i][1] * r);
+    ctx.lineTo((hip[i][0] + swing) * r, hip[i][1] * r * 1.55);
+    ctx.stroke();
+  }
+  // body: orange back, white belly stripe
+  ctx.fillStyle = '#f08c2e';
+  ctx.beginPath(); ctx.ellipse(0, 0, r * 1.15, r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff7ea';
+  ctx.beginPath(); ctx.ellipse(r * 0.15, r * 0.34, r * 0.8, r * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+  // head + ears
+  ctx.fillStyle = '#f08c2e';
+  ctx.beginPath(); ctx.arc(r * 1.15, 0, r * 0.55, 0, Math.PI * 2); ctx.fill();
+  for (const side of [-1, 1]){
+    ctx.beginPath();
+    ctx.moveTo(r * 0.95, side * r * 0.42);
+    ctx.lineTo(r * 1.05, side * r * 0.95);
+    ctx.lineTo(r * 1.45, side * r * 0.5);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
+let last = performance.now(), fps = 60, stepMs = 0;
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  fps = fps * 0.92 + (1 / Math.max(dt, 1e-4)) * 0.08;
+  const t0 = performance.now();
+  let state = null;
+  if (engine === 'wasm' && wasm){
+    wasm.rumi_step(1 / 60);
+    const ptr = wasm.rumi_state_ptr(), stride = wasm.rumi_stride();
+    state = new Float32Array(wasm.memory.buffer, ptr, cats * stride);
+    stepMs = stepMs * 0.9 + (performance.now() - t0) * 0.1;
+  } else {
+    stepWorld(jsWorld, 1 / 60);
+    stepMs = stepMs * 0.9 + (performance.now() - t0) * 0.1;
+  }
+  // night-market ground
+  ctx.fillStyle = '#241a12'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(255,179,71,.08)'; ctx.lineWidth = 1;
+  const s = SCALE();
+  for (let gx = -24; gx <= 24; gx += 4){
+    ctx.beginPath(); ctx.moveTo(W/2 + gx*s, 0); ctx.lineTo(W/2 + gx*s, H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, H/2 + gx*s); ctx.lineTo(W, H/2 + gx*s); ctx.stroke();
+  }
+  // the can
+  const cx = W/2 + target.x*s, cy = H/2 + target.z*s;
+  ctx.fillStyle = '#ffb347';
+  ctx.beginPath(); ctx.arc(cx, cy, s*0.95, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#8a4b12';
+  ctx.beginPath(); ctx.arc(cx, cy, s*0.62, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#fff7ea'; ctx.font = `900 ${Math.max(12, s*0.85)}px system-ui`;
+  ctx.textAlign = 'center'; ctx.fillText('罐', cx, cy + s*0.3);
+  if (state){
+    const stride = wasm.rumi_stride();
+    for (let i = 0; i < cats; i++){
+      const b = i * stride;
+      drawCat(state[b], state[b+1], state[b+2], state[b+3], state[b+4], state[b+5]|0, state[b+6]);
+    }
+  } else {
+    for (const c of jsWorld.cats){
+      const sp = Math.hypot(c.vx, c.vz);
+      drawCat(c.x, c.z, c.vx, c.vz, c.phase, sp < 1.6 ? 0 : sp < 4.5 ? 1 : 2, 0);
+    }
+  }
+  stats.textContent = `${engine === 'wasm' ? 'Rust WASM' : 'JS'} · ${cats} 隻焗米 · ${fps.toFixed(0)} fps · 引擎 ${stepMs.toFixed(2)} ms/步`;
+}
+loadWasm().then(() => requestAnimationFrame(frame)).catch(e => {
+  stats.textContent = 'WASM 載入失敗，改用 JS：' + e.message;
+  setEngine('js'); requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>
