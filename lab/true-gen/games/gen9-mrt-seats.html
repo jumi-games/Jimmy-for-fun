@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head><link rel="stylesheet" href="../../../assets/mobile.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>貓咪的椅子巡禮</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif}
+body{margin:0;min-height:100vh;background:#172333;color:#fff;display:flex;justify-content:center;align-items:center;padding:16px}
+.game{width:min(100%,430px);text-align:center}
+h1{font-size:clamp(25px,7vw,34px);margin:0 0 6px}
+.sub{color:#c7d5e5;margin:0 0 16px}
+.hud{display:flex;justify-content:space-between;gap:6px;margin:12px 0;padding:12px 10px;border-radius:14px;background:#26384d;font-size:17px;font-weight:800}
+.hud span{white-space:nowrap}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:12px;border-radius:18px;background:#36495d;border:3px solid #536a7e}
+.seat{position:relative;min-width:0;height:clamp(78px,21vw,94px);border:2px solid #7890a5;border-radius:14px;background:#d8e5e9;color:#203043;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;touch-action:manipulation;cursor:pointer;padding:4px}
+.seat:active{transform:scale(.96)}
+.seat.done{background:#b4edc8;border-color:#59b77b}
+.seat.blocked{background:#f9d38c;border-color:#ed9d35}
+.chair{font-size:29px;line-height:1.05}
+.label{font-size:12px;font-weight:800;opacity:.72}
+.markers{position:absolute;inset:2px 3px auto;display:flex;justify-content:space-between;pointer-events:none}
+.catMark,.cleanMark{font-size:22px;line-height:1;touch-action:none}
+.catMark{cursor:grab}
+.catMark:active{cursor:grabbing}
+.hint{min-height:44px;margin:12px 0;color:#d4e0eb;font-size:15px}
+.overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:20px;background:#101a27ed}
+.card{width:min(100%,360px);padding:26px 20px;border:2px solid #6c8499;border-radius:22px;background:#24374b;box-shadow:0 18px 70px #0009}
+.card h2{font-size:29px;margin:0 0 10px}
+.card p{font-size:17px;line-height:1.5;margin:8px 0 20px;color:#d7e3ed}
+.action{display:block;width:100%;min-height:64px;border:0;border-radius:16px;background:#ffd36e;color:#30220a;font-size:22px;font-weight:900;cursor:pointer;touch-action:manipulation}
+.action:active{transform:scale(.98)}
+.hidden{display:none!important}
+@media(max-width:350px){.hud{font-size:15px}.board{gap:5px;padding:8px}.seat{height:74px}}
+</style>
+</head>
+<body>
+<main class="game">
+  <h1>貓咪的椅子巡禮</h1>
+  <p class="sub">每張椅子坐一次，別被清潔員逮到！</p>
+  <div class="hud" aria-live="polite">
+    <span id="score">分數 0</span>
+    <span id="progress">椅子 0/12</span>
+    <span id="lives">愛心 ♥♥♥</span>
+    <span id="clock">45 秒</span>
+  </div>
+  <section class="board" id="board" aria-label="捷運站座椅">
+    <button class="seat" data-index="0" aria-label="第1張椅子"><span class="chair">🪑</span><span class="label">01</span><span class="markers"><span class="catMark"></span><span class="cleanMark"></span></span></button>
+    <button class="seat" data-index="1" aria-label="第2張椅子"><span class="chair">🪑</span><span class="label">02</span><span class="markers"><span class="catMark"></span><span class="cleanMark"></span></span></button>
+    <button class="seat" data-index="2" aria-label="第3張椅子"><span class="chair">🪑</span><span class="label">03</span><span class="markers"><span class="catMark"></span><span class="cleanMark"></span></span></button>
+    <button class="seat" data-index="3" aria-label="第4張椅子"><span class="chair">🪑</span><span class="label">04</span><span class="markers"><span class="catMark"></span><span class="cleanMark"></span></span></button>
+    <button class="seat" data-index="4" aria-label="第5張椅子"><span class="chair">🪑</span><span class="label">05</span><span class="markers"><span class="catMark"></span><span class="cleanMark"></span></span></button>
+    <button class="seat" data-index="5" aria-label="第6張椅子"><span class="chair">🪑</span><span class="label">06</span><span class="markers"><span class="catMark"></span><span class="cleanMark"></span></span></button>
+    <button class="seat" data-index="6" aria-label="第7張椅子"><span class="chair">🪑</span><span class="label">07</span><span class="markers"><span class="catMark"></span><span class="cleanMark"></span></span></button>
+    <button class="seat" data-index="7" aria-label="第8張椅子"><span class="chair">🪑</span><span class="label">08</span><span class="markers"><span class="catMark"></span><span class="cleanMark"></span></span></button>
+    <button class="seat" data-index="8" aria-label="第9張椅子"><span class="chair">🪑</span><span class="label">09</span><span class="markers"><span class="catMark"></span><span class="cleanMark"></span></span></button>
+    <button class="seat" data-index="9" aria-label="第10張椅子"><span class="chair">🪑</span><span class="label">10</span><span class="markers"><span class="catMark"></span><span class="cleanMark"></span></span></button>
+    <button class="seat" data-index="10" aria-label="第11張椅子"><span class="chair">🪑</span><span class="label">11</span><span class="markers"><span class="catMark"></span><span class="cleanMark"></span></span></button>
+    <button class="seat" data-index="11" aria-label="第12張椅子"><span class="chair">🪑</span><span class="label">12</span><span class="markers"><span class="catMark"></span><span class="cleanMark"></span></span></button>
+  </section>
+  <p class="hint" id="hint">點椅子坐下，或用方向鍵移動；拖曳貓咪也能跳坐！</p>
+</main>
+
+<div class="overlay" id="startScreen">
+  <div class="card">
+    <h2>喵！椅子全坐一遍</h2>
+    <p>每張椅子只能坐一次。<br>躲開巡站清潔員，限時 45 秒！</p>
+    <button class="action" id="startButton">開始遊戲</button>
+  </div>
+</div>
+<div class="overlay hidden" id="resultScreen">
+  <div class="card">
+    <h2 id="resultTitle">遊戲結束</h2>
+    <p id="resultText"></p>
+    <button class="action" id="againButton">再玩一次</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+const seatButtons=Array.from(document.querySelectorAll(".seat"));
+const scoreDisplay=document.getElementById("score");
+const progressDisplay=document.getElementById("progress");
+const livesDisplay=document.getElementById("lives");
+const clockDisplay=document.getElementById("clock");
+const hintDisplay=document.getElementById("hint");
+const startScreen=document.getElementById("startScreen");
+const resultScreen=document.getElementById("resultScreen");
+const resultTitle=document.getElementById("resultTitle");
+const resultText=document.getElementById("resultText");
+let visited=[];
+let catIndex=0;
+let cleanerIndex=5;
+let score=0;
+let hearts=3;
+let secondsLeft=45;
+let ticks=0;
+let actions=0;
+let playing=false;
+let intervalId=0;
+let audioContext=null;
+let dragging=false;
+let ignoreClick=false;
+let ignoreClickTimer=0;
+
+function reset(){
+  if(intervalId!==0){window.clearInterval(intervalId);intervalId=0}
+  visited=Array(12).fill(false);
+  catIndex=0;
+  cleanerIndex=5;
+  score=0;
+  hearts=3;
+  secondsLeft=45;
+  ticks=0;
+  actions=0;
+  playing=false;
+  dragging=false;
+  ignoreClick=false;
+  window.clearTimeout(ignoreClickTimer);
+  ignoreClickTimer=0;
+  hintDisplay.textContent="點椅子坐下，或用方向鍵移動；拖曳貓咪也能跳坐！";
+  updateDisplay();
+  renderBoard();
+}
+function updateDisplay(){
+  scoreDisplay.textContent="分數 "+score;
+  progressDisplay.textContent="椅子 "+visited.filter(Boolean).length+"/12";
+  livesDisplay.textContent="愛心 "+"♥".repeat(hearts)+"♡".repeat(3-hearts);
+  clockDisplay.textContent=secondsLeft+" 秒";
+}
+function renderBoard(){
+  seatButtons.forEach((button,index)=>{
+    button.classList.toggle("done",visited[index]);
+    button.classList.toggle("blocked",index===cleanerIndex);
+    button.querySelector(".catMark").textContent=index===catIndex?"🐈":"";
+    button.querySelector(".cleanMark").textContent=index===cleanerIndex?"🧹":"";
+    button.setAttribute("aria-label","第"+(index+1)+"張椅子"+(visited[index]?"，已坐過":""));
+  });
+}
+function playTone(kind){
+  if(!audioContext)return;
+  const settings={
+    click:[560,0.045,"sine"],
+    score:[880,0.13,"triangle"],
+    fail:[180,0.2,"sawtooth"],
+    finish:[740,0.3,"sine"]
+  };
+  const sound=settings[kind]||settings.click;
+  const oscillator=audioContext.createOscillator();
+  const gain=audioContext.createGain();
+  const now=audioContext.currentTime;
+  oscillator.type=sound[2];
+  oscillator.frequency.setValueAtTime(sound[0],now);
+  if(kind==="finish")oscillator.frequency.linearRampToValueAtTime(1100,now+sound[1]);
+  gain.gain.setValueAtTime(0.0001,now);
+  gain.gain.exponentialRampToValueAtTime(0.12,now+0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001,now+sound[1]);
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+  oscillator.start(now);
+  oscillator.stop(now+sound[1]+0.02);
+}
+function relocateCleaner(){
+  const candidates=[];
+  visited.forEach((isVisited,index)=>{
+    if(!isVisited&&index!==catIndex)candidates.push(index);
+  });
+  if(candidates.length>0){
+    cleanerIndex=candidates[Math.floor(Math.random()*candidates.length)];
+  }else if(visited.filter(Boolean).length===12){
+    cleanerIndex=-1;
+  }
+}
+function finishGame(won,message){
+  if(!playing)return;
+  playing=false;
+  if(intervalId!==0){window.clearInterval(intervalId);intervalId=0}
+  playTone("finish");
+  resultTitle.textContent=won?"全站制霸！":"巡禮結束";
+  resultText.textContent="分數 "+score+"｜坐過 "+visited.filter(Boolean).length+"/12 張。"+message;
+  resultScreen.classList.remove("hidden");
+}
+function takeSeat(index){
+  if(!playing)return;
+  actions++;
+  score-=1;
+  playTone("click");
+  if(index<0||index>=12){
+    hintDisplay.textContent="貓咪還在站內，快找張椅子！";
+  }else if(index===cleanerIndex){
+    hearts=Math.max(0,hearts-1);
+    score-=24;
+    playTone("fail");
+    hintDisplay.textContent="清潔員擋住了！少一顆愛心。";
+    relocateCleaner();
+  }else if(visited[index]){
+    score-=14;
+    playTone("fail");
+    hintDisplay.textContent="這張已經坐過了，不能重複！";
+  }else{
+    catIndex=index;
+    visited[index]=true;
+    score+=100;
+    playTone("score");
+    hintDisplay.textContent="好乖！再去坐下一張椅子。";
+    if(visited.filter(Boolean).length===12){
+      updateDisplay();
+      renderBoard();
+      finishGame(true,"每張椅子都坐過一次！");
+      return;
+    }
+    if(cleanerIndex===index)relocateCleaner();
+  }
+  if(hearts===0){
+    updateDisplay();
+    renderBoard();
+    finishGame(false,"愛心用完了，清潔員守住了車站。");
+    return;
+  }
+  updateDisplay();
+  renderBoard();
+}
+function beginGame(){
+  if(audioContext===null){
+    const AudioCtor=window.AudioContext||window.webkitAudioContext;
+    if(AudioCtor)audioContext=new AudioCtor();
+  }
+  if(audioContext!==null&&audioContext.state==="suspended")audioContext.resume();
+  reset();
+  playing=true;
+  score=1;
+  updateDisplay();
+  playTone("click");
+  startScreen.classList.add("hidden");
+  resultScreen.classList.add("hidden");
+  intervalId=window.setInterval(()=>{
+    if(!playing)return;
+    secondsLeft=Math.max(0,secondsLeft-1);
+    ticks++;
+    if(ticks%2===0)relocateCleaner();
+    updateDisplay();
+    renderBoard();
+    if(secondsLeft===0)finishGame(false,"時間到了，椅子還沒全部坐完。");
+  },1000);
+}
+document.getElementById("startButton").addEventListener("click",beginGame);
+document.getElementById("againButton").addEventListener("click",beginGame);
+document.getElementById("board").addEventListener("click",event=>{
+  if(ignoreClick){
+    ignoreClick=false;
+    window.clearTimeout(ignoreClickTimer);
+    return;
+  }
+  const button=event.target.closest(".seat");
+  if(button)takeSeat(Number(button.dataset.index));
+});
+document.getElementById("board").addEventListener("pointerdown",event=>{
+  if(event.target.closest(".catMark")&&playing){
+    dragging=true;
+    event.preventDefault();
+  }
+});
+document.addEventListener("pointerup",event=>{
+  if(!dragging)return;
+  dragging=false;
+  ignoreClick=true;
+  window.clearTimeout(ignoreClickTimer);
+  ignoreClickTimer=window.setTimeout(()=>{ignoreClick=false},250);
+  const target=document.elementFromPoint(event.clientX,event.clientY);
+  const button=target?target.closest(".seat"):null;
+  if(button)takeSeat(Number(button.dataset.index));
+  else takeSeat(-1);
+});
+document.addEventListener("keydown",event=>{
+  if(!playing)return;
+  const key=event.key.toLowerCase();
+  if(!["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"," "].includes(key))return;
+  event.preventDefault();
+  if(key===" "){takeSeat(catIndex);return}
+  let col=catIndex%4;
+  let row=Math.floor(catIndex/4);
+  if(key==="arrowleft"||key==="a")col=Math.max(0,col-1);
+  if(key==="arrowright"||key==="d")col=Math.min(3,col+1);
+  if(key==="arrowup"||key==="w")row=Math.max(0,row-1);
+  if(key==="arrowdown"||key==="s")row=Math.min(2,row+1);
+  takeSeat(row*4+col);
+});
+reset();
+</script>
+<script>
+/* 焗米聲音注入模板 sound-inject.js
+   注入方式:把本檔內容包 script 標籤插到生成 HTML 的 body 結尾前。
+   內容:WebAudio 程序 BGM loop(五聲音階 pluck+bass+hat)+ SFX(點/成功/失敗)
+        + 真喵(meow-01.mp3 base64 內嵌,8.1KB,無外部請求)。
+   首次手勢(pointerdown/keydown)才建 AudioContext 起播;右上靜音鈕。
+   遊戲可呼叫 window.jumiSfx('success'|'fail'|'meow'|'click')。
+   驗證掛鉤:window.__jumiSound {state, muted, started} */
+(function () {
+  if (window.__jumiSound) return;
+  var MEOW_B64 = "SUQzBAAAAAABUlRYWFgAAAASAAADbWFqb3JfYnJhbmQAM2dwNABUWFhYAAAAEQAAA21pbm9yX3ZlcnNpb24AMABUWFhYAAAAHAAAA2NvbXBhdGlibGVfYnJhbmRzAGlzb20zZ3A0AFRYWFgAAAAmAAADY29tLnNhbXN1bmcuYW5kcm9pZC51dGNfb2Zmc2V0ACswODAwAFRYWFgAAAAYAAADY29tLmFuZHJvaWQudmVyc2lvbgAxNwBUU1NFAAAADwAAA0xhdmY2Mi4xMi4xMDIAAAAAAAAAAAAAAP/7VMAAAAAAAAAAAAAAAAAAAAAAAFhpbmcAAAAPAAAAHQAAH4AACQkJHh4eJiYmJiwsLDMzMzNAQEBMTExMVlZWYGBgYGdnZ3BwcHh4eHiAgICHh4eHlpaWoKCgoKenp6+vr6+4uLjAwMDHx8fH0NDQ2NjY2ODg4Onp6env7+/29vb2/Pz8////AAAAAExhdmM2Mi4yOAAAAAAAAAAAAAAAACQGXwAAAAAAAB+A66tiggAAAAAAAAAAAAAAAAAAAP/7FMQAA8AAAf4AAAAgAAA/woAABAGAgGAwEAPKB/i/iAp4A7gP///T/IO///////gf3bbWuTV6W2VttokEkA0xC0DEZHIZODB4rYkK62gNflzkyh55lrEWqxqLKoCct//7xMQlgAOYLySYUQADIrlldzDwAD5+j6bwlxS4x5t77aPWFeedWRRGqSKKYayQJZW4K+fqqiIe+lYHqmanaRU59v1uAzMzi9f2rO/UzPtF+EzMW6K+WNEht02sZvLm14V/u7VB3bWtf3xnWt4xv429xJWdt08fQKPdMGJomTnfRt6z6R4eIrhB3pxi4/f+aBfFIcm540H7hfH+f/////////////5JqVjPf//PCUCKqIqIiHh7W24iCoRCFlUBRmuj8pKDaWzWqV5XKMMycco/dgrHZ3e3btQy26dw+xmv9+PSCieZlKcgOWoIsD8SChUVyZcEjRkXa9vrwkszE51aCQsLWGA4VTIC8fGsvev/RMVUTLxEWVN1AsPWFc2Ei0EWkT0I6d93HhtYDQdh7QxcZkewkLKL9pyVdmcxBEx9Ns8ebehfePkRIWOnaeBtxmeA3YAQjhjtXotHCtI4/WIQrBwQMgZsuOGRMSED+KF0SQPLQkIixutoTEyJwROBgSJF2bqEfKNJqrppmbh3ixJpkAHCF6H8HMQoM4OYj9LhMzEpJs3HInlaFaX5p6I0JaWhoCSESGCJbyFWiMe/DpFHHUWZDB9YiB9p4qJDL3uW5zBKo3kPu3OU1UBgFDiDEPOCp4lWQ47Qv16pd3t1Zlf+rSVsIRQKkujkrcyxY4kNMxaCZ/IcEwmrwoL5GbtFRYvWMVPaQ3RjZo1Y1Yh5D0yqZwheqd7/TSGqS30OlmenYJFzxkC7v09kSuF+WCsFSS0LIPPkknS02NEI77qFNodCI01UqkZoTKBENYAocdkuAoEqmkSuiNNOf6qzmkaTS1KClzMrrC6gitnnmIrHMqUFmIiq7ayEoqb0tbtDytUox1dVLNlAQSilFX1lZ9r28//7ZMT4AAwUhzX9gwAB4Jqm/YYNeCKDGlwJWEhOGUEDpv1C0IlGL67d3ZoZ1VohOxN9wES4ksl6nU/y4V5LmYfff2Jq4RiJdANkhPGTlc6Hf3CDFxz3fxG957+V0IthEPhHoTbr8Uzd2Q4XCdoYsQFwMINN1aUXOY9C0qlAwJwbD8XZabvPCcDKPsqR9a8sjzZCVRVIFSg0KFxCFOpNtEtH5qsOs4Zp2kilSeKQJ00YXRyiARVGmuKyUfIGjiSBAQFTai0DEmlHK+Ft/SCsRxUXYk61Wq2msTZOIH5OVt3Jz+g7aETitEYNqtILWZ1Htv/7VMT5AAwwjzvnmG7BiRkm+YYNKLR2GVvnPfUM3YKXuzqc6hjM5xz6llWQMSya78hUL2yfW3TtM4Yhf8LhtIGE5Xj+xhzp04EAACMDQNcquHyNC0PZzNS8DQQHCBwMSaB6QOQRXHgWGHWeFDzBDL1mCjEj/7FpwMwQAzAoA0AEIQAIAAsQAKICywFigGwACngEjAWmhjEDBhxKBAjEcolUCJh64hcMdAxYkBoOJyD4xAUNsIkRQuAWBgNNBXxOYv/7ZMTsgAy4yTHMGHCBkJknPYSNkAJMlmZsQAsrHKLxSRHMIgRc3LY4ycNCuouE+RcrE0UxwkFKSREyDj4NSuXDhXKiSKybNycWkZDLDOiCpOsZGZusmDp8wQQQQZJOZmZkktSJw8UUz59MnGnDQnyKERMziTlkvJGdFFJaZkk6mLyk0TA1c0ZKqXUGKKzZFVFAwT//////////W7G4egAAAAILoVQSGp4ciyIDBy3PE6lIk2koTCaoMmo0RvwyJqzCoKBhSPNDI3aPjFbGhkDBdGgaQ7cSQBO+J5AyxITwBgUgGWEBICBpCQCi8WUDb//7lMT1ABLldze1hIAMBkDqfzNCCQDQwZILcgZMQDegIQYy5HE6J8ASDGZAxiADSHw7I+RCYM+HaXjVMWoVZfJUuDXGVODLCCxgRUdBiZG5PGwzx4vydFGGeJIR6USLl4jywQUqDuKxPEAMDUniaLC6VayZJgf0E5ggkRpTmBfZjxifLpNImRsbmZ0oGCGtOmiePpopGR5M0My45ikimtRo5fmVzYyPG5gTxRctomxfQMS4XED6aaZso+hNTiaJiT3////X/////01uZGUiQCJszVZdvrLAQjFRiogcBrLR2kq8UHWXXfOMQ5LH8syaUh2EsDZH0T8T8gLKTzRk3d6FNM4mF4Lh0zQdS0HNkk7or5u9NCkm6y4gg5xnMUT6bIJrrdF6DIWRd7abt1VV9BP3dSq6K3QZltWg7ougm61IaM9MkqpLQMGKV2WzAjIkZHu2+2ud4UM8JAg+lcFMNtC5zTk6oS1mbd3laNMOmJtZEOs5vP/WPJTbVK4zvXDvIf/7lMTeACEeC0+5yhBB9yjsP7DQBKlIf0MVb1GywqRI15rSX/UiJasIazwJY008GDedDXQ799svVr/mXSsnKR9Mw4QcWedL/5ZS3ykt1sNSBho6Yc6PsbMWC6RY2n4AxM2h50m3++ayGnLsCOYaF82qo9s+fhMGUO5A1p+6kpiVTG3IggxJ8Z3PDvdFX93KfAWryH+u8t/rRMjDApL+dzfOFdGUrJvqtnffo+1VL/8ylspWv1oaR6O7KwCYwZIFAe//xhAOqoAwIDanetXfeNP04n6h1BpSy9AiNFF8JCw6CBZPzdk+McjKyU2Wi5yehh9wI80j3248UTd9ueITuKfFAjiTx0uLjyKMMCAIGAwIGhZywfe3yBMcLTgq4LEIuXB8mQ232Us//ohARExlYd+siMhtpxdWYMUDGSY4CLbo1rzVgcp9mMu2UB7sFJDsHeebp+5x6P4+3xmohHqgmDKSZFxIjkwwrnYlEMww/d54rxyoy4gVmer5kbVLFSCShf/7hMTQAA+pNWHsPG/hn6asfYMKNMptpMQnh4hgC0NBI0vRzdRz/Y0grpznZUuhDO/Vc2VfHbNVs/mjQlhzhmUyA4IBBMbiK6Zqe6gYv5RCJ76Ck0kATcNk1KvmcNyJJ1dJehGfYtedQSbYnuf//F4+SM85hSrsF727pGT6yJ7Bh05ErBU6sZbuC2VpyK3ttFmnPs38PPi3Km07L5yy+99ihklJ+El5Ugv87kFlhtl/sKNmmd4vdSOZarayL2bcIh+IJKuxQ6bGGIAFIj73bLbZRk87SwuthBgo5jsGYv/vedzdlDhmabC2BG6JdWRIIDMpvFF9///sCXqngwIipVidXZrnkOpb8dQIpl+ZpS1XTcnYbmzVgyOKhkWmbJUB0DJaOorBIerSGC3C27NOSLMHtcRtNrS7XVNbTSzjKVGh5ms4MqVDCltL/7TJICdAZf/7dMT6gAxwnVvsMQri2zAqtaemfKTyV/7KFKEuKRjT1CJWIAwLB3KkmVWwF5x2OKOuOTAHYqNCpGxx1MHvYI0K0vJt4heu07viRymljAQYETpirKiRvIGEHZBts08nW9ICFoR1vMrTyi4gzwplLuo6FaTm9M0+f/oWR80Rze66f+f/P6lKaSGZHe58+TjtnRdz+xZBJRDKZuTLdZToBGBhxIEuMji56YCCFOJFpJB9GRwG4MKpMID+zMyuXpUFQ65bcQeZYv68vlYERGNK44zunBPezfc/+o7kcDtWL8zaOFiC3Zt2ndpK19lgyZJiJpx89iMhuUVipGs5e/+Ref///50XV4L7CNEy7COxAfyLkmlUy912FtqlAyU0hjselv/7ZMTygBChdWOsGHWpqqLs/YQJ/Ntd8ao2oiEkMyMu8y2kUNXYsV2GXRqJQrFwrFOib8OCs/b61OWgFeKymfFMArDdrkwZxucVupfgo/q5NqpKlVSUulw/VVWGR/GyubpS//+thj6zoNDwCgY5hYCjn0rr8rED9dN5HpbXUQggPwtYQt4qU6CXJCawwRHEobpC1tiZ3fCCQOhlEPNCCThixbrCOx3cQZHBmiplUJE8iRg4nEQmaCJdX6hRMjLOeZVumRq8vVYhcNtElUyXda64xafaXHqY/LrqtlAQFSZnnV2ax2ZGR1FeDjcmgzaq0P/7dMToAA1NWWGsGG9iCSlr9YYOrWNozdmkfjXU9mAOVDkoisOOI48GQC9sy1+mnc4nuqQAeBhxMOTybkUv9uWyFRhN8ZV9nzOiVOu+GnAI0iKB71AsSQbUMQOjCCv4KpHnZXTi0yMz9uFCPMoTn5Yz35hqDzpnhQu3nGd+33DOyQEisqo1T0ksrYzgZlRaJKp0Ut3ViCgr9sVKYpD3iqciV62QCFMxBmYCAms6pZL2o8H/KY622LqO/TJN2LslcrrfizGq7ZJBVplx5+tze+rHygcLeUjOjRRdv1VLQ////t//jZQAiHmJnNxy6ZPQrGX/Y1Hk9ldW5Sj87K3GwRWvFYLip48pALH5ev4jGMQztHftAIF78bN6Pcj1KXbvJf/7ZMT3AA0NE2XsGHDhlZ6r9ReMPEQrECECYXB8/4oRsMg4DhcmxzmGCAuKGJ96jw8wdQrT3sOp7OtEKu2X1shJqS8QzChkprCy0F3kpldL+VsLyrnid9rkPhyEZFDBpwoHZcCAHgcDGDsPzBHQVEARBgwBwExcF8kGDDHqE51alj4SovSneZ2LXl3iE4i944tP7tN7XtK6bdpIV+5eP91a64TFxSkm+u4Gvxu55gpHdyXt2uaH+iMUAAEAaKzOlchJ63n+/dpeKUMBg8QrRyvkSmBiOEBigCgYuKgI5NUAEq1xhwMaSQGGEQCvjHiYxf/7ZMT9gBAFKWHsGHcpjg6sfYYNVRMAATMNDkJDSLxFCXS/DvvFHW0fweHMwbovBRGH25P+vNgxgiCbiCzRn8a7EffKAqgwAYCppLpLnHL8vfjcWdqHYJlseaG/bSHesOxGqilbjyuWSClcRnjQm7P7OQFRuv2KfKs9vRHI7nEs6XnaHdyjpsPxtW8LN7mGtVMNS2eqfqtvHta3TWt67h8su08XlFJTX69N3tfX/upcpdR2vhay3+PPsWJX2n5yxvuf///////////////////////rfN8uAAAAKosSUqsxx2x2JtpIgGBicY7GggJxkf/7ZMT5AAwgoVvsGG9h/CkqdrCABaNgUsGinKJYlFIzQCR0ChwgSoGiWOA0EhQIAQcI3pD3yg5bDlMNWKqxEoZDUDf9pS/HhaA6bL2kQ4wtm8Th5nkMXGuRGXy95oDmYdjqq7DHwZ4vZ9IRHYcl8Ebi1V+L770z7xtrdmIw5OuU8dSKTEAPbMZVIh3T6wXPRiku7sU0xTzsRyuYYV8bnKeQ1JXD3KecsW5ddqx+BWlLSafrPuuctZzFFn3eONSvL5yo/LKYpA0PT8Zq0VNlar/3W983/f/8+ZXd44fr+a/mscMcL//9Dlf/5dS1YAJVOf/7pMT2gB8lyVf5vQJDvbDoPzmQAGd/pdbXFtCLUITf9QwvaiCv5kjPF2sXa20/KLwuDhX4E6iJ1LsXfYs2MNlRUwHnI2UIhWNKMJIJQzabldv5tPDE0+kmPmWJsU3kGJ6vcFZVlzuquU63VIpzpgkuaCCvvPC/UIV5////+c4RnCf1eb9BAMicDicpb/6VCq6ABdTmYr62S2ZAUk2j6ocRGBTUnFXPIIJBeKpXcga1CIGcpg0a+kT5HpSRNXt2hch8ZFUidkaHQ0rFXFaUyRlJmZQhl70rDW8NterkfP+/Ag8C4UQYRHI9D7l7UsiyP78DTZBgUFPG+hOclgwnyS61T/tLcHJohA3XwkuJqZFwGsJTCyE5k43WlCjzjrDt/cxn5iWvxLYfpJmL5BBo0B+eVelf5Hu/sHpx/8nP38OnCZSgmcuo31VVEMGYZK0BmpcRT4SKnYkOSvTidPLnn7yFGbd9+yf/Q48KwwUaAVPtdycDkU4kYmOWpFIouwdLgYqonCUEDmNjS+QEJpUTas4kErkT4S61dz3hVmrFfLOYktyHK9u3bqJzw92xWpIhz1ELX/Dw+gey9FhYZ0m0MkdoCSI5dpRC4RE0y0V7Gcjvl9bOVZU57lTIvEPDQnmRx//7dMTngA/5KV/9lIAh06JsvYSOJabEay5VgAiBMA63mO3mEaqSAUQ0VmbTjTUEdBngEjwBbJOVR5D/MoTYbpQypFH4Uquo4tqsnZTbgVTYpmVXFQJGVRBErOFLqLmmdU3tUjJlnVZj+aMDXJTL/WcBLtoP/U0YdrtF5v+X9wjW8vpROedfE1g65zD//6jr9cwNCN6doc5pJn2FiPWWjaKt0lM0SOJ+oCWNqDtu/01OL4YO47vn2Dg5ZfhvEZ5/8fTEEzkDWNPYbLxFbhkK1wkpa3nnJBYkZEFEduU5PkYx2OCCofs/HpnvLc/u7+2NA0vr/orUpE2S9z4/wuvP/tFRAkElhVqLTaVmEoxIqPDEkHi6buPMvFRV+SY6DyOUXf/7ZMTygA3VMVmsGHNh66qrNZMPDakyJpKjrrFn73MJsgADLIAanUcC3TCKCHdcvSqGBGOZUHdzMc2M0LWvlwlqkVzJL4h2JhAI8EPCBKctc1yK9Mj/vcohOckYk4lN3wg3Ur+hhBeHd9LLuyKoc3VgSCCAZQkMzhWYHYEZhCcUWGLLXgFsiGwsDWWw1qcOuyJwojfYpLppsiaoYzVaFSl8c5RdDupQgiju9c0jsg50s/bWGfk1WdhH/MmVjzKWMOqVPHjQcS0qWy7iUNBo8eYBa3WHv88o8FVREMMTUlMKTaTiAjQrwcQ6gQwDc5jTB//7ZMTrAA1Yy2HnoHKpwJrsPYMOLQCfsBkKFyHyRkDlibfGLT05Jf+c8TEAIWTIhw0aj5amrGa7Gy1qXduRmPKR4Z9IH2miOURjI/sEyUQwpOPyEfd/GoN9291zftwcIU2MTJLG/7GLM3u+T/JGQGxmcM9jLjSUwgJDhF3YYQBIBYF2slcAhIY0p8tEaUPbz/OFWMV3q+zQbQnDF8R25+17YWsTwxTTQg/c03a00rZRpVXUSRABiluxme/hwcdF9YQumblQWbFTMKMHB51JVbj6Sq2MdUlKg+bjGiQwUcxRhPQb5QAK8RiFtslXUvoi0f/7dMTrAA+pcV3sGHEpmhuruYSNlGUPkUxTOkt209oTA3nY6JRH8UhibGrLjB8seNCVqDkx2J7vOEQPxMHNRJt9rEpdXJcXUXrqo6HlKrrZ+piekv1bOxpAgC6DiMx7ORD2rv2lqlteh9at0u34tLdiqD1qWKXk1rq3oq+Vi2n6YnrmOLRxMOPafUEZWmov+W++8cDMv4nGNwFCSgBBpTJpSmioDKRQGa4mE4nNl6B7+5JSHOn+s9f9b8FTlU+UxjGYpTARVec9rCSlVmqdWU+DKgJdWNo+qlQpWSiO9vr33Ysq2MYs2n6f5bp/T0S/Ml+9HodRlUABUCmGaVu1st4gMgqBVwn0mCoVAsArZbSHlFYlIlUXBZMziYhnGR352//7ZMT+gA3sx1fnpG3p4pqrfYeNtLT3afe9SvcslUN0baQVJQERhmYUnRpJyPNNIulTgQUig+AecOWEkpHXNeaTo+U7ytLl7vpnXfyioZXp/0r4dKgkscYKfp/9rWnA/WfC4eeGDnJHZl6aAECADyBHGWMFaQg4SSilmiHMQZgJJpEmiQ22FlmVxjFWCt4FK66pdGtAyabhJaV8Oo80Y+7i45Tbb+rbvD/MSUuD4xdmE/co5QWiYvZWYfaHuI+nebl4vqTKouWLeK1En37P8tnKrkWSzfm/fP/xs3amUf/rnkKUkjmDlHlH4cZWyxYQQf/7ZMT4AA/JfVuMMQrhsDAsfZYJdEJIdY7dtm00nrHUJIgUEDLvV24rnVw546Vc/RqiowsscVq6KZzRU3FrMblVJAVNVWraOaEab5FRVF7CZKKQ/VQHRRW39/E0JxRRXHf+Ju+FWBRVyse8MklmyKmvOtf/d/v//Y//sLrMgNkOEWInHXLH4NcS4fBJBlgfxSDvCnEiBUFGebYw2SKiw6IXWWCAIWSg1PHa3TtrjdKdQjUEhJyIEmpIJJI3IpU8u0nPhkwsAuHBcCmAvP5lTVyGggLCQBsuzCgWIWB8IIWLOc3sFBZg8iLsGh4EQ4RFRP/7dMTwAA8k9VnsGHjiJzAqsPYZrFRTTTjbRgg1Sag+ifAa4MMuQJtxGaSAnT4VDSIC0AlvoxxcQSly09KJonsFFaxNqn3juVMarVLt6nWPidc5PwnrYUq6/SyYknqqjLsUnCeHp6ZP3/5sRD7ykC6yFLL0oupn9jzEBa2C/RAtRIBhZBFnKY/O/p+z929IFsnmUTqCxRg0YSLfmqyFAaMqGaxFkSDoKeqZTjhwhlpn8SHHNnUyZ876wtiKlRSJSEkNJjQhatMlhKnK1zXnJ+w8ODG3k0eg8/5pxcy1PPzX/bZ81WLcLAJYaEqSqlA0HWWc6JVHg5e9KodEzOSt/+s7EVWsHGspkFyy7JMTkQgFCSczwbZNkNE8LoQh6qCVz//7ZMT0AA0oeV3sPQqpuxWrPPMN9ERA4gYGTbY2kEDTJ0KK7pUujnlsFUygUE67lMvTQ7tQiE8V5p//e85a1mScpwjkK7WEw7iyjv9MWJ3V79pFgbFhigyahU/8EZTTZl0uECI8jk0xjKmKtbhLXCwF6JbO1D9Wy/c7d1LbHcVAyhER5UU4xFcyBQ3tNzalXOl/vRSFmaO0G7XiFRcI7mpr5Su7yum7EiECZhqxWgjATkAnKCRummAuWNQQKpEInYecQXNcnpeamdggXnNiEHpzTlCE5MMTxIkxRN6Eno6bIBAeRDEBpZQkQqSQmDhLYP/7ZMT1gBG1gVfnpMyhkhTqeZSZlMaRHQYVRTzlBdpYdVZszNn7XZL49G5Fh2gtzvfqw6VhSmCf9QsdCZkNdG7DhGsdbu5CmZZtypcpRO3X92LcMY3o/3UrK3X5hUOhoaIh4TdcRX//EIaZBSAJDVQAlEoEfAq95RzqPiLyyEwUglB38Yg6sPxeXQDDc3L87U5K7SkbhIhOYQIrkBhBER/3ggpxIjoUYRTyfqvxEKdAoUO83bfe61M1zDiEcOKfxAMLPiwnkCAXHh5QNznqtpIM1F+lI4na3IYKI1gNQCsLEXTZSvXcqskelTbtAMiJpP/7dMTpgAwhAU+nmG6CK7AqtYGmfH4NquUD6AykSOuFuc0wibvvLk4q9pIuuzPb5MbDt5LI0zTErZWKPPbHXjxk//+IzWbHjdmMb2VdzeG/PMNLbFaB8+l1jZtpQQIrbGt/l3z8vtmt+0f7/7jtkN8sxDCAW0m7EoUS1WIEEEYGdxDupc/LJY03RPpgUW01oFAUQqkLKHFrq6tORKi0KrjbiY7NrGjB9xKqqq0pFtrshls0c1Vfbv///rSNr2Q/XyNdjj9Lb8oRsFWYe+DQNVztf+eqEUCVQpaI75mwKIQoCFJuoYA5y5YFXc0BnTX2CwxKsvhlw2rP8jNpjKO2dTmoneahWQ2WpCmiCoPUJWE+Xf/VUfPIcOxJJAG7u5zx5f/7VMT5AAwpGVfsDFNhkh3pvYGWbEjNMFmCwMh6mWRdkiaYZjQAGBfYwiRGT1V6Lcr26IdohJLXiHPmJDgmYJBSTm5HRQXIqCigoFZFTIRUvAr/d0GCvyb/dUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7ZMTrgA/ZgVOsJMzhgiLp9YSNpFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7VMTpAAqwpUHsGHEg64Zk9YeYoVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7FMTaA8AAAf4AAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQ==";
+  var ctx = null, master = null, bgmGain = null, meowBuf = null;
+  var muted = false, started = false, step = 0, nextTime = 0, timer = null;
+  var lastClick = 0;
+
+  var btn = document.createElement('button');
+  btn.textContent = '🔊';
+  btn.setAttribute('aria-label', '靜音');
+  btn.style.cssText = 'position:fixed;top:10px;right:10px;z-index:2147483647;' +
+    'width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.7);' +
+    'background:rgba(0,0,0,.45);font-size:20px;cursor:pointer;padding:0;line-height:1';
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    init();
+    muted = !muted;
+    btn.textContent = muted ? '🔇' : '🔊';
+    if (master) master.gain.value = muted ? 0 : 0.9;
+  });
+  (document.body || document.documentElement).appendChild(btn);
+
+  function init() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    master = ctx.createGain(); master.gain.value = muted ? 0 : 0.9;
+    master.connect(ctx.destination);
+    bgmGain = ctx.createGain(); bgmGain.gain.value = 0.16; bgmGain.connect(master);
+    // 真喵解碼
+    try {
+      var bin = atob(MEOW_B64), buf = new ArrayBuffer(bin.length), u8 = new Uint8Array(buf);
+      for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      ctx.decodeAudioData(buf, function (b) { meowBuf = b; }, function () {});
+    } catch (e) {}
+    started = true;
+    nextTime = ctx.currentTime + 0.06;
+    timer = setInterval(scheduler, 80);
+  }
+
+  // --- BGM:132bpm,16 步一小節,C-Am-F-G,五聲音階旋律 ---
+  var BPM = 132, SPB = 60 / BPM / 2; // 八分音符
+  var ROOTS = [130.81, 110.0, 87.31, 98.0];           // C3 A2 F2 G2
+  var PENTA = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5]; // C D E G A C
+  var MELODY = [0, -1, 2, 4, -1, 3, 2, -1, 1, -1, 2, 3, 4, -1, 2, -1,
+                5, -1, 4, 3, -1, 2, 3, -1, 2, 1, 0, -1, 1, 2, -1, -1];
+  function tone(freq, t, dur, type, vol, dest) {
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(dest || master);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function hat(t) {
+    var len = ctx.sampleRate * 0.03, buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    var src = ctx.createBufferSource(); src.buffer = buf;
+    var f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 6000;
+    var g = ctx.createGain(); g.gain.value = 0.12;
+    src.connect(f); f.connect(g); g.connect(bgmGain); src.start(t);
+  }
+  function scheduler() {
+    if (!ctx) return;
+    while (nextTime < ctx.currentTime + 0.25) {
+      var bar = Math.floor(step / 16) % 4, s16 = step % 16;
+      if (s16 % 4 === 0) tone(ROOTS[bar], nextTime, 0.32, 'sine', 0.55, bgmGain);
+      if (s16 % 8 === 4) tone(ROOTS[bar] * 1.5, nextTime, 0.25, 'sine', 0.3, bgmGain);
+      var m = MELODY[step % 32];
+      if (m >= 0) tone(PENTA[m], nextTime, 0.22, 'triangle', 0.5, bgmGain);
+      if (s16 % 2 === 1) hat(nextTime);
+      step++; nextTime += SPB;
+    }
+  }
+
+  // --- SFX ---
+  function meow() {
+    if (!ctx || !meowBuf) return;
+    var src = ctx.createBufferSource(); src.buffer = meowBuf;
+    var g = ctx.createGain(); g.gain.value = 0.9;
+    src.connect(g); g.connect(master); src.start();
+  }
+  function sfx(name) {
+    init(); if (!ctx) return;
+    var t = ctx.currentTime;
+    if (name === 'success') {
+      [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+        tone(f, t + i * 0.09, 0.3, 'triangle', 0.45);
+      });
+      setTimeout(meow, 220);
+    } else if (name === 'fail') {
+      [392, 329.63, 261.63].forEach(function (f, i) {
+        tone(f, t + i * 0.14, 0.32, 'sawtooth', 0.16);
+      });
+    } else if (name === 'meow') {
+      meow();
+    } else { // click
+      tone(880, t, 0.07, 'square', 0.12);
+      tone(1320, t + 0.03, 0.06, 'square', 0.08);
+    }
+  }
+  window.jumiSfx = sfx;
+
+  window.addEventListener('pointerdown', function (e) {
+    if (e.target === btn) return;
+    init();
+    var now = Date.now();
+    if (now - lastClick > 70) { lastClick = now; sfx('click'); }
+  }, true);
+  window.addEventListener('keydown', function () { init(); }, true);
+
+  window.__jumiSound = {
+    get state() { return ctx ? ctx.state : 'not-created'; },
+    get started() { return started; },
+    get muted() { return muted; },
+    get meowLoaded() { return !!meowBuf; },
+    sfx: sfx
+  };
+})();
+
+</script></body>
+</html>

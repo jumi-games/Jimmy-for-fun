@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head><link rel="stylesheet" href="../../../assets/mobile.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>洗衣機襪子大戰</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:#101727;color:#f8f3e8}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 35%,#26364d 0,#101727 70%);overflow-x:hidden}
+main{width:min(100%,520px);margin:0 auto;padding:16px 14px 22px}
+header{text-align:center}
+h1{font-size:clamp(23px,7vw,32px);line-height:1.15;margin:4px 0 5px}
+.hint{margin:0;color:#c4cede;font-size:14px}
+.hud{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:15px 0 9px}
+.badge{min-width:82px;padding:8px 13px;border:1px solid #53627a;border-radius:14px;background:#1a2537;text-align:center;font-size:15px;font-weight:750}
+.badge strong{color:#ffd27b;font-size:20px}
+canvas{display:block;width:100%;height:min(58vh,460px);min-height:290px;border-radius:22px;border:1px solid #52617a;background:#111a2b;touch-action:none;cursor:crosshair}
+.message{text-align:center;min-height:28px;margin:9px 0 0;color:#ffdc94;font-weight:700}
+.overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:#080d18d9;text-align:center}
+.overlay[hidden]{display:none}
+.panel{width:min(100%,350px);padding:26px 20px;border:1px solid #62728b;border-radius:24px;background:#1a2639;box-shadow:0 20px 70px #0009}
+.panel h2{font-size:30px;margin:0 0 10px}
+.panel p{font-size:17px;line-height:1.5;color:#d4deed;margin:7px 0 18px}
+.panel .verdict{font-size:21px;font-weight:800;color:#ffd27b}
+button{display:block;width:min(100%,290px);min-height:64px;margin:12px auto 0;border:0;border-radius:16px;background:#ffb13b;color:#271705;font:800 22px system-ui,sans-serif;box-shadow:0 5px 0 #c77520;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #c77520}
+button:focus-visible{outline:3px solid white;outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>洗衣機襪子大戰</h1>
+    <p class="hint">點襪子揮爪・拖曳橘貓・方向鍵移動／空白揮爪</p>
+  </header>
+  <section class="hud" aria-label="遊戲狀態">
+    <div class="badge">襪子 <strong id="score">0</strong></div>
+    <div class="badge">剩餘 <strong id="time">40秒</strong></div>
+    <div class="badge">暈度 <strong id="dizzy">0%</strong></div>
+    <div class="badge" id="actions">揮爪 0</div>
+  </section>
+  <canvas id="game" aria-label="洗衣機裡的橘貓和旋轉襪子"></canvas>
+  <p class="message" id="message" aria-live="polite">襪子正在靠近！</p>
+</main>
+
+<section class="overlay" id="startOverlay">
+  <div class="panel">
+    <h2>橘貓鑽進洗衣機！</h2>
+    <p>抓準旋轉的襪子揮爪。轉得越快，橘貓就越暈！</p>
+    <button id="startButton" type="button">開始遊戲</button>
+  </div>
+</section>
+<section class="overlay" id="resultOverlay" hidden>
+  <div class="panel">
+    <h2>大戰結束！</h2>
+    <p>打飛襪子：<span id="finalScore">0</span></p>
+    <p class="verdict" id="verdict"></p>
+    <button id="replayButton" type="button">再玩一次</button>
+  </div>
+</section>
+
+<script>
+"use strict";
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const scoreEl = document.getElementById("score");
+const timeEl = document.getElementById("time");
+const dizzyEl = document.getElementById("dizzy");
+const actionsEl = document.getElementById("actions");
+const messageEl = document.getElementById("message");
+const startOverlay = document.getElementById("startOverlay");
+const resultOverlay = document.getElementById("resultOverlay");
+const startButton = document.getElementById("startButton");
+const replayButton = document.getElementById("replayButton");
+const finalScoreEl = document.getElementById("finalScore");
+const verdictEl = document.getElementById("verdict");
+
+let audioContext = null;
+let state = {
+  running:false, elapsed:0, remaining:40, score:0, actions:0,
+  dizzy:0, spin:1, catX:0, catY:0, pawAngle:0, pawTimer:0,
+  dragging:false, dragOffsetX:0, dragOffsetY:0, w:1, h:1, dpr:1,
+  lastTime:0, hudSecond:-1, hudDizzy:-1, socks:[]
+};
+
+function reset(){
+  state.running = false;
+  state.elapsed = 0;
+  state.remaining = 40;
+  state.score = 0;
+  state.actions = 0;
+  state.dizzy = 0;
+  state.spin = 1;
+  state.catX = state.w / 2;
+  state.catY = state.h / 2;
+  state.pawAngle = 0;
+  state.pawTimer = 0;
+  state.dragging = false;
+  state.dragOffsetX = 0;
+  state.dragOffsetY = 0;
+  state.lastTime = 0;
+  state.hudSecond = -1;
+  state.hudDizzy = -1;
+  state.socks = [
+    {phase:0.2,alive:true,respawn:0,color:"#ff6b8a"},
+    {phase:1.45,alive:true,respawn:0,color:"#72d8ff"},
+    {phase:2.7,alive:true,respawn:0,color:"#ffe16b"},
+    {phase:3.95,alive:true,respawn:0,color:"#b694ff"},
+    {phase:5.2,alive:true,respawn:0,color:"#7de0a5"}
+  ];
+  updateHUD();
+  draw();
+}
+
+function resizeCanvas(){
+  const rect = canvas.getBoundingClientRect();
+  state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  state.w = Math.max(1, rect.width);
+  state.h = Math.max(1, rect.height);
+  canvas.width = Math.round(state.w * state.dpr);
+  canvas.height = Math.round(state.h * state.dpr);
+  ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+  state.catX = state.w / 2;
+  state.catY = state.h / 2;
+  draw();
+}
+
+function updateHUD(){
+  scoreEl.textContent = String(state.score);
+  actionsEl.textContent = "揮爪 " + state.actions;
+  const seconds = Math.ceil(Math.max(0, 40 - state.elapsed));
+  state.remaining = seconds;
+  if (state.hudSecond !== seconds) {
+    timeEl.textContent = seconds + "秒";
+    state.hudSecond = seconds;
+  }
+  if (state.hudDizzy !== state.dizzy) {
+    dizzyEl.textContent = state.dizzy + "%";
+    state.hudDizzy = state.dizzy;
+  }
+}
+
+function wakeAudio(){
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!audioContext && AudioContextClass) audioContext = new AudioContextClass();
+  if (audioContext && audioContext.state === "suspended") audioContext.resume();
+}
+
+function tone(frequency, duration, type, volume){
+  if (!audioContext) return;
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  const now = audioContext.currentTime;
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(frequency, now);
+  gain.gain.setValueAtTime(volume, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+  oscillator.start(now);
+  oscillator.stop(now + duration);
+}
+
+function soundClick(){ tone(530, 0.045, "square", 0.025); }
+function soundScore(){
+  tone(740, 0.09, "sine", 0.07);
+  window.setTimeout(function(){ tone(990, 0.12, "sine", 0.06); }, 75);
+}
+function soundFail(){ tone(175, 0.18, "sawtooth", 0.035); }
+function soundEnd(){
+  tone(440, 0.16, "triangle", 0.06);
+  window.setTimeout(function(){ tone(587, 0.18, "triangle", 0.06); }, 150);
+  window.setTimeout(function(){ tone(784, 0.25, "triangle", 0.06); }, 310);
+}
+
+function sockPosition(sock){
+  const radius = Math.min(state.w, state.h) * 0.285;
+  return {
+    x: state.w / 2 + Math.cos(sock.phase) * radius,
+    y: state.h / 2 + Math.sin(sock.phase) * radius
+  };
+}
+
+function hitAt(x, y){
+  let nearest = -1;
+  let nearestDistance = 62;
+  for (let i = 0; i < state.socks.length; i++) {
+    const sock = state.socks[i];
+    if (!sock.alive) continue;
+    const pos = sockPosition(sock);
+    const distance = Math.hypot(x - pos.x, y - pos.y);
+    if (distance < nearestDistance) {
+      nearest = i;
+      nearestDistance = distance;
+    }
+  }
+  if (nearest >= 0) {
+    const sock = state.socks[nearest];
+    sock.alive = false;
+    sock.respawn = 0.85;
+    state.score += 1;
+    state.pawTimer = 0.22;
+    state.pawAngle = Math.atan2(y - state.catY, x - state.catX);
+    messageEl.textContent = "打中！襪子 +1";
+    soundScore();
+    updateHUD();
+  } else {
+    messageEl.textContent = "揮空！追上襪子再揮爪";
+    soundFail();
+  }
+}
+
+function moveCat(x, y){
+  const limit = Math.min(state.w, state.h) * 0.36;
+  const cx = state.w / 2;
+  const cy = state.h / 2;
+  state.catX = Math.max(cx - limit, Math.min(cx + limit, x));
+  state.catY = Math.max(cy - limit, Math.min(cy + limit, y));
+}
+
+function finishGame(){
+  state.running = false;
+  state.remaining = 0;
+  updateHUD();
+  finalScoreEl.textContent = String(state.score);
+  if (state.score >= 8) verdictEl.textContent = "襪子全被打飛！橘貓威風凜凜！";
+  else if (state.score >= 4) verdictEl.textContent = "打成平手，橘貓暈得打轉！";
+  else verdictEl.textContent = "襪子獲勝，橘貓暈頭轉向！";
+  resultOverlay.hidden = false;
+  soundEnd();
+  if (state.score < 4) soundFail();
+}
+
+function frame(now){
+  if (state.running) {
+    const dt = Math.min(Math.max((now - state.lastTime) / 1000, 0), 0.05);
+    state.lastTime = now;
+    state.elapsed += dt;
+    state.spin = 1 + state.elapsed * 0.12;
+    state.dizzy = Math.min(100, Math.floor((state.spin - 1) / 4.8 * 100));
+    for (let i = 0; i < state.socks.length; i++) {
+      const sock = state.socks[i];
+      if (sock.alive) {
+        sock.phase += state.spin * dt * (i % 2 === 0 ? 1 : -1.12);
+      } else {
+        sock.respawn -= dt;
+        if (sock.respawn <= 0) {
+          sock.alive = true;
+          sock.phase += 1.7;
+        }
+      }
+    }
+    state.pawTimer = Math.max(0, state.pawTimer - dt);
+    updateHUD();
+    if (state.elapsed >= 40) finishGame();
+  }
+  draw();
+  window.requestAnimationFrame(frame);
+}
+
+function drawSock(x, y, angle, color){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle + Math.PI / 2);
+  ctx.fillStyle = color;
+  ctx.strokeStyle = "#182235";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-12, -25);
+  ctx.lineTo(12, -25);
+  ctx.lineTo(12, 5);
+  ctx.quadraticCurveTo(12, 14, 20, 16);
+  ctx.quadraticCurveTo(27, 19, 24, 26);
+  ctx.lineTo(20, 30);
+  ctx.lineTo(-2, 30);
+  ctx.quadraticCurveTo(-15, 29, -15, 17);
+  ctx.lineTo(-12, 5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = "#ffffffa8";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-10, -17);
+  ctx.lineTo(10, -17);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawCat(x, y){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = "#ef943c";
+  ctx.strokeStyle = "#744017";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(0, 17, 31, 26, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-29, -13);
+  ctx.lineTo(-25, -43);
+  ctx.lineTo(-5, -28);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(29, -13);
+  ctx.lineTo(25, -43);
+  ctx.lineTo(5, -28);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, -8, 31, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#ffd1b6";
+  ctx.beginPath();
+  ctx.moveTo(-24, -31);
+  ctx.lineTo(-22, -38);
+  ctx.lineTo(-13, -31);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(24, -31);
+  ctx.lineTo(22, -38);
+  ctx.lineTo(13, -31);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#243044";
+  ctx.beginPath();
+  ctx.ellipse(-11, -9, 3.5, 5, 0, 0, Math.PI * 2);
+  ctx.ellipse(11, -9, 3.5, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#ffb5a5";
+  ctx.beginPath();
+  ctx.moveTo(-4, 1);
+  ctx.lineTo(4, 1);
+  ctx.lineTo(0, 5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#744017";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-4, 8);
+  ctx.quadraticCurveTo(0, 13, 4, 8);
+  ctx.moveTo(-21, 3);
+  ctx.lineTo(-36, 0);
+  ctx.moveTo(-21, 9);
+  ctx.lineTo(-36, 11);
+  ctx.moveTo(21, 3);
+  ctx.lineTo(36, 0);
+  ctx.moveTo(21, 9);
+  ctx.lineTo(36, 11);
+  ctx.stroke();
+  ctx.fillStyle = "#f6ba62";
+  ctx.beginPath();
+  ctx.ellipse(-19, 34, 12, 7, -0.2, 0, Math.PI * 2);
+  ctx.ellipse(19, 34, 12, 7, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function draw(){
+  if (!ctx) return;
+  const w = state.w;
+  const h = state.h;
+  const cx = w / 2;
+  const cy = h / 2;
+  const radius = Math.min(w, h) * 0.43;
+  ctx.clearRect(0, 0, w, h);
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, "#26364b");
+  bg.addColorStop(1, "#121a2b");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(Math.sin(state.elapsed * 3) * state.dizzy / 100 * 0.035);
+  ctx.translate(-cx, -cy);
+
+  ctx.fillStyle = "#35445a";
+  ctx.strokeStyle = "#8594a8";
+  ctx.lineWidth = 12;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  const glass = ctx.createRadialGradient(cx - radius * 0.25, cy - radius * 0.35, 4, cx, cy, radius * 0.9);
+  glass.addColorStop(0, "#344b67");
+  glass.addColorStop(1, "#111a2b");
+  ctx.fillStyle = glass;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius - 13, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(state.elapsed * state.spin * 0.22);
+  ctx.strokeStyle = "#93cfff78";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius - 25, -0.55, 0.42);
+  ctx.stroke();
+  ctx.restore();
+
+  for (let i = 0; i < state.socks.length; i++) {
+    const sock = state.socks[i];
+    if (!sock.alive) continue;
+    const pos = sockPosition(sock);
+    drawSock(pos.x, pos.y, sock.phase, sock.color);
+  }
+
+  if (state.pawTimer > 0) {
+    ctx.save();
+    ctx.translate(state.catX, state.catY);
+    ctx.rotate(state.pawAngle);
+    ctx.strokeStyle = "#fff2a1";
+    ctx.lineWidth = 7;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(0, 0, 61, -0.55, 0.55);
+    ctx.stroke();
+    ctx.restore();
+  }
+  drawCat(state.catX, state.catY);
+  ctx.restore();
+
+  ctx.fillStyle = "#dce9f8";
+  ctx.font = "700 13px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("轉速 ×" + state.spin.toFixed(1), cx, 22);
+}
+
+canvas.addEventListener("pointerdown", function(event){
+  if (!state.running) return;
+  event.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const x = event.clientX - rect.left;
+  const y = event.clientY - rect.top;
+  state.actions += 1;
+  updateHUD();
+  soundClick();
+  if (Math.hypot(x - state.catX, y - state.catY) < 48) {
+    state.dragging = true;
+    state.dragOffsetX = state.catX - x;
+    state.dragOffsetY = state.catY - y;
+    canvas.setPointerCapture(event.pointerId);
+  } else {
+    hitAt(x, y);
+  }
+  draw();
+});
+
+canvas.addEventListener("pointermove", function(event){
+  if (!state.running || !state.dragging) return;
+  const rect = canvas.getBoundingClientRect();
+  moveCat(event.clientX - rect.left + state.dragOffsetX, event.clientY - rect.top + state.dragOffsetY);
+  hitAt(state.catX, state.catY);
+  draw();
+});
+
+canvas.addEventListener("pointerup", function(){ state.dragging = false; });
+canvas.addEventListener("pointercancel", function(){ state.dragging = false; });
+
+window.addEventListener("keydown", function(event){
+  if (!state.running || event.repeat) return;
+  const step = 18;
+  let moved = true;
+  if (event.key === "ArrowLeft") moveCat(state.catX - step, state.catY);
+  else if (event.key === "ArrowRight") moveCat(state.catX + step, state.catY);
+  else if (event.key === "ArrowUp") moveCat(state.catX, state.catY - step);
+  else if (event.key === "ArrowDown") moveCat(state.catX, state.catY + step);
+  else if (event.code === "Space") hitAt(state.catX, state.catY);
+  else moved = false;
+  if (!moved) return;
+  event.preventDefault();
+  state.actions += 1;
+  updateHUD();
+  soundClick();
+  if (event.key.startsWith("Arrow")) hitAt(state.catX, state.catY);
+  draw();
+});
+
+function startGame(){
+  wakeAudio();
+  reset();
+  state.running = true;
+  state.lastTime = performance.now();
+  startOverlay.hidden = true;
+  resultOverlay.hidden = true;
+  messageEl.textContent = "襪子正在靠近！";
+  soundClick();
+}
+
+startButton.addEventListener("click", startGame);
+replayButton.addEventListener("click", startGame);
+window.addEventListener("resize", resizeCanvas);
+
+resizeCanvas();
+reset();
+window.requestAnimationFrame(frame);
+</script>
+<script>
+/* 焗米聲音注入模板 sound-inject.js
+   注入方式:把本檔內容包 script 標籤插到生成 HTML 的 body 結尾前。
+   內容:WebAudio 程序 BGM loop(五聲音階 pluck+bass+hat)+ SFX(點/成功/失敗)
+        + 真喵(meow-01.mp3 base64 內嵌,8.1KB,無外部請求)。
+   首次手勢(pointerdown/keydown)才建 AudioContext 起播;右上靜音鈕。
+   遊戲可呼叫 window.jumiSfx('success'|'fail'|'meow'|'click')。
+   驗證掛鉤:window.__jumiSound {state, muted, started} */
+(function () {
+  if (window.__jumiSound) return;
+  var MEOW_B64 = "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IjoUYRTyfqvxEKdAoUO83bfe61M1zDiEcOKfxAMLPiwnkCAXHh5QNznqtpIM1F+lI4na3IYKI1gNQCsLEXTZSvXcqskelTbtAMiJpP/7dMTpgAwhAU+nmG6CK7AqtYGmfH4NquUD6AykSOuFuc0wibvvLk4q9pIuuzPb5MbDt5LI0zTErZWKPPbHXjxk//+IzWbHjdmMb2VdzeG/PMNLbFaB8+l1jZtpQQIrbGt/l3z8vtmt+0f7/7jtkN8sxDCAW0m7EoUS1WIEEEYGdxDupc/LJY03RPpgUW01oFAUQqkLKHFrq6tORKi0KrjbiY7NrGjB9xKqqq0pFtrshls0c1Vfbv///rSNr2Q/XyNdjj9Lb8oRsFWYe+DQNVztf+eqEUCVQpaI75mwKIQoCFJuoYA5y5YFXc0BnTX2CwxKsvhlw2rP8jNpjKO2dTmoneahWQ2WpCmiCoPUJWE+Xf/VUfPIcOxJJAG7u5zx5f/7VMT5AAwpGVfsDFNhkh3pvYGWbEjNMFmCwMh6mWRdkiaYZjQAGBfYwiRGT1V6Lcr26IdohJLXiHPmJDgmYJBSTm5HRQXIqCigoFZFTIRUvAr/d0GCvyb/dUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7ZMTrgA/ZgVOsJMzhgiLp9YSNpFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7VMTpAAqwpUHsGHEg64Zk9YeYoVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7FMTaA8AAAf4AAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQ==";
+  var ctx = null, master = null, bgmGain = null, meowBuf = null;
+  var muted = false, started = false, step = 0, nextTime = 0, timer = null;
+  var lastClick = 0;
+
+  var btn = document.createElement('button');
+  btn.textContent = '🔊';
+  btn.setAttribute('aria-label', '靜音');
+  btn.style.cssText = 'position:fixed;top:10px;right:10px;z-index:2147483647;' +
+    'width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.7);' +
+    'background:rgba(0,0,0,.45);font-size:20px;cursor:pointer;padding:0;line-height:1';
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    init();
+    muted = !muted;
+    btn.textContent = muted ? '🔇' : '🔊';
+    if (master) master.gain.value = muted ? 0 : 0.9;
+  });
+  (document.body || document.documentElement).appendChild(btn);
+
+  function init() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    master = ctx.createGain(); master.gain.value = muted ? 0 : 0.9;
+    master.connect(ctx.destination);
+    bgmGain = ctx.createGain(); bgmGain.gain.value = 0.16; bgmGain.connect(master);
+    // 真喵解碼
+    try {
+      var bin = atob(MEOW_B64), buf = new ArrayBuffer(bin.length), u8 = new Uint8Array(buf);
+      for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      ctx.decodeAudioData(buf, function (b) { meowBuf = b; }, function () {});
+    } catch (e) {}
+    started = true;
+    nextTime = ctx.currentTime + 0.06;
+    timer = setInterval(scheduler, 80);
+  }
+
+  // --- BGM:132bpm,16 步一小節,C-Am-F-G,五聲音階旋律 ---
+  var BPM = 132, SPB = 60 / BPM / 2; // 八分音符
+  var ROOTS = [130.81, 110.0, 87.31, 98.0];           // C3 A2 F2 G2
+  var PENTA = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5]; // C D E G A C
+  var MELODY = [0, -1, 2, 4, -1, 3, 2, -1, 1, -1, 2, 3, 4, -1, 2, -1,
+                5, -1, 4, 3, -1, 2, 3, -1, 2, 1, 0, -1, 1, 2, -1, -1];
+  function tone(freq, t, dur, type, vol, dest) {
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(dest || master);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function hat(t) {
+    var len = ctx.sampleRate * 0.03, buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    var src = ctx.createBufferSource(); src.buffer = buf;
+    var f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 6000;
+    var g = ctx.createGain(); g.gain.value = 0.12;
+    src.connect(f); f.connect(g); g.connect(bgmGain); src.start(t);
+  }
+  function scheduler() {
+    if (!ctx) return;
+    while (nextTime < ctx.currentTime + 0.25) {
+      var bar = Math.floor(step / 16) % 4, s16 = step % 16;
+      if (s16 % 4 === 0) tone(ROOTS[bar], nextTime, 0.32, 'sine', 0.55, bgmGain);
+      if (s16 % 8 === 4) tone(ROOTS[bar] * 1.5, nextTime, 0.25, 'sine', 0.3, bgmGain);
+      var m = MELODY[step % 32];
+      if (m >= 0) tone(PENTA[m], nextTime, 0.22, 'triangle', 0.5, bgmGain);
+      if (s16 % 2 === 1) hat(nextTime);
+      step++; nextTime += SPB;
+    }
+  }
+
+  // --- SFX ---
+  function meow() {
+    if (!ctx || !meowBuf) return;
+    var src = ctx.createBufferSource(); src.buffer = meowBuf;
+    var g = ctx.createGain(); g.gain.value = 0.9;
+    src.connect(g); g.connect(master); src.start();
+  }
+  function sfx(name) {
+    init(); if (!ctx) return;
+    var t = ctx.currentTime;
+    if (name === 'success') {
+      [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+        tone(f, t + i * 0.09, 0.3, 'triangle', 0.45);
+      });
+      setTimeout(meow, 220);
+    } else if (name === 'fail') {
+      [392, 329.63, 261.63].forEach(function (f, i) {
+        tone(f, t + i * 0.14, 0.32, 'sawtooth', 0.16);
+      });
+    } else if (name === 'meow') {
+      meow();
+    } else { // click
+      tone(880, t, 0.07, 'square', 0.12);
+      tone(1320, t + 0.03, 0.06, 'square', 0.08);
+    }
+  }
+  window.jumiSfx = sfx;
+
+  window.addEventListener('pointerdown', function (e) {
+    if (e.target === btn) return;
+    init();
+    var now = Date.now();
+    if (now - lastClick > 70) { lastClick = now; sfx('click'); }
+  }, true);
+  window.addEventListener('keydown', function () { init(); }, true);
+
+  window.__jumiSound = {
+    get state() { return ctx ? ctx.state : 'not-created'; },
+    get started() { return started; },
+    get muted() { return muted; },
+    get meowLoaded() { return !!meowBuf; },
+    sfx: sfx
+  };
+})();
+
+</script></body>
+</html>
