@@ -5,7 +5,11 @@
 <meta name="description" content="像素焗米吃罐頭：6 關進程，罐頭越吃越多、掃地機越來越兇，喵一聲暈住它。">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#20142b;color:#fff3d6;font-family:system-ui,"Noto Sans TC",sans-serif;text-align:center}
+html,body{overflow-x:hidden;max-width:100%}
+body{margin:0;background:#20142b;color:#fff3d6;font-family:system-ui,"Noto Sans TC",sans-serif;text-align:center;-webkit-touch-callout:none}
+button,.pad,canvas#fb,#hud,#msg,.goal,h1,#lvsel{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pad button,button{touch-action:none!important} /* 蓋 mobile.css 的 manipulation：長按不選字、不跳 callout */
+img{-webkit-user-drag:none}
 main{max-width:1080px;margin:0 auto;padding:0 0 28px}
 h1{font-size:21px;margin:8px 8px 0}
 .goal{font-size:19px;font-weight:900;margin:2px 52px 6px;color:#ffd23f}
@@ -14,7 +18,7 @@ h1{font-size:21px;margin:8px 8px 0}
 #msg{min-height:26px;font-size:18px;font-weight:900;color:#8fd14f;margin:0 8px 4px}
 canvas#fb{display:block;margin:0 auto;width:min(100vw,1080px,calc((100dvh - 235px)*1.2));height:auto;aspect-ratio:192/160;background:#9be7ff;
   image-rendering:crisp-edges;image-rendering:pixelated;touch-action:none}
-.pad{display:grid;grid-template-columns:1fr 1fr 1fr 1.2fr;gap:8px;max-width:min(100vw,1080px,calc((100dvh - 235px)*1.2));margin:10px auto 4px;padding:0 8px}
+.pad{display:grid;grid-template-columns:1fr 1fr 1fr .8fr 1.2fr;gap:8px;max-width:min(100vw,1080px,calc((100dvh - 235px)*1.2));margin:10px auto 4px;padding:0 8px}
 button{font-size:20px;font-weight:900;min-height:72px;border:0;border-radius:16px;
   background:#f28c28;color:#20142b;cursor:pointer;padding:10px 6px;touch-action:none;-webkit-tap-highlight-color:transparent}
 button:active{transform:scale(.96);background:#ffd23f}
@@ -84,9 +88,10 @@ body.tw-pre main{visibility:hidden}
   <button id="btnL" aria-label="向左">◀ 左</button>
   <button id="btnR" aria-label="向右">右 ▶</button>
   <button id="btnJ" aria-label="跳">⬆ 跳</button>
+  <button id="btnD" aria-label="跳下磚台">⬇ 下</button>
   <button id="btnM" class="meow" aria-label="喵">喵！</button>
 </div>
-<p class="hint">近身按喵暈掃地機！鍵盤 ←→／空白／J</p>
+<p class="hint">近身按喵暈掃地機！磚台上按 ⬇ 跳下來。鍵盤 ←→／空白／↓／J</p>
 <div class="row2"><button id="btnRestart">↻ 重玩本關</button><button id="btnShare">📣 挑戰朋友同盤</button></div>
 <div id="clearCard" role="dialog" aria-label="過關結算"><div class="cc">
 <div id="ccTitle">🎉 過關！</div><div id="ccStars">★★★</div><p id="ccBody"></p>
@@ -254,7 +259,7 @@ const LEVELS=[
  {name:'磚台跳跳',sky:'L',plats:[[1,2,6],[4,6,4],[8,9,6]],path:[5,6],pond:[10,11],
   cans:[[30,96],[78,64],[118,128],[150,96]],foes:[[100,84,140,20]]},
  {name:'水塘邊',sky:'W',plats:[[2,3,6],[5,7,4],[9,10,6]],pond:[4,7],
-  cans:[[170,128],[44,96],[96,64],[150,96],[120,128]],foes:[[60,20,80,22],[140,116,176,24]]},
+  cans:[[170,128],[44,96],[96,64],[150,96],[132,128]],foes:[[60,20,72,22],[150,130,178,24]]},
  {name:'黃昏屋頂',sky:'P',plats:[[1,2,6],[3,5,4],[6,8,3],[9,11,5]],pond:[0,1],
   cans:[[28,96],[66,64],[112,48],[150,80],[178,80],[96,128]],foes:[[70,30,110,28],[150,120,180,30]]},
  {name:'巡邏隊',sky:'N',plats:[[2,4,5],[6,7,3],[9,11,5]],path:[5,6],pond:[8,8],
@@ -268,7 +273,7 @@ const QS=new URLSearchParams(location.search);
 const state={score:0,hearts:3,msg:'',won:false,level:0,points:0,levelTime:0,
   cleared:false,target:+QS.get('target')||0,by:(QS.get('by')||'').slice(0,24)};
 const cat={x:20,y:GROUND_Y,vx:0,vy:0,face:1,onGround:true,invuln:0,meowCd:0,
-           frame:0,animAcc:0,squash:0}; // y = feet
+           frame:0,animAcc:0,squash:0,coyote:0,jumpBuf:0,dropT:0}; // y = feet
 let enemies=[], cans=[];
 const enemy={get x(){return enemies[0]?enemies[0].x:0},get y(){return GROUND_Y},
   get dir(){return enemies[0]?enemies[0].dir:1},get stun(){return enemies[0]?enemies[0].stun:0}};
@@ -280,7 +285,8 @@ function loadLevel(n,keepPoints){
   if(!keepPoints)state.points=0;
   cans=lv.cans.map(([x,y])=>({x,y,got:false}));
   enemies=lv.foes.map(([x,lo,hi,sp])=>({x,y:GROUND_Y,dir:1,stun:0,lo,hi,sp}));
-  cat.x=12;cat.y=GROUND_Y;cat.vx=0;cat.vy=0;cat.face=1;cat.invuln=0;particles=[];
+  cat.x=12;cat.y=GROUND_Y;cat.vx=0;cat.vy=0;cat.face=1;cat.invuln=0;cat.coyote=0;cat.jumpBuf=0;particles=[];
+  state.pondHinted=false;
   document.getElementById('clearCard').classList.remove('on');
   document.getElementById('goal').textContent=
     `🎯 第 ${state.level+1} 關「${lv.name}」：吃 ${lv.cans.length} 罐頭，躲 ${lv.foes.length} 台掃地機！`;
@@ -347,9 +353,18 @@ function doMeow(){
 }
 function doJump(){
   if(document.body.classList.contains('tw-pre'))return;
-  if(!cat.onGround)return;
+  cat.jumpBuf=.12; tryJump(); /* jump buffer：落地前先按也跳得起來，不卡手感 */
+}
+function tryJump(){
+  if(!cat.onGround&&cat.coyote<=0)return; /* coyote time：走出磚台邊緣一瞬間還能跳 */
+  cat.jumpBuf=0; cat.coyote=0;
   cat.vy=-238; cat.onGround=false; cat.squash=-1; sfx('jump'); // stretch
   burst(cat.x+12,cat.y,6,[PAL.W,PAL.g],26);
+}
+function doDrop(){ /* 磚台上按⬇穿台跳下，不會卡在台上拿不到下面的罐頭 */
+  if(document.body.classList.contains('tw-pre'))return;
+  if(!cat.onGround||cat.y>=GROUND_Y)return;
+  cat.dropT=.3; cat.onGround=false; cat.coyote=0; cat.y+=3; cat.vy=50; sfx('pop');
 }
 function hurt(foe){
   state.hearts--; syncHud(); cat.invuln=1.2; sfx('hurt');
@@ -418,7 +433,12 @@ function update(dt){
   const lv=LEVELS[state.level];
   const inPond=lv.pond&&cat.onGround&&cat.y>=GROUND_Y&&
     cat.x+12>=lv.pond[0]*16&&cat.x+12<(lv.pond[1]+1)*16;
-  const SPEED=inPond?30:54;
+  const SPEED=inPond?40:54; /* 水塘拖慢但不卡死（舊 30 幾乎被掃地機追上） */
+  if(inPond&&!state.pondHinted){state.pondHinted=true;
+    say('水塘拖慢腳步，跳起來跑比較快！');}
+  if(inPond&&(L||R)&&Math.random()<dt*14) /* 踩水花：看得出在水裡走、不是卡住 */
+    particles.push({x:cat.x+12+(Math.random()*14-7),y:GROUND_Y-2,vx:Math.random()*24-12,
+      vy:-34-Math.random()*26,life:.32,col:PAL.L,sz:1});
   if(cat.invuln<=0||cat.onGround) cat.vx=(R?SPEED:0)-(L?SPEED:0);
   if(L)cat.face=-1; if(R)cat.face=1;
   cat.x=Math.max(2,Math.min(FB_W-26,cat.x+cat.vx*dt));
@@ -427,13 +447,16 @@ function update(dt){
   cat.vy+=560*dt; cat.y+=cat.vy*dt;
   cat.onGround=false;
   let landed=false;
-  if(cat.vy>=0) for(const [c0,c1,r] of lv.plats){ const py=r*TILE;
-    if(cat.x+20>c0*TILE&&cat.x+4<(c1+1)*TILE&&prevFeet<=py+1&&cat.y>=py){
+  if(cat.vy>=0&&cat.dropT<=0) for(const [c0,c1,r] of lv.plats){ const py=r*TILE;
+    if(cat.x+20>c0*TILE&&cat.x+4<(c1+1)*TILE&&prevFeet<=py+6&&cat.y>=py){ /* +6 容差：手機掉幀不穿磚台 */
       if(cat.vy>150)cat.squash=1; cat.y=py; cat.vy=0; cat.onGround=true; landed=true; break; } }
   if(!landed&&cat.y>=GROUND_Y){
     if(cat.vy>150){cat.squash=1;burst(cat.x+12,GROUND_Y,8,[PAL.W,PAL.g],30);}
     cat.y=GROUND_Y; cat.vy=0; cat.onGround=true;
   }
+  if(cat.onGround){cat.coyote=.09; if(cat.jumpBuf>0)tryJump();}
+  else cat.coyote=Math.max(0,cat.coyote-dt); cat.dropT=Math.max(0,cat.dropT-dt);
+  cat.jumpBuf=Math.max(0,cat.jumpBuf-dt);
   cat.squash*=Math.pow(0.0018,dt); if(Math.abs(cat.squash)<.02)cat.squash=0;
   cat.invuln=Math.max(0,cat.invuln-dt); cat.meowCd=Math.max(0,cat.meowCd-dt);
   /* animation timing: accumulator, frameRate fps */
@@ -565,16 +588,24 @@ addEventListener('keydown',e=>{
   if(KEYMAP[e.code]){keys[KEYMAP[e.code]]=true;e.preventDefault();}
   if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){doJump();e.preventDefault();}
   if(e.code==='KeyJ'||e.code==='KeyX')doMeow();
+  if(e.code==='ArrowDown'||e.code==='KeyS'){doDrop();e.preventDefault();}
 });
 addEventListener('keyup',e=>{ if(KEYMAP[e.code])keys[KEYMAP[e.code]]=false; });
 function hold(id,name){ const el=document.getElementById(id);
-  el.addEventListener('pointerdown',e=>{keys[name]=true;e.preventDefault();});
-  for(const ev of ['pointerup','pointerleave','pointercancel'])
+  el.addEventListener('pointerdown',e=>{keys[name]=true;e.preventDefault();
+    try{el.setPointerCapture(e.pointerId)}catch(err){}});
+  for(const ev of ['pointerup','pointerleave','pointercancel','lostpointercapture'])
     el.addEventListener(ev,()=>keys[name]=false);
 }
+/* 手機長按按鈕：不選字、不跳系統選單、不卡畫面 */
+document.addEventListener('contextmenu',e=>{
+  if(e.target.closest('button,canvas,.pad,#hud'))e.preventDefault();});
+document.addEventListener('selectstart',e=>{
+  if(e.target.closest('button,.pad,#hud'))e.preventDefault();});
 hold('btnL','left'); hold('btnR','right');
 document.getElementById('btnJ').addEventListener('pointerdown',e=>{doJump();e.preventDefault();});
 document.getElementById('btnM').addEventListener('pointerdown',e=>{doMeow();e.preventDefault();});
+document.getElementById('btnD').addEventListener('pointerdown',e=>{doDrop();e.preventDefault();});
 document.getElementById('btnRestart').addEventListener('click',()=>{
   loadLevel(state.level,true); sfx('pop');
   if(window.JumiMeow)JumiMeow.play('hungry');});
@@ -594,7 +625,7 @@ window.__proto={PAL,FB_W,FB_H,cat,enemy,enemies:()=>enemies,cans:()=>cans,state,
   scale:()=>scale,particles:()=>particles.length,hitstop:()=>hitstop,
   frames:CAT_FRAMES.length,doMeow,doJump,
   teleport:(x,y)=>{cat.x=x;cat.y=y;cat.vy=0;}};
-</script><script src="../../assets/mobile.js" defer></script><div class="tw-start"><img src="../../assets/jumi-sit-trim.webp" alt="焗米：橘白貓，兩隻眼睛都霧霧的、程度不同，不穿衣服"><h1>焗米吃罐頭</h1><p class="tw-goal">🎯 6 關吃罐頭，掃地機越來越兇！</p><button class="tw-big" id="twStartBtn">▶ 開始吃！</button></div><button class="tw-help-btn" aria-label="怎麼玩">?</button><div class="tw-modal" role="dialog" aria-label="怎麼玩"><div class="tw-card"><h2>怎麼玩</h2><p>橘白貓是你，紅罐頭要收集，吃滿本關罐頭就過關，一共 6 關，罐頭從 3 個漲到 8 個、掃地機從 1 台變 3 台還越跑越快。灰掃地機是敵人，靠近它按「喵！」可以暈住它再溜過去。水塘會拖慢腳步，磚台要跳上去吃罐頭。</p><p>操作：左／右／跳／喵四顆鈕；鍵盤 ← → 移動、空白鍵跳、J 喵。</p><p>被掃地機撞到扣一顆心，心用完重打本關。過關結算星等和分數，挑戰連結是同一關同盤，朋友打同一個分數目標。</p><p>頁面下方摺疊區是給 agent／工程師的經典版入口，人類不用看。</p><button class="tw-close">知道了，喵！</button></div></div>
+</script><script src="../../assets/mobile.js" defer></script><div class="tw-start"><img src="../../assets/jumi-sit-trim.webp" alt="焗米：橘白貓，兩隻眼睛都霧霧的、程度不同，不穿衣服"><h1>焗米吃罐頭</h1><p class="tw-goal">🎯 6 關吃罐頭，掃地機越來越兇！</p><button class="tw-big" id="twStartBtn">▶ 開始吃！</button></div><button class="tw-help-btn" aria-label="怎麼玩">?</button><div class="tw-modal" role="dialog" aria-label="怎麼玩"><div class="tw-card"><h2>怎麼玩</h2><p>橘白貓是你，紅罐頭要收集，吃滿本關罐頭就過關，一共 6 關，罐頭從 3 個漲到 8 個、掃地機從 1 台變 3 台還越跑越快。灰掃地機是敵人，靠近它按「喵！」可以暈住它再溜過去。水塘會拖慢腳步，磚台要跳上去吃罐頭。</p><p>操作：左／右／跳／下／喵五顆鈕，磚台上按「下」可以穿台跳下來；鍵盤 ← → 移動、空白鍵跳、↓ 跳下、J 喵。</p><p>被掃地機撞到扣一顆心，心用完重打本關。過關結算星等和分數，挑戰連結是同一關同盤，朋友打同一個分數目標。</p><p>頁面下方摺疊區是給 agent／工程師的經典版入口，人類不用看。</p><button class="tw-close">知道了，喵！</button></div></div>
 <script>/* tw 首屏 */
 (function(){var m=document.querySelector('.tw-modal');
 document.querySelector('.tw-help-btn').onclick=function(){m.classList.add('on')};
