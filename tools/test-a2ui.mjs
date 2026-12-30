@@ -243,6 +243,41 @@ t('per-IP daily share limit 429 at 31st', limited);
     !shareTextsOk(html.replace('Sent! Wait for revenge 🐾', 'Sent. Now wait for revenge, meow 🐾')));
 }
 
+// 手動複製框不殘留守衛（2026-12-30 judge FAIL）：分享全失敗時結算卡攤開
+// #manualcopy（挑戰句＋連結）；#again 不 reload、元素留著，finish() 初始
+// 若不藏，第二次結算一開卡就帶上一局的舊連結（可能複製錯盤）還推擠
+// #again/#own。序列：全失敗出現 → again（不 reload，元素存活）→ 再結算
+// 初始必須無手動框。拿掉 finish() 初始藏框那行，本守衛要紅。
+{
+  const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  const manualCopyOk = (h) => {
+    const fin = h.indexOf('function finish(');
+    const copyAt = fin >= 0 ? h.indexOf('$("#copy").onclick', fin) : -1;
+    if (fin < 0 || copyAt < 0) return false;
+    // finish() 初始段（綁分享鈕之前執行）：必須藏既有 #manualcopy
+    const initial = h.slice(fin, copyAt);
+    const hidesOnFinish = initial.includes('#manualcopy')
+      && /style\.display="none"/.test(initial);
+    // 分享全失敗才出現：failed 分支把框 display=block 且值為本局句＋連結
+    const shareSeg = h.slice(copyAt, copyAt + 4000);
+    const showsOnFail = shareSeg.includes('if(r==="failed")')
+      && shareSeg.includes('mc.value=ch+" "+link;mc.style.display="block"');
+    // #again 不 reload：元素跨局存活，所以 finish 初始藏框是唯一防線
+    const againAt = h.indexOf('$("#again").onclick');
+    const startAt = againAt >= 0 ? h.indexOf('function start(p)', againAt) : -1;
+    const againKeeps = againAt >= 0 && startAt > againAt
+      && !h.slice(againAt, startAt).includes('location.reload');
+    // 序列模擬：全失敗→可見；again→元素仍在；再結算初始→必須不可見
+    let visible = showsOnFail;
+    visible = visible && againKeeps;
+    visible = visible && !hidesOnFinish;
+    return showsOnFail && againKeeps && hidesOnFinish && !visible;
+  };
+  t('manualcopy: fail shows -> again -> next finish initial hidden', manualCopyOk(html));
+  t('manualcopy guard goes red if finish-initial hide removed (negative)',
+    !manualCopyOk(html.replace('const mcOld=$("#manualcopy");if(mcOld)mcOld.style.display="none";', '')));
+}
+
 console.log(`\n${pass} pass, ${fail} fail`);
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);
