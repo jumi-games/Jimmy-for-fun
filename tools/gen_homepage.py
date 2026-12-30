@@ -41,6 +41,19 @@ def esc(value):
     return html.escape(str(value), quote=True).replace("\xa0", "&nbsp;")
 
 
+def img_srcset(img):
+    """封面 480w 縮圖 srcset（PSI 2026-12-31：800w 原圖在 173px 卡片上
+    浪費，image-delivery 估省 518KiB）。縮圖由 tools/make_cover_thumbs.py
+    產；檔案不存在就不掛 srcset，新封面忘了產縮圖也只是載原圖，不 404。"""
+    prefix = "assets/covers/"
+    if img.startswith(prefix) and img.endswith(".webp"):
+        thumb = f"{prefix}480/{img[len(prefix):]}"
+        if (ROOT / thumb).is_file():
+            return (f' srcset="{thumb} 480w, {img} 800w"'
+                    f' sizes="(max-width:640px) 46vw, 260px"')
+    return ""
+
+
 def render_card(card):
     pin = ' data-pin="1"' if card["pin"] else ""
     badge = '<span class="new">新作</span>' if card["badge"] else ""
@@ -59,7 +72,9 @@ def render_card(card):
         f' data-added="{esc(card["added"])}"'
         f' data-search="{esc(card["search"])}">\n'
         f'    <img src="{esc(card["img"])}" alt="{esc(card["alt"])}"'
-        f' loading="lazy" width="{card["img_w"]}" height="{card["img_h"]}">'
+        f' loading="lazy" decoding="async"'
+        f' width="{card["img_w"]}" height="{card["img_h"]}"'
+        f'{img_srcset(card["img"])}>'
         f'{badge}\n'
         f'    <div class="body"><h3>{esc(card["title"])}</h3>'
         f'<p>{esc(card["desc"])}</p>'
@@ -236,7 +251,9 @@ def parse_card(text):
         return html.unescape(m.group(1)) if m else None
 
     img = re.search(r'<img src="([^"]*)" alt="([^"]*)" loading="lazy"'
-                    r' width="(\d+)" height="(\d+)">', body)
+                    r'(?: decoding="async")?'
+                    r' width="(\d+)" height="(\d+)"'
+                    r'(?: srcset="[^"]*" sizes="[^"]*")?>', body)
     h3 = re.search(r"<h3>(.*?)</h3>", body, re.S)
     desc = re.search(r"<p>(.*?)</p>", body, re.S)
     tag = re.search(r'<span class="tag">([^<]*)</span>', body)
