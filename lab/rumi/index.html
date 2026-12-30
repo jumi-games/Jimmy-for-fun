@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>十萬隻焗米搶一罐 — Rumi Rust 引擎</title>
-<meta name="description" content="每一隻焗米都是 Rust 真模擬：步態、steering、spatial hash。一直按貓×2，看你的手機死在第幾隻。點哪裡，罐頭丟哪裡，十萬隻衝過去。">
-<meta property="og:title" content="十萬隻焗米搶一罐">
-<meta property="og:description" content="Rust 真模擬每一隻貓。按到手機投降，領死亡證明書。">
+<title>百萬隻焗米搶一罐 — Rumi 引擎</title>
+<meta name="description" content="十萬太少。貓×2 一路翻到 1,638,400 隻，每一隻真模擬：WebGPU compute 或 Rust WASM。點哪裡，罐頭丟哪裡，百萬隻衝過去。看你的手機死在第幾隻。">
+<meta property="og:title" content="百萬隻焗米搶一罐">
+<meta property="og:description" content="十萬根本太少。按到手機投降，領死亡證明書。">
 <meta property="og:image" content="https://jumi-games.pages.dev/assets/jumi-photo.jpg">
 <link rel="stylesheet" href="../../assets/mobile.css">
 <style>
@@ -41,7 +41,7 @@ button{font:inherit;border:0;border-radius:999px;cursor:pointer;font-weight:900}
 <div id="can">罐</div>
 <div class="hud">
   <h1><span class="n" id="titleN">100</span> 隻焗米搶一罐</h1>
-  <div class="sub">每一隻都是 Rust 真模擬 · 點哪裡，罐頭丟哪裡</div>
+  <div class="sub">十萬太少 · 每一隻真模擬 · 點哪裡，罐頭丟哪裡</div>
   <div id="challenge"></div><div id="banner"></div>
   <div id="stats">引擎載入中…</div>
 </div>
@@ -49,7 +49,7 @@ button{font:inherit;border:0;border-radius:999px;cursor:pointer;font-weight:900}
   <button id="double">貓 ×2</button>
   <button id="settle" class="ghost">結算領證書</button>
   <button id="sound" class="ghost">聲音：開</button>
-  <div class="note">Rumi Rust 引擎室 · 按到手機投降為止</div>
+  <div class="note">Rumi 引擎室 · 上限 1,638,400 隻 · 按到手機投降為止</div>
 </div>
 <div id="cert">
   <img id="certImg" alt="焗米死亡證明書">
@@ -64,79 +64,24 @@ button{font:inherit;border:0;border-radius:999px;cursor:pointer;font-weight:900}
 var cv=document.getElementById('cv'),stats=document.getElementById('stats'),
     titleN=document.getElementById('titleN'),canEl=document.getElementById('can'),
     doubleBtn=document.getElementById('double');
-var CAP=102400,cats=100,target={x:0,z:0},wasm=null,dead=false,soundOn=true;
+var CAP=1638400,cats=100,target={x:0,z:0},dead=false,soundOn=true,mode='boot';
 var params=new URLSearchParams(location.search);
 var challengeTarget=parseInt(params.get('target')||'0',10),challengeBy=params.get('by')||'';
 if(challengeTarget>0){var ch=document.getElementById('challenge');ch.style.display='block';
   ch.textContent=(challengeBy||'有人')+' 撐到 '+challengeTarget.toLocaleString()+' 隻，你的手機呢？';}
 function track(ev,extra){try{if(window.JumiPlay)JumiPlay.track(ev,extra||{},true);}catch(e){}}
-
-/* ---------- WebGL2 instanced real Jumi heads ---------- */
-var gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
-var prog=null,tex=null,stateBuf=null,loc={};
-function shader(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
-  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
-function initGL(){
-  var vs='#version 300 es\n'+
-  'layout(location=0) in vec2 corner;layout(location=1) in vec4 st;\n'+
-  'uniform vec2 uRes;uniform float uScale;uniform float uSize;\n'+
-  'out vec2 vUv;out float vShade;\n'+
-  'void main(){float i=float(gl_InstanceID);\n'+
-  'float bob=sin((st.w+fract(i*0.61803))*6.2831)*0.16;\n'+
-  'vec2 center=vec2(st.x,-(st.y+bob))*uScale;\n'+
-  'vec2 c=corner;c.x*=(cos(st.z)>=0.0?1.0:-1.0);\n'+
-  'float tilt=clamp(sin(st.z),-1.0,1.0)*0.20+sin((st.w+fract(i*0.37))*6.2831)*0.07;\n'+
-  'mat2 rot=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt));\n'+
-  'vec2 p=center+rot*(c*uSize)*uScale;\n'+
-  'p.x*=uRes.y/uRes.x;\n'+
-  'vUv=corner+0.5;vShade=0.82+fract(i*0.61803)*0.3;\n'+
-  'gl_Position=vec4(p,0.0,1.0);}';
-  var fs='#version 300 es\nprecision mediump float;in vec2 vUv;in float vShade;\n'+
-  'uniform sampler2D uTex;out vec4 o;\n'+
-  'void main(){vec4 c=texture(uTex,vec2(vUv.x,1.0-vUv.y));\n'+
-  'if(c.a<0.08)discard;o=vec4(c.rgb*vShade,c.a);}';
-  prog=gl.createProgram();
-  gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));
-  gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));
-  gl.linkProgram(prog);
-  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error('link fail');
-  var quad=new Float32Array([-0.5,-0.5,0.5,-0.5,-0.5,0.5,0.5,0.5]);
-  var qb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,qb);
-  gl.bufferData(gl.ARRAY_BUFFER,quad,gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
-  stateBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,stateBuf);
-  gl.bufferData(gl.ARRAY_BUFFER,CAP*4*4,gl.DYNAMIC_DRAW);
-  gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,0,0);
-  gl.vertexAttribDivisor(1,1);
-  tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([240,140,46,255]));
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  var img=new Image();
-  img.onload=function(){gl.bindTexture(gl.TEXTURE_2D,tex);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);};
-  img.src='../../assets/jumi-head-keyed.webp';
-  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-  ['uRes','uScale','uSize'].forEach(function(n){loc[n]=gl.getUniformLocation(prog,n);});
-}
-function resize(){var dpr=Math.min(window.devicePixelRatio||1,2);
-  cv.width=Math.floor(innerWidth*dpr);cv.height=Math.floor(innerHeight*dpr);
-  if(gl)gl.viewport(0,0,cv.width,cv.height);placeCan();}
-addEventListener('resize',resize);
-
-/* world: arena half 70; scale so arena height fills screen */
 function scale(){return 2/150;}
 function placeCan(){
-  var s=scale(),x=(target.x*s*(cv.height/cv.width)*0.5+0.5)*innerWidth,
+  var s=scale(),x=(target.x*s*(innerHeight/innerWidth)*0.5+0.5)*innerWidth,
       y=(-target.z*s*0.5+0.5)*innerHeight;
   canEl.style.left=x+'px';canEl.style.top=y+'px';
 }
 function toWorld(px,py){
   var s=scale();
-  return {x:((px/innerWidth)-0.5)*2/(s*(cv.height/cv.width)),
+  return {x:((px/innerWidth)-0.5)*2/(s*(innerHeight/innerWidth)),
           z:-(((py/innerHeight)-0.5)*2)/s};
 }
+function catSize(){return Math.max(0.55,Math.min(6.0,112/Math.sqrt(cats)));}
 
 /* ---------- sound: meow chorus + purr + stampede rumble ---------- */
 var AC=null,meowBufs=[],rumbleGain=null,purrGain=null;
@@ -165,7 +110,7 @@ function initAudio(){
 }
 function chorus(n){
   if(!AC||!soundOn||!meowBufs.length)return;
-  var voices=Math.min(14,2+Math.floor(Math.log2(Math.max(1,n/100)))*2);
+  var voices=Math.min(18,2+Math.floor(Math.log2(Math.max(1,n/100)))*2);
   for(var i=0;i<voices;i++){
     var s=AC.createBufferSource();
     s.buffer=meowBufs[i%meowBufs.length];
@@ -174,7 +119,7 @@ function chorus(n){
     s.connect(g);g.connect(AC.destination);
     s.start(AC.currentTime+i*0.07+Math.random()*0.12);
   }
-  if(rumbleGain)rumbleGain.gain.setTargetAtTime(Math.min(0.85,n/CAP*0.9),AC.currentTime,0.4);
+  if(rumbleGain)rumbleGain.gain.setTargetAtTime(Math.min(0.9,n/CAP*0.95),AC.currentTime,0.4);
   if(purrGain)purrGain.gain.setTargetAtTime(0.10+Math.min(0.25,n/CAP*0.3),AC.currentTime,0.4);
 }
 document.getElementById('sound').onclick=function(){
@@ -182,56 +127,333 @@ document.getElementById('sound').onclick=function(){
   if(!soundOn&&AC)AC.suspend();else if(AC)AC.resume();
 };
 
-/* ---------- engine ---------- */
+/* ---------- shared cat seeding (same layout both engines) ---------- */
+function rng(seed){var a=seed>>>0||1;return function(){a^=a<<13;a^=a>>>17;a^=a<<5;a>>>=0;return (a>>>8)/16777216;};}
+function seedCats(start,n,grow){
+  var out=new Float32Array((n-start)*4),r=rng(42+start*7919);
+  if(grow){
+    for(var i=start;i<n;i++){var b=(i-start)*4;
+      out[b]=r()*136-68;out[b+1]=r()*136-68;out[b+2]=r();out[b+3]=1;}
+  }else{
+    var cols=Math.max(1,Math.ceil(Math.sqrt(n))),sp=132/cols,org=-sp*cols/2;
+    for(var j=0;j<n;j++){var b2=j*4;
+      out[b2]=org+(j%cols)*sp+r()*sp*0.8;out[b2+1]=org+Math.floor(j/cols)*sp+r()*sp*0.8;
+      out[b2+2]=r();out[b2+3]=1;}
+  }
+  return out;
+}
+
+/* ================= WebGPU compute engine =================
+   Every cat simulated on GPU: density-grid atomics + gradient push
+   (same arrive + density-gradient form as Rust), instanced vertex pulling,
+   zero per-frame upload. This is the million-cat path. */
+var gpu=null;
+var WGSL_COMMON=
+'struct Cat{pos:vec2f,phase:f32,dirx:f32}\n'+
+'struct U{tgt:vec2f,dt:f32,n:u32,size:f32,scale:f32,res:vec2f}\n'+
+'@group(0) @binding(0) var<storage,read_write> cats:array<Cat>;\n'+
+'@group(0) @binding(1) var<storage,read_write> grid:array<atomic<u32>>;\n'+
+'@group(0) @binding(2) var<uniform> u:U;\n'+
+'@group(0) @binding(3) var<storage,read_write> counter:atomic<u32>;\n'+
+'fn cellOf(p:vec2f)->u32{let gx=u32(clamp(i32((p.x+70.0)*0.4),0,56));'+
+'let gz=u32(clamp(i32((p.y+70.0)*0.4),0,56));return (gz+1u)*59u+gx+1u;}\n';
+var WGSL_CLEAR=WGSL_COMMON+
+'@compute @workgroup_size(256) fn main(@builtin(global_invocation_id) id:vec3u){'+
+'if(id.x<3481u){atomicStore(&grid[id.x],0u);}'+
+'if(id.x==0u){atomicStore(&counter,0u);}}';
+var WGSL_DENSITY=WGSL_COMMON+
+'@compute @workgroup_size(256) fn main(@builtin(global_invocation_id) id:vec3u){'+
+'if(id.x>=u.n){return;} atomicAdd(&grid[cellOf(cats[id.x].pos)],1u);}';
+var WGSL_MOVE=WGSL_COMMON+
+'@compute @workgroup_size(256) fn main(@builtin(global_invocation_id) id:vec3u){'+
+'if(id.x>=u.n){return;} var c=cats[id.x];'+
+'let to=u.tgt-c.pos; let dist2=dot(to,to);'+
+'var v=vec2f(0.0);'+
+'if(dist2>=0.0025){ if(dist2<144.0){v=to*(14.0/12.0);}else{v=to*(14.0/sqrt(dist2));} }'+
+'let base=i32(cellOf(c.pos));'+
+'let gx=f32(atomicLoad(&grid[u32(base+1)]))-f32(atomicLoad(&grid[u32(base-1)]));'+
+'let gz=f32(atomicLoad(&grid[u32(base+59)]))-f32(atomicLoad(&grid[u32(base-59)]));'+
+'let here=max(f32(atomicLoad(&grid[u32(base)])),1.0);'+
+'var sep=vec2f(-gx,-gz)*(3.0/here);'+
+'let sep2=dot(sep,sep); if(sep2>16.0){sep=sep*(4.0/sqrt(sep2));}'+
+'v=v+sep*1.5;'+
+'let sp2=dot(v,v); if(sp2>256.0){v=v*(16.0/sqrt(sp2));}'+
+'c.pos=clamp(c.pos+v*u.dt,vec2f(-70.0),vec2f(70.0));'+
+'let speed=sqrt(dot(v,v));'+
+'var rate=0.5; if(speed<1.6){rate=2.3272727;}else if(speed<4.5){rate=1.1151515;}'+
+'c.phase=c.phase+speed*rate*u.dt; if(c.phase>=1.0){c.phase=c.phase-1.0;}'+
+'if(speed>0.01){c.dirx=v.x/speed;}'+
+'cats[id.x]=c;'+
+'if(dist2<16.0){atomicAdd(&counter,1u);}}';
+var WGSL_RENDER=
+'struct Cat{pos:vec2f,phase:f32,dirx:f32}\n'+
+'struct U{tgt:vec2f,dt:f32,n:u32,size:f32,scale:f32,res:vec2f}\n'+
+'@group(0) @binding(0) var<storage,read> cats:array<Cat>;\n'+
+'@group(0) @binding(2) var<uniform> u:U;\n'+
+'@group(0) @binding(4) var tex:texture_2d<f32>;\n'+
+'@group(0) @binding(5) var samp:sampler;\n'+
+'struct VSOut{@builtin(position) p:vec4f,@location(0) uv:vec2f,@location(1) shade:f32}\n'+
+'@vertex fn vs(@builtin(vertex_index) vi:u32,@builtin(instance_index) ii:u32)->VSOut{'+
+'var corners=array<vec2f,4>(vec2f(-0.5,-0.5),vec2f(0.5,-0.5),vec2f(-0.5,0.5),vec2f(0.5,0.5));'+
+'let corner=corners[vi]; let c=cats[ii]; let fi=f32(ii);'+
+'let bob=sin((c.phase+fract(fi*0.61803))*6.2831)*0.16;'+
+'let center=vec2f(c.pos.x,-(c.pos.y+bob))*u.scale;'+
+'var cc=corner; cc.x=cc.x*select(-1.0,1.0,c.dirx>=0.0);'+
+'let tilt=c.dirx*0.12+sin((c.phase+fract(fi*0.37))*6.2831)*0.07;'+
+'let rot=mat2x2f(cos(tilt),sin(tilt),-sin(tilt),cos(tilt));'+
+'var p=center+rot*(cc*u.size)*u.scale; p.x=p.x*u.res.y/u.res.x;'+
+'var o:VSOut; o.p=vec4f(p,0.0,1.0); o.uv=corner+0.5;'+
+'o.shade=0.82+fract(fi*0.61803)*0.3; return o;}\n'+
+'@fragment fn fs(in:VSOut)->@location(0) vec4f{'+
+'let c=textureSample(tex,samp,vec2f(in.uv.x,1.0-in.uv.y));'+
+'if(c.a<0.08){discard;} return vec4f(c.rgb*in.shade,c.a);}';
+
+function initGPU(){
+  if(!navigator.gpu)return Promise.reject(new Error('no webgpu'));
+  return navigator.gpu.requestAdapter({powerPreference:'high-performance'}).then(function(adapter){
+    if(!adapter)throw new Error('no adapter');
+    var feats=[];
+    return adapter.requestDevice({requiredLimits:{maxStorageBuffersInVertexStage:1},requiredFeatures:feats})
+      .then(function(device){device.__ts=feats.length>0;return device;});
+  }).then(function(device){
+    device.lost.then(function(info){console.error('webgpu device lost',info.reason,info.message);fallbackFromGPU();});
+    device.addEventListener('uncapturederror',function(e){console.error('webgpu',e.error&&e.error.message);});
+    var ctx=cv.getContext('webgpu');
+    if(!ctx)throw new Error('no ctx');
+    var format=navigator.gpu.getPreferredCanvasFormat();
+    ctx.configure({device:device,format:format,alphaMode:'opaque'});
+    var catsBuf=device.createBuffer({size:CAP*16,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST|GPUBufferUsage.COPY_SRC});
+    var gridBuf=device.createBuffer({size:3481*4,usage:GPUBufferUsage.STORAGE});
+    var counterBuf=device.createBuffer({size:4,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC});
+    var staging=device.createBuffer({size:4,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});
+    var uniBuf=device.createBuffer({size:32,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+    var tex=device.createTexture({size:[256,256],format:'rgba8unorm',
+      usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.RENDER_ATTACHMENT});
+    device.queue.writeTexture({texture:tex},new Uint8Array(256*256*4).map(function(_,i){return [240,140,46,255][i%4];}),
+      {bytesPerRow:256*4},[256,256]);
+    fetch('../../assets/jumi-head-keyed.webp').then(function(r){return r.blob();})
+      .then(function(b){return createImageBitmap(b);}).then(function(bmp){
+        var t2=device.createTexture({size:[bmp.width,bmp.height],format:'rgba8unorm',
+          usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.RENDER_ATTACHMENT});
+        device.queue.copyExternalImageToTexture({source:bmp},{texture:t2},[bmp.width,bmp.height]);
+        gpu.texView=t2.createView();gpu.bindRender=makeBindRender();
+      }).catch(function(){});
+    var sampler=device.createSampler({magFilter:'linear',minFilter:'linear'});
+    function pipe(code){return device.createComputePipeline({layout:'auto',
+      compute:{module:device.createShaderModule({code:code}),entryPoint:'main'}});}
+    var pClear=pipe(WGSL_CLEAR),pDensity=pipe(WGSL_DENSITY),pMove=pipe(WGSL_MOVE);
+    var renderPipe=device.createRenderPipeline({layout:'auto',
+      vertex:{module:device.createShaderModule({code:WGSL_RENDER}),entryPoint:'vs'},
+      fragment:{module:device.createShaderModule({code:WGSL_RENDER}),entryPoint:'fs',
+        targets:[{format:format,blend:{color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'},
+          alpha:{srcFactor:'one',dstFactor:'one-minus-src-alpha'}}}]},
+      primitive:{topology:'triangle-strip'}});
+    function bindCompute(p,bindings){
+      var bufs={0:catsBuf,1:gridBuf,2:uniBuf,3:counterBuf};
+      return device.createBindGroup({layout:p.getBindGroupLayout(0),
+        entries:bindings.map(function(b){return {binding:b,resource:{buffer:bufs[b]}};})});}
+    function makeBindRender(){return device.createBindGroup({layout:renderPipe.getBindGroupLayout(0),entries:[
+      {binding:0,resource:{buffer:catsBuf}},{binding:2,resource:{buffer:uniBuf}},
+      {binding:4,resource:gpu.texView},{binding:5,resource:sampler}]});}
+    gpu={device:device,ctx:ctx,catsBuf:catsBuf,counterBuf:counterBuf,staging:staging,
+      uniBuf:uniBuf,pClear:pClear,pDensity:pDensity,pMove:pMove,renderPipe:renderPipe,
+      texView:tex.createView(),bindRender:null,reading:false,frame:0};
+    if(device.__ts){
+      gpu.tsSet=device.createQuerySet({type:'timestamp',count:2});
+      gpu.tsResolve=device.createBuffer({size:16,usage:GPUBufferUsage.QUERY_RESOLVE|GPUBufferUsage.COPY_SRC});
+      gpu.tsStaging=device.createBuffer({size:16,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});
+    }
+    gpu.bindClear=bindCompute(pClear,[1,3]);gpu.bindDensity=bindCompute(pDensity,[0,1,2]);gpu.bindMove=bindCompute(pMove,[0,1,2,3]);
+    gpu.bindRender=makeBindRender();
+    mode='webgpu';
+  });
+}
+function gpuReset(n,grow){
+  var start=grow?cats:0;
+  if(grow&&n<=cats)return;
+  var data=seedCats(start,n,grow);
+  gpu.device.queue.writeBuffer(gpu.catsBuf,start*16,data);
+}
+function gpuFrame(dt){
+  var d=gpu.device;
+  var uni=new ArrayBuffer(32),f=new Float32Array(uni),u32=new Uint32Array(uni);
+  f[0]=target.x;f[1]=target.z;f[2]=dt;u32[3]=cats;f[4]=catSize();f[5]=scale();
+  f[6]=cv.width;f[7]=cv.height;
+  d.queue.writeBuffer(gpu.uniBuf,0,uni);
+  var enc=d.createCommandEncoder();
+  var wg=Math.ceil(cats/256);
+  // separate passes: dispatches in one compute pass are NOT
+  // synchronized, clear->density->move must barrier between passes
+  var cp=enc.beginComputePass();
+  cp.setPipeline(gpu.pClear);cp.setBindGroup(0,gpu.bindClear);cp.dispatchWorkgroups(14);cp.end();
+  cp=enc.beginComputePass();
+  cp.setPipeline(gpu.pDensity);cp.setBindGroup(0,gpu.bindDensity);cp.dispatchWorkgroups(wg);cp.end();
+  cp=enc.beginComputePass();
+  cp.setPipeline(gpu.pMove);cp.setBindGroup(0,gpu.bindMove);cp.dispatchWorkgroups(wg);cp.end();
+  var rp=enc.beginRenderPass({colorAttachments:[{view:gpu.ctx.getCurrentTexture().createView(),
+    clearValue:{r:0.10,g:0.065,b:0.035,a:1},loadOp:'clear',storeOp:'store'}]});
+  rp.setPipeline(gpu.renderPipe);rp.setBindGroup(0,gpu.bindRender);
+  rp.draw(4,cats);rp.end();
+  gpu.frame++;
+  var wantRead=(gpu.frame%10===0)&&!gpu.reading;
+  if(wantRead){
+    enc.copyBufferToBuffer(gpu.counterBuf,0,gpu.staging,0,4);
+    if(gpu.tsSet){
+      enc.resolveQuerySet(gpu.tsSet,0,2,gpu.tsResolve,0);
+      enc.copyBufferToBuffer(gpu.tsResolve,0,gpu.tsStaging,0,16);
+    }
+  }
+  gpu.inFlight=(gpu.inFlight||0)+1;
+  d.queue.submit([enc.finish()]);
+  d.queue.onSubmittedWorkDone().then(function(){
+    gpu.inFlight--;
+    gpu.busy=gpu.inFlight>=2;
+    var now=performance.now();
+    if(gpu.lastDone)fps=fps*0.85+(1000/Math.max(1,now-gpu.lastDone))*0.15;
+    gpu.lastDone=now;
+  }).catch(function(){gpu.inFlight--;gpu.busy=gpu.inFlight>=2;});
+  if(wantRead){
+    gpu.reading=true;
+    var maps=[gpu.staging.mapAsync(GPUMapMode.READ)];
+    if(gpu.tsSet)maps.push(gpu.tsStaging.mapAsync(GPUMapMode.READ));
+    Promise.all(maps).then(function(){
+      nearCan=new Uint32Array(gpu.staging.getMappedRange())[0];
+      gpu.staging.unmap();
+      if(gpu.tsSet){
+        var ts=new BigUint64Array(gpu.tsStaging.getMappedRange());
+        var ms=Number(ts[1]-ts[0])/1e6;
+        if(ms>0&&ms<1000)engineMs=engineMs?engineMs*0.7+ms*0.3:ms;
+        gpu.tsStaging.unmap();
+      }
+      gpu.reading=false;
+    }).catch(function(){gpu.reading=false;});
+  }
+}
+
+/* ================= Rust WASM fallback (WebGL2, packed u16) ================= */
+var wasm=null,gl=null,prog=null,tex=null,stateBuf=null,loc={};
+function shader(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
+function initGL(){
+  gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
+  if(!gl)throw new Error('no webgl2');
+  var vs='#version 300 es\n'+
+  'layout(location=0) in vec2 corner;layout(location=1) in vec4 st;\n'+
+  'uniform vec2 uRes;uniform float uScale;uniform float uSize;\n'+
+  'out vec2 vUv;out float vShade;\n'+
+  'void main(){float i=float(gl_InstanceID);\n'+
+  'vec2 pos=st.xy*140.0-70.0;float dirx=st.z*2.0-1.0;float phase=st.w;\n'+
+  'float bob=sin((phase+fract(i*0.61803))*6.2831)*0.16;\n'+
+  'vec2 center=vec2(pos.x,-(pos.y+bob))*uScale;\n'+
+  'vec2 c=corner;c.x*=(dirx>=0.0?1.0:-1.0);\n'+
+  'float tilt=dirx*0.12+sin((phase+fract(i*0.37))*6.2831)*0.07;\n'+
+  'mat2 rot=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt));\n'+
+  'vec2 p=center+rot*(c*uSize)*uScale;\n'+
+  'p.x*=uRes.y/uRes.x;\n'+
+  'vUv=corner+0.5;vShade=0.82+fract(i*0.61803)*0.3;\n'+
+  'gl_Position=vec4(p,0.0,1.0);}';
+  var fs='#version 300 es\nprecision mediump float;in vec2 vUv;in float vShade;\n'+
+  'uniform sampler2D uTex;out vec4 o;\n'+
+  'void main(){vec4 c=texture(uTex,vec2(vUv.x,1.0-vUv.y));\n'+
+  'if(c.a<0.08)discard;o=vec4(c.rgb*vShade,c.a);}';
+  prog=gl.createProgram();
+  gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));
+  gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));
+  gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error('link fail');
+  var quad=new Float32Array([-0.5,-0.5,0.5,-0.5,-0.5,0.5,0.5,0.5]);
+  var qb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,qb);
+  gl.bufferData(gl.ARRAY_BUFFER,quad,gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  stateBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,stateBuf);
+  gl.bufferData(gl.ARRAY_BUFFER,CAP*8,gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1,4,gl.UNSIGNED_SHORT,true,0,0);
+  gl.vertexAttribDivisor(1,1);
+  tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([240,140,46,255]));
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  var img=new Image();
+  img.onload=function(){gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);};
+  img.src='../../assets/jumi-head-keyed.webp';
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  ['uRes','uScale','uSize'].forEach(function(n){loc[n]=gl.getUniformLocation(prog,n);});
+}
+function initRust(){
+  initGL();
+  return fetch('./rumi_wasm.wasm').then(function(r){return r.arrayBuffer();})
+    .then(function(b){return WebAssembly.instantiate(b,{});})
+    .then(function(res){wasm=res.instance.exports;mode='rust-wasm';});
+}
+function rustFrame(dt){
+  var t0=performance.now();
+  wasm.rumi_step(dt);
+  var stepMs=performance.now()-t0;engineMs=engineMs?engineMs*0.9+stepMs*0.1:stepMs;
+  var ptr=wasm.rumi_state_ptr();
+  var state=new Uint16Array(wasm.memory.buffer,ptr,cats*4);
+  gl.bindBuffer(gl.ARRAY_BUFFER,stateBuf);
+  gl.bufferSubData(gl.ARRAY_BUFFER,0,state);
+  gl.clearColor(0.10,0.065,0.035,1);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.useProgram(prog);
+  gl.uniform2f(loc.uRes,cv.width,cv.height);
+  gl.uniform1f(loc.uScale,scale());
+  gl.uniform1f(loc.uSize,catSize());
+  gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,cats);
+}
+
+/* ---------- engine control ---------- */
 function reset(n,grow){
+  var prev=cats;
+  if(mode==='webgpu'&&gpu)gpuReset(n,grow);
   cats=n;dead=false;
   titleN.textContent=n.toLocaleString();
   doubleBtn.disabled=n>=CAP;
-  doubleBtn.textContent=n>=CAP?'十萬了，壓不動了':'貓 ×2 → '+(n*2).toLocaleString()+' 隻';
-  if(wasm){if(grow&&wasm.rumi_grow)wasm.rumi_grow(n,42);else wasm.rumi_init(n,42);wasm.rumi_set_target(target.x,target.z);}
+  doubleBtn.textContent=n>=CAP?'163 萬了，壓不動了':'貓 ×2 → '+(n*2).toLocaleString()+' 隻';
+  if(mode==='rust-wasm'&&wasm){
+    if(grow&&wasm.rumi_grow)wasm.rumi_grow(n,42);else wasm.rumi_init(n,42);
+    wasm.rumi_set_target(target.x,target.z);
+  }
+  return prev;
 }
 doubleBtn.onclick=function(){
   initAudio();if(AC&&AC.state==='suspended')AC.resume();
   if(cats>=CAP)return;
   reset(Math.min(CAP,cats*2),true);
-  var milestones={6400:'六千四百隻，貓海嘯來了',25600:'兩萬五千隻，地面消失',102400:'十萬隻，顯卡在哭'};
+  var milestones={6400:'六千四百隻，貓海嘯來了',25600:'兩萬五千隻，地面消失',
+    102400:'十萬隻，顯卡在哭',204800:'二十萬隻，還沒死？',409600:'四十萬隻，貓霧',
+    819200:'八十一萬隻，螢幕是橘的',1638400:'163 萬隻，百萬貓佔領'};
   if(milestones[cats]){var b=document.getElementById('banner');b.textContent=milestones[cats];b.style.display='block';
     setTimeout(function(){b.style.display='none';},2600);}
   chorus(cats);
-  track('game_started',{game:'lab-rumi',cats:cats});
+  track('game_started',{game:'lab-rumi',cats:cats,mode:mode});
 };
 cv.addEventListener('pointerdown',function(e){
   initAudio();if(AC&&AC.state==='suspended')AC.resume();
   target=toWorld(e.clientX,e.clientY);
   target.x=Math.max(-68,Math.min(68,target.x));
   target.z=Math.max(-68,Math.min(68,target.z));
-  if(wasm)wasm.rumi_set_target(target.x,target.z);
+  if(mode==='rust-wasm'&&wasm)wasm.rumi_set_target(target.x,target.z);
   placeCan();chorus(Math.min(cats,6400));
 });
 
-var fps=60,engineMs=0,last=performance.now(),lowSince=0,startedAt=Date.now(),nearCan=0,lastNear=0;
+var fps=60,engineMs=0,last=performance.now(),lowSince=0,nearCan=0,lastNear=0;
 function frame(now){
   requestAnimationFrame(frame);
-  var dt=Math.min(0.1,(now-last)/1000);last=now;
-  if(dt>0)fps=fps*0.92+(1/dt)*0.08;
-  if(!wasm||!gl)return;
-  var t0=performance.now();
-  wasm.rumi_step(1/60);
-  engineMs=engineMs*0.9+(performance.now()-t0)*0.1;
-  var ptr=wasm.rumi_state_ptr();
-  var state=new Float32Array(wasm.memory.buffer,ptr,cats*4);
-  gl.bindBuffer(gl.ARRAY_BUFFER,stateBuf);
-  gl.bufferSubData(gl.ARRAY_BUFFER,0,state);
-  if(now-lastNear>500){lastNear=now;nearCan=wasm.rumi_near_can?wasm.rumi_near_can(4):0;}
-  gl.clearColor(0.10,0.065,0.035,1);gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.useProgram(prog);
-  gl.uniform2f(loc.uRes,cv.width,cv.height);
-  gl.uniform1f(loc.uScale,scale());
-  gl.uniform1f(loc.uSize,Math.max(1.05,Math.min(6.0,112/Math.sqrt(cats))));
-  gl.bindTexture(gl.TEXTURE_2D,tex);
-  gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,cats);
-  stats.textContent=cats.toLocaleString()+' 隻 · '+fps.toFixed(0)+' FPS · Rust '+engineMs.toFixed(1)+' ms/步 · '+nearCan.toLocaleString()+' 隻摸到罐'+
-    (fps<15?' · 快死了喵':'');
+  var rawDt=(now-last)/1000;last=now;
+  if(rawDt>0&&mode!=='webgpu')fps=fps*0.92+(1/Math.max(rawDt,1/240))*0.08;
+  var dt=Math.min(0.05,Math.max(1/240,rawDt));
+  if(mode==='webgpu'&&gpu){if(!gpu.busy)gpuFrame(dt);}
+  else if(mode==='rust-wasm'&&wasm){
+    rustFrame(dt);
+    if(now-lastNear>500){lastNear=now;nearCan=wasm.rumi_near_can?wasm.rumi_near_can(4):0;}
+  }else return;
+  stats.textContent=cats.toLocaleString()+' 隻 · '+fps.toFixed(0)+' FPS · '+
+    (mode==='webgpu'?'WebGPU compute':'Rust '+engineMs.toFixed(1)+' ms/步')+' · '+
+    nearCan.toLocaleString()+' 隻摸到罐'+(fps<15?' · 快死了喵':'');
   if(!dead&&cats>=6400&&fps<12){
     if(!lowSince)lowSince=now;
     else if(now-lowSince>2000)settle('你的手機投降了');
@@ -240,8 +462,12 @@ function frame(now){
 
 /* ---------- death certificate ---------- */
 function grade(n,f){
-  if(f>=30&&n>=102400)return '十萬隻還跑 '+f.toFixed(0)+' FPS，這手機是怪物';
-  if(n>=102400)return '顯卡殺手，貓已佔領';
+  if(f>=30&&n>=1638400)return '163 萬隻還跑 '+f.toFixed(0)+' FPS，這手機是怪物';
+  if(n>=1638400)return '百萬貓佔領，顯卡投降';
+  if(n>=819200)return '八十一萬隻，螢幕全橘';
+  if(n>=409600)return '四十萬隻貓霧';
+  if(n>=204800)return '二十萬隻還站著';
+  if(n>=102400)return '十萬隻，顯卡殺手';
   if(n>=51200)return '五萬貓壓境';
   if(n>=25600)return '貓海嘯';
   if(n>=12800)return '一萬隻還站著';
@@ -251,7 +477,7 @@ function grade(n,f){
 var certURL='';
 function settle(cause){
   if(dead)return;dead=true;
-  track('complete',{game:'lab-rumi',cats:cats,fps:Math.round(fps)});
+  track('complete',{game:'lab-rumi',cats:cats,fps:Math.round(fps),mode:mode});
   var c=document.createElement('canvas');c.width=1080;c.height=1350;
   var x=c.getContext('2d');
   x.fillStyle='#171008';x.fillRect(0,0,1080,1350);
@@ -260,16 +486,17 @@ function settle(cause){
   x.font='900 64px system-ui';x.fillText('焗米死亡證明書',540,150);
   x.fillStyle='#fff7ea';x.font='700 34px system-ui';
   x.fillText(cause||'結算',540,220);
-  x.font='900 150px system-ui';x.fillStyle='#ff8c42';
+  x.font='900 140px system-ui';x.fillStyle='#ff8c42';
   x.fillText(cats.toLocaleString(),540,430);
   x.fillStyle='#fff7ea';x.font='900 52px system-ui';
   x.fillText('隻焗米同屏搶一罐',540,520);
   x.font='700 40px system-ui';x.fillStyle='#ffd9a8';
   x.fillText(grade(cats,fps),540,620);
   x.font='500 34px system-ui';x.fillStyle='#fff7ea';
-  x.fillText('結算時 '+fps.toFixed(0)+' FPS · Rust 引擎 '+engineMs.toFixed(1)+' ms/步',540,710);
-  x.fillText('每一隻位置都是 Rust 真模擬',540,760);
-  x.fillText('頭像是同一張真焗米，複製十萬次',540,812);
+  x.fillText('結算時 '+fps.toFixed(0)+' FPS · '+(mode==='webgpu'?'WebGPU':'Rust')+
+    ' 引擎 '+(engineMs<1?engineMs.toFixed(2):engineMs.toFixed(1))+' ms/步',540,710);
+  x.fillText('每一隻位置都是真模擬',540,760);
+  x.fillText('頭像是同一張真焗米，複製 '+cats.toLocaleString()+' 次',540,812);
   var img=new Image();
   img.onload=function(){
     x.drawImage(img,340,830,400,400);
@@ -298,20 +525,86 @@ document.getElementById('again').onclick=function(){
   document.getElementById('cert').style.display='none';reset(100);
 };
 
-/* ---------- boot ---------- */
-resize();
-if(!gl){stats.textContent='這台裝置沒有 WebGL2，十萬貓進不來喵';}
-else{
-  try{initGL();}catch(e){stats.textContent='WebGL 壞了：'+e.message;}
-  fetch('./rumi_wasm.wasm').then(function(r){return r.arrayBuffer();})
-    .then(function(b){return WebAssembly.instantiate(b,{});})
-    .then(function(res){
-      wasm=res.instance.exports;window.__rumi=function(){var ptr=wasm.rumi_state_ptr();var st=new Float32Array(wasm.memory.buffer,ptr,Math.min(cats,8)*4);return {cats:cats,ptr:ptr,first:Array.from(st),mean:wasm.rumi_mean_dist()};};
-      reset(100);placeCan();
-      track('game_started',{game:'lab-rumi',cats:100});
-      requestAnimationFrame(frame);
-    }).catch(function(e){stats.textContent='Rust 引擎載入失敗：'+e.message;});
+
+var fellBack=false;
+function fallbackFromGPU(){
+  if(fellBack||mode!=='webgpu')return;fellBack=true;
+  var keep=cats;
+  var fresh=document.createElement('canvas');fresh.id='cv';
+  cv.replaceWith(fresh);cv=fresh;resize();
+  cv.addEventListener('pointerdown',function(e){
+    initAudio();target=toWorld(e.clientX,e.clientY);
+    target.x=Math.max(-68,Math.min(68,target.x));
+    target.z=Math.max(-68,Math.min(68,target.z));
+    if(mode==='rust-wasm'&&wasm)wasm.rumi_set_target(target.x,target.z);
+    placeCan();chorus(Math.min(cats,6400));
+  });
+  gpu=null;
+  initRust().then(function(){reset(keep);}).catch(function(e){
+    stats.textContent='引擎載入失敗：'+e.message;});
 }
+/* ---------- boot: WebGPU first, Rust WASM fallback ---------- */
+function resize(){
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.floor(innerWidth*dpr);cv.height=Math.floor(innerHeight*dpr);
+  if(gl)gl.viewport(0,0,cv.width,cv.height);
+  placeCan();
+}
+addEventListener('resize',resize);
+resize();placeCan();
+window.__rumiGPU=function(){return gpu?{frame:gpu.frame,reading:gpu.reading,busy:gpu.busy}:null;};
+window.__rumiState=function(){return {mode:mode,cats:cats,fps:fps,engineMs:engineMs,nearCan:nearCan,dead:dead};};
+window.__rumiGrow=function(n){reset(Math.min(CAP,n),n>cats);};
+window.__rumiSetDead=function(v){dead=!!v;};
+window.__rumiProbe=function(){
+  if(mode!=='webgpu'||!gpu)return Promise.resolve({mode:mode});
+  var d=gpu.device,W=390,H=844,pitch=1792;
+  var tex=d.createTexture({size:[W,H],format:navigator.gpu.getPreferredCanvasFormat(),
+    usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC});
+  var pixBuf=d.createBuffer({size:pitch*H,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});
+  var catBuf=d.createBuffer({size:64,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});
+  var cntBuf=d.createBuffer({size:4,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});
+  var enc=d.createCommandEncoder();
+  var rp=enc.beginRenderPass({colorAttachments:[{view:tex.createView(),
+    clearValue:{r:0.10,g:0.065,b:0.035,a:1},loadOp:'clear',storeOp:'store'}]});
+  rp.setPipeline(gpu.renderPipe);rp.setBindGroup(0,gpu.bindRender);rp.draw(4,cats);rp.end();
+  enc.copyTextureToBuffer({texture:tex},{buffer:pixBuf,bytesPerRow:pitch},[W,H]);
+  enc.copyBufferToBuffer(gpu.catsBuf,0,catBuf,0,64);
+  enc.copyBufferToBuffer(gpu.counterBuf,0,cntBuf,0,4);
+  var t0=performance.now();d.queue.submit([enc.finish()]);
+  return d.queue.onSubmittedWorkDone().then(function(){
+    var submitMs=performance.now()-t0;
+    return Promise.all([pixBuf.mapAsync(GPUMapMode.READ),catBuf.mapAsync(GPUMapMode.READ),cntBuf.mapAsync(GPUMapMode.READ)])
+    .then(function(){
+      var px=new Uint8Array(pixBuf.getMappedRange()),nonClear=0,orange=0;
+      for(var y=0;y<H;y+=4)for(var x=0;x<W;x+=4){var i=y*pitch+x*4;
+        if(Math.abs(px[i]-26)>18||Math.abs(px[i+1]-17)>18)nonClear++;
+        if(px[i]>150&&px[i+1]>70&&px[i+1]<190)orange++;}
+      var first=Array.from(new Float32Array(catBuf.getMappedRange()).slice(0,16));
+      var counter=new Uint32Array(cntBuf.getMappedRange())[0];
+      pixBuf.unmap();catBuf.unmap();cntBuf.unmap();
+      return {mode:mode,cats:cats,nonClearSamples:nonClear,orangeSamples:orange,
+        counter:counter,firstCats:first,submitDoneMs:submitMs};
+    });
+  });
+};
+
+initGPU().catch(function(){
+  var fresh=document.createElement('canvas');fresh.id='cv';
+  cv.replaceWith(fresh);cv=fresh;resize();
+  cv.addEventListener('pointerdown',function(e){
+    target=toWorld(e.clientX,e.clientY);
+    target.x=Math.max(-68,Math.min(68,target.x));
+    target.z=Math.max(-68,Math.min(68,target.z));
+    if(mode==='rust-wasm'&&wasm)wasm.rumi_set_target(target.x,target.z);
+    placeCan();
+  });
+  return initRust();
+}).then(function(){
+  reset(100);placeCan();
+  track('game_started',{game:'lab-rumi',cats:100,mode:mode});
+  requestAnimationFrame(frame);
+}).catch(function(e){stats.textContent='引擎載入失敗：'+e.message;});
 </script>
 <script src="../../assets/mobile.js" defer></script>
 </body>
