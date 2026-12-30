@@ -70,6 +70,11 @@ canvas{display:block;margin:6px auto;border-radius:12px;background:#241a10;max-w
 #stamp{display:inline-block;border:2px solid #f08c1e;color:#ffb454;border-radius:8px;padding:2px 9px;font-weight:900;transform:rotate(-6deg);font-size:13px;white-space:nowrap}
 #challenge{color:#a68f68;font-size:13px;line-height:1.6;margin:10px 2px 0;text-align:left}
 #copy{font-size:20px;padding:20px}
+/* 結算卡第二列：再玩＋自己打一句並排。挑戰連結來的陌生人玩完只看得到
+   結算卡（back 在螢幕外 top<-300），沒有自己打一句入口就摸不到產品本體；
+   並排不長高，360x640/390x844 兩顆都留首屏。 */
+.endrow{display:flex;gap:8px}
+.endrow .bigbtn{flex:1;font-size:15px;padding:14px 6px;line-height:1.35}
 #verdict{display:none;background:#3a2a12;border:2px solid #ffd23e;border-radius:14px;padding:12px;font-size:17px;font-weight:800;line-height:1.55;margin:10px 0 2px}
 .readywrap{position:relative;width:fit-content;margin:0 auto}
 #readybtn{position:absolute;inset:0;width:100%;border:0;border-radius:12px;background:rgba(20,16,12,.30);display:flex;align-items:flex-end;justify-content:center;padding:0 0 18px;cursor:pointer}
@@ -143,7 +148,7 @@ body.lang-en .cell{width:min(40px,10vw,5.5vh);height:min(40px,10vw,5.5vh)}
   <p></p>
   <button class="bigbtn" id="copy">傳給朋友互坑（同一局）</button>
   <div id="challenge"></div>
-  <button class="bigbtn" id="again" style="background:#332619;color:#f5ead9">再玩一次（換一局）</button></div>
+  <div class="endrow"><button class="bigbtn" id="again" style="background:#332619;color:#f5ead9">再玩一次（換一局）</button><button class="bigbtn" id="own" style="background:#332619;color:#ffd23e">✏️ 自己打一句，變成你的遊戲</button></div></div>
 </div>
 </div>
 <script src="../assets/mobile.js"></script>
@@ -275,6 +280,7 @@ if(EN){
  $("#stamp").textContent="🐾 Jumi approved";
  $("#copy").textContent="Trap a friend (same board)";
  $("#again").textContent="Play again (new board)";
+ $("#own").textContent="✏️ Type your own sentence";
 }
 let initialSeed=(+params.get("seed"))||((Math.random()*1e9)|0);
 let seed=initialSeed;
@@ -592,6 +598,8 @@ $("#wishcancel").onclick=cancelGen;
 $("#wish").addEventListener("keydown",e=>{if(e.key==="Enter")$("#wishbtn").click()});
 if(params.get("autostart")==="1"&&params.get("prompt"))setTimeout(()=>wishGo(),0);
 $("#back").onclick=()=>{clearAll();clearVs();$("#stage").style.display="none";$("#home").style.display="block"};
+/* 結算卡「自己打一句」：回首頁直接 focus 輸入框，陌生人不用捲回頂部找 back */
+$("#own").onclick=()=>{clearAll();clearVs();$("#stage").style.display="none";$("#home").style.display="block";window.scrollTo(0,0);$("#wish").focus()};
 $("#again").onclick=()=>{clearVs();initialSeed=(Math.random()*1e9)|0;
  /* 生成的 herd 關 levelSpec 是固定的，只換 seed 重玩還是同一盤（「換一局」
     是假的）且分享連結帶新 seed 會讓朋友換原型。剝掉 terrain/arch 用新

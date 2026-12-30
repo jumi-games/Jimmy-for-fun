@@ -201,6 +201,25 @@ t('per-IP daily share limit 429 at 31st', limited);
     /\.ctrl\{[^}]*line-height:1\.15/.test(body));
 }
 
+// 結算卡自己打一句入口守衛（2026-12-30 稽核）：挑戰連結來的陌生人玩完
+// 只看得到結算卡，back 在螢幕外（top -302~-447），結算卡若沒有 #own
+// 入口就摸不到一句話輸入框。#own 必須在 #end 內、EN 文案齊、點下去
+// focus #wish；再玩與自己打一句並排（.endrow flex）不長高擠出首屏。
+{
+  const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  const ownOk = (h) => {
+    const at = h.indexOf('<div id="end">');
+    const end = at >= 0 ? h.slice(at, at + 1200) : '';
+    return end.includes('id="own"') && end.includes('id="again"')
+      && h.includes('$("#own").textContent="✏️ Type your own sentence"')
+      && /\$\("#own"\)\.onclick=[\s\S]{0,200}\$\("#wish"\)\.focus\(\)/.test(h)
+      && /\.endrow\{display:flex/.test(h);
+  };
+  t('end card has own-sentence CTA (EN text + wish focus + endrow)', ownOk(html));
+  t('own-sentence guard goes red if CTA removed (negative)',
+    !ownOk(html.replace('id="own"', 'id="gone"')));
+}
+
 console.log(`\n${pass} pass, ${fail} fail`);
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);
