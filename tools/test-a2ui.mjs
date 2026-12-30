@@ -328,17 +328,17 @@ t('per-IP daily share limit 429 at 31st', limited);
   const rememberOk = (h) =>
     h.includes('id:"remember"') && h.includes('channel:"remember"')
     && h.includes('remember:playRemember') && h.includes('function playRemember(p)')
-    && h.includes('["herd","chain","deduce","remember","bank"][initialSeed%5]')
-    && h.includes('["herd","chain","deduce","remember","bank"].includes(d.channel)')
+    && h.includes('["herd","chain","deduce","remember","bank","wind"][initialSeed%6]')
+    && h.includes('["herd","chain","deduce","remember","bank","wind"].includes(d.channel)')
     && h.includes('cur.channel==="remember"?L(`背信拿了 ${score} 分`')
     && h.includes('cur.channel==="remember"?[L(`背信拿了 ${score} 分`')
-    && h.includes('Five ways to play') && h.includes('背信寄郵局')
-    && !h.includes('Four ways to play');
-  t('remember: 4th card + dispatch + routing %5 + verdict/share lines + five-ways copy', rememberOk(html));
+    && h.includes('Six ways to play') && h.includes('背信寄郵局')
+    && !h.includes('Five ways to play');
+  t('remember: 4th card + dispatch + routing %6 + verdict/share lines + six-ways copy', rememberOk(html));
   t('remember guard red if dispatch removed (negative)',
     !rememberOk(html.replace('remember:playRemember', 'remember:gone')));
-  t('remember guard red if fallback rotation back to %4 (negative)',
-    !rememberOk(html.replaceAll('[initialSeed%5]', '[initialSeed%4]')));
+  t('remember guard red if fallback rotation back to %5 (negative)',
+    !rememberOk(html.replaceAll('[initialSeed%6]', '[initialSeed%5]')));
   t('remember guard red if share card line removed (negative)',
     !rememberOk(html.replace('cur.channel==="remember"?[L(`背信拿了 ${score} 分`', 'cur.channel==="gone"?[L(`背信拿了 ${score} 分`')));
   // 玩家文案禁黑話：remember 卡/結算句不得出現 seed/eval/can/challenge 分
@@ -348,7 +348,7 @@ t('per-IP daily share limit 429 at 31st', limited);
     !/seed|eval|challenge\s*分/i.test(cardSeg + enSeg)
     && cardSeg.includes('背住 12 封信') && enSeg.includes('Memorize 12 letters'));
   // server：channel 白名單、關鍵字路由（中英）、參數 clamp、prompt 同步
-  t('server CHANNELS includes remember', CHANNELS.includes('remember') && CHANNELS.length === 5);
+  t('server CHANNELS includes remember', CHANNELS.includes('remember') && CHANNELS.length === 6);
   const fbZh = fallbackLevel('郵局要打烊了，我把信都忘了', 'test');
   const fbEn = fallbackLevel('I forgot where every letter goes', 'test', 'en');
   const fbCat = fallbackLevel('貓把布丁推下桌', 'test');
@@ -367,13 +367,13 @@ t('per-IP daily share limit 429 at 31st', limited);
   const prZh = buildLevelPrompts('郵局的信我都忘了').system;
   const prEn = buildLevelPrompts('I forgot the letters', 'en').system;
   t('prompts teach remember channel + law contract (ZH+EN, EN no CJK)',
-    prZh.includes('remember（郵局記信）') && prZh.includes('herd|chain|deduce|remember|bank')
-    && prEn.includes('remember (post-office memory)') && prEn.includes('herd|chain|deduce|remember|bank')
+    prZh.includes('remember（郵局記信）') && prZh.includes('herd|chain|deduce|remember|bank|wind')
+    && prEn.includes('remember (post-office memory)') && prEn.includes('herd|chain|deduce|remember|bank|wind')
     && !/[\u3400-\u9fff]/.test(prEn));
-  // 無關鍵字 fallback 輪替五種：掃一串無關鍵字句，五種都要出現
+  // 無關鍵字 fallback 輪替六種：掃一串無關鍵字句，六種都要出現
   const seen = new Set();
-  for (let i = 0; i < 200; i++) seen.add(fallbackLevel('今天天氣不錯啊' + i, 'test').channel);
-  t('no-keyword fallback rotates all five channels', seen.size === 5 && seen.has('remember') && seen.has('bank'));
+  for (let i = 0; i < 300; i++) seen.add(fallbackLevel('今天天氣不錯啊' + i, 'test').channel);
+  t('no-keyword fallback rotates all six channels', seen.size === 6 && seen.has('remember') && seen.has('bank') && seen.has('wind'));
 }
 
 // 最佳分＋獎牌＋同盤重玩守衛（2026-12-30）：分玩法最佳、deduce 只存
@@ -430,10 +430,10 @@ t('per-IP daily share limit 429 at 31st', limited);
     && h.includes('medals:[350,500,700,900]')
     && h.includes('cur.channel==="bank"?L(`烤箱麵包蛇拿了 ${score} 分`')
     && h.includes('cur.channel==="bank"?[L(`烤麵包蛇 ${score} 分`')
-    && h.includes('Five ways to play') && h.includes('烤箱麵包蛇')
+    && h.includes('Six ways to play') && h.includes('烤箱麵包蛇')
     && h.includes('Math.floor(raw*0.4)')
-    && !h.includes('Four ways to play');
-  t('bank: 5th card + dispatch + medals + verdict/share lines + crash-40% + five-ways copy', bankOk(html));
+    && !h.includes('Five ways to play');
+  t('bank: 5th card + dispatch + medals + verdict/share lines + crash-40% + six-ways copy', bankOk(html));
   t('bank guard red if dispatch removed (negative)',
     !bankOk(html.replace('bank:playBank', 'bank:gone')));
   t('bank guard red if crash keeps full score (negative)',
@@ -458,7 +458,7 @@ t('per-IP daily share limit 429 at 31st', limited);
     !/seed|eval|challenge\s*分/i.test(cardSeg + enSeg)
     && cardSeg.includes('貪夠就按出爐') && enSeg.includes('Take it out'));
   // server：channel 白名單、關鍵字路由（中英，bank 優先於 herd/chain）、clamp、prompt
-  t('server CHANNELS includes bank', CHANNELS.includes('bank') && CHANNELS.length === 5);
+  t('server CHANNELS includes bank', CHANNELS.includes('bank') && CHANNELS.length === 6);
   const fbZh = fallbackLevel('麵包蛇在烤箱裡太貪吃，不肯出爐', 'test');
   const fbEn = fallbackLevel('The greedy snake will not leave the oven', 'test', 'en');
   const fbCat = fallbackLevel('貓把布丁推下桌', 'test');
@@ -480,10 +480,68 @@ t('per-IP daily share limit 429 at 31st', limited);
   const prZh = buildLevelPrompts('麵包蛇太貪吃').system;
   const prEn = buildLevelPrompts('The greedy snake in the oven', 'en').system;
   t('prompts teach bank channel + law contract (ZH+EN, EN no CJK)',
-    prZh.includes('bank（烤箱麵包蛇）') && prZh.includes('herd|chain|deduce|remember|bank')
-    && prEn.includes('bank (bread snake in an oven)') && prEn.includes('herd|chain|deduce|remember|bank')
+    prZh.includes('bank（烤箱麵包蛇）') && prZh.includes('herd|chain|deduce|remember|bank|wind')
+    && prEn.includes('bank (bread snake in an oven)') && prEn.includes('herd|chain|deduce|remember|bank|wind')
     && !/[\u3400-\u9fff]/.test(prEn));
 }
+// 第六種經典動詞 wind 站上風處躲煙（2026-12-31）：重用 stand-upwind
+// CORE（風把煙往一邊吹、拖貓站上風處、看清秒數算分、金位 x1.5 但煙
+// 最先罩、陣風反轉同 seed 同排程），接挑戰宣判（分數高者贏）＋最佳/
+// 獎牌。sim 分層：站上風處 217／不動 171／只站金位 153／站下風處 65。
+// 負向改壞要紅。
+{
+  const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  const windOk = (h) =>
+    h.includes('id:"wind"') && h.includes('channel:"wind"')
+    && h.includes('wind:playWind') && h.includes('function playWind(p)')
+    && h.includes('medals:[120,170,200,230]')
+    && h.includes('cur.channel==="wind"?L(`站上風處躲煙拿了 ${score} 分`')
+    && h.includes('cur.channel==="wind"?[L(`躲煙 ${score} 分`')
+    && h.includes('Six ways to play') && h.includes('站上風處躲煙')
+    && h.includes('catX>168&&catX<222)?1.5:1')
+    && !h.includes('Five ways to play');
+  t('wind: 6th card + dispatch + medals + verdict/share lines + gold-1.5x + six-ways copy', windOk(html));
+  t('wind guard red if dispatch removed (negative)',
+    !windOk(html.replace('wind:playWind', 'wind:gone')));
+  t('wind guard red if gold spot multiplier removed (negative)',
+    !windOk(html.replace('catX>168&&catX<222)?1.5:1', 'catX>168&&catX<222)?1:1')));
+  t('wind guard red if share card line removed (negative)',
+    !windOk(html.replace('cur.channel==="wind"?[L(`躲煙 ${score} 分`', 'cur.channel==="gone"?[L(`躲煙 ${score} 分`')));
+  // 玩家文案禁黑話：wind 卡/結算句不得出現 seed/eval/challenge 分
+  const cardSeg = html.slice(html.indexOf('id:"wind"'), html.indexOf('id:"wind"') + 1200);
+  const enSeg = html.slice(html.indexOf('wind:{sentence:'), html.indexOf('wind:{sentence:') + 1400);
+  t('wind player copy has no jargon (seed/eval/challenge分)',
+    !/seed|eval|challenge\s*分/i.test(cardSeg + enSeg)
+    && cardSeg.includes('站到煙吹不到的地方') && enSeg.includes('where the smoke cannot reach'));
+  // server：channel 白名單、關鍵字路由（中英，wind 優先於 bank 的烤）、clamp、prompt
+  t('server CHANNELS includes wind', CHANNELS.includes('wind') && CHANNELS.length === 6);
+  const fbZh = fallbackLevel('烤肉的煙一直往我這邊吹，站哪邊都流淚', 'test');
+  const fbEn = fallbackLevel('The barbecue smoke keeps blowing at me', 'test', 'en');
+  const fbOven = fallbackLevel('麵包蛇在烤箱裡太貪吃，不肯出爐', 'test');
+  const fbCat = fallbackLevel('貓把布丁推下桌', 'test');
+  t('fallback routing: ZH/EN smoke sentences -> wind, oven stays bank, cat stays herd',
+    fbZh.channel === 'wind' && fbEn.channel === 'wind'
+    && fbOven.channel === 'bank' && fbCat.channel === 'herd'
+    && fbZh.params.timeSec === 36
+    && fbZh.params.quota >= 160 && fbZh.params.quota <= 180
+    && fbZh.params.gustCount >= 1 && fbZh.params.gustCount <= 3
+    && fbZh.params.windSpeed >= 40 && fbZh.params.windSpeed <= 52
+    && !/[\u3400-\u9fff]/.test(fbEn.title + fbEn.law));
+  const v = validateLevelOutput({ channel: 'wind', nouns: ['煙'], title: '站錯邊的煙',
+    law: '拖著焗米站到煙吹不到的地方，看清秒數算分，中間金位算 1.5 倍但煙最先罩那裡，陣風讓風向反轉，達到目標分數才贏',
+    params: { quota: 99999, gustCount: 99, windSpeed: 999 } }, '烤肉的煙一直吹我');
+  t('LLM wind params clamped (quota<=200, gustCount<=3, windSpeed<=58)',
+    v.ok && v.params.quota === LEVEL_PARAMS.wind.quota.max
+    && v.params.gustCount === 3 && v.params.windSpeed === 58
+    && v.params.timeSec === 36);
+  const prZh = buildLevelPrompts('烤肉的煙一直吹我').system;
+  const prEn = buildLevelPrompts('The barbecue smoke blows at me', 'en').system;
+  t('prompts teach wind channel + law contract (ZH+EN, EN no CJK)',
+    prZh.includes('wind（站上風處躲煙）') && prZh.includes('herd|chain|deduce|remember|bank|wind')
+    && prEn.includes('wind (stand upwind)') && prEn.includes('herd|chain|deduce|remember|bank|wind')
+    && !/[\u3400-\u9fff]/.test(prEn));
+}
+
 console.log(`\n${pass} pass, ${fail} fail`);
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);
