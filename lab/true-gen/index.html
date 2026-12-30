@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src 'self'; img-src 'self' data:">
+<title>真生成實驗室｜一句話，AI 當場寫一個遊戲</title>
+<meta name="description" content="實驗：五句話，外部 AI 各寫一個完整遊戲，沙箱裡玩。作者誠實標示。">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>*{box-sizing:border-box}body{margin:0;background:#171310;color:#fff7ea;font-family:system-ui,"PingFang TC",sans-serif;padding:18px 14px 40px}
+h1{font-size:26px;margin:0 0 6px}.sub{opacity:.8;font-size:14px;line-height:1.6}
+.list{display:grid;gap:10px;margin:16px 0}button{font:inherit;text-align:left;border:0;border-radius:14px;padding:14px 16px;background:#2a211a;color:#fff7ea;font-size:17px;font-weight:700;cursor:pointer}
+button small{display:block;font-weight:400;opacity:.7;font-size:13px;margin-top:3px}
+button.on{background:#ff8c42;color:#2a1503}
+iframe{width:100%;height:min(844px,78vh);border:0;border-radius:16px;background:#000}
+.row{display:flex;gap:10px;margin:12px 0}.row button{flex:1;text-align:center;background:#ff8c42;color:#2a1503}
+.note{font-size:12px;opacity:.65;line-height:1.7}</style></head><body>
+<h1>真生成實驗室 🐱</h1>
+<p class="sub">五句話，外部 AI（Copilot）各當場寫一個完整遊戲，不是換皮。沙箱隔離、無外部請求。焗米只出題和驗收，作者是 AI，照實標。</p>
+<div class="list" id="list"></div>
+<iframe id="stage" sandbox="allow-scripts" title="AI 生成的遊戲"></iframe>
+<div class="row"><button id="share">丟給朋友同一局</button></div>
+<p class="note" id="meta"></p>
+<script>
+const GAMES=[
+ ["gen1-chicken","阿嬤在夜市跟橘白貓搶最後一塊雞排","82 秒生成"],
+ ["gen2-moon","太空人在月球種地瓜，還要躲隕石","62 秒生成"],
+ ["gen3-zombie","殭屍上班族趕捷運，遲到就被老闆吃掉","92 秒生成"],
+ ["gen4-octopus","深海章魚開壽司店，客人點什麼就切自己的哪隻腳","129 秒生成"],
+ ["gen5-exam","小學生用橡皮擦擦掉考試怪獸的分數","93 秒生成"]];
+const list=document.getElementById('list'),stage=document.getElementById('stage'),meta=document.getElementById('meta');
+let cur=new URLSearchParams(location.search).get('g')||GAMES[0][0];
+function show(id){cur=id;const g=GAMES.find(x=>x[0]===id)||GAMES[0];
+ stage.src='games/'+g[0]+'.html';
+ meta.textContent='句子：「'+g[1]+'」・'+g[2]+'・作者：外部 AI（Copilot）生成，焗米驗收';
+ [...list.children].forEach((b,i)=>b.classList.toggle('on',GAMES[i][0]===id));
+ history.replaceState(null,'','?g='+id);}
+GAMES.forEach(g=>{const b=document.createElement('button');
+ b.innerHTML=g[1]+'<small>'+g[2]+'・AI 生成</small>';
+ b.onclick=()=>show(g[0]);list.appendChild(b);});
+show(cur);
+document.getElementById('share').onclick=async()=>{
+ const url=location.origin+location.pathname+'?g='+cur;
+ const text='一句話，AI 當場寫了一個遊戲給我玩，你也來同一局：'+url;
+ try{if(navigator.share){await navigator.share({text,url});return}}catch(e){}
+ try{await navigator.clipboard.writeText(text);alert('連結複製好了，丟給朋友')}catch(e){prompt('複製這個連結',url)}};
+</script></body></html>

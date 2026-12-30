@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>阿嬤搶雞排</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:14px 12px 20px;background:#17152a;color:#fff4d6;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;display:flex;justify-content:center;align-items:center}
+main{width:min(100%,410px);text-align:center}
+h1{font-size:clamp(24px,7vw,32px);line-height:1.15;margin:0 0 10px;letter-spacing:2px;color:#ffe17a;text-shadow:0 3px #8d3e2d}
+.hud{display:flex;align-items:center;justify-content:space-between;font-size:18px;font-weight:800;margin:0 4px 8px}
+.hud strong{color:#ffdc68;font-size:22px}
+canvas{display:block;width:100%;aspect-ratio:390/470;border:3px solid #ffcf69;border-radius:20px;background:#202b42;box-shadow:0 7px 0 #873c35;touch-action:none}
+.scene{position:relative}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:20px;border-radius:18px;background:#11182dbd}
+.card{width:min(100%,300px);padding:21px 17px;border:2px solid #ffe17a;border-radius:20px;background:#3a2540f2;box-shadow:0 6px 0 #21182d}
+.card h2{margin:0 0 9px;font-size:28px;color:#ffe17a}
+.card p{margin:8px 0 16px;font-size:18px;line-height:1.45}
+button{border:0;border-radius:16px;font:inherit;font-weight:900;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.action{width:100%;margin-top:13px;padding:17px 10px;background:#ff704b;color:#fff;font-size:23px;box-shadow:0 5px 0 #a63c35;touch-action:none;user-select:none}
+.action:active{transform:translateY(4px);box-shadow:0 1px 0 #a63c35}
+.playagain{padding:12px 24px;background:#ffdc68;color:#33213a;font-size:21px}
+.hint{margin:10px 0 0;font-size:15px;font-weight:700;color:#d9c8ee}
+[hidden]{display:none!important}
+@media(max-height:700px){body{align-items:flex-start;padding-top:8px}canvas{max-height:50vh}}
+</style>
+</head>
+<body>
+<main>
+  <h1>阿嬤搶雞排</h1>
+  <div class="hud"><span>⏱ <strong id="clock">30</strong></span><span>得分 <strong id="score">0</strong></span></div>
+  <div class="scene">
+    <canvas id="game" width="780" height="940" aria-label="阿嬤和橘白貓在夜市拔河搶雞排"></canvas>
+    <div class="overlay" id="intro">
+      <div class="card">
+        <h2>最後一塊！</h2>
+        <p>夜市阿嬤對上橘白貓<br>抓準節奏，連點把雞排拉回來！</p>
+        <button class="playagain" id="start">開搶！</button>
+      </div>
+    </div>
+    <div class="overlay" id="result" hidden>
+      <div class="card">
+        <h2 id="ending">雞排歸誰？</h2>
+        <p id="verdict"></p>
+        <button class="playagain" id="again">再玩一次</button>
+      </div>
+    </div>
+  </div>
+  <button class="action" id="pull" hidden>👵 用力拉！</button>
+  <p class="hint" id="hint">點得穩，阿嬤才拉得贏！</p>
+</main>
+<script>
+(()=>{
+const c=document.getElementById('game'),g=c.getContext('2d');
+const clock=document.getElementById('clock'),scoreEl=document.getElementById('score');
+const intro=document.getElementById('intro'),result=document.getElementById('result');
+const pullBtn=document.getElementById('pull'),hint=document.getElementById('hint');
+let state='intro',tug=0,time=30,taps=0,streak=0,lastTap=0,catBeat=0,elapsed=0,score=0;
+const W=390,H=470;
+function rounded(x,y,w,h,r,color){g.fillStyle=color;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
+function text(s,x,y,size,color='#fff4d6',align='center',weight=800){g.fillStyle=color;g.font=`${weight} ${size}px system-ui,sans-serif`;g.textAlign=align;g.textBaseline='middle';g.fillText(s,x,y)}
+function drawGrandma(x,y,lean){
+  g.save();g.translate(x,y);g.rotate(lean);
+  g.fillStyle='#6952a3';g.beginPath();g.moveTo(-22,-45);g.quadraticCurveTo(-31,-5,-22,14);g.lineTo(22,14);g.quadraticCurveTo(31,-5,22,-45);g.closePath();g.fill();
+  g.fillStyle='#e7b45f';g.fillRect(-18,10,12,16);g.fillRect(7,10,12,16);
+  g.strokeStyle='#e8bd87';g.lineWidth=9;g.lineCap='round';g.beginPath();g.moveTo(16,-34);g.lineTo(43,-30);g.stroke();
+  g.fillStyle='#f0c996';g.beginPath();g.arc(0,-62,21,0,Math.PI*2);g.fill();
+  g.fillStyle='#e7e5df';g.beginPath();g.arc(-14,-72,10,0,Math.PI*2);g.arc(0,-79,12,0,Math.PI*2);g.arc(14,-72,10,0,Math.PI*2);g.fill();
+  g.fillStyle='#514255';g.fillRect(-22,-55,44,7);
+  g.fillStyle='#422f39';g.beginPath();g.arc(-7,-61,2.4,0,7);g.arc(7,-61,2.4,0,7);g.fill();
+  g.strokeStyle='#a85642';g.lineWidth=2;g.beginPath();g.arc(0,-53,5,.2,2.9);g.stroke();
+  g.restore();
+}
+function drawCat(x,y,lean){
+  g.save();g.translate(x,y);g.scale(-1,1);g.rotate(-lean);
+  g.fillStyle='#e98435';g.beginPath();g.ellipse(0,-18,24,31,0,0,7);g.fill();
+  g.fillStyle='#fff0d6';g.beginPath();g.ellipse(0,-13,13,22,0,0,7);g.fill();
+  g.strokeStyle='#e98435';g.lineWidth=7;g.beginPath();g.moveTo(17,-30);g.quadraticCurveTo(43,-53,32,-68);g.stroke();
+  g.fillStyle='#fff0d6';g.fillRect(-18,8,12,17);g.fillRect(7,8,12,17);
+  g.strokeStyle='#fff0d6';g.lineWidth=9;g.lineCap='round';g.beginPath();g.moveTo(-15,-35);g.lineTo(-42,-30);g.stroke();
+  g.fillStyle='#e98435';g.beginPath();g.arc(0,-61,23,0,7);g.fill();
+  g.beginPath();g.moveTo(-19,-76);g.lineTo(-24,-98);g.lineTo(-7,-83);g.fill();g.beginPath();g.moveTo(19,-76);g.lineTo(24,-98);g.lineTo(7,-83);g.fill();
+  g.fillStyle='#fff0d6';g.beginPath();g.ellipse(0,-54,16,12,0,0,7);g.fill();
+  g.fillStyle='#392b32';g.beginPath();g.arc(-8,-62,2.5,0,7);g.arc(8,-62,2.5,0,7);g.fill();
+  g.fillStyle='#d76455';g.beginPath();g.moveTo(-3,-54);g.lineTo(3,-54);g.lineTo(0,-51);g.fill();
+  g.strokeStyle='#49343c';g.lineWidth=1.5;g.beginPath();g.moveTo(-4,-49);g.quadraticCurveTo(0,-45,4,-49);g.stroke();
+  g.restore();
+}
+function drawChicken(x,y){
+  g.save();g.translate(x,y);g.rotate(Math.sin(elapsed*7)*.035);
+  g.strokeStyle='#f6d893';g.lineWidth=8;g.lineCap='round';g.beginPath();g.moveTo(14,4);g.lineTo(28,11);g.stroke();
+  g.fillStyle='#fff0d6';g.beginPath();g.arc(30,8,5,0,7);g.arc(30,16,5,0,7);g.fill();
+  g.fillStyle='#c8712c';g.beginPath();g.ellipse(-1,0,22,15,-.15,0,7);g.fill();
+  g.fillStyle='#f5b64e';for(let i=0;i<8;i++){const a=i*2.4;g.beginPath();g.arc(Math.cos(a)*14,Math.sin(a)*9,2,0,7);g.fill()}
+  g.restore();
+}
+function scene(){
+  g.setTransform(2,0,0,2,0,0);
+  const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#1b2c4b');bg.addColorStop(.7,'#49304b');bg.addColorStop(1,'#c45b42');g.fillStyle=bg;g.fillRect(0,0,W,H);
+  for(let i=0;i<20;i++){const x=(i*83+21)%390,y=(i*47+18)%150;g.fillStyle=i%3?'#ffe9a055':'#fff';g.beginPath();g.arc(x,y,1.3,0,7);g.fill()}
+  g.fillStyle='#d84f42';g.fillRect(0,72,390,36);
+  for(let i=0;i<10;i++){g.fillStyle=i%2?'#ffd36a':'#fff0c1';g.beginPath();g.moveTo(i*43,72);g.lineTo(i*43+43,72);g.lineTo(i*43+21,108);g.closePath();g.fill()}
+  rounded(118,34,154,40,9,'#522e3a');text('夜市・現炸',195,54,20,'#ffe17a');
+  for(const x of [38,352]){g.strokeStyle='#f6d477';g.lineWidth=2;g.beginPath();g.moveTo(x,10);g.lineTo(x,40);g.stroke();g.fillStyle='#ff9f54';g.beginPath();g.ellipse(x,48,13,17,0,0,7);g.fill();g.fillStyle='#ffe2a1';g.fillRect(x-2,39,4,18)}
+  rounded(20,119,350,43,10,'#68404a');text('阿嬤  VS  橘白貓',195,141,20);
+  g.fillStyle='#d99254';g.fillRect(0,368,390,102);
+  g.fillStyle='#f1c276';for(let i=0;i<13;i++)g.fillRect(i*34,374,16,3);
+  rounded(28,175,334,28,14,'#2d253b');rounded(32,179,326,20,10,'#544052');
+  const mark=195-tug*42;g.fillStyle='#ffd367';g.beginPath();g.arc(mark,189,9,0,7);g.fill();
+  const bounce=Math.sin(elapsed*8)*2;
+  const leftLean=Math.max(-.05,Math.min(.2,tug*.13));
+  drawGrandma(74,325+bounce,leftLean);
+  drawCat(316,325-bounce,-leftLean);
+  const cy=264+bounce;
+  g.strokeStyle='#f7dca1';g.lineWidth=5;g.setLineDash([8,5]);g.beginPath();g.moveTo(118,cy);g.lineTo(272,cy);g.stroke();g.setLineDash([]);
+  drawChicken(195-tug*43,cy-7);
+  text('最後一塊雞排！',195,225,18,'#fff0ad');
+  text('點一下！',72,404,17,'#fff4d6');
+  text('別讓牠叼走！',316,404,17,'#fff4d6');
+  if(state==='play'){
+    const pulse=(Math.sin(elapsed*8)+1)/2;
+    g.strokeStyle=`rgba(255,224,112,${.35+pulse*.5})`;g.lineWidth=3;g.beginPath();g.arc(195,cy-7,35+pulse*5,0,7);g.stroke();
+  }
+}
+function calcScore(){return taps*10+Math.max(0,Math.ceil(time))*5+streak*3}
+function finish(won,timeout=false){
+  state='result';pullBtn.hidden=true;result.hidden=false;hint.textContent=' ';
+  score=calcScore();scoreEl.textContent=score;
+  document.getElementById('ending').textContent=won?'雞排歸阿嬤！':'貓咪搶到了！';
+  document.getElementById('verdict').textContent=won?'阿嬤手速封神，橘白貓只能眼巴巴！':timeout?'時間到！橘白貓叼著雞排跑啦！':'橘白貓出奇制勝，雞排被牠叼走了！';
+}
+function startGame(){
+  state='play';tug=0;time=30;taps=0;streak=0;lastTap=0;catBeat=0;elapsed=0;score=0;
+  clock.textContent='30';scoreEl.textContent='0';intro.hidden=true;result.hidden=true;pullBtn.hidden=false;hint.textContent='跟著節奏點，阿嬤加油！';
+}
+function pull(){
+  if(state!=='play')return;
+  const now=performance.now(),gap=(now-lastTap)/1000;lastTap=now;taps++;
+  if(gap>.16&&gap<.7)streak=Math.min(10,streak+1);else streak=0;
+  tug=Math.min(1.15,tug+(gap>.16&&gap<.7?.14+Math.min(streak,5)*.008:.055));
+  score=calcScore();scoreEl.textContent=score;
+}
+document.getElementById('start').addEventListener('click',startGame);
+document.getElementById('again').addEventListener('click',startGame);
+pullBtn.addEventListener('pointerdown',e=>{e.preventDefault();pull()});
+pullBtn.addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='ArrowLeft')&&!e.repeat){e.preventDefault();pull()}});
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(state==='play'){
+    elapsed+=dt;time-=dt;catBeat+=dt;
+    if(catBeat>=.43){catBeat=0;tug=Math.max(-1.15,tug-.035)}
+    if(tug>=1){finish(true)}
+    else if(tug<=-1){finish(false)}
+    else if(time<=0){time=0;finish(tug>0,true)}
+    clock.textContent=String(Math.ceil(time));
+    score=calcScore();scoreEl.textContent=score;
+  }else elapsed+=dt*.35;
+  scene();requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

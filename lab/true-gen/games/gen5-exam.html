@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#fff1d5">
+<title>擦掉考試怪獸！</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#fff1d5}body{display:flex;justify-content:center;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;color:#253247}canvas{display:block;width:min(100vw,460px);height:100dvh;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="用橡皮擦擦掉考試怪獸的分數"></canvas>
+<script>
+(()=>{
+"use strict";
+const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
+const W=390,COLS=16,ROWS=5,brush=19;
+let H=844,scale=1,dpr=1,state="start",time=35,last=0,score=0,drag=false,pointer={x:-100,y:-100},cells=new Set(),strokes=[],particles=[],message="";
+function box(){return{x:30,y:H*.27,w:330,h:147}}
+function target(){const b=box();return{x:b.x+68,y:b.y+59,w:194,h:61}}
+function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);scale=r.width/W;H=r.height/scale;canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr*scale,0,0,dpr*scale,0,0)}
+new ResizeObserver(resize).observe(canvas);resize();
+function rr(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}}
+function txt(s,x,y,size,color="#29364b",align="center",weight=800){ctx.fillStyle=color;ctx.font=`${weight} ${size}px system-ui,-apple-system,"Noto Sans TC",sans-serif`;ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(s,x,y)}
+function bg(){
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#fff4dc");g.addColorStop(1,"#f8dba9");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="#edc98f";ctx.fillRect(0,H*.77,W,H*.23);
+ for(let i=0;i<5;i++){ctx.fillStyle=i%2?"#f6dcae":"#f9e4bd";ctx.fillRect(i*93,H*.81,3,H*.19)}
+ ctx.fillStyle="#d9aa70";ctx.fillRect(0,H*.77,W,7);
+}
+function kid(x,y){
+ ctx.fillStyle="#303c59";ctx.beginPath();ctx.ellipse(x,y+73,40,18,0,0,7);ctx.fill();
+ rr(x-32,y+31,64,46,17,"#f1a84d");rr(x-24,y+63,16,30,7,"#354768");rr(x+8,y+63,16,30,7,"#354768");
+ ctx.fillStyle="#f5c293";ctx.beginPath();ctx.arc(x,y,33,0,7);ctx.fill();
+ ctx.fillStyle="#342e38";ctx.beginPath();ctx.arc(x-2,y-8,34,Math.PI,Math.PI*2);ctx.lineTo(x+27,y+2);ctx.quadraticCurveTo(x,y-12,x-31,y+5);ctx.fill();
+ ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x-11,y+3,5,0,7);ctx.arc(x+11,y+3,5,0,7);ctx.fill();
+ ctx.fillStyle="#27334a";ctx.beginPath();ctx.arc(x-10,y+4,2.5,0,7);ctx.arc(x+12,y+4,2.5,0,7);ctx.fill();
+ ctx.strokeStyle="#a85350";ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y+13,7,.1,Math.PI-.1);ctx.stroke();
+ ctx.strokeStyle="#f5c293";ctx.lineWidth=9;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x+23,y+42);ctx.lineTo(x+49,y+28);ctx.stroke();
+ rr(x+40,y+14,34,17,6,"#f48b98","#bd5867");rr(x+57,y+14,8,17,4,"#ffd9d4");
+}
+function monster(x,y){
+ ctx.fillStyle="#8457bd";ctx.beginPath();ctx.moveTo(x-57,y+60);ctx.quadraticCurveTo(x-78,y-18,x-47,y-42);ctx.quadraticCurveTo(x,y-78,x+45,y-40);ctx.quadraticCurveTo(x+78,y+4,x+55,y+60);ctx.quadraticCurveTo(x,y+84,x-57,y+60);ctx.fill();
+ ctx.fillStyle="#a67cdb";ctx.beginPath();ctx.arc(x-26,y-41,17,0,7);ctx.arc(x+7,y-52,19,0,7);ctx.arc(x+38,y-39,16,0,7);ctx.fill();
+ ctx.fillStyle="#fff";ctx.beginPath();ctx.ellipse(x-20,y-13,12,16,0,0,7);ctx.ellipse(x+18,y-13,12,16,0,0,7);ctx.fill();
+ ctx.fillStyle="#28334c";ctx.beginPath();ctx.arc(x-17,y-11,4,0,7);ctx.arc(x+15,y-11,4,0,7);ctx.fill();
+ ctx.strokeStyle="#593875";ctx.lineWidth=4;ctx.beginPath();ctx.arc(x,y+13,13,.1,Math.PI-.1);ctx.stroke();
+ ctx.fillStyle="#fff6d8";ctx.beginPath();ctx.moveTo(x-39,y+37);ctx.lineTo(x-17,y+38);ctx.lineTo(x-25,y+58);ctx.fill();
+ ctx.fillStyle="#ffcf58";ctx.beginPath();ctx.moveTo(x-24,y-69);ctx.lineTo(x-34,y-85);ctx.lineTo(x-8,y-75);ctx.fill();
+}
+function paper(){
+ const b=box(),t=target();rr(b.x+4,b.y+6,b.w,b.h,19,"rgba(94,65,39,.17)");rr(b.x,b.y,b.w,b.h,19,"#fffdf1","#d5b782");
+ txt("考試怪獸分數",195,b.y+25,19,"#57516a");
+ ctx.save();ctx.beginPath();ctx.rect(t.x,t.y,t.w,t.h);ctx.clip();
+ txt("100",195,t.y+31,57,"#e34f50");
+ ctx.fillStyle="#fffdf1";ctx.lineCap="round";ctx.lineJoin="round";
+ for(const s of strokes){ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,7);ctx.fill()}
+ ctx.restore();
+ txt("橡皮擦來啦！",195,b.y+130,14,"#978768","center",700);
+}
+function hud(){
+ txt("擦掉考試怪獸！",195,34,25,"#443252");
+ txt("拖曳橡皮擦，把分數擦光！",195,62,14,"#775c70","center",700);
+ rr(24,82,150,39,13,"#fffaf0","#e0c99e");txt("時間 "+Math.ceil(time)+" 秒",99,102,18,time<8?"#d94c4c":"#39435a");
+ rr(216,82,150,39,13,"#fffaf0","#e0c99e");txt("已擦 "+Math.floor(progress()*100)+"%",291,102,18,"#39435a");
+ rr(57,box().y+box().h+12,276,13,7,"#e4c99e");rr(57,box().y+box().h+12,276*progress(),13,7,"#72b991");
+}
+function studentAndMonster(){
+ const y=H*.59;kid(84,y);monster(300,y-3);
+ ctx.fillStyle="#deb87d";ctx.beginPath();ctx.ellipse(193,H*.78,142,19,0,0,7);ctx.fill();
+ rr(117,H*.76,153,22,8,"#d9ae73");
+}
+function progress(){return cells.size/(COLS*ROWS)}
+function button(y,label,color="#ffbd54"){rr(45,y,300,64,19,color,"#fff3cf");txt(label,195,y+32,23,"#3b3344")}
+function startScreen(){
+ bg();kid(110,H*.54);monster(292,H*.54);paper();hud();
+ rr(31,H*.69,328,100,21,"rgba(255,250,235,.94)","#dec497");
+ txt("怪獸考了 100 分！",195,H*.69+29,22,"#49354d");
+ txt("快用橡皮擦救救考卷",195,H*.69+62,17,"#6f5a61");
+ button(H-91,"開始擦！");
+}
+function playScreen(){
+ bg();studentAndMonster();paper();hud();
+ txt("按住分數拖一拖",195,H-42,17,"#594458");
+ if(drag){ctx.save();ctx.translate(pointer.x,pointer.y);ctx.rotate(-.35);rr(-19,-10,38,21,7,"#f28798","#b84e64");rr(12,-10,8,21,4,"#ffe3d9");ctx.restore()}
+ particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();ctx.globalAlpha=1});
+}
+function resultScreen(){
+ bg();kid(102,H*.55);monster(290,H*.55);paper();hud();
+ const pct=Math.floor(progress()*100);
+ rr(25,H*.12,340,113,22,"#fffaf0","#d9c49c");
+ txt(state==="win"?"分數怪獸被擦光！":"時間到！",195,H*.12+29,27,state==="win"?"#358968":"#b94c51");
+ txt("擦除 "+pct+"%　・　得分 "+score,195,H*.12+73,19,"#443952");
+ rr(27,H*.72,336,47,16,"rgba(255,250,235,.93)");
+ txt(message,195,H*.72+24,16,"#574553");
+ button(H-91,"再玩一次");
+}
+function reset(){time=35;cells.clear();strokes=[];particles=[];score=0;message="";state="play"}
+function finish(win){
+ if(state!=="play")return;
+ state=win?"win":"result";drag=false;score=Math.floor(progress()*1000)+Math.max(0,Math.ceil(time))*20;
+ message=win?"考卷乾淨了！怪獸再也嚇不到你。":"再多擦幾下，就能打敗牠！";
+}
+function toLocal(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.width}}
+function addRub(x,y){
+ const t=target();if(x<t.x-4||x>t.x+t.w+4||y<t.y-4||y>t.y+t.h+4)return;
+ const r=brush+6;
+ for(let row=0;row<ROWS;row++)for(let col=0;col<COLS;col++){
+  const cx=t.x+(col+.5)*t.w/COLS,cy=t.y+(row+.5)*t.h/ROWS;
+  if(Math.hypot(x-cx,y-cy)<r)cells.add(row*COLS+col);
+ }
+ strokes.push({x:Math.max(t.x,Math.min(t.x+t.w,x)),y:Math.max(t.y,Math.min(t.y+t.h,y)),r:brush});
+ if(strokes.length>1200)strokes.shift();
+ if(Math.random()<.2)particles.push({x,y,color:["#f5c94e","#f28798","#fff"][Math.floor(Math.random()*3)],r:2+Math.random()*3,life:.25});
+ if(progress()>=.82)finish(true);
+}
+canvas.addEventListener("pointerdown",e=>{
+ e.preventDefault();const p=toLocal(e);pointer=p;
+ if(state==="start"||state==="result"||state==="win"){reset();return}
+ drag=true;canvas.setPointerCapture(e.pointerId);addRub(p.x,p.y);
+},{passive:false});
+canvas.addEventListener("pointermove",e=>{
+ const p=toLocal(e);pointer=p;
+ if(!drag||state!=="play")return;
+ addRub(p.x,p.y);
+},{passive:false});
+function stop(e){drag=false;if(e&&canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId)}
+canvas.addEventListener("pointerup",stop);canvas.addEventListener("pointercancel",stop);
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000||0);last=now;
+ if(state==="play"){time-=dt;if(time<=0)finish(false);particles.forEach(p=>p.life-=dt);particles=particles.filter(p=>p.life>0);playScreen()}
+ else if(state==="start")startScreen();else resultScreen();
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

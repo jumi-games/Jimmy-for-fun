@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#071d38">
+<title>深海章魚壽司店</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#06172c}body{display:flex;justify-content:center;color:#fff;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif}canvas{display:block;width:min(100vw,460px);height:100dvh;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="深海章魚壽司店遊戲"></canvas>
+<script>
+(()=>{
+"use strict";
+const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
+const W=390, names=["珊瑚足","金醋足","青檸足","紫蘇足"], colors=["#ff7186","#ffc95e","#61e0b0","#b692ff"], marks=["●","◆","✦","✿"];
+let H=844,scale=1,dpr=1,state="start",time=60,patience=12,score=0,combo=0,selected=-1,order=0,orders=0,notice="",noticeTime=0,last=0,particles=[],bubbles=[];
+const limbs=Array.from({length:8},(_,i)=>({kind:i<2?0:i<4?1:i<6?2:3,alive:true}));
+const armEnds=[{x:36,y:0},{x:78,y:0},{x:119,y:0},{x:158,y:0},{x:232,y:0},{x:271,y:0},{x:312,y:0},{x:354,y:0}];
+function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);scale=r.width/W;H=r.height/scale;canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr*scale,0,0,dpr*scale,0,0);armEnds.forEach((p,i)=>p.y=H*.53+[116,154,168,147,147,168,154,116][i]);}
+new ResizeObserver(resize).observe(canvas);resize();
+function rr(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();}}
+function text(s,x,y,size,color="#fff",align="center",weight=800){ctx.fillStyle=color;ctx.font=`${weight} ${size}px system-ui,-apple-system,"Noto Sans TC",sans-serif`;ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(s,x,y);}
+function gradient(y1,y2,a,b){const g=ctx.createLinearGradient(0,y1,0,y2);g.addColorStop(0,a);g.addColorStop(1,b);return g}
+function background(){
+ ctx.fillStyle=gradient(0,H,"#0d3658","#06162d");ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="rgba(61,207,210,.07)";ctx.beginPath();ctx.ellipse(195,H*.58,240,260,0,0,7);ctx.fill();
+ if(bubbles.length<24)bubbles.push({x:Math.random()*W,y:H+10,r:2+Math.random()*5,v:.2+Math.random()*.55});
+ bubbles.forEach(b=>{b.y-=b.v;if(b.y<-10){b.y=H+10;b.x=Math.random()*W}ctx.strokeStyle="rgba(181,239,247,.25)";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.stroke()});
+ ctx.fillStyle="#0b2940";ctx.beginPath();ctx.moveTo(0,H-30);for(let x=0;x<=W;x+=30)ctx.lineTo(x,H-30+Math.sin(x*.035)*8);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+ for(let i=0;i<7;i++){let x=12+i*58;ctx.fillStyle=i%2?"#125365":"#164b5b";ctx.beginPath();ctx.ellipse(x,H-39,9,23,Math.sin(x)*.2,0,7);ctx.fill()}
+}
+function drawTentacles(cy){
+ const cx=195,starts=[-46,-34,-22,-9,9,22,34,46];
+ for(let i=0;i<8;i++){
+  const a=armEnds[i],limb=limbs[i],c=colors[limb.kind],sx=cx+starts[i],sy=cy+30;
+  ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
+  ctx.beginPath();ctx.moveTo(sx,sy);
+  const bend=i<4?-1:1,midX=sx+(a.x-sx)*.57+bend*14,midY=cy+76+(i%3)*9;
+  ctx.bezierCurveTo(sx+bend*22,cy+70,midX,midY,a.x,a.y-20);
+  ctx.strokeStyle=limb.alive?(selected===i?"#fff":c):"rgba(131,163,174,.38)";ctx.lineWidth=limb.alive?(selected===i?17:13):10;ctx.stroke();
+  if(limb.alive){for(let k=1;k<=4;k++){const t=k/5,xx=sx+(a.x-sx)*t,yy=sy+(a.y-20-sy)*t+Math.sin(t*Math.PI)*18;ctx.fillStyle="rgba(12,38,62,.45)";ctx.beginPath();ctx.arc(xx,yy,2.4,0,7);ctx.fill()}}
+  ctx.beginPath();ctx.arc(a.x,a.y-9,19,0,7);ctx.fillStyle=limb.alive?c:"#334d5e";ctx.fill();ctx.strokeStyle=limb.alive?"rgba(255,255,255,.78)":"#597080";ctx.lineWidth=2;ctx.stroke();
+  text(limb.alive?String(i+1):"×",a.x,a.y-9,14,limb.alive?"#153149":"#b1c5ce");
+  if(limb.alive)text(marks[limb.kind],a.x,a.y+15,11,"#fff");
+  ctx.restore();
+ }
+ ctx.fillStyle="#ff8ca2";ctx.beginPath();ctx.ellipse(cx,cy,63,55,0,0,7);ctx.fill();
+ ctx.fillStyle="#ffb0bd";ctx.beginPath();ctx.ellipse(cx-14,cy-24,34,20,-.15,0,7);ctx.fill();
+ ctx.fillStyle="#fff";ctx.beginPath();ctx.ellipse(cx-15,cy-2,10,14,0,0,7);ctx.ellipse(cx+14,cy-2,10,14,0,0,7);ctx.fill();
+ ctx.fillStyle="#17324b";ctx.beginPath();ctx.arc(cx-13,cy,4,0,7);ctx.arc(cx+16,cy,4,0,7);ctx.fill();
+ ctx.strokeStyle="#a74160";ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy+12,9,.15,Math.PI-.15);ctx.stroke();
+ rr(cx-26,cy-71,52,17,7,"#fff");ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(cx-13,cy-69,12,0,7);ctx.arc(cx,cy-75,14,0,7);ctx.arc(cx+14,cy-68,11,0,7);ctx.fill();
+ text("店長 小章",cx,cy+38,12,"#71364f");
+}
+function drawFish(x,y,ang=0){
+ ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+ ctx.fillStyle="#ffad52";ctx.beginPath();ctx.ellipse(0,0,31,25,0,0,7);ctx.fill();
+ ctx.fillStyle="#ffc77a";for(let i=0;i<6;i++){ctx.beginPath();ctx.arc(-17+i%3*15,-13+Math.floor(i/3)*26,6,0,7);ctx.fill()}
+ ctx.fillStyle="#f28c42";ctx.beginPath();ctx.moveTo(27,0);ctx.lineTo(43,-13);ctx.lineTo(43,13);ctx.fill();
+ ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(10,-5,6,0,7);ctx.fill();ctx.fillStyle="#25374e";ctx.beginPath();ctx.arc(12,-5,2.5,0,7);ctx.fill();
+ ctx.restore();
+}
+function header(){
+ text("深海章魚壽司店",195,35,25,"#fff");text("自切一腳，現切現做！",195,63,13,"#a7e6e6","center",700);
+ rr(20,84,158,44,14,"rgba(9,28,50,.75)","#32647a");text("剩餘 "+Math.ceil(time)+" 秒",99,106,19,time<10?"#ff8190":"#fff");
+ rr(212,84,158,44,14,"rgba(9,28,50,.75)","#32647a");text("壽司 "+score,291,106,19,"#ffe08a");
+}
+function orderCard(){
+ rr(24,143,342,120,22,"rgba(12,40,65,.9)","#41849a");
+ drawFish(69,201,Math.sin(Date.now()/350)*.08);
+ text("河豚客人",69,239,12,"#ffe0a3");
+ text("點名要吃",151,169,13,"#a9dce4","left",700);
+ text(names[order],151,202,29,colors[order],"left");
+ rr(293,175,53,47,16,"#f5e3c6");rr(297,179,45,37,13,"#fff3df");ctx.fillStyle=colors[order];ctx.beginPath();ctx.ellipse(320,195,14,9,0,0,7);ctx.fill();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(315,193,2,0,7);ctx.arc(324,198,2,0,7);ctx.fill();
+ text("耐心",148,242,12,"#bde1e5","left",700);rr(190,233,151,15,8,"#23465b");rr(190,233,151*Math.max(0,patience/12),15,8,patience<4?"#ff7186":"#63dfb1");
+}
+function plate(){
+ const y=H*.77;ctx.fillStyle="#d9eaf0";ctx.beginPath();ctx.ellipse(195,y+13,111,34,0,0,7);ctx.fill();ctx.fillStyle="#83bac1";ctx.beginPath();ctx.ellipse(195,y+7,99,25,0,0,7);ctx.fill();ctx.fillStyle="#f7f0db";ctx.beginPath();ctx.ellipse(195,y+4,90,19,0,0,7);ctx.fill();
+ for(let i=0;i<Math.min(orders,6);i++){const x=137+i*23;ctx.fillStyle=colors[(i+orders)%4];ctx.beginPath();ctx.ellipse(x,y-1,10,7,0,0,7);ctx.fill();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x-3,y-2,2,0,7);ctx.fill()}
+ text(orders?"新鮮章魚壽司":"空盤等開張",195,y+38,12,"#a8d8df");
+}
+function button(label,sub){
+ const y=H-83;rr(30,y,330,62,20,selected>=0?"#ffbd58":"#38566a",selected>=0?"#ffe0a0":"#607c8a");
+ text(label,195,y+24,21,selected>=0?"#26344a":"#b9c8ce");
+ if(sub)text(sub,195,y+47,11,selected>=0?"#664e32":"#91a6ae","center",700);
+}
+function instructions(){
+ const active=limbs.some(l=>l.alive);
+ text(active?"點一隻腳，再按下刀上桌":"八隻腳都切光了！",195,H-112,14,"#d9f4ef");
+ if(noticeTime>0){rr(55,H*.39,280,44,15,"rgba(8,24,43,.92)");text(notice,195,H*.39+22,16,"#ffe6a3");}
+}
+function startScreen(){
+ background();
+ rr(28,H*.1,334,78,22,"rgba(6,28,48,.58)","#347c91");
+ text("深海章魚",195,H*.14,34,"#fff");text("壽司店",195,H*.14+38,27,"#ffc95e");
+ drawTentacles(H*.49);plate();
+ rr(31,H*.77,328,84,22,"rgba(7,27,47,.92)","#3d788d");
+ text("河豚客人來了！",195,H*.77+23,21,"#ffd58c");
+ text("照訂單切自己的腳，做成壽司！",195,H*.77+53,14,"#daf4ee");
+ rr(49,H-88,292,62,20,"#ffbe58","#ffe5aa");text("開店！",195,H-57,23,"#28354a");
+}
+function resultScreen(){
+ background();drawFish(195,H*.26,0);drawTentacles(H*.53);plate();
+ rr(24,H*.1,342,110,23,"rgba(7,29,49,.94)","#3f869a");
+ text("打烊結算",195,H*.1+27,29,"#fff");text("壽司 "+score+" 分　・　服務 "+orders+" 位",195,H*.1+72,18,"#ffe19a");
+ const verdict=score>=700?"章魚名廚！全城都來排隊。":score>=300?"切得俐落，勉強保住店面。":"客人跑光啦，先讓腳休息吧。";
+ rr(30,H*.68,330,54,17,"rgba(9,34,54,.92)");text(verdict,195,H*.68+27,16,"#d8f2ed");
+ rr(46,H-88,298,62,20,"#ffbe58","#ffe5aa");text("再玩一次",195,H-57,22,"#28354a");
+}
+function draw(){
+ background();header();orderCard();
+ drawTentacles(H*.53);plate();
+ rr(22,H-137,346,37,13,"rgba(7,30,49,.83)","#2e6477");
+ text(selected<0?"點亮一隻對應顏色的腳":`已選 ${selected+1} 號腳・${names[limbs[selected].kind]}`,195,H-118,14,selected<0?"#c4e7e9":colors[limbs[selected].kind]);
+ instructions();button("切下這隻腳！","切下章魚自己的腳，立刻做成壽司");
+ particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();ctx.globalAlpha=1});
+}
+function reset(){
+ limbs.forEach(l=>l.alive=true);time=60;patience=12;score=0;combo=0;selected=-1;orders=0;notice="";noticeTime=0;particles=[];pickOrder();state="play";
+}
+function pickOrder(){
+ const choices=[0,1,2,3].filter(k=>limbs.some(l=>l.alive&&l.kind===k));
+ if(!choices.length){finish();return}
+ order=choices[Math.floor(Math.random()*choices.length)];patience=12;
+}
+function finish(){state="result";selected=-1}
+function cut(){
+ if(selected<0||!limbs[selected].alive){notice="先點一隻還在的腳！";noticeTime=1.3;return}
+ if(limbs[selected].kind!==order){patience=Math.max(0,patience-2.5);combo=0;notice="客人不要這個口味！";noticeTime=1.1;selected=-1;return}
+ const p=armEnds[selected];limbs[selected].alive=false;orders++;combo++;score+=100+Math.min(combo-1,5)*20;notice=`現切 ${names[order]}！`;noticeTime=1.05;
+ for(let i=0;i<15;i++)particles.push({x:p.x,y:p.y-8,vx:(Math.random()-.5)*3,vy:-1-Math.random()*3,life:.8,r:2+Math.random()*4,color:colors[order]});
+ selected=-1;
+ if(!limbs.some(l=>l.alive)){finish();return}
+ pickOrder();
+}
+function hit(x,y,a,b,c,d){return x>=a&&x<=c&&y>=b&&y<=d}
+function pointer(e){
+ e.preventDefault();const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.width;
+ if(state==="start"){if(hit(x,y,49,H-88,341,H-26))reset();return}
+ if(state==="result"){reset();return}
+ if(hit(x,y,25,H-145,365,H-65)){cut();return}
+ let best=-1,dist=1e9;
+ armEnds.forEach((p,i)=>{if(!limbs[i].alive)return;const d=Math.hypot(x-p.x,y-(p.y-9));if(d<dist){dist=d;best=i}});
+ if(best>=0&&dist<38){selected=best;notice="";noticeTime=0}
+}
+canvas.addEventListener("pointerdown",pointer,{passive:false});
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000||0);last=now;
+ if(state==="play"){
+  time-=dt;patience-=dt;
+  if(time<=0||patience<=0)finish();
+  if(noticeTime>0)noticeTime-=dt;
+  particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.08;p.life-=dt});
+  particles=particles.filter(p=>p.life>0);draw();
+ }else if(state==="start")startScreen();else resultScreen();
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
