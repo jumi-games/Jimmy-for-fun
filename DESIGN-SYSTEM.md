@@ -1,4 +1,86 @@
-# 焗米遊戲公司視覺規範 v1（2026-12-12）
+# 焗米設計語言 v2「焗米攤位」（2026-12-31）
+
+使用者判 v3 深色首頁與其他頁不一致、沒記憶點。結論：**記憶點不是深色，是簽名形狀。**
+原本全站的奶油紙＋墨棕描邊＋橘硬陰影就是身份，v3 改深梅黑舞台才脫節。
+
+## 一句話
+夜市攤位，橘白貓站在後面。
+
+## 記憶點三件套（每頁至少兩件）
+1. **橘白遮陽棚條紋** `.jumi-awning`：頁面最上方一條，夜市棚布＋橘白毛色。
+2. **貼紙描邊**：2px 墨棕邊＋18px 圓角＋4px 硬陰影。招牌/貼紙感，禁止玻璃擬態、禁止 1px 灰線裝高級。
+3. **真貓＋襯線大標＋對話泡泡**：主角本人，不用抽象圖形代替。
+
+## Token 單一來源
+`assets/jumi-design.css` 是唯一來源，範例頁 `/design/`。
+色彩/字體/間距（4pt 網格）/圓角/陰影/動畫全在那裡，頁面只准用 `--jumi-*`，
+不准自創 hex（學 Material/Apple 語意角色：surface / on-surface / accent / lantern / gold / teal）。
+
+## Light / Dark 規則（不再混亂）
+- **預設 light**：奶油紙 `#fff6e9`、墨棕字、焗米橘 accent。首頁與主要頁一律 light。
+- **dark 只准夜場景**（died / one-cat / arena 夜局）：`data-theme="dark"` 或 `.jumi-dark`，
+  暖棕黑 `#1d130b`，橘與奶油不變、遮陽棚照放——同一攤打烊後，不是另一間店。
+- 禁止紫黑/藍黑舞台底（v3 的 `#171019` 已退役）、禁止一頁一半深一半淺無理由。
+
+## 學到的（2026-12-31 研究）
+- Material 3：seed 色生成語意角色、state layer、shape scale——學 token 架構，不學它的長相。
+- Apple HIG：語意色自動適應 light/dark、內容先行 chrome 退後、44pt 觸控。
+- Telegram：形狀節奏（泡泡形狀/圓角/按壓 60ms 進 350ms 回彈）比顏色更能認品牌；顏色可換、節奏不變。
+- Poki：封面磚是內容、無字縮圖小尺寸先讀懂、分類分區不倒整庫。
+- Steam：capsule 小尺寸（120×45）先設計、一個焦點、深底上封面要有邊緣對比。
+- itch：創作者頁面靠 banner＋背景＋字體認人，平台殼退後——焗米每款遊戲可以有自己場景色，但遮陽棚與描邊不退。
+
+## 用法
+```html
+<link rel="stylesheet" href="../assets/jumi-design.css">
+<body>
+<div class="jumi-awning" aria-hidden="true"></div>
+```
+
+## 定案史（不重犯，git/KG 查證 2026-12-31）
+| 日期 | 版本 | 定案 | 被判什麼 / 教訓 |
+|---|---|---|---|
+| 12-11 | 設計系統 v1 `401a767`＋motion `9c2f946` | 奶油底/主橘/墨字、jumi-ui.css、juice 打擊感、motion.css 曲線 | 骨架對，但 token 散在各頁自創 hex，沒人守 |
+| 12-16 前後 | 首頁 v4 `7685a1b`→重設計 `317fadc` | 先玩 6 款＋全部目錄、3 證據席＋投稿席砍 hero 雜訊 | 文字牆反覆被砍（首屏 1288→155 字多批），字多就是病 |
+| 12-26 | hero 海報 `8fb72f1` | full-bleed 大貓臉＋一 CTA（gemini-frontend-design） | 記憶點在真貓大臉，不在殼 |
+| 12-30 | 平台化 `d9289b8` | 首屏一句話/貓城/搶貓，目錄先 24 款 | 使用者判「沒啥變」：改太弱等於沒改 |
+| 12-30 | v2 Poki 圖牆 `a6115c0` | hero 壓一條、磚密排標題疊圖、infinite scroll | 結構對，縮圖廉價重複、標題疊字亂；封面是病不是排版 |
+| 12-31 | v3 夜市舞台 `b5f2200` | 深梅黑底、封面發光、邊框退場（五套 design skills） | 使用者判更沒美感、跟其他頁不一致、沒記憶點。**深色≠高級，退場邊框＝退場身份** |
+| 12-31 | v4 焗米攤位（本版） | 回奶油紙＋貼紙描邊＋遮陽棚簽名，dark 只准夜場景 | 身份本來就在，別再借別人的殼 |
+
+重犯清單：①為了「高級」改深色/去邊框/玻璃擬態 ②hero 縮到認不出貓 ③標題壓封面疊字
+④頁面自創 hex/圓角/陰影 ⑤checker PASS 就宣稱好看（數字≠美感，要跟參考並排看）
+⑥封面截圖縮圖當美術（Poki 無字、Steam 小尺寸先行，封面系統是下一刀）。
+
+## Micro-interaction 參數（單一真相，motion.css＋jumi-design.css 同步）
+來源：Telegram Android source 參數學習（GPL 只學數字不抄碼，2026-12-30 真讀）＋既有 motion.css。
+- 曲線：主力 `--jumi-ease` quint `cubic-bezier(.23,1,.32,1)`；回彈 `--jumi-ease-pop` `cubic-bezier(.34,1.56,.64,1)`；抽屜 `(.32,.72,0,1)`。
+- **按壓：按下 60ms 壓扁（scale .96~.98 或 translate 硬陰影），放開 350ms overshoot 彈回。**
+  禁止 120ms 對稱 transition（舊 motion.css 病：按下太慢、放開沒回彈）。
+- 時長紀律：180/220/260/300/320/350/380ms 擇一標明，不准隨手寫；pop 220、modal 300、page 380。
+- 數值過渡（分數/進度）預設 200ms、首幀不動畫（AnimatedFloat 概念）。
+- forming 文字（語音/生成）：逐字 60% scale pop、22ms stagger、draft 50% alpha→確認 settle 300ms。
+- toast 用統一 bulletin（底部浮出 320ms quint），不准各頁 alert/小字。
+- 封面 thumb blur→full crossfade 350ms；破圖要有 fallback 磚。
+- 只動 transform/opacity；禁 transition:all、禁動 width/height/top/left；永遠不 scale(0)。
+- `prefers-reduced-motion`：關 shake/粒子/回彈，內容直接可見。
+
+## Lottie 動畫規範（tlottie 路線，2026-12-30 研究裁決）
+- **不 runtime 上首頁**：tlottie.wasm 624KB（gzip 220KB）＋每幀 CPU 光柵，傷害陌生人首屏；
+  且 Lottie 只支援 Shape/Null/Precomp/Solid，真貓照片/眼睛進不去，向量貓有塑膠前科。
+- **離線烘焙**：Lottie JSON 當可版控動畫源（每支 <10KB，512²/30fps），
+  用 tlottie native CLI 或自家渲染烘 animated WebP/sprite，runtime 零成本。
+  實測結算罐頭 JSON 4,691B → WebP 256px q70 62,576B。
+- 用途分工：結算（罐頭 squash&stretch＋星星 pop）、loading（遮陽棚條紋跑馬/蛋晃）、
+  badge/reaction（overshoot pop 320ms）、挑戰卡裝飾。主體永遠真貓圖，Lottie 只做裝飾層。
+- 動畫 token：時長對齊 micro-interaction（pop 220~320ms、結算 ≤2s 一次播完不循環吵人）、
+  顏色只用 `--jumi-*` 對應色、reduced-motion 停首幀、可見才播（IntersectionObserver）手機限 30fps。
+- 數量 >~10 支且多頁共用才考慮單頁 lazy-load wasm；Telegram 貼圖/.tgs 未來用 tlottie 本體。
+- 上游執行需放行（克隆內容曾觸發執行風險檢查，未 build 本體，誠實標示）。
+
+---
+
+# 焗米遊戲公司視覺規範 v1（2026-12-12，色彩/打擊感細節仍有效）
 
 封面跟實際畫面差太多是騙人。從今天起：**實際畫面往封面質感靠，封面不准比遊戲好看一個世代。**
 
