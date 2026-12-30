@@ -118,7 +118,18 @@ def validate_brief(root: Path, slug: str):
     code = ""
     for p in sorted(gdir.rglob("*")):
         if p.is_file() and p.suffix in CODE_EXT:
-            code += p.read_text(encoding="utf-8", errors="ignore")
+            text = p.read_text(encoding="utf-8", errors="ignore")
+            code += text
+            # Shared repo libraries (../../assets/sfx.js etc.) are real audio
+            # implementations too: follow local <script src> one level, inside
+            # the repo only, so a game using the shared SFX/BGM library is not
+            # misjudged silent -- and a silent shared file still fails.
+            for src in re.findall(r'<script[^>]+src=["\']([^"\']+)["\']', text):
+                if src.startswith(("http://", "https://", "//", "data:")):
+                    continue
+                sp = (p.parent / src.split("?")[0]).resolve()
+                if root.resolve() in sp.parents and sp.is_file() and sp.suffix in CODE_EXT:
+                    code += sp.read_text(encoding="utf-8", errors="ignore")
     if not AUDIO_RE.search(code):
         errs.append(f"{slug}: no audio implementation in game code (AudioContext/new Audio/oscillator/audio file) -- silent game blocked")
     elif not MUSIC_RE.search(code):

@@ -73,6 +73,16 @@ variant("missing screenshot path blocked", lambda b: b.pop("screenshot_390"), "s
 variant("missing art direction blocked", lambda b: b.pop("art_direction"), "art_direction")
 variant("missing style reference blocked", lambda b: b.pop("style_reference"), "style_reference")
 variant("checker not PASS blocked", lambda b: b["checker"].update(verdict="FAIL"), "checker.verdict")
+with tempfile.TemporaryDirectory() as t:
+    root = make_root(t, COMPLETE, code='<script src="../../assets/sfx.js"></script><script>bgmStart()</script>')
+    (root / "assets").mkdir()
+    (root / "assets" / "sfx.js").write_text("const c=new AudioContext();function bgmStart(){c.createOscillator()} // bgm")
+    expect("shared asset-library audio passes", ship_gate.validate_brief(root, "demo-cat"), True)
+with tempfile.TemporaryDirectory() as t:
+    root = make_root(t, COMPLETE, code='<script src="../../assets/sfx.js"></script><script>bgmStart()</script>')
+    (root / "assets").mkdir()
+    (root / "assets" / "sfx.js").write_text("function bgmStart(){} // bgm in name only")
+    expect("silent shared library still blocked", ship_gate.validate_brief(root, "demo-cat"), False, "no audio implementation")
 variant("silent code blocked despite brief", lambda b: None, "no audio implementation",
         code="<script>console.log(1)</script>")
 with tempfile.TemporaryDirectory() as t:
