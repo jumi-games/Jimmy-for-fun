@@ -428,6 +428,11 @@ def check_mobile_css(root, html_files):
                 or parts[2] == "examples"):
             exempt += 1
             continue
+        # packages/ 內的 skill 模板副本同理：npm 包源碼，不是站台頁面
+        if parts[0] == "packages" and "skills" in parts and (
+                "assets" in parts or "examples" in parts):
+            exempt += 1
+            continue
         text = f.read_text(encoding="utf-8", errors="ignore")
         if "assets/mobile.css" not in text:
             missing.append(f.relative_to(root).as_posix())
