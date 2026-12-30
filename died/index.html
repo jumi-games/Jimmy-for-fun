@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>焗米死了｜玩遊戲賺罐頭，把她復活</title>
+<meta name="description" content="焗米被罐頭砸死了（活動，沒真死）。玩遊戲賺罐頭 XP，集滿 10,000 罐公開進度，她就復活。">
+<meta property="og:title" content="焗米死了 🪦">
+<meta property="og:description" content="被罐頭砸死的。玩遊戲賺罐頭，把她復活。進度公開，集滿 10,000 罐。">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/jumi-photo.jpg">
+<link rel="stylesheet" href="../assets/mobile.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#14100d;color:#f5ead9;font-family:system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;text-align:center}
+.wrap{max-width:480px;margin:0 auto;padding:18px 16px 40px}
+.kicker{letter-spacing:.4em;font-size:13px;color:#c9a86a;font-weight:800}
+h1{font-size:52px;margin:6px 0 2px;line-height:1.1}
+.cause{font-size:17px;opacity:.9}
+.portrait{position:relative;margin:16px auto;width:240px}
+.portrait img{width:240px;height:240px;object-fit:cover;border-radius:18px;filter:grayscale(1) contrast(1.05);border:6px double #c9a86a}
+.ribbon{position:absolute;top:-14px;right:-18px;background:#222;color:#fff;padding:6px 14px;transform:rotate(12deg);font-weight:900;border:2px solid #c9a86a;border-radius:6px}
+.candles{font-size:26px;letter-spacing:8px;margin:6px 0}
+.honest{background:#241c14;border:1px dashed #c9a86a;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.6}
+.bar{height:30px;background:#2b2118;border-radius:999px;overflow:hidden;margin:14px 0 6px;border:2px solid #c9a86a}
+.fill{height:100%;width:0;background:linear-gradient(90deg,#ff8c42,#ffb347);transition:width .6s}
+.xp{font-size:20px;font-weight:900;color:#ffb347}
+button{font:inherit;border:0;border-radius:999px;padding:15px 26px;font-size:19px;font-weight:900;cursor:pointer;background:#ff8c42;color:#2a1503;margin:6px 4px}
+button.ghost{background:#33261a;color:#f5ead9;font-size:16px}
+button:active{transform:scale(.97)}
+.games{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.games a{background:#241c14;color:#f5ead9;text-decoration:none;border-radius:14px;padding:14px 8px;font-weight:800;border:1px solid #4a3826}
+.games a span{display:block;font-size:13px;color:#ffb347;margin-top:4px}
+#toast{min-height:26px;font-weight:800;color:#ffb347}
+.epitaph{opacity:.75;font-size:14px;line-height:1.7;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="kicker">訃 聞</div>
+<h1>焗米死了</h1>
+<div class="cause">死因：被自己囤的罐頭砸死。享年：九命用完。</div>
+<div class="portrait"><img src="../assets/jumi-photo.jpg" alt="焗米遺照"><div class="ribbon">奠</div></div>
+<div class="candles">🕯️🕯️🕯️</div>
+<div class="honest">誠實標示：這是復活活動，焗米沒真死，她在旁邊偷看。玩遊戲賺罐頭 XP，集滿 <b>10,000 罐</b>她就爬起來。進度公開量測，不灌水。</div>
+<div class="bar"><div class="fill" id="fill"></div></div>
+<div class="xp" id="xp">你的貢獻 0 罐</div>
+<div id="toast"></div>
+<button id="offer">🥫 上一罐（+1）</button>
+<button id="share" class="ghost">分享訃聞</button>
+<h2>玩遊戲賺罐頭</h2>
+<div class="games">
+<a href="../a2ui/?utm_source=died">一句話變關卡<span>玩完回來 +50 罐</span></a>
+<a href="../lab/jupu/?utm_source=died">貓洪水壓手機<span>玩完回來 +50 罐</span></a>
+<a href="../games/post-memory-cat/?utm_source=died">郵局記信貓<span>玩完回來 +50 罐</span></a>
+<a href="../arena/?utm_source=died">罐頭競技場<span>玩完回來 +50 罐</span></a>
+</div>
+<button id="claim" class="ghost">我玩完了，領 50 罐</button>
+<div class="epitaph">墓誌銘：她生前最愛罐頭，死後也要罐頭。<br>復活那天，全站放鞭炮，她親自喵。</div>
+</div>
+<script src="../assets/mobile.js"></script>
+<script>
+var TARGET=10000, mine=+localStorage.getItem('died-xp')||0;
+var fill=document.getElementById('fill'), xp=document.getElementById('xp'), toast=document.getElementById('toast');
+function render(){xp.textContent='你的貢獻 '+mine+' 罐 / 目標 '+TARGET+' 罐';fill.style.width=Math.min(100,mine/TARGET*100)+'%';}
+function add(n,why){mine+=n;localStorage.setItem('died-xp',mine);render();toast.textContent=why+' +'+n+' 罐';try{JumiTrack&&JumiTrack.track&&JumiTrack.track('complete',{game:'died',xp:n});}catch(e){}}
+render();
+var bgm=new Audio('../assets/music/bgm-purr-healing-loop.mp3');bgm.loop=true;bgm.volume=.35;
+document.addEventListener('pointerdown',function once(){bgm.play().catch(function(){});document.removeEventListener('pointerdown',once);});
+var last=0;
+document.getElementById('offer').onclick=function(){var now=Date.now();if(now-last<800){toast.textContent='罐頭要排隊，別砸她';return;}last=now;new Audio('../assets/meow/meow-06.mp3').play().catch(function(){});add(1,'上香罐頭');};
+document.getElementById('claim').onclick=function(){var today=new Date().toDateString();if(localStorage.getItem('died-claim')===today){toast.textContent='今天領過了，明天再來救她';return;}localStorage.setItem('died-claim',today);new Audio('../assets/meow/meow-07.mp3').play().catch(function(){});add(50,'玩遊戲回來');};
+document.getElementById('share').onclick=function(){
+ var c=document.createElement('canvas');c.width=1080;c.height=1350;var x=c.getContext('2d');
+ x.fillStyle='#14100d';x.fillRect(0,0,1080,1350);x.strokeStyle='#c9a86a';x.lineWidth=10;x.strokeRect(40,40,1000,1270);
+ x.fillStyle='#f5ead9';x.textAlign='center';x.font='900 150px sans-serif';x.fillText('焗米死了',540,300);
+ x.font='60px sans-serif';x.fillText('被罐頭砸死的',540,430);
+ x.font='900 90px sans-serif';x.fillStyle='#ffb347';x.fillText('我貢獻了 '+mine+' 罐',540,700);
+ x.fillStyle='#f5ead9';x.font='56px sans-serif';x.fillText('集滿 10,000 罐她就復活',540,850);
+ x.fillText('來玩遊戲救她',540,960);x.font='44px sans-serif';x.fillText('jumi-games.pages.dev/died',540,1150);
+ c.toBlob(function(b){var f=new File([b],'jumi-died.png',{type:'image/png'});
+  var data={title:'焗米死了',text:'焗米被罐頭砸死了（活動）。我貢獻了 '+mine+' 罐，集滿 10,000 她就復活。來玩遊戲救她：',url:location.href.split('?')[0]+'?utm_source=share'};
+  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share(Object.assign({files:[f]},data)).catch(function(){});}
+  else if(navigator.share){navigator.share(data).catch(function(){});}
+  else{navigator.clipboard&&navigator.clipboard.writeText(data.text+' '+data.url);toast.textContent='訃聞複製好了，去傳';}
+  try{JumiTrack&&JumiTrack.track&&JumiTrack.track('share_clicked',{game:'died'});}catch(e){}
+ });
+};
+</script>
+</body>
+</html>
