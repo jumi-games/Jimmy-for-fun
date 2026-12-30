@@ -212,7 +212,7 @@ t('per-IP daily share limit 429 at 31st', limited);
     const at = h.indexOf('<div id="end">');
     const end = at >= 0 ? h.slice(at, at + 1200) : '';
     return end.includes('id="own"') && end.includes('id="again"')
-      && h.includes('$("#own").textContent="✏️ Type your own sentence"')
+      && h.includes('$("#own").textContent="✏️ Type your own"')
       && /\$\("#own"\)\.onclick=[\s\S]{0,200}\$\("#wish"\)\.focus\(\)/.test(h)
       && /\.endrow\{display:flex/.test(h);
   };
@@ -257,8 +257,9 @@ t('per-IP daily share limit 429 at 31st', limited);
     if (fin < 0 || copyAt < 0) return false;
     // finish() 初始段（綁分享鈕之前執行）：必須藏既有 #manualcopy
     const initial = h.slice(fin, copyAt);
-    const hidesOnFinish = initial.includes('#manualcopy')
-      && /style\.display="none"/.test(initial);
+    // 精確檢查藏框那一行：bestline 等其他 display=none 不准冒充
+    const hidesOnFinish = initial.includes(
+      'const mcOld=$("#manualcopy");if(mcOld)mcOld.style.display="none";');
     // 分享全失敗才出現：failed 分支把框 display=block 且值為本局句＋連結
     const shareSeg = h.slice(copyAt, copyAt + 4000);
     const showsOnFail = shareSeg.includes('if(r==="failed")')
@@ -373,6 +374,48 @@ t('per-IP daily share limit 429 at 31st', limited);
   const seen = new Set();
   for (let i = 0; i < 200; i++) seen.add(fallbackLevel('今天天氣不錯啊' + i, 'test').channel);
   t('no-keyword fallback rotates all four channels', seen.size === 4 && seen.has('remember'));
+}
+
+// 最佳分＋獎牌＋同盤重玩守衛（2026-12-30）：分玩法最佳、deduce 只存
+// 贏局秒數、重玩不清 seed、換一局換 seed、600ms 防誤觸，拿掉任一要紅。
+{
+  const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  const bestReplayOk = (h) => {
+    const at = h.indexOf('<div id="end">');
+    const end = at >= 0 ? h.slice(at, at + 1200) : '';
+    const rpAt = h.indexOf('$("#replay").onclick');
+    const agAt = h.indexOf('$("#again").onclick');
+    const replaySeg = rpAt >= 0 && agAt > rpAt ? h.slice(rpAt, agAt) : '';
+    const againSeg = agAt >= 0 ? h.slice(agAt, agAt + 300) : '';
+    return end.includes('id="replay"') && end.includes('id="again"')
+      && end.includes('id="bestline"') && end.includes('同一局再來一次')
+      && h.includes('$("#replay").textContent="Same board again"')
+      && h.includes('$("#again").textContent="New board"')
+      && h.includes('medals:[6,8,9,10]') && h.includes('medals:[450,700,1000,1400]')
+      && h.includes('medals:[120,75,50,35]') && h.includes('medals:[700,950,1150,1350]')
+      && h.includes('localStorage.getItem("a2ui-best-"+id)')
+      && h.includes('localStorage.setItem("a2ui-best-"+p.id,String(score))')
+      && h.includes('p.channel==="deduce"&&!win')
+      && h.includes('recordBest(cur,score,win)')
+      && h.includes('function renderCards()') && h.includes('bestOf(p.id)')
+      && replaySeg.includes('clearVs()') && replaySeg.includes('start(cur)')
+      && replaySeg.includes('state.firstClick')
+      && !replaySeg.includes('initialSeed=')
+      && againSeg.includes('initialSeed=(Math.random()*1e9)|0')
+      && h.includes('rpBtn.disabled=true;agBtn.disabled=true')
+      && h.includes('},600)');
+  };
+  t('best+medals+same-board replay: per-channel storage, ladder, seed kept, 600ms guard',
+    bestReplayOk(html));
+  t('best/replay guard red if replay button removed (negative)',
+    !bestReplayOk(html.replace('id="replay"', 'id="gone"')));
+  t('best/replay guard red if replay randomizes seed (negative)',
+    !bestReplayOk(html.replace('clearVs();replayOpening=fc;start(cur)',
+      'clearVs();initialSeed=(Math.random()*1e9)|0;start(cur)')));
+  t('best/replay guard red if deduce lose scores recorded (negative)',
+    !bestReplayOk(html.replaceAll('p.channel==="deduce"&&!win', 'false')));
+  t('best/replay guard red if medal ladder dropped (negative)',
+    !bestReplayOk(html.replace('medals:[6,8,9,10]', 'medals:[]')));
 }
 
 console.log(`\n${pass} pass, ${fail} fail`);
