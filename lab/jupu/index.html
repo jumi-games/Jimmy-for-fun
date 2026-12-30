@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>你的手機撐得住幾隻焗米？｜JuPU 顯卡陣亡證書</title>
+<meta name="description" content="一鍵放貓，數量一直翻倍，直到你的手機投降。撐到幾隻，領幾隻的陣亡證書，再丟給朋友受苦。">
+<meta property="og:title" content="你的手機撐得住幾隻焗米？">
+<meta property="og:description" content="貓一直翻倍，手機先投降還是你先投降？領陣亡證書，挑戰朋友。">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/jupu.webp">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#171310;color:#fff7ea;font-family:system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;top:0;left:0;right:0;padding:14px 16px;text-align:center;pointer-events:none;text-shadow:0 2px 12px #000}
+.hud h1{font-size:clamp(22px,6vw,40px);margin:0;line-height:1.15}
+.hud .sub{opacity:.85;font-size:14px;margin-top:4px}
+#count{font-size:clamp(44px,14vw,96px);font-weight:900;line-height:1;margin-top:8px;color:#ffb347}
+#fps{font-size:15px;opacity:.9;font-variant-numeric:tabular-nums}
+#challenge{display:none;margin:8px auto 0;max-width:92vw;background:#ff8c42;color:#2a1503;font-weight:800;border-radius:999px;padding:6px 14px;font-size:15px}
+.panel{position:fixed;left:0;right:0;bottom:0;padding:16px 76px 26px;display:flex;flex-direction:column;align-items:center;gap:10px;background:linear-gradient(transparent,rgba(10,6,3,.88) 40%)}
+button{font:inherit;border:0;border-radius:999px;padding:16px 34px;font-size:22px;font-weight:900;cursor:pointer;background:#ff8c42;color:#2a1503;box-shadow:0 6px 24px rgba(255,140,66,.45)}
+button:active{transform:scale(.97)}
+button.ghost{background:rgba(255,247,234,.14);color:#fff7ea;font-size:16px;padding:12px 22px;box-shadow:none}
+.note{font-size:12px;opacity:.65;text-align:center}
+#cert{display:none;position:fixed;inset:0;background:rgba(12,7,3,.82);overflow:auto;padding:18px 14px 28px;z-index:5}
+.card{max-width:430px;margin:0 auto;background:#fff7ea;color:#2a1503;border-radius:20px;padding:22px 20px;text-align:center;border:6px double #ff8c42}
+.card .kicker{letter-spacing:.35em;font-size:13px;font-weight:800;color:#b45a12}
+.card h2{margin:6px 0 2px;font-size:30px}
+.card .big{font-size:56px;font-weight:900;line-height:1.05;color:#e56b00}
+.card .grade{font-size:19px;font-weight:900;margin:6px 0}
+.card .cause{font-size:16px;line-height:1.55;background:#ffe9d2;border-radius:12px;padding:10px 12px}
+.card img.face{width:110px;height:110px;object-fit:contain}
+.card .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.card button{font-size:17px;padding:13px 20px}
+.card button.ghost{background:#2a1503;color:#fff7ea}
+.stamp{display:inline-block;transform:rotate(-8deg);border:3px solid #c0392b;color:#c0392b;font-weight:900;border-radius:8px;padding:2px 10px;margin-top:10px}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div class="hud">
+  <h1>你的手機撐得住<br>幾隻焗米？</h1>
+  <div class="sub">貓會一直翻倍。手機先投降，還是你先？</div>
+  <div id="challenge"></div>
+  <div id="count">0</div>
+  <div id="fps">按下去才開始，不會偷跑</div>
+</div>
+<div class="panel" id="panel">
+  <button id="start">🐱 放貓！</button>
+  <button id="stop" class="ghost" style="display:none">我投降，結算</button>
+  <div class="note">JuPU 實驗室 · 故意把畫面塞爆，卡了就結算，不會弄壞手機</div>
+</div>
+<div id="cert">
+  <div class="card">
+    <div class="kicker">顯 卡 陣 亡 證 書</div>
+    <img class="face" src="../../assets/jumi-head-keyed.webp" alt="焗米">
+    <h2 id="certTitle">你的手機陣亡了</h2>
+    <div class="big" id="certCount">0 隻</div>
+    <div class="grade" id="certGrade"></div>
+    <div class="cause" id="certCause"></div>
+    <div><span class="stamp">焗米認證</span></div>
+    <div class="row">
+      <button id="shareBtn">丟給朋友受苦</button>
+      <button id="pngBtn" class="ghost">下載證書圖</button>
+      <button id="againBtn" class="ghost">再死一次</button>
+    </div>
+    <div class="note" style="color:#7a5a35;margin-top:10px">數字每台手機不一樣，熱了還會變。比的是誰先笑出來。</div>
+  </div>
+</div>
+<script>
+(function(){
+"use strict";
+var MAX=131072, CAP=102400;
+var canvas=document.getElementById('gl');
+var countEl=document.getElementById('count'), fpsEl=document.getElementById('fps');
+var startBtn=document.getElementById('start'), stopBtn=document.getElementById('stop');
+var q=new URLSearchParams(location.search);
+var target=parseInt(q.get('target')||'0',10), by=(q.get('by')||'').slice(0,24);
+if(target>0){var ch=document.getElementById('challenge');ch.style.display='block';
+  ch.textContent='⚔️ '+(by||'有人')+' 撐到 '+target.toLocaleString()+' 隻，你呢？';}
+function track(ev,extra){try{if(window.JumiPlay)JumiPlay.track(ev,extra||{},true);}catch(e){}}
+/* ---------- WebGL2 instanced cats ---------- */
+var gl=canvas.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
+var prog=null,tex=null,texReady=false,fallback=false;
+function shader(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
+if(gl){
+ try{
+  var vs='#version 300 es\n'+
+  'layout(location=0) in vec2 corner;layout(location=1) in vec4 seed;'+
+  'uniform float uTime;uniform float uCount;uniform vec2 uRes;uniform float uSize;'+
+  'out vec2 vUv;out float vShade;'+
+  'float hash(float n){return fract(sin(n)*43758.5453);}'+
+  'void main(){float i=float(gl_InstanceID);'+
+  'float col=hash(seed.x*91.7);float row=hash(seed.y*57.3);'+
+  'float fall=fract(row+uTime*(0.05+seed.z*0.12));'+
+  'float sway=sin(uTime*(1.0+seed.w*2.0)+seed.x*40.0)*0.03;'+
+  'vec2 center=vec2(col*2.0-1.0+sway,1.15-fall*2.3);'+
+  'float pile=smoothstep(0.55,1.0,fall);center.y=mix(center.y,-0.92+hash(seed.x*13.1)*0.55,pile*0.85);'+
+  'float sz=uSize*(0.75+seed.w*0.6);'+
+  'vec2 p=center+corner*vec2(sz,sz*uRes.x/uRes.y);'+
+  'vUv=corner+0.5;vShade=0.75+seed.z*0.45;'+
+  'gl_Position=vec4(p,0.0,1.0);}';
+  var fs='#version 300 es\nprecision mediump float;in vec2 vUv;in float vShade;'+
+  'uniform sampler2D uTex;out vec4 o;'+
+  'void main(){vec4 c=texture(uTex,vec2(vUv.x,1.0-vUv.y));'+
+  'if(c.a<0.08)discard;o=vec4(c.rgb*vShade,c.a);}';
+  prog=gl.createProgram();
+  gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));
+  gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));
+  gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error('link');
+  var quad=new Float32Array([-0.5,-0.5, 0.5,-0.5, -0.5,0.5, 0.5,0.5]);
+  var qb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,qb);
+  gl.bufferData(gl.ARRAY_BUFFER,quad,gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  var seeds=new Float32Array(MAX*4);
+  for(var i=0;i<MAX*4;i++)seeds[i]=Math.random();
+  var sb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,sb);
+  gl.bufferData(gl.ARRAY_BUFFER,seeds,gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,0,0);
+  gl.vertexAttribDivisor(1,1);
+  tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,150,60,255]));
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  var img=new Image();
+  img.onload=function(){gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);texReady=true;};
+  img.src='../../assets/jumi-head-keyed.webp';
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+ }catch(e){fallback=true;gl=null;}
+}else fallback=true;
+/* ---------- Canvas2D fallback (webview 正門) ---------- */
+var ctx2d=null,catImg=null;
+if(fallback){ctx2d=canvas.getContext('2d');catImg=new Image();catImg.src='../../assets/jumi-head-keyed.webp';}
+function resize(){var dpr=Math.min(window.devicePixelRatio||1,2);
+  canvas.width=Math.floor(innerWidth*dpr);canvas.height=Math.floor(innerHeight*dpr);
+  if(gl)gl.viewport(0,0,canvas.width,canvas.height);}
+addEventListener('resize',resize);resize();
+/* ---------- sound: meow pitch follows fps ---------- */
+var AC=null,meowBuf=null,filter=null,meowTimer=0;
+function initAudio(){
+ try{
+  AC=new (window.AudioContext||window.webkitAudioContext)();
+  filter=AC.createBiquadFilter();filter.type='lowpass';filter.frequency.value=6000;
+  var g=AC.createGain();g.gain.value=0.5;filter.connect(g);g.connect(AC.destination);
+  fetch('../../assets/meow/meow-03.mp3').then(function(r){return r.arrayBuffer();})
+   .then(function(b){return AC.decodeAudioData(b);})
+   .then(function(buf){meowBuf=buf;}).catch(function(){});
+ }catch(e){}
+}
+function meow(rate){
+ if(!AC||!meowBuf)return;
+ var s=AC.createBufferSource();s.buffer=meowBuf;s.playbackRate.value=Math.max(0.35,Math.min(1.6,rate));
+ s.connect(filter);s.start();
+}
+/* ---------- game state ---------- */
+var running=false,count=0,level=0,t0=performance.now(),lastDouble=0,frames=0,fps=60,fpsT=0,lowSince=0,raf=0,startWall=0;
+var TIME_CAP=75000;
+function sizeFor(n){ /* sprite 尺寸隨數量縮，但下限保住 overdraw 崩壞點 */
+  var s=0.30/Math.sqrt(Math.max(1,n/100));
+  return Math.max(0.09,Math.min(0.30,s));
+}
+function draw(now){
+  var t=(now-t0)/1000;
+  if(gl&&prog){
+    gl.clearColor(0.09,0.07,0.05,1);gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(prog);
+    gl.uniform1f(gl.getUniformLocation(prog,'uTime'),t);
+    gl.uniform1f(gl.getUniformLocation(prog,'uCount'),count);
+    gl.uniform2f(gl.getUniformLocation(prog,'uRes'),canvas.width,canvas.height);
+    gl.uniform1f(gl.getUniformLocation(prog,'uSize'),sizeFor(count));
+    gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,count);
+  }else if(ctx2d){
+    ctx2d.fillStyle='#171310';ctx2d.fillRect(0,0,canvas.width,canvas.height);
+    var n=Math.min(count,6000),sz=Math.max(14,sizeFor(count)*canvas.width);
+    for(var i=0;i<n;i++){
+      var x=((i*2654435761)%1000)/1000*canvas.width;
+      var y=(((i*40503)%1000)/1000+ (t*(0.05+(i%7)*0.02)))%1.15*canvas.height;
+      if(catImg&&catImg.complete)ctx2d.drawImage(catImg,x-sz/2,y-sz/2,sz,sz);
+    }
+  }
+}
+function loop(now){
+  if(!running)return;
+  frames++;
+  if(now-fpsT>=500){fps=Math.round(frames*1000/(now-fpsT));frames=0;fpsT=now;
+    fpsEl.textContent=count.toLocaleString()+' 隻 · '+fps+' FPS'+(fps<20?' · 快不行了喵':'');
+    if(filter)filter.frequency.value=800+fps*90;
+  }
+  if(now-lastDouble>=1200&&count<CAP){
+    count=Math.min(CAP,count*2);level++;lastDouble=now;
+    countEl.textContent=count.toLocaleString();
+    meow(0.7+Math.min(0.8,level*0.07));
+    if(navigator.vibrate)navigator.vibrate(15);
+  }
+  if(fps<15&&count>=1600&&now-startWall>3000){if(!lowSince)lowSince=now;
+    if(now-lowSince>2000)return settle('fps');}
+  else lowSince=0;
+  if(count>=CAP&&now-lastDouble>2500)return settle('cap');
+  if(now-startWall>TIME_CAP)return settle('time');
+  draw(now);
+  raf=requestAnimationFrame(loop);
+}
+function grade(n){
+  if(n>=102400)return['🏆 還活著的怪物','十萬隻都壓不死。這支手機是焗米見過最硬的，罐頭自己會來找你。'];
+  if(n>=51200)return['💀 顯卡英靈','五萬隻貓同時開會，你的手機選擇了體面退場。死因：被可愛淹沒。'];
+  if(n>=25600)return['🔥 燙手山芋','兩萬五千隻。手機現在可以煎蛋了，貓表示很滿意這個溫度。'];
+  if(n>=12800)return['😵 貓海溺水','一萬多隻就投降。不是手機爛，是貓太多了，焗米先道歉。'];
+  if(n>=6400)return['🥵 喘不過氣','六千隻就開始喘。這支手機平常應該很辛苦，給它休息一下。'];
+  if(n>=3200)return['🫠 軟腳蝦','三千隻就軟了。焗米一隻就夠你受了，何況三千隻。'];
+  return['🌱 剛孵化','還沒開始就結束了。沒關係，焗米本來就不是給每支手機的。'];
+}
+var finalCount=0,finalGrade=null;
+function settle(why){
+  running=false;cancelAnimationFrame(raf);
+  finalCount=count;finalGrade=grade(count);
+  var title=why==='cap'?'你的手機還活著！':(why==='time'?'時間到，還沒死':'你的手機陣亡了');
+  if(target>0)title+=count>=target?'，贏過挑戰了！':'，挑戰失敗';
+  document.getElementById('certTitle').textContent=title;
+  document.getElementById('certCount').textContent=count.toLocaleString()+' 隻';
+  document.getElementById('certGrade').textContent=finalGrade[0];
+  document.getElementById('certCause').textContent=finalGrade[1];
+  document.getElementById('cert').style.display='block';
+  stopBtn.style.display='none';startBtn.style.display='none';
+  meow(0.45);
+  track('complete',{position:count});
+  window.__jupuResult={count:count,why:why,fps:fps,fallback:fallback};
+}
+function start(){
+  if(running)return;
+  if(!AC)initAudio();
+  if(AC&&AC.state==='suspended')AC.resume();
+  document.getElementById('cert').style.display='none';
+  count=100;level=0;fps=60;lowSince=0;frames=0;
+  countEl.textContent='100';
+  startBtn.style.display='none';stopBtn.style.display='block';
+  running=true;t0=performance.now();lastDouble=t0;fpsT=t0;startWall=t0;
+  meow(1.0);
+  track('game_started',{});
+  raf=requestAnimationFrame(loop);
+}
+startBtn.addEventListener('click',start);
+stopBtn.addEventListener('click',function(){if(running)settle('giveup');});
+document.getElementById('againBtn').addEventListener('click',function(){
+  startBtn.style.display='block';start();});
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden&&running)settle('giveup');});
+function challengeUrl(){
+  var u=new URL(location.href.split('?')[0]);
+  u.searchParams.set('target',String(finalCount));
+  u.searchParams.set('by','焗米的受害者');
+  u.searchParams.set('utm_source','share');
+  u.searchParams.set('utm_medium','jupu-cert');
+  return u.toString();
+}
+document.getElementById('shareBtn').addEventListener('click',function(){
+  var url=challengeUrl();
+  var text='我的手機撐到 '+finalCount.toLocaleString()+' 隻焗米就陣亡了（'+finalGrade[0]+'）。你撐得住幾隻？';
+  try{if(window.JumiPlay)JumiPlay.shareClicked('jupu-cert');}catch(e){}
+  if(navigator.share){navigator.share({title:'顯卡陣亡證書',text:text,url:url}).catch(function(){});}
+  else if(navigator.clipboard){navigator.clipboard.writeText(text+' '+url).then(function(){
+    document.getElementById('shareBtn').textContent='複製好了，去害人';});}
+});
+document.getElementById('pngBtn').addEventListener('click',function(){
+  try{if(window.JumiPlay)JumiPlay.shareClicked('jupu-png');}catch(e){}
+  var c=document.createElement('canvas');c.width=1080;c.height=1350;
+  var x=c.getContext('2d');
+  x.fillStyle='#fff7ea';x.fillRect(0,0,1080,1350);
+  x.strokeStyle='#ff8c42';x.lineWidth=18;x.strokeRect(36,36,1008,1278);
+  x.fillStyle='#2a1503';x.textAlign='center';
+  x.font='800 44px system-ui';x.fillText('顯 卡 陣 亡 證 書',540,150);
+  var img=new Image();
+  img.onload=function(){
+    x.drawImage(img,390,190,300,300);
+    x.font='900 64px system-ui';x.fillText('撐到',540,580);
+    x.fillStyle='#e56b00';x.font='900 150px system-ui';
+    x.fillText(finalCount.toLocaleString()+' 隻',540,730);
+    x.fillStyle='#2a1503';x.font='900 56px system-ui';x.fillText(finalGrade[0],540,830);
+    x.font='40px system-ui';
+    var cause=finalGrade[1],line='',yy=920;
+    for(var i=0;i<cause.length;i++){line+=cause[i];
+      if(line.length>=20){x.fillText(line,540,yy);yy+=58;line='';}}
+    if(line)x.fillText(line,540,yy);
+    x.font='36px system-ui';x.fillStyle='#7a5a35';
+    x.fillText('你的手機撐得住幾隻焗米？ jumi-games.pages.dev/lab/jupu',540,1260);
+    var a=document.createElement('a');
+    a.download='jupu-cert-'+finalCount+'.png';a.href=c.toDataURL('image/png');a.click();
+  };
+  img.src='../../assets/jumi-head-keyed.webp';
+});
+count=60;var idleT0=performance.now();
+(function idle(now){if(running)return;draw(now||performance.now());requestAnimationFrame(idle);})(idleT0);
+window.__jupu={start:start,settle:settle,get count(){return count;},get fps(){return fps;},fallback:fallback};
+})();
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>
