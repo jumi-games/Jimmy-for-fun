@@ -10,6 +10,7 @@ const ASSETS = require('../a2ui/assets.js');
 const TEMPLATES = require('../a2ui/templates.js');
 import { onRequestPost as sharePost, onRequestGet as shareGet } from '../functions/api/a2ui/share.js';
 import { canonicalSpec } from '../functions/_lib/a2ui.js';
+import { fallbackLevel, validateLevelOutput, buildLevelPrompts, LEVEL_PARAMS, CHANNELS } from '../functions/api/a2ui/level.js';
 
 let pass = 0, fail = 0;
 const t = (name, cond) => { cond ? pass++ : fail++; console.log((cond ? 'PASS ' : 'FAIL ') + name); };
@@ -314,6 +315,64 @@ t('per-IP daily share limit 429 at 31st', limited);
     !fixOk(html.replaceAll('pointerdown','gone')));
   t('fix guard red if mute label shrinks back (negative)',
     !fixOk(html.replaceAll('聲音開','聲')));
+}
+
+
+// 第四種經典動詞 remember 記憶分信（2026-12-30）：治「不管打幾次都是同三款」。
+// 重用 post-memory-cat 核心（12 封全開背→蓋牌→逐封喊地名、點對連鎖、
+// 點錯扣 3 秒、偷看扣 120 上限、金信 +100），接挑戰宣判（分數高者贏）。
+// 路由/同盤/宣判/文案預算守衛，負向改壞要紅。
+{
+  const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  const rememberOk = (h) =>
+    h.includes('id:"remember"') && h.includes('channel:"remember"')
+    && h.includes('remember:playRemember') && h.includes('function playRemember(p)')
+    && h.includes('["herd","chain","deduce","remember"][initialSeed%4]')
+    && h.includes('["herd","chain","deduce","remember"].includes(d.channel)')
+    && h.includes('cur.channel==="remember"?L(`背信拿了 ${score} 分`')
+    && h.includes('cur.channel==="remember"?[L(`背信拿了 ${score} 分`')
+    && h.includes('Four ways to play') && h.includes('背信寄郵局')
+    && !h.includes('Three ways to play');
+  t('remember: 4th card + dispatch + routing %4 + verdict/share lines + four-ways copy', rememberOk(html));
+  t('remember guard red if dispatch removed (negative)',
+    !rememberOk(html.replace('remember:playRemember', 'remember:gone')));
+  t('remember guard red if fallback rotation back to %3 (negative)',
+    !rememberOk(html.replaceAll('[initialSeed%4]', '[initialSeed%3]')));
+  t('remember guard red if share card line removed (negative)',
+    !rememberOk(html.replace('cur.channel==="remember"?[L(`背信拿了 ${score} 分`', 'cur.channel==="gone"?[L(`背信拿了 ${score} 分`')));
+  // 玩家文案禁黑話：remember 卡/結算句不得出現 seed/eval/can/challenge 分
+  const cardSeg = html.slice(html.indexOf('id:"remember"'), html.indexOf('id:"remember"') + 1400);
+  const enSeg = html.slice(html.indexOf('remember:{sentence:'), html.indexOf('remember:{sentence:') + 1600);
+  t('remember player copy has no jargon (seed/eval/can/challenge分)',
+    !/seed|eval|challenge\s*分/i.test(cardSeg + enSeg)
+    && cardSeg.includes('背住 12 封信') && enSeg.includes('Memorize 12 letters'));
+  // server：channel 白名單、關鍵字路由（中英）、參數 clamp、prompt 同步
+  t('server CHANNELS includes remember', CHANNELS.includes('remember') && CHANNELS.length === 4);
+  const fbZh = fallbackLevel('郵局要打烊了，我把信都忘了', 'test');
+  const fbEn = fallbackLevel('I forgot where every letter goes', 'test', 'en');
+  const fbCat = fallbackLevel('貓把布丁推下桌', 'test');
+  t('fallback routing: ZH/EN memory sentences -> remember, cat sentence stays herd',
+    fbZh.channel === 'remember' && fbEn.channel === 'remember' && fbCat.channel === 'herd'
+    && fbZh.params.letters === 12 && fbZh.params.timeSec === 60
+    && fbZh.params.previewSec >= 4 && fbZh.params.previewSec <= 8
+    && !/[\u3400-\u9fff]/.test(fbEn.title + fbEn.law));
+  const v = validateLevelOutput({ channel: 'remember', nouns: ['信'], title: '打烊前的信',
+    law: '12 封信全開背去哪，蓋牌後客人喊地名憑記憶點，點錯扣 3 秒，偷看扣 120 分',
+    params: { previewSec: 99, peekMax: 99, quota: 99999 } }, '郵局的信我都忘了');
+  t('LLM remember params clamped (previewSec<=8, peekMax<=3, quota<=1000)',
+    v.ok && v.params.previewSec === LEVEL_PARAMS.remember.previewSec.max
+    && v.params.peekMax === 3 && v.params.quota === 1000
+    && v.params.letters === 12 && v.params.timeSec === 60);
+  const prZh = buildLevelPrompts('郵局的信我都忘了').system;
+  const prEn = buildLevelPrompts('I forgot the letters', 'en').system;
+  t('prompts teach remember channel + law contract (ZH+EN, EN no CJK)',
+    prZh.includes('remember（郵局記信）') && prZh.includes('herd|chain|deduce|remember')
+    && prEn.includes('remember (post-office memory)') && prEn.includes('herd|chain|deduce|remember')
+    && !/[\u3400-\u9fff]/.test(prEn));
+  // 無關鍵字 fallback 輪替四種：掃一串無關鍵字句，四種都要出現
+  const seen = new Set();
+  for (let i = 0; i < 200; i++) seen.add(fallbackLevel('今天天氣不錯啊' + i, 'test').channel);
+  t('no-keyword fallback rotates all four channels', seen.size === 4 && seen.has('remember'));
 }
 
 console.log(`\n${pass} pass, ${fail} fail`);

@@ -1,11 +1,12 @@
 // 一句話做遊戲 — LLM 關卡設計師（經典動詞版）
 // POST /api/a2ui/level {sentence, lang?:'zh'|'en'}
-//   -> {ok:true, source:'llm'|'fallback-hash', channel:'herd'|'chain'|'deduce',
+//   -> {ok:true, source:'llm'|'fallback-hash', channel:'herd'|'chain'|'deduce'|'remember',
 //       sentence, seed, theme:{nouns:[...]}, title, law, params:{...},
 //       model?, providerAttempts, repairs, fallbackReason?, latencyMs}
 // LLM 只當關卡設計師：選 channel、從句子抽主題名詞、填參數、寫標題與法則白話。
-// 不發明機制——三個 channel 是原型驗證過的經典動詞（herd=Lemmings 間接指揮、
-// chain=Puyo 連鎖、deduce=Minesweeper 推理，見 proactivity/unbounded-phase0）。
+// 不發明機制——四個 channel 是原型驗證過的經典動詞（herd=Lemmings 間接指揮、
+// chain=Puyo 連鎖、deduce=Minesweeper 推理、remember=郵局記信記憶分信
+// （games/post-memory-cat 核心機制），見 proactivity/unbounded-phase0）。
 // 參數一律 clamp 在原型實際出現過的範圍（LEVEL_PARAMS，逐項註明出處）。
 // LLM 失敗/輸出不合法/額度滿/熔斷：回 fallback-hash（原型現行 hash 填參數，
 // 逐位元複刻 sentenceToProgram+deriveVariant），source 明確標示，前端必須
@@ -61,6 +62,13 @@ export const LEVEL_PARAMS = {
     mines: { min: 7, max: 10, step: 1, def: 10, note: '目擊者數；derive 7..10，基準 10（QA 8x8/10 推理可贏）' },
     fixed: { size: 8 },
   },
+  remember: {
+    // post-memory-cat 基準：12 封全開 6 秒、偷看最多 3 次扣 120、WIN 900、60 秒。
+    previewSec: { min: 4, max: 8, step: 1, def: 6, note: '背牌秒數；基準 6，前端 derive 5..7' },
+    peekMax: { min: 0, max: 3, step: 1, def: 3, note: '偷看上限（每次扣 120）；基準 3，前端 derive 2..3' },
+    quota: { min: 700, max: 1000, step: 50, def: 900, note: '過關分數；基準 WIN 900，前端 derive 850..950' },
+    fixed: { letters: 12, timeSec: 60 },
+  },
 };
 export const CHANNELS = Object.keys(LEVEL_PARAMS);
 const MAX_CALLS = 3;          // 同 GEN_LIMITS.maxCalls，配額池假設一致
@@ -84,16 +92,19 @@ const FALLBACK_LAW = {
   herd: '法則：牠們不停下來等你。你只能把有限的工具貼到對的貓身上——擋路、搭橋、挖洞、傘、屁股爆炸。',
   chain: '法則：同味四罐相連就爆，上面的掉下來再爆就是連鎖。急著爆沒分，疊太高會被自己的罐頭埋掉。',
   deduce: '法則：數字是周圍八格藏著幾個目擊者。第一下保證安全，之後全靠推理——推不出來的地方，你要下注。',
+  remember: '法則：12 封信全開讓你背去哪，蓋牌後客人一封封喊地名。點對連鎖加分，點錯扣 3 秒，偷看扣 120 分。',
 };
 const FALLBACK_LAW_EN = {
   herd: 'They never stop to wait for you. Stick a limited tool on the right cat — block, bridge, dig, umbrella, fart blast.',
   chain: 'Four cans of one flavor touching will pop. Cans falling into another pop make a chain. Stack too high and bury yourself.',
   deduce: 'The number counts witnesses in the eight surrounding desks. Your first flip is safe. After that, deduce.',
+  remember: '12 letters open so you can memorize where each one goes. Then they flip shut and customers call cities one by one. Right taps chain, wrong taps cost 3 seconds, peeking costs 120.',
 };
 const FALLBACK_TITLE_EN = {
   herd: 'Save the herd',
   chain: 'Stack and pop',
   deduce: 'Dodge the witnesses',
+  remember: 'Memorize the mail',
 };
 export function normalizeLang(lang) { return lang === 'en' ? 'en' : 'zh'; }
 export function fallbackLevel(sentence, reason, lang = 'zh') {
@@ -101,14 +112,16 @@ export function fallbackLevel(sentence, reason, lang = 'zh') {
   const seed = sentenceSeed(sentence);
   let channel;
   if (lang === 'en') {
-    if (/boss|witness|steal|stealing|caught|office|secret|hide|hiding|deduce|mine/i.test(sentence)) channel = 'deduce';
+    if (/letters?|mail|post office|remember|memory|forget|forgot|envelope|parcel|package/i.test(sentence)) channel = 'remember';
+    else if (/boss|witness|steal|stealing|caught|office|secret|hide|hiding|deduce|mine/i.test(sentence)) channel = 'deduce';
     else if (/fridge|refrigerator|milk|cans?|stack|pile|packed|expired|chain|explode|blow up|clear out/i.test(sentence)) channel = 'chain';
     else if (/cat|cats|save|rescue|walk|follow|home|fall|pushed|table|herd/i.test(sentence)) channel = 'herd';
-    else channel = CHANNELS[seed % 3];
-  } else if (/貓|救|走|跟|隊|回家|掉/.test(sentence)) channel = 'herd';
+    else channel = CHANNELS[seed % 4];
+  } else if (/記憶|記住|忘記|忘了|信件|來信|寫信|寄信|收信|郵局|明信片|包裹|背(?!包|後|影)/.test(sentence)) channel = 'remember';
+  else if (/貓|救|走|跟|隊|回家|掉/.test(sentence)) channel = 'herd';
   else if (/堆|爆|冰箱|罐頭|滿|疊|連/.test(sentence)) channel = 'chain';
   else if (/藏|找|誰|躲|秘密|目擊/.test(sentence)) channel = 'deduce';
-  else channel = CHANNELS[seed % 3];
+  else channel = CHANNELS[seed % 4];
   const h = hashN(seed);
   let params;
   if (channel === 'herd') {
@@ -127,8 +140,11 @@ export function fallbackLevel(sentence, reason, lang = 'zh') {
       quota: 350 + (h >>> 3) % 3 * 50,
       garbageEvery: 5 + (h >>> 5) % 3,
     };
-  } else {
+  } else if (channel === 'deduce') {
     params = { ...LEVEL_PARAMS.deduce.fixed, mines: 7 + h % 4 };
+  } else {
+    params = { ...LEVEL_PARAMS.remember.fixed,
+      previewSec: 5 + h % 3, peekMax: 2 + (h >>> 3) % 2, quota: 850 + (h >>> 5) % 3 * 50 };
   }
   return {
     ok: true, source: 'fallback-hash', channel, sentence, seed,
@@ -141,7 +157,7 @@ export function fallbackLevel(sentence, reason, lang = 'zh') {
 }
 
 /* ---------------- LLM 輸出驗證 + clamp ----------------
-   硬性不合法（channel 不在三選一、沒有一個名詞真的來自句子、標題/法則缺失）
+   硬性不合法（channel 不在四選一、沒有一個名詞真的來自句子、標題/法則缺失）
    -> {ok:false, codes} 觸發修復輪；參數越界/缺失 -> clamp/預設並記 repairs，
    不浪費一輪。名詞「來自句子」是機械檢查：必須是句子的子字串。 */
 function clampParam(spec, value, name, repairs) {
@@ -226,10 +242,11 @@ export function buildLevelPrompts(sentence, lang = 'zh') {
       '- herd (Lemmings-style indirect command): little cats keep walking into danger; the player sticks limited tools on cats to get them home. Choose this when a group moves, follows, escapes, goes home, or needs rescue/guidance. Parameters: ' + rangeEn('herd') + '. Higher quota is harder; lower spawnMs is faster and more panicky; pitW 4 is harder than 3.',
       '- chain (Puyo-style chains): four matching things touching pop; falling into another pop makes a chain; stack too high and get buried. Choose this for piling up, stacking, exploding, chains, or clearing a mess. Parameters: ' + rangeEn('chain') + '. More colors are harder to match; higher quota is harder; lower garbageEvery means more interference.',
       '- deduce (Minesweeper-style deduction): flip cells; the number counts danger in the eight surrounding cells; deduce and avoid it. Choose this for hiding, secrets, finding who, deduction, or not being caught. Parameters: ' + rangeEn('deduce') + '. More mines are harder.',
+      '- remember (post-office memory): 12 letters open briefly so the player memorizes where each goes, then flip shut; customers call a city one by one and the player taps from memory. Right taps build a streak, wrong taps cost time, peeking costs points. Choose this for letters, mail, memory, forgetting, or memorizing. Parameters: ' + rangeEn('remember') + '. Lower previewSec and higher quota are harder; fewer peeks are harder.',
       'Parameters must reflect the sentence intensity. First judge whether it is calm everyday, normal, or urgent/absurd, then fill the matching end:',
-      '  Calm everyday (moving house, gardening, crossing the street) -> easy end: herd quota 6, spawnMs 1000, pitW 3; chain colors 3, quota 350; deduce mines 7.',
-      '  Normal (piling up, hiding something, following along) -> middle: herd quota 7, spawnMs 900; chain colors 3..4, quota 400; deduce mines 8.',
-      '  Urgent/absurd (zombies, a hundred of them, about to explode, everyone charging) -> hard end: herd quota 8, spawnMs 800, pitW 4; chain colors 4, quota 450, garbageEvery 5; deduce mines 9..10.',
+      '  Calm everyday (moving house, gardening, crossing the street) -> easy end: herd quota 6, spawnMs 1000, pitW 3; chain colors 3, quota 350; deduce mines 7; remember previewSec 8, peekMax 3, quota 700.',
+      '  Normal (piling up, hiding something, following along) -> middle: herd quota 7, spawnMs 900; chain colors 3..4, quota 400; deduce mines 8; remember previewSec 6, peekMax 3, quota 900.',
+      '  Urgent/absurd (zombies, a hundred of them, about to explode, everyone charging) -> hard end: herd quota 8, spawnMs 800, pitW 4; chain colors 4, quota 450, garbageEvery 5; deduce mines 9..10; remember previewSec 4, peekMax 1, quota 1000.',
       'Do not default to maximum values. Different sentences should produce different parameters.',
       'nouns: copy 1..3 nouns verbatim from the sentence. They must really appear in the sentence; do not invent or rewrite them. Nouns only — no verbs, pronouns, or adjectives. The game uses them as the theme.',
       'title: an English level name, at most 42 characters, using a word from nouns so the player recognizes their sentence. Do not copy the whole sentence.',
@@ -237,8 +254,9 @@ export function buildLevelPrompts(sentence, lang = 'zh') {
       '  herd law must say: they keep walking and never stop, you stick limited tools on them, save enough of them home, falling into the pit loses them.',
       '  chain law must say: four matching cans touching pop, falling into another pop makes a chain, stacking too high and getting buried loses.',
       '  deduce law must say: flip desks, the number counts witnesses in the eight surrounding desks, flipping a witness loses, flipping every safe desk wins (not finding every witness).',
+      '  remember law must say: 12 letters open to memorize, then flip shut; customers call a city and you tap from memory; right taps chain, wrong taps cost 3 seconds, peeking costs 120 points, reaching the target score wins.',
       'Reply with one JSON object only. No markdown, no explanation:',
-      '{"channel":"herd|chain|deduce","nouns":["..."],"title":"...","law":"...","params":{...}}',
+      '{"channel":"herd|chain|deduce|remember","nouns":["..."],"title":"...","law":"...","params":{...}}',
       'Fill only the chosen channel parameters. Numbers must be inside the ranges above. Title, law, and nouns must be English copied from the sentence where required.',
     ].join('\n');
     const user = `Player sentence: "${sentence}"\nDesign this level. Reply with JSON only.`;
@@ -252,14 +270,15 @@ export function buildLevelPrompts(sentence, lang = 'zh') {
         + '（build/dig/float/bomb 固定 2/2/2/1，不要改）' : '');
   const system = [
     '你是焗米（一隻橘白貓）的關卡設計師。玩家給一句話，你把它變成一個經典動詞遊戲的關卡設定。',
-    '你不發明機制，只能三選一 channel，並填參數：',
+    '你不發明機制，只能四選一 channel，並填參數：',
     '- herd（小旅鼠式間接指揮）：一群小貓自己不停往危險走，玩家只能把有限工具貼到貓身上救牠們回家。句子在講一群東西自己移動、跟隨、逃跑、回家、需要被救/被帶領時選它。參數：' + range('herd') + '。quota 越高越難，spawnMs 越小出貓越快越慌，pitW 4 比 3 難。',
     '- chain（Puyo 式連鎖）：同類東西四個相連就爆，掉下來再爆是連鎖，堆太高被埋。句子在講堆積、越堆越多、爆炸、連鎖、整理爆掉時選它。參數：' + range('chain') + '。colors 越多越難湊，quota 越高越難，garbageEvery 越小搗亂越頻繁。',
     '- deduce（踩地雷式推理）：翻格子，數字是周圍八格藏幾個危險，靠推理避開。句子在講藏、躲、找誰、秘密、推理、別被發現時選它。參數：' + range('deduce') + '。mines 越多越難。',
+    '- remember（郵局記信）：12 封信全開幾秒讓玩家背去哪，蓋牌後客人一封封喊地名、憑記憶點。點對連鎖、點錯扣秒、偷看扣分。句子在講信件、郵局、記憶、忘記、背東西時選它。參數：' + range('remember') + '。previewSec 越小、quota 越高越難，peekMax 越少越難。',
     '參數要反映句子的情緒強度，先判斷這句是輕鬆日常、普通、還是危急誇張，再填對應端：',
-    '  輕鬆日常（搬家、種菜、過馬路）→ 簡單端：herd quota 6、spawnMs 1000、pitW 3；chain colors 3、quota 350；deduce mines 7。',
-    '  普通（堆積、藏東西、跟著跑）→ 中間：herd quota 7、spawnMs 900；chain colors 3..4、quota 400；deduce mines 8。',
-    '  危急誇張（殭屍、一百隻、快爆了、全部衝）→ 困難端：herd quota 8、spawnMs 800、pitW 4；chain colors 4、quota 450、garbageEvery 5；deduce mines 9..10。',
+    '  輕鬆日常（搬家、種菜、過馬路）→ 簡單端：herd quota 6、spawnMs 1000、pitW 3；chain colors 3、quota 350；deduce mines 7；remember previewSec 8、peekMax 3、quota 700。',
+    '  普通（堆積、藏東西、跟著跑）→ 中間：herd quota 7、spawnMs 900；chain colors 3..4、quota 400；deduce mines 8；remember previewSec 6、peekMax 3、quota 900。',
+    '  危急誇張（殭屍、一百隻、快爆了、全部衝）→ 困難端：herd quota 8、spawnMs 800、pitW 4；chain colors 4、quota 450、garbageEvery 5；deduce mines 9..10；remember previewSec 4、peekMax 1、quota 1000。',
     '不要預設填最大值；不同句子應該填出不同參數。',
     'nouns：從句子裡「逐字複製」1..3 個名詞（必須是句子裡真的出現的詞，不准自己發明或改寫；只要名詞，不要動詞、代詞、形容詞），遊戲畫面會用這些名詞當主題。',
     'title：≤12 字的關卡名，要用到 nouns 裡的詞，讓玩家一眼認出是他的句子。不要把整句抄進標題。',
@@ -267,8 +286,9 @@ export function buildLevelPrompts(sentence, lang = 'zh') {
     '  herd 的 law 必須是：牠們自己一直走不停、你把有限工具貼到牠們身上、救回夠多隻回家、掉進坑裡就沒了。',
     '  chain 的 law 必須是：同類四個相連就爆、掉下來再爆是連鎖、堆太高被埋住就輸。',
     '  deduce 的 law 必須是：翻格子、數字是周圍八格藏幾個危險、翻到危險就輸、翻完所有安全格才贏（不是找出全部危險）。',
+    '  remember 的 law 必須是：12 封信全開背去哪、蓋牌後客人喊地名憑記憶點、點對連鎖、點錯扣 3 秒、偷看扣 120 分、達到目標分數才贏。',
     '只回一個 JSON 物件，不要 markdown、不要解釋：',
-    '{"channel":"herd|chain|deduce","nouns":["..."],"title":"...","law":"...","params":{...}}',
+    '{"channel":"herd|chain|deduce|remember","nouns":["..."],"title":"...","law":"...","params":{...}}',
     'params 只填所選 channel 的參數，數字必須在上面範圍內。',
   ].join('\n');
   const user = `玩家的一句話：「${sentence}」\n設計這一關，只回 JSON。`;
@@ -328,10 +348,10 @@ export async function designLevel({ env, sentence, lang = 'zh', reserve, fetchIm
       if (attempts >= MAX_CALLS) break;
       user = lang === 'en'
         ? `Player sentence: "${sentence}"\nYour last JSON was invalid (${v.codes.join(',')}). `
-          + 'Remember: channel must be herd/chain/deduce; nouns must be copied verbatim from nouns really in the sentence; '
+          + 'Remember: channel must be herd/chain/deduce/remember; nouns must be copied verbatim from nouns really in the sentence; '
           + 'title and law must be non-empty English; params must be in range. Reply with the corrected complete JSON only.'
         : `玩家的一句話：「${sentence}」\n你上次的 JSON 不合格（${v.codes.join(',')}）。`
-          + '記住：channel 只能 herd/chain/deduce；nouns 必須逐字複製句子裡真的出現的名詞；'
+          + '記住：channel 只能 herd/chain/deduce/remember；nouns 必須逐字複製句子裡真的出現的名詞；'
           + 'title 與 law 不能空；params 數字要在範圍內。只回修正後的完整 JSON。';
       temperature = 0.3;
       continue; // 同一家修復

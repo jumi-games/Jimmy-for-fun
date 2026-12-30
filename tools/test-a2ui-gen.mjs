@@ -405,7 +405,7 @@ t('genQuotaLimits: env can only lower', (() => {
     const grab = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i);
       if (i < 0 || j < 0) throw new Error('grab ' + a); return html.slice(i, j); };
     const code = 'const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));let initialSeed=1;const EN=false;const L=(zh,en)=>zh;'
-      + 'const PROGRAMS=[{channel:"herd",id:"herd"},{channel:"chain",id:"chain",flavors:[["鮪","#1"],["雞","#2"],["蝦","#3"],["牛","#4"]]},{channel:"deduce",id:"deduce"}];'
+      + 'const PROGRAMS=[{channel:"herd",id:"herd"},{channel:"chain",id:"chain",flavors:[["鮪","#1"],["雞","#2"],["蝦","#3"],["牛","#4"]]},{channel:"deduce",id:"deduce"},{channel:"remember",id:"remember"}];'
       + grab('function hashN', '/* ---------- herd')
       + grab('const HERD_ARCHETYPES=', 'function deriveVariant')
       + grab('function applyLevel', 'async function wishGo')
@@ -550,7 +550,7 @@ t('genQuotaLimits: env can only lower', (() => {
     const grab2 = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i);
       if (i < 0 || j < 0) throw new Error('grab ' + a); return html.slice(i, j); };
     const codeEn = 'const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));let initialSeed=1;const EN=true;const L=(zh,en)=>en;'
-      + 'const PROGRAMS=[{channel:"herd",id:"herd"},{channel:"chain",id:"chain",flavors:[["Tuna","#1"],["Chicken","#2"],["Shrimp","#3"],["Beef","#4"]]},{channel:"deduce",id:"deduce"}];'
+      + 'const PROGRAMS=[{channel:"herd",id:"herd"},{channel:"chain",id:"chain",flavors:[["Tuna","#1"],["Chicken","#2"],["Shrimp","#3"],["Beef","#4"]]},{channel:"deduce",id:"deduce"},{channel:"remember",id:"remember"}];'
       + grab2('function hashN', '/* ---------- herd')
       + grab2('const HERD_ARCHETYPES=', 'function deriveVariant')
       + grab2('function applyLevel', 'async function wishGo')
