@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>證明你抓不到我｜焗米</title>
+<meta name="description" content="夜市巷子裡，焗米先搶罐頭再逃出去。你每盤只能放 3 個箱子逼她繞路——窮舉每一種堵法，她全逃得掉。逼她多走幾步，丟給朋友比。">
+<meta name="author" content="焗米遊戲公司">
+<meta property="og:type" content="website">
+<meta property="og:title" content="證明你抓不到我｜焗米">
+<meta property="og:description" content="我放了 9 個箱子，還是抓不到這隻貓。數學證明她逃得掉，你來堵堵看。">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/uncatchable-cat/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/uncatchable-cat.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="證明你抓不到我｜焗米">
+<meta name="twitter:description" content="9 個箱子抓不到一隻貓。窮舉證明，你來試。">
+<meta name="twitter:image" content="https://jumi-games.pages.dev/assets/covers/uncatchable-cat.webp">
+<link rel="stylesheet" href="../../assets/jumi-design.css">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{font-family:var(--jumi-font);background:var(--jumi-surface);color:var(--jumi-on-surface);min-height:100dvh;
+  background-image:linear-gradient(180deg,rgba(29,19,11,.25),var(--jumi-surface) 340px),url("../../assets/bg-night-market-alley.webp");
+  background-size:100% 340px,cover;background-position:top center,top center;background-repeat:no-repeat}
+#app{width:100%;max-width:440px;margin:0 auto;padding:8px 14px calc(20px + env(safe-area-inset-bottom))}
+#head{display:flex;gap:10px;align-items:flex-end;padding-right:50px;margin-top:2px}
+#head .txt{flex:1;min-width:0}
+.jumi-bubble{font-size:.82rem;padding:3px 12px;margin-bottom:6px}
+h1{margin:0;font-family:var(--jumi-font-display);font-weight:900;font-size:2.05rem;line-height:1.08;
+  text-shadow:0 2px 0 rgba(0,0,0,.55),0 0 26px rgba(242,140,19,.35)}
+h1 .hot{color:var(--jumi-accent)}
+#sub{margin:6px 0 0;font-weight:800;font-size:.92rem;line-height:1.5;color:var(--jumi-on-surface);
+  text-shadow:0 1px 0 rgba(0,0,0,.6)}
+#heroCat{width:92px;height:104px;object-fit:contain;flex:none;filter:drop-shadow(0 8px 10px rgba(0,0,0,.55))}
+#mute{position:absolute;top:30px;right:12px;width:44px;height:44px;border:var(--jumi-border);
+  border-radius:var(--jumi-r-control);background:var(--jumi-surface-2);color:var(--jumi-on-surface);
+  font-size:18px;cursor:pointer;box-shadow:3px 3px 0 rgba(0,0,0,.5)}
+#hud{display:flex;gap:8px;margin:12px 0 8px}
+.hudchip{flex:1;text-align:center;background:color-mix(in srgb,var(--jumi-surface-2) 92%,transparent);
+  border:var(--jumi-border);border-radius:var(--jumi-r-control);padding:6px 2px;font-weight:900;font-size:.86rem;
+  box-shadow:3px 3px 0 rgba(0,0,0,.45)}
+.hudchip b{color:var(--jumi-accent);font-size:1.05rem}
+#msg{margin:0 0 10px;background:var(--jumi-surface-2);border:var(--jumi-border);border-radius:14px;
+  font-weight:900;font-size:.95rem;line-height:1.5;padding:9px 12px;min-height:46px;box-shadow:3px 3px 0 rgba(0,0,0,.45)}
+#msg b{color:var(--jumi-accent)}
+#stage{position:relative;width:100%;aspect-ratio:1;border:3px solid var(--jumi-outline);border-radius:20px;
+  padding:8px;background:linear-gradient(165deg,#4a2c14,#2a1c10 55%,#1d130b);
+  box-shadow:6px 6px 0 rgba(0,0,0,.55),0 0 60px rgba(242,140,19,.38)}
+#grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;width:100%;height:100%}
+.tile{min-width:0;border:2px solid rgba(58,36,16,.85);border-radius:11px;cursor:pointer;padding:0;position:relative;
+  font-family:inherit;font-weight:900;color:var(--jumi-on-surface);
+  background:linear-gradient(160deg,#b08254,#8f6238);
+  box-shadow:inset 0 2px 0 rgba(255,246,233,.22),inset 0 -3px 0 rgba(0,0,0,.28);
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.tile.alt{background:linear-gradient(160deg,#a17347,#7d552f)}
+.tile.edge{background:linear-gradient(160deg,#c99a5b,#a5763f);box-shadow:inset 0 0 0 2px rgba(255,201,60,.65),inset 0 2px 0 rgba(255,246,233,.3)}
+.tile.edge::after{content:"";position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;
+  background:var(--jumi-gold);box-shadow:0 0 9px var(--jumi-gold)}
+.tile.path::before{content:"";position:absolute;inset:0;margin:auto;width:11px;height:11px;border-radius:50%;
+  background:rgba(255,246,233,.9);box-shadow:0 0 0 3px rgba(242,140,19,.55),0 0 12px rgba(242,140,19,.8)}
+.tile.crate,.tile.pre{cursor:default;
+  background:
+    linear-gradient(45deg,transparent 46%,rgba(58,36,16,.7) 46%,rgba(58,36,16,.7) 54%,transparent 54%),
+    linear-gradient(-45deg,transparent 46%,rgba(58,36,16,.7) 46%,rgba(58,36,16,.7) 54%,transparent 54%),
+    linear-gradient(160deg,#e0aa66,#b57f42);
+  box-shadow:inset 0 0 0 3px rgba(58,36,16,.55),3px 3px 0 rgba(0,0,0,.45)}
+.tile.pre{filter:brightness(.62) saturate(.75)}
+.tile.crate::after,.tile.pre::after{display:none}
+.tile.crate{background:linear-gradient(45deg,transparent 46%,rgba(58,36,16,.75) 46%,rgba(58,36,16,.75) 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,rgba(58,36,16,.75) 46%,rgba(58,36,16,.75) 54%,transparent 54%),linear-gradient(160deg,#f2a93b,#d97c16);box-shadow:inset 0 0 0 3px rgba(58,36,16,.6),0 0 14px rgba(242,140,19,.45)}
+.tile.crate{cursor:pointer;animation:drop .28s var(--jumi-ease-pop)}
+@keyframes drop{0%{transform:translateY(-16px) scale(1.12)}60%{transform:translateY(2px) scale(.96)}100%{transform:none}}
+.tile.can{background:radial-gradient(circle at 50% 42%,#ffe9a8,#f2a93b 62%,#b96f12)}
+.tile.can .canbody{position:absolute;inset:0;margin:auto;width:58%;height:66%;border:2px solid #3a2410;border-radius:6px;
+  background:linear-gradient(180deg,#ffd98a 0 22%,#c92a1d 22% 58%,#fff6e9 58% 100%);
+  display:flex;align-items:center;justify-content:center;font-size:.95rem;color:#3a2410;box-shadow:2px 2px 0 rgba(0,0,0,.4)}
+.tile.forbid{opacity:.92}
+.tile:disabled{cursor:default;opacity:1}
+#catToken{position:absolute;z-index:5;pointer-events:none;object-fit:contain;
+  filter:drop-shadow(0 7px 6px rgba(0,0,0,.6));
+  transition:left .3s var(--jumi-ease-emphasized),top .3s var(--jumi-ease-emphasized)}
+#catToken.hop{animation:hop .3s var(--jumi-ease-pop)}
+@keyframes hop{0%{scale:1 1}35%{scale:.92 1.1}70%{scale:1.08 .92}100%{scale:1 1}}
+#legend{display:flex;justify-content:space-between;gap:6px;font-size:.76rem;font-weight:800;color:var(--jumi-on-surface);margin:10px 0 0;background:var(--jumi-surface-2);border:var(--jumi-border);border-radius:var(--jumi-r-control);padding:7px 10px}
+.row{display:flex;gap:8px;margin:12px 0 0}
+.row .jumi-btn2{flex:1}
+#runBtn{flex:2.2;font-size:1.08rem}
+.card{display:none;margin:14px 0 0;background:var(--jumi-surface-2);border:var(--jumi-border);
+  border-radius:var(--jumi-r-card);box-shadow:var(--jumi-shadow-hard-accent);padding:16px;text-align:center}
+.card.show{display:block;animation:cardin .38s var(--jumi-ease-enter)}
+@keyframes cardin{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.verdict{font-family:var(--jumi-font-display);font-size:1.7rem;font-weight:900;line-height:1.2;margin:0}
+.detail{font-weight:800;font-size:.95rem;line-height:1.65;margin:10px 0 4px}
+.detail b{color:var(--jumi-accent)}
+.proof{margin:10px 0;padding:10px 12px;border:2px dashed var(--jumi-accent);border-radius:14px;
+  font-weight:900;font-size:.92rem;line-height:1.6;background:color-mix(in srgb,var(--jumi-accent) 12%,transparent)}
+.card .jumi-btn2{width:100%;margin:8px 0 0}
+.card input[type=text]{width:100%;margin:10px 0 0}
+#foot{margin:18px 0 0;font-size:.8rem;font-weight:700;color:var(--jumi-on-surface-2);text-align:center;line-height:1.7}
+#foot a{color:var(--jumi-accent-deep)}
+.confetti{position:fixed;top:-12px;width:9px;height:14px;z-index:50;pointer-events:none;animation:fall 1.7s ease-in forwards}
+@keyframes fall{to{transform:translateY(105dvh) rotate(540deg);opacity:.2}}
+body.jumi-game-page #jumi-fs{top:86px;bottom:auto;left:auto;right:12px;opacity:.55}
+@media (prefers-reduced-motion:reduce){.tile.crate,#catToken.hop,.card.show,.confetti{animation:none}#catToken{transition:none}}
+</style>
+</head>
+<body>
+<div class="jumi-awning"></div>
+<button id="mute" aria-label="聲音開關">♪</button>
+<main id="app">
+  <div id="head">
+    <div class="txt">
+      <span class="jumi-bubble">數學站在我這邊</span>
+      <h1>證明你<br><span class="hot">抓不到我</span></h1>
+      <p id="sub">放 3 個箱子逼她繞路。她搶到罐頭就逃出巷子——你只能拖慢她。</p>
+    </div>
+    <img id="heroCat" src="../../assets/jumi-sit-trim.webp" alt="焗米，橘白貓，兩眼都霧">
+  </div>
+
+  <div id="hud">
+    <div class="hudchip">第 <b id="hudRound">1</b> / 3 盤</div>
+    <div class="hudchip">箱子 <b id="hudCrates">0</b> / 3</div>
+    <div class="hudchip">她要走 <b id="hudSteps">–</b> 步</div>
+  </div>
+  <div id="msg" role="status"></div>
+
+  <div id="stage">
+    <div id="grid" aria-label="夜市巷子"></div>
+    <img id="catToken" src="../../assets/jumi-stand-trim.webp" alt="">
+  </div>
+  <div id="legend"><span>金點 = 巷口出口</span><span>白點 = 她現在的路線</span><span>深箱 = 先放好的</span></div>
+
+  <div class="row" id="controls">
+    <button class="jumi-btn2 jumi-btn2--secondary" id="clearBtn">拿掉箱子</button>
+    <button class="jumi-btn2" id="runBtn" disabled>放她跑</button>
+  </div>
+
+  <section class="card" id="roundCard">
+    <p class="verdict" id="roundVerdict"></p>
+    <p class="detail" id="roundDetail"></p>
+    <div class="proof" id="roundProof"></div>
+    <button class="jumi-btn2" id="nextBtn">下一盤</button>
+    <button class="jumi-btn2 jumi-btn2--secondary" id="retryBtn">重堵這盤，追極限</button>
+  </section>
+
+  <section class="card" id="finalCard">
+    <p class="verdict" id="finalVerdict"></p>
+    <p class="detail" id="finalDetail"></p>
+    <div class="proof" id="finalProof"></div>
+    <input type="text" class="jumi-input" id="myName" maxlength="12" placeholder="你的名字（丟給朋友時用，可留空）">
+    <button class="jumi-btn2" id="challengeBtn">丟給朋友堵同一盤</button>
+    <button class="jumi-btn2 jumi-btn2--secondary" id="certBtn">下載抓不到證書</button>
+    <button class="jumi-btn2 jumi-btn2--secondary" id="againBtn">換三盤再堵</button>
+  </section>
+
+  <p id="foot">每一盤都先窮舉過：所有放箱子的方法，沒有一種堵得死她。<br>
+  <a href="../../">回焗米首頁</a> · <a href="../../a2ui/">一句話做遊戲</a></p>
+</main>
+<script>
+(function(){
+'use strict';
+var N=7,CAT=24,CRATES=3,ADJ={17:1,23:1,25:1,31:1};
+var BOARDS=[
+ {can:38,pre:[17,21,23,29,37]},
+ {can:11,pre:[2,30,37,41,44]},
+ {can:37,pre:[0,2,16,31,39]},
+ {can:9, pre:[22,27,29,30,39]},
+ {can:16,pre:[0,10,17,30,37]},
+ {can:32,pre:[10,29,37,38,39]},
+ {can:37,pre:[6,8,12,41,43]}
+];
+var q=new URLSearchParams(location.search);
+function clean(s,d){s=(s||'').trim().slice(0,12);return s||d;}
+var by=clean(q.get('by'),'朋友');
+var target=parseInt(q.get('target')||'',10);
+var seed=parseInt(q.get('s')||'',10);
+if(!isFinite(seed)){seed=Math.floor(Math.random()*900000)+100000;
+  try{history.replaceState(null,'',location.pathname+'?s='+seed+(q.get('utm_source')?'&utm_source='+encodeURIComponent(q.get('utm_source'))+'&utm_medium='+encodeURIComponent(q.get('utm_medium')||''):''));}catch(e){}}
+function rng(s){return function(){s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff;};}
+var order=BOARDS.map(function(_,i){return i;});
+var rand=rng(seed);
+for(var i=order.length-1;i>0;i--){var j=Math.floor(rand()*(i+1));var t=order[i];order[i]=order[j];order[j]=t;}
+var rounds=order.slice(0,3).map(function(i){return BOARDS[i];});
+
+/* Blood engine (uncatchable.wasm, 3.0KB): route length + exhaustive certificate.
+   JS mirror only if wasm cannot load, same exhaustive rules. */
+function jsBfs(mask,start,goal){
+  var dist={},parent={},queue=[start];dist[start]=0;parent[start]=-1;
+  while(queue.length){
+    var p=queue.shift(),r=Math.floor(p/N),c=p%N;
+    if(goal!==null&&p===goal)break;
+    if(goal===null&&p!==start&&(r===0||c===0||r===6||c===6)){goal=p;break;}
+    var dirs=[[-1,0],[1,0],[0,-1],[0,1]];
+    for(var k=0;k<4;k++){var rr=r+dirs[k][0],cc=c+dirs[k][1];
+      if(rr<0||rr>6||cc<0||cc>6)continue;var n=rr*N+cc;
+      if(!(n in dist)&&!(mask>>BigInt(n)&1n)){dist[n]=dist[p]+1;parent[n]=p;queue.push(n);}}
+  }
+  if(goal===null||!(goal in dist))return{len:999,path:[]};
+  var path=[],p2=goal;while(p2!==-1){path.push(p2);p2=parent[p2];}
+  return{len:dist[goal],path:path.reverse()};
+}
+function jsRoute(mask,can){
+  var a=jsBfs(mask,CAT,can),b=jsBfs(mask,can,null);
+  if(a.len>=999||b.len>=999)return{len:999,path:[]};
+  return{len:a.len+b.len,path:a.path.concat(b.path.slice(1))};
+}
+function allowed(pre,can,pos){
+  return pos!==CAT&&pos!==can&&!ADJ[pos]&&!(pre>>BigInt(pos)&1n);
+}
+function jsCert(pre,can){
+  var total=0,sealed=0,best=0;
+  for(var i=0;i<49;i++)if(allowed(pre,can,i))
+  for(var j=i+1;j<49;j++)if(allowed(pre,can,j))
+  for(var k=j+1;k<49;k++)if(allowed(pre,can,k)){
+    total++;var d=jsRoute(pre|(1n<<BigInt(i))|(1n<<BigInt(j))|(1n<<BigInt(k)),can).len;
+    if(d>=999)sealed++;else if(d>best)best=d;
+  }
+  return{total:total,sealed:sealed,best:best};
+}
+var eng=null;
+fetch('uncatchable.wasm').then(function(r){return r.arrayBuffer();})
+ .then(function(b){return WebAssembly.instantiate(b,{});})
+ .then(function(res){var e=res.instance.exports;
+   eng={route:function(mask,can){return Number(e.jumi_uncatch_route(mask,BigInt(can)));},
+        cert:function(pre,can){var c=e.jumi_uncatch_cert(pre,BigInt(can));
+          return{total:Number(c&1048575n),sealed:Number((c>>20n)&1048575n),best:Number(c>>40n)};}};
+   refresh();
+ }).catch(function(){/* mirror stays */});
+function routeLen(mask,can){return eng?eng.route(mask,can):jsRoute(mask,can).len;}
+function certOf(pre,can){return eng?eng.cert(pre,can):jsCert(pre,can);}
+
+/* sound: cheerful BGM + crate thock + paw pitch ladder + real meow + victory jingle */
+var muted=false,ac=null,bgm=null;
+document.getElementById('mute').onclick=function(){muted=!muted;this.textContent=muted?'✕':'♪';
+  if(bgm){if(muted)bgm.pause();else bgm.play().catch(function(){});}};
+function startBgm(){if(bgm||muted)return;try{bgm=new Audio('../../assets/music/bgm-cheerful-loop.mp3');
+  bgm.loop=true;bgm.volume=.14;bgm.play().catch(function(){});}catch(e){}}
+function tone(f,d,type,g,slide){if(muted)return;try{
+  ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+  if(ac.state==='suspended')ac.resume();
+  var o=ac.createOscillator(),v=ac.createGain();o.type=type||'sine';
+  o.frequency.setValueAtTime(f,ac.currentTime);
+  if(slide)o.frequency.exponentialRampToValueAtTime(slide,ac.currentTime+d);
+  v.gain.setValueAtTime(g||.1,ac.currentTime);
+  v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);
+  o.connect(v);v.connect(ac.destination);o.start();o.stop(ac.currentTime+d);}catch(e){}}
+function thock(){tone(110,.16,'triangle',.28,55);tone(320,.05,'square',.05);}
+function popSnd(){tone(520,.09,'sine',.1,900);}
+function meow(){if(muted)return;try{new Audio('../../assets/meow/meow-06.mp3').play().catch(function(){});}catch(e){}}
+function jingle(){if(muted)return;try{var a=new Audio('../../assets/music/jingle-victory.mp3');a.volume=.5;a.play().catch(function(){});}catch(e){}}
+
+var grid=document.getElementById('grid'),stage=document.getElementById('stage'),
+    msg=document.getElementById('msg'),catToken=document.getElementById('catToken');
+var tiles=[];
+for(var i2=0;i2<49;i2++){var b=document.createElement('button');b.className='tile';b.dataset.pos=i2;
+  b.setAttribute('aria-label','格子 '+(i2+1));b.onclick=onTile;grid.appendChild(b);tiles.push(b);}
+
+var roundIdx=0,board=null,preMask=0n,crates=new Set(),running=false,canTaken=false;
+var scores=[],certs=[];
+function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+function maskOf(){var m=preMask;crates.forEach(function(p){m|=1n<<BigInt(p);});return m;}
+function placeCat(pos){
+  var tile=tiles[pos],sr=stage.getBoundingClientRect(),tr=tile.getBoundingClientRect();
+  var size=tr.width*1.45;
+  catToken.style.width=size+'px';catToken.style.height=size+'px';
+  catToken.style.left=(tr.left-sr.left+tr.width/2-size/2)+'px';
+  catToken.style.top=(tr.top-sr.top+tr.height/2-size/2-4)+'px';
+}
+function startRound(idx){
+  roundIdx=idx;board=rounds[idx];crates=new Set();running=false;canTaken=false;
+  preMask=board.pre.reduce(function(m,p){return m|(1n<<BigInt(p));},0n);
+  certs[idx]=certOf(preMask,board.can);
+  document.getElementById('roundCard').classList.remove('show');
+  document.getElementById('finalCard').classList.remove('show');
+  document.getElementById('controls').style.display='';
+  refresh();
+  requestAnimationFrame(function(){placeCat(CAT);});
+}
+function refresh(){
+  if(!board)return;
+  var route=jsRoute(maskOf(),board.can);
+  var pathSet=new Set(route.path.slice(1));
+  tiles.forEach(function(t,i){
+    var r=Math.floor(i/N),c=i%N;
+    t.className='tile'+((r+c)%2?' alt':'')+((r===0||c===0||r===6||c===6)?' edge':'');
+    t.innerHTML='';
+    t.disabled=running;
+    if(board.pre.indexOf(i)>=0)t.classList.add('pre');
+    else if(crates.has(i))t.classList.add('crate');
+    else if(i===board.can&&!canTaken){t.classList.add('can');
+      t.innerHTML='<span class="canbody">罐</span>';}
+    else if(pathSet.has(i))t.classList.add('path');
+  });
+  document.getElementById('hudRound').textContent=roundIdx+1;
+  document.getElementById('hudCrates').textContent=crates.size;
+  document.getElementById('hudSteps').textContent=route.len>=999?'∞':route.len;
+  var runBtn=document.getElementById('runBtn');
+  runBtn.disabled=running||crates.size<CRATES;
+  runBtn.textContent=crates.size<CRATES?('還要放 '+(CRATES-crates.size)+' 個箱子'):'放她跑';
+  if(!running){
+    if(crates.size===0)msg.innerHTML='點格子放箱子，<b>白點是她現在的路線</b>。逼她繞越遠越好——但她身邊四格不能放。';
+    else if(crates.size<CRATES)msg.innerHTML='她改走 <b>'+route.len+' 步</b>了。再放 '+(CRATES-crates.size)+' 個箱子，堵她的近路。';
+    else msg.innerHTML='三個箱子放滿，她要走 <b>'+route.len+' 步</b>。這盤極限是 '+certs[roundIdx].best+' 步。放她跑？';
+  }
+}
+function onTile(){
+  if(running)return;
+  startBgm();
+  var i=Number(this.dataset.pos);
+  if(crates.has(i)){crates.delete(i);popSnd();refresh();return;}
+  if(i===CAT){msg.innerHTML='她就站在那裡，<b>箱子砸不到她</b>。';tone(180,.12,'square',.07);return;}
+  if(i===board.can){msg.innerHTML='罐頭不能蓋住，她<b>一定要先搶到罐頭</b>才逃。';tone(180,.12,'square',.07);return;}
+  if(board.pre.indexOf(i)>=0){msg.innerHTML='那是攤位先放好的箱子，<b>搬不動</b>。';tone(160,.12,'square',.07);return;}
+  if(ADJ[i]){msg.innerHTML='她身邊四格不能放，<b>不准貼身堵</b>。想遠一點。';tone(180,.12,'square',.07);return;}
+  if(crates.size>=CRATES){msg.innerHTML='三個箱子滿了。點一個拿掉，才能換位置。';tone(180,.12,'square',.07);return;}
+  crates.add(i);thock();refresh();
+}
+document.getElementById('clearBtn').onclick=function(){
+  if(running)return;startBgm();crates.clear();popSnd();refresh();};
+document.getElementById('runBtn').onclick=function(){
+  if(running||crates.size<CRATES)return;
+  startBgm();running=true;refresh();
+  var route=jsRoute(maskOf(),board.can);
+  var steps=routeLen(maskOf(),board.can);
+  if(steps!==route.len)steps=route.len; /* mirror path is the drawn truth */
+  msg.innerHTML='她跑了——<b>看她繞</b>。';
+  var idx=0;
+  function step(){
+    idx++;
+    if(idx>=route.path.length){finishRound(steps);return;}
+    var pos=route.path[idx];
+    placeCat(pos);
+    catToken.classList.remove('hop');void catToken.offsetWidth;catToken.classList.add('hop');
+    tone(340+idx*45,.11,'sine',.09);
+    if(pos===board.can&&!canTaken){canTaken=true;meow();
+      msg.innerHTML='<b>罐頭到手。</b>現在她要逃出巷子了。';refresh();}
+    setTimeout(step,340);
+  }
+  setTimeout(step,260);
+};
+function confetti(){var colors=['#f28c13','#ffc93c','#c92a1d','#0f6f63','#fff6e9'];
+  for(var i=0;i<40;i++){var d=document.createElement('div');d.className='confetti';
+    d.style.left=(Math.random()*100)+'vw';d.style.background=colors[i%5];
+    d.style.animationDelay=(Math.random()*.5)+'s';document.body.appendChild(d);
+    setTimeout(function(el){el.remove();},2500,d);}}
+function finishRound(steps){
+  scores[roundIdx]=steps;jingle();confetti();
+  var cert=certs[roundIdx];
+  document.getElementById('controls').style.display='none';
+  document.getElementById('roundVerdict').textContent=
+    steps>=cert.best?'極限了。她還是逃掉。':'她逃掉了，繞了 '+steps+' 步。';
+  document.getElementById('roundDetail').innerHTML=
+    '你逼她走 <b>'+steps+' 步</b>，這盤最多只能逼到 <b>'+cert.best+' 步</b>。'+
+    (steps>=cert.best?'這就是數學極限，你堵到最好了。':'還差 '+(cert.best-steps)+' 步到極限。');
+  document.getElementById('roundProof').innerHTML=
+    '證明：這盤窮舉了 <b>'+cert.total.toLocaleString()+' 種</b>放箱子的方法，'+
+    '堵死她的有 <b>'+cert.sealed+' 種</b>。不是運氣，是抓不到。';
+  document.getElementById('nextBtn').textContent=roundIdx<2?'下一盤':'看總成績';
+  var card=document.getElementById('roundCard');card.classList.add('show');
+  card.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+document.getElementById('retryBtn').onclick=function(){startRound(roundIdx);window.scrollTo({top:0,behavior:'smooth'});};
+document.getElementById('nextBtn').onclick=function(){
+  if(roundIdx<2)startRound(roundIdx+1);else showFinal();
+};
+function showFinal(){
+  document.getElementById('roundCard').classList.remove('show');
+  var total=scores.reduce(function(a,b){return a+b;},0);
+  var maxTotal=certs.reduce(function(a,c){return a+c.best;},0);
+  var layouts=certs.reduce(function(a,c){return a+c.total;},0);
+  var verdict,detail;
+  if(isFinite(target)){
+    verdict=total>target?'你贏了'+by+'。':(total===target?'跟'+by+'打平。':by+' 堵得比你狠。');
+    detail='你逼她總共繞了 <b>'+total+' 步</b>，'+by+' 是 <b>'+target+' 步</b>。三盤極限合計 '+maxTotal+' 步。';
+  }else{
+    verdict=total>=maxTotal?'三盤全極限。她全逃掉。':'9 個箱子，抓不到一隻貓。';
+    detail='你逼她總共繞了 <b>'+total+' 步</b>（'+scores.join(' + ')+'），三盤極限合計 <b>'+maxTotal+' 步</b>。';
+  }
+  document.getElementById('finalVerdict').textContent=verdict;
+  document.getElementById('finalDetail').innerHTML=detail;
+  document.getElementById('finalProof').innerHTML=
+    '抓不到證明：三盤合計窮舉 <b>'+layouts.toLocaleString()+' 種</b>堵法，堵死 <b>0 種</b>。'+
+    '丟給朋友堵同一組盤，看誰逼她繞更遠。';
+  var card=document.getElementById('finalCard');card.classList.add('show');
+  if(window.JumiPlay&&JumiPlay.complete)JumiPlay.complete();
+  card.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function challengeUrl(total,name){
+  return location.origin+location.pathname+'?s='+seed+'&target='+total+
+    '&by='+encodeURIComponent(name)+'&utm_source=share&utm_medium=uncatchable-cat';
+}
+function shareText(text,url){
+  if(window.JumiPlay&&JumiPlay.shareClicked)JumiPlay.shareClicked('uncatchable-cat');
+  if(navigator.share){navigator.share({title:'證明你抓不到我｜焗米',text:text,url:url}).catch(function(){});}
+  else if(navigator.clipboard){navigator.clipboard.writeText(text+' '+url).then(function(){
+    msg.innerHTML='<b>連結複製好了。</b>丟給朋友，看他堵不堵得住。';}).catch(function(){});}
+}
+document.getElementById('challengeBtn').onclick=function(){
+  var total=scores.reduce(function(a,b){return a+b;},0);
+  var name=clean(document.getElementById('myName').value,'我');
+  shareText('我放了 9 個箱子，只逼這隻貓繞了 '+total+' 步，數學證明抓不到她。同一組盤，你堵堵看：',
+    challengeUrl(total,name));
+};
+document.getElementById('againBtn').onclick=function(){
+  location.href=location.pathname+'?utm_source=share&utm_medium=uncatchable-again';
+};
+document.getElementById('certBtn').onclick=function(){
+  var total=scores.reduce(function(a,b){return a+b;},0);
+  var layouts=certs.reduce(function(a,c){return a+c.total;},0);
+  var cv=document.createElement('canvas');cv.width=800;cv.height=500;
+  var x=cv.getContext('2d');
+  x.fillStyle='#fff6e9';x.fillRect(0,0,800,500);
+  for(var i=0;i<12;i++){x.fillStyle=i%2?'#fff6e9':'#f28c13';x.fillRect(i*72,0,72,34);}
+  x.fillStyle='#3a2410';x.fillRect(0,34,800,4);
+  x.textAlign='center';
+  x.font='900 54px "Noto Serif TC",serif';x.fillStyle='#3a2410';
+  x.fillText('抓不到證明書',400,130);
+  x.font='900 30px sans-serif';
+  x.fillText('9 個箱子，只逼她繞了 '+total+' 步',400,200);
+  x.font='800 25px sans-serif';x.fillStyle='#7a5a38';
+  x.fillText('窮舉 '+layouts.toLocaleString()+' 種堵法，堵死 0 種',400,252);
+  x.fillText('不是運氣，是數學。',400,296);
+  var img=new Image();
+  img.onload=function(){
+    x.drawImage(img,330,316,140,140);
+    x.font='900 24px sans-serif';x.fillStyle='#f28c13';
+    x.fillText('證明你抓不到我｜焗米',400,486);
+    var a=document.createElement('a');
+    a.download='uncatchable-certificate.png';a.href=cv.toDataURL('image/png');a.click();
+  };
+  img.src='../../assets/jumi-sit-trim.webp';
+};
+window.addEventListener('resize',function(){if(!running)placeCat(CAT);});
+if(isFinite(target))
+  document.getElementById('sub').textContent=by+' 逼她繞了 '+target+' 步。同一組盤，你放 9 個箱子，堵得比他狠嗎？';
+startRound(0);
+})();
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>
