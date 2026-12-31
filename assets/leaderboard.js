@@ -13,6 +13,11 @@
  *   score    或傳函數 () => number，優先於 scoreEl
  *   before   插入位置 selector（在該元素之前），預設自動找 mount 內的
  *            restart/again 按鈕，找不到就 append 到 mount
+ *   after    插入位置 selector（在該元素之後，優先於 before）；結算卡
+ *            有自己的主分享鈕時把排行榜放到最後用這個
+ *   noShare  true 時不顯示排行榜自帶的「傳戰書」分享鈕（上傳/榜單照常）；
+ *            結算卡已有同一局挑戰分享鈕的遊戲用這個，避免泛連結分享
+ *            鈕劫走挑戰閉環。預設 false，其他遊戲行為不變
  *   listOnly true 時只顯示 top10 清單、不顯示上傳區（每日挑戰開始畫面用），
  *            載入後立即抓榜
  *
@@ -152,11 +157,13 @@
       row.appendChild(input);
       row.appendChild(btn);
       board.appendChild(row);
-      shareBtn = document.createElement('button');
-      shareBtn.type = 'button';
-      shareBtn.className = 'jumi-board-share';
-      shareBtn.textContent = L('⚔️ 傳戰書，輸的請罐頭', '⚔️ Send a challenge, loser buys cans');
-      board.appendChild(shareBtn);
+      if (!opts.noShare) {
+        shareBtn = document.createElement('button');
+        shareBtn.type = 'button';
+        shareBtn.className = 'jumi-board-share';
+        shareBtn.textContent = L('⚔️ 傳戰書，輸的請罐頭', '⚔️ Send a challenge, loser buys cans');
+        board.appendChild(shareBtn);
+      }
     }
 
     var list = document.createElement('div');
@@ -168,13 +175,16 @@
     allLink.style.cssText = 'display:block;margin-top:6px;font-size:13px;font-weight:700;color:#a85a00';
     board.appendChild(allLink);
 
-    // 插入結算畫面：優先 before，其次 restart/again 按鈕之前，否則 append
+    // 插入結算畫面：優先 after，其次 before，再其次 restart/again 按鈕之前，否則 append
+    var afterAnchor = opts.after ? mount.querySelector(opts.after) : null;
     var anchor = opts.before ? mount.querySelector(opts.before) : null;
-    if (!anchor) {
+    if (!afterAnchor && !anchor) {
       anchor = mount.querySelector(
         'button[id*="restart"],button[id*="again"],a[id*="restart"],a[id*="again"]');
     }
-    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(board, anchor);
+    if (afterAnchor && afterAnchor.parentNode)
+      afterAnchor.parentNode.insertBefore(board, afterAnchor.nextSibling);
+    else if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(board, anchor);
     else mount.appendChild(board);
 
     var uploaded = false;

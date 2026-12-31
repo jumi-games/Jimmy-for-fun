@@ -817,6 +817,30 @@ t('per-IP daily share limit 429 at 31st', limited);
     && !/#msg\{[^}]*overflow:hidden/.test(html));
 }
 
+// --- 結算卡分享優先守衛（2027-01-01）：排行榜不得劫走同一局互坑鈕 ---
+// 漏斗 complete13/share1，結算截圖顯示排行榜卡插在成績與紅色 #copy 之間，
+// 且排行榜自帶泛連結「傳戰書」（無 seed/p/vs）是結算第一顆分享鈕，朋友
+// 點進不是同一局。修法：排行榜排 endrow 之後（after）、a2ui noShare 只留
+// #copy 一顆分享鈕；leaderboard 預設行為不變，其他遊戲照常有分享鈕。
+{
+  const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  const board = fs.readFileSync(new URL('../assets/leaderboard.js', import.meta.url), 'utf8');
+  const iInit = html.indexOf('JumiBoard.init({');
+  const init = iInit >= 0 ? html.slice(iInit, iInit + 600) : '';
+  t('a2ui leaderboard init no longer before #copy', init.length > 0 && !init.includes("before:'#copy'") && !init.includes('before:"#copy"'));
+  t('a2ui leaderboard placed after endrow (last on end card)', init.includes("after:'.endrow'"));
+  t('a2ui enables noShare (only #copy share button on end card)', init.includes('noShare:true'));
+  // 結算卡 DOM 順序：#copy → #challenge 預覽 → .endrow（排行榜由 after 插在 endrow 後）
+  const iCopy = html.indexOf('id="copy"'), iCh = html.indexOf('id="challenge"'), iEnd = html.indexOf('class="endrow"');
+  t('end card order copy < challenge preview < endrow', iCopy > 0 && iCopy < iCh && iCh < iEnd);
+  // leaderboard 通用選項：noShare 才不建分享鈕，預設仍建（其他遊戲不回歸）
+  t('leaderboard share button gated by !opts.noShare', board.includes('if (!opts.noShare) {') && board.includes("shareBtn.className = 'jumi-board-share'"));
+  t('leaderboard default share button text kept', board.includes('⚔️ 傳戰書，輸的請罐頭'));
+  t('leaderboard after anchor inserts after element', board.includes('afterAnchor.parentNode.insertBefore(board, afterAnchor.nextSibling)'));
+  // a2ui 結算卡不准第二顆分享鈕：#copy 是唯一 bigbtn 分享入口，頁面不得再有 jumi-board-share 字樣
+  t('a2ui page has no second share button markup', !html.includes('jumi-board-share'));
+}
+
 console.log(`\n${pass} pass, ${fail} fail`);
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);
