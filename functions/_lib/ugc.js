@@ -386,15 +386,7 @@ async function ensureUgcTableOnce(db) {
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_ugc_author_key ON ugc_games (author_key, created_at DESC)').run();
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_ugc_content_hash ON ugc_games (content_hash)').run();
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_ugc_kind_status ON ugc_games (kind, status)').run();
-  // 防洪欄位懶回填：舊作品補 content_hash / author_key（每冷啟動最多 200 件，
-  // 補完就不再掃）。kind 不自動回填——分類是陌生人測試人工判定，
-  // 舊作由審核員 classify（新投稿才有機器預分類）。
-  const { results } = await db.prepare(
-    `SELECT id, author, html FROM ugc_games
-     WHERE content_hash IS NULL OR author_key IS NULL LIMIT 200`
-  ).all();
-  for (const r of results) {
-    await db.prepare('UPDATE ugc_games SET content_hash = ?, author_key = ? WHERE id = ?')
-      .bind(await contentHash(r.html), normalizeAuthorKey(r.author), r.id).run();
-  }
+  // 2027-01-01 D1 用量修復：刪掉防洪欄位懶回填（每冷啟動掃
+  // content_hash/author_key IS NULL；2026-12-27 上線後舊作早已補完，
+  // 新投稿/更新寫入即帶兩欄）。kind 分類仍由審核員人工判定，不變。
 }

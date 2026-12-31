@@ -45,6 +45,7 @@ import { jsonResponse, errorResponse, hashIpScoped, readJsonBody, browserOriginB
 import { hitUsage } from '../_lib/usage.js';
 import { verifySession } from '../_lib/session.js';
 import { classifyPlayTraffic, hasInternalCookie } from '../_lib/traffic-class.js';
+import { edgeCacheGet, edgeCachePut } from '../_lib/edge-cache.js';
 
 // slug：games/<slug> 或全站路徑 slug（comics-ep1、home、en-home…），2–60 字
 const GAME_RE = /^[a-z0-9][a-z0-9-]{1,59}$/;
@@ -103,18 +104,12 @@ async function ensureTableOnce(db) {
   ]) {
     try { await db.prepare(`ALTER TABLE play_events ADD COLUMN ${col}`).run(); } catch { /* 已有此欄 */ }
   }
-  // 舊列回填（2026-12-19 稽核修復，冪等）：分類上線後、自家 referrer 排除
-  // 上線前被誤判 external 的列（referrer/utm 為自有域，可查證）改 internal。
-  // unknown 歷史列不動（無分類證據，不假裝）。清單同 _lib/traffic-class.js。
-  await db.prepare(
-    `UPDATE play_events SET traffic_class='internal'
-     WHERE traffic_class='external' AND (
-       lower(referrer_host) IN ('jumi-games.pages.dev','jumi-saas.pages.dev',
-         'jumi-street.pages.dev','jumi-quiz.pages.dev','jumi-pet.pages.dev',
-         'jumi-meme.pages.dev','jumi-open-world.pages.dev',
-         'jumi-mcp.catjimmy.workers.dev','jumi-chat.catjimmy.workers.dev')
-       OR lower(utm_source) LIKE 'jumi-%' OR lower(utm_source) = 'jumi')`).run();
+  // 2027-01-01 D1 用量修復：刪掉舊列回填 UPDATE（每冷 isolate 全表掃，
+  // lower()+LIKE 用不到索引；回填 2026-12-19 後早已完成，新列寫入即分類）。
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_play_created ON play_events (created_at)').run();
+  // ip_hash 複合索引：限流（ip+event）與去重（ip+game+event）每筆事件都查，
+  // 沒有它就用 created 索引掃近一小時全部事件逐列比對；批次 50 筆 = 100 次掃。
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_play_ip_game_event ON play_events (ip_hash, game, event, created_at DESC)').run();
   await db.prepare(
     `CREATE TABLE IF NOT EXISTS play_gaps (
        bucket_hour INTEGER NOT NULL, reason TEXT NOT NULL,
@@ -252,7 +247,9 @@ export async function onRequestPost({ request, env }) {
   } catch { return errorResponse(500, 'db_error', '量測存不進去，喵。'); }
 }
 
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet(ctx) {
+  const { request, env } = ctx;
+  const waitUntil = ctx.waitUntil ? ctx.waitUntil.bind(ctx) : undefined;
   if (!env.DB) return errorResponse(503, 'db_not_bound', '量測還沒開張，喵。');
   const params = new URL(request.url).searchParams;
   const days = Math.min(30, Math.max(1, parseInt(params.get('days') || '7', 10) || 7));
@@ -282,6 +279,8 @@ export async function onRequestGet({ request, env }) {
       return errorResponse(400, 'invalid_days', 'summary=share 不用滾動窗，days 不收，喵。');
     }
   }
+  const cached = await edgeCacheGet(request);
+  if (cached) return cached;
   try {
     await ensureTable(env.DB);
     if (summary === 'share') {
@@ -295,7 +294,7 @@ export async function onRequestGet({ request, env }) {
                 MIN(CASE WHEN event = 'share_clicked' THEN created_at END) AS external_first_share_at,
                 MIN(CASE WHEN event = 'share_clicked' AND game IN ('arena','arena-report','challenge-letter') THEN created_at END) AS arena_first_share_at
          FROM play_events WHERE created_at >= ? AND traffic_class = 'external'`).bind(SHARE_SUMMARY_SINCE).first();
-      return jsonResponse({
+      return edgeCachePut(request, jsonResponse({
         ok: true, summary: 'share', generated_at: now,
         since: SHARE_SUMMARY_SINCE,
         since_taipei: '2026-12-19 00:00 Asia/Taipei',
@@ -308,7 +307,7 @@ export async function onRequestGet({ request, env }) {
         arena_share_clicked: row ? row.arena_share_clicked : 0,
         external_first_share_at: row && row.external_first_share_at != null ? row.external_first_share_at : null,
         arena_first_share_at: row && row.arena_first_share_at != null ? row.arena_first_share_at : null,
-      }, 200, { 'cache-control': 'public, max-age=60' });
+      }, 200, { 'cache-control': 'public, max-age=60' }), 60, waitUntil);
     }
     const total = await env.DB.prepare(
       `SELECT COUNT(*) AS events,
@@ -402,7 +401,7 @@ export async function onRequestGet({ request, env }) {
     const gaps = (await env.DB.prepare(
       `SELECT bucket_hour, reason, dropped FROM play_gaps WHERE bucket_hour >= ? ORDER BY bucket_hour`
     ).bind(since).all()).results;
-    return jsonResponse({
+    return edgeCachePut(request, jsonResponse({
       ok: true, days, generated_at: now,
       scope: { traffic, cohort: false, basis: 'event_counts',
         note: 'byEvent/byGame/bySource/bySourceEvent 為事件量、不是同一批人，段間比值不得算轉換率；轉換率只准用 cohort（anon_cohort）。預設只算 external。IP hash era break 2026-12-20: can/play ip_hash switched to per-table HMAC (play scope here), legacy rows keep old fixed-prefix hashes and were not migrated, so distinct ip_hash counts (ips) across the break double-count the same IP once per era, and play/can ip_hash must not be joined/compared across tables.' },
@@ -410,6 +409,6 @@ export async function onRequestGet({ request, env }) {
       ...total, all_traffic: allTraffic, external, byTraffic, byEvent, byGame, bySource,
       bySourceEvent, cohort,
       data_quality: { gaps, gap_dropped_min: gaps.reduce((a, g) => a + (g.dropped || 0), 0) },
-    }, 200, { 'cache-control': 'public, max-age=60' });
+    }, 200, { 'cache-control': 'public, max-age=600' }), 600, waitUntil);
   } catch { return errorResponse(500, 'db_error', '量測讀取失敗，喵。'); }
 }

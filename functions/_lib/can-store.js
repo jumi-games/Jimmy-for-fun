@@ -34,20 +34,9 @@ export async function ensureCanTables(db) {
                      "traffic_class TEXT NOT NULL DEFAULT 'unknown'", "resume_token_hash TEXT NOT NULL DEFAULT ''", "require_resume_token INTEGER NOT NULL DEFAULT 0"]) {
     try { await db.prepare(`ALTER TABLE can_games ADD COLUMN ${col}`).run(); } catch { /* 已有欄位 */ }
   }
-  // 舊列回填（只動 unknown、可查證規則、冪等）：jumi-internal group→internal；
-  // eval 名稱（-/_ 分隔段，同 traffic-class.js EVAL_NAME_RE）→eval。
-  // 其餘舊列留 unknown：無證據不標 external，stats 分開回報。
-  await db.prepare(
-    `UPDATE can_games SET traffic_class='internal'
-     WHERE traffic_class='unknown' AND group_name='jumi-internal'`).run();
-  // LIKE 的 _ 是萬用字元：分隔底線必須 ESCAPE，否則 'retrieval-cat' 會被
-  // '%_eval%' 誤殺（回歸測試 test-traffic-class 抓到）。
-  const evalLikes = ['eval', 'probe', 'practice', 'test', 'smoke', 'bench']
-    .flatMap(w => ['%-', '%\\_', ''].flatMap(pre => ['-%', '\\_%', '']
-      .map(suf => `lower(name) LIKE '${pre}${w}${suf}' ESCAPE '\\'`))).join(' OR ');
-  await db.prepare(
-    `UPDATE can_games SET traffic_class='eval'
-     WHERE traffic_class='unknown' AND (${evalLikes})`).run();
+  // 2027-01-01 D1 用量修復：刪掉舊列回填 UPDATE（每冷 isolate 全表掃
+  // can_games、eval 判定一串 lower(name) LIKE；回填 2026-12-19 後早已完成，
+  // 新局寫入即分類，unknown 舊列維持 unknown 不假裝 external）。
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_can_daily ON can_games (mode, date_taipei, group_name, finished, score DESC)').run();
   // 每日同種子: 伺服器隨機生成、只存 D1、當日不外洩; 對外只有 seed_hash 承諾, 翻日後揭露。
   // 不用公開字串 (如 can-cup-2026-12-17) 當真種子: 引擎是公開確定性的, 知道字串就能離線算出整盤。

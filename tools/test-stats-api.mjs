@@ -44,7 +44,7 @@ seed.forEach(r => ins.run(...r));
 
 const res = await onRequestGet({ request: new Request('http://x/api/stats?days=7'), env: { DB: db } });
 check('GET -> 200', res.status === 200);
-check('cache max-age=15', (res.headers.get('cache-control') || '').includes('max-age=15'));
+check('cache max-age=600 (edge cache TTL, D1 rows-read fix)', (res.headers.get('cache-control') || '').includes('max-age=600'));
 const d = await res.json();
 check('events in window = 5 (40d excluded)', d.events === 5, 'got ' + d.events);
 check('ips = 2', d.ips === 2, 'got ' + d.ips);

@@ -16,6 +16,7 @@
 // 只回聚合，不回 ip_hash / anon_hash 任何明細。
 // 樣本目前很小（個位數到數十 IP），前端必須連同 n 一起顯示，別只秀百分比。
 import { jsonResponse, errorResponse } from '../_lib/validate.js';
+import { edgeCacheGet, edgeCachePut } from '../_lib/edge-cache.js';
 
 let tableReady = null;
 function ensureTable(db) {
@@ -49,17 +50,13 @@ async function ensureTableOnce(db) {
   ]) {
     try { await db.prepare(`ALTER TABLE play_events ADD COLUMN ${col}`).run(); } catch { /* 已有此欄 */ }
   }
-  // 舊列回填（2026-12-19 稽核修復，冪等）：分類上線後、自家 referrer 排除
-  // 上線前被誤判 external 的列（referrer/utm 為自有域，可查證）改 internal。
-  // unknown 歷史列不動（無分類證據，不假裝）。清單同 _lib/traffic-class.js。
-  await db.prepare(
-    `UPDATE play_events SET traffic_class='internal'
-     WHERE traffic_class='external' AND (
-       lower(referrer_host) IN ('jumi-games.pages.dev','jumi-saas.pages.dev',
-         'jumi-street.pages.dev','jumi-quiz.pages.dev','jumi-pet.pages.dev',
-         'jumi-meme.pages.dev','jumi-open-world.pages.dev',
-         'jumi-mcp.catjimmy.workers.dev','jumi-chat.catjimmy.workers.dev')
-       OR lower(utm_source) LIKE 'jumi-%' OR lower(utm_source) = 'jumi')`).run();
+  // 2027-01-01 D1 用量修復：刪掉舊列回填 UPDATE。它在每個冷 isolate
+  // 全表掃 play_events（lower()+LIKE 用不到索引），回填 2026-12-19 上線後
+  // 早已跑完、新列寫入時就分類正確，留著只是每冷啟動燒 rows-read。
+  // ip_hash 複合索引：play 限流/去重以 ip_hash 為鍵，沒有它就掃近一小時
+  // 全部事件；created 索引給視窗聚合用（stats 冷啟動先到也要建）。
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_play_created ON play_events (created_at)').run();
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_play_ip_game_event ON play_events (ip_hash, game, event, created_at DESC)').run();
   // 缺口標記：/api/play 熔斷停寫時寫入（bucket_hour 小時級，dropped 為下限）
   await db.prepare(
     `CREATE TABLE IF NOT EXISTS play_gaps (
@@ -83,7 +80,9 @@ const TRAFFIC_SCOPES = new Set(['external', 'all', 'bot', 'internal', 'unknown']
 const BY_GAME_LIMIT = 30;
 const BY_FACTORY_LIMIT = 100;
 
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet(ctx) {
+  const { request, env } = ctx;
+  const waitUntil = ctx.waitUntil ? ctx.waitUntil.bind(ctx) : undefined;
   if (!env.DB) return errorResponse(503, 'db_not_bound', '量測還沒開張，喵。');
   const params = new URL(request.url).searchParams;
   const days = Math.min(30, Math.max(1, parseInt(params.get('days') || '7', 10) || 7));
@@ -92,6 +91,10 @@ export async function onRequestGet({ request, env }) {
     return errorResponse(400, 'invalid_traffic', 'traffic 只准 external/all/bot/internal/unknown，喵。');
   }
   // 口徑過濾片段：all 不過濾，其餘綁 traffic_class。未知口徑不准默默當 external。
+  // 邊緣快取：TTL 內重複輪詢零 D1 查詢（一次未快取約 18 條視窗掃描）。
+  // generated_at 在 body 裡，讀者看得到資料年齡，不假裝即時。
+  const cached = await edgeCacheGet(request);
+  if (cached) return cached;
   const scopeSql = traffic === 'all' ? '' : ' AND traffic_class = ?';
   const scopeArgs = traffic === 'all' ? [] : [traffic];
   const now = Math.floor(Date.now() / 1000);
@@ -236,7 +239,7 @@ export async function onRequestGet({ request, env }) {
         `SELECT day, kind, n FROM bait_hits WHERE day >= date('now', ?) ORDER BY day, kind`
       ).bind(`-${days} days`).all()).results;
     } catch { baitHits = []; }
-    return jsonResponse(
+    return edgeCachePut(request, jsonResponse(
       {
         ok: true, days, generated_at: now, bait_hits: baitHits,
         scope: {
@@ -259,6 +262,6 @@ export async function onRequestGet({ request, env }) {
           note: gaps.length ? '視窗內有用量熔斷停寫缺口，事件量為下限。' : '視窗內無已知停寫缺口。',
         },
       },
-      200, { 'cache-control': 'public, max-age=15' });
+      200, { 'cache-control': 'public, max-age=600' }), 600, waitUntil);
   } catch { return errorResponse(500, 'db_error', '量測讀取失敗，喵。'); }
 }

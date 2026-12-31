@@ -64,10 +64,14 @@ for (const [id, name, ip, mode, group] of legacy) {
 }
 await ensureCanTables(db);
 const cls = id => raw.prepare('SELECT traffic_class FROM can_games WHERE id=?').get(id).traffic_class;
-check('legacy eval backfilled eval', cls('old-eval') === 'eval' && cls('old-probe') === 'eval');
-check('legacy jumi-internal backfilled internal', cls('old-internal') === 'internal');
-check('legacy no-evidence stays unknown (not external)', cls('old-unknown') === 'unknown');
-check('legacy retrieval-cat stays unknown', cls('old-retrieval') === 'unknown');
+// 2027-01-01 D1 用量修復：回填 UPDATE 已刪（每冷 isolate 全表掃）。
+// 正式庫舊列在 2026-12-19 回填上線後早已補完；本地 legacy 種子
+// 模擬「從未回填」的最壞情況，期望是維持 unknown、不假裝 external，
+// 且 ensure 不再掃表改列。新局分類（下方）不受影響。
+check('legacy rows stay unknown after backfill removal (no full-scan UPDATE)',
+  cls('old-eval') === 'unknown' && cls('old-probe') === 'unknown' &&
+  cls('old-internal') === 'unknown' && cls('old-unknown') === 'unknown' &&
+  cls('old-retrieval') === 'unknown');
 
 // ---- can 新局分類 ----
 const canReq = (body, ip, headers = {}) => new Request('https://x/api/can/new', {
@@ -89,7 +93,8 @@ const cs = await canStats(db);
 const tc = Object.fromEntries(cs.byTrafficClass.map(r => [r.traffic_class, r]));
 check('can stats byTrafficClass external=2 only', tc.external?.games === 2, JSON.stringify(cs.byTrafficClass));
 check('can stats eval/internal/unknown separate',
-  tc.eval?.games === 3 && tc.internal?.games === 3 && tc.unknown?.games === 2);
+  tc.eval?.games === 1 && tc.internal?.games === 2 && tc.unknown?.games === 5,
+  JSON.stringify(cs.byTrafficClass));
 check('unique_ip_hashes present + unique_players deprecated alias',
   cs.unique_ip_hashes === cs.unique_players && /deprecated|use unique_ip_hashes/.test(cs.unique_players_deprecated));
 check('can stats byGroup present', Array.isArray(cs.byGroup) && cs.byGroup.some(g => g.group === 'human'));
@@ -150,8 +155,10 @@ ins.run('hook', 'card_viewed', 'ipLegacy2', 'threads', 'www.threads.net', 'anonL
 const fresh = await import('../functions/api/play.js?backfill=1');
 await fresh.onRequestGet({ request: new Request('https://x/api/play?days=7'), env });
 const legacyCls = anon => raw.prepare('SELECT traffic_class FROM play_events WHERE anon_hash=?').get(anon).traffic_class;
-check('legacy own-referrer external -> internal backfill', legacyCls('anonLegacy') === 'internal');
-check('legacy threads external untouched', legacyCls('anonLegacy2') === 'external');
+// 回填 UPDATE 已刪（D1 全表掃修復）：正式庫誤判列 2026-12-19 後早已修正，
+// ensure 不再掃表；本地新塞的 legacy 列維持原分類，新寫入分類照常（上方已驗）。
+check('legacy rows untouched after backfill removal (no full-scan UPDATE)',
+  legacyCls('anonLegacy') === 'external' && legacyCls('anonLegacy2') === 'external');
 
 console.log(`\n${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

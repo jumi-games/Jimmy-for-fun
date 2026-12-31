@@ -163,18 +163,13 @@ async function ensureTableOnce(db) {
     ip_hash TEXT NOT NULL, date TEXT NOT NULL,
     count INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (ip_hash, date))`).run();
-  // 遷移種子：計數表上線前今天已 claim 的事件數先灌進來（取 max 不倒退），
-  // 免得部署當天舊帳不算、又能再佔 5 個。
-  const seedNow = Math.floor(Date.now() / 1000);
-  await db.prepare(
-    `INSERT INTO city_claim_ip_counts (ip_hash, date, count)
-     SELECT ip_hash, ?, COUNT(*) FROM city_events
-     WHERE type = 'citizen_claimed' AND ip_hash <> '' AND created_at >= ?
-     GROUP BY ip_hash
-     ON CONFLICT(ip_hash, date) DO UPDATE SET count = MAX(count, excluded.count)`
-  ).bind(taipeiParts(seedNow).date, taipeiDayStart(seedNow)).run();
+  // 2027-01-01 D1 用量修復：刪掉遷移種子 INSERT...SELECT（每冷 isolate
+  // 掃當日 city_events 重算 claim 計數；計數表上線後由 claim 原子遞增維護，
+  // 種子只在部署當天需要，早已過期）。
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_city_events_time ON city_events (created_at DESC)').run();
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_city_events_actor ON city_events (actor, type, created_at DESC)').run();
+  // ip_hash 索引：每筆城市動作的限流檢查以 ip_hash 為鍵，沒索引就掃表。
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_city_events_ip ON city_events (ip_hash, created_at DESC)').run();
   await db.prepare('CREATE INDEX IF NOT EXISTS idx_city_citizens_seen ON city_citizens (last_seen_at DESC)').run();
   await db.prepare('INSERT OR IGNORE INTO city_state (id, updated_at) VALUES (1, ?)')
     .bind(Math.floor(Date.now() / 1000)).run();
