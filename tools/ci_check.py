@@ -294,6 +294,7 @@ def expected_sitemap_paths(root):
     paths = ["index.html", "en/index.html", "en/one-sentence/index.html"]
     paths += sorted(glob.glob("games/*/index.html"))
     paths += sorted(glob.glob("comics/*/index.html"))
+    paths += sorted(p for p in glob.glob("lab/*/index.html") if not p.startswith("lab/cat-virus/"))
     paths += sorted(p for p in glob.glob("*/index.html")
                     if not p.startswith(("en/", "games/", "comics/", "functions/",
                                          "jumi3d-demo/", "sprite-demo/")))

@@ -287,7 +287,7 @@ t('genQuotaLimits: env can only lower', (() => {
   await ensureA2uiGenTable(db);
   const now = Math.floor(Date.now() / 1000);
   const stmt = db.raw.prepare('INSERT INTO a2ui_gen_usage (ip_hash, provider, created_at) VALUES (?, ?, ?)');
-  for (let i = 0; i < GEN_QUOTA_HARD.globalPerDay; i++) stmt.run('other-' + i, 'glm', now - 3600);
+  for (let i = 0; i < GEN_QUOTA_HARD.globalPerDay; i++) stmt.run('other-' + i, 'glm', now /* 當日 UTC 內；now-3600 在 UTC 凌晨會落到昨天不計額度 */);
   const res = await genPost({ request: req(PROMPT), env: { DB: db, ZAI_API_KEY: 'k' } });
   t('global daily quota: 429, LLM never called',
     res.status === 429 && fetchCalls.length === 0);
@@ -298,7 +298,7 @@ t('genQuotaLimits: env can only lower', (() => {
   await ensureA2uiGenTable(db);
   const now = Math.floor(Date.now() / 1000);
   const stmt = db.raw.prepare('INSERT INTO a2ui_gen_usage (ip_hash, provider, created_at) VALUES (?, ?, ?)');
-  for (let i = 0; i < GEN_QUOTA_HARD.geminiPerDay; i++) stmt.run('other-' + i, 'gemini', now - 3600);
+  for (let i = 0; i < GEN_QUOTA_HARD.geminiPerDay; i++) stmt.run('other-' + i, 'gemini', now /* 當日 UTC 內；now-3600 在 UTC 凌晨會落到昨天不計額度 */);
   const res = await genPost({ request: req(PROMPT), env: { DB: db, GEMINI_API_KEY: 'g' } });
   t('gemini sub-quota protects dialogue pool: 429, LLM never called',
     res.status === 429 && fetchCalls.length === 0);
@@ -309,7 +309,7 @@ t('genQuotaLimits: env can only lower', (() => {
   await ensureA2uiGenTable(db);
   const now = Math.floor(Date.now() / 1000);
   const stmt = db.raw.prepare('INSERT INTO a2ui_gen_usage (ip_hash, provider, created_at) VALUES (?, ?, ?)');
-  for (let i = 0; i < GEN_QUOTA_HARD.cloudflarePerDay; i++) stmt.run('other-' + i, 'cloudflare-ai', now - 3600);
+  for (let i = 0; i < GEN_QUOTA_HARD.cloudflarePerDay; i++) stmt.run('other-' + i, 'cloudflare-ai', now /* 當日 UTC 內；now-3600 在 UTC 凌晨會落到昨天不計額度 */);
   let aiCalled = false;
   const res = await genPost({ request: req(PROMPT), env: { DB: db, AI: { run: async () => { aiCalled = true; } } } });
   t('workers-ai sub-quota protects neurons: 429, AI never called', res.status === 429 && !aiCalled);

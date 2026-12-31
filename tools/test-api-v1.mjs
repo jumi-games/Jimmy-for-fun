@@ -112,7 +112,7 @@ res = await gamesGet({ request: req('/api/v1/games', '10.0.3.1'), env: assetsEnv
 body = await res.json();
 check('games from feed.json', body.source === 'feed.json' && body.total === 2 &&
   body.games[0].id === 'hook' && body.games[0].leaderboard.includes('game=hook') &&
-  body.games[1].leaderboard === null);
+  body.games[1].leaderboard.includes('game=zero-cat')); // zero-cat 已接排行榜白名單
 res = await gamesGet({ request: req('/api/v1/games?q=zero', '10.0.3.1'), env: assetsEnv });
 check('games q filter', (await res.json()).total === 1);
 res = await gamesGet({ request: req('/api/v1/games?limit=1&offset=1', '10.0.3.1'), env: assetsEnv });

@@ -65,6 +65,7 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 },
       badges: fc.map(c => c.querySelector('.factory-badge')?.textContent || ''),
       hrefs: fc.map(c => c.getAttribute('href')),
       total: all.length,
+      gameTotal: all.filter(c => c.dataset.cat === 'game').length,
       count: document.getElementById('count').textContent,
       pipelineInGrid: all.some(c => c.textContent.includes('管線測試罐頭')),
       xss: !!window.__xss,
@@ -80,7 +81,7 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 900 },
   check(vp.name + ' badge', info.badges.every(b => b.includes('玩家投稿')), '');
   check(vp.name + ' href to factory game', info.hrefs.every(h => h.startsWith('factory/?game=')), JSON.stringify(info.hrefs));
   check(vp.name + ' xss inert', !info.xss && !info.xssImg, '');
-  check(vp.name + ' count includes factory', info.count.endsWith('/ ' + info.total), info.count + ' total=' + info.total);
+  check(vp.name + ' count includes factory', info.count.endsWith('/ ' + info.gameTotal) && info.gameTotal >= info.factory, info.count + ' gameTotal=' + info.gameTotal + ' total=' + info.total);
   check(vp.name + ' featured explore has factory', info.featFactory >= 1, 'featFactory=' + info.featFactory + ' ' + JSON.stringify(info.featBadges));
   check(vp.name + ' no overflow', info.overflow <= 0, 'overflow=' + info.overflow);
   check(vp.name + ' pageerror 0', errors.length === 0, errors.join(';'));
