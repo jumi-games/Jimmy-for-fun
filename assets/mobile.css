@@ -49,7 +49,9 @@ button.big:not(.alt),a.btn.primary,a.focus-play,.focus-badge{color:#333}
    token 與 jumi-design.css --jumi-press-in/out、motion.css --m-dur-press/release 同值，改一處要三處同步（DESIGN-SYSTEM.md）。 */
 :root{--jumi-press-in:60ms;--jumi-press-out:350ms;--jumi-ease-pop:cubic-bezier(.34,1.56,.64,1);--jumi-ease:cubic-bezier(.23,1,.32,1);
   --jumi-ease-emphasized:cubic-bezier(.2,0,0,1);--jumi-ease-enter:cubic-bezier(.05,.7,.1,1);--jumi-ease-exit:cubic-bezier(.3,0,.8,.15);
-  --jumi-dur-select:240ms;--jumi-dur-exit:90ms;--jumi-dur-enter:210ms;--jumi-dur-shared-axis:300ms}
+  --jumi-dur-select:240ms;--jumi-dur-exit:90ms;--jumi-dur-enter:210ms;--jumi-dur-shared-axis:300ms;
+  /* 控制列幾何 token，與 jumi-design.css 同值（input/select/chip/button 同高同圓角） */
+  --jumi-control-h:48px;--jumi-r-control:14px;--jumi-control-pad-x:16px;--jumi-control-font:1rem}
 :where(button,[role="button"],input[type="button"],input[type="submit"],a.btn,.btn,.jumi-btn,.m-btn){
   transition:transform var(--jumi-press-out) var(--jumi-ease-pop)}
 :where(button,[role="button"],input[type="button"],input[type="submit"],a.btn,.btn,.jumi-btn,.m-btn):active{
@@ -59,14 +61,14 @@ button.big:not(.alt),a.btn.primary,a.focus-play,.focus-badge{color:#333}
    規格與 jumi-design.css .jumi-chip/.chip 同值，改一處要兩處同步（DESIGN-SYSTEM.md）。
    :where() 零特異度：頁面自寫 .chip 樣式永遠贏，這層只補沒寫的。
    未選安靜淡描邊、選中填墨＋橘勾展開＋圓角變形＋硬陰影（Material/Telegram/Poki 學習）。 */
-:where(.chip,.jumi-chip,.filter-chip){display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
-  padding:8px 15px;border:2px solid rgba(58,36,16,.42);border-radius:14px;background:transparent;color:inherit;
-  font-weight:800;white-space:nowrap;cursor:pointer;user-select:none;box-shadow:0 0 0 rgba(242,140,19,0);
+:where(.chip,.jumi-chip,.filter-chip){display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;box-sizing:border-box;
+  height:var(--jumi-control-h);min-height:var(--jumi-control-h);padding:0 15px;
+  border:2px solid rgba(58,36,16,.42);border-radius:var(--jumi-r-control);background:transparent;color:inherit;
+  font-size:var(--jumi-control-font);font-weight:800;white-space:nowrap;cursor:pointer;user-select:none;box-shadow:0 0 0 rgba(242,140,19,0);
   transition:transform var(--jumi-press-out) var(--jumi-ease-pop),
     background-color var(--jumi-dur-select) var(--jumi-ease-emphasized),
     color var(--jumi-dur-select) var(--jumi-ease-emphasized),
     border-color var(--jumi-dur-select) var(--jumi-ease-emphasized),
-    border-radius var(--jumi-dur-select) var(--jumi-ease-emphasized),
     box-shadow var(--jumi-dur-select) var(--jumi-ease-emphasized)}
 :where(.chip,.jumi-chip,.filter-chip)::before{content:"✓";display:inline-block;width:0;overflow:hidden;opacity:0;
   color:#f28c13;font-weight:900;transform:scale(.5);
@@ -76,12 +78,22 @@ button.big:not(.alt),a.btn.primary,a.focus-play,.focus-badge{color:#333}
 :where(.chip,.jumi-chip,.filter-chip):active{transform:scale(.94,.92);transition-duration:var(--jumi-press-in);transition-timing-function:var(--jumi-ease)}
 :where(.chip[aria-pressed="true"],.jumi-chip[aria-pressed="true"],.filter-chip[aria-pressed="true"],
   .chip[aria-selected="true"],.jumi-chip[aria-selected="true"],.chip[aria-current="true"],.jumi-chip[aria-current="true"]){
-  background:#3a2410;color:#fff6e9;border-color:#3a2410;border-radius:999px;box-shadow:3px 3px 0 #f28c13}
+  background:#3a2410;color:#fff6e9;border-color:#3a2410;border-radius:var(--jumi-r-control);box-shadow:3px 3px 0 #f28c13}
 :where(.chip[aria-pressed="true"],.jumi-chip[aria-pressed="true"],.filter-chip[aria-pressed="true"],
   .chip[aria-selected="true"],.jumi-chip[aria-selected="true"],.chip[aria-current="true"],.jumi-chip[aria-current="true"])::before{
   width:1.15em;opacity:1;transform:scale(1)}
 @keyframes jumi-chip-pop{0%{transform:scale(.94,.92)}45%{transform:scale(1.05,1.04)}100%{transform:scale(1)}}
 :where(.chip.jumi-pop,.jumi-chip.jumi-pop){animation:jumi-chip-pop var(--jumi-dur-shared-axis) var(--jumi-ease-enter)}
+
+/* 輸入框/下拉全站層（2026-12-31 控制列幾何統一）：沒掛 jumi-design.css 的頁
+   用 .jumi-input/.jumi-select 也吃同一套高/圓角/字級。:where 零特異度，
+   頁面自寫幾何仍贏——所以用這兩個 class 的頁不准再自刻 padding/圓角。 */
+:where(.jumi-input,.jumi-select){box-sizing:border-box;height:var(--jumi-control-h);min-height:var(--jumi-control-h);
+  padding:0 var(--jumi-control-pad-x);border:2px solid #3a2410;border-radius:var(--jumi-r-control);
+  background:#fffdf8;color:#3a2410;font-size:var(--jumi-control-font);font-weight:800;line-height:1.2}
+:where(.jumi-select){appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:38px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%233a2410' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center}
 
 /* hidden 必須真的藏（2026-12-31：.chip display:inline-flex 蓋掉 [hidden]，清除篩選常駐露出） */
 .chip[hidden],.jumi-chip[hidden]{display:none!important}

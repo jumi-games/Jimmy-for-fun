@@ -52,11 +52,11 @@ h1 .en{display:block;font-size:clamp(1rem,2.4vw,1.3rem);color:var(--orange-d);le
 /* toolbar */
 .toolbar{position:sticky;top:0;z-index:5;background:var(--paper);padding:16px 0 12px;border-bottom:3px solid var(--line);margin-top:26px}
 .toolbar-in{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.chip{font:inherit;font-weight:900;font-size:1rem;padding:9px 18px;border:3px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);cursor:pointer;transition:transform .16s var(--ease-out),background .16s var(--ease-out)}
-.chip:active{transform:scale(.97)}
-.chip[aria-pressed="true"]{background:var(--ink);color:#fff}
+/* Control geometry (height/radius/font/border) comes from jumi-design.css
+   .jumi-input/.jumi-select/.chip + --jumi-control-h/--jumi-r-control tokens;
+   this page only owns width/layout (2026-12-31 UI inconsistency fix). */
 .search{flex:1 1 200px;min-width:180px}
-.search input{width:100%;font:inherit;font-size:1rem;padding:11px 18px;border:3px solid var(--line);border-radius:999px;background:#fff;color:var(--ink)}
+.search input{width:100%}
 .search input:focus-visible,.chip:focus-visible,.btn:focus-visible,.card:focus-visible{outline:3px solid var(--orange-d);outline-offset:2px}
 .count{color:var(--brown);font-weight:700}
 /* grid */
@@ -142,14 +142,11 @@ footer p{color:var(--brown);font-size:.92rem}
   .toolbar{padding:8px 0}
   .toolbar-in{gap:6px}
   .search{order:0;flex:1 1 150px;min-width:0}
-  .search input{padding:9px 14px}
   .count{order:1;font-size:.9rem}
   .chiprow{order:2;display:flex;gap:6px;width:100%;overflow-x:auto;padding:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .chiprow::-webkit-scrollbar{display:none}
-  .chip{flex:none;padding:8px 12px;font-size:.92rem}
 }
 /* en v4 sync (2026-12-16 睜睜): sort + featured-6, mirrors zh logic/layout */
-.sortsel{font:inherit;font-weight:900;padding:10px 14px;border:3px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);min-height:48px}
 .sort-note{color:var(--brown);font-weight:700;margin-top:4px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .section-head{display:flex;align-items:baseline;gap:14px;margin:30px 0 16px;flex-wrap:wrap}
@@ -169,7 +166,6 @@ footer p{color:var(--brown);font-size:.92rem}
   .feat-grid{grid-template-columns:1fr 1fr;gap:12px}
   .feat-card img{height:80px}
   .feat-body{padding:10px 12px 12px}.feat-body h3{font-size:1rem}.feat-body p{font-size:.85rem}
-  .sortsel{padding:6px 4px;font-size:.92rem;max-width:118px}
   #featured .section-head{margin:14px 0 10px;gap:2px 10px}
   #featured .section-head h2{font-size:1.45rem}
   #featured .section-head p{font-size:.88rem}
@@ -189,8 +185,7 @@ h1{font-size:2.6rem}h1 .en{font-size:1rem;margin-top:2px}
 .cta{margin-top:12px}.cta .btn{padding:9px 18px;font-size:.98rem}
 .stats{margin-top:8px;font-size:.92rem}
 .hero-photo img{width:156px;height:156px}
-.toolbar{margin-top:14px;padding:8px 0}.search input{padding:8px 16px}
-.chip{padding:7px 14px}.sortsel{min-height:40px;padding:6px 10px}
+.toolbar{margin-top:14px;padding:8px 0}
 #featured,#all{scroll-margin-top:96px}
 #featured .section-head{margin:16px 0 10px}#featured .section-head h2{font-size:1.9rem}
 .feat-card img{height:108px}.feat-body{padding:10px 14px 12px;gap:4px}
@@ -210,9 +205,8 @@ body #jumi-share[data-copied="1"]::after{content:"✓";font-weight:900}
   .toolbar-in{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
   .toolbar-in::-webkit-scrollbar{display:none}
   .chiprow{display:contents}
-  .search{order:-1;flex:0 0 168px}.search input{padding:6px 12px}
-  .chip{padding:5px 9px;font-size:.86rem;flex:0 0 auto}
-  .sortwrap{position:relative}.sortwrap,.count{flex:0 0 auto}.sortsel{padding:5px 4px;min-height:40px}
+  .search{order:-1;flex:1 1 140px;min-width:0}
+  .sortwrap{position:relative}.sortwrap,.count{flex:0 0 auto}
   #featured,#all{scroll-margin-top:76px}
   #featured .section-head{margin:10px 0 8px}#featured .section-head h2{font-size:1.35rem}#featured .section-head p{font-size:.82rem}
   .feat-grid{gap:10px}.feat-card img{height:68px}
@@ -294,8 +288,8 @@ body #jumi-share[data-copied="1"]::after{content:"✓";font-weight:900}
   <button class="chip" data-filter="inter" aria-pressed="false">Interactive</button>
   <button class="chip" data-filter="comic" aria-pressed="false">Comics &amp; stickers</button>
   </div>
-  <label class="search"><input id="q" type="search" placeholder="Find a game… try &quot;hook&quot;" aria-label="Search works"></label>
-  <label class="sortwrap"><span class="sr-only">Sort</span><select class="sortsel" id="sortSel" aria-label="Sort order"><option value="rec">Recommended</option><option value="new">Newest</option><option value="hot">Hot</option><option value="rand">Shuffle</option></select></label><span class="count" id="count" aria-live="polite"></span>
+  <label class="search"><input class="jumi-input" id="q" type="search" placeholder="Find a game… try &quot;hook&quot;" aria-label="Search works"></label>
+  <label class="sortwrap"><span class="sr-only">Sort</span><select class="sortsel jumi-select" id="sortSel" aria-label="Sort order"><option value="rec">Recommended</option><option value="new">Newest</option><option value="hot">Hot</option><option value="rand">Shuffle</option></select></label><span class="count" id="count" aria-live="polite"></span>
 </div></div>
 
 <section class="wrap" id="featured">

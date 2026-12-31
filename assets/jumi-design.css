@@ -35,7 +35,19 @@
   --jumi-space-1:4px;--jumi-space-2:8px;--jumi-space-3:12px;--jumi-space-4:16px;
   --jumi-space-5:24px;--jumi-space-6:32px;--jumi-space-7:48px;
   /* 形狀 */
-  --jumi-r-card:18px;--jumi-r-btn:14px;--jumi-r-pill:999px;
+  --jumi-r-card:18px;--jumi-r-pill:999px;
+  /* 控制列幾何（2026-12-31 使用者判 UI inconsistent：filter input 高 44.8、
+     dropdown/chip 48，圓角 input/select 999、chip 未選 14 選中 999。
+     病因是每頁自刻 padding 湊高度、圓角各寫各的。定案：同一列的
+     input/select/chip/button 共用一個高度、一個圓角、一個字級，
+     層級只靠填色/描邊/陰影分，不靠幾何亂變。
+     48 = 全站觸控標準（mobile.css button/select min-height）；
+     14 = 既有 --jumi-r-btn，pill 只留給泡泡/徽章等非控制元件。 */
+  --jumi-control-h:48px;
+  --jumi-r-control:14px;
+  --jumi-r-btn:var(--jumi-r-control);
+  --jumi-control-pad-x:16px;
+  --jumi-control-font:1rem;
   --jumi-border:2px solid var(--jumi-outline);
   /* 陰影：硬陰影是簽名，柔影只輔助 */
   --jumi-shadow-hard:4px 4px 0 var(--jumi-outline);
@@ -99,10 +111,10 @@
    主 = 唯一固體橘（橘是電壓，一屏一顆）；次 = 白面貼紙描邊；
    三 = 無框文字＋橘底線；篩選 chip = 安靜描邊，選中才填墨＋橘勾。
    全部 pill 同形無層級是舊病：層級靠填色/陰影/字重分，不靠形狀亂變。 */
-.jumi-btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  min-height:48px;padding:12px 22px;border:var(--jumi-border);border-radius:var(--jumi-r-pill);
+.jumi-btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;
+  min-height:var(--jumi-control-h);padding:0 22px;border:var(--jumi-border);border-radius:var(--jumi-r-control);
   background:var(--jumi-accent);color:var(--jumi-on-accent);
-  font-family:var(--jumi-font);font-size:1rem;font-weight:900;text-decoration:none;cursor:pointer;
+  font-family:var(--jumi-font);font-size:var(--jumi-control-font);font-weight:900;text-decoration:none;cursor:pointer;
   box-shadow:var(--jumi-shadow-hard);
   transition:transform var(--jumi-press-out) var(--jumi-ease-pop),box-shadow var(--jumi-press-out) var(--jumi-ease-pop),background-color 180ms var(--jumi-ease);
   -webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none}
@@ -116,24 +128,25 @@
 @media(hover:hover) and (pointer:fine){.jumi-btn2--text:hover{transform:none;box-shadow:none;background:var(--jumi-surface-3)}}
 .jumi-btn2--text:active{transform:scale(.97);box-shadow:none}
 .jumi-btn2:disabled,.jumi-btn2[aria-disabled="true"]{opacity:.45;pointer-events:none}
-/* 篩選 chip（.chip 為既有頁別名）：學 Material 3 Expressive 選中打勾＋圓角變形、
-   Telegram 單選填色一眼認、Poki 橫捲露頭。未選安靜（淡描邊、無陰影、700 字），
-   選中填墨棕＋橘勾＋硬陰影＋全圓角；勾用寬度展開動畫，鄰居被推開是回饋不是 bug。
-   過渡編舞（container transform）：填色/字色/描邊/圓角/陰影/勾全部同一節奏
-   240ms emphasized 同步變形；舊版 180/220/260/350 四種時長混搭＋字重 700→900 瞬跳，
-   看起來就是漸變沒設計好。字重固定 800 不跳，層級靠填色分。
-   觸控高 44px（mobile.css 全站 48px 保底在無自寫覆寫時生效）。 */
-.jumi-chip,.chip{display:inline-flex;align-items:center;justify-content:center;gap:0;flex:0 0 auto;
-  min-height:44px;padding:8px 15px;border:2px solid rgba(58,36,16,.42);border-radius:14px;
+/* 篩選 chip（.chip 為既有頁別名）：學 Material 3 Expressive 選中打勾、
+   Telegram 單選填色一眼認。未選安靜（淡描邊、無陰影），
+   選中填墨棕＋橘勾＋硬陰影；勾用寬度展開動畫，鄰居被推開是回饋不是 bug。
+   過渡編舞（container transform）：填色/字色/描邊/陰影/勾全部同一節奏
+   240ms emphasized 同步；字重固定 800 不跳，層級靠填色分。
+   幾何走控制列 token：高 --jumi-control-h、圓角 --jumi-r-control，
+   選中不變形（2026-12-31 使用者判圓角不一致，14→999 變形廢除，
+   與同列 input/select 同高同圓角）。 */
+.jumi-chip,.chip{display:inline-flex;align-items:center;justify-content:center;gap:0;flex:0 0 auto;box-sizing:border-box;
+  height:var(--jumi-control-h);min-height:var(--jumi-control-h);padding:0 15px;
+  border:2px solid rgba(58,36,16,.42);border-radius:var(--jumi-r-control);
   background:transparent;color:var(--jumi-on-surface);
-  font-family:var(--jumi-font);font-size:.95rem;font-weight:800;line-height:1.2;white-space:nowrap;
+  font-family:var(--jumi-font);font-size:var(--jumi-control-font);font-weight:800;line-height:1.2;white-space:nowrap;
   cursor:pointer;text-decoration:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
   box-shadow:0 0 0 rgba(242,140,19,0);
   transition:transform var(--jumi-press-out) var(--jumi-ease-pop),
     background-color var(--jumi-dur-select) var(--jumi-ease-emphasized),
     color var(--jumi-dur-select) var(--jumi-ease-emphasized),
     border-color var(--jumi-dur-select) var(--jumi-ease-emphasized),
-    border-radius var(--jumi-dur-select) var(--jumi-ease-emphasized),
     box-shadow var(--jumi-dur-select) var(--jumi-ease-emphasized)}
 .jumi-chip::before,.chip::before{content:"✓";display:inline-block;width:0;overflow:hidden;opacity:0;
   color:var(--jumi-accent);font-weight:900;transform:scale(.5);
@@ -148,7 +161,7 @@
 .jumi-chip[aria-selected="true"],.chip[aria-selected="true"],
 .jumi-chip[aria-current="true"],.chip[aria-current="true"]{
   background:var(--jumi-on-surface);color:var(--jumi-surface);border-color:var(--jumi-outline);
-  border-radius:var(--jumi-r-pill);box-shadow:3px 3px 0 var(--jumi-accent)}
+  border-radius:var(--jumi-r-control);box-shadow:3px 3px 0 var(--jumi-accent)}
 .jumi-chip[aria-pressed="true"]::before,.chip[aria-pressed="true"]::before,
 .jumi-chip[aria-selected="true"]::before,.chip[aria-selected="true"]::before,
 .jumi-chip[aria-current="true"]::before,.chip[aria-current="true"]::before{
@@ -158,6 +171,20 @@
    overshoot 寫在 keyframe 裡、曲線用 enter，不再跟 transition transform 打架） */
 @keyframes jumi-chip-pop{0%{transform:scale(.94,.92)}45%{transform:scale(1.05,1.04)}100%{transform:scale(1)}}
 .jumi-chip.jumi-pop,.chip.jumi-pop{animation:jumi-chip-pop var(--jumi-dur-shared-axis) var(--jumi-ease-enter)}
+/* 輸入框/下拉（2026-12-31 控制列幾何統一）：與 chip/button 同高同圓角同字級，
+   頁面只准管寬度/排版，不准再自刻 padding 湊高度或 999 圓角。
+   字級 16px 同時防 iOS 聚焦自動放大。select 箭頭自刻（原生箭頭位置各瀏覽器不同，
+   是不一致來源之一），右內距留箭頭位。 */
+.jumi-input,.jumi-select{box-sizing:border-box;height:var(--jumi-control-h);min-height:var(--jumi-control-h);
+  padding:0 var(--jumi-control-pad-x);border:var(--jumi-border);border-radius:var(--jumi-r-control);
+  background:var(--jumi-surface-2);color:var(--jumi-on-surface);
+  font-family:var(--jumi-font);font-size:var(--jumi-control-font);font-weight:800;line-height:1.2}
+.jumi-input::placeholder{color:var(--jumi-on-surface-2);font-weight:700}
+.jumi-select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:38px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%233a2410' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center}
+[data-theme="dark"] .jumi-select,.jumi-dark .jumi-select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23fff6e9' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 /* chip 列：換行全露（2026-12-31 使用者判 mobile button clipped——橫捲露頭＋mask
    讓邊緣按鈕被切一半，看起來像壞掉；露頭提示廢除，每顆按鈕必須完整可見） */
 .jumi-chiprow{display:flex;gap:8px;flex-wrap:wrap;padding:4px 2px}

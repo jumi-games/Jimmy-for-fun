@@ -70,11 +70,20 @@ state layer）、Telegram 單選 chip 填色一眼認＋形狀節奏、Poki 分�
 - **主** `.jumi-btn2`：唯一固體橘＋墨描邊＋4px 硬陰影，一屏一顆（橘是電壓）。
 - **次** `.jumi-btn2--secondary`（`--ghost` 別名）：白面＋描邊＋3px 陰影。
 - **三** `.jumi-btn2--text`：無框、橘底線，給次要入口（貓城/搶貓那種）。
-- **篩選 chip** `.jumi-chip`（`.chip` 別名）：未選安靜（淡描邊、透明底、800 字、14px 圓角、無陰影）；
+- **篩選 chip** `.jumi-chip`（`.chip` 別名）：未選安靜（淡描邊、透明底、800 字、無陰影）；
   hover 奶油 tint＋微浮（只限真 hover 裝置）；按下 60ms 壓扁 .94；
-  選中（`aria-pressed/selected/current="true"`）填墨棕＋奶油字＋橘勾寬度展開＋全圓角變形
+  選中（`aria-pressed/selected/current="true"`）填墨棕＋奶油字＋橘勾寬度展開
   ＋3px 橘硬陰影（字重不跳，800 固定）；JS 加 `.jumi-pop` 300ms overshoot 一次。
-  勾推開鄰居是回饋不是 bug（Material 同理）。觸控高 mobile.css 48px 保底。
+  勾推開鄰居是回饋不是 bug（Material 同理）。
+- **控制列幾何（2026-12-31 使用者判 UI inconsistent）**：同一列的 input／dropdown／
+  chip／button 共用 `--jumi-control-h:48px`、`--jumi-r-control:14px`、
+  `--jumi-control-font:1rem`、2px 描邊。input 用 `.jumi-input`、dropdown 用
+  `.jumi-select`（箭頭自刻，原生箭頭位置各瀏覽器不同）。選中 chip 不再
+  14→999 圓角變形（Material 學來的變形被使用者判不一致，廢除）；
+  層級只靠填色/描邊/陰影分。頁面只准管寬度排版，不准自刻 padding 湊高度、
+  999 圓角、3px 邊框或另一種字級——那正是病因（首頁五層 override 各寫各的，
+  input 44.8px、en input 42.8px＋3px 邊、chip 選中 999 未選 14）。
+  pill 999 只留給泡泡/徽章等非控制元件。
 - **chip 列** `.jumi-chiprow`：換行全露、不壓縮、不橫捲（2026-12-31 使用者判
   mobile button clipped：橫捲露頭＋mask 讓邊緣按鈕被切一半像壞掉，露頭廢除）；
   鍵盤左右/Home/End 在列內移動（首頁 toolbar 已接）。
@@ -97,7 +106,7 @@ transition 打架；內容切換 display 瞬切零過渡。學 Material 3 transi
   時長 token：`--jumi-dur-select` 240、`--jumi-dur-exit` 90、`--jumi-dur-enter` 210、
   `--jumi-dur-shared-axis` 300。三處同值：jumi-design.css／mobile.css／motion.css（--m-* 別名），
   JS 版 `assets/jumi-transitions.js`。
-- **Container transform（chip 本體）**：填色/字色/描邊/圓角/陰影/勾全部 240ms emphasized
+- **Container transform（chip 本體）**：填色/字色/描邊/陰影/勾全部 240ms emphasized
   同步變形，陰影從透明 0 插值（不准 none→有值瞬跳）；字重固定不跳。
 - **Shared axis X（篩選內容）**：往右選＝forward，內容往左走；留下的卡 FLIP 滑到新位置
   300ms emphasized，新卡沿軸淡入 240ms enter＋22ms stagger（上限 132ms）。
@@ -151,7 +160,7 @@ transition 打架；內容切換 display 瞬切零過渡。學 Material 3 transi
 - 標題 28–40px/900；HUD 15–18px/700；內文 15px 起，手機不小於 14px。
 
 ## 形狀與陰影
-- 圓角：卡片 18px、按鈕 14px、chip 999px。
+- 圓角：卡片 18px；控制列（input/dropdown/chip/button）一律 `--jumi-r-control` 14px、同高 `--jumi-control-h` 48px；999 pill 只給泡泡/徽章。
 - 陰影：`0 4px 0 <深色>` 硬陰影（街機感）+ `0 10px 24px rgba(58,42,26,.18)` 柔影。按鈕按下位移 3px、硬陰影縮到 1px。
 - 邊框：2px 墨色或主橘，不用 1px 灰線裝高級。
 
