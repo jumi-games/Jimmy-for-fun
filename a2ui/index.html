@@ -89,7 +89,9 @@ h1{font-size:25px;line-height:1.35;margin:14px 0 4px;color:var(--paper);text-sha
 #cat.bounce{animation:bnc .45s}@keyframes bnc{0%{transform:translateY(0)}35%{transform:translateY(-13px) rotate(-4deg)}100%{transform:translateY(0)}}
 #cat.shake{animation:shk .3s 3}@keyframes shk{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
 #catsay{background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:4px 12px 12px 12px;padding:6px 10px;font-size:13px;font-weight:600;line-height:1.45;flex:1;box-shadow:3px 3px 0 rgba(10,14,28,.5)}
-#msg{font-size:15px;line-height:1.5;min-height:24px;text-align:center;margin:4px 0;color:var(--paper)}
+/* msg 預留兩行高：ready 挑戰文案三行→play 一行時 canvas 不再上移整段，
+   手指在下緣拖不會滑到控制鈕斷拖（judge 2026-12-31 scoop 複驗）。長文案照常撐高不截斷。 */
+#msg{font-size:15px;line-height:1.5;min-height:3em;text-align:center;margin:4px 0;color:var(--paper)}
 #msg b{color:var(--mustard)}
 canvas{display:block;margin:6px auto;border-radius:6px;background:var(--night2);max-width:100%;border:2px solid var(--ink)}
 .hud{display:flex;justify-content:space-between;font-size:14px;color:var(--mustard);margin:8px 2px;font-weight:800}
@@ -219,7 +221,7 @@ body.lang-en #sourcenote{padding-left:54px}
 #cat{width:32px;height:32px}
 #catrow{margin-bottom:4px}
 #catsay{font-size:11.5px;padding:4px 8px;line-height:1.35}
-#msg{font-size:13px;line-height:1.45;min-height:19px;margin:2px 0}
+#msg{font-size:13px;line-height:1.45;min-height:2.9em;margin:2px 0}
 .hud{margin:4px 2px;font-size:13px}
 canvas{margin:2px auto;max-height:46vh;width:auto;max-width:100%}
 .tools{margin-top:10px}
@@ -1003,6 +1005,11 @@ function start(p){genSeq++;if(genAbort){genAbort.abort();genAbort=null}resetWish
    vsWin===false?L(`翻 <b>${f} 格</b>就驚動目擊者`,`flipped <b>${f} desks</b> before waking a witness`):L(`拿到 <b>${f}</b>`,`scored <b>${f}</b>`);
   msg(L(`朋友${friendDid}，同一局贏他。<br>`,`Your friend ${friendDid}. Same board. Beat them.<br>`)+$("#msg").innerHTML);}}
 function msg(t){$("#msg").innerHTML=t}
+/* 拖動/滑動/hold 一律 pointer capture：指標滑出 canvas/按鈕下界（版面位移、
+   手指 overshoot）事件仍回到原元素，不斷拖；pointerup/cancel 才清狀態。
+   舊瀏覽器不支援就靜默退回舊行為，不炸。 */
+function capturePointer(el,e){try{el.setPointerCapture(e.pointerId)}catch(_){}}
+function releasePointer(el,e){try{if(el.hasPointerCapture&&el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId)}catch(_){}}
 function finish(win,score,grade,detail){
  window.__lbResult={channel:cur.channel,win:win,score:score};
  clearAll();const e=$("#end");e.style.display="block";
@@ -1937,7 +1944,8 @@ function playDeduce(p){
   let pressTimer=null,longPressed=false;
   b.addEventListener("pointerdown",()=>{longPressed=false;
    pressTimer=setTimeout(()=>{longPressed=true;toggleFlag(x,y)},450)});
-  b.addEventListener("pointerup",()=>clearTimeout(pressTimer));
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>
+   b.addEventListener(ev,()=>clearTimeout(pressTimer)));
   b.onclick=()=>{if(state.done||longPressed)return;
    if(p.opening&&!started){startOpening();return}
    if(flagMode){toggleFlag(x,y);return}
@@ -2236,11 +2244,13 @@ function playBank(p){
  $("#readybtn").onclick=startReady;
  $("#bankbtn").onclick=bankOut;
  document.querySelectorAll(".ctrl").forEach(b=>b.onclick=()=>setDir(+b.dataset.x,+b.dataset.y));
- let px0=0,py0=0;
- cv.addEventListener("pointerdown",e=>{px0=e.clientX;py0=e.clientY});
- cv.addEventListener("pointerup",e=>{const dx=e.clientX-px0,dy=e.clientY-py0;
+ let px0=null,py0=0;
+ cv.addEventListener("pointerdown",e=>{capturePointer(cv,e);px0=e.clientX;py0=e.clientY});
+ cv.addEventListener("pointerup",e=>{releasePointer(cv,e);
+  if(px0===null)return;const dx=e.clientX-px0,dy=e.clientY-py0;px0=null;
   if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;
   if(Math.abs(dx)>Math.abs(dy))setDir(dx>0?1:-1,0);else setDir(0,dy>0?1:-1)});
+ cv.addEventListener("pointercancel",e=>{releasePointer(cv,e);px0=null});
  document.addEventListener("keydown",e=>{
   if(state!==myState||phase==="over")return;
   const k=e.key.toLowerCase();
@@ -2418,18 +2428,18 @@ function playWind(p){
   paperGrain(ctx,W,H,.14);lanternVignette(ctx,W,H,195,120,330,.3)}
  $("#readybtn").onclick=startReady;
  const bindHold=(id,dir)=>{const el=$(id);
-  el.addEventListener("pointerdown",e=>{e.preventDefault();dragX=null;moveDir=dir;
-   if(phase==="ready")startReady()});
-  ["pointerup","pointerleave","pointercancel"].forEach(ev=>
-   el.addEventListener(ev,()=>{if(moveDir===dir)moveDir=0}))};
+  el.addEventListener("pointerdown",e=>{e.preventDefault();capturePointer(el,e);
+   dragX=null;moveDir=dir;if(phase==="ready")startReady()});
+  ["pointerup","pointercancel"].forEach(ev=>
+   el.addEventListener(ev,e=>{releasePointer(el,e);if(moveDir===dir)moveDir=0}))};
  bindHold("#windL",-1);bindHold("#windR",1);
  const pointerPos=e=>{const r=cv.getBoundingClientRect();
   return (e.clientX-r.left)/r.width*W};
- cv.addEventListener("pointerdown",e=>{dragX=pointerPos(e);
+ cv.addEventListener("pointerdown",e=>{capturePointer(cv,e);dragX=pointerPos(e);
   if(phase==="ready")startReady()});
  cv.addEventListener("pointermove",e=>{if(dragX!==null)dragX=pointerPos(e)});
- ["pointerup","pointercancel","pointerleave"].forEach(ev=>
-  cv.addEventListener(ev,()=>{dragX=null}));
+ ["pointerup","pointercancel"].forEach(ev=>
+  cv.addEventListener(ev,e=>{releasePointer(cv,e);dragX=null}));
  document.addEventListener("keydown",e=>{
   if(state!==myState||phase==="over")return;
   const k=e.key.toLowerCase();
@@ -2896,12 +2906,15 @@ function playScoop(p){
   paperGrain(ctx,W,H,.14);lanternVignette(ctx,W,H,195,110,330,.3)}
  $("#readybtn").onclick=()=>startReady();
  const pointerX=e=>{const r=cv.getBoundingClientRect();return (e.clientX-r.left)/r.width*W};
- cv.addEventListener("pointerdown",e=>{targetX=clamp(pointerX(e),40,W-40)});
+ cv.addEventListener("pointerdown",e=>{capturePointer(cv,e);targetX=clamp(pointerX(e),40,W-40)});
  cv.addEventListener("pointermove",e=>{if(e.buttons||e.pointerType==="touch")targetX=clamp(pointerX(e),40,W-40)});
+ ["pointerup","pointercancel"].forEach(ev=>
+  cv.addEventListener(ev,e=>releasePointer(cv,e)));
  const hold=(id,dir)=>{const b=$(id);
-  b.addEventListener("pointerdown",e=>{e.preventDefault();moveDir=dir;if(phase==="ready")startReady()});
-  ["pointerup","pointerleave","pointercancel"].forEach(ev=>
-   b.addEventListener(ev,()=>{if(moveDir===dir)moveDir=0}))};
+  b.addEventListener("pointerdown",e=>{e.preventDefault();capturePointer(b,e);
+   moveDir=dir;if(phase==="ready")startReady()});
+  ["pointerup","pointercancel"].forEach(ev=>
+   b.addEventListener(ev,e=>{releasePointer(b,e);if(moveDir===dir)moveDir=0}))};
  hold("#scoopL",-1);hold("#scoopR",1);
  document.addEventListener("keydown",e=>{
   if(state!==myState||phase==="over")return;

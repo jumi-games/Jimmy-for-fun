@@ -794,6 +794,29 @@ t('per-IP daily share limit 429 at 31st', limited);
 }
 
 
+// --- 拖動斷拖守衛（2026-12-31 judge scoop 複驗）：pointer capture + msg 預留高 ---
+{
+  const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  t('capturePointer helper wraps setPointerCapture in try/catch',
+    /function capturePointer\(el,e\)\{try\{el\.setPointerCapture\(e\.pointerId\)\}catch/.test(html)
+    && /function releasePointer\(el,e\)\{try\{/.test(html));
+  // 五個拖動/滑動/hold 入口都要 capture：bank 滑、wind hold、wind 拖、scoop 拖、scoop hold
+  const captures = (html.match(/capturePointer\((cv|el|b),e\);/g) || []).length;
+  t('all drag/swipe/hold entries capture pointer (bank/wind x2/scoop x2 = 5)', captures === 5);
+  const releases = (html.match(/releasePointer\((cv|el|b),e\)/g) || []).length;
+  t('pointerup/cancel release capture (>=5 sites)', releases >= 5);
+  // pointerleave 不准清拖動/hold 狀態（只准 deduce 長按清 timer 一處）
+  t('pointerleave never clears drag/hold state',
+    !html.includes('"pointerup","pointercancel","pointerleave"')
+    && (html.match(/pointerleave/g) || []).length === 1
+    && html.includes('["pointerup","pointerleave","pointercancel"].forEach(ev=>\n   b.addEventListener(ev,()=>clearTimeout(pressTimer)))'));
+  // #msg 預留兩行高（base 3em=15px*1.5*2、短螢幕 2.9em=13px*1.45*2），長文案不截斷
+  t('#msg reserves two lines (base 3em, short-screen 2.9em, no truncation)',
+    html.includes('#msg{font-size:15px;line-height:1.5;min-height:3em;')
+    && html.includes('#msg{font-size:13px;line-height:1.45;min-height:2.9em;')
+    && !/#msg\{[^}]*overflow:hidden/.test(html));
+}
+
 console.log(`\n${pass} pass, ${fail} fail`);
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);
