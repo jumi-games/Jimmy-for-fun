@@ -622,6 +622,22 @@ t('genQuotaLimits: env can only lower', (() => {
   t('share utm sanitize: only a-z0-9-, total length <= 60 (backend clean cap)',
     /^[a-z0-9-]+$/.test(dirty.get('utm_campaign')) && dirty.get('utm_campaign').length <= 60
     && dirty.get('utm_campaign').startsWith('a2ui-en-from-bluesky-script-en-video-'));
+  // 門戶 ?src= 入口（2026-12-31，4388 雙入口）：分享外送 origin 保留 src，
+  // 第二代再分享不丟；已有 utm origin 時 src 不疊加；亂填 src 忽略。
+  const srcShare = shareUtm(q('autostart=1&src=4388-scoop'), false);
+  t('share utm src entry: origin kept as a2ui-from-4388-scoop',
+    srcShare.get('utm_source') === 'share'
+    && srcShare.get('utm_campaign') === 'a2ui-from-4388-scoop');
+  const srcGen2 = shareUtm(q('utm_source=share&utm_medium=a2ui-share&utm_campaign=a2ui-from-4388-scoop'), false);
+  t('share utm src second generation: origin preserved, not nested',
+    srcGen2.get('utm_campaign') === 'a2ui-from-4388-scoop');
+  const srcPlusUtm = shareUtm(q('src=4388-scoop&utm_source=bluesky&utm_medium=post'), false);
+  t('share utm src+utm: utm origin wins, src not stacked',
+    srcPlusUtm.get('utm_campaign') === 'a2ui-from-bluesky-post');
+  const srcBad = shareUtm(q('src=' + encodeURIComponent('x"><script>')), false);
+  const srcLong = shareUtm(q('src=' + 'a'.repeat(33)), false);
+  t('share utm invalid src ignored (injection / overlong)',
+    srcBad.get('utm_campaign') === 'a2ui' && srcLong.get('utm_campaign') === 'a2ui');
   const gen2 = shareUtm(q('utm_source=share&utm_medium=a2ui-en-share&utm_campaign=a2ui-en-from-bluesky-en-video'), true);
   t('share utm second generation: origin preserved, not nested, not lost',
     gen2.get('utm_source') === 'share'

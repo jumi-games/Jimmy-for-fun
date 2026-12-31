@@ -59,6 +59,16 @@
   if(window.__jumiPlay)return; window.__jumiPlay=1;
   try{
     var q=new URLSearchParams(location.search);
+    /* 入口標記 ?src=（2026-12-31）：有些門戶儲存連結時剝除 utm_*、只保留
+       一般參數（如 4388 兩入口），雙入口歸因分不開。src 只准小寫英數與
+       連字號 1-32 字（亂填/注入/過長一律忽略），只在落地頁這次載入有效、
+       不寫 localStorage、不持久化。send() 統一在 utm_campaign 為空時補
+       src，涵蓋 game_started/complete/share_clicked/a2ui_* 全部事件；
+       URL 已帶 utm_campaign、或 first-touch 已有 campaign、或呼叫端
+       extra 明給 campaign 時都不補——first-touch 不被後來連結覆寫，
+       舊連結無 src 行為不變。 */
+    var srcRaw=(q.get('src')||'').toLowerCase();
+    var srcTag=/^[a-z0-9-]{1,32}$/.test(srcRaw)?srcRaw:'';
     /* 歸因 first-touch（P0 修復）：30 天內已有歸因就不覆寫（後來的
        utm_source/share 連結不准蓋掉最初進站來源）；只在無歸因且帶
        utm_source 的外部進站時寫入，首頁卡片只有 utm_campaign 更不准
@@ -166,6 +176,10 @@
         webdriver:!!navigator.webdriver,
         session_token:window.__jumiSessionToken||''};
       if(extra){for(var k in extra)payload[k]=extra[k];}
+      /* src 入口標記只補空的 utm_campaign（見上方 srcTag 註解）：
+         attr/extra/URL 已有 campaign 都不覆寫，first-touch 語意不變。 */
+      if(srcTag&&!payload.utm_campaign&&!q.get('utm_campaign'))
+        payload.utm_campaign=srcTag;
       post(payload,function(){
         if(!allowRepeat){
           delete sent[slug+'|'+event];
