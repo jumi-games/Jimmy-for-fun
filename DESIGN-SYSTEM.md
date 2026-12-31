@@ -75,8 +75,9 @@ state layer）、Telegram 單選 chip 填色一眼認＋形狀節奏、Poki 分�
   選中（`aria-pressed/selected/current="true"`）填墨棕＋奶油字＋橘勾寬度展開＋全圓角變形
   ＋3px 橘硬陰影（字重不跳，800 固定）；JS 加 `.jumi-pop` 300ms overshoot 一次。
   勾推開鄰居是回饋不是 bug（Material 同理）。觸控高 mobile.css 48px 保底。
-- **chip 列** `.jumi-chiprow`：不換行、不壓縮、橫捲、右緣 mask 露頭；
-  選中 chip `scrollIntoView({inline:'nearest'})` 不消失；鍵盤左右/Home/End 在列內移動（首頁 toolbar 已接）。
+- **chip 列** `.jumi-chiprow`：換行全露、不壓縮、不橫捲（2026-12-31 使用者判
+  mobile button clipped：橫捲露頭＋mask 讓邊緣按鈕被切一半像壞掉，露頭廢除）；
+  鍵盤左右/Home/End 在列內移動（首頁 toolbar 已接）。
 - 套用面：首頁/en 篩選、排行榜 tab（aria-selected）、/more/ 分類（aria-current＋scrollspy）、/design/ 範例。
   遊戲內 toggle（靜音等）不套打勾——那不是篩選。
 

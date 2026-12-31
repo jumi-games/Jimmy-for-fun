@@ -66,13 +66,15 @@ for(const vp of[{name:'360x640',width:360,height:640},{name:'390x667',width:390,
        fsHidden:!fs||getComputedStyle(fs).display==='none',
        shareInFooter:!!share&&!!share.closest('footer'),
        shareVisible:!!share&&getComputedStyle(share).display!=='none'&&share.getBoundingClientRect().width>0&&share.getBoundingClientRect().height>=40,
-       toolbarPadR:parseInt(getComputedStyle(tb).paddingRight)};});
+       toolbarClipped:[...tb.querySelectorAll('button,input,select')].filter(e=>{const r=e.getBoundingClientRect();return getComputedStyle(e).display!=='none'&&r.width>0&&(r.left<0||r.right>innerWidth)}).length,
+       toolbarWrap:getComputedStyle(tb).flexWrap};});
    console.log('qa',JSON.stringify(qa));
    check('qa hero lede not truncated',qa.ledeFull);
    check('qa rand button not oversized ellipse',qa.randH<=42,'h='+qa.randH);
    check('qa sort note one line',qa.noteOneLine);
    check('qa fs hidden + share in footer visible',qa.fsHidden&&qa.shareInFooter&&qa.shareVisible,JSON.stringify(qa));
-   check('qa toolbar end padding',qa.toolbarPadR>=28,'padR='+qa.toolbarPadR);
+   // 2026-12-31 mobile button clipped：橫捲露頭廢除，toolbar 換行且每顆按鈕完整在視口內
+   check('qa toolbar buttons not clipped',qa.toolbarClipped===0&&qa.toolbarWrap==='wrap',JSON.stringify(qa));
    // 篩選卡住：點玩家投稿→再點一次取消→搜尋後清除鈕重置
    await page.click('.chip[data-filter="factory"]');await page.waitForTimeout(350);
    let st=await page.evaluate(()=>({pressed:document.querySelector('.chip[data-filter="factory"]').getAttribute('aria-pressed'),

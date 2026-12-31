@@ -484,6 +484,16 @@ h1{font-size:clamp(3rem,11vw,6rem);line-height:1;text-wrap:nowrap}
  #jumi-consent{font-size:.74rem!important;padding:5px 6px 5px 10px!important;gap:6px}
  #jumi-consent button{min-height:32px!important;padding:4px 10px!important;font-size:.8rem}
 }
+/* mobile button clipped 修復 2026-12-31：toolbar 橫捲＋初始 scrollLeft 把搜尋框切掉左半、
+   右緣 chip 被 mask 切一半，看起來像壞掉。手機改換行：搜尋/排序/計數一列、chip 換行全露，
+   不橫捲、不 mask、每顆按鈕完整可見。 */
+@media(max-width:640px){
+ .toolbar .toolbar-in{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none;padding-left:14px;padding-right:14px;row-gap:8px}
+ .home-search{flex:1 1 140px;order:-3}
+ .sortwrap{order:-2}
+ .count{order:-1}
+ #featured,#all{scroll-margin-top:210px}
+}
 </style>
 <link rel="stylesheet" href="assets/jumi-design.css">
 <link rel="stylesheet" href="assets/motion.css">
@@ -1602,9 +1612,7 @@ const rh=document.getElementById('randHero');if(rh)rh.addEventListener('click',g
 cards.forEach(c=>{if(!newestSet.has(c)){const n=c.querySelector('.new');if(n)n.remove();}});
 /* 排序：預設推薦；熱門需漏斗樣本夠（曝光≥500且點擊≥100）才啟用，否則誠實退回推薦 */
 order('rec');apply();
-/* 初始選中 chip 在橫捲列露完整（搜尋框佔寬，選中被右緣切一半像壞掉）；只捲 toolbar 不捲頁 */
-(function(){var bar=document.querySelector('.toolbar-in'),sel=chips.find(c=>c.getAttribute('aria-pressed')==='true');
-if(bar&&sel){var target=sel.offsetLeft-bar.clientWidth+sel.offsetWidth+28;if(target>0)bar.scrollLeft=target;}})();
+/* 手機 toolbar 已換行全露（2026-12-31 button clipped 修復），不再初始橫捲切搜尋框 */
 sortSel.addEventListener('change',async()=>{
   const mode=sortSel.value;scrollToResults();
   if(mode!=='hot'){order(mode);sortNote.textContent={rec:'人類玩完較多的先上，新作輪流試玩。',new:'剛出爐的在最前面。',rand:'焗米歪頭亂挑，喵。'}[mode];apply();return;}
