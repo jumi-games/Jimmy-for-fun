@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>你埋雷，他踩｜焗米</title>
+<meta name="description" content="埋 5 顆雷，丟連結給朋友。他從左下走到右上的罐頭，踩到雷你贏，走到了他贏。沒活路的盤不准送出，焗米把關。">
+<meta name="author" content="焗米遊戲公司">
+<meta property="og:type" content="website">
+<meta property="og:title" content="你埋雷，他踩｜焗米">
+<meta property="og:description" content="我埋了 5 顆雷等你。你走到罐頭算你贏，踩到算我贏。">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/mine-cat/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/mine-cat.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="你埋雷，他踩｜焗米">
+<meta name="twitter:description" content="我埋了 5 顆雷等你。你走到罐頭算你贏，踩到算我贏。">
+<meta name="twitter:image" content="https://jumi-games.pages.dev/assets/covers/mine-cat.webp">
+<link rel="stylesheet" href="../../assets/jumi-design.css">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#fff7ea;color:#2b1a10;min-height:100dvh}
+.awning{height:18px;background:repeating-linear-gradient(90deg,#f2762e 0 34px,#fff7ea 34px 68px);border-bottom:3px solid #2b1a10}
+#app{width:100%;max-width:430px;margin:0 auto;padding:10px 14px calc(18px + env(safe-area-inset-bottom))}
+#head{display:flex;gap:12px;align-items:center;padding-right:52px}
+#cat{width:84px;height:84px;object-fit:cover;object-position:50% 12%;border:3px solid #2b1a10;border-radius:50%;box-shadow:4px 4px 0 #2b1a10;background:#f2762e;flex:none}
+h1{margin:0;font-family:Georgia,"Songti TC",serif;font-size:29px;line-height:1.05}
+#sub{margin:4px 0 0;font-weight:800;font-size:14px;line-height:1.45}
+#msg{margin:12px 0 8px;background:#2b1a10;color:#fff7ea;font-weight:900;font-size:15px;line-height:1.45;padding:9px 12px;margin-left:56px;border-radius:14px;min-height:44px;display:block}
+#msg b{color:#ffb03a}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:6px 0 4px}
+.tile{aspect-ratio:1;border:3px solid #2b1a10;border-radius:14px;background:linear-gradient(160deg,#e8b07d,#c97e45);box-shadow:3px 3px 0 #2b1a10;font-family:inherit;font-weight:900;font-size:22px;color:#2b1a10;cursor:pointer;padding:0;position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;transition:transform .06s}
+.tile:active{transform:scale(.94)}
+.tile.safe{background:#fff7ea;box-shadow:1px 1px 0 #2b1a10}
+.tile.here{background:#ffb03a}
+.tile.next{outline:3px dashed #f2762e;outline-offset:-7px}
+.tile.mine{background:#2b1a10;color:#ff5a4a}
+.tile.boom{background:#c1271b;color:#fff;animation:shake .45s}
+.tile.goal{background:linear-gradient(160deg,#ffd98a,#f2a93b)}
+.tile.buried{background:#2b1a10;color:#ff5a4a}
+.tile:disabled{cursor:default;opacity:1}
+@keyframes shake{0%,100%{transform:translate(0)}20%{transform:translate(-5px,2px) rotate(-3deg)}40%{transform:translate(5px,-2px) rotate(3deg)}60%{transform:translate(-4px,-1px)}80%{transform:translate(4px,1px)}}
+#legend{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#7a5a40;margin:2px 2px 10px}
+.row{display:flex;gap:8px;margin:8px 0}
+.row>*{flex:1;min-width:0}
+label{font-size:12px;font-weight:900;color:#7a5a40;display:block;margin:0 0 3px 2px}
+input[type=text]{width:100%;height:48px;border:2px solid #2b1a10;border-radius:14px;background:#fff;padding:0 12px;font:inherit;font-weight:800;font-size:16px;color:#2b1a10}
+.btn{height:52px;border:3px solid #2b1a10;border-radius:14px;background:#f2762e;color:#fff;font:inherit;font-weight:900;font-size:17px;cursor:pointer;box-shadow:4px 4px 0 #2b1a10;width:100%;padding:0 10px}
+.btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #2b1a10}
+.btn.sub2{background:#fff7ea;color:#2b1a10}
+.btn:disabled{background:#d8c9b4;color:#8a7a66;box-shadow:2px 2px 0 #2b1a10;cursor:not-allowed}
+#linkbox{display:none;margin:8px 0}
+#linkbox input{font-size:13px}
+#result{display:none;margin:12px 0 0;border:3px solid #2b1a10;border-radius:18px;background:#fff;box-shadow:5px 5px 0 #2b1a10;padding:14px;text-align:center}
+#verdict{font-family:Georgia,"Songti TC",serif;font-size:30px;font-weight:900;line-height:1.15;margin:0}
+#detail{font-weight:800;font-size:14px;line-height:1.6;margin:8px 0 12px}
+#result .btn{margin:6px 0}
+#foot{margin:16px 0 0;font-size:12px;font-weight:700;color:#7a5a40;text-align:center;line-height:1.6}
+#foot a{color:#c2541b}
+#mute{position:absolute;top:26px;right:12px;width:44px;height:44px;border:2px solid #2b1a10;border-radius:14px;background:#fff7ea;font-size:18px;cursor:pointer}
+.confetti{position:fixed;top:-12px;width:9px;height:14px;z-index:50;pointer-events:none;animation:fall 1.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(105dvh) rotate(540deg);opacity:.2}}
+@media (prefers-reduced-motion:reduce){.tile.boom,.confetti{animation:none}}
+</style>
+</head>
+<body>
+<div class="awning"></div>
+<button id="mute" aria-label="聲音開關">♪</button>
+<main id="app">
+  <div id="head">
+    <img id="cat" src="../../assets/jumi-sit-trim.webp" alt="焗米，橘白貓，兩眼都霧">
+    <div>
+      <h1>你埋雷，他踩。</h1>
+      <p id="sub">埋 5 顆雷，丟給朋友。他走到罐頭他贏，踩到雷你贏。</p>
+    </div>
+  </div>
+  <div id="msg" role="status"></div>
+  <div id="grid" aria-label="雷區"></div>
+  <div id="legend"><span>左下出發</span><span id="hud"></span><span>右上罐頭</span></div>
+
+  <section id="buryPanel">
+    <div class="row">
+      <div><label for="byName">我叫</label><input type="text" id="byName" maxlength="12" placeholder="你的名字（可留空）"></div>
+      <div><label for="toName">埋給誰踩</label><input type="text" id="toName" maxlength="12" placeholder="朋友名字（可留空）"></div>
+    </div>
+    <button class="btn" id="sendBtn" disabled>先埋滿 5 顆雷</button>
+    <div id="linkbox"><label for="linkOut">挑戰連結（複製丟給他）</label><input type="text" id="linkOut" readonly></div>
+    <div class="row"><button class="btn sub2" id="soloBtn">先踩焗米埋的雷</button></div>
+  </section>
+
+  <section id="result">
+    <p id="verdict"></p>
+    <p id="detail"></p>
+    <button class="btn" id="rethrowBtn">換我埋雷給他</button>
+    <button class="btn sub2" id="shareBtn">分享戰報</button>
+    <button class="btn sub2" id="againBtn">同一盤再走一次</button>
+  </section>
+
+  <p id="foot">數字 = 周圍 8 格藏了幾顆雷。沒活路的盤，焗米不准送出。<br><a href="../../">回焗米首頁</a> · <a href="../../a2ui/">一句話做遊戲</a></p>
+</main>
+<script>
+(function(){
+'use strict';
+var START=20,GOAL=4,MINES=5;
+var q=new URLSearchParams(location.search);
+function clean(s,d){s=(s||'').trim().slice(0,12);return s||d;}
+var by=clean(q.get('by'),'焗米'),to=clean(q.get('to'),'你');
+var maskParam=q.get('m');
+var mode=(maskParam&&q.get('mode')!=='bury')?'play':'bury';
+
+/* Blood engine (mine_cat.wasm, 3.1KB): fairness / shortest / clue / score / hash.
+   JS mirror only if wasm cannot load, same rules. */
+var eng=null;
+function jsExpand(f){var col0=1082401,col4=17318416;return (((f&~col0)>>1)|((f&~col4)<<1)|(f>>5)|(f<<5))&33554431;}
+function jsShortest(mask){
+  if((mask>>START&1)||(mask>>GOAL&1))return 999;
+  var frontier=1<<START,visited=frontier,dist=0;
+  while(frontier){if(frontier>>GOAL&1)return dist;
+    var next=jsExpand(frontier)&~mask&~visited&33554431;
+    visited|=next;frontier=next;dist++;}
+  return 999;
+}
+function jsClue(mask,pos){var r=Math.floor(pos/5),c=pos%5,n=0;
+  for(var dr=-1;dr<=1;dr++)for(var dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;
+    var rr=r+dr,cc=c+dc;if(rr<0||rr>4||cc<0||cc>4)continue;
+    if(mask>>(rr*5+cc)&1)n++;}
+  return n;}
+var mirror={
+  fair:function(m){var n=0;for(var i=0;i<25;i++)if(m>>i&1)n++;var fb=(1<<15)|(1<<21)|(1<<3)|(1<<9);return n===MINES&&!(m&fb)&&jsShortest(m)<999?1:0;},
+  shortest:jsShortest,clue:jsClue,
+  score:function(m,steps,won){if(!won)return steps*30;var base=steps*40>=900?100:1000-steps*40;return steps===jsShortest(m)?base+300:base;},
+  hash:function(m){var h=(BigInt(m)^0x9e3779b97f4a7c15n)*0xbf58476d1ce4e5b9n;h&=0xffffffffffffffffn;return Number((h^(h>>27n))%100000n);}
+};
+eng=mirror;
+fetch('mine_cat.wasm').then(function(r){return r.arrayBuffer();})
+  .then(function(b){return WebAssembly.instantiate(b,{});})
+  .then(function(res){var e=res.instance.exports;
+    eng={fair:function(m){return Number(e.jumi_mine_fair(BigInt(m)));},
+      shortest:function(m){return Number(e.jumi_mine_shortest(BigInt(m)));},
+      clue:function(m,p){return Number(e.jumi_mine_clue(BigInt(m),BigInt(p)));},
+      score:function(m,s,w){return Number(e.jumi_mine_score(BigInt(m),BigInt(s),BigInt(w)));},
+      hash:function(m){return Number(e.jumi_mine_hash(BigInt(m)));}};
+    refresh();
+  }).catch(function(){/* mirror stays */});
+
+/* sound: synth tick/boom + real meow on win */
+var muted=false,ac=null;
+document.getElementById('mute').onclick=function(){muted=!muted;this.textContent=muted?'✕':'♪';if(bgm){if(muted)bgm.pause();else bgm.play().catch(function(){});}};
+function tone(f,d,type,g){if(muted)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+  var o=ac.createOscillator(),v=ac.createGain();o.type=type||'sine';o.frequency.value=f;
+  v.gain.setValueAtTime(g||.12,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);
+  o.connect(v);v.connect(ac.destination);o.start();o.stop(ac.currentTime+d);}catch(e){}}
+function boom(){if(muted)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+  var len=ac.sampleRate*.5,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);
+  for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+  var s=ac.createBufferSource();s.buffer=buf;var f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=400;
+  var v=ac.createGain();v.gain.value=.5;s.connect(f);f.connect(v);v.connect(ac.destination);s.start();}catch(e){}}
+function meow(){if(muted)return;try{var a=new Audio('../../assets/meow/meow-06.mp3');a.play().catch(function(){});}catch(e){}}
+var bgm=null;
+function startBgm(){if(bgm||muted)return;try{bgm=new Audio('../../assets/music/bgm-tense-loop.mp3');
+  bgm.loop=true;bgm.volume=.18;bgm.play().catch(function(){});}catch(e){}}
+
+var grid=document.getElementById('grid'),msg=document.getElementById('msg'),hud=document.getElementById('hud');
+var tiles=[];
+for(var i=0;i<25;i++){var b=document.createElement('button');b.className='tile';b.dataset.pos=i;
+  b.setAttribute('aria-label','格子 '+(i+1));b.onclick=onTile;grid.appendChild(b);tiles.push(b);}
+
+var buryMask=0,pos=START,steps=0,revealed={},over=false,playMask=0;
+function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+function adjacent(a,b){var ar=Math.floor(a/5),ac2=a%5,br=Math.floor(b/5),bc=b%5;
+  return Math.abs(ar-br)+Math.abs(ac2-bc)===1;}
+function countMines(m){var n=0;for(var i=0;i<25;i++)if(m>>i&1)n++;return n;}
+
+function refresh(){
+  if(mode==='bury')renderBury();else if(!over)renderPlay();
+}
+function renderBury(){
+  document.getElementById('buryPanel').style.display='';
+  document.getElementById('result').style.display='none';
+  var n=countMines(buryMask);
+  tiles.forEach(function(t,i){
+    t.disabled=false;t.className='tile';
+    if(i===START){t.textContent='貓';t.classList.add('here');}
+    else if(i===GOAL){t.textContent='罐';t.classList.add('goal');}
+    else if(buryMask>>i&1){t.textContent='雷';t.classList.add('buried');}
+    else t.textContent='·';
+  });
+  var btn=document.getElementById('sendBtn');
+  hud.textContent='已埋 '+n+' / '+MINES+' 顆';
+  if(n<MINES){msg.innerHTML='點格子埋雷，還差 <b>'+(MINES-n)+' 顆</b>。左下是他的出發點，右上是罐頭。';
+    btn.disabled=true;btn.textContent='先埋滿 5 顆雷';}
+  else if(eng.fair(buryMask)){
+    msg.innerHTML='這盤有活路，最短 <b>'+eng.shortest(buryMask)+' 步</b>能走到罐頭。狠，但公平。';
+    btn.disabled=false;btn.textContent='丟給'+clean(document.getElementById('toName').value,'朋友')+'踩';
+  }else{
+    msg.innerHTML='<b>這盤不公平。</b>不是沒活路，就是雷埋在出發點或罐頭旁邊。挪一顆雷。';
+    btn.disabled=true;btn.textContent='不公平，不能送';
+  }
+}
+function startPlay(mask){
+  playMask=mask;pos=START;steps=0;revealed={};over=false;
+  revealed[START]=1;
+  document.getElementById('buryPanel').style.display='none';
+  document.getElementById('result').style.display='none';
+  document.getElementById('sub').textContent=by+' 埋了 5 顆雷等'+to+'踩。走到罐頭你贏，踩到雷他贏。';
+  if(!eng.fair(playMask)){
+    over=true;
+    var why=countMines(playMask)!==MINES?('雷的顆數不對（'+countMines(playMask)+' 顆）'):
+      (jsShortest(playMask)>=999?'根本沒活路':'雷埋在出發點或罐頭旁邊，第一步逼人擲硬幣');
+    msg.innerHTML='<b>'+esc(by)+' 耍賴。</b>這盤'+why+'，焗米不認。換你埋給他。';
+    tiles.forEach(function(t,i){t.disabled=true;t.className='tile'+(playMask>>i&1?' mine':' safe');
+      t.textContent=i===GOAL?'罐':(playMask>>i&1?'雷':'·');});
+    hud.textContent='耍賴盤';
+    showResult(false,true);
+    return;
+  }
+  renderPlay();
+}
+function renderPlay(){
+  tiles.forEach(function(t,i){
+    t.className='tile';t.disabled=over;
+    if(i===pos){t.textContent='貓';t.classList.add('here');}
+    else if(i===GOAL){t.textContent='罐';t.classList.add('goal');if(!over&&adjacent(pos,i))t.classList.add('next');}
+    else if(over&&playMask>>i&1){t.textContent='雷';t.classList.add(i===pos?'boom':'mine');}
+    else if(revealed[i]){var c=eng.clue(playMask,i);t.textContent=c===0?'·':c;t.classList.add('safe');
+      t.style.color=['#2b1a10','#1d6fb8','#1e8a4c','#c1271b','#7a2ea0','#c2541b','#0e7c86','#2b1a10','#2b1a10'][c];}
+    else{t.textContent='？';if(!over&&adjacent(pos,i))t.classList.add('next');}
+  });
+  hud.textContent='走了 '+steps+' 步 · 最短 '+eng.shortest(playMask)+' 步';
+  if(!over)msg.innerHTML=steps===0?
+    '出發格周圍有 <b>'+eng.clue(playMask,START)+' 顆雷</b>。點貓旁邊的格子走，數字是線索。':
+    '點貓旁邊的格子走。數字 = 周圍藏了幾顆雷，<b>想清楚再踩</b>。';
+}
+function onTile(){
+  startBgm();
+  var i=Number(this.dataset.pos);
+  if(mode==='bury'){
+    if(i===START||i===GOAL||i===15||i===21||i===3||i===9){msg.innerHTML='出發點、罐頭<b>和它們旁邊</b>不能埋雷，第一步不准逼人擲硬幣。';tone(160,.15,'square',.08);return;}
+    if(buryMask>>i&1)buryMask&=~(1<<i);
+    else if(countMines(buryMask)>=MINES){msg.innerHTML='5 顆滿了。先挖掉一顆，才能換位置。';tone(160,.15,'square',.08);return;}
+    else{buryMask|=(1<<i);tone(90,.18,'triangle',.2);}
+    document.getElementById('linkbox').style.display='none';
+    renderBury();return;
+  }
+  if(over||i===pos)return;
+  if(!adjacent(pos,i)){msg.innerHTML='只能走貓<b>旁邊一格</b>。';tone(160,.12,'square',.06);return;}
+  steps++;pos=i;revealed[i]=1;
+  if(playMask>>i&1){over=true;boom();renderPlay();
+    tiles[i].className='tile boom';tiles[i].textContent='砰';
+    msg.innerHTML='<b>砰。</b>'+esc(by)+' 在旁邊偷笑。';
+    showResult(false,false);return;}
+  if(i===GOAL){over=true;meow();renderPlay();confetti();
+    msg.innerHTML='<b>走到罐頭了。</b>'+esc(by)+' 的雷全白埋。';
+    showResult(true,false);return;}
+  tone(320+eng.clue(playMask,i)*70,.12,'sine',.1);
+  renderPlay();
+}
+function confetti(){var colors=['#f2762e','#ffb03a','#1e8a4c','#1d6fb8','#c1271b'];
+  for(var i=0;i<36;i++){var d=document.createElement('div');d.className='confetti';
+    d.style.left=(Math.random()*100)+'vw';d.style.background=colors[i%5];
+    d.style.animationDelay=(Math.random()*.5)+'s';document.body.appendChild(d);
+    setTimeout(function(el){el.remove();},2400,d);}}
+var lastWon=false;
+function showResult(won,cheat){
+  lastWon=won;
+  var score=cheat?0:eng.score(playMask,steps,won?1:0);
+  var v=document.getElementById('verdict'),d=document.getElementById('detail');
+  if(cheat){v.textContent=by+' 耍賴盤，作廢。';}
+  else if(won){v.textContent=to+' 走到了，'+by+' 輸。';}
+  else{v.textContent=to+' 踩到雷，'+by+' 贏。';}
+  d.innerHTML=cheat?'不公平的盤不算數。換你埋一盤公平的給他。':
+    '走了 <b>'+steps+' 步</b>（最短 '+eng.shortest(playMask)+' 步）· 得分 <b>'+score+'</b><br>這盤的指紋 #'+eng.hash(playMask)+'，同一盤誰來踩都一樣。';
+  document.getElementById('rethrowBtn').textContent='換我埋雷給'+by;
+  document.getElementById('shareBtn').style.display=cheat?'none':'';
+  document.getElementById('againBtn').style.display=cheat?'none':'';
+  document.getElementById('result').style.display='block';
+  if(window.JumiPlay&&JumiPlay.complete)JumiPlay.complete();
+  document.getElementById('result').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function boardUrl(mask,b,t,medium){
+  return location.origin+location.pathname+'?m='+mask.toString(36)+
+    '&by='+encodeURIComponent(b)+'&to='+encodeURIComponent(t)+
+    '&utm_source=share&utm_medium='+(medium||'mine-cat');
+}
+function shareText(text,url){
+  if(window.JumiPlay&&JumiPlay.shareClicked)JumiPlay.shareClicked('mine-cat');
+  if(navigator.share){navigator.share({title:'你埋雷，他踩｜焗米',text:text,url:url}).catch(function(){});}
+  else if(navigator.clipboard){navigator.clipboard.writeText(text+' '+url).then(function(){
+    msg.innerHTML='<b>連結複製好了。</b>丟給他，看他踩不踩。';}).catch(function(){});}
+}
+document.getElementById('sendBtn').onclick=function(){
+  var b=clean(document.getElementById('byName').value,'我');
+  var t=clean(document.getElementById('toName').value,'朋友');
+  var url=boardUrl(buryMask,b,t);
+  var box=document.getElementById('linkbox');box.style.display='block';
+  document.getElementById('linkOut').value=url;
+  shareText(t+'，我埋了 5 顆雷等你。走到罐頭算你贏，踩到算我贏，敢不敢？',url);
+};
+document.getElementById('soloBtn').onclick=function(){
+  by='焗米';to='你';mode='play';
+  startPlay((1<<6)|(1<<12)|(1<<18)|(1<<8)|(1<<16));
+};
+document.getElementById('rethrowBtn').onclick=function(){
+  location.href=location.pathname+'?mode=bury&by='+encodeURIComponent(to)+'&to='+encodeURIComponent(by);
+};
+document.getElementById('againBtn').onclick=function(){startPlay(playMask);};
+document.getElementById('shareBtn').onclick=function(){
+  var url=boardUrl(playMask,by,to,'mine-cat-result');
+  var text=lastWon?('我踩過'+by+'埋的 5 顆雷，'+steps+' 步走到罐頭。換你踩同一盤：')
+                  :(by+' 埋的雷我第 '+steps+' 步就踩到了。換你踩同一盤，看你活幾步：');
+  shareText(text,url);
+};
+['byName','toName'].forEach(function(id){
+  document.getElementById(id).addEventListener('input',function(){if(mode==='bury')renderBury();});
+});
+
+if(mode==='bury'){
+  document.getElementById('byName').value=q.get('by')?by:'';
+  document.getElementById('toName').value=q.get('to')?to:'';
+  if(q.get('by')||q.get('to'))
+    document.getElementById('sub').textContent=by+'，換你了。埋 5 顆雷，丟回去給'+to+'踩。';
+  renderBury();
+}else{
+  var m=parseInt(maskParam,36);
+  if(!isFinite(m)||m<0||m>33554431){mode='bury';renderBury();}
+  else startPlay(m);
+}
+})();
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>
