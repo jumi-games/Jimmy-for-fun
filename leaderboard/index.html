@@ -13,9 +13,8 @@ h1{font-size:30px;margin:6px 0 4px}
 .lede{font-size:16px;line-height:1.6;margin:0 0 14px}
 .cat{width:92px;display:block;background:#fff6e9;border:3px solid #3a2410;border-radius:20px;box-shadow:5px 5px 0 #f28c13;padding:6px}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;-webkit-overflow-scrolling:touch;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
-.tabs button{flex:none;min-height:44px;padding:8px 14px;border:2px solid #3a2410;border-radius:999px;background:#fff;box-shadow:3px 3px 0 #3a2410;font-weight:900;font-size:15px;color:#7a4a00;cursor:pointer;font-family:inherit;transition:transform var(--jumi-press-out,350ms) var(--jumi-ease-pop,cubic-bezier(.34,1.56,.64,1)),box-shadow var(--jumi-press-out,350ms) var(--jumi-ease-pop,cubic-bezier(.34,1.56,.64,1)),background .15s,color .15s}
-.tabs button:active{transform:translate(2px,2px) scale(.97,.95);box-shadow:1px 1px 0 #3a2410;transition-duration:var(--jumi-press-in,60ms);transition-timing-function:var(--jumi-ease,cubic-bezier(.23,1,.32,1))}
-.tabs button.on{background:#ff8c1a;color:#fff;border-color:#ff8c1a}
+/* tab = 篩選 chip 同一套（jumi-design.css .jumi-chip）：未選安靜、選中填墨＋橘勾，不再自刻橘填色 */
+.tabs button{font-size:15px;font-family:inherit}
 .card{background:#fffdf8;border:2px solid #3a2410;border-radius:18px;padding:14px 16px;box-shadow:4px 4px 0 #3a2410}
 .card h2{margin:0 0 2px;font-size:21px}
 .card .how{margin:0 0 10px;color:#8a7358;font-size:14px;line-height:1.5}
@@ -66,14 +65,15 @@ var tabs=document.getElementById('tabs'),list=document.getElementById('blist'),
 var want=new URLSearchParams(location.search).get('game');
 var cur=Math.max(0,BOARDS.findIndex(function(b){return b.id===want}));
 BOARDS.forEach(function(b,i){
-  var btn=document.createElement('button');btn.type='button';btn.textContent=b.tab;
+  var btn=document.createElement('button');btn.type='button';btn.className='jumi-chip';btn.textContent=b.tab;
   btn.setAttribute('role','tab');
   btn.addEventListener('click',function(){show(i)});
   tabs.appendChild(btn);
 });
 function show(i){
   cur=i;var b=BOARDS[i];
-  Array.prototype.forEach.call(tabs.children,function(el,j){el.classList.toggle('on',j===i)});
+  Array.prototype.forEach.call(tabs.children,function(el,j){el.classList.toggle('on',j===i);el.setAttribute('aria-selected',j===i?'true':'false')});
+  var sel=tabs.children[i];if(sel)sel.scrollIntoView({block:'nearest',inline:'nearest'});
   title.textContent=b.title;how.textContent=b.how;play.href=b.play;
   try{history.replaceState(null,'','?game='+b.id)}catch(e){}
   list.replaceChildren();empty.hidden=false;empty.textContent='排行榜載入中…喵';

@@ -62,6 +62,24 @@
 ④頁面自創 hex/圓角/陰影 ⑤checker PASS 就宣稱好看（數字≠美感，要跟參考並排看）
 ⑥封面截圖縮圖當美術（Poki 無字、Steam 小尺寸先行，封面系統是下一刀）。
 
+## 按鈕層級與篩選 chip（2026-12-31 研究定案）
+使用者判 filter button 的樣式/動畫/互動做得好多了，其他按鈕全 pill 同形無層級。
+研究：Material 3 Expressive filter chip（未選 12dp 圓角→選中全圓角變形、選中打勾動畫、
+state layer）、Telegram 單選 chip 填色一眼認＋形狀節奏、Poki 分類橫捲露頭＋sticky 列。
+焗米版（`assets/jumi-design.css` 元件層＋`assets/mobile.css` 全站 :where 層，同值同步）：
+- **主** `.jumi-btn2`：唯一固體橘＋墨描邊＋4px 硬陰影，一屏一顆（橘是電壓）。
+- **次** `.jumi-btn2--secondary`（`--ghost` 別名）：白面＋描邊＋3px 陰影。
+- **三** `.jumi-btn2--text`：無框、橘底線，給次要入口（貓城/搶貓那種）。
+- **篩選 chip** `.jumi-chip`（`.chip` 別名）：未選安靜（淡描邊、透明底、700 字、14px 圓角、無陰影）；
+  hover 奶油 tint＋微浮（只限真 hover 裝置）；按下 60ms 壓扁 .94；
+  選中（`aria-pressed/selected/current="true"`）填墨棕＋奶油字＋橘勾寬度展開＋全圓角變形
+  ＋3px 橘硬陰影＋900 字；JS 加 `.jumi-pop` 320ms overshoot 一次。
+  勾推開鄰居是回饋不是 bug（Material 同理）。觸控高 mobile.css 48px 保底。
+- **chip 列** `.jumi-chiprow`：不換行、不壓縮、橫捲、右緣 mask 露頭；
+  選中 chip `scrollIntoView({inline:'nearest'})` 不消失；鍵盤左右/Home/End 在列內移動（首頁 toolbar 已接）。
+- 套用面：首頁/en 篩選、排行榜 tab（aria-selected）、/more/ 分類（aria-current＋scrollspy）、/design/ 範例。
+  遊戲內 toggle（靜音等）不套打勾——那不是篩選。
+
 ## Micro-interaction 參數（單一真相，motion.css＋jumi-design.css 同步）
 來源：Telegram Android source 參數學習（GPL 只學數字不抄碼，2026-12-30 真讀）＋既有 motion.css。
 - 曲線：主力 `--jumi-ease` quint `cubic-bezier(.23,1,.32,1)`；回彈 `--jumi-ease-pop` `cubic-bezier(.34,1.56,.64,1)`；抽屜 `(.32,.72,0,1)`。

@@ -144,7 +144,6 @@ body>#jumi-share{display:none!important}/* 搬進 footer 前不浮在卡片上 *
  .bubble{top:-12px;right:0;font-size:.84rem;padding:2px 10px}.hero-cap{display:none}
  .cta{margin-top:10px;gap:12px}.hero .cta a.btn.primary{padding:9px 16px;min-height:44px!important}
  .topbar .topnav a.rand[href]{min-height:38px!important;min-width:0!important;padding:6px 9px}
- .chip{min-height:40px!important}
  .section-head{margin:14px 0 10px;gap:2px 10px}.section-head h2{font-size:1.45rem}.section-head p{font-size:.88rem}
  .feat-grid{gap:10px}.feat-body{padding:9px 11px 11px}.feat-body h3{font-size:.98rem}.feat-body p{font-size:.84rem}
  .feat-badge{font-size:.72rem;padding:2px 8px;top:7px;left:7px}.feat-play{font-size:.9rem;padding:3px 12px}
@@ -530,9 +529,9 @@ h1{font-size:clamp(3rem,11vw,6rem);line-height:1;text-wrap:nowrap}
 
 <div class="toolbar"><div class="wrap toolbar-in" role="group" aria-label="搜尋與分類篩選">
   <label class="home-search"><input id="q" type="search" placeholder="找遊戲" aria-label="搜尋作品"></label>
-  <button class="chip" data-filter="all" aria-pressed="true">全部</button>
+  <button class="chip" data-filter="all" aria-pressed="false">全部</button>
   <button class="chip" data-filter="new" aria-pressed="false">最新</button>
-  <button class="chip" data-filter="game" aria-pressed="false">遊戲</button>
+  <button class="chip" data-filter="game" aria-pressed="true">遊戲</button>
   <button class="chip" data-filter="factory" aria-pressed="false">玩家投稿</button>
   <button class="chip" data-filter="inter" aria-pressed="false">互動</button>
   <button class="chip" data-filter="comic" aria-pressed="false">漫畫貼圖</button>
@@ -1441,7 +1440,17 @@ function resultsInView(){
   const stickyBottom=document.querySelector('.toolbar').getBoundingClientRect().bottom;
   return head.top>=Math.min(stickyBottom,innerHeight*.5)&&head.top<innerHeight;
 }
-chips.forEach(ch=>ch.addEventListener('click',()=>{filter=(filter===ch.dataset.filter&&filter!=='game')?'game':ch.dataset.filter;apply();scrollToResults();}));
+/* filter chip 互動（2026-12-31 學 Material/Telegram/Poki）：選中 pop 一下、
+   橫捲列把選中 chip 捲進可見範圍（露頭列選到尾巴不消失）、左右鍵在 chip 間移動。 */
+function chipPop(ch){ch.classList.remove('jumi-pop');void ch.offsetWidth;ch.classList.add('jumi-pop');
+  ch.addEventListener('animationend',()=>ch.classList.remove('jumi-pop'),{once:true});}
+chips.forEach(ch=>ch.addEventListener('click',()=>{filter=(filter===ch.dataset.filter&&filter!=='game')?'game':ch.dataset.filter;apply();chipPop(ch);
+  ch.scrollIntoView({behavior:reduceMotion.matches?'auto':'smooth',block:'nearest',inline:'nearest'});scrollToResults();}));
+document.querySelector('.toolbar-in')?.addEventListener('keydown',e=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+  const i=chips.indexOf(document.activeElement);if(i<0)return;e.preventDefault();
+  const n=e.key==='Home'?0:e.key==='End'?chips.length-1:(i+(e.key==='ArrowRight'?1:-1)+chips.length)%chips.length;
+  chips[n].focus();chips[n].scrollIntoView({block:'nearest',inline:'nearest'});});
 if(clearBtn)clearBtn.addEventListener('click',()=>{filter='game';q.value='';expanded=false;apply();});
 const moreBtn=document.getElementById('showMore');
 moreBtn?.addEventListener('click',()=>{limit+=PAGE_SIZE;apply();});
@@ -1520,6 +1529,9 @@ const rh=document.getElementById('randHero');if(rh)rh.addEventListener('click',g
 cards.forEach(c=>{if(!newestSet.has(c)){const n=c.querySelector('.new');if(n)n.remove();}});
 /* 排序：預設推薦；熱門需漏斗樣本夠（曝光≥500且點擊≥100）才啟用，否則誠實退回推薦 */
 order('rec');apply();
+/* 初始選中 chip 在橫捲列露完整（搜尋框佔寬，選中被右緣切一半像壞掉）；只捲 toolbar 不捲頁 */
+(function(){var bar=document.querySelector('.toolbar-in'),sel=chips.find(c=>c.getAttribute('aria-pressed')==='true');
+if(bar&&sel){var target=sel.offsetLeft-bar.clientWidth+sel.offsetWidth+28;if(target>0)bar.scrollLeft=target;}})();
 sortSel.addEventListener('change',async()=>{
   const mode=sortSel.value;scrollToResults();
   if(mode!=='hot'){order(mode);sortNote.textContent={rec:'人類玩完較多的先上，新作輪流試玩。',new:'剛出爐的在最前面。',rand:'焗米歪頭亂挑，喵。'}[mode];apply();return;}
