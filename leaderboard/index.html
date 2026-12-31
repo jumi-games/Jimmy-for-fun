@@ -67,14 +67,23 @@ var cur=Math.max(0,BOARDS.findIndex(function(b){return b.id===want}));
 BOARDS.forEach(function(b,i){
   var btn=document.createElement('button');btn.type='button';btn.className='jumi-chip';btn.textContent=b.tab;
   btn.setAttribute('role','tab');
-  btn.addEventListener('click',function(){show(i)});
+  btn.addEventListener('click',function(){show(i,Math.sign(i-cur)||1)});
   tabs.appendChild(btn);
 });
-function show(i){
-  cur=i;var b=BOARDS[i];
+function show(i,dir){
+  dir=dir||0;cur=i;var b=BOARDS[i];
   Array.prototype.forEach.call(tabs.children,function(el,j){el.classList.toggle('on',j===i);el.setAttribute('aria-selected',j===i?'true':'false')});
   var sel=tabs.children[i];if(sel)sel.scrollIntoView({block:'nearest',inline:'nearest'});
   title.textContent=b.title;how.textContent=b.how;play.href=b.play;
+  /* motion transitions：換榜走 shared axis 進場（標題/說明/榜單同向淡入）（dir 依 tab 順序），初次載入 dir=0 不動 */
+  if(dir&&window.JumiTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    [title,how,list,empty].forEach(function(el){
+      el.animate([{transform:'translateX('+(dir*16)+'px)',opacity:0},
+        {transform:'translateX(0)',opacity:1}],
+        {duration:240,easing:JumiTransition.ease.enter});});
+    var selBtn=tabs.children[i];
+    if(selBtn){selBtn.classList.remove('jumi-pop');void selBtn.offsetWidth;selBtn.classList.add('jumi-pop');}
+  }
   try{history.replaceState(null,'','?game='+b.id)}catch(e){}
   list.replaceChildren();empty.hidden=false;empty.textContent='排行榜載入中…喵';
   fetch('/api/scores?game='+encodeURIComponent(b.id))
@@ -97,6 +106,7 @@ function show(i){
         sc.textContent=s.score+b.unit;
         li.appendChild(nm);li.appendChild(sc);list.appendChild(li);
       });
+      if(dir&&window.JumiTransition)JumiTransition.staggerIn(list.children,dir);
     })
     .catch(function(){
       if(cur!==i)return;
@@ -106,6 +116,6 @@ function show(i){
 }
 show(cur);
 </script>
-<script src="../assets/mobile.js"></script>
+<script src="../assets/jumi-transitions.js"></script><script src="../assets/mobile.js"></script>
 </body>
 </html>

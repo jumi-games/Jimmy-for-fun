@@ -1015,9 +1015,19 @@ function resultsInView(){
   const stickyBottom=document.querySelector('.toolbar').getBoundingClientRect().bottom;
   return head.top>=Math.min(stickyBottom,innerHeight*.5)&&head.top<innerHeight;
 }
+/* motion transitions (Material 3 shared axis + FLIP, mirrors zh): content no longer
+   hard-cuts on filter change; direction follows chip order. assets/jumi-transitions.js */
+function chipPop(ch){ch.classList.remove('jumi-pop');void ch.offsetWidth;ch.classList.add('jumi-pop');
+  ch.addEventListener('animationend',()=>ch.classList.remove('jumi-pop'),{once:true});}
 chips.forEach(ch=>ch.addEventListener('click',()=>{
+  const prevIdx=chips.findIndex(x=>x.dataset.filter===filter);
+  const dir=Math.sign(chips.indexOf(ch)-prevIdx)||1;
   chips.forEach(x=>x.setAttribute('aria-pressed',x===ch?'true':'false'));
-  filter=ch.dataset.filter;apply();scrollToResults();
+  filter=ch.dataset.filter;chipPop(ch);
+  if(reduceMotion.matches||!window.JumiTransition)apply();
+  else JumiTransition.flip(grid,apply,dir);
+  ch.scrollIntoView({behavior:reduceMotion.matches?'auto':'smooth',block:'nearest',inline:'nearest'});
+  if(!resultsInView())scrollToResults();
 }));
 let searchScrollTimer=null;
 q.addEventListener('input',()=>{
@@ -1285,5 +1295,5 @@ sortSel.addEventListener('change',async()=>{
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c918e9645c354d1fbe5530c6a389dd41"}'></script><!-- End Cloudflare Web Analytics -->
 <script src="../assets/motion.js" defer></script>
-<script src="../assets/mobile.js" defer></script><script>/* 分享圓鈕圖示切換: mobile.js 改 textContent 時同步 data-copied */(function(){var t=setInterval(function(){var b=document.getElementById("jumi-share");if(!b)return;clearInterval(t);new MutationObserver(function(){b.dataset.copied=/✓|copied/i.test(b.textContent)?"1":"";}).observe(b,{childList:true,characterData:true,subtree:true});},300);setTimeout(function(){clearInterval(t);},8000);})();</script></body>
+<script src="../assets/jumi-transitions.js" defer></script><script src="../assets/mobile.js" defer></script><script>/* 分享圓鈕圖示切換: mobile.js 改 textContent 時同步 data-copied */(function(){var t=setInterval(function(){var b=document.getElementById("jumi-share");if(!b)return;clearInterval(t);new MutationObserver(function(){b.dataset.copied=/✓|copied/i.test(b.textContent)?"1":"";}).observe(b,{childList:true,characterData:true,subtree:true});},300);setTimeout(function(){clearInterval(t);},8000);})();</script></body>
 </html>

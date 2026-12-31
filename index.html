@@ -1485,17 +1485,46 @@ function resultsInView(){
   return head.top>=Math.min(stickyBottom,innerHeight*.5)&&head.top<innerHeight;
 }
 /* filter chip 互動（2026-12-31 學 Material/Telegram/Poki）：選中 pop 一下、
-   橫捲列把選中 chip 捲進可見範圍（露頭列選到尾巴不消失）、左右鍵在 chip 間移動。 */
+   橫捲列把選中 chip 捲進可見範圍（露頭列選到尾巴不消失）、左右鍵在 chip 間移動。
+   motion transitions（同日使用者判過渡漸變沒設計好）：內容不再 display 瞬切——
+   shared axis X（往右選內容往左走）＋FLIP 留卡滑位＋新卡 fade stagger；
+   精選區進出走 fade through（exit 90ms→enter 210ms）。參數 assets/jumi-transitions.js。 */
 function chipPop(ch){ch.classList.remove('jumi-pop');void ch.offsetWidth;ch.classList.add('jumi-pop');
   ch.addEventListener('animationend',()=>ch.classList.remove('jumi-pop'),{once:true});}
-chips.forEach(ch=>ch.addEventListener('click',()=>{filter=(filter===ch.dataset.filter&&filter!=='game')?'game':ch.dataset.filter;apply();chipPop(ch);
-  ch.scrollIntoView({behavior:reduceMotion.matches?'auto':'smooth',block:'nearest',inline:'nearest'});scrollToResults();}));
+let filterAnimToken=0;
+function applyAnimated(dir){
+  if(reduceMotion.matches||!window.JumiTransition){apply();return;}
+  const token=++filterAnimToken;
+  const feat=document.getElementById('featured');
+  const willShow=!(q.value.trim()||(filter!=='all'&&filter!=='game'));
+  const featVisible=feat.style.display!=='none';
+  const run=()=>{if(token!==filterAnimToken)return;
+    feat.getAnimations().forEach(a=>a.cancel());
+    JumiTransition.flip(grid,apply,dir);
+    if(willShow&&!featVisible)feat.animate(
+      [{transform:'translateX('+(dir*18)+'px)',opacity:0},{transform:'translateX(0)',opacity:1}],
+      {duration:210,easing:JumiTransition.ease.enter});};
+  if(featVisible&&!willShow){
+    feat.animate([{transform:'translateX(0)',opacity:1},
+      {transform:'translateX('+(-dir*16)+'px)',opacity:0}],
+      {duration:90,easing:JumiTransition.ease.exit,fill:'forwards'});
+    setTimeout(run,90);
+  }else run();
+}
+chips.forEach(ch=>ch.addEventListener('click',()=>{
+  const prevIdx=chips.findIndex(x=>x.dataset.filter===filter);
+  filter=(filter===ch.dataset.filter&&filter!=='game')?'game':ch.dataset.filter;
+  const dir=Math.sign(chips.indexOf(ch)-prevIdx)||1;
+  chips.forEach(x=>x.setAttribute('aria-pressed',x.dataset.filter===filter?'true':'false'));
+  chipPop(ch);applyAnimated(dir);
+  ch.scrollIntoView({behavior:reduceMotion.matches?'auto':'smooth',block:'nearest',inline:'nearest'});
+  if(!resultsInView())scrollToResults();}));
 document.querySelector('.toolbar-in')?.addEventListener('keydown',e=>{
   if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
   const i=chips.indexOf(document.activeElement);if(i<0)return;e.preventDefault();
   const n=e.key==='Home'?0:e.key==='End'?chips.length-1:(i+(e.key==='ArrowRight'?1:-1)+chips.length)%chips.length;
   chips[n].focus();chips[n].scrollIntoView({block:'nearest',inline:'nearest'});});
-if(clearBtn)clearBtn.addEventListener('click',()=>{filter='game';q.value='';expanded=false;apply();});
+if(clearBtn)clearBtn.addEventListener('click',()=>{filter='game';q.value='';expanded=false;applyAnimated(-1);});
 const moreBtn=document.getElementById('showMore');
 moreBtn?.addEventListener('click',()=>{limit+=PAGE_SIZE;apply();});
 if(moreBtn&&'IntersectionObserver' in window){new IntersectionObserver(es=>{if(es[0].isIntersecting&&!moreBtn.hidden){limit+=PAGE_SIZE;apply();}},{rootMargin:'600px'}).observe(moreBtn);}
@@ -1816,7 +1845,7 @@ tracks.forEach(function(t){t.btn.addEventListener('click',function(){
 tracks.forEach(function(u){u.btn.textContent=u.label;u.btn.setAttribute('aria-pressed','false');});
 if(on===t.file){JumiMusic.stop();on=null;return;}
 JumiMusic.mountButton();JumiMusic.play(t.file,0.5);on=t.file;t.btn.textContent='⏸ '+t.label.replace('🎵 ','')+'播放中';t.btn.setAttribute('aria-pressed','true');});});})();
-</script><script src="assets/mobile.js" defer></script><script>/* 分享鈕搬進 footer，不浮在卡片上蓋卡（2026-12-17 QA；2026-12-31 還原：4b2c1d1 footer 清理誤刪此段，CSS body>#jumi-share{display:none} 仍在，首頁分享鈕整顆隱形） */(function(){var t=setInterval(function(){var b=document.getElementById("jumi-share");if(!b)return;clearInterval(t);var nav=document.querySelector("footer nav");if(nav){b.textContent="📤 分享焗米";nav.appendChild(b);}},200);setTimeout(function(){clearInterval(t);},8000);})();</script><div id="jumi-consent" style="display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#222;color:#fff;padding:12px;border-radius:12px;font-size:14px"><span aria-label="數一下來玩的人？不數也能玩喵。">數來玩的人？</span><button onclick="jumiConsentGrant();document.getElementById('jumi-consent').style.display='none'">好，數吧</button> <button onclick="jumiConsentDeny();document.getElementById('jumi-consent').style.display='none'">不要</button></div><script>try{if(!localStorage.getItem('jumi-analytics-consent'))document.getElementById('jumi-consent').style.display='flex'}catch(e){}</script>
+</script><script src="assets/jumi-transitions.js" defer></script><script src="assets/mobile.js" defer></script><script>/* 分享鈕搬進 footer，不浮在卡片上蓋卡（2026-12-17 QA；2026-12-31 還原：4b2c1d1 footer 清理誤刪此段，CSS body>#jumi-share{display:none} 仍在，首頁分享鈕整顆隱形） */(function(){var t=setInterval(function(){var b=document.getElementById("jumi-share");if(!b)return;clearInterval(t);var nav=document.querySelector("footer nav");if(nav){b.textContent="📤 分享焗米";nav.appendChild(b);}},200);setTimeout(function(){clearInterval(t);},8000);})();</script><div id="jumi-consent" style="display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#222;color:#fff;padding:12px;border-radius:12px;font-size:14px"><span aria-label="數一下來玩的人？不數也能玩喵。">數來玩的人？</span><button onclick="jumiConsentGrant();document.getElementById('jumi-consent').style.display='none'">好，數吧</button> <button onclick="jumiConsentDeny();document.getElementById('jumi-consent').style.display='none'">不要</button></div><script>try{if(!localStorage.getItem('jumi-analytics-consent'))document.getElementById('jumi-consent').style.display='flex'}catch(e){}</script>
 <script>(function(){function clean(r){r.querySelectorAll(".card h3,.feat-body h3").forEach(function(h){h.textContent=h.textContent.replace(/^[^\u3400-\u9fffA-Za-z0-9]+/,"")})}clean(document);new MutationObserver(function(){clean(document)}).observe(document.getElementById("todayCard"),{childList:true})})();</script>
 </body>
 </html>

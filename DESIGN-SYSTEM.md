@@ -70,10 +70,10 @@ state layer）、Telegram 單選 chip 填色一眼認＋形狀節奏、Poki 分�
 - **主** `.jumi-btn2`：唯一固體橘＋墨描邊＋4px 硬陰影，一屏一顆（橘是電壓）。
 - **次** `.jumi-btn2--secondary`（`--ghost` 別名）：白面＋描邊＋3px 陰影。
 - **三** `.jumi-btn2--text`：無框、橘底線，給次要入口（貓城/搶貓那種）。
-- **篩選 chip** `.jumi-chip`（`.chip` 別名）：未選安靜（淡描邊、透明底、700 字、14px 圓角、無陰影）；
+- **篩選 chip** `.jumi-chip`（`.chip` 別名）：未選安靜（淡描邊、透明底、800 字、14px 圓角、無陰影）；
   hover 奶油 tint＋微浮（只限真 hover 裝置）；按下 60ms 壓扁 .94；
   選中（`aria-pressed/selected/current="true"`）填墨棕＋奶油字＋橘勾寬度展開＋全圓角變形
-  ＋3px 橘硬陰影＋900 字；JS 加 `.jumi-pop` 320ms overshoot 一次。
+  ＋3px 橘硬陰影（字重不跳，800 固定）；JS 加 `.jumi-pop` 300ms overshoot 一次。
   勾推開鄰居是回饋不是 bug（Material 同理）。觸控高 mobile.css 48px 保底。
 - **chip 列** `.jumi-chiprow`：不換行、不壓縮、橫捲、右緣 mask 露頭；
   選中 chip `scrollIntoView({inline:'nearest'})` 不消失；鍵盤左右/Home/End 在列內移動（首頁 toolbar 已接）。
@@ -86,6 +86,25 @@ state layer）、Telegram 單選 chip 填色一眼認＋形狀節奏、Poki 分�
 - **按壓：按下 60ms 壓扁（scale .96~.98 或 translate 硬陰影），放開 350ms overshoot 彈回。**
   禁止 120ms 對稱 transition（舊 motion.css 病：按下太慢、放開沒回彈）。
 - 時長紀律：180/220/260/300/320/350/380ms 擇一標明，不准隨手寫；pop 220、modal 300、page 380。
+
+## Motion transitions（2026-12-31 使用者判 filter 過渡漸變沒設計好）
+病因：chip 填色 180／勾 220／圓角 260／陰影 350 四種時長混搭＋字重瞬跳＋pop 跟
+transition 打架；內容切換 display 瞬切零過渡。學 Material 3 transition patterns 修：
+- **曲線 token**：`--jumi-ease-emphasized` `(.2,0,0,1)` 容器變形/共享軸；
+  `--jumi-ease-enter` `(.05,.7,.1,1)` emphasized-decelerate 進場；
+  `--jumi-ease-exit` `(.3,0,.8,.15)` emphasized-accelerate 退場。
+  時長 token：`--jumi-dur-select` 240、`--jumi-dur-exit` 90、`--jumi-dur-enter` 210、
+  `--jumi-dur-shared-axis` 300。三處同值：jumi-design.css／mobile.css／motion.css（--m-* 別名），
+  JS 版 `assets/jumi-transitions.js`。
+- **Container transform（chip 本體）**：填色/字色/描邊/圓角/陰影/勾全部 240ms emphasized
+  同步變形，陰影從透明 0 插值（不准 none→有值瞬跳）；字重固定不跳。
+- **Shared axis X（篩選內容）**：往右選＝forward，內容往左走；留下的卡 FLIP 滑到新位置
+  300ms emphasized，新卡沿軸淡入 240ms enter＋22ms stagger（上限 132ms）。
+- **Fade through（精選區進出）**：exit 90ms 加速淡出→換手→enter 210ms 減速淡入，總 300ms。
+  卡片/排行榜 tab 進場 240ms enter（shared-axis 家族，非 fade-through）。
+- 排行榜換榜：標題/說明/榜單 shared-axis 進場＋名次列 stagger。
+- 搜尋打字不動畫（即時回饋優先）；reduced-motion 全部瞬間換手。
+- 禁：各屬性各跑各的時長、display 瞬切當過渡、兩個 smooth scroll 同時搶。
 - 數值過渡（分數/進度）預設 200ms、首幀不動畫（AnimatedFloat 概念）。
 - forming 文字（語音/生成）：逐字 60% scale pop、22ms stagger、draft 50% alpha→確認 settle 300ms。
 - toast 用統一 bulletin（底部浮出 320ms quint），不准各頁 alert/小字。

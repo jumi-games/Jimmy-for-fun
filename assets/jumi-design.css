@@ -45,6 +45,14 @@
   --jumi-ease:cubic-bezier(.23,1,.32,1);
   --jumi-ease-pop:cubic-bezier(.34,1.56,.64,1);
   --jumi-press-in:60ms;--jumi-press-out:350ms;
+  /* motion transitions（2026-12-31 學 Material 3）：過渡漸變要有編舞，不是各屬性各跑各的。
+     emphasized = 容器變形/共享軸；enter = emphasized-decelerate（進場減速）；
+     exit = emphasized-accelerate（退場加速）。時長：select 240、fade-through 90+210=300、
+     shared-axis 300。JS 版同值在 assets/jumi-transitions.js。 */
+  --jumi-ease-emphasized:cubic-bezier(.2,0,0,1);
+  --jumi-ease-enter:cubic-bezier(.05,.7,.1,1);
+  --jumi-ease-exit:cubic-bezier(.3,0,.8,.15);
+  --jumi-dur-select:240ms;--jumi-dur-exit:90ms;--jumi-dur-enter:210ms;--jumi-dur-shared-axis:300ms;
   /* 舊名相容（jumi-ui.css / 既有頁） */
   --jumi-orange:var(--jumi-accent);--jumi-orange-deep:var(--jumi-accent-deep);
   --jumi-cream:var(--jumi-surface);--jumi-ink:var(--jumi-on-surface);
@@ -110,19 +118,28 @@
 .jumi-btn2:disabled,.jumi-btn2[aria-disabled="true"]{opacity:.45;pointer-events:none}
 /* 篩選 chip（.chip 為既有頁別名）：學 Material 3 Expressive 選中打勾＋圓角變形、
    Telegram 單選填色一眼認、Poki 橫捲露頭。未選安靜（淡描邊、無陰影、700 字），
-   選中填墨棕＋橘勾＋硬陰影＋900 字＋全圓角；勾用寬度展開動畫，鄰居被推開是回饋不是 bug。
+   選中填墨棕＋橘勾＋硬陰影＋全圓角；勾用寬度展開動畫，鄰居被推開是回饋不是 bug。
+   過渡編舞（container transform）：填色/字色/描邊/圓角/陰影/勾全部同一節奏
+   240ms emphasized 同步變形；舊版 180/220/260/350 四種時長混搭＋字重 700→900 瞬跳，
+   看起來就是漸變沒設計好。字重固定 800 不跳，層級靠填色分。
    觸控高 44px（mobile.css 全站 48px 保底在無自寫覆寫時生效）。 */
 .jumi-chip,.chip{display:inline-flex;align-items:center;justify-content:center;gap:0;flex:0 0 auto;
   min-height:44px;padding:8px 15px;border:2px solid rgba(58,36,16,.42);border-radius:14px;
   background:transparent;color:var(--jumi-on-surface);
-  font-family:var(--jumi-font);font-size:.95rem;font-weight:700;line-height:1.2;white-space:nowrap;
+  font-family:var(--jumi-font);font-size:.95rem;font-weight:800;line-height:1.2;white-space:nowrap;
   cursor:pointer;text-decoration:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
-  transition:transform var(--jumi-press-out) var(--jumi-ease-pop),box-shadow var(--jumi-press-out) var(--jumi-ease-pop),
-    background-color 180ms var(--jumi-ease),color 180ms var(--jumi-ease),border-color 180ms var(--jumi-ease),
-    border-radius 260ms var(--jumi-ease-pop)}
+  box-shadow:0 0 0 rgba(242,140,19,0);
+  transition:transform var(--jumi-press-out) var(--jumi-ease-pop),
+    background-color var(--jumi-dur-select) var(--jumi-ease-emphasized),
+    color var(--jumi-dur-select) var(--jumi-ease-emphasized),
+    border-color var(--jumi-dur-select) var(--jumi-ease-emphasized),
+    border-radius var(--jumi-dur-select) var(--jumi-ease-emphasized),
+    box-shadow var(--jumi-dur-select) var(--jumi-ease-emphasized)}
 .jumi-chip::before,.chip::before{content:"✓";display:inline-block;width:0;overflow:hidden;opacity:0;
-  color:var(--jumi-accent);font-weight:900;transform:scale(.4) rotate(-30deg);
-  transition:width 220ms var(--jumi-ease-pop),opacity 160ms var(--jumi-ease),transform 260ms var(--jumi-ease-pop)}
+  color:var(--jumi-accent);font-weight:900;transform:scale(.5);
+  transition:width var(--jumi-dur-select) var(--jumi-ease-emphasized),
+    opacity var(--jumi-dur-select) var(--jumi-ease-enter),
+    transform var(--jumi-dur-select) var(--jumi-ease-enter)}
 @media(hover:hover) and (pointer:fine){
   .jumi-chip:hover,.chip:hover{background:var(--jumi-surface-3);border-color:var(--jumi-outline);transform:translateY(-1px)}
 }
@@ -131,15 +148,16 @@
 .jumi-chip[aria-selected="true"],.chip[aria-selected="true"],
 .jumi-chip[aria-current="true"],.chip[aria-current="true"]{
   background:var(--jumi-on-surface);color:var(--jumi-surface);border-color:var(--jumi-outline);
-  border-radius:var(--jumi-r-pill);font-weight:900;box-shadow:3px 3px 0 var(--jumi-accent)}
+  border-radius:var(--jumi-r-pill);box-shadow:3px 3px 0 var(--jumi-accent)}
 .jumi-chip[aria-pressed="true"]::before,.chip[aria-pressed="true"]::before,
 .jumi-chip[aria-selected="true"]::before,.chip[aria-selected="true"]::before,
 .jumi-chip[aria-current="true"]::before,.chip[aria-current="true"]::before{
-  width:1.15em;opacity:1;transform:scale(1) rotate(0)}
+  width:1.15em;opacity:1;transform:scale(1)}
 .jumi-chip:disabled,.chip:disabled{opacity:.45;pointer-events:none}
-/* 選中瞬間的 pop（JS 加 .jumi-pop 後移除；reduced-motion 由全站層壓掉） */
-@keyframes jumi-chip-pop{0%{transform:scale(.92,.9)}55%{transform:scale(1.06,1.05)}100%{transform:scale(1)}}
-.jumi-chip.jumi-pop,.chip.jumi-pop{animation:jumi-chip-pop 320ms var(--jumi-ease-pop)}
+/* 選中瞬間的 pop（JS 加 .jumi-pop 後移除；與 container transform 同起點同收尾，
+   overshoot 寫在 keyframe 裡、曲線用 enter，不再跟 transition transform 打架） */
+@keyframes jumi-chip-pop{0%{transform:scale(.94,.92)}45%{transform:scale(1.05,1.04)}100%{transform:scale(1)}}
+.jumi-chip.jumi-pop,.chip.jumi-pop{animation:jumi-chip-pop var(--jumi-dur-shared-axis) var(--jumi-ease-enter)}
 /* chip 橫捲列：不換行、不壓縮、右緣露頭提示還有（mask 漸層），選中 chip 由 JS scrollIntoView */
 .jumi-chiprow{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;
   -webkit-overflow-scrolling:touch;padding:4px 2px;scroll-padding-inline:16px;
