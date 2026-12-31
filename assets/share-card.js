@@ -238,6 +238,18 @@
       });
     }).catch(function () { return null; });
   }
+  /* 圖卡分享的 text 必須自帶完整連結（2027-01-01）：帶 files 時許多分享
+     目標只留圖+text、丟掉 url 欄位，朋友收到戰書卻沒有可點的同一局連結；
+     圖卡底部只印去 query 的短網址，手打也進不了同一局。複製路徑早已
+     text+url，唯獨原生圖卡路徑漏了。url 欄位保留（支援的目標照用），
+     text 已含同一條連結就不重複，防雙連結。 */
+  function shareText(text, url) {
+    text = String(text || '');
+    if (!url) return text;
+    url = String(url);
+    if (text.indexOf(url) >= 0) return text;
+    return text ? text + ' ' + url : url;
+  }
   /* 只負責帶圖分享；計數由呼叫端（core/mobile 唯一送出點）處理 */
   function share(opts) {
     opts = opts || {};
@@ -246,7 +258,7 @@
     }
     return file(opts).then(function (f) {
       if (!f || !navigator.canShare({ files: [f] })) return 'unsupported';
-      var payload = { files: [f], title: opts.title || document.title, text: opts.text || '' };
+      var payload = { files: [f], title: opts.title || document.title, text: shareText(opts.text, opts.url) };
       if (opts.url) payload.url = opts.url;
       return navigator.share(payload).then(function () { return 'shared'; })
         .catch(function (e) {
@@ -255,7 +267,7 @@
     });
   }
 
-  global.JumiCard = { derive: derive, draw: draw, file: file, share: share, _assetUrl: assetUrl };
+  global.JumiCard = { derive: derive, draw: draw, file: file, share: share, _assetUrl: assetUrl, _shareText: shareText };
   /* 預載貓圖：結算按分享時圖已在快取，不吃 user activation */
   if (typeof document !== 'undefined' && document.readyState !== 'loading') loadCat();
   else if (typeof document !== 'undefined') {

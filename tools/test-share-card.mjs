@@ -34,6 +34,19 @@ ok('custom lines pass through', C.derive({ lines: ['A', 'B'], stamp: 'S' }).line
 ok('score from opts wins', C.derive({ text: '沒分數', score: 42 }).lines[0].includes('42'));
 ok('asset url from script src', C._assetUrl('jumi-sit-trim.webp') === 'https://x/assets/jumi-sit-trim.webp');
 
+// 圖卡 payload 連結存活（2027-01-01）：帶 files 時分享目標常丟 url 欄位，
+// text 必須自帶完整同一局連結；已含不重複、無 url 不炸、空 text 只剩連結
+const challengeUrl = 'https://jumi-games.pages.dev/a2ui/?seed=42&p=x&vs=619&vw=1';
+ok('share text embeds full url', C._shareText('我 619 分，換你', challengeUrl) === '我 619 分，換你 ' + challengeUrl);
+const already = '我 619 分 ' + challengeUrl;
+ok('share text no duplicate url', C._shareText(already, challengeUrl) === already &&
+  C._shareText(already, challengeUrl).split(challengeUrl).length === 2);
+ok('share text without url does not crash', C._shareText('我 619 分', undefined) === '我 619 分' &&
+  C._shareText('我 619 分', '') === '我 619 分' && C._shareText(undefined, undefined) === '');
+ok('share text empty text is just url', C._shareText('', challengeUrl) === challengeUrl);
+// 行為守衛綁住 share() 本體：payload 的 text 必須走 shareText，退回 opts.text 原樣就紅
+ok('share payload text goes through shareText', /text:\s*shareText\(opts\.text,\s*opts\.url\)/.test(src));
+
 // 全站接線：core + mobile 都自動帶圖，copy 不帶
 const core = readFileSync(new URL('../assets/jumi-core.js', import.meta.url), 'utf8');
 const mobile = readFileSync(new URL('../assets/mobile.js', import.meta.url), 'utf8');
