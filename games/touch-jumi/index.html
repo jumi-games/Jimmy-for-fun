@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>摸摸焗米｜焗米</title>
+<meta name="description" content="焗米本人坐在夜市攤位上。摸她、拖她、丟罐頭給她接——她會追、會跳、會喵。45 秒餵食挑戰，同一陣風丟給朋友比。">
+<meta name="author" content="焗米遊戲公司">
+<meta property="og:type" content="website">
+<meta property="og:title" content="摸摸焗米｜焗米">
+<meta property="og:description" content="摸她、拖她、丟罐頭給她接。她是活的，你來碰碰看。">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/touch-jumi/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/touch-jumi.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="摸摸焗米｜焗米">
+<meta name="twitter:description" content="摸她、拖她、丟罐頭給她接。她是活的。">
+<meta name="twitter:image" content="https://jumi-games.pages.dev/assets/covers/touch-jumi.webp">
+<link rel="stylesheet" href="../../assets/jumi-design.css">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{font-family:var(--jumi-font);background:#1d130b;color:var(--jumi-on-surface);
+  min-height:100dvh;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;
+  -webkit-touch-callout:none}
+#app{flex:1;width:100%;max-width:460px;margin:0 auto;padding:16px 12px calc(10px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;min-height:0}
+#head{display:flex;align-items:flex-end;gap:10px;padding-right:52px}
+#head .txt{flex:1;min-width:0}
+h1{margin:2px 0 0;font-family:var(--jumi-font-display);font-weight:900;font-size:2rem;line-height:1.05;
+  text-shadow:0 2px 0 rgba(0,0,0,.55),0 0 26px rgba(242,140,19,.35)}
+h1 .hot{color:var(--jumi-accent)}
+#bubble{margin-top:6px;display:inline-block;background:var(--jumi-surface-2);color:var(--jumi-on-surface);
+  border:2px solid var(--jumi-outline);border-radius:14px;padding:4px 12px;font-weight:800;font-size:.9rem;
+  box-shadow:3px 3px 0 rgba(0,0,0,.5);max-width:100%}
+#mute{position:absolute;top:26px;right:12px;width:44px;height:44px;border:2px solid var(--jumi-outline);
+  border-radius:var(--jumi-r-control);background:var(--jumi-surface-2);color:var(--jumi-on-surface);
+  font-size:18px;cursor:pointer;box-shadow:3px 3px 0 rgba(0,0,0,.5);z-index:5}
+#hud{display:flex;gap:8px;margin:10px 0 8px;padding-left:52px}
+.hudchip{flex:1;text-align:center;background:var(--jumi-surface-2);border:2px solid var(--jumi-outline);
+  border-radius:var(--jumi-r-control);padding:5px 2px;font-weight:900;font-size:.95rem;box-shadow:3px 3px 0 rgba(0,0,0,.45)}
+.hudchip small{display:block;font-size:.68rem;font-weight:800;opacity:.75;letter-spacing:.08em}
+.hudchip.hot{color:var(--jumi-accent)}
+#stageWrap{position:relative;flex:1;min-height:340px;border:2px solid var(--jumi-outline);border-radius:18px;
+  overflow:hidden;box-shadow:5px 5px 0 rgba(0,0,0,.5);background:#241407}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}
+#windChip{position:absolute;bottom:12px;left:10px;background:rgba(29,19,11,.82);border:2px solid var(--jumi-outline);
+  border-radius:999px;padding:3px 12px;font-weight:900;font-size:.85rem;pointer-events:none}
+#timeChip{position:absolute;top:10px;right:10px;background:var(--jumi-accent);color:var(--jumi-on-accent);
+  border:2px solid var(--jumi-outline);border-radius:999px;padding:3px 14px;font-weight:900;font-size:1rem;
+  pointer-events:none;display:none}
+#bar{display:flex;gap:8px;margin-top:10px;align-items:stretch}
+#hint{flex:1;display:flex;align-items:center;font-weight:800;font-size:.88rem;line-height:1.35;opacity:.92}
+.btn{min-height:48px;border:2px solid var(--jumi-outline);border-radius:var(--jumi-r-control);
+  font-family:var(--jumi-font);font-weight:900;font-size:1rem;padding:8px 16px;cursor:pointer;
+  background:var(--jumi-surface-2);color:var(--jumi-on-surface);box-shadow:3px 3px 0 rgba(0,0,0,.5)}
+.btn.primary{background:var(--jumi-accent);color:var(--jumi-on-accent)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(0,0,0,.5)}
+#overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+  background:rgba(20,11,4,.62);z-index:4;padding:18px}
+#card{background:var(--jumi-surface-2);border:2px solid var(--jumi-outline);border-radius:18px;
+  box-shadow:6px 6px 0 rgba(0,0,0,.55);padding:20px 18px;text-align:center;max-width:340px;width:100%}
+#card h2{margin:0 0 6px;font-family:var(--jumi-font-display);font-size:1.7rem;font-weight:900}
+#card p{margin:6px 0;font-weight:800;line-height:1.5}
+#card .big{font-size:2.6rem;font-weight:900;color:var(--jumi-accent);line-height:1.1}
+#card .row{display:flex;gap:8px;margin-top:14px}
+#card .row .btn{flex:1}
+#credit{text-align:center;font-size:.72rem;opacity:.55;margin-top:8px;font-weight:700}
+@media (max-height:640px){h1{font-size:1.6rem}#bubble{font-size:.82rem}.hudchip{font-size:.85rem}}
+</style>
+</head>
+<body>
+<div class="jumi-awning jumi-awning--fixed" aria-hidden="true"></div>
+<button id="mute" aria-label="靜音">♪</button>
+<main id="app">
+  <div id="head"><div class="txt">
+    <h1>摸摸<span class="hot">焗米</span></h1>
+    <span id="bubble">喵。摸我，或丟罐頭給我接。</span>
+  </div></div>
+  <div id="hud">
+    <div class="hudchip"><small>吃到罐頭</small><span id="hudCans">0</span></div>
+    <div class="hudchip hot"><small>分數</small><span id="hudScore">0</span></div>
+    <div class="hudchip"><small>連吃</small><span id="hudCombo">×0</span></div>
+    <div class="hudchip"><small>好感</small><span id="hudLove">♥ 0</span></div>
+  </div>
+  <div id="stageWrap">
+    <canvas id="stage" aria-label="焗米坐在夜市攤位上，可以摸她、拖她、丟罐頭給她接"></canvas>
+    <div id="windChip">風 · 靜</div>
+    <div id="timeChip">45</div>
+    <div id="overlay"><div id="card">
+      <h2 id="cardTitle">吃飽了喵</h2>
+      <div class="big" id="cardScore">0</div>
+      <p id="cardText"></p>
+      <div class="row">
+        <button class="btn primary" id="shareBtn">丟給朋友比</button>
+        <button class="btn" id="againBtn">再餵一次</button>
+      </div>
+    </div></div>
+  </div>
+  <div id="bar">
+    <div id="hint">摸她會呼嚕，拖她會飛，往上甩丟罐頭她會跳起來接。看燈籠，風會吹偏。</div>
+    <button class="btn primary" id="challengeBtn">45 秒挑戰</button>
+  </div>
+  <div id="credit">焗米本人 · 引擎 Blood WASM 真跑</div>
+</main>
+<script>
+(function(){
+'use strict';
+/* ===== Blood engine (WASM) + identical JS mirror fallback =====
+   Every frame Blood steps: squash spring, her pursuit, can ballistics
+   with wind, burst particles, deterministic throw sky, score.
+   Source: blood-lab/touch-jumi/main.blood (Blood 0.0.28). */
+var OFF=10000000;
+function unpack(p){return [Number(p/4294967296n)-OFF, Number(p%4294967296n)-OFF];}
+function clamp(v,lo,hi){return v<lo?lo:v>hi?hi:v;}
+var mirror={
+  spring:function(pos,vel,target,stiff,damp,dt){dt=clamp(dt,1,50);
+    var vel2=vel+Math.trunc((stiff*(target-pos)-damp*vel)*dt/1000);
+    return [pos+Math.trunc(vel2*dt/1000),vel2];},
+  catStep:function(x,vx,target,dt){dt=clamp(dt,1,50);
+    var want=clamp((target-x)*7,-118000,118000);
+    var vx2=vx+clamp(want-vx,-820*dt,820*dt);
+    return [clamp(x+Math.trunc(vx2*dt/1000),9000,91000),vx2];},
+  canX:function(x,vx,wind,dt){dt=clamp(dt,1,50);var vx2=vx+Math.trunc(wind*dt/1000);
+    return [x+Math.trunc(vx2*dt/1000),vx2];},
+  canY:function(y,vy,dt){dt=clamp(dt,1,50);var vy2=vy+245*dt;
+    return [y+Math.trunc(vy2*dt/1000),vy2];},
+  spawn:function(seed,idx){var h=mix(mix(0xcbf29ce484222325n,BigInt(seed>>>0)),BigInt(idx+1));
+    return [Number(h%52001n)-26000, h%7n===3n?1:0];},
+  score:function(combo,golden,perfect){var b=100+clamp(combo,0,12)*25;
+    if(golden)b*=3; return perfect?b+50:b;},
+  particle:function(seed,idx,t){var h=mix(mix(0x84222325cbf29ce4n,BigInt(seed>>>0)),BigInt(idx+17));
+    var dirx=Number(h%2001n)-1000, speed=14000+Number(h/2001n%16000n),
+        up=26000+Number(h/32032001n%22000n); t=clamp(t,0,1400);
+    return [Math.trunc(dirx*speed*t/1000000), Math.trunc(-up*t/1000)+Math.trunc(90*t*t/1000)];}
+};
+function mix(h,x){h^=(x+0x9e3779b97f4a7c15n)&0xffffffffffffffffn;
+  h=(h*0xbf58476d1ce4e5b9n)&0xffffffffffffffffn; return (h^(h>>27n))&0xffffffffffffffffn;}
+var eng=mirror, engineName='mirror', engCalls=0;
+fetch('touch_jumi.wasm').then(function(r){return r.arrayBuffer();})
+.then(function(b){return WebAssembly.instantiate(b,{});})
+.then(function(res){var e=res.instance.exports;
+  if(e.__wasm_call_ctors)e.__wasm_call_ctors();
+  eng={
+    spring:function(a,b,c,d,f,g){engCalls++;return unpack(e.jumi_spring(BigInt(a|0),BigInt(b|0),BigInt(c|0),BigInt(d|0),BigInt(f|0),BigInt(g|0)));},
+    catStep:function(a,b,c,d){engCalls++;return unpack(e.jumi_cat_step(BigInt(a|0),BigInt(b|0),BigInt(c|0),BigInt(d|0)));},
+    canX:function(a,b,c,d){engCalls++;return unpack(e.jumi_can_x(BigInt(a|0),BigInt(b|0),BigInt(c|0),BigInt(d|0)));},
+    canY:function(a,b,c){engCalls++;return unpack(e.jumi_can_y(BigInt(a|0),BigInt(b|0),BigInt(c|0)));},
+    spawn:function(s,i){engCalls++;return unpack(e.jumi_spawn(BigInt(s>>>0),BigInt(i)));},
+    score:function(a,b,c){engCalls++;return Number(e.jumi_score(BigInt(a|0),BigInt(b|0),BigInt(c|0)));},
+    particle:function(s,i,t){engCalls++;return unpack(e.jumi_particle(BigInt(s>>>0),BigInt(i),BigInt(t|0)));}
+  };
+  engineName='blood-wasm'; nextThrow();
+}).catch(function(){/* mirror stays, same math */});
+
+/* ===== state (stage milli-units, 100000 x 100000, y down) ===== */
+var qs=new URLSearchParams(location.search);
+var seed=(parseInt(qs.get('seed'),10)||Math.floor(Math.random()*900000)+10000)>>>0;
+var target=parseInt(qs.get('target'),10), by=(qs.get('by')||'').slice(0,12);
+var cat={x:50000,vx:0,y:0,vy:0,air:false,squash:1000,squashV:0,leap:0,leapV:0,tilt:0,face:1};
+var can=null, throwIdx=0, wind=0, golden=0;
+var score=0,cans=0,combo=0,bestCombo=0,love=parseInt(localStorage.getItem('touch-jumi-love')||'0',10)||0;
+var mode='free', timeLeft=0, pointer={x:50000,y:40000,down:false};
+var bursts=[], bubbleTimer=0;
+var bubble=document.getElementById('bubble');
+function say(t,hold){bubble.textContent=t;bubbleTimer=hold||2600;}
+function nextThrow(){var s=eng.spawn(seed,throwIdx);wind=s[0];golden=s[1];updateWind();}
+function updateWind(){
+  var w=document.getElementById('windChip');
+  var arrows=wind<-14000?'←←':wind<-4500?'←':wind>14000?'→→':wind>4500?'→':'·';
+  w.textContent='風 '+arrows+(golden?' · 金罐頭！':'');
+  w.style.color=golden?'#ffb35c':'';
+}
+function hud(){
+  document.getElementById('hudCans').textContent=cans;
+  document.getElementById('hudScore').textContent=score;
+  document.getElementById('hudCombo').textContent='×'+combo;
+  document.getElementById('hudLove').textContent='♥ '+love;
+}
+nextThrow(); hud();
+if(isFinite(target)&&target>0)say((by||'朋友')+' 餵了 '+target+' 分。同一陣風，你餵得比他多嗎？按 45 秒挑戰。',6000);
+
+/* ===== sound: real meow/purr + synth contact ===== */
+var muted=false,ac=null,bgm=null,purr=null,meowIdx=0;
+document.getElementById('mute').onclick=function(){muted=!muted;this.textContent=muted?'✕':'♪';
+  if(bgm){if(muted)bgm.pause();else bgm.play().catch(function(){});}
+  if(purr&&muted)purr.pause();};
+function startAudio(){if(muted)return;
+  if(!bgm){bgm=new Audio('../../assets/music/bgm-purr-healing-loop.mp3');
+    bgm.loop=true;bgm.volume=.12;bgm.play().catch(function(){});}}
+function tone(f,d,type,g,slide){if(muted)return;try{
+  ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+  if(ac.state==='suspended')ac.resume();
+  var o=ac.createOscillator(),v=ac.createGain();o.type=type||'sine';
+  o.frequency.setValueAtTime(f,ac.currentTime);
+  if(slide)o.frequency.exponentialRampToValueAtTime(slide,ac.currentTime+d);
+  v.gain.setValueAtTime(g||.1,ac.currentTime);
+  v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);
+  o.connect(v);v.connect(ac.destination);o.start();o.stop(ac.currentTime+d);}catch(e){}}
+var MEOWS=['meow-03.mp3','meow-06.mp3','meow-07.mp3','meow-02.mp3'];
+function meow(){if(muted)return;try{
+  var a=new Audio('../../assets/meow/'+MEOWS[meowIdx++%MEOWS.length]);
+  a.volume=.8;a.play().catch(function(){});}catch(e){}}
+function purrOn(){if(muted)return;
+  if(!purr){purr=new Audio('../../assets/meow/purr-01.mp3');purr.loop=true;purr.volume=.5;}
+  purr.play().catch(function(){});}
+function purrOff(){if(purr)purr.pause();}
+function jingle(){if(muted)return;try{var a=new Audio('../../assets/music/jingle-victory.mp3');
+  a.volume=.5;a.play().catch(function(){});}catch(e){}}
+
+/* ===== canvas ===== */
+var cv=document.getElementById('stage'),ctx=cv.getContext('2d');
+var W=390,H=520,DPR=1;
+function resize(){var r=cv.parentElement.getBoundingClientRect();
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;}
+window.addEventListener('resize',resize);
+var bgImg=new Image();bgImg.src='../../assets/bg-night-market-alley.webp';
+var catImg=new Image();catImg.src='../../assets/jumi-sit-trim.webp';
+function sx(x){return x/100000*W;} function sy(y){return y/100000*H;}
+var COUNTER=86000, MOUTH_Y=54000;
+
+function burst(x,y,kind,n){
+  bursts.push({x:x,y:y,kind:kind,n:n||16,t0:performance.now(),seed:(Math.random()*1e9)>>>0});
+}
+function drawCan(x,y,rot,gold,scale){
+  ctx.save();ctx.translate(sx(x),sy(y));ctx.rotate(rot);ctx.scale(scale,scale);
+  var w=W*0.085,h=w*1.18;
+  ctx.fillStyle=gold?'#f7b731':'#e8e2d4';
+  ctx.strokeStyle='#3a2410';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.roundRect(-w/2,-h/2,w,h,5);ctx.fill();ctx.stroke();
+  ctx.fillStyle=gold?'#c47f02':'#d84f35';ctx.fillRect(-w/2,-h*0.18,w,h*0.42);
+  ctx.strokeRect(-w/2,-h*0.18,w,h*0.42);
+  ctx.fillStyle='#fff6e9';ctx.font='900 '+(w*0.52)+'px sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('魚',0,h*0.03);
+  ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(-w/2,-h/2,w,h*0.14);
+  ctx.restore();
+}
+function draw(now){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.clearRect(0,0,W,H);
+  if(bgImg.complete&&bgImg.naturalWidth){
+    var s=Math.max(W/bgImg.naturalWidth,H/bgImg.naturalHeight);
+    ctx.drawImage(bgImg,(W-bgImg.naturalWidth*s)/2,(H-bgImg.naturalHeight*s)/2,
+      bgImg.naturalWidth*s,bgImg.naturalHeight*s);
+    ctx.fillStyle='rgba(24,12,4,.45)';ctx.fillRect(0,0,W,H);
+  }else{ctx.fillStyle='#2a1a0c';ctx.fillRect(0,0,W,H);}
+  /* lanterns sway with the same wind that bends the can */
+  var sway=wind/26000*0.35+Math.sin(now/900)*0.04;
+  for(var i=0;i<4;i++){
+    var lx=W*(0.14+i*0.24),ly=8,len=H*0.10+((i%2)*H*0.035);
+    var ex=lx+Math.sin(sway)*len,ey=ly+Math.cos(sway)*len;
+    ctx.strokeStyle='rgba(255,230,190,.7)';ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(ex,ey);ctx.stroke();
+    var g=ctx.createRadialGradient(ex,ey+14,2,ex,ey+14,44);
+    g.addColorStop(0,'rgba(255,170,60,.55)');g.addColorStop(1,'rgba(255,170,60,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(ex,ey+14,44,0,7);ctx.fill();
+    ctx.fillStyle=i%2?'#d84f35':'#f28c13';
+    ctx.strokeStyle='#3a2410';ctx.lineWidth=2;
+    ctx.beginPath();ctx.ellipse(ex,ey+14,15,18,sway*0.6,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#ffe9c4';ctx.font='900 13px serif';ctx.textAlign='center';
+    ctx.fillText('焗',ex,ey+19);
+  }
+  /* counter */
+  var cy=sy(COUNTER);
+  ctx.fillStyle='#6b421f';ctx.fillRect(0,cy,W,H-cy);
+  ctx.fillStyle='#8a5a2b';ctx.fillRect(0,cy,W,10);
+  ctx.strokeStyle='rgba(40,22,8,.55)';ctx.lineWidth=2;
+  for(var px=0;px<W;px+=54){ctx.beginPath();ctx.moveTo(px,cy+10);ctx.lineTo(px,H);ctx.stroke();}
+  ctx.fillStyle='#3a2410';ctx.fillRect(0,cy-3,W,3);
+  /* next can waiting in your hand */
+  if(!can&&mode!=='done')drawCan(50000,93500,Math.sin(now/600)*0.08,golden,1);
+  /* flying can + trail */
+  if(can){
+    ctx.strokeStyle='rgba(255,233,196,.5)';ctx.lineWidth=3;ctx.setLineDash([2,7]);
+    ctx.beginPath();
+    can.trail.forEach(function(p,j){if(j===0)ctx.moveTo(sx(p[0]),sy(p[1]));else ctx.lineTo(sx(p[0]),sy(p[1]));});
+    ctx.stroke();ctx.setLineDash([]);
+    drawCan(can.x,can.y,can.rot,can.golden,1);
+  }
+  /* cat shadow + cat (real photo cutout, whole-body transform only) */
+  var catH=H*0.44,catW=catH*0.57;
+  var groundY=cy, leapPx=sy(cat.leap), airPx=sy(cat.y);
+  var cx=sx(cat.x), baseY=groundY-leapPx-airPx;
+  ctx.fillStyle='rgba(0,0,0,.4)';
+  ctx.beginPath();ctx.ellipse(cx,groundY+8,catW*0.42*(1-Math.min(.5,(leapPx+airPx)/300)),10,0,0,7);ctx.fill();
+  if(catImg.complete&&catImg.naturalWidth){
+    ctx.save();ctx.translate(cx,baseY);ctx.rotate(cat.tilt);
+    var sq=cat.squash/1000;
+    ctx.scale(cat.face*(2-sq)*0.5+cat.face*0.5,sq);
+    ctx.drawImage(catImg,-catW/2,-catH,catW,catH);
+    ctx.restore();
+  }
+  /* bursts: positions stepped by Blood particle() */
+  bursts=bursts.filter(function(b){return now-b.t0<1100;});
+  bursts.forEach(function(b){
+    var t=now-b.t0;
+    for(var j=0;j<b.n;j++){
+      var p=eng.particle(b.seed,j,t);
+      var alpha=1-t/1100;
+      ctx.globalAlpha=alpha;
+      ctx.font=(b.kind==='heart'?19:15)+'px sans-serif';ctx.textAlign='center';ctx.fillStyle=b.kind==='heart'?'#ff7d9c':'#ffb35c';
+      ctx.fillText(b.kind==='heart'?'♥':(j%3?'✦':'魚'),
+        sx(b.x+p[0]),sy(b.y+p[1]));
+    }
+    ctx.globalAlpha=1;
+  });
+  /* aim dots while dragging a throw */
+  if(aim){
+    ctx.fillStyle='rgba(255,233,196,.85)';
+    var ax=50000,ay=93500,avx=aim.vx,avy=aim.vy;
+    for(var k=0;k<26;k++){
+      var rx=mirror.canX(ax,avx,wind,33),ry=mirror.canY(ay,avy,33);
+      ax=rx[0];avx=rx[1];ay=ry[0];avy=ry[1];
+      if(ay>COUNTER)break;
+      if(k%2===0){ctx.beginPath();ctx.arc(sx(ax),sy(ay),3.2,0,7);ctx.fill();}
+    }
+  }
+}
+
+/* ===== simulation step (Blood) ===== */
+var lastT=performance.now(), idleLines=['喵。','罐頭呢？','摸我也可以。','風在吹，看燈籠。','我很餓，真的。'];
+var idleAt=performance.now()+9000;
+function step(now){
+  var dt=Math.min(50,Math.max(1,Math.round(now-lastT)));lastT=now;
+  /* squash + leap springs */
+  var s=eng.spring(cat.squash,cat.squashV,1000,180,13,dt);
+  cat.squash=s[0];cat.squashV=s[1];
+  var l=eng.spring(cat.leap,cat.leapV,0,150,17,dt);
+  cat.leap=Math.max(0,l[0]);cat.leapV=l[1];
+  /* where she wants to be */
+  var want=50000;
+  if(can){
+    var px=can.x,py=can.y,pvx=can.vx,pvy=can.vy;
+    for(var pi=0;pi<110;pi++){var prx=mirror.canX(px,pvx,wind,16),pry=mirror.canY(py,pvy,16);
+      px=prx[0];pvx=prx[1];py=pry[0];pvy=pry[1];
+      if(pvy>0&&py>=MOUTH_Y)break;}
+    want=clamp(px-wind*0.5,9000,91000);
+  }else if(pointer.down&&dragMode==='pet')want=clamp(pointer.x,9000,91000);
+  if(cat.air){
+    /* cat.y is height above the counter (up positive); canY is y-down,
+       so flip signs through Blood gravity and flip back */
+    var fx=eng.canX(cat.x,cat.vx,0,dt),fy=eng.canY(-cat.y,-cat.vy,dt);
+    cat.x=fx[0];cat.vx=fx[1];cat.y=-fy[0];cat.vy=-fy[1];
+    if(cat.x<9000){cat.x=9000;cat.vx=Math.abs(cat.vx)*0.55;}
+    if(cat.x>91000){cat.x=91000;cat.vx=-Math.abs(cat.vx)*0.55;}
+    if(cat.y<=0&&cat.vy<0){
+      cat.y=0;
+      if(Math.abs(cat.vy)>52000){cat.vy=-cat.vy*0.38;cat.squash=640;cat.squashV=0;
+        tone(120,.14,'triangle',.25,60);say('喵！輕一點。');}
+      else{cat.air=false;cat.vy=0;cat.squash=700;cat.squashV=0;meow();
+        burst(cat.x,COUNTER-6000,'star',10);}
+    }
+  }else if(dragMode!=='grab'){
+    var cs=eng.catStep(cat.x,cat.vx,want,dt);
+    if(Math.abs(cs[1])>4000)cat.face=cs[1]>0?1:-1;
+    cat.x=cs[0];cat.vx=cs[1];
+  }
+  /* head/body tilt toward pointer or flight */
+  var tiltWant=clamp((pointer.x-cat.x)/100000,-1,1)*0.14+clamp(cat.vx/95000,-1,1)*0.10;
+  cat.tilt+=(tiltWant-cat.tilt)*Math.min(1,dt/90);
+  /* can flight + catch verdict */
+  if(can){
+    var cx2=eng.canX(can.x,can.vx,wind,dt),cy2=eng.canY(can.y,can.vy,dt);
+    can.x=cx2[0];can.vx=cx2[1];can.y=cy2[0];can.vy=cy2[1];
+    can.rot+=dt*0.011*(can.vx>=0?1:-1);
+    can.trail.push([can.x,can.y]);if(can.trail.length>16)can.trail.shift();
+    var mouthX=cat.x,mouthY=MOUTH_Y-cat.leap-cat.y;
+    var dx=can.x-mouthX,dy=can.y-mouthY,dist=Math.sqrt(dx*dx+dy*dy);
+    if(can.vy>-20000&&dist<21000&&cat.leap<4000)cat.leapV=62000;
+    if(dist<12500){catchCan(dist<5500);}
+    else if(can.vy>0&&can.y>COUNTER-1500){missCan();}
+    else if(can.x<-6000||can.x>106000){missCan();}
+  }
+  if(mode==='challenge'){
+    timeLeft-=dt/1000;
+    document.getElementById('timeChip').textContent=Math.ceil(Math.max(0,timeLeft));
+    if(timeLeft<=0)finishChallenge();
+  }
+  if(bubbleTimer>0){bubbleTimer-=dt;}
+  else if(now>idleAt&&mode==='free'){say(idleLines[Math.floor(Math.random()*idleLines.length)]);idleAt=now+11000;}
+  draw(now);
+  requestAnimationFrame(step);
+}
+function catchCan(perfect){
+  var pts=eng.score(combo,can.golden?1:0,perfect?1:0);
+  score+=pts;cans++;combo++;bestCombo=Math.max(bestCombo,combo);
+  burst(cat.x,MOUTH_Y-cat.leap,'star',can.golden?26:16);
+  burst(cat.x,MOUTH_Y-cat.leap-4000,'heart',6);
+  cat.squash=760;cat.squashV=0;cat.leapV=Math.max(cat.leapV,30000);
+  tone(660,.1,'sine',.16,990);setTimeout(function(){tone(880,.12,'sine',.14,1320);},70);
+  meow();
+  say(can.golden?'金罐頭！+'+pts+' 喵！！':perfect?'正中嘴巴！+'+pts:'接到了！+'+pts+(combo>=3?' 連吃 ×'+combo:''),2200);
+  can=null;throwIdx++;nextThrow();hud();
+}
+function missCan(){
+  tone(110,.18,'triangle',.3,52);
+  burst(clamp(can.x,4000,96000),COUNTER-2000,'star',8);
+  say(combo>=3?'啊，連吃斷了。':'沒接到。風有吹，看燈籠。',2400);
+  combo=0;can=null;throwIdx++;nextThrow();hud();
+}
+function throwCan(vx,vy){
+  if(can||mode==='done')return;
+  can={x:50000,y:93500,vx:clamp(vx,-82000,82000),vy:clamp(vy,-158000,-42000),
+    rot:0,golden:golden,trail:[]};
+  tone(420,.09,'sine',.1,760);
+  say(golden?'金罐頭來了！':'來了來了！',1400);
+}
+
+/* ===== touch: pet / grab her / flick a can ===== */
+var dragMode=null,aim=null,dragStart=null,lastPtr=null,rubAcc=0,petSquashAt=0;
+function toStage(e){var r=cv.getBoundingClientRect();
+  return {x:(e.clientX-r.left)/r.width*100000,y:(e.clientY-r.top)/r.height*100000,
+          px:e.clientX-r.left,py:e.clientY-r.top};}
+function onCat(p){return Math.abs(p.x-cat.x)<19000&&p.y>COUNTER-48000-cat.leap-cat.y&&p.y<COUNTER+4000;}
+cv.addEventListener('pointerdown',function(e){
+  startAudio();cv.setPointerCapture(e.pointerId);
+  var p=toStage(e);pointer.x=p.x;pointer.y=p.y;pointer.down=true;
+  dragStart={x:p.x,y:p.y,t:performance.now()};lastPtr={x:p.x,y:p.y,t:performance.now(),vx:0,vy:0};
+  if(onCat(p)&&!cat.air){dragMode='pet';purrOn();pet(p,true);}
+  else{dragMode='aim';aim={vx:0,vy:-90000};}
+  e.preventDefault();
+});
+cv.addEventListener('pointermove',function(e){
+  var p=toStage(e);pointer.x=p.x;pointer.y=p.y;
+  if(!pointer.down)return;
+  var now=performance.now(),dt=Math.max(1,now-lastPtr.t);
+  lastPtr.vx=(p.x-lastPtr.x)/dt*1000;lastPtr.vy=(p.y-lastPtr.y)/dt*1000;
+  if(dragMode==='pet'){
+    rubAcc+=Math.abs(p.x-lastPtr.x)+Math.abs(p.y-lastPtr.y);
+    pet(p,false);
+    if(Math.hypot(p.x-dragStart.x,p.y-dragStart.y)>24000&&now-dragStart.t>60){
+      dragMode='grab';purrOff();say('喵？放我下來！',1600);
+    }
+  }else if(dragMode==='grab'){
+    cat.x=clamp(p.x,9000,91000);
+    cat.y=clamp(COUNTER-p.y-16000,0,52000);
+    cat.vx=lastPtr.vx;cat.vy=-lastPtr.vy;
+    cat.squash=1120;
+  }else if(dragMode==='aim'&&aim){
+    aim.vx=clamp(lastPtr.vx*0.5,-78000,78000);
+    aim.vy=clamp(lastPtr.vy*1.25,-158000,-42000);
+  }
+  lastPtr.x=p.x;lastPtr.y=p.y;lastPtr.t=now;
+});
+function endPointer(e){
+  if(!pointer.down)return;pointer.down=false;
+  if(dragMode==='pet'){
+    purrOff();
+    if(rubAcc>9000){love+=1;localStorage.setItem('touch-jumi-love',String(love));hud();
+      say(love%10===0?'好感 ♥ '+love+'。你很會摸。':'呼嚕呼嚕。',2000);}
+    rubAcc=0;
+  }else if(dragMode==='grab'){
+    cat.air=true;cat.squash=1180;cat.squashV=0;meow();
+    say('飛——喵！',1600);
+  }else if(dragMode==='aim'&&aim){
+    var flick=Math.hypot(lastPtr.vx,lastPtr.vy);
+    if(flick>26000&&lastPtr.vy<-12000)throwCan(aim.vx,aim.vy);
+    else if(performance.now()-dragStart.t<260){
+      /* plain tap: lob it toward where she is, a little lead */
+      throwCan(clamp((cat.x-50000)*1.5,-90000,90000),-128000);
+    }
+  }
+  dragMode=null;aim=null;
+}
+cv.addEventListener('pointerup',endPointer);
+cv.addEventListener('pointercancel',endPointer);
+cv.addEventListener('contextmenu',function(e){e.preventDefault();});
+var petLines=['呼嚕。','那裡那裡。','喵嗚。','再摸。','耳朵癢。'];
+function pet(p,first){
+  var now=performance.now();
+  if(now-petSquashAt>130){cat.squash=first?720:820;cat.squashV=0;petSquashAt=now;
+    burst(p.x,p.y,'heart',3);}
+  if(first&&Math.random()<0.5)say(petLines[Math.floor(Math.random()*petLines.length)],1800);
+}
+document.addEventListener('keydown',function(e){
+  if(e.code==='Space'){startAudio();throwCan(clamp((cat.x-50000)*1.5,-90000,90000),-132000);e.preventDefault();}
+  if(e.code==='ArrowLeft')pointer.x=Math.max(0,pointer.x-9000);
+  if(e.code==='ArrowRight')pointer.x=Math.min(100000,pointer.x+9000);
+});
+
+/* ===== 45s challenge + share ===== */
+var challengeBtn=document.getElementById('challengeBtn');
+function startChallenge(){
+  startAudio();
+  mode='challenge';timeLeft=45;score=0;cans=0;combo=0;bestCombo=0;
+  throwIdx=0;can=null;nextThrow();hud();
+  document.getElementById('overlay').style.display='none';
+  document.getElementById('timeChip').style.display='block';
+  challengeBtn.textContent='挑戰中…';challengeBtn.disabled=true;
+  say('45 秒，丟多少我接多少！',2200);
+}
+challengeBtn.onclick=startChallenge;
+function finishChallenge(){
+  mode='done';can=null;
+  document.getElementById('timeChip').style.display='none';
+  challengeBtn.textContent='45 秒挑戰';challengeBtn.disabled=false;
+  var verdict='';
+  if(isFinite(target)&&target>0)
+    verdict=score>target?'贏了！比 '+(by||'朋友')+' 多 '+(score-target)+' 分。'
+      :score===target?'平手。同一陣風，誰也不讓誰。'
+      :'輸 '+(target-score)+' 分。再丟一次，風一樣。';
+  document.getElementById('cardTitle').textContent=cans>=10?'大胃王焗米':cans>=6?'吃飽了喵':'還餓著喵';
+  document.getElementById('cardScore').textContent=score;
+  document.getElementById('cardText').textContent=
+    '45 秒接到 '+cans+' 個罐頭，最高連吃 ×'+bestCombo+'。'+verdict;
+  document.getElementById('overlay').style.display='flex';
+  jingle();meow();burst(cat.x,MOUTH_Y-8000,'star',30);
+  say('吃飽了。丟給朋友，同一陣風。',4000);
+}
+document.getElementById('againBtn').onclick=startChallenge;
+document.getElementById('shareBtn').onclick=function(){
+  var url=location.origin+location.pathname+'?seed='+seed+'&target='+score+
+    '&by='+encodeURIComponent('我')+'&utm_source=share&utm_medium=touch-jumi-challenge';
+  var text='我 45 秒餵焗米吃了 '+cans+' 個罐頭，'+score+' 分。同一陣風，你餵得比我多嗎？';
+  if(navigator.share)navigator.share({title:'摸摸焗米',text:text,url:url}).catch(function(){});
+  else if(navigator.clipboard)navigator.clipboard.writeText(text+' '+url)
+    .then(function(){say('連結複製好了，丟給朋友。',2600);});
+};
+
+resize();requestAnimationFrame(step);
+window.__touchJumi={get engine(){return engineName;},get calls(){return engCalls;},
+  state:function(){return {score:score,cans:cans,combo:combo,love:love,mode:mode,
+    catX:Math.round(cat.x),can:!!can,wind:wind,golden:golden};},
+  throwCan:throwCan,startChallenge:startChallenge};
+})();
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>
