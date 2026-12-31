@@ -427,6 +427,20 @@ h1{font-size:clamp(3rem,11vw,6rem);line-height:1;text-wrap:nowrap}
  .hero-actions{margin:10px 0 20px;gap:18px}
  .section-head{margin:20px 2px 10px}
 }
+/* v6 fix 2026-12-31 使用者判壞了：chip裁切/consent擋封面/跑馬燈裁切
+   chip: nowrap flex 壓縮每顆寬度，文字在膠囊內被切 → 允許換行、chip 不縮
+   consent: 116px 兩行高蓋住首張封面 → 單行小膠囊靠右下
+   marquee: 無動畫靜態 overflow，左右字被切看起來像壞掉 → 真跑馬燈循環 */
+.hatch-examples{flex-wrap:wrap;overflow:visible;gap:7px}
+.hero .hatch-examples a{flex:0 0 auto;padding:6px 14px;font-size:.92rem;line-height:1.25;min-height:40px!important}
+.hero-actions{margin:10px 0 16px}
+.marquee{display:flex}
+.marquee span{flex:0 0 auto;animation:jumi-marquee 28s linear infinite}
+@keyframes jumi-marquee{to{transform:translateX(-100%)}}
+@media(prefers-reduced-motion:reduce){.marquee span{animation:none}.marquee span:last-child{display:none}}
+#jumi-consent{left:auto!important;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));align-items:center;gap:8px;padding:7px 8px 7px 14px!important;border-radius:999px!important;max-width:calc(100vw - 20px);box-shadow:3px 3px 0 var(--jumi-outline,#3a2410);white-space:nowrap}
+#jumi-consent button{flex:0 0 auto;padding:6px 13px!important;font-size:.85rem;min-height:36px!important;min-width:0!important}
+@media(max-width:640px){#jumi-consent{font-size:.78rem!important}}
 </style>
 <link rel="stylesheet" href="assets/jumi-design.css">
 <link rel="stylesheet" href="assets/motion.css">
@@ -1746,7 +1760,7 @@ tracks.forEach(function(t){t.btn.addEventListener('click',function(){
 tracks.forEach(function(u){u.btn.textContent=u.label;u.btn.setAttribute('aria-pressed','false');});
 if(on===t.file){JumiMusic.stop();on=null;return;}
 JumiMusic.mountButton();JumiMusic.play(t.file,0.5);on=t.file;t.btn.textContent='⏸ '+t.label.replace('🎵 ','')+'播放中';t.btn.setAttribute('aria-pressed','true');});});})();
-</script><script src="assets/mobile.js" defer></script><script>/* 分享鈕搬進 footer，不浮在卡片上蓋卡（2026-12-17 QA；2026-12-31 還原：4b2c1d1 footer 清理誤刪此段，CSS body>#jumi-share{display:none} 仍在，首頁分享鈕整顆隱形） */(function(){var t=setInterval(function(){var b=document.getElementById("jumi-share");if(!b)return;clearInterval(t);var nav=document.querySelector("footer nav");if(nav){b.textContent="📤 分享焗米";nav.appendChild(b);}},200);setTimeout(function(){clearInterval(t);},8000);})();</script><div id="jumi-consent" style="display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#222;color:#fff;padding:12px;border-radius:12px;font-size:14px">數一下來玩的人？不數也能玩喵。<button onclick="jumiConsentGrant();document.getElementById('jumi-consent').style.display='none'">好，數吧</button> <button onclick="jumiConsentDeny();document.getElementById('jumi-consent').style.display='none'">不要</button></div><script>try{if(!localStorage.getItem('jumi-analytics-consent'))document.getElementById('jumi-consent').style.display='block'}catch(e){}</script>
+</script><script src="assets/mobile.js" defer></script><script>/* 分享鈕搬進 footer，不浮在卡片上蓋卡（2026-12-17 QA；2026-12-31 還原：4b2c1d1 footer 清理誤刪此段，CSS body>#jumi-share{display:none} 仍在，首頁分享鈕整顆隱形） */(function(){var t=setInterval(function(){var b=document.getElementById("jumi-share");if(!b)return;clearInterval(t);var nav=document.querySelector("footer nav");if(nav){b.textContent="📤 分享焗米";nav.appendChild(b);}},200);setTimeout(function(){clearInterval(t);},8000);})();</script><div id="jumi-consent" style="display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#222;color:#fff;padding:12px;border-radius:12px;font-size:14px"><span aria-label="數一下來玩的人？不數也能玩喵。">數來玩的人？</span><button onclick="jumiConsentGrant();document.getElementById('jumi-consent').style.display='none'">好，數吧</button> <button onclick="jumiConsentDeny();document.getElementById('jumi-consent').style.display='none'">不要</button></div><script>try{if(!localStorage.getItem('jumi-analytics-consent'))document.getElementById('jumi-consent').style.display='flex'}catch(e){}</script>
 <script>(function(){function clean(r){r.querySelectorAll(".card h3,.feat-body h3").forEach(function(h){h.textContent=h.textContent.replace(/^[^\u3400-\u9fffA-Za-z0-9]+/,"")})}clean(document);new MutationObserver(function(){clean(document)}).observe(document.getElementById("todayCard"),{childList:true})})();</script>
 </body>
 </html>
