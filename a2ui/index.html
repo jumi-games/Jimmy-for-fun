@@ -1088,8 +1088,12 @@ function finish(win,score,grade,detail){
   verdict==="lose"?L(`我剛輸給朋友（${myScore}）。同一局丟回去討回來，換你證明你比我強。`,`I just lost to my friend (${myScore}). Same board. Avenge me and prove you are better.`):
   verdict==="tie"?L(`我跟朋友平手（${myScore}）。同一局決勝，換你打破平手。`,`Dead tie with my friend (${myScore}). Same board. Break the tie.`):
   (win?cur.end.challengeWin:cur.end.challengeLose)(score))+(cur.channel==="chain"&&!verdict&&state&&state.greedTier?L(` 貪連鎖 ${state.greedTier} 層。`,` Greed tier ${state.greedTier}.`):"")+(cur.levelTitle?(EN?" “"+cur.levelTitle+"”":"《"+cur.levelTitle+"》"):"");
- /* 挑戰句是分享鈕的預覽小字，不是主文：主角是標題＋宣判＋那顆鈕 */
- $("#challenge").textContent=L("會傳這句：","This is the message: ")+ch;
+ /* 挑戰句是分享鈕的預覽小字，不是主文：主角是標題＋宣判＋那顆鈕。
+    沒有原生分享面板的環境（LINE 內建瀏覽器、Firefox 桌面）按鈕實際只會
+    複製：文案必須先講明「複製後貼上」，不然玩家以為已經傳出去、關掉就沒了
+    （2027-01-02 headless 親玩實測：鈕寫傳給朋友、剪貼簿有句、畫面沒說要貼）。 */
+ const canNativeShare=!!navigator.share;
+ $("#challenge").textContent=(canNativeShare?L("會傳這句：","This is the message: "):L("複製後貼上這句：","Copy and paste this: "))+ch;
  /* 完賽複用 complete（後端白名單沒有 a2ui_complete，舊寫法整筆被 400 吞掉）；
     position：0=現成卡 1=自己打一句 2=朋友挑戰來的。走 JumiPlay.complete 等 session token。 */
  try{if(window.JumiPlay&&JumiPlay.complete)JumiPlay.complete({game:GAME_SLUG,
@@ -1103,7 +1107,7 @@ function finish(win,score,grade,detail){
  /* 分享走全站 JumiShare（原生分享面板＋戰書圖卡＋成功才送 share_clicked；
     舊寫法手刻 clipboard、點下去先送後端白名單外的 a2ui_share_copied，
     複製失敗也宣稱成功，share 數字永遠是 0）。取消/失敗照實顯示，不灌水。 */
- $("#copy").disabled=false;$("#copy").textContent=L("傳給朋友互坑（同一局）","Trap a friend (same board)");
+ $("#copy").disabled=false;$("#copy").textContent=canNativeShare?L("傳給朋友互坑（同一局）","Trap a friend (same board)"):L("複製挑戰句，貼給朋友","Copy, paste to a friend");
   /* 圖卡點名句自己給：預設推導把救貓隻數/翻格數寫成「我 N 分」，
       英文版整張圖卡還是中文（朋友三秒看不懂，分享就死在圖上）。 */
   const cardLines=cur.channel==="herd"?[L(`我救回 ${score}/10 隻`,`I saved ${score}/10 cats`),L("換你救","Your turn")]
@@ -1170,7 +1174,7 @@ function finish(win,score,grade,detail){
      底部約 6px 被螢幕邊切掉（2026-12-30 judge 抓到）；分享完正是回流時刻，
      第二列必須留在首屏。改文案先守 tools/test-a2ui.mjs 的長度守衛。 */
   btn.textContent=r==="shared"?L("傳出去了，等他回坑喵🐾","Sent! Wait for revenge 🐾"):
-   r==="copied"?L("複製好了，去互坑喵🐾","Copied! Go trap them 🐾"):
+   r==="copied"?L("複製好了，貼給朋友喵🐾","Copied — paste to friend 🐾"):
    r==="cancelled"?L("沒傳出，再想想互坑誰","Not sent. Trap someone?"):L("複製下面連結喵🐾","Copy the link below 🐾");};
  setCat(win?"happy":"panic",win?cur.cat.win:cur.cat.lose,win?"bounce":"shake");
  win?(sfx.win(),setTimeout(()=>sfx.meow(),450)):sfx.lose();
