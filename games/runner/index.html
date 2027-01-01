@@ -11,12 +11,12 @@ body{margin:0;background:#191233;color:#fff3d6;font-family:system-ui,"Noto Sans 
 button,canvas,#hud,.ov{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{touch-action:none!important;-webkit-tap-highlight-color:transparent}
 img{-webkit-user-drag:none}
-#wrap{position:fixed;inset:0}
+#game{position:fixed;inset:0}
 canvas#cv{display:block;width:100%;height:100%;touch-action:none}
 #hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;display:flex;gap:6px;align-items:center;pointer-events:none;z-index:5}
-.pill{background:#191233cc;border:2px solid #fff3d655;border-radius:999px;padding:5px 12px;font-weight:900;font-size:16px;white-space:nowrap}
+.pill{background:#191233cc;border:2px solid #fff3d655;border-radius:999px;padding:4px 9px;font-weight:900;font-size:14px;white-space:nowrap}
 #chainPill{color:#ffd23f}
-#vacWrap{flex:1;height:14px;background:#191233cc;border:2px solid #fff3d655;border-radius:999px;overflow:hidden;min-width:60px}
+#vacWrap{flex:1;height:14px;background:#191233cc;border:2px solid #fff3d655;border-radius:999px;overflow:hidden;min-width:34px}
 #vacBar{height:100%;width:100%;background:linear-gradient(90deg,#e63946,#ffd23f,#8fd14f);transition:width .15s}
 #banner{position:fixed;top:18%;left:0;right:0;text-align:center;font-size:clamp(26px,7vw,44px);font-weight:900;color:#fff3d6;text-shadow:0 3px 0 #191233;opacity:0;transition:opacity .3s;pointer-events:none;z-index:6}
 #btnMeow{position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:7;width:84px;height:84px;border-radius:50%;border:3px solid #191233;background:#ff6b9d;color:#191233;font-size:19px;font-weight:900;cursor:pointer;box-shadow:0 5px 0 #191233}
@@ -47,10 +47,12 @@ details a{color:#9be7ff}
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"焗米無限夜市跑","description":"一直跑下去的跑酷：掃地機追焗米，跳屋頂間隙、連吃罐頭衝連鎖。","url":"https://jumi-games.pages.dev/games/runner/","image":"https://jumi-games.pages.dev/assets/covers/runner.webp","inLanguage":"zh-Hant","gamePlatform":"Web browser","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"publisher":{"@type":"Organization","name":"焗米遊戲公司","url":"https://jumi-games.pages.dev/"}}</script>
 </head><body>
-<div id="wrap"><canvas id="cv"></canvas></div>
+<div id="game"><canvas id="cv"></canvas></div>
 <div id="hud">
   <span class="pill" id="distPill">0m</span>
   <span class="pill" id="canPill">🥫 0</span>
+  <span class="pill" id="score">⭐ 0</span>
+  <span class="pill" id="time">⏱ 30</span>
   <span class="pill" id="chainPill">連鎖 ×1</span>
   <div id="vacWrap" title="掃地機距離"><div id="vacBar"></div></div>
 </div>
@@ -58,22 +60,22 @@ details a{color:#9be7ff}
 <button id="btnMeow" type="button">喵！</button>
 <button id="btnJump" type="button">跳</button>
 
-<div class="ov" id="startOv">
+<div class="ov" id="start-screen">
   <img class="cat" src="../../assets/sprites/jumi3-run.webp" alt="焗米狂奔">
   <h1>焗米無限夜市跑</h1>
-  <p class="goal" id="startGoal">掃地機在後面追！點畫面跳（按住跳更高、空中再點二段跳），連吃罐頭衝連鎖，被追上就完蛋。</p>
-  <button class="big" id="btnStart" type="button">開始跑</button>
+  <p class="goal" id="startGoal">掃地機在後面追！點畫面跳（按住跳更高、空中再點二段跳），連吃罐頭衝連鎖、補體力，體力沒了或被追上就完蛋。</p>
+  <button class="big" id="start-btn" type="button">開始跑</button>
 </div>
 
-<div class="ov hide" id="endOv">
+<div class="ov hide" id="end-screen">
   <h1 id="endTitle">被吸住了！</h1>
   <div id="endStats"></div>
-  <button class="big" id="btnAgain" type="button">再跑一次</button>
+  <button class="big" id="restart-btn" type="button">再跑一次</button>
   <button class="sub" id="btnChallenge" type="button">丟挑戰給朋友（同一條路）</button>
 </div>
 
 <details><summary>怎麼玩 / 學了誰</summary>
-<p>點畫面或空白鍵跳，按住跳更高，空中再點二段跳，下滑快速落地。撞到箱子會絆倒減速、連鎖歸零，掃地機趁機逼近；喵一聲可以暈住它幾秒（有冷卻）。罐頭連著吃不斷，倍率越衝越高。</p>
+<p>點畫面或空白鍵跳，按住跳更高，空中再點二段跳，下滑快速落地。撞到箱子會絆倒減速、連鎖歸零，掃地機趁機逼近；喵一聲可以暈住它幾秒（有冷卻）。罐頭連著吃不斷，倍率越衝越高；每顆罐頭補一點體力（金罐頭補更多），體力倒數歸零就餓癱。</p>
 <p>學 Canabalt（2009）：一顆按鈕、速度越跑越快、間隙寬度跟著速度算（撞箱減速也跳得過去）、按住跳更高。路每次都不一樣，挑戰連結是同一條路。</p>
 <p><a href="../../">回焗米遊戲公司</a></p>
 </details>
@@ -107,7 +109,7 @@ let state='ready';
 let camX=0,catX=0,catY=0,vy=0,speed=0,baseSpeed=0,grounded=false,coyote=0,jumpBuf=0,jumps=0,holding=false;
 let plats=[],cans=[],obs=[],parts=[],genX=0,lastTop=400;
 let dist=0,canCount=0,chain=0,maxChain=0,chainT=0,canScore=0,stumbleT=0,invulnT=0,shake=0,runT=0;
-let vacGap=215,vacStun=0,meowCd=0,biomeIdx=0,bannerT=0,squash=0,flip=0;
+let vacGap=215,vacStun=0,meowCd=0,biomeIdx=0,bannerT=0,squash=0,flip=0,timeLeft=30,jumpCount=0;
 const GRAV=2400,JUMP_V=920;
 function genAhead(){
   while(genX<camX+VW+900){
@@ -143,7 +145,7 @@ function reset(newSeed){
   camX=0;catX=180;catY=380;vy=0;baseSpeed=330;speed=330;grounded=true;jumps=0;
   plats=[];cans=[];obs=[];parts=[];genX=-200;lastTop=VH*0.78;
   dist=0;canCount=0;chain=0;maxChain=0;chainT=0;canScore=0;stumbleT=0;invulnT=0;shake=0;runT=0;
-  vacGap=215;vacStun=0;meowCd=0;biomeIdx=0;squash=0;flip=0;
+  vacGap=215;vacStun=0;meowCd=0;biomeIdx=0;squash=0;flip=0;timeLeft=30;jumpCount=0;
   genAhead();if(plats[0])catY=plats[0].top;updateHud();
 }
 let AC=null;
@@ -171,6 +173,9 @@ function updateHud(){
   $('canPill').textContent='🥫 '+canCount;
   $('chainPill').textContent='連鎖 '+chain+' ×'+mult();
   $('chainPill').style.color=chainT>0&&chain>0?'#ffd23f':'#fff3d6';
+  $('score').textContent='⭐ '+(Math.floor(dist*10)+canScore);
+  $('time').textContent='⏱ '+Math.max(0,Math.ceil(timeLeft));
+  $('time').style.color=timeLeft<=8?'#ff8fa3':'#fff3d6';
   $('vacBar').style.width=Math.max(0,Math.min(100,vacGap/2.65))+'%';
   $('btnMeow').disabled=meowCd>0||state!=='run';
   $('btnMeow').textContent=meowCd>0?Math.ceil(meowCd):'喵！';
@@ -178,7 +183,7 @@ function updateHud(){
 function banner(txt){const b=$('banner');b.textContent=txt;b.style.opacity=1;bannerT=1.6}
 function startRun(){
   if(target>0)reset(seed);else{seed=(Math.random()*1e9|0);reset(seed)}
-  state='run';document.querySelector('details').style.display='none';$('startOv').classList.add('hide');$('endOv').classList.add('hide');
+  state='run';document.querySelector('details').style.display='none';$('start-screen').classList.add('hide');$('end-screen').classList.add('hide');
   ac();if(window.JumiMusic){JumiMusic.play('bgm-cheerful-loop',0.4);JumiMusic.mountButton()}
   banner('跑！掃地機來了');
 }
@@ -189,17 +194,17 @@ function die(cause){
   let best=0;try{best=parseInt(localStorage.getItem('jumi-runner-best')||'0',10)||0}catch(e){}
   const isBest=m>best;if(isBest){best=m;try{localStorage.setItem('jumi-runner-best',String(m))}catch(e){}}
   const medal=m>=1500?'🏆 罐頭傳說':m>=900?'🥇 夜市飛貓':m>=500?'🥈 屋頂常客':m>=250?'🥉 剛熱身':'🐾 肚子太重';
-  $('endTitle').textContent=cause==='vac'?'被掃地機吸住肚子！':'掉進夜市人潮裡！';
+  $('endTitle').textContent=cause==='vac'?'被掃地機吸住肚子！':cause==='tired'?'體力沒了，餓癱在屋頂！':'掉進夜市人潮裡！';
   let verdict='';
   if(target>0)verdict=m>target?'<br>🏆 贏了！比挑戰多 '+(m-target)+'m':'<br>差 '+(target-m)+'m，再跑一次同一條路';
   $('endStats').innerHTML=medal+'<br>'+m+'m ・ 🥫 '+canCount+' ・ 最高連鎖 '+maxChain+'<br>分數 '+(Math.floor(dist*10)+canScore)+' ・ 最遠 '+best+'m'+(isBest?'（新紀錄！）':'')+verdict;
-  setTimeout(()=>$('endOv').classList.remove('hide'),650);
+  setTimeout(()=>$('end-screen').classList.remove('hide'),650);
   updateHud();
 }
 function doJump(){if(state==='run')jumpBuf=0.12}
 function tryJump(){
-  if(grounded||coyote>0){vy=-JUMP_V;grounded=false;coyote=0;jumps=1;squash=-0.25;sfx.jump();burst(catX,catY,6,'#fff3d6')}
-  else if(jumps<2){vy=-JUMP_V*0.88;jumps=2;flip=1;sfx.djump();burst(catX,catY-20,10,'#ffd23f')}
+  if(grounded||coyote>0){jumpCount++;vy=-JUMP_V;grounded=false;coyote=0;jumps=1;squash=-0.25;sfx.jump();burst(catX,catY,6,'#fff3d6')}
+  else if(jumps<2){jumpCount++;vy=-JUMP_V*0.88;jumps=2;flip=1;sfx.djump();burst(catX,catY-20,10,'#ffd23f')}
   jumpBuf=0;
 }
 function doMeow(){
@@ -210,7 +215,8 @@ function doMeow(){
 function burst(x,y,n,color){for(let i=0;i<n;i++)parts.push({x:x,y:y,vx:(Math.random()-0.7)*260,vy:-Math.random()*240,life:0.5+Math.random()*0.4,color:color,r:2+Math.random()*4})}
 function step(dt){
   if(state!=='run')return;
-  runT+=dt;
+  runT+=dt;timeLeft-=dt;
+  if(timeLeft<=0){timeLeft=0;updateHud();die('tired');return}
   baseSpeed=Math.min(760,330+dist*0.16);
   if(stumbleT>0){stumbleT-=dt;speed=baseSpeed*0.55}else speed+=(baseSpeed-speed)*Math.min(1,dt*1.4);
   catX+=speed*dt;camX=catX-VW*0.36;dist=Math.max(0,(catX-180)/50);
@@ -244,7 +250,7 @@ function step(dt){
     if(c.taken)continue;
     const dx=c.x-catX,dy=c.y-(catY-34);
     if(dx*dx+dy*dy<52*52){
-      c.taken=true;canCount++;chain++;maxChain=Math.max(maxChain,chain);chainT=2.2;
+      c.taken=true;canCount++;timeLeft=Math.min(30,timeLeft+(c.gold?3:0.5));chain++;maxChain=Math.max(maxChain,chain);chainT=2.2;
       canScore+=10*mult();
       if(c.gold){sfx.gold();vacGap=Math.min(265,vacGap+70);banner('金罐頭！掃地機被甩開');burst(c.x,c.y,18,'#ffd23f')}
       else{sfx.can(chain);burst(c.x,c.y,7,'#ffd23f')}
@@ -390,26 +396,26 @@ bj.addEventListener('pointerup',pressEnd);
 $('btnMeow').addEventListener('pointerdown',e=>{e.preventDefault();doMeow()});
 addEventListener('keydown',e=>{
   if(e.repeat)return;
-  if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){e.preventDefault();if(state==='run'){holding=true;doJump()}else startRun()}
+  if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){e.preventDefault();if(state==='run'){holding=true;doJump()}else if(state==='ready'||!$('end-screen').classList.contains('hide'))startRun()}
   if(e.code==='ArrowDown'||e.code==='KeyS'){if(state==='run'&&!grounded)vy=Math.max(vy,1150)}
   if(e.code==='KeyM'||e.code==='KeyX')doMeow();
 });
 addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW')holding=false});
 document.addEventListener('contextmenu',e=>e.preventDefault());
-$('btnStart').addEventListener('click',startRun);
-$('btnAgain').addEventListener('click',startRun);
+$('start-btn').addEventListener('click',startRun);
+$('restart-btn').addEventListener('click',startRun);
 $('btnChallenge').addEventListener('click',async()=>{
   const m=Math.floor(dist);
   const url=location.origin+location.pathname+'?seed='+seed+'&target='+m+'&by='+encodeURIComponent('焗米')+'&utm_source=share&utm_medium=challenge&utm_campaign=runner';
   const text='焗米無限夜市跑：我跑了 '+m+'m，掃地機沒追上。同一條路換你 '+url;
   try{if(navigator.share)await navigator.share({text:text,url:url});else{await navigator.clipboard.writeText(text);banner('挑戰連結複製好了')}}catch(e){}
 });
-window.__runner={get state(){return state},get dist(){return dist},get cans(){return canCount},
+window.__runner={state:()=>({mode:state,jumps:jumpCount,survived:runT,dist:dist,cans:canCount,timeLeft:timeLeft}),get mode(){return state},get dist(){return dist},get cans(){return canCount},
   get chain(){return chain},get vacGap(){return vacGap},start:startRun,jump:doJump,meow:doMeow,
   setSeed:s=>{seed=s;reset(s)}};
 </script>
 <script src="../../assets/leaderboard.js"></script>
-<script>JumiBoard.init({game:'runner',mount:'#endOv',before:'#btnAgain',
+<script>JumiBoard.init({game:'runner',mount:'#end-screen',before:'#restart-btn',
  title:'🏆 夜市跑排行榜',
  score:function(){return Math.floor(dist*10)+canScore},
  challengeUrl:function(){return location.origin+location.pathname+'?seed='+seed+'&target='+Math.floor(dist)+'&utm_source=share&utm_medium=challenge&utm_campaign=runner'}});</script>
