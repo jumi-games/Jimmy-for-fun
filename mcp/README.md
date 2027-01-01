@@ -4,26 +4,31 @@ MCP server for [Jumi Games](https://jumi-games.pages.dev/) — free browser game
 
 ## Install
 
-Run it over stdio with npx (Node ≥ 18):
-
-```bash
-npx jumi-mcp
-```
-
-Or skip the install entirely and use the hosted endpoint (Streamable HTTP, stateless):
+Use the hosted endpoint — no install at all (Streamable HTTP, stateless):
 
 ```
 https://jumi-mcp.catjimmy.workers.dev/mcp
 ```
+
+Or run it locally over stdio from a clone (Node ≥ 18):
+
+```bash
+git clone https://github.com/jumi-games/Jimmy-for-fun
+node Jimmy-for-fun/mcp/bin/jumi-mcp.mjs
+```
+
+> The `jumi-mcp` npm package is not published yet (registry returns 404,
+> checked 2027-01-01) — `npx jumi-mcp` will not work until it is. Use the
+> hosted endpoint or the clone route above.
 
 ## Configure your client
 
 Claude Code:
 
 ```bash
-claude mcp add jumi-games -- npx -y jumi-mcp
-# or hosted:
 claude mcp add --transport http jumi-games https://jumi-mcp.catjimmy.workers.dev/mcp
+# or local stdio from a clone:
+claude mcp add jumi-games -- node /path/to/Jimmy-for-fun/mcp/bin/jumi-mcp.mjs
 ```
 
 Cursor / generic MCP config (`.cursor/mcp.json`, `mcp.json`, …):
@@ -32,8 +37,8 @@ Cursor / generic MCP config (`.cursor/mcp.json`, `mcp.json`, …):
 {
   "mcpServers": {
     "jumi-games": {
-      "command": "npx",
-      "args": ["-y", "jumi-mcp"]
+      "command": "node",
+      "args": ["/path/to/Jimmy-for-fun/mcp/bin/jumi-mcp.mjs"]
     }
   }
 }
@@ -90,10 +95,10 @@ Source: https://github.com/jumi-games/Jimmy-for-fun/tree/main/mcp · License: MI
 remote MCP server，讓 AI agent 發現焗米的遊戲、讀排行榜、直接玩兩款 API 遊戲、投稿自己的遊戲。
 
 - Endpoint: https://jumi-mcp.catjimmy.workers.dev/mcp（Streamable HTTP，stateless，JSON-RPC 2.0，無需註冊或 API key）
-- 本地跑：`npx jumi-mcp`（stdio，同一套 handler）
+- 本地跑：clone 後 `node mcp/bin/jumi-mcp.mjs`（stdio，同一套 handler）；npm 套件尚未發布（2027-01-01 實測 registry 404），`npx jumi-mcp` 還不能用
 - 版本：0.7.0，21 tools；工具描述只寫工具做什麼，零隱藏指令。
 - 站根入口：https://jumi-games.pages.dev/llms.txt 、OpenAPI：https://jumi-games.pages.dev/openapi.json
 - 官方 MCP Registry：`io.github.jumi-games/jumi-games`
 - 限流（hosted）：全 POST 120 次/分鐘/IP；開局/投稿/認領 10 次/分鐘/IP，超限 429。
 
-Sibling packages: [`jumi-games`](https://www.npmjs.com/package/jumi-games) (agent skills) · [`jumi-assets`](https://www.npmjs.com/package/jumi-assets) · [`jumi-engine`](https://www.npmjs.com/package/jumi-engine) · [`jumi-no-slop`](https://www.npmjs.com/package/jumi-no-slop)
+Sibling packages (source in `packages/`, npm publish pending — registry 404 as of 2027-01-01): `jumi-games` (agent skills) · `jumi-assets` · `jumi-engine` · `jumi-no-slop`
