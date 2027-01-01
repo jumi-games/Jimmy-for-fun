@@ -553,9 +553,9 @@ t('per-IP daily share limit 429 at 31st', limited);
   const chargeOk = (h) =>
     h.includes('id:"charge"') && h.includes('channel:"charge"')
     && h.includes('charge:playCharge') && h.includes('function playCharge(p)')
-    && h.includes('medals:[300,400,480,560]')
-    && h.includes('cur.channel==="charge"?L(`停針充電拿了 ${score} 分`')
-    && h.includes('cur.channel==="charge"?[L(`充電 ${score} 分`')
+    && h.includes('medals:[300,400,1200,2500]')
+    && h.includes('cur.channel==="charge"?L(`停針充電拿了 ${score} 分（最準誤差')
+    && h.includes('cur.channel==="charge"?[L(`充電 ${score} 分 · 誤差')
     && h.includes('Eight ways to play') && h.includes('停針充電')
     && h.includes('let seat=SEATS[1]') /* 第一步預選中間座 */
     && h.includes('Math.round(seat.gain*1.5)+Math.min(combo,3)*5') /* 金心連鎖上限 x3 */
@@ -571,8 +571,14 @@ t('per-IP daily share limit 429 at 31st', limited);
     !chargeOk(html.replace('Math.min(combo,3)*5', 'combo*5')));
   t('charge guard red if red-zone drain removed (negative)',
     !chargeOk(html.replace('phones[ki]=Math.max(0,phones[ki]-30)', 'phones[ki]=phones[ki]')));
+  t('charge ceiling: precision bonus + greed choice + err share present',
+    html.includes('Math.round(60*Math.exp(-d/0.7))*(2**Math.min(combo,4))')
+    && html.includes('id="chggreed"') && html.includes('id="chgbank"')
+    && html.includes('bestErr') && html.includes('貪充池'));
+  t('charge ceiling guard red if precision removed (negative)',
+    !html.replace('Math.round(60*Math.exp(-d/0.7))','0').includes('Math.round(60*Math.exp(-d/0.7))'));
   t('charge guard red if share card line removed (negative)',
-    !chargeOk(html.replace('cur.channel==="charge"?[L(`充電 ${score} 分`', 'cur.channel==="gone"?[L(`充電 ${score} 分`')));
+    !chargeOk(html.replace('cur.channel==="charge"?[L(`充電 ${score} 分 · 誤差', 'cur.channel==="gone"?[L(`充電 ${score} 分 · 誤差')));
   // 玩家文案禁黑話：charge 卡/結算句不得出現 seed/eval/LLM/channel
   const cardSeg = html.slice(html.indexOf('id:"charge"'), html.indexOf('id:"charge"') + 1200);
   const enSeg = html.slice(html.indexOf('charge:{sentence:'), html.indexOf('charge:{sentence:') + 1600);

@@ -166,6 +166,11 @@ canvas.scoopcv{max-height:44vh;width:auto}
 .chgstop{width:100%;max-width:390px;display:block;margin:8px auto 0;padding:16px 4px;border:2px solid var(--ink);border-radius:8px;background:var(--lantern);color:var(--paper);font:inherit;font-size:22px;font-weight:900;cursor:pointer;box-shadow:4px 4px 0 rgba(10,14,28,.6)}
 .chgstop:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(10,14,28,.6)}
 .chgstop:disabled{opacity:.45;cursor:default}
+.chgchoice{display:none;grid-template-columns:1fr 1fr;gap:8px;max-width:390px;margin:8px auto 0}
+.chgchoice button{padding:14px 4px;border:2px solid var(--ink);border-radius:8px;font:inherit;font-size:17px;font-weight:900;cursor:pointer;box-shadow:3px 3px 0 rgba(10,14,28,.55);line-height:1.3}
+.chgchoice small{display:block;font-size:12px;font-weight:700;opacity:.85}
+#chgbank{background:#2e9e5b;color:var(--paper)}
+#chggreed{background:#ffd94d;color:#2b2118}
 #bankbtn{padding:15px 4px;border:2px solid var(--ink);border-radius:6px;background:var(--lantern);color:var(--paper);font:inherit;font-size:18px;font-weight:900;cursor:pointer;box-shadow:3px 3px 0 rgba(10,14,28,.55)}
 #bankbtn:disabled{opacity:.4;cursor:default}
 .bigbtn{display:block;width:100%;padding:18px;border:2px solid var(--ink);border-radius:8px;background:var(--lantern);color:var(--paper);font-size:18px;font-weight:900;cursor:pointer;margin-top:12px;box-shadow:4px 4px 0 rgba(10,14,28,.6)}
@@ -402,9 +407,9 @@ const PROGRAMS=[
   challengeWin:s=>`我站上風處躲煙拿了 ${s} 分，煙火看得清清楚楚。同一場風換你，站錯邊就流淚。`,
   challengeLose:s=>`我被煙燻到流淚只拿 ${s} 分，整晚只看到煙。同一場風你來，記得先看風往哪吹。`}},
 {id:"charge",sentence:"手機剩 1%，充電線接觸不良，插頭一直跑。",
- law:"法則：針一直來回跑，停在綠區才充得到電，停在中間金心充更多、連續停準還有連鎖。停在黃區只充一半，停在紅區插頭震飛還倒扣電。先選座：慢穩座充得少但綠區寬，瘋座充得多但綠區窄。三支手機充滿、達到目標分數才贏。",
+ law:"法則：針一直來回跑，停在綠區才充得到電，停在中間金心充更多、連續停準還有連鎖。停得越準精度分越高，連續停準精度分倍增。停在黃區只充一半，停在紅區插頭震飛還倒扣電。三支充滿後可以收手，或貪充：針越來越快、區越來越窄，停紅區貪到的全失。先選座：慢穩座充得少但綠區寬，瘋座充得多但綠區窄。三支手機充滿、達到目標分數才贏。",
  how:"針跑進綠區就按停，三支手機充滿。",
- channel:"charge",quota:400,attempts:7,speedPct:100,timeSec:45,medals:[300,400,480,560],
+ channel:"charge",quota:400,attempts:7,speedPct:100,timeSec:45,medals:[300,400,1200,2500],
  cat:{idle:"手機剩 1% 喵。針進綠區就停。",good:"充進去了喵！",bad:"插頭震飛了喵！",win:"三支全滿，出門喵！",lose:"沒電了……插頭還在跑喵。"},
  end:{winTitle:"三支手機全滿了。",loseTitle:"手機沒電關機了。",
   winText:"針停得準，插頭跑不掉。",
@@ -510,7 +515,7 @@ if(EN){
     challengeWin:s=>`I stood upwind of the smoke for ${s} points and saw every firework. Same wind. Stand on the wrong side and cry.`,
     challengeLose:s=>`I got smoked until my eyes watered for only ${s} points — all night, only smoke. Same wind. Check which way it blows first.`}},
   charge:{sentence:"My phone is at 1% and the charging plug keeps running away.",
-   law:"Rule: The needle keeps sweeping back and forth. Stop it in the green to charge; the gold center charges more and streaks add a chain bonus. Yellow charges half. Red shakes the plug out and drains the battery. Pick a seat first: the slow seat charges less with a wide green zone, the wild seat charges more with a narrow one. Fill all three phones and reach the target score to win.",
+   law:"Rule: The needle keeps sweeping back and forth. Stop it in the green to charge; the gold center charges more and streaks add a chain bonus. The closer to dead center, the bigger the precision bonus, and streaks multiply it. Yellow charges half. Red shakes the plug out and drains the battery. Once all three are full you can bank, or overcharge: the needle speeds up, zones shrink, and one red stop loses the whole overcharge pool. Pick a seat first: the slow seat charges less with a wide green zone, the wild seat charges more with a narrow one. Fill all three phones and reach the target score to win.",
    how:"Stop the needle in the green. Fill all three phones.",
    cat:{idle:"Phone at 1%, meow. Stop the needle in the green.",good:"Charging, meow!",bad:"The plug shook out, meow!",win:"All three full. Heading out, meow!",lose:"Dead battery... the plug is still running, meow."},
    end:{winTitle:"All three phones are full.",loseTitle:"The phone died and shut off.",
@@ -1076,7 +1081,7 @@ function finish(win,score,grade,detail){
   cur.channel==="remember"?L(`背信拿了 ${score} 分`,`${score} points memorizing letters`):
   cur.channel==="bank"?L(`烤箱麵包蛇拿了 ${score} 分`,`${score} points baking the bread snake`):
   cur.channel==="wind"?L(`站上風處躲煙拿了 ${score} 分`,`${score} points standing upwind of the smoke`):
-  cur.channel==="charge"?L(`停針充電拿了 ${score} 分`,`${score} points stopping the charging needle`):
+  cur.channel==="charge"?L(`停針充電拿了 ${score} 分（最準誤差 ${state&&state.bestErr!=null?state.bestErr.toFixed(2):"--"}）`,`${score} points stopping the charging needle (best error ${state&&state.bestErr!=null?state.bestErr.toFixed(2):"--"})`):
   cur.channel==="scoop"?L(`脫水撈衣拿了 ${score} 分`,`${score} points scooping laundry`):
   win?L(`${score} 秒翻完整間辦公室`,`cleared the office in ${score} seconds`):L(`翻了 ${score} 格才驚動目擊者`,`flipped ${score} desks before waking a witness`);
  const ch=(verdict==="win"?L(`我剛贏了朋友（${myScore}）。同一局換你，贏我再說，他現在很不爽。`,`I just beat my friend (${myScore}). Same board. Beat me first, then talk.`):
@@ -1109,7 +1114,7 @@ function finish(win,score,grade,detail){
     :cur.channel==="remember"?[L(`背信拿了 ${score} 分`,`Letters: ${score} pts`),L("換你背","Your memory?")]
     :cur.channel==="bank"?[L(`烤麵包蛇 ${score} 分`,`Baked ${score} pts`),L("換你烤","Your turn to bake")]
     :cur.channel==="wind"?[L(`躲煙 ${score} 分`,`Dodged smoke: ${score} pts`),L("換你站","Your turn to stand")]
-    :cur.channel==="charge"?[L(`充電 ${score} 分`,`Charged: ${score} pts`),L("換你停針","Stop the needle")]
+    :cur.channel==="charge"?[L(`充電 ${score} 分 · 誤差 ${state&&state.bestErr!=null?state.bestErr.toFixed(2):"--"}`,`Charged: ${score} pts · err ${state&&state.bestErr!=null?state.bestErr.toFixed(2):"--"}`),L("換你停針","Stop the needle")]
     :cur.channel==="scoop"?[L(`撈衣 ${score} 分`,`Laundry: ${score} pts`),L("換你撈","Scoop the towels?")]
     :win?[L(`${score} 秒翻完辦公室`,`Cleared in ${score}s`),L("換你翻","Your turn")]
     :[L(`翻 ${score} 格就被抓`,`Woke them at ${score} desks`),L("換你推","Your turn")];
@@ -2334,6 +2339,8 @@ function playWind(p){
    `<b>Smoke blows left — stand right!</b> The gold spot counts 1.5x, but smoke covers it first.`));
   lastFrame=performance.now();hud();draw();raf=requestAnimationFrame(loop)}
  function step(dt){
+  if(phase==="choice"){elapsed+=dt;hud();
+   if(elapsed>=p.timeSec)bankNow();return}
   if(phase!=="play")return;
   t+=dt;
   const idx=Math.floor(t/6);
@@ -2477,6 +2484,15 @@ function playWind(p){
    sim 分層（6000 局，attempts7）：連點/亂停 avg -64 全滿 0%／
    只停邊緣 -280／懂停綠區 avg 485 全滿 91.5%／只等金心 413
    全滿 66%／懂選座 442 全滿 80.2%，quota 400 是真門檻。
+   上限打開（2027-01-01 使用者判上限超低）：精度分
+   round(60*exp(-誤差/0.7)) x 連鎖倍增 2^min(combo,4)（上限 x16），
+   誤差顯示到 0.01；三支全滿後可收手（剩餘次數 x50）或貪充
+   （針速 x1.25/層、金區 x0.85/層、綠區 x0.92/層，金心退還一次
+   機會，黃區收池結束，紅區貪充池全失）。timing sim（6000 局）：
+   舊制高手(22ms)/普通(45ms)=685/572=1.2x 封頂；新制貪充
+   大師(12ms) avg 2816、p90 3851，新手(90ms) avg 571，約 5-8x，
+   亂停 avg 121 門檻不變。獎牌改 [300,400,1200,2500]，舊最佳
+   分數口徑變大（精度分新加），排行榜 cap 同步上調。
    ============================================================ */
 function playCharge(p){
  const W=390,H=250;
@@ -2488,11 +2504,13 @@ function playCharge(p){
  let phase="ready",phones=[0,0,0],attemptsLeft=p.attempts,combo=0,maxCombo=0;
  let score=0,flies=0,center=50,pos=10,dir=1,elapsed=0,lastFrame=0,manual=false;
  let flashT=0,shakeT=0,flyT=0,centers=[];
+ let errs=[],bestErr=null,precBonus=0,greed=false,greedLevel=0,pool=0,banked=false;
  const catImg=new Image();catImg.src="../assets/jumi-sit-trim.webp";
  state={channel:"charge",phase,score:0,phones:[...phones],attemptsLeft,combo:0,
   maxCombo:0,flies:0,center,pos,seat:seat.id,quota:p.quota,attempts:p.attempts,
-  speedPct:p.speedPct,elapsed:0,done:false,actions:[],centers,
-  startReady:()=>startReady(),stop:()=>stopNeedle(),
+  speedPct:p.speedPct,elapsed:0,done:false,actions:[],centers,errs,bestErr:null,
+  precBonus:0,greed:false,greedLevel:0,pool:0,
+  startReady:()=>startReady(),stop:()=>stopNeedle(),bank:()=>bankNow(),overcharge:()=>startGreed(),
   setSeat:id=>{const st=SEATS.find(x=>x.id===id);if(st&&phase!=="over")pickSeat(st)},
   tick:dt=>{manual=true;step(dt);draw()}};
  const myState=state;
@@ -2504,7 +2522,9 @@ function playCharge(p){
    <div class="chgzone" id="zGold" style="background:#ffd94d;box-shadow:inset 0 0 0 1.5px rgba(43,33,24,.55)"></div>
    <div class="chgneedle" id="needle"></div></div>
   <div class="seats">${SEATS.map(st=>`<button class="seat${st===seat?" on":""}" data-seat="${st.id}" aria-label="${st.name} ${st.desc}">${st.name}<small>${st.desc}</small></button>`).join("")}</div>
-  <button class="chgstop" id="chgstop">▶ ${L("開始充電","Start charging")}</button>`;
+  <button class="chgstop" id="chgstop">▶ ${L("開始充電","Start charging")}</button>
+  <div class="chgchoice" id="chgchoice">
+   <button id="chgbank"></button><button id="chggreed"></button></div>`;
  msg(L(`<b>針跑進綠區就按停！</b>三支手機充滿，目標 ${p.quota} 分、${p.attempts} 次機會。`,
   `<b>Stop the needle in the green!</b> Fill all three phones. Target ${p.quota} points, ${p.attempts} stops.`));
  const cv=$("#cv"),ctx=cv.getContext("2d");
@@ -2512,18 +2532,23 @@ function playCharge(p){
  function sync(){state.phase=phase;state.score=score;state.phones=[...phones];
   state.attemptsLeft=attemptsLeft;state.combo=combo;state.maxCombo=maxCombo;
   state.flies=flies;state.center=+center.toFixed(2);state.pos=+pos.toFixed(2);
-  state.seat=seat.id;state.elapsed=+elapsed.toFixed(2)}
+  state.seat=seat.id;state.elapsed=+elapsed.toFixed(2);state.bestErr=bestErr;
+  state.precBonus=precBonus;state.greed=greed;state.greedLevel=greedLevel;state.pool=pool}
  function hud(){sync();
   $("#hudL").textContent=L(`分數 ${score}/${p.quota} · 機會 ${attemptsLeft}`,
    `Score ${score}/${p.quota} · stops ${attemptsLeft}`);
-  $("#hudR").textContent=L(`連鎖 ×${combo} · ${Math.max(0,Math.ceil(p.timeSec-elapsed))} 秒`,
+  $("#hudR").textContent=greed?L(`貪充池 ${pool} · 連鎖 ×${combo} · ${Math.max(0,Math.ceil(p.timeSec-elapsed))} 秒`,
+   `Pool ${pool} · chain ×${combo} · ${Math.max(0,Math.ceil(p.timeSec-elapsed))}s`)
+   :L(`連鎖 ×${combo} · ${Math.max(0,Math.ceil(p.timeSec-elapsed))} 秒`,
    `Chain ×${combo} · ${Math.max(0,Math.ceil(p.timeSec-elapsed))}s`)}
+ const goldW=()=>seat.gold*(greed?Math.pow(.85,greedLevel):1);
+ const greenW=()=>seat.width*(greed?Math.pow(.92,greedLevel):1);
  function layoutZones(){
-  const yw=seat.width+18;
+  const yw=greenW()+18;
   const set=(id,c,w)=>{const e=$(id);e.style.left=(c-w/2)+"%";e.style.width=w+"%"};
-  set("#zYellow",center,yw);set("#zGreen",center,seat.width);set("#zGold",center,seat.gold);
+  set("#zYellow",center,yw);set("#zGreen",center,greenW());set("#zGold",center,goldW());
   $("#needle").style.left=pos+"%"}
- function pickSeat(st){seat=st;
+ function pickSeat(st){if(greed||phase==="choice")return;seat=st;
   document.querySelectorAll(".seat").forEach(b=>b.classList.toggle("on",b.dataset.seat===st.id));
   layoutZones();sfx.pop();sync()}
  function nextRound(){
@@ -2537,50 +2562,95 @@ function playCharge(p){
  function step(dt){
   if(phase!=="play")return;
   elapsed+=dt;flashT=Math.max(0,flashT-dt);shakeT=Math.max(0,shakeT-dt);flyT=Math.max(0,flyT-dt);
-  pos+=dir*seat.speed*(p.speedPct/100)*dt;
+  pos+=dir*seat.speed*(p.speedPct/100)*(greed?Math.pow(1.25,greedLevel):1)*dt;
   if(pos>=100){pos=100;dir=-1}if(pos<=0){pos=0;dir=1}
   $("#needle").style.left=pos+"%";hud();
-  if(elapsed>=p.timeSec)endGame()}
+  if(elapsed>=p.timeSec){if(greed&&pool>0){const lost=Math.ceil(pool/2);pool-=lost;precBonus-=lost;
+    msg(L(`<b>時間到！</b>插頭被拔，貪充池砍半剩 ${pool}`,`<b>Time up!</b> Plug pulled, pool halved to ${pool}`))}
+   endGame()}}
  function loop(ts){
   if(state!==myState||manual||phase==="over")return;
   const dt=Math.min(.05,(ts-lastFrame)/1000||.016);lastFrame=ts;
-  if(phase==="play")step(dt);
+  if(phase==="play"||phase==="choice")step(dt);
   draw();
   if(phase!=="over")raf=requestAnimationFrame(loop)}
+ function precOf(d){return Math.round(60*Math.exp(-d/0.7))*(2**Math.min(combo,4))}
+ function showChoice(){
+  phase="choice";state.actions.push("choice");
+  const b=$("#chgstop");b.disabled=true;b.textContent=L("三支全滿！","All full!");
+  const row=$("#chgchoice");row.style.display="grid";
+  $("#chgbank").innerHTML=L(`收手 +${attemptsLeft*50} 分<small>剩 ${attemptsLeft} 次機會直接換分，穩穩結算</small>`,
+   `Bank +${attemptsLeft*50}<small>${attemptsLeft} stop${attemptsLeft===1?"":"s"} left, cash them in</small>`);
+  $("#chggreed").innerHTML=L(`貪充！<small>針加速、區變窄，金心退還機會，紅區池全失</small>`,
+   `Overcharge!<small>Faster needle, narrower zones. Red loses the pool</small>`);
+  msg(L(`<b>三支全滿！</b>收手拿剩餘分，或貪充把精度分滾大——停紅區，貪到的全沒。`,
+   `<b>All three full!</b> Bank the leftover stops, or overcharge and roll the precision bonus bigger. One red stop loses it all.`));
+  hud();draw()}
+ function bankNow(){if(phase!=="choice")return;banked=true;state.actions.push("bank");
+  $("#chgchoice").style.display="none";endGame()}
+ function startGreed(){if(phase!=="choice")return;greed=true;greedLevel=1;pool=0;
+  state.actions.push("greed");$("#chgchoice").style.display="none";
+  msg(L(`<b>貪充開始！</b>針變快、金區變窄。金心退還一次機會，黃區收池，紅區全失。`,
+   `<b>Overcharge!</b> Faster needle, narrower gold. Gold refunds a stop, yellow banks the pool, red loses it all.`));
+  nextRound()}
  function stopNeedle(){
   if(phase!=="play")return;
   phase="pause";attemptsLeft--;state.actions.push("stop");
-  const ki=activeIdx(),d=Math.abs(pos-center);let line;
-  if(d<=seat.gold/2){const g=Math.round(seat.gain*1.5)+Math.min(combo,3)*5;
-   phones[ki]=Math.min(100,phones[ki]+g);combo++;score+=g+30;flashT=.6;
-   line=L(`<b>金心！</b>手機 ${ki+1} +${g}% 連鎖 ×${combo}`,`<b>Gold center!</b> Phone ${ki+1} +${g}% chain ×${combo}`);
-   sfx.chain(combo);setCat("happy",p.cat.good,"bounce")}
-  else if(d<=seat.width/2){const g=seat.gain+Math.min(combo,3)*5;
-   phones[ki]=Math.min(100,phones[ki]+g);combo++;score+=g;flashT=.4;
-   line=L(`<b>綠區！</b>手機 ${ki+1} +${g}% 連鎖 ×${combo}`,`<b>Green!</b> Phone ${ki+1} +${g}% chain ×${combo}`);
-   sfx.good();setCat("happy",p.cat.good,"bounce")}
-  else if(d<=seat.width/2+9){const g=Math.round(seat.gain/2);
-   phones[ki]=Math.min(100,phones[ki]+g);combo=0;score+=g;
-   line=L(`黃區…只充一半 +${g}%，連鎖斷了`,`Yellow... only half, +${g}%. Chain broken.`);
-   sfx.pop();setCat("idle",L("差一點喵。","So close, meow."))}
-  else{phones[ki]=Math.max(0,phones[ki]-30);combo=0;flies++;score-=40;shakeT=.5;flyT=.7;
-   line=L(`<b>紅區！插頭震飛</b>，手機 ${ki+1} 倒扣 30%`,`<b>Red! The plug shook out.</b> Phone ${ki+1} drained 30%.`);
-   sfx.bad();sfx.splash();setCat("panic",p.cat.bad,"shake")}
+  const d=Math.abs(pos-center);errs.push(+d.toFixed(2));
+  if(bestErr===null||d<bestErr)bestErr=+d.toFixed(2);
+  const errTxt=L(`誤差 ${d.toFixed(2)}`,`error ${d.toFixed(2)}`);
+  let line,endAfter=false;
+  if(greed){
+   if(d<=goldW()/2){const pb=precOf(d);pool+=pb;precBonus+=pb;combo++;attemptsLeft++;greedLevel++;flashT=.6;
+    line=L(`<b>貪充金心！</b>${errTxt}，精度 +${pb}，池 ${pool}，機會退還`,
+     `<b>Overcharge gold!</b> ${errTxt}, precision +${pb}, pool ${pool}, stop refunded`);
+    sfx.chain(combo);setCat("happy",p.cat.good,"bounce")}
+   else if(d<=greenW()/2){const pb=precOf(d);pool+=pb;precBonus+=pb;combo++;greedLevel++;flashT=.4;
+    line=L(`<b>貪充綠區！</b>${errTxt}，精度 +${pb}，池 ${pool}`,`<b>Overcharge green!</b> ${errTxt}, precision +${pb}, pool ${pool}`);
+    sfx.good();setCat("happy",p.cat.good,"bounce")}
+   else if(d<=greenW()/2+9){combo=0;endAfter=true;
+    line=L(`黃區…${errTxt}，貪充收池 +${pool}，見好就收`,`Yellow... ${errTxt}. Pool banked +${pool}.`);
+    sfx.pop();setCat("idle",L("見好就收喵。","Know when to stop, meow."))}
+   else{combo=0;flies++;shakeT=.5;flyT=.7;endAfter=true;
+    line=L(`<b>紅區！貪充池 ${pool} 全失！</b>${errTxt}`,`<b>Red! The whole pool of ${pool} is gone!</b> ${errTxt}`);
+    precBonus-=pool;pool=0;sfx.bad();sfx.splash();setCat("panic",p.cat.bad,"shake")}
+  }else{
+   const ki=activeIdx();
+   if(d<=goldW()/2){const g=Math.round(seat.gain*1.5)+Math.min(combo,3)*5,pb=precOf(d);
+    phones[ki]=Math.min(100,phones[ki]+g);combo++;score+=g+30+pb;precBonus+=pb;flashT=.6;
+    line=L(`<b>金心！</b>${errTxt}，手機 ${ki+1} +${g}% 精度 +${pb} 連鎖 ×${combo}`,
+     `<b>Gold center!</b> ${errTxt}, phone ${ki+1} +${g}% precision +${pb} chain ×${combo}`);
+    sfx.chain(combo);setCat("happy",p.cat.good,"bounce")}
+   else if(d<=greenW()/2){const g=seat.gain+Math.min(combo,3)*5,pb=precOf(d);
+    phones[ki]=Math.min(100,phones[ki]+g);combo++;score+=g+pb;precBonus+=pb;flashT=.4;
+    line=L(`<b>綠區！</b>${errTxt}，手機 ${ki+1} +${g}% 精度 +${pb} 連鎖 ×${combo}`,
+     `<b>Green!</b> ${errTxt}, phone ${ki+1} +${g}% precision +${pb} chain ×${combo}`);
+    sfx.good();setCat("happy",p.cat.good,"bounce")}
+   else if(d<=greenW()/2+9){const g=Math.round(seat.gain/2);
+    phones[ki]=Math.min(100,phones[ki]+g);combo=0;score+=g;
+    line=L(`黃區…${errTxt}，只充一半 +${g}%，連鎖斷了`,`Yellow... ${errTxt}, only half, +${g}%. Chain broken.`);
+    sfx.pop();setCat("idle",L("差一點喵。","So close, meow."))}
+   else{phones[ki]=Math.max(0,phones[ki]-30);combo=0;flies++;score-=40;shakeT=.5;flyT=.7;
+    line=L(`<b>紅區！插頭震飛</b>，${errTxt}，手機 ${ki+1} 倒扣 30%`,`<b>Red! The plug shook out.</b> ${errTxt}, phone ${ki+1} drained 30%.`);
+    sfx.bad();sfx.splash();setCat("panic",p.cat.bad,"shake")}
+  }
   maxCombo=Math.max(maxCombo,combo);
   msg(line);const b=$("#chgstop");b.disabled=true;hud();draw();
   setTimeout(()=>{if(state!==myState||phase!=="pause")return;
-   if(phones.every(k=>k>=100)||attemptsLeft<=0||elapsed>=p.timeSec)endGame();
+   if(endAfter||attemptsLeft<=0||elapsed>=p.timeSec)endGame();
+   else if(!greed&&phones.every(k=>k>=100))showChoice();
    else nextRound()},950)}
  function endGame(){
   if(phase==="over")return;phase="over";state.actions.push("over");
   const full=phones.every(k=>k>=100);
-  if(full)score+=attemptsLeft*50;
+  if(full&&!greed)score+=attemptsLeft*50;
+  if(greed)score+=pool;
   const win=full&&score>=p.quota;
   const b=$("#chgstop");b.disabled=true;b.textContent=win?L("充滿了！","All full!"):L("沒電了…","Dead battery...");
   hud();draw();
   finish(win,score,
-   L(`${score} 分 · 充滿 ${phones.filter(k=>k>=100).length}/3 支 · 插頭震飛 ${flies} 次 · 最高連鎖 ×${maxCombo} · 目標 ${p.quota} 分`,
-     `${score} points · ${phones.filter(k=>k>=100).length}/3 phones full · plug shook out ${flies} times · best chain ×${maxCombo} · target ${p.quota}`),
+   L(`${score} 分 · 充滿 ${phones.filter(k=>k>=100).length}/3 支 · 最準誤差 ${bestErr===null?"--":bestErr.toFixed(2)} · 精度分 ${precBonus}${greed?` · 貪充池 ${pool}`:""} · 最高連鎖 ×${maxCombo} · 目標 ${p.quota} 分 · ${p.medals.find(t=>score<t)?`差 ${p.medals.find(t=>score<t)-score} 分到下一階`:"已到頂階"}`,
+     `${score} points · ${phones.filter(k=>k>=100).length}/3 phones full · best error ${bestErr===null?"--":bestErr.toFixed(2)} · precision ${precBonus}${greed?` · pool ${pool}`:""} · best chain ×${maxCombo} · target ${p.quota} · ${p.medals.find(t=>score<t)?(p.medals.find(t=>score<t)-score)+" to next tier":"top tier"}`),
    win?"":!full?L("插頭還在地上跑。下次針進綠區再停，慢穩座綠區寬，先用它。",
      "The plug is still running around the floor. Wait for the green — the slow seat has a wider green zone.")
     :L("三支都滿了，分數差一點。停金心有連鎖，別只停綠區邊邊。",
@@ -2664,8 +2734,13 @@ function playCharge(p){
   paperGrain(ctx,W,H,.14);lanternVignette(ctx,W,H,195,90,320,.3)}
  document.querySelectorAll(".seat").forEach(b=>b.onclick=()=>{if(phase!=="over")pickSeat(SEATS.find(x=>x.id===b.dataset.seat))});
  $("#chgstop").onclick=()=>{if(phase==="ready")startReady();else stopNeedle()};
+ $("#chgbank").onclick=bankNow;$("#chggreed").onclick=startGreed;
  document.addEventListener("keydown",e=>{
   if(state!==myState||phase==="over")return;
+  if(phase==="choice"){const k=e.key.toLowerCase();
+   if(k==="b"||k==="arrowleft"){e.preventDefault();bankNow()}
+   else if(k==="g"||k==="arrowright"){e.preventDefault();startGreed()}
+   return}
   if(e.key===" "||e.key==="Enter"){e.preventDefault();
    if(phase==="ready")startReady();else stopNeedle()}});
  catImg.onload=()=>{if(state===myState)draw()};
