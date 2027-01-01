@@ -420,8 +420,8 @@ const PROGRAMS=[
  law:"法則：拖紙網接掉下來的衣服，連續接有連鎖加分。濕毛巾分數最高，一撈紙網撕一大塊還斷連鎖；躲掉它落地淹水，淹滿就完了。紙網破了也完了。達到目標分數才贏。",
  how:"拖紙網接衣服，毛巾最貴也最撕網。",
  channel:"scoop",quota:360,netHp:24,floodMax:6,timeSec:45,medals:[240,320,370,410],
- cat:{idle:"衣服全飛出來了喵。紙網接好，毛巾小心。",good:"接到了喵！",bad:"紙網撕了喵！",win:"全撈回來，今晚有乾衣服穿喵。",lose:"淹水了……衣服全泡湯喵。"},
- end:{winTitle:"衣服全撈回來了。",loseTitle:"攤位淹水了。",
+ cat:{idle:"衣服全飛出來了喵。紙網接好，毛巾小心。",good:"接到了喵！",bad:"紙網撕了喵！",win:"撈夠了，今晚有乾衣服穿喵。",lose:"淹水了……衣服全泡湯喵。"},
+ end:{winTitle:"分數到了，衣服撈夠了。",loseTitle:"攤位淹水了。",
   winText:"毛巾該撈才撈，紙網活著下莊。",
   loseText:"濕毛巾糊在臉上，紙網破了一個大洞。",
   challengeWin:s=>`我脫水撈衣拿了 ${s} 分，紙網還活著。同一批衣服換你，毛巾最貴也最撕網。`,
@@ -526,8 +526,8 @@ if(EN){
   scoop:{sentence:"The washing machine threw wet laundry everywhere, and all I have is a paper net.",
    law:"Rule: Drag the paper net to catch falling laundry. Catching in a row builds a streak bonus. A wet towel pays the most, but one scoop tears the net badly and breaks the streak; dodge it and it lands and floods the stall. Flood too many and it is over. A torn net ends it too. Reach the target score to win.",
    how:"Drag the paper net. Towels pay most and tear the net.",
-   cat:{idle:"Laundry everywhere, meow. Catch it. Mind the towels.",good:"Caught it, meow!",bad:"The net tore, meow!",win:"All scooped back. Dry clothes tonight, meow.",lose:"Flooded... every shirt is soup now, meow."},
-   end:{winTitle:"All the laundry scooped back.",loseTitle:"The stall flooded.",
+   cat:{idle:"Laundry everywhere, meow. Catch it. Mind the towels.",good:"Caught it, meow!",bad:"The net tore, meow!",win:"Enough scooped. Dry clothes tonight, meow.",lose:"Flooded... every shirt is soup now, meow."},
+   end:{winTitle:"Target reached. Laundry scooped.",loseTitle:"The stall flooded.",
     winText:"You scooped towels only when it counted. The net survived.",
     loseText:"A wet towel in the face, and a hole in the paper net.",
     challengeWin:s=>`I scored ${s} scooping laundry and the paper net survived. Same load of laundry. Towels pay most and tear the net.`,
@@ -2960,6 +2960,14 @@ function playScoop(p){
  function endGame(win,w){
   if(phase==="over")return;phase="over";why=w;state.actions.push("over");
   /* 結算標題/貓台詞跟死法走（deriveVariant 每局重置，不殘留到重玩） */
+  /* 達標與紙網破同框（2027-01-02 收件方實測 386 分 hp=0）：分數先到算贏，
+     但結算不准講「全撈回來／紙網活著」——實際只撈 11 件、淹 4 件、網破了。 */
+  if(win&&hp<=0){cur.end={...cur.end,
+    winTitle:L("分數先到，紙網也破了。","Score reached — and the net tore."),
+    winText:L("毛巾撈太兇，紙網破了，但分數先到，算你贏。","You scooped towels hard enough to tear the net, but the score landed first."),
+    challengeWin:s=>L(`我脫水撈衣拿了 ${s} 分，紙網撈到破掉。同一批衣服換你，毛巾最貴也最撕網。`,
+     `I scored ${s} scooping laundry and tore the paper net doing it. Same load. Towels pay most and tear the net.`)};
+   cur.cat={...cur.cat,win:L("紙網破了喵，分數先到喵。","Net tore, meow, but the score got there first.")}}
   if(!win&&w==="net"){cur.end={...cur.end,loseTitle:L("紙網破大洞了。","The paper net tore open.")};
    cur.cat={...cur.cat,lose:L("紙網破了喵，毛巾糊臉了。","The net tore, meow. Towel in the face.")}}
   if(!win&&w==="time"){cur.end={...cur.end,loseTitle:L("脫水結束了。","The spin cycle ended.")};

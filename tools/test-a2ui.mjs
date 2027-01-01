@@ -687,6 +687,8 @@ t('per-IP daily share limit 429 at 31st', limited);
     && h.includes('{id:"towel",p:.25,score:55,tear:5') /* 毛巾撕網 5 */
     && h.includes('miss>=p.floodMax') /* 淹滿敗 */
     && h.includes('score>=p.quota') /* 達目標立即贏 */
+    && h.includes('分數先到，紙網也破了') /* 達標同框破網結算講實話 */
+    && !h.includes('衣服全撈回來了') /* 達標即結束，不准宣稱全撈 */
     && !h.includes('Seven ways to play');
   t('scoop: 8th card + dispatch + medals + verdict/share lines + preselect-center/streak-cap/towel-tear/flood/quota-win + eight-ways copy', scoopOk(html));
   t('scoop guard red if dispatch removed (negative)',
@@ -699,6 +701,8 @@ t('per-IP daily share limit 429 at 31st', limited);
     !scoopOk(html.replace('{id:"towel",p:.25,score:55,tear:5', '{id:"towel",p:.25,score:55,tear:0')));
   t('scoop guard red if share card line removed (negative)',
     !scoopOk(html.replace('cur.channel==="scoop"?[L(`撈衣 ${score} 分`', 'cur.channel==="gone"?[L(`撈衣 ${score} 分`')));
+  t('scoop guard red if torn-net win copy removed (negative)',
+    !scoopOk(html.replace('分數先到，紙網也破了', '衣服全撈回來了')));
   // 玩家文案禁黑話：scoop 卡/結算句不得出現 seed/eval/LLM
   const cardSeg = html.slice(html.indexOf('id:"scoop"'), html.indexOf('id:"scoop"') + 1200);
   const enSeg = html.slice(html.indexOf('scoop:{sentence:'), html.indexOf('scoop:{sentence:') + 1700);
