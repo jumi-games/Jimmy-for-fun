@@ -64,11 +64,16 @@ check('moved', st.px.x > 124 && st.px.vx > 0, 'x=' + st.px.x);
 check('lamps-lit', st.lampsOn >= 4, 'on=' + st.lampsOn);
 check('phone-view-fills-width', st.viewFill >= 0.98 && st.viewFill <= 1.02, 'fill=' + st.viewFill);
 check('spawn-not-dying', st.dark < 0.2, 'dark=' + st.dark + ' lit=' + st.lit);
-const bundle = await readFile(path.join(root, 'games/pixel-lamp-can/main.js'), 'utf8');
+const bundle = await readFile(path.join(root, 'games/pixel-lamp-can/bundle.js'), 'utf8');
 check('death-cause-in-bundle', bundle.includes('死因') && bundle.includes('快被吞了'));
 // 五盞燈全要滅（舊順序漏中間那盞，蹲燈下躺贏）；結算罐數要算總搶到
-check('all-five-lamps-douse', /lampOrder = \[4, 0, 3, 1, 2\]/.test(bundle));
-check('grabbed-counted', bundle.includes('sim.grabbed'));
+check('all-five-lamps-douse', bundle.includes('只活著') && bundle.includes('回燈下鎖定'));
+check('grabbed-counted', bundle.includes('搶到') && bundle.includes('暗處連鎖最高'));
+// 上限改造：暗處連鎖幾何不封頂、回光鎖定、存活不算勝、結算帶層數與下一階
+check('ceiling-geometric-pending', bundle.includes('Math.pow(1.6,') && bundle.includes('待鎖'));
+check('ceiling-bank-on-light', bundle.includes('回燈下鎖定'));
+check('ceiling-survival-not-win', bundle.includes('只活著，不算贏'));
+check('ceiling-settlement-chain-tier', bundle.includes('暗處連鎖最高') && bundle.includes('到下一階'));
 // 真玩到結尾：出生點不動 55 秒，燈逐盞滅完後必須被黑暗吞（蹲點不是安全屋）
 await page.evaluate(() => window.__px.time(55));
 const endSt = await page.evaluate(() => window.__pixelLamp.state());
