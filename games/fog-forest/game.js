@@ -9,6 +9,11 @@ let catSpeed = 0, catYaw = 0, camOverride = null, poseOverride = null;
 const prevPlayer = new THREE.Vector3();
 let state = 'loading', timeLeft = 90, fog = 0, cans = 0, score = 0, lampsOn = 5;
 let bankedCans = 0, bankedScore = 0; // 背著的會全丟，存進燈圈的才算數
+// 貪一下複利：背著未存的罐越多，入袋倍率每多 1 罐 ×1.4（背 1 罐 ×1、背 6 罐 ×5.4、背 8 罐 ×10.5）。
+// 代價真實：背越多走越慢、霧漲越快（二次項），霧滿全丟。存罐鎖定倍率，貪不貪是玩家決策。
+const GREED_GROWTH = 1.4;
+const greedMult = n => n <= 0 ? 1 : Math.pow(GREED_GROWTH, n - 1);
+let maxLayer = 0, bestMult = 1; // 本局貪最深層數（單趟背最多罐）與最高入袋倍率
 let camHeading = 0, vel = new THREE.Vector2(), player = new THREE.Vector3(HOME.x, 40, HOME.y), heading = 0, moveVec = new THREE.Vector2();
 const keys = {}, canMeshes = [], lampLights = [], lampMeshes = [], colliders = [];
 let terrainMesh = null, resultText = '', heightGrid = null, reachable = null;
@@ -191,21 +196,26 @@ async function init() {
       slope: Math.hypot(...Object.values(groundGrad(m.position.x, m.position.z))),
       reachable: reachable.has(Math.round(m.position.x) + ':' + Math.round(m.position.z)) })),
     camInfo: () => ({ y: camera.position.y, ground: groundY(camera.position.x, camera.position.z) }),
-    meshes: () => { const a = []; world.traverse(o => { if (o.isMesh) a.push([o.name, o.geometry?.attributes?.position?.count, o.userData?.layer, !!o.userData?.scenery]); }); return a.sort((x, y) => y[1] - x[1]).slice(0, 12); }, groundY, state: () => ({ state, timeLeft, fog, cans, score, bankedCans, bankedScore, lampsOn, heading, camHeading, mx: moveVec.x, mz: moveVec.y, x: player.x, z: player.z, y: player.y, ground: groundY(player.x, player.z) }) };
+    meshes: () => { const a = []; world.traverse(o => { if (o.isMesh) a.push([o.name, o.geometry?.attributes?.position?.count, o.userData?.layer, !!o.userData?.scenery]); }); return a.sort((x, y) => y[1] - x[1]).slice(0, 12); }, groundY, state: () => ({ state, timeLeft, fog, cans, score, bankedCans, bankedScore, maxLayer, bestMult, mult: greedMult(cans), lampsOn, heading, camHeading, mx: moveVec.x, mz: moveVec.y, x: player.x, z: player.z, y: player.y, ground: groundY(player.x, player.z) }) };
   renderer.setAnimationLoop(tick);
 }
 function start() {
-  state = 'play'; timeLeft = 90; fog = 0; cans = 0; score = 0; lampsOn = 5; bankedCans = 0; bankedScore = 0;
+  state = 'play'; timeLeft = 90; fog = 0; cans = 0; score = 0; lampsOn = 5; bankedCans = 0; bankedScore = 0; maxLayer = 0; bestMult = 1;
   player.set(HOME.x, groundY(HOME.x, HOME.y), HOME.y);
   heading = 0; camHeading = 0; catYaw = 0; moveVec.set(0,0); vel.set(0,0); for (const k in keys) keys[k]=false;
-  canMeshes.forEach(m => { m.visible = true; m.userData.taken = false; });
+  canMeshes.forEach(m => { m.visible = true; m.userData.taken = false; m.userData.respawnAt = 0; });
   lampLights.forEach(l => l.intensity = 60); lampMeshes.forEach(m => m.material.color.set(0xffd27a));
   $('startPanel').style.display = 'none'; $('endPanel').style.display = 'none';
   $('joy').style.display = 'block'; $('homeArrow').style.display = 'block';
   toast('撿罐頭！背著的霧滿全丟，回燈圈存起來！');
 }
+function greedLine() {
+  const nextMult = greedMult(maxLayer + 1);
+  return `貪了 ${maxLayer} 層（單趟背最多 ${maxLayer} 罐，最高入袋 ×${bestMult.toFixed(1)}）；再多背 1 罐就是 ×${nextMult.toFixed(1)}。`;
+}
 function end(win, title, txt) {
   state = 'end'; score = bankedScore; // 結算只算存進燈圈的，背著的已丟
+  txt = txt + ' ' + greedLine();
   $('joy').style.display = 'none'; $('homeArrow').style.display = 'none'; $('bankBtn').style.display = 'none';
   $('endTitle').textContent = title; $('endTxt').textContent = txt;
   $('endPanel').style.display = 'flex'; resultText = txt;
@@ -232,7 +242,7 @@ function tick() {
     let desX = 0, desZ = 0;
     if (len > 0.12) {
       const mag = Math.min(1, (len - 0.12) / 0.88); // 死區後漸進，不一碰就暴衝
-      const sp = Math.max(2.6, 7.2 - cans * 0.4) * mag;
+      const sp = Math.max(2.4, 7.2 - cans * 0.45) * mag; // 背越多越慢，貪的代價之一
       const sin = Math.sin(camHeading), cos = Math.cos(camHeading);
       desX = (-mx * cos - mz * sin) / len * sp;
       desZ = (mx * sin - mz * cos) / len * sp;
@@ -250,21 +260,33 @@ function tick() {
     const distHome = Math.hypot(player.x - HOME.x, player.z - HOME.y);
     // fog: grows away from home + with load, drains inside lamp ring
     if (distHome < 6 && lampsOn > 0) fog = Math.max(0, fog - dt * 7);
-    else fog += dt * (1.15 + distHome * 0.05 + cans * 0.38 + (5 - lampsOn) * 0.3);
+    else fog += dt * (1.15 + distHome * 0.05 + cans * 0.38 + cans * cans * 0.055 + (5 - lampsOn) * 0.3); // 背罐霧漲二次加速
     scene.fog.density = 0.012 + fog * 0.00055;
     for (const m of canMeshes) {
-      if (m.userData.taken) continue;
+      if (m.userData.taken) { // 撿走的罐 15 秒後在霧深處重生，深挖的人有得貪
+        if (m.userData.respawnAt && t >= m.userData.respawnAt) {
+          const a = Math.random() * Math.PI * 2, r = m.userData.value > 1 ? 32 + Math.random() * 20 : 12 + Math.random() * 18;
+          const x = THREE.MathUtils.clamp(HOME.x + Math.cos(a) * r, 6, 122);
+          const z = THREE.MathUtils.clamp(HOME.y + Math.sin(a) * r, 6, 122);
+          if (reachable.has(Math.round(x) + ':' + Math.round(z))) {
+            m.position.set(x, groundY(x, z) + 0.8, z); m.userData.baseY = m.position.y;
+            m.userData.taken = false; m.visible = true;
+          } else m.userData.respawnAt = t + 3;
+        }
+        continue;
+      }
       m.rotation.y += dt * 2; m.position.y = m.userData.baseY + Math.sin(t * 3 + m.position.x) * 0.18;
       if (Math.hypot(player.x - m.position.x, player.z - m.position.z) < 1.9) {
-        m.userData.taken = true; m.visible = false; cans++; score += m.userData.value;
-        toast(m.userData.value > 1 ? '🥫 深處金罐 +3！走更慢了…' : '🥫 罐頭 +1', 1300);
+        m.userData.taken = true; m.visible = false; m.userData.respawnAt = t + 15; cans++; score += m.userData.value;
+        maxLayer = Math.max(maxLayer, cans);
+        toast(`🥫 背 ${cans} 罐，入袋 ×${greedMult(cans).toFixed(1)}（約 ${Math.round(score * greedMult(cans))} 分）。再貪 1 罐 ×${greedMult(cans + 1).toFixed(1)}，霧也漲更快。`, 1600);
       }
     }
-    if (distHome < 6 && cans > 0) { // 回燈圈存罐：存了才安全，背著再出去還是賭
-      bankedCans += cans; bankedScore += score;
-      toast(`🏠 存進燈圈 ${cans} 罐（+${score} 分）！已存 ${bankedScore} 分，再賭一趟還是收工？`, 3200);
+    if (distHome < 6 && cans > 0) { // 回燈圈存罐：複利倍率在此鎖定入袋
+      const mult = greedMult(cans), payout = Math.round(score * mult);
+      bankedCans += cans; bankedScore += payout; bestMult = Math.max(bestMult, mult);
+      toast(`🏠 背 ${cans} 罐入袋 ×${mult.toFixed(1)}，+${payout} 分！已存 ${bankedScore} 分。再貪一趟背更多，倍率再 ×1.4/罐。`, 3400);
       cans = 0; score = 0;
-      if (canMeshes.every(m => m.userData.taken)) end(true, '🏠 森林搬空了！', `全部罐頭存進燈圈，${bankedScore} 分。焗米今晚吃到撐。`);
     }
     $('bankBtn').style.display = (state === 'play' && distHome < 6 && bankedScore > 0) ? 'block' : 'none';
     const ang = Math.atan2(HOME.x - player.x, HOME.y - player.z);
@@ -274,7 +296,7 @@ function tick() {
     $('time').textContent = Math.max(0, Math.ceil(timeLeft)) + ' 秒';
     $('fog').textContent = '霧 ' + Math.min(100, Math.round(fog)) + '%' + (fog > 70 ? ' 快迷路！' : '');
     $('fog').style.background = fog > 70 ? '#fca5a5' : '#ffffffe8';
-    $('cans').textContent = `背 ${cans} 罐 · 已存 ${bankedScore}分`;
+    $('cans').textContent = cans > 0 ? `背${cans} ×${greedMult(cans).toFixed(1)}≈${Math.round(score * greedMult(cans))} · 存${bankedScore}` : `存${bankedScore}分 · 貪${maxLayer}層`;
     $('fogfill').style.width = Math.min(100, fog) + '%';
     if (fog >= 100) end(false, '🌫️ 森林把我留下了',
       `霧條滿 100%——背著的 ${cans} 罐全丟。${bankedScore > 0 ? `幸好已存 ${bankedScore} 分還在。` : '一罐都沒存到，0 分。'}下次霧過 70% 就回燈圈存罐退霧。`);
