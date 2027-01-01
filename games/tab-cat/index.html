@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>焗米住進你的分頁 | 焗米小遊戲</title>
+<meta name="description" content="焗米住進瀏覽器分頁了！在分頁、網址列、標題字和遊戲卡上跳來跳去，75 秒撿回 8 個罐頭，躲開巡邏的關閉鈕，別被關掉。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="焗米住進你的分頁 | 焗米小遊戲">
+<meta property="og:description" content="在分頁、網址列、標題字和遊戲卡上跳，75 秒撿 8 個罐頭，躲開關閉鈕。">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/tab-cat/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/tab-cat.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://jumi-games.pages.dev/games/tab-cat/">
+<link rel="icon" type="image/png" href="../../assets/favicon.png">
+<link rel="stylesheet" href="../../assets/jumi-ui.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#2b2118;min-height:100vh;color:#fff3d6}
+.top{display:flex;align-items:center;gap:10px;padding:10px 14px;max-width:980px;margin:0 auto}
+.top a{color:#ffb340;font-weight:800;text-decoration:none;white-space:nowrap;flex:none}
+@media(max-width:480px){.hud span{padding:3px 8px;font-size:.9rem}h1{font-size:1.3rem}}
+.hud{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;font-weight:900}
+.hud span{background:#fffdf7;color:#5b3a12;border-radius:999px;padding:4px 12px}
+h1{text-align:center;font-size:1.55rem;margin:2px 0}
+#msg{text-align:center;font-weight:800;color:#ffd9a0;min-height:1.5em;padding:0 12px}
+.stage{max-width:960px;margin:6px auto;padding:0 8px}
+canvas{width:100%;height:auto;display:block;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.5);background:#fff7e8;touch-action:none}
+.touch{display:flex;justify-content:space-between;max-width:960px;margin:10px auto 24px;padding:0 12px;gap:12px}
+.touch .grp{display:flex;gap:12px}
+.tbtn{width:68px;height:68px;border-radius:50%;border:3px solid #ffb340;background:#fffdf7;color:#5b3a12;font-size:1.7rem;font-weight:900;cursor:pointer;touch-action:none;user-select:none}
+.tbtn:active{background:#ffb340}
+.overlay{position:fixed;inset:0;background:rgba(43,33,24,.62);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
+.overlay.hidden{display:none}
+.card{background:#fffdf7;color:#5b3a12;border-radius:24px;padding:26px 22px;max-width:480px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.card h2{font-size:1.7rem;margin-bottom:10px}
+.card p{line-height:1.75;margin:6px 0;color:#7a5220}
+.card img{width:96px;height:auto}
+.btn{background:#ff9f1c;color:#3a2a1a;border:none;border-radius:999px;padding:13px 30px;font-size:1.1rem;font-weight:900;cursor:pointer;box-shadow:0 5px 0 #d97e06;margin-top:14px}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #d97e06}
+.btn.sub{background:#fffdf7;color:#b07a2a;border:2px solid #f0c987;box-shadow:none}
+</style>
+</head>
+<body>
+<div class="top"><a href="../../index.html">← 回首頁</a>
+<div class="hud"><span>🥫 <span id="cans">0</span>/8</span><span>⏱ <span id="time">75</span></span><span>⭐ <span id="score">0</span></span></div></div>
+<h1>🗂️ 焗米住進你的分頁</h1>
+<div id="msg">分頁、網址列、標題字全是地板。撿罐頭，躲紅色 ✕！</div>
+<div class="stage"><canvas id="cv" width="960" height="540" aria-label="焗米在瀏覽器分頁裡跳躍撿罐頭"></canvas></div>
+<div class="touch"><div class="grp"><button class="tbtn" id="btn-left" aria-label="左">◀</button><button class="tbtn" id="btn-right" aria-label="右">▶</button></div>
+<button class="tbtn" id="btn-jump" aria-label="跳">⤴</button></div>
+
+<div class="overlay" id="start-screen"><div class="card">
+<img src="../../assets/jumi-stand-trim.webp" alt="焗米">
+<h2>🗂️ 焗米住進你的分頁</h2>
+<p><b>75 秒撿回 8 個罐頭。</b>分頁、網址列、標題字、搜尋框、遊戲卡都能踩；中間的「最新」按鈕會把你彈飛。</p>
+<p>紅色 ✕ 是關閉鈕，碰到扣 5 秒。方向鍵 / AD 移動，空白鍵跳。</p>
+<p id="beat-line"></p>
+<button class="btn" id="start-btn">住進去！</button>
+</div></div>
+
+<div class="overlay hidden" id="end-screen"><div class="card">
+<h2 id="end-title">撿完了！</h2><p id="end-text"></p>
+<p>本局分數：<b id="final-score">0</b> 分</p><p id="best-end"></p>
+<button class="btn" id="restart-btn">再住一次</button>
+<button class="btn sub" id="share-btn">把分頁丟給朋友</button>
+</div></div>
+
+<script src="../../assets/meow.js"></script>
+<script src="../../assets/jumi-music.js"></script>
+<script>
+"use strict";
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const W=960,H=540;
+const plats=[
+ {x:40,y:64,w:260,h:14,k:'tab'},{x:320,y:64,w:240,h:14,k:'tab'},{x:580,y:64,w:240,h:14,k:'tab'},
+ {x:90,y:118,w:780,h:14,k:'addr'},
+ {x:240,y:196,w:480,h:14,k:'title'},
+ {x:300,y:272,w:360,h:14,k:'search'},
+ {x:120,y:350,w:140,h:14,k:'chip'},{x:400,y:350,w:140,h:14,k:'spring'},{x:680,y:350,w:140,h:14,k:'chip'},
+ {x:60,y:430,w:240,h:14,k:'card'},{x:360,y:430,w:240,h:14,k:'card'},{x:660,y:430,w:240,h:14,k:'card'},
+ {x:0,y:512,w:960,h:28,k:'ground'}];
+let cans=[],cat,keys={},state='ready',timeLeft=75,score=0,hits=0,last=0,invuln=0,particles=[];
+const catImg=new Image();catImg.src='../../assets/jumi-stand-trim.webp';
+const beat=parseInt(new URLSearchParams(location.search).get('beat')||'0',10);
+if(beat)document.getElementById('beat-line').textContent='朋友的分數：'+beat+' 分。贏過他，分頁就歸你。';
+let AC=null;
+function pop(f){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(.18,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.18);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+.2);}catch(e){}}
+function reset(){
+ cans=[{x:440,y:24},{x:800,y:90},{x:290,y:168},{x:620,y:244},{x:190,y:322},{x:180,y:402},{x:780,y:402},{x:880,y:484}]
+   .map(c=>({...c,got:false,bob:Math.random()*6}));
+ cat={x:120,y:450,w:42,h:58,vx:0,vy:0,face:1,ground:false};
+ timeLeft=75;score=0;hits=0;invuln=0;particles=[];updateHud();
+}
+function updateHud(){document.getElementById('cans').textContent=cans.filter(c=>c.got).length;
+ document.getElementById('time').textContent=Math.max(0,Math.ceil(timeLeft));
+ document.getElementById('score').textContent=score;}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ // browser chrome
+ ctx.fillStyle='#d9c7ae';ctx.fillRect(0,0,W,66);
+ const tabs=[['🐱 焗米小遊戲',40,260,true],['🥫 罐頭特價',320,240,false],['🚫 不要關我',580,240,false]];
+ for(const[t,x,w,act]of tabs){ctx.fillStyle=act?'#fff7e8':'#bfa98c';rr(x,18,w,48,12);ctx.fill();
+  ctx.fillStyle=act?'#5b3a12':'#6d5a43';ctx.font='bold 19px system-ui';ctx.fillText(t,x+16,48);
+  ctx.fillStyle='#a33';ctx.font='bold 18px system-ui';ctx.fillText('✕',x+w-30,48);}
+ ctx.fillStyle='#fff7e8';ctx.fillRect(0,66,W,H-66);
+ // address bar
+ ctx.fillStyle='#fff';rr(90,84,780,48,24);ctx.fill();ctx.strokeStyle='#e8cf9f';ctx.lineWidth=3;ctx.stroke();
+ ctx.fillStyle='#8a5a2b';ctx.font='20px system-ui';ctx.fillText('🔒 jumi-games.pages.dev/games/tab-cat/',120,116);
+ // page title (platform)
+ ctx.fillStyle='#5b3a12';ctx.font='900 64px system-ui';ctx.textAlign='center';
+ ctx.fillText('焗米小遊戲',480,196);ctx.textAlign='left';
+ ctx.fillStyle='#ff9f1c';ctx.font='900 22px system-ui';ctx.fillText('住進你的分頁，不准關',392,228);
+ // search box
+ ctx.fillStyle='#fff';rr(300,240,360,46,23);ctx.fill();ctx.strokeStyle='#e8cf9f';ctx.stroke();
+ ctx.fillStyle='#b08a55';ctx.font='19px system-ui';ctx.fillText('🔎 找遊戲（罐頭藏在上面）',330,270);
+ // chips
+ const chips=[['全部',120],['最新 ⤴',400],['遊戲',680]];
+ for(const[t,x]of chips){ctx.fillStyle=t.includes('⤴')?'#ff9f1c':'#fff';rr(x,318,140,46,23);ctx.fill();
+  ctx.strokeStyle='#e8cf9f';ctx.stroke();ctx.fillStyle='#5b3a12';ctx.font='bold 20px system-ui';
+  ctx.textAlign='center';ctx.fillText(t,x+70,348);ctx.textAlign='left';}
+ // cards
+ const cards=[['🏙️','貓城 3D','#ffe0a8'],['🔎','霧眼找不同','#d8ecf7'],['🎤','聽寫大賽','#ffe3ec']];
+ cards.forEach((c,i)=>{const x=60+i*300;ctx.fillStyle='#fff';rr(x,392,240,120,16);ctx.fill();
+  ctx.strokeStyle='#e8cf9f';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle=c[2];rr(x,392,240,64,16);ctx.fill();
+  ctx.font='40px system-ui';ctx.fillText(c[0],x+18,440);ctx.fillStyle='#5b3a12';ctx.font='bold 21px system-ui';ctx.fillText(c[1],x+18,492);});
+ // ground / footer
+ ctx.fillStyle='#5b3a12';ctx.fillRect(0,512,W,28);
+ ctx.fillStyle='#ffd9a0';ctx.font='bold 16px system-ui';ctx.fillText('焗米遊戲公司 · 本分頁已被貓佔領',24,532);
+ // cans
+ for(const c of cans){if(c.got)continue;const y=c.y+Math.sin(performance.now()/300+c.bob)*4;
+  ctx.font='30px system-ui';ctx.fillText('🥫',c.x-15,y+12);
+  ctx.strokeStyle='rgba(255,159,28,.65)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(c.x,y,24+Math.sin(performance.now()/200+c.bob)*3,0,7);ctx.stroke();}
+ // hazard close button patrols address bar
+ const hx=480+Math.sin(performance.now()/1400)*340,hy=100;
+ ctx.fillStyle=invuln>0&&Math.floor(performance.now()/120)%2?'#ffb3b3':'#e63946';
+ ctx.beginPath();ctx.arc(hx,hy,22,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='900 26px system-ui';
+ ctx.textAlign='center';ctx.fillText('✕',hx,hy+9);ctx.textAlign='left';
+ // particles
+ for(const p of particles){ctx.globalAlpha=Math.max(0,p.life);ctx.font='20px system-ui';ctx.fillText(p.t,p.x,p.y);ctx.globalAlpha=1;}
+ // cat (real photo cutout, never redrawn)
+ if(cat){ctx.save();ctx.translate(cat.x+cat.w/2,cat.y+cat.h/2);ctx.scale(cat.face,1);
+  ctx.rotate(Math.max(-.18,Math.min(.18,cat.vx/2400)));
+  if(catImg.complete&&catImg.naturalWidth)ctx.drawImage(catImg,-26,-34,52,72);
+  else{ctx.font='52px system-ui';ctx.fillText('🐱',-26,20);}
+  ctx.restore();
+  if(invuln>0){ctx.strokeStyle='rgba(230,57,70,.8)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(cat.x+21,cat.y+29,38,0,7);ctx.stroke();}}
+}
+function step(dt){
+ if(state!=='playing')return;
+ timeLeft-=dt;invuln=Math.max(0,invuln-dt);
+ const L=keys.left,R=keys.right;
+ cat.vx=(R?330:0)-(L?330:0);if(cat.vx)cat.face=Math.sign(cat.vx);
+ if(keys.jump&&cat.ground){cat.vy=-840;cat.ground=false;pop(520);}
+ cat.vy+=1800*dt;cat.x+=cat.vx*dt;cat.y+=cat.vy*dt;
+ cat.x=Math.max(4,Math.min(W-cat.w-4,cat.x));
+ if(cat.y<2){cat.y=2;cat.vy=Math.max(cat.vy,0);}
+ const wasGround=cat.ground;cat.ground=false;
+ if(cat.vy>=0)for(const p of plats){
+   if(cat.x+cat.w>p.x+4&&cat.x<p.x+p.w-4&&cat.y+cat.h>=p.y&&cat.y+cat.h<=p.y+26+cat.vy*dt){
+     cat.y=p.y-cat.h;
+     if(p.k==='spring'&&!wasGround){cat.vy=-1020;pop(880);burst(cat.x+21,cat.y+58,'⤴');}
+     else{cat.vy=0;cat.ground=true;}
+     break;}}
+ for(const c of cans){if(!c.got&&Math.abs(cat.x+21-c.x)<42&&Math.abs(cat.y+29-c.y)<52){
+   c.got=true;score+=100;pop(760);burst(c.x,c.y,'🥫');
+   if(window.JumiMeow)JumiMeow.play({kind:'happy',vol:.6});
+   document.getElementById('msg').textContent='撿到罐頭！剩 '+(8-cans.filter(x=>x.got).length)+' 個，分頁還沒被關。';}}
+ const hx=480+Math.sin(performance.now()/1400)*340;
+ if(invuln<=0&&Math.abs(cat.x+21-hx)<44&&Math.abs(cat.y+29-100)<52){
+   hits++;timeLeft-=5;invuln=1.6;cat.vy=260;score=Math.max(0,score-50);pop(160);
+   if(window.JumiMeow)JumiMeow.play({kind:'angry',vol:.7});
+   document.getElementById('msg').textContent='差點被關掉！扣 5 秒，焗米很生氣。';}
+ particles=particles.filter(p=>(p.life-=dt*1.4)>0).map(p=>(p.y-=46*dt,p));
+ updateHud();
+ if(cans.every(c=>c.got))end(true);
+ else if(timeLeft<=0)end(false);
+}
+function burst(x,y,t){for(let i=0;i<6;i++)particles.push({x:x+(Math.random()-.5)*50,y:y+(Math.random()-.5)*20,t,life:1});}
+function loop(ts){const dt=Math.min(.033,(ts-last)/1000||0);last=ts;step(dt);draw();requestAnimationFrame(loop);}
+function start(){reset();state='playing';
+ document.getElementById('start-screen').classList.add('hidden');
+ document.getElementById('end-screen').classList.add('hidden');
+ document.getElementById('msg').textContent='撿罐頭，躲紅色 ✕！中間「最新」會彈飛你。';
+ if(window.JumiMusic){JumiMusic.play('bgm-cheerful-loop',.35);JumiMusic.mountButton();}
+ if(window.JumiMeow)JumiMeow.play({kind:'boss',vol:.7});}
+function end(win){state='ended';if(win)score+=Math.ceil(timeLeft)*10;
+ if(window.JumiMusic){JumiMusic.stop();JumiMusic.jingle(win?'victory':'fail',.7);}
+ if(window.JumiMeow)JumiMeow.play({kind:win?'happy':'angry',vol:.8});
+ const best=Math.max(score,parseInt(localStorage.getItem('tab-cat-best')||'0',10));
+ localStorage.setItem('tab-cat-best',String(best));
+ document.getElementById('end-title').textContent=win?'分頁歸焗米了！':'分頁被關了…';
+ document.getElementById('end-text').textContent=win?
+   '8 個罐頭全撿回來，被關閉鈕碰到 '+hits+' 次。這個分頁以後是貓的。':
+   '撿到 '+cans.filter(c=>c.got).length+'/8 個罐頭。焗米還趴在分頁上，不走。';
+ document.getElementById('final-score').textContent=score;
+ document.getElementById('best-end').textContent='最佳：'+best+' 分'+(beat?(score>beat?'，贏過朋友了！':'，還沒贏過朋友的 '+beat+' 分'):'');
+ document.getElementById('end-screen').classList.remove('hidden');updateHud();}
+addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;
+ if(['ArrowRight','d','D'].includes(e.key))keys.right=true;
+ if(['ArrowUp','w','W',' '].includes(e.key)){keys.jump=true;e.preventDefault();}});
+addEventListener('keyup',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=false;
+ if(['ArrowRight','d','D'].includes(e.key))keys.right=false;
+ if(['ArrowUp','w','W',' '].includes(e.key))keys.jump=false;});
+for(const[id,k]of[['btn-left','left'],['btn-right','right'],['btn-jump','jump']]){
+ const el=document.getElementById(id);
+ const on=e=>{e.preventDefault();keys[k]=true;},off=e=>{e.preventDefault();keys[k]=false;};
+ el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);
+ el.addEventListener('pointerleave',off);el.addEventListener('pointercancel',off);}
+document.getElementById('start-btn').addEventListener('click',start);
+document.getElementById('restart-btn').addEventListener('click',start);
+document.getElementById('share-btn').addEventListener('click',function(){
+ const url=location.origin+location.pathname+'?beat='+score+'&utm_source=share&utm_medium=challenge&utm_campaign=tab-cat';
+ const text='焗米住進我的分頁，撿了 '+score+' 分。你敢開這個分頁嗎？';
+ if(navigator.share)navigator.share({text,url}).catch(()=>{});
+ else if(navigator.clipboard)navigator.clipboard.writeText(text+' '+url).then(()=>this.textContent='連結複製好了');});
+reset();requestAnimationFrame(loop);
+window.__tabCat={get state(){return state},get score(){return score},get cans(){return cans.filter(c=>c.got).length},
+ get cat(){return{x:cat.x,y:cat.y}},start};
+</script>
+<script src="../../assets/mobile.js"></script>
+</body>
+</html>
