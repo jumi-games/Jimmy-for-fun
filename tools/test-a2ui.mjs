@@ -867,6 +867,25 @@ t('per-IP daily share limit 429 at 31st', limited);
     validate.includes("'a2ui-chain': 90000"));
 }
 
+// --- 無原生分享面板的複製路文案守衛（2027-01-02）：鈕/預覽/回饋必須講明複製後貼上 ---
+{
+  const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  const copyPathOk = (h) =>
+    h.includes('const canNativeShare=!!navigator.share;')
+    && h.includes('L("複製後貼上這句：","Copy and paste this: ")')
+    && h.includes('L("複製挑戰句，貼給朋友","Copy, paste to a friend")')
+    && h.includes('L("複製好了，貼給朋友喵🐾","Copied — paste to friend 🐾")')
+    && h.includes('L("會傳這句：","This is the message: ")')
+    && h.includes('L("傳給朋友互坑（同一局）","Trap a friend (same board)")');
+  t('copy-path wording: no-share branch says copy+paste, native branch unchanged', copyPathOk(html));
+  t('copy-path guard red if button reverts to native wording (negative)',
+    !copyPathOk(html.replace('複製挑戰句，貼給朋友', '傳給朋友互坑（同一局）')));
+  t('copy-path guard red if preview reverts to native wording (negative)',
+    !copyPathOk(html.replace('複製後貼上這句：', '會傳這句：')));
+  t('copy-path guard red if feedback stops saying paste (negative)',
+    !copyPathOk(html.replace('複製好了，貼給朋友喵🐾', '複製好了，去互坑喵🐾')));
+}
+
 console.log(`\n${pass} pass, ${fail} fail`);
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);
