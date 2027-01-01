@@ -2,149 +2,271 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>焗米 Linux — 瀏覽器裡一台真 Linux</title>
-<meta name="description" content="按開機，你的瀏覽器裡就有一台真 Linux，貓當家。打指令、跑程式、找藏起來的罐頭。">
+<meta name="description" content="按開機，你的瀏覽器裡就有一台真 Alpine Linux，貓當家。全螢幕真終端機，打指令、跑程式、找藏起來的罐頭。">
 <meta property="og:title" content="焗米 Linux — 瀏覽器裡一台真 Linux">
 <meta property="og:description" content="不是模擬器截圖，是真核心在你手機裡開機。">
 <link rel="stylesheet" href="../../assets/jumi-design.css">
-<link rel="stylesheet" href="../../assets/mobile.css">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:var(--jumi-surface);color:var(--jumi-on-surface);font-family:system-ui,"PingFang TC","Microsoft JhengHei",sans-serif}
-.awning{height:26px;background:repeating-linear-gradient(90deg,var(--jumi-accent) 0 44px,#fff6e9 44px 88px);border-bottom:2px solid var(--jumi-on-surface)}
-.wrap{max-width:820px;margin:0 auto;padding:18px 16px 40px}
-h1{font-family:Georgia,"Songti TC",serif;font-size:clamp(34px,9vw,56px);margin:10px 0 4px;line-height:1.05}
-h1 .o{color:var(--jumi-accent-deep)}
-.sub{font-size:17px;font-weight:700;margin:0 0 14px}
-.bubble{display:inline-block;background:var(--jumi-surface-2);border:2px solid var(--jumi-on-surface);border-radius:16px;padding:8px 14px;font-weight:800;box-shadow:3px 3px 0 var(--jumi-accent);margin-bottom:16px}
-#boot{font:inherit;font-size:22px;font-weight:900;background:var(--jumi-accent);color:var(--jumi-on-accent);border:2px solid var(--jumi-on-surface);border-radius:14px;padding:16px 34px;cursor:pointer;box-shadow:4px 4px 0 var(--jumi-on-surface)}
-#boot:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--jumi-on-surface)}
+html,body{height:100%}
+body{margin:0;background:#1d1206;color:#ffd9a8;font-family:system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+.awning{height:14px;flex:none;background:repeating-linear-gradient(90deg,var(--jumi-accent,#f07818) 0 44px,#fff6e9 44px 88px);border-bottom:2px solid #000}
+header{flex:none;display:flex;align-items:center;gap:6px;padding:6px 10px;background:#2a1a08;border-bottom:2px solid #000;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+header h1{font-family:Georgia,"Songti TC",serif;font-size:20px;margin:0;color:#fff6e9;white-space:nowrap}
+header h1 .o{color:var(--jumi-accent,#f07818)}
+#status{font-size:13px;font-weight:700;color:#e8c491;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbtn{flex:none;font:inherit;font-size:14px;font-weight:800;background:#3a2410;color:#ffd9a8;border:2px solid #000;border-radius:10px;padding:8px 12px;cursor:pointer;min-height:40px}
+.hbtn:active{background:#54350f}
+.hbtn:disabled{opacity:.45}
+#termWrap{flex:1;position:relative;min-height:0;background:#1d1206}
+#term{position:absolute;inset:0;padding:6px 4px 4px 8px}
+#term .xterm{height:100%}
+#bootOverlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(20,11,3,.72);z-index:5;padding:16px}
+.bootCard{background:#fff6e9;color:#2a1a08;border:2px solid #000;border-radius:16px;box-shadow:5px 5px 0 var(--jumi-accent,#f07818);padding:22px;max-width:440px;text-align:center}
+.bootCard h2{font-family:Georgia,"Songti TC",serif;margin:0 0 6px;font-size:30px}
+.bootCard p{margin:6px 0 14px;font-weight:700;line-height:1.6}
+#boot{font:inherit;font-size:22px;font-weight:900;background:var(--jumi-accent,#f07818);color:#fff;border:2px solid #000;border-radius:14px;padding:16px 40px;cursor:pointer;box-shadow:4px 4px 0 #000;min-height:60px}
+#boot:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #000}
 #boot:disabled{opacity:.55}
-.note{font-size:13px;color:var(--jumi-on-surface-2);margin-top:10px;line-height:1.6}
-#status{font-weight:900;margin:14px 0 8px;min-height:24px}
-#term{background:#1d1206;color:#ffd9a8;border:2px solid var(--jumi-on-surface);border-radius:14px;padding:14px;height:46vh;min-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-all;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;box-shadow:4px 4px 0 var(--jumi-accent)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.chip{font:inherit;font-weight:800;font-size:15px;background:var(--jumi-surface-2);color:var(--jumi-on-surface);border:2px solid var(--jumi-on-surface);border-radius:14px;padding:10px 14px;cursor:pointer;min-height:48px}
-.chip:active{background:var(--jumi-surface-3)}
+.note{font-size:13px;color:#6b4a26;line-height:1.6;margin-top:12px}
+#keybar{flex:none;display:none;gap:6px;padding:6px 8px;background:#2a1a08;border-top:2px solid #000;overflow-x:auto;-webkit-overflow-scrolling:touch}
+#keybar.show{display:flex}
+.key{flex:none;font:700 14px ui-monospace,Menlo,monospace;background:#3a2410;color:#ffd9a8;border:2px solid #000;border-radius:10px;padding:10px 14px;cursor:pointer;min-height:44px;min-width:48px}
+.key:active{background:var(--jumi-accent,#f07818);color:#fff}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(340px,88vw);background:#fff6e9;color:#2a1a08;border-left:2px solid #000;z-index:10;transform:translateX(105%);transition:transform .25s ease;padding:18px;overflow:auto}
+#drawer.open{transform:none;box-shadow:-6px 0 0 rgba(0,0,0,.25)}
+#drawer h2{margin:0 0 8px;font-size:20px}
+#drawer li{margin:8px 0;font-weight:700;line-height:1.5}
+#drawer li.done{color:#b3540a;text-decoration:line-through}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.chip{font:inherit;font-weight:800;font-size:15px;background:#fff;color:#2a1a08;border:2px solid #000;border-radius:12px;padding:10px 14px;cursor:pointer;min-height:48px}
 .chip:disabled{opacity:.45}
-form{display:flex;gap:8px}
-#cmd{flex:1;font:16px ui-monospace,Menlo,monospace;padding:12px;border:2px solid var(--jumi-on-surface);border-radius:14px;background:var(--jumi-surface-2);color:var(--jumi-on-surface);min-height:48px}
-#send{font:inherit;font-weight:900;background:var(--jumi-on-surface);color:var(--jumi-surface);border:2px solid var(--jumi-on-surface);border-radius:14px;padding:12px 20px;cursor:pointer;min-height:48px}
-.missions{background:var(--jumi-surface-2);border:2px solid var(--jumi-on-surface);border-radius:14px;padding:14px 18px;margin-top:18px}
-.missions h2{margin:0 0 8px;font-size:19px}
-.missions li{margin:6px 0;font-weight:700}
-.missions li.done{color:var(--jumi-accent-deep);text-decoration:line-through}
-#win{display:none;background:var(--jumi-surface-3);border:2px solid var(--jumi-on-surface);border-radius:14px;padding:16px;margin-top:16px;font-weight:900;font-size:18px}
-#share{font:inherit;font-weight:900;background:var(--jumi-accent);color:var(--jumi-on-accent);border:2px solid var(--jumi-on-surface);border-radius:14px;padding:12px 22px;cursor:pointer;margin-top:10px;min-height:48px}
-footer{margin-top:26px;font-size:13px;color:var(--jumi-on-surface-2);line-height:1.7}
-a{color:var(--jumi-accent-deep);font-weight:800}
+#win{display:none;background:#ffe3c2;border:2px solid #000;border-radius:14px;padding:14px;margin-top:14px;font-weight:900}
+#share{font:inherit;font-weight:900;background:var(--jumi-accent,#f07818);color:#fff;border:2px solid #000;border-radius:12px;padding:12px 20px;cursor:pointer;margin-top:10px;min-height:48px}
+#drawer footer{margin-top:20px;font-size:13px;color:#6b4a26;line-height:1.7}
+#drawer a{color:#b3540a;font-weight:800}
+#toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%) translateY(20px);background:#fff6e9;color:#2a1a08;border:2px solid #000;border-radius:12px;padding:10px 18px;font-weight:900;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+@media (prefers-reduced-motion:reduce){#drawer,#toast{transition:none}}
 </style>
 </head>
 <body>
 <div class="awning"></div>
-<div class="wrap">
+<header>
   <h1>焗米 <span class="o">Linux</span></h1>
-  <p class="sub">瀏覽器裡開一台真 Linux，貓當家。</p>
-  <div class="bubble">這台是我的，你打指令，我看著喵。</div>
-  <div>
-    <button id="boot">開機</button>
-    <div class="note">按下去才下載（約 5 MB），在你自己的裝置裡跑，沒有伺服器、不用註冊。需要較新的 Chrome / Edge / Firefox / Safari。</div>
-  </div>
   <div id="status">還沒開機。</div>
-  <div id="term" aria-label="Linux 終端機">（開機後這裡會跑出真 Linux 的開機訊息）</div>
-  <div class="chips" id="chips"></div>
-  <form id="form">
-    <input id="cmd" placeholder="打指令，例如 uname -a" autocomplete="off" autocapitalize="off" spellcheck="false" disabled>
-    <button id="send" type="submit" disabled>送出</button>
-  </form>
-  <div class="missions">
-    <h2>貓的任務</h2>
-    <ol id="missionList">
-      <li data-m="uname">看這台的核心是誰（uname -a）</li>
-      <li data-m="cat">找到貓藏的字條（cat ~/jumi.txt）</li>
-      <li data-m="prog">叫它算數（跑一個真程式）</li>
-      <li data-m="ps">看誰在裡面跑（ps）</li>
-    </ol>
+  <button class="hbtn" id="copyBtn" disabled>複製</button>
+  <button class="hbtn" id="pasteBtn" disabled>貼上</button>
+  <button class="hbtn" id="fontBtn" title="字體大小">A+</button>
+  <button class="hbtn" id="keysBtn">按鍵列</button>
+  <button class="hbtn" id="fsBtn">全螢幕</button>
+  <button class="hbtn" id="missionBtn">貓的任務</button>
+</header>
+<div id="termWrap">
+  <div id="term" aria-label="Linux 終端機"></div>
+  <div id="bootOverlay">
+    <div class="bootCard">
+      <h2>焗米 Linux</h2>
+      <p>瀏覽器裡開一台真 Alpine Linux，貓當家。<br>全螢幕真終端機，vi、top、apk 都在。</p>
+      <button id="boot">開機</button>
+      <div class="note">按下去才下載（核心約 5 MB + Alpine 映像 4 MB），在你自己的裝置裡跑，沒有伺服器、不用註冊。需要較新的 Chrome / Edge / Firefox / Safari。裡面的 Linux 沒有網路，關掉就消失。</div>
+    </div>
   </div>
+</div>
+<div id="keybar" aria-label="特殊按鍵列"></div>
+<aside id="drawer" aria-label="貓的任務">
+  <h2>貓的任務</h2>
+  <ol id="missionList">
+    <li data-m="uname">看這台的核心是誰（uname -a）</li>
+    <li data-m="cat">找到貓藏的字條（cat ~/jumi.txt）</li>
+    <li data-m="prog">叫它算數（跑一個真程式）</li>
+    <li data-m="ps">看誰在裡面跑（ps）</li>
+  </ol>
+  <div class="chips" id="chips"></div>
   <div id="win">四個任務全破。這台 Linux 認你了喵。<br><button id="share">丟給朋友開一台</button></div>
   <footer>
-    實驗室作品，不佔首頁。核心是開源的 <a href="https://github.com/pithings/unkernel">unkernel</a>（真 Linux 核心編成 WebAssembly，SDK MIT、核心 GPL-2.0，授權檔在 vendor/，版本釘死從 CDN 載）。這頁不存你的東西，關掉就消失；你在裡面打的指令只在你裝置裡跑，裡面的 Linux 沒有網路。
+    實驗室作品，不佔首頁。核心是開源的 <a href="https://github.com/pithings/unkernel">unkernel</a>（真 Linux 核心編成 WebAssembly，SDK MIT、核心 GPL-2.0，版本釘死從 CDN 載）；Alpine 3.24 映像未修改，放在 <a href="https://github.com/jumi-games/jumi-linux-images">jumi-linux-images</a>。終端機是 xterm.js。這頁不存你的東西；指令只在你裝置裡跑，裡面的 Linux 沒有網路，所以 apk 裝不了新套件。
     <br><a href="../../">回焗米攤位</a>
   </footer>
-</div>
-<script type="module">
+</aside>
+<div id="toast" role="status"></div>
+<script>
 const $=s=>document.querySelector(s);
-const term=$("#term"),status=$("#status"),bootBtn=$("#boot"),cmdInput=$("#cmd"),sendBtn=$("#send");
-let vm=null,bootMs=null,raw="";
+const statusEl=$("#status"),bootBtn=$("#boot");
+let term=null,fit=null,vm=null,pty=null,raw="",booted=false;
 const done=new Set();
 const CHIPS=[
- ["看核心","uname -a"],
- ["找字條","cat ~/jumi.txt"],
+ ["看核心","uname -a"],["找字條","cat ~/jumi.txt"],
  ["算質數","awk 'BEGIN{for(n=2;n<200;n++){p=1;for(d=2;d*d<=n;d++)if(n%d==0)p=0;if(p)printf \"%d \",n}print \"\"}'"],
- ["誰在跑","ps"],
- ["看記憶體","free"],
- ["開機訊息","dmesg | head -20"],
- ["畫隻貓","cat ~/cat.txt"],
+ ["誰在跑","ps"],["看記憶體","free"],["開機訊息","dmesg | head -20"],["畫隻貓","cat ~/cat.txt"],
+ ["開 vi","vi ~/jumi.txt"],["看負載","top"],
 ];
+const KEYS=[["Esc","\x1b"],["Tab","\t"],["^C","\x03"],["^D","\x04"],["^Z","\x1a"],["^L","\x0c"],
+ ["↑","\x1b[A"],["↓","\x1b[B"],["←","\x1b[D"],["→","\x1b[C"],
+ ["|","|"],["/","/"],["~","~"],["-","-"],["_","_"],[":",":"],[";",";"],["$","$"],["*","*"]];
+let toastTimer=null;
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2600);}
 function stripAnsi(s){return s.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g,"").replace(/\r/g,"");}
-function checkMissions(text){
+function checkMissions(){
   const rules={uname:/Linux unkernel/,cat:/罐頭藏在/,prog:/2 3 5 7 11 13/,ps:/\binit\b/};
+  let changed=false;
   for(const[k,re]of Object.entries(rules)){
-    if(!done.has(k)&&re.test(text)){done.add(k);document.querySelector(`[data-m="${k}"]`)?.classList.add("done");}
+    if(!done.has(k)&&re.test(raw)){done.add(k);changed=true;document.querySelector(`[data-m="${k}"]`)?.classList.add("done");}
   }
-  if(done.size===4)$("#win").style.display="block";
+  if(changed&&done.size===4){$("#win").style.display="block";toast("四個任務全破喵");$("#drawer").classList.add("open");}
+  else if(changed)toast(`任務完成 ${done.size}/4`);
 }
-function append(bytes){
-  const text=stripAnsi(new TextDecoder().decode(bytes));
-  raw+=text;
-  term.textContent=raw.slice(-30000);
-  term.scrollTop=term.scrollHeight;
-  checkMissions(raw);
-}
-function run(cmd){
-  if(!vm)return;
-  vm.write(cmd+"\n");
-}
+function send(data){if(pty)pty.write(data);}
 for(const[label,cmd]of CHIPS){
   const b=document.createElement("button");
-  b.className="chip";b.textContent=label;b.disabled=true;b.dataset.cmd=cmd;
-  b.onclick=()=>run(cmd);
+  b.className="chip";b.textContent=label;b.disabled=true;
+  b.onclick=()=>{send(cmd+"\n");$("#drawer").classList.remove("open");term&&term.focus();};
   $("#chips").appendChild(b);
 }
+for(const[label,seq]of KEYS){
+  const b=document.createElement("button");
+  b.className="key";b.textContent=label;
+  b.addEventListener("pointerdown",e=>{e.preventDefault();send(seq);});
+  $("#keybar").appendChild(b);
+}
+if(matchMedia("(pointer:coarse)").matches)$("#keybar").classList.add("show");
+$("#keysBtn").onclick=()=>{$("#keybar").classList.toggle("show");requestAnimationFrame(fitTerm);};
+$("#missionBtn").onclick=()=>$("#drawer").classList.toggle("open");
+document.addEventListener("click",e=>{
+  const d=$("#drawer");
+  if(d.classList.contains("open")&&!d.contains(e.target)&&e.target.id!=="missionBtn")d.classList.remove("open");
+});
+$("#fsBtn").onclick=async()=>{
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  }catch{toast("這台瀏覽器不給全螢幕");}
+  requestAnimationFrame(fitTerm);
+};
+let fontSize=Number(localStorage.getItem("jumi-linux-font"))||(innerWidth<640?13:14);
+$("#fontBtn").onclick=()=>{
+  fontSize=fontSize>=18?12:fontSize+1;
+  localStorage.setItem("jumi-linux-font",fontSize);
+  if(term){term.options.fontSize=fontSize;fitTerm();}
+  toast("字體 "+fontSize+"px");
+};
+$("#copyBtn").onclick=async()=>{
+  const sel=term&&term.getSelection();
+  if(!sel){toast("先在終端機裡選取文字，再按複製");return;}
+  try{await navigator.clipboard.writeText(sel);toast("複製好了");}
+  catch{toast("瀏覽器不給複製，試試 Ctrl+Shift+C");}
+};
+$("#pasteBtn").onclick=async()=>{
+  try{const text=await navigator.clipboard.readText();if(text)send(text);term&&term.focus();}
+  catch{toast("瀏覽器不給讀剪貼簿，點終端機後用 Ctrl+V / 長按貼上");term&&term.focus();}
+};
+function fitTerm(){
+  if(!term||!fit)return;
+  try{fit.fit();}catch{}
+  if(pty&&term.cols&&term.rows)pty.resize(term.cols,term.rows);
+}
+let resizeTimer=null;
+new ResizeObserver(()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(fitTerm,60);}).observe($("#termWrap"));
+addEventListener("resize",()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(fitTerm,60);});
+if(window.visualViewport)visualViewport.addEventListener("resize",()=>{
+  document.body.style.height=visualViewport.height+"px";
+  clearTimeout(resizeTimer);resizeTimer=setTimeout(fitTerm,60);
+});
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
+function loadCss(href){const l=document.createElement("link");l.rel="stylesheet";l.href=href;document.head.appendChild(l);}
 bootBtn.onclick=async()=>{
-  bootBtn.disabled=true;
-  status.textContent="下載核心中…（約 5 MB）";
+  bootBtn.disabled=true;bootBtn.textContent="下載中…";
+  statusEl.textContent="下載核心與終端機中…";
   const t0=performance.now();
   try{
-    const {createKernel,checkSupport}=await import("https://cdn.jsdelivr.net/npm/unkernel@0.3.0-261211-8c60aa6/dist/web.mjs");
+    loadCss("https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css");
+    const kernelP=import("https://cdn.jsdelivr.net/npm/unkernel@0.3.0-261211-8c60aa6/dist/web.mjs");
+    await loadScript("https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js");
+    await loadScript("https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js");
+    term=new Terminal({
+      cursorBlink:true,cursorStyle:"block",scrollback:5000,fontSize,
+      fontFamily:"ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono','PingFang TC','Microsoft JhengHei','Noto Sans TC',monospace",
+      theme:{background:"#1d1206",foreground:"#ffd9a8",cursor:"#f07818",cursorAccent:"#1d1206",
+        selectionBackground:"rgba(240,120,24,.45)",
+        black:"#2a1a08",red:"#ff7a59",green:"#a8d86e",yellow:"#ffd166",blue:"#7ab8ff",
+        magenta:"#e39bff",cyan:"#6ee7d8",white:"#fff6e9",
+        brightBlack:"#8a6a45",brightRed:"#ffa08a",brightGreen:"#c4ec96",brightYellow:"#ffe29a",
+        brightBlue:"#a8d0ff",brightMagenta:"#f0c2ff",brightCyan:"#a5f3e8",brightWhite:"#ffffff"},
+    });
+    fit=new FitAddon.FitAddon();term.loadAddon(fit);
+    term.open($("#term"));fitTerm();
+    term.onData(data=>send(data));
+    term.attachCustomKeyEventHandler(e=>{
+      if(e.type==="keydown"&&e.ctrlKey&&e.shiftKey&&e.code==="KeyC"){
+        const sel=term.getSelection();
+        if(sel)navigator.clipboard.writeText(sel).then(()=>toast("複製好了")).catch(()=>{});
+        return false;
+      }
+      if(e.type==="keydown"&&e.ctrlKey&&e.shiftKey&&e.code==="KeyV"){
+        navigator.clipboard.readText().then(t=>t&&send(t)).catch(()=>toast("瀏覽器不給讀剪貼簿，用 Ctrl+V"));
+        return false;
+      }
+      return true;
+    });
+    const {createKernel,checkSupport}=await kernelP;
     const support=checkSupport?checkSupport():null;
     if(support&&support.ok===false)throw new Error("這台瀏覽器缺需要的功能，換新版 Chrome / Edge / Firefox / Safari 試試。");
-    status.textContent="開機中…";
-    vm=await createKernel();
-    vm.onOutput(append);
-    // 佈置貓的東西（靜默，不佔畫面）
-    await vm.exec("sh",["-c","printf '罐頭藏在 /root/can.txt，密碼是你的好奇心。\\n—— 焗米\\n' > /root/jumi.txt; printf '一罐真的罐頭。\\n' > /root/can.txt; printf ' /\\\\_/\\\\\\n( o.o )  喵\\n > ^ <\\n' > /root/cat.txt"]);
-    bootMs=Math.round(performance.now()-t0);
-    status.textContent=`開好了，花了 ${(bootMs/1000).toFixed(1)} 秒。這是真 Linux，打指令吧。`;
-    bootBtn.textContent="已開機";
-    cmdInput.disabled=false;sendBtn.disabled=false;
+    statusEl.textContent="下載 Alpine 映像中…（4 MB）";
+    bootBtn.textContent="下載中…";
+    // GitHub Pages 不送 Access-Control-Expose-Headers，跨源讀不到 Content-Range，
+    // SDK 的 lazy range 讀法會失敗；改全檔下載 + SHA 驗證 + 記憶體唯讀裝置。
+    const imgResp=await fetch("https://jumi-games.github.io/jumi-linux-images/alpine.erofs");
+    if(!imgResp.ok)throw new Error("Alpine 映像下載失敗（HTTP "+imgResp.status+"）");
+    const img=new Uint8Array(await imgResp.arrayBuffer());
+    const digest=await crypto.subtle.digest("SHA-256",img);
+    const hex=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
+    if(hex!=="562fe5903b78ff621cb06ba89c16a07a62eb951fbbad3a2873975a09541c28bc")
+      throw new Error("Alpine 映像校驗失敗，不開機。");
+    const distroDevice={
+      size:img.length,readOnly:true,blockSize:512,
+      read(off,views){let p=off;for(const v of views){v.set(img.subarray(p,p+v.length));p+=v.length;}},
+      write(){throw new Error("read-only");},
+    };
+    statusEl.textContent="開機中…";
+    bootBtn.textContent="開機中…";
+    let consoleLive=true;
+    vm=await createKernel({
+      distro:distroDevice,
+      onOutput:bytes=>{if(consoleLive&&term)term.write(bytes);},
+    });
+    await vm.exec("sh",["-c","printf '罐頭藏在 ~/can.txt，密碼是你的好奇心。\\n—— 焗米\\n' > ~/jumi.txt; printf '一罐真的罐頭。\\n' > ~/can.txt; printf ' /\\\\_/\\\\\\n( o.o )  喵\\n > ^ <\\n' > ~/cat.txt"]);
+    fitTerm();
+    pty=await vm.spawn(undefined,undefined,{cols:term.cols||80,rows:term.rows||24,term:"xterm-256color"});
+    consoleLive=false;
+    const dec=new TextDecoder();
+    let greeted=false;
+    (async()=>{for await(const chunk of pty.output){
+      term.write(chunk);
+      raw=(raw+stripAnsi(dec.decode(chunk,{stream:true}))).slice(-60000);
+      checkMissions();
+      if(!greeted&&raw.includes("⇒")){greeted=true;
+        send("echo '=== 焗米 Linux，貓當家 ==='; cat /etc/os-release | head -2; uname -a\n");}
+    }})().catch(()=>{});
+    pty.ended.then(end=>{
+      statusEl.textContent="shell 結束了（"+end.type+"）。重新整理可以再開一台。";
+      toast("shell 結束了，重新整理再開一台");
+    }).catch(()=>{});
+    booted=true;
+    const secs=((performance.now()-t0)/1000).toFixed(1);
+    statusEl.textContent=`開好了，花了 ${secs} 秒。Alpine Linux，貓當家。`;
+    $("#bootOverlay").style.display="none";
+    $("#copyBtn").disabled=false;$("#pasteBtn").disabled=false;
     document.querySelectorAll(".chip").forEach(c=>c.disabled=false);
-    run("echo; echo '=== 焗米 Linux，貓當家 ==='; uname -a");
-    cmdInput.focus();
+    term.focus();
   }catch(e){
-    status.textContent="開不起來："+(e&&e.message?e.message:e);
+    statusEl.textContent="開不起來："+(e&&e.message?e.message:e);
     bootBtn.disabled=false;bootBtn.textContent="再試一次";
   }
 };
-$("#form").onsubmit=e=>{
-  e.preventDefault();
-  const cmd=cmdInput.value.trim();
-  if(!cmd)return;
-  run(cmd);cmdInput.value="";
-};
 $("#share").onclick=async()=>{
-  const text="我在瀏覽器裡開了一台真 Linux，貓當家，四個任務全破。你也開一台："+location.href;
+  const text="我在瀏覽器裡開了一台真 Alpine Linux，貓當家，四個任務全破。你也開一台："+location.href;
   try{await navigator.share({text,url:location.href});}
   catch{await navigator.clipboard.writeText(text);$("#share").textContent="複製好了，貼給朋友";}
 };
