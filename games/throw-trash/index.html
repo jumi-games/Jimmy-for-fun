@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>煙火看完，丟垃圾！｜焗米</title>
+<meta name="description" content="2027台北101煙火尾聲，A-Lin拉長音喊大家丟垃圾。散場40秒：回收、一般垃圾、焗米的，分錯就滿地都是——未開的罐頭千萬別丟。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="煙火看完，丟垃圾！｜焗米">
+<meta property="og:description" content="煙火看完了，垃圾自己不會走。40秒分類大作戰，未開罐頭丟進垃圾桶焗米會翻臉。">
+<meta property="og:url" content="https://jumi-games.pages.dev/games/throw-trash/">
+<meta property="og:image" content="https://jumi-games.pages.dev/assets/covers/throw-trash.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="煙火看完，丟垃圾！｜焗米">
+<meta name="twitter:description" content="回收、一般、焗米的。分錯，滿地都是。">
+<meta name="twitter:image" content="https://jumi-games.pages.dev/assets/covers/throw-trash.webp">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#f5c518;color:#111;min-height:100dvh;display:flex;justify-content:center;background-image:radial-gradient(rgba(17,17,17,.14) 1.6px,transparent 1.7px);background-size:14px 14px}
+#app{width:100%;max-width:430px;padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
+.kicker{display:inline-block;background:#111;color:#f5c518;font-weight:900;font-size:11px;letter-spacing:3px;padding:3px 9px;transform:rotate(-1.2deg)}
+h1{margin:2px 0 0;font-size:27px;font-weight:900;line-height:1.08}
+h1 .red{color:#d92323;-webkit-text-stroke:1px #111}
+.sub{font-weight:700;font-size:12.5px;margin:2px 0 6px;line-height:1.5}
+.sub b{background:#111;color:#fff;padding:0 5px}
+#hud{display:flex;gap:7px;margin:0 0 6px 56px}
+.hudbox{flex:1;border:3px solid #111;padding:3px 8px;background:#fff;box-shadow:3px 3px 0 #111}
+.hudbox .lab{font-size:10px;font-weight:900;letter-spacing:2px}
+.hudbox .val{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+#stage{position:relative;border:3px solid #111;box-shadow:6px 6px 0 #111;overflow:hidden;background:#87ceeb;touch-action:none}
+canvas{display:block;width:100%;height:auto}
+#overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:14px;text-align:center;background:linear-gradient(180deg,transparent 42%,rgba(17,17,17,.88))}
+#overlay .big{color:#fff;font-size:21px;font-weight:900;line-height:1.3;text-shadow:2px 2px 0 #111}
+#overlay .small{font-size:13px;font-weight:700;color:#ffe9a8;margin:4px 0 10px;line-height:1.5}
+.btn{font-family:inherit;font-weight:900;font-size:17px;border:3px solid #111;cursor:pointer;padding:12px 26px;background:#d92323;color:#fff;box-shadow:4px 4px 0 #111}
+.btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #111}
+.btn.ghost{background:#fff;color:#111}
+#controls{display:flex;gap:8px;margin-top:8px}
+#controls button{flex:1;font-family:inherit;font-weight:900;font-size:16px;padding:14px 0;border:3px solid #111;cursor:pointer;user-select:none;-webkit-user-select:none;box-shadow:3px 3px 0 #111}
+#controls button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
+#binRecycle{background:#1a7f4b;color:#fff}#binTrash{background:#333;color:#fff}#binMine{background:#ff8c1a;color:#111}
+#shareRow{display:none;gap:8px;margin-top:8px}
+#shareRow .btn{flex:1;font-size:15px;padding:12px 6px}
+.foot{font-size:11px;color:#333;margin-top:8px;line-height:1.6;font-weight:700}
+.foot a{color:#111}
+</style>
+</head>
+<body>
+<div id="app">
+  <span class="kicker">時事瘋貓台 · 2027元旦</span>
+  <h1>煙火看完，<span class="red">丟垃圾！</span></h1>
+  <p class="sub">101煙火尾聲有人拉長音喊<b>丟垃圾</b>。散場40秒，東西一件件掉下來：<b>回收</b>、<b>一般垃圾</b>、<b>焗米的</b>——未開的罐頭丟錯，我翻臉。</p>
+  <div id="hud">
+    <div class="hudbox"><div class="lab">分數</div><div class="val" id="score">0</div></div>
+    <div class="hudbox"><div class="lab">連對</div><div class="val" id="combo">×0</div></div>
+    <div class="hudbox"><div class="lab">滿地</div><div class="val" id="litter">0 件</div></div>
+  </div>
+  <div id="stage">
+    <canvas id="cv" width="390" height="460"></canvas>
+    <div id="overlay">
+      <div class="big" id="ovBig">煙火看完了<br>垃圾自己不會走</div>
+      <div class="small" id="ovSmall">40秒，東西掉下來前按對桶子。<br>回收／一般／焗米的，分錯就滿地都是。</div>
+      <button class="btn" id="startBtn">開始丟垃圾</button>
+    </div>
+  </div>
+  <div id="controls">
+    <button id="binRecycle">♻ 回收</button>
+    <button id="binTrash">🗑 一般</button>
+    <button id="binMine">🐱 焗米的</button>
+  </div>
+  <div id="shareRow">
+    <button class="btn" id="shareBtn">把這局丟給朋友</button>
+    <button class="btn ghost" id="againBtn">再丟一次</button>
+  </div>
+  <details class="foot"><summary>真人版散場提醒</summary><p>2027年1月1日凌晨，台北101「一起點亮未來」煙火約6分24秒，音樂總顧問A-Lin在尾聲拉長音提醒大家把垃圾丟進垃圾桶（媒體報導）。跨年夜北捷全線運量約289.7萬人次。元旦冷氣團南下，7縣市低溫特報、局部恐跌破10度，散場回家穿暖一點。美術向普普藝術網點致敬，換主體換笑點。</p></details><p class="foot"><a href="../../">回焗米遊戲公司</a></p>
+</div>
+<script src="../../assets/jumi-music.js"></script>
+<script src="../../assets/sfx.js"></script>
+<script>
+(function(){
+"use strict";
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+var W=390,H=460,DUR=40;
+var qs=new URLSearchParams(location.search);
+var seed=parseInt(qs.get('seed')||'20270101',10)||20270101;
+var beat=parseInt(qs.get('beat')||'0',10)||0;
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// kind: 0 recycle, 1 trash, 2 mine
+var ITEMS=[
+ {name:'寶特瓶',kind:0,col:'#2e9be6',shape:'bottle'},
+ {name:'玻璃瓶',kind:0,col:'#1a7f4b',shape:'bottle'},
+ {name:'空鐵罐',kind:0,col:'#c0c8d0',shape:'can'},
+ {name:'紙箱',kind:0,col:'#c98a4b',shape:'box'},
+ {name:'雨衣',kind:1,col:'#ffe14d',shape:'coat'},
+ {name:'紙屑',kind:1,col:'#ffffff',shape:'crumple'},
+ {name:'塑膠袋',kind:1,col:'#f2f2f2',shape:'bag'},
+ {name:'泡麵碗',kind:1,col:'#ff5a3c',shape:'bowl'},
+ {name:'未開罐頭',kind:2,col:'#ffb020',shape:'can'},
+ {name:'小魚乾',kind:2,col:'#e8853d',shape:'fish'},
+ {name:'貓草包',kind:2,col:'#57b84c',shape:'pouch'}
+];
+var catImg=new Image();catImg.src='../../assets/jumi-sit-trim.webp';
+var state='ready',t=0,lastTs=0,score=0,combo=0,bestCombo=0,litter=0,correct=0,wrong=0;
+var queue=[],cur=null,particles=[],floaters=[],shake=0,catMood=0,catMoodT=0;
+function buildQueue(){
+  var rng=mulberry(seed);queue=[];
+  // weights: recycle 4, trash 4, mine 3 (mine rarer so it stings)
+  var pool=[0,0,0,0,1,1,1,1,2,2,2];
+  for(var i=0;i<80;i++){
+    var kind=pool[Math.floor(rng()*pool.length)];
+    var opts=ITEMS.filter(function(x){return x.kind===kind});
+    queue.push(opts[Math.floor(rng()*opts.length)]);
+  }
+}
+function fallTime(){return Math.max(1.15,2.3-t*0.028)} // seconds to decide, speeds up
+function nextItem(){
+  if(!queue.length){finish();return}
+  cur={item:queue.shift(),y:-40,x:95+((t*137)%200),age:0,limit:fallTime(),rot:(Math.sin(t*7)*0.25)};
+}
+function burst(x,y,col,n){
+  for(var i=0;i<(n||14);i++){var a=Math.random()*Math.PI*2,sp=60+Math.random()*160;
+    particles.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-60,life:.7,age:0,col:col});}
+}
+function floater(txt,x,y,col){floaters.push({txt:txt,x:x,y:y,age:0,col:col})}
+function judge(kind){
+  if(state!=='playing'||!cur)return;
+  var it=cur.item,x=cur.x,y=cur.y;
+  if(kind===it.kind){
+    combo++;bestCombo=Math.max(bestCombo,combo);correct++;
+    var pts=10+Math.min(20,combo*2);score+=pts;
+    floater('+'+pts,x,y,'#1a7f4b');burst(x,y,it.col,12);
+    catMood=1;catMoodT=0.6;
+    if(window.JumiSFX)JumiSFX.play(it.kind===2?'meow-happy':'pop');
+  }else{
+    combo=0;wrong++;litter++;
+    var pen=(it.kind===2)?30:10;score=Math.max(0,score-pen);
+    floater(it.kind===2?'那是我的！-'+pen:'分錯了 -'+pen,x,y,'#d92323');
+    burst(x,y,'#d92323',16);shake=8;catMood=-1;catMoodT=0.9;
+    if(window.JumiSFX)JumiSFX.play('meow-angry');
+  }
+  cur=null;syncHud();
+  if(t<DUR)nextItem();
+}
+function syncHud(){
+  document.getElementById('score').textContent=score;
+  document.getElementById('combo').textContent='×'+combo;
+  document.getElementById('litter').textContent=litter+' 件';
+}
+function step(dt){
+  t+=dt;shake=Math.max(0,shake-dt*30);catMoodT-=dt;if(catMoodT<=0)catMood=0;
+  if(cur){
+    cur.age+=dt;
+    var p=cur.age/cur.limit;
+    cur.y=-40+p*(H-120);
+    cur.rot=Math.sin(t*6)*0.22;
+    if(p>=1){ // hit the street
+      litter++;combo=0;wrong++;
+      floater('掉地上了！',cur.x,H-110,'#d92323');burst(cur.x,H-100,cur.item.col,10);shake=6;
+      if(window.JumiSFX)JumiSFX.play('meow-angry');
+      cur=null;syncHud();if(t<DUR)nextItem();
+    }
+  }
+  var i;
+  for(i=particles.length-1;i>=0;i--){var p=particles[i];p.age+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=420*dt;if(p.age>p.life)particles.splice(i,1);}
+  for(i=floaters.length-1;i>=0;i--){var f=floaters[i];f.age+=dt;f.y-=46*dt;if(f.age>0.95)floaters.splice(i,1);}
+  if(t>=DUR)finish();
+}
+function drawItem(it,x,y,rot,scale){
+  ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.scale(scale,scale);
+  ctx.lineWidth=3.5;ctx.strokeStyle='#111';ctx.fillStyle=it.col;
+  if(it.shape==='bottle'){ctx.beginPath();ctx.rect(-11,-6,22,38);ctx.fill();ctx.stroke();ctx.fillRect(-5,-20,10,14);ctx.strokeRect(-5,-20,10,14);ctx.fillStyle='#fff';ctx.fillRect(-11,6,22,12);ctx.strokeRect(-11,6,22,12);}
+  else if(it.shape==='can'){ctx.beginPath();ctx.rect(-15,-20,30,40);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.fillRect(-15,-6,30,14);ctx.strokeRect(-15,-6,30,14);ctx.fillStyle='#d92323';ctx.beginPath();ctx.arc(0,1,5,0,7);ctx.fill();}
+  else if(it.shape==='box'){ctx.beginPath();ctx.rect(-22,-14,44,30);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-22,-14);ctx.lineTo(0,-26);ctx.lineTo(22,-14);ctx.stroke();}
+  else if(it.shape==='coat'){ctx.beginPath();ctx.moveTo(0,-24);ctx.lineTo(20,20);ctx.lineTo(-20,20);ctx.closePath();ctx.fill();ctx.stroke();}
+  else if(it.shape==='crumple'){ctx.beginPath();for(var i=0;i<8;i++){var a=i/8*Math.PI*2,r=i%2?13:19;ctx[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);}ctx.closePath();ctx.fill();ctx.stroke();}
+  else if(it.shape==='bag'){ctx.beginPath();ctx.moveTo(-14,-8);ctx.quadraticCurveTo(0,-26,14,-8);ctx.lineTo(18,22);ctx.lineTo(-18,22);ctx.closePath();ctx.fill();ctx.stroke();}
+  else if(it.shape==='bowl'){ctx.beginPath();ctx.moveTo(-24,-10);ctx.lineTo(24,-10);ctx.lineTo(15,18);ctx.lineTo(-15,18);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.fillRect(-24,-16,48,7);ctx.strokeRect(-24,-16,48,7);}
+  else if(it.shape==='fish'){ctx.beginPath();ctx.ellipse(0,0,24,11,0,0,7);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(34,-12);ctx.lineTo(34,12);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#111';ctx.beginPath();ctx.arc(-14,-2,3,0,7);ctx.fill();}
+  else{ctx.beginPath();ctx.rect(-16,-18,32,36);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-16,-8);ctx.lineTo(16,-8);ctx.stroke();}
+  ctx.restore();
+  // label plate (3-second readability)
+  ctx.font='900 15px sans-serif';var w=ctx.measureText(it.name).width+16;
+  ctx.fillStyle='#fff';ctx.strokeStyle='#111';ctx.lineWidth=3;
+  ctx.fillRect(x-w/2,y+30,w,24);ctx.strokeRect(x-w/2,y+30,w,24);
+  ctx.fillStyle='#111';ctx.textAlign='center';ctx.fillText(it.name,x,y+47);
+}
+function draw(){
+  ctx.save();
+  if(shake>0)ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake);
+  // pop-art night: flat indigo + halftone dots + tower + leftover fireworks
+  ctx.fillStyle='#1b2a6b';ctx.fillRect(-10,-10,W+20,H+20);
+  ctx.fillStyle='rgba(255,255,255,.16)';
+  for(var gy=8;gy<H;gy+=18)for(var gx=((gy/18)%2)*9+4;gx<W;gx+=18){ctx.beginPath();ctx.arc(gx,gy,2.2,0,7);ctx.fill();}
+  // fireworks remnants
+  var cols=['#ff5a3c','#f5c518','#57e6c9'];
+  for(var f=0;f<3;f++){var fx=60+f*135,fy=54+((f*37)%40);
+    ctx.strokeStyle=cols[f];ctx.lineWidth=3;ctx.beginPath();
+    for(var s=0;s<10;s++){var a=s/10*Math.PI*2+0.3;ctx.moveTo(fx+Math.cos(a)*8,fy+Math.sin(a)*8);ctx.lineTo(fx+Math.cos(a)*26,fy+Math.sin(a)*26);}
+    ctx.stroke();}
+  // tower silhouette
+  ctx.fillStyle='#0d1440';var tw=[40,35,30,25,20,15],ty=H-70;
+  for(var k=0;k<6;k++){ctx.fillRect(330-tw[k]/2,ty-44,tw[k],44);ty-=44;ctx.fillStyle='#f5c518';ctx.fillRect(330-tw[k]/2,ty,tw[k],3);ctx.fillStyle='#0d1440';}
+  // street + litter pile grows with mistakes
+  ctx.fillStyle='#222';ctx.fillRect(-10,H-70,W+20,80);
+  ctx.fillStyle='#f5c518';for(var d=0;d<8;d++)ctx.fillRect(8+d*50,H-38,26,5);
+  for(var li=0;li<Math.min(litter,14);li++){
+    ctx.fillStyle=cols[li%3];ctx.strokeStyle='#111';ctx.lineWidth=2;
+    var lx=24+((li*53)%300),ly=H-64+((li*29)%16);
+    ctx.beginPath();ctx.arc(lx,ly,7,0,7);ctx.fill();ctx.stroke();
+  }
+  // bins row (visual anchor for the 3 buttons)
+  var bins=[['♻ 回收','#1a7f4b'],['🗑 一般','#444'],['🐱 焗米的','#ff8c1a']];
+  for(var b=0;b<3;b++){var bx=14+b*128;
+    ctx.fillStyle=bins[b][1];ctx.strokeStyle='#111';ctx.lineWidth=3;
+    ctx.fillRect(bx,H-64,112,30);ctx.strokeRect(bx,H-64,112,30);
+    ctx.fillStyle='#fff';ctx.font='900 14px sans-serif';ctx.textAlign='center';ctx.fillText(bins[b][0],bx+56,H-44);}
+  // cat supervisor (real photo cutout)
+  var bounce=catMood===1?Math.abs(Math.sin(t*14))*8:0;
+  ctx.save();ctx.translate(52,H-118-bounce);if(catMood===-1)ctx.rotate(-0.08);
+  if(catImg.complete&&catImg.naturalWidth)ctx.drawImage(catImg,-34,-34,68,68);
+  ctx.restore();
+  if(catMood!==0){ctx.fillStyle='#fff';ctx.strokeStyle='#111';ctx.lineWidth=3;
+    ctx.fillRect(76,H-168,86,26);ctx.strokeRect(76,H-168,86,26);
+    ctx.fillStyle='#111';ctx.font='900 14px sans-serif';ctx.textAlign='center';
+    ctx.fillText(catMood===1?'喵，丟對了':'喂！那個不行',119,H-150);}
+  // falling item + urgency ring
+  if(cur&&state==='playing'){
+    var p=cur.age/cur.limit;
+    ctx.strokeStyle=p>0.75?'#d92323':'rgba(255,255,255,.7)';ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(cur.x,cur.y,44,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-p));ctx.stroke();
+    drawItem(cur.item,cur.x,cur.y,cur.rot,1.15);
+  }
+  for(var i=0;i<particles.length;i++){var pt=particles[i];ctx.globalAlpha=1-pt.age/pt.life;ctx.fillStyle=pt.col;ctx.fillRect(pt.x-3,pt.y-3,6,6);}
+  ctx.globalAlpha=1;
+  ctx.font='900 19px sans-serif';ctx.textAlign='center';
+  for(var j=0;j<floaters.length;j++){var fl=floaters[j];ctx.globalAlpha=1-fl.age/0.95;
+    ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.strokeText(fl.txt,fl.x,fl.y);ctx.fillStyle=fl.col;ctx.fillText(fl.txt,fl.x,fl.y);}
+  ctx.globalAlpha=1;
+  if(state==='playing'){ctx.fillStyle='rgba(255,255,255,.3)';ctx.fillRect(0,H-6,W,6);
+    ctx.fillStyle='#d92323';ctx.fillRect(0,H-6,W*Math.min(1,t/DUR),6);
+    ctx.fillStyle='#fff';ctx.font='900 15px sans-serif';ctx.textAlign='right';
+    ctx.fillText(Math.ceil(DUR-t)+' 秒',W-10,24);}
+  ctx.restore();
+}
+function loop(ts){
+  if(state!=='playing')return;
+  var dt=Math.min(0.05,(ts-lastTs)/1000||0.016);lastTs=ts;
+  step(dt);draw();
+  if(state==='playing')requestAnimationFrame(loop);
+}
+function verdict(){
+  if(litter===0&&score>=500)return '街道乾淨到發亮。散場模範生，焗米頒罐頭。';
+  if(litter<=5)return '差不多乾淨。明年煙火看完，記得回頭看一眼地上。';
+  if(litter<=10)return '滿地都是。清潔隊員看到你會嘆氣。';
+  return '你剛剛是把整個信義區丟在地上嗎？重丟一次。';
+}
+function finish(){
+  if(state==='done')return;
+  state='done';cur=null;draw();
+  document.getElementById('ovBig').innerHTML='丟完 '+score+' 分'+(beat?'（朋友 '+beat+' 分'+(score>beat?'，你贏':'，你輸')+'）':'');
+  document.getElementById('ovSmall').textContent='丟對 '+correct+' 件、分錯或落地 '+wrong+' 件、滿地 '+litter+' 件、最長連對 ×'+bestCombo+'。'+verdict();
+  document.getElementById('startBtn').textContent='再丟一次';
+  document.getElementById('overlay').style.display='flex';
+  document.getElementById('shareRow').style.display='flex';
+  if(window.JumiMusic){JumiMusic.stop();JumiMusic.jingle(litter<=5?'victory':'fail',.7);}
+  if(window.JumiSFX)JumiSFX.play(litter<=5?'meow-happy':'meow-angry');
+  window.__result={score:score,correct:correct,wrong:wrong,litter:litter,bestCombo:bestCombo,seed:seed};
+}
+function start(){
+  buildQueue();t=0;score=0;combo=0;bestCombo=0;litter=0;correct=0;wrong=0;
+  particles=[];floaters=[];state='playing';lastTs=performance.now();
+  document.getElementById('overlay').style.display='none';
+  document.getElementById('shareRow').style.display='none';
+  syncHud();nextItem();
+  if(window.JumiMusic)JumiMusic.play('lyria-theme-garbage-truck',0.35);
+  requestAnimationFrame(loop);
+}
+document.getElementById('startBtn').addEventListener('click',start);
+document.getElementById('againBtn').addEventListener('click',start);
+document.getElementById('binRecycle').addEventListener('click',function(){judge(0)});
+document.getElementById('binTrash').addEventListener('click',function(){judge(1)});
+document.getElementById('binMine').addEventListener('click',function(){judge(2)});
+document.addEventListener('keydown',function(e){
+  if(e.key==='1'||e.key==='ArrowLeft')judge(0);
+  if(e.key==='2'||e.key==='ArrowDown')judge(1);
+  if(e.key==='3'||e.key==='ArrowRight')judge(2);
+});
+document.getElementById('shareBtn').addEventListener('click',function(){
+  var sc=window.__result?window.__result.score:0;
+  var url=location.origin+location.pathname+'?seed='+seed+'&beat='+sc+'&utm_source=share&utm_medium=challenge&utm_campaign=20270101-trash';
+  var text='煙火看完我丟垃圾丟了 '+sc+' 分，街道'+(window.__result&&window.__result.litter===0?'乾淨到發亮':'還剩 '+window.__result.litter+' 件在地上')+'。同一批垃圾，你分得比我好嗎？未開罐頭別丟。 '+url;
+  if(navigator.share)navigator.share({text:text,url:url}).catch(function(){});
+  else if(navigator.clipboard)navigator.clipboard.writeText(text).then(function(){document.getElementById('shareBtn').textContent='連結複製好了，丟出去';});
+});
+if(beat>0)document.getElementById('ovSmall').innerHTML='朋友丟了 '+beat+' 分，同一批垃圾。<br>回收／一般／焗米的，未開罐頭別丟。';
+catImg.onload=draw;draw();
+if(qs.get('demo'))start();
+window.__game={start:start,step:step,draw:draw,judge:judge,get state(){return state},get score(){return score},get cur(){return cur}};
+})();
+</script>
+<script src="../../assets/mobile.js" defer></script>
+</body>
+</html>
