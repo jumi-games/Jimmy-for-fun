@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>焗米 Linux — 瀏覽器裡一台真 Linux</title>
+<meta name="description" content="按開機，你的瀏覽器裡就有一台真 Linux，貓當家。打指令、跑程式、找藏起來的罐頭。">
+<meta property="og:title" content="焗米 Linux — 瀏覽器裡一台真 Linux">
+<meta property="og:description" content="不是模擬器截圖，是真核心在你手機裡開機。">
+<link rel="stylesheet" href="../../assets/jumi-design.css">
+<link rel="stylesheet" href="../../assets/mobile.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--jumi-surface);color:var(--jumi-on-surface);font-family:system-ui,"PingFang TC","Microsoft JhengHei",sans-serif}
+.awning{height:26px;background:repeating-linear-gradient(90deg,var(--jumi-accent) 0 44px,#fff6e9 44px 88px);border-bottom:2px solid var(--jumi-on-surface)}
+.wrap{max-width:820px;margin:0 auto;padding:18px 16px 40px}
+h1{font-family:Georgia,"Songti TC",serif;font-size:clamp(34px,9vw,56px);margin:10px 0 4px;line-height:1.05}
+h1 .o{color:var(--jumi-accent-deep)}
+.sub{font-size:17px;font-weight:700;margin:0 0 14px}
+.bubble{display:inline-block;background:var(--jumi-surface-2);border:2px solid var(--jumi-on-surface);border-radius:16px;padding:8px 14px;font-weight:800;box-shadow:3px 3px 0 var(--jumi-accent);margin-bottom:16px}
+#boot{font:inherit;font-size:22px;font-weight:900;background:var(--jumi-accent);color:var(--jumi-on-accent);border:2px solid var(--jumi-on-surface);border-radius:14px;padding:16px 34px;cursor:pointer;box-shadow:4px 4px 0 var(--jumi-on-surface)}
+#boot:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--jumi-on-surface)}
+#boot:disabled{opacity:.55}
+.note{font-size:13px;color:var(--jumi-on-surface-2);margin-top:10px;line-height:1.6}
+#status{font-weight:900;margin:14px 0 8px;min-height:24px}
+#term{background:#1d1206;color:#ffd9a8;border:2px solid var(--jumi-on-surface);border-radius:14px;padding:14px;height:46vh;min-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-all;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;box-shadow:4px 4px 0 var(--jumi-accent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chip{font:inherit;font-weight:800;font-size:15px;background:var(--jumi-surface-2);color:var(--jumi-on-surface);border:2px solid var(--jumi-on-surface);border-radius:14px;padding:10px 14px;cursor:pointer;min-height:48px}
+.chip:active{background:var(--jumi-surface-3)}
+.chip:disabled{opacity:.45}
+form{display:flex;gap:8px}
+#cmd{flex:1;font:16px ui-monospace,Menlo,monospace;padding:12px;border:2px solid var(--jumi-on-surface);border-radius:14px;background:var(--jumi-surface-2);color:var(--jumi-on-surface);min-height:48px}
+#send{font:inherit;font-weight:900;background:var(--jumi-on-surface);color:var(--jumi-surface);border:2px solid var(--jumi-on-surface);border-radius:14px;padding:12px 20px;cursor:pointer;min-height:48px}
+.missions{background:var(--jumi-surface-2);border:2px solid var(--jumi-on-surface);border-radius:14px;padding:14px 18px;margin-top:18px}
+.missions h2{margin:0 0 8px;font-size:19px}
+.missions li{margin:6px 0;font-weight:700}
+.missions li.done{color:var(--jumi-accent-deep);text-decoration:line-through}
+#win{display:none;background:var(--jumi-surface-3);border:2px solid var(--jumi-on-surface);border-radius:14px;padding:16px;margin-top:16px;font-weight:900;font-size:18px}
+#share{font:inherit;font-weight:900;background:var(--jumi-accent);color:var(--jumi-on-accent);border:2px solid var(--jumi-on-surface);border-radius:14px;padding:12px 22px;cursor:pointer;margin-top:10px;min-height:48px}
+footer{margin-top:26px;font-size:13px;color:var(--jumi-on-surface-2);line-height:1.7}
+a{color:var(--jumi-accent-deep);font-weight:800}
+</style>
+</head>
+<body>
+<div class="awning"></div>
+<div class="wrap">
+  <h1>焗米 <span class="o">Linux</span></h1>
+  <p class="sub">瀏覽器裡開一台真 Linux，貓當家。</p>
+  <div class="bubble">這台是我的，你打指令，我看著喵。</div>
+  <div>
+    <button id="boot">開機</button>
+    <div class="note">按下去才下載（約 5 MB），在你自己的裝置裡跑，沒有伺服器、不用註冊。需要較新的 Chrome / Edge / Firefox / Safari。</div>
+  </div>
+  <div id="status">還沒開機。</div>
+  <div id="term" aria-label="Linux 終端機">（開機後這裡會跑出真 Linux 的開機訊息）</div>
+  <div class="chips" id="chips"></div>
+  <form id="form">
+    <input id="cmd" placeholder="打指令，例如 uname -a" autocomplete="off" autocapitalize="off" spellcheck="false" disabled>
+    <button id="send" type="submit" disabled>送出</button>
+  </form>
+  <div class="missions">
+    <h2>貓的任務</h2>
+    <ol id="missionList">
+      <li data-m="uname">看這台的核心是誰（uname -a）</li>
+      <li data-m="cat">找到貓藏的字條（cat ~/jumi.txt）</li>
+      <li data-m="prog">叫它算數（跑一個真程式）</li>
+      <li data-m="ps">看誰在裡面跑（ps）</li>
+    </ol>
+  </div>
+  <div id="win">四個任務全破。這台 Linux 認你了喵。<br><button id="share">丟給朋友開一台</button></div>
+  <footer>
+    實驗室作品，不佔首頁。核心是開源的 <a href="https://github.com/pithings/unkernel">unkernel</a>（真 Linux 核心編成 WebAssembly，SDK MIT、核心 GPL-2.0，授權檔在 vendor/，版本釘死從 CDN 載）。這頁不存你的東西，關掉就消失；你在裡面打的指令只在你裝置裡跑，裡面的 Linux 沒有網路。
+    <br><a href="../../">回焗米攤位</a>
+  </footer>
+</div>
+<script type="module">
+const $=s=>document.querySelector(s);
+const term=$("#term"),status=$("#status"),bootBtn=$("#boot"),cmdInput=$("#cmd"),sendBtn=$("#send");
+let vm=null,bootMs=null,raw="";
+const done=new Set();
+const CHIPS=[
+ ["看核心","uname -a"],
+ ["找字條","cat ~/jumi.txt"],
+ ["算質數","awk 'BEGIN{for(n=2;n<200;n++){p=1;for(d=2;d*d<=n;d++)if(n%d==0)p=0;if(p)printf \"%d \",n}print \"\"}'"],
+ ["誰在跑","ps"],
+ ["看記憶體","free"],
+ ["開機訊息","dmesg | head -20"],
+ ["畫隻貓","cat ~/cat.txt"],
+];
+function stripAnsi(s){return s.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g,"").replace(/\r/g,"");}
+function checkMissions(text){
+  const rules={uname:/Linux unkernel/,cat:/罐頭藏在/,prog:/2 3 5 7 11 13/,ps:/\binit\b/};
+  for(const[k,re]of Object.entries(rules)){
+    if(!done.has(k)&&re.test(text)){done.add(k);document.querySelector(`[data-m="${k}"]`)?.classList.add("done");}
+  }
+  if(done.size===4)$("#win").style.display="block";
+}
+function append(bytes){
+  const text=stripAnsi(new TextDecoder().decode(bytes));
+  raw+=text;
+  term.textContent=raw.slice(-30000);
+  term.scrollTop=term.scrollHeight;
+  checkMissions(raw);
+}
+function run(cmd){
+  if(!vm)return;
+  vm.write(cmd+"\n");
+}
+for(const[label,cmd]of CHIPS){
+  const b=document.createElement("button");
+  b.className="chip";b.textContent=label;b.disabled=true;b.dataset.cmd=cmd;
+  b.onclick=()=>run(cmd);
+  $("#chips").appendChild(b);
+}
+bootBtn.onclick=async()=>{
+  bootBtn.disabled=true;
+  status.textContent="下載核心中…（約 5 MB）";
+  const t0=performance.now();
+  try{
+    const {createKernel,checkSupport}=await import("https://cdn.jsdelivr.net/npm/unkernel@0.3.0-261211-8c60aa6/dist/web.mjs");
+    const support=checkSupport?checkSupport():null;
+    if(support&&support.ok===false)throw new Error("這台瀏覽器缺需要的功能，換新版 Chrome / Edge / Firefox / Safari 試試。");
+    status.textContent="開機中…";
+    vm=await createKernel();
+    vm.onOutput(append);
+    // 佈置貓的東西（靜默，不佔畫面）
+    await vm.exec("sh",["-c","printf '罐頭藏在 /root/can.txt，密碼是你的好奇心。\\n—— 焗米\\n' > /root/jumi.txt; printf '一罐真的罐頭。\\n' > /root/can.txt; printf ' /\\\\_/\\\\\\n( o.o )  喵\\n > ^ <\\n' > /root/cat.txt"]);
+    bootMs=Math.round(performance.now()-t0);
+    status.textContent=`開好了，花了 ${(bootMs/1000).toFixed(1)} 秒。這是真 Linux，打指令吧。`;
+    bootBtn.textContent="已開機";
+    cmdInput.disabled=false;sendBtn.disabled=false;
+    document.querySelectorAll(".chip").forEach(c=>c.disabled=false);
+    run("echo; echo '=== 焗米 Linux，貓當家 ==='; uname -a");
+    cmdInput.focus();
+  }catch(e){
+    status.textContent="開不起來："+(e&&e.message?e.message:e);
+    bootBtn.disabled=false;bootBtn.textContent="再試一次";
+  }
+};
+$("#form").onsubmit=e=>{
+  e.preventDefault();
+  const cmd=cmdInput.value.trim();
+  if(!cmd)return;
+  run(cmd);cmdInput.value="";
+};
+$("#share").onclick=async()=>{
+  const text="我在瀏覽器裡開了一台真 Linux，貓當家，四個任務全破。你也開一台："+location.href;
+  try{await navigator.share({text,url:location.href});}
+  catch{await navigator.clipboard.writeText(text);$("#share").textContent="複製好了，貼給朋友";}
+};
+</script>
+</body>
+</html>
