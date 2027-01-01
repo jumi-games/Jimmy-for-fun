@@ -391,7 +391,7 @@ t('per-IP daily share limit 429 at 31st', limited);
       && end.includes('id="bestline"') && end.includes('同一局再來一次')
       && h.includes('$("#replay").textContent="Same board again"')
       && h.includes('$("#again").textContent="New board"')
-      && h.includes('medals:[6,8,9,10]') && h.includes('medals:[450,700,1000,1400]')
+      && h.includes('medals:[6,8,9,10]') && h.includes('medals:[450,900,2500,6000]')
       && h.includes('medals:[120,75,50,35]') && h.includes('medals:[700,950,1150,1350]')
       && h.includes('localStorage.getItem("a2ui-best-"+id)')
       && h.includes('localStorage.setItem("a2ui-best-"+p.id,String(score))')
@@ -845,6 +845,26 @@ t('per-IP daily share limit 429 at 31st', limited);
   t('leaderboard after anchor inserts after element', board.includes('afterAnchor.parentNode.insertBefore(board, afterAnchor.nextSibling)'));
   // a2ui 結算卡不准第二顆分享鈕：#copy 是唯一 bigbtn 分享入口，頁面不得再有 jumi-board-share 字樣
   t('a2ui page has no second share button markup', !html.includes('jumi-board-share'));
+}
+
+// --- chain 貪連鎖上限（2027-01-01）：達標不再截斷 ---
+{
+  const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  const chainOk = (h) =>
+    h.includes('id:"chain"') && h.includes('medals:[450,900,2500,6000]')
+    && h.includes('id="chainchoice"') && h.includes('id="chainbank"') && h.includes('id="chaingreed"')
+    && h.includes('Math.round(base*(1.6**greedTier))')
+    && h.includes('phase==="greed"&&lockChain>=2')
+    && h.includes('貪連鎖 ${greedTier} 層') && h.includes('greed tier ${greedTier}')
+    && !h.includes('達標就鎖定，剩下的時間不用賭');
+  t('chain ceiling: greed choice + geometric multiplier + tier share, no quota truncation', chainOk(html));
+  t('chain guard red if greed multiplier removed (negative)',
+    !chainOk(html.replace('Math.round(base*(1.6**greedTier))', 'base')));
+  t('chain guard red if choice UI removed (negative)',
+    !chainOk(html.replace('id="chaingreed"', 'id="gone"')));
+  const validate = fs.readFileSync(new URL('../functions/_lib/validate.js', import.meta.url), 'utf8');
+  t('chain leaderboard cap covers greed sim max with headroom (90000)',
+    validate.includes("'a2ui-chain': 90000"));
 }
 
 console.log(`\n${pass} pass, ${fail} fail`);
