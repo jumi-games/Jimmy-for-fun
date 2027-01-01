@@ -1016,7 +1016,19 @@ function start(p){genSeq++;if(genAbort){genAbort.abort();genAbort=null}resetWish
    p.channel==="chain"||p.channel==="remember"||p.channel==="bank"||p.channel==="wind"||p.channel==="charge"||p.channel==="scoop"?L(`拿到 <b>${f} 分</b>`,`scored <b>${f} points</b>`):
    vsWin===true?L(`<b>${f} 秒</b>翻完，沒驚動目擊者`,`cleared it in <b>${f} seconds</b> without waking a witness`):
    vsWin===false?L(`翻 <b>${f} 格</b>就驚動目擊者`,`flipped <b>${f} desks</b> before waking a witness`):L(`拿到 <b>${f}</b>`,`scored <b>${f}</b>`);
-  msg(L(`朋友${friendDid}，同一局贏他。<br>`,`Your friend ${friendDid}. Same board. Beat them.<br>`)+$("#msg").innerHTML);}}
+  /* 贏法要講數字（2027-01-02 收件方實測）：第一屏同時有朋友分數與過關
+     門檻兩個數字（chain 朋友 500、門檻 450+2 連鎖），只寫「贏他」陌生人
+     會照門檻打、達標收手 460 分，結算才知輸給朋友。朋友行直接講贏的
+     數字：分數型 f+1、救貓 f+1 隻（10 隻全救最多平手）、抓小偷比快或
+     翻超過朋友格數；舊連結不知道朋友過沒過就維持不宣判口徑。 */
+  const beat=p.channel==="herd"?(f<10?L(`救回 ${f+1} 隻才贏他`,`Save ${f+1} to beat them`):
+    f===10?L("你最多平手","Best you can do is tie"):
+    L("這局贏不了他，救越多越好","You cannot beat that score. Save as many as you can")):
+   p.channel==="deduce"?(vsWin===true?(f>0?L("比他快才贏他","Finish faster to beat them"):L("你最多平手","Best you can do is tie")):
+    vsWin===false?L(`全翻完或翻超過 ${f} 格才贏他`,`Clear it or flip more than ${f} to beat them`):
+    L("同一局贏他","Same board. Beat them")):
+   L(`${f+1} 分才贏他`,`${f+1} points to beat them`);
+  msg(L(`朋友${friendDid}，`,`Your friend ${friendDid}. `)+beat+L("。<br>",".<br>")+$("#msg").innerHTML);}}
 function msg(t){$("#msg").innerHTML=t}
 /* 拖動/滑動/hold 一律 pointer capture：指標滑出 canvas/按鈕下界（版面位移、
    手指 overshoot）事件仍回到原元素，不斷拖；pointerup/cancel 才清狀態。
@@ -1285,14 +1297,14 @@ function playHerd(p){
  function frame(now){
   if(!started){last=now;draw();
    $("#hudL").textContent=L(`救回 0/${p.total}（要 ${p.quota}）`,`Saved 0/${p.total} (need ${p.quota})`);
-   $("#hudR").textContent=`陣亡 0 · ${p.timeSec}s`;
+   $("#hudR").textContent=L(`陣亡 0 · ${p.timeSec}s`,`Lost 0 · ${p.timeSec}s`);
    raf=requestAnimationFrame(frame);return}
   const dt=Math.min(.05,(now-last)/1000)*speedMul;last=now;gameT+=dt;
   while(spawned<p.total&&gameT>=nextSpawnT){spawn();nextSpawnT+=p.spawnMs/1000}
   step(dt);draw();
   const elapsed=gameT;
   $("#hudL").textContent=L(`救回 ${saved}/${p.total}（要 ${p.quota}）`,`Saved ${saved}/${p.total} (need ${p.quota})`)+(p.themeNouns&&p.themeNouns.length?" · "+p.themeNouns[0]:"");
-  $("#hudR").textContent=`陣亡 ${dead} · ${Math.max(0,Math.ceil(p.timeSec-elapsed))}s`;
+  $("#hudR").textContent=L(`陣亡 ${dead} · ${Math.max(0,Math.ceil(p.timeSec-elapsed))}s`,`Lost ${dead} · ${Math.max(0,Math.ceil(p.timeSec-elapsed))}s`);
   state.saved=saved;state.dead=dead;state.speedMul=speedMul;
   const aliveCats=cats.filter(c=>c.mode!=="dead"&&c.mode!=="saved");
   const settled=spawned>=p.total&&(aliveCats.length===0||

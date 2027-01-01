@@ -886,6 +886,28 @@ t('per-IP daily share limit 429 at 31st', limited);
     !copyPathOk(html.replace('複製好了，貼給朋友喵🐾', '複製好了，去互坑喵🐾')));
 }
 
+// --- 收件方第一屏贏法守衛（2027-01-02）：朋友行必須講贏的數字 ---
+// 實測 chain 朋友 500 分、門檻 450+2 連鎖：只寫「贏他」收件方照門檻打、
+// 達標收手 460 分結算才知輸。贏法數字：分數型 f+1、救貓 f+1 隻、抓小偷
+// 比快/翻超過朋友格數。EN 救貓 HUD「陣亡」曾漏中文，一併守。
+{
+  const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  const recipientOk = (h) =>
+    h.includes('L(`救回 ${f+1} 隻才贏他`,`Save ${f+1} to beat them`)')
+    && h.includes('L(`${f+1} 分才贏他`,`${f+1} points to beat them`)')
+    && h.includes('L("比他快才贏他","Finish faster to beat them")')
+    && h.includes('L(`全翻完或翻超過 ${f} 格才贏他`,`Clear it or flip more than ${f} to beat them`)')
+    && h.includes('L(`陣亡 0 · ${p.timeSec}s`,`Lost 0 · ${p.timeSec}s`)')
+    && h.includes('`Lost ${dead} ·');
+  t('recipient first screen states the number to beat (herd/score/deduce) + EN herd HUD localized', recipientOk(html));
+  t('recipient guard red if score beat number removed (negative)',
+    !recipientOk(html.replace('${f+1} 分才贏他', '同一局贏他')));
+  t('recipient guard red if herd beat number removed (negative)',
+    !recipientOk(html.replace('救回 ${f+1} 隻才贏他', '同一局贏他')));
+  t('recipient guard red if EN herd HUD leaks Chinese again (negative)',
+    !recipientOk(html.replace('`Lost ${dead} ·', '`陣亡 ${dead} ·')));
+}
+
 console.log(`\n${pass} pass, ${fail} fail`);
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);
