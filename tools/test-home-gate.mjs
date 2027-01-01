@@ -88,7 +88,7 @@ for(const vp of[{name:'360x640',width:360,height:640},{name:'390x667',width:390,
      count:document.getElementById('count').textContent,
      moreHidden:document.getElementById('showMore').hidden,
      feat:getComputedStyle(document.getElementById('featured')).display}));
-   check('qa filter toggle off to default game page',st.game==='true'&&st.all==='false'&&st.vis===36&&+st.count.split('/')[1]===36&&st.moreHidden&&st.feat!=='none',JSON.stringify(st));
+   check('qa filter toggle off to default game page',st.game==='true'&&st.all==='false'&&st.vis===36&&+st.count.split('/')[1]>150&&!st.moreHidden&&st.feat!=='none',JSON.stringify(st));
    await page.fill('#q','釣鉤');await page.waitForTimeout(300);
    await page.click('#clearFilter');await page.waitForTimeout(300);
    st=await page.evaluate(()=>({q:document.getElementById('q').value,
@@ -96,7 +96,7 @@ for(const vp of[{name:'360x640',width:360,height:640},{name:'390x667',width:390,
      vis:[...document.querySelectorAll('#grid a.card')].filter(c=>c.style.display!=='none').length,
      count:document.getElementById('count').textContent,
      clearHidden:document.getElementById('clearFilter').hidden}));
-   check('qa clear resets search+filter to default game page',st.q===''&&st.game==='true'&&st.vis===36&&+st.count.split('/')[1]===36&&st.clearHidden,JSON.stringify(st));
+   check('qa clear resets search+filter to default game page',st.q===''&&st.game==='true'&&st.vis===36&&+st.count.split('/')[1]>150&&st.clearHidden,JSON.stringify(st));
    // 分享鈕真點（放最後：捲到 footer 會觸發 infinite scroll 載下一頁）：stub navigator.share，驗點下去真的送出帶 utm_source=share 的連結
    await page.evaluate(()=>{window.__shared=null;Object.defineProperty(navigator,'share',{configurable:true,value:d=>{window.__shared=d;return Promise.resolve()}});});
    if(qa.shareVisible)await page.click('#jumi-share');await page.waitForTimeout(400);

@@ -43,6 +43,8 @@ def tracked_pages() -> list[str]:
             pages.append(p)
         elif p.startswith(("games/", "comics/")) and p.count("/") == 2:
             pages.append(p)
+        elif p.startswith("lab/") and p.count("/") == 2 and not p.startswith(("lab/cat-virus/", "lab/blood/")):
+            pages.append(p)
         elif p.count("/") == 1 and not p.startswith(SKIP_PREFIX):
             pages.append(p)
     # index/en, games, comics, other pages — same order gen_sitemap.py produced,
