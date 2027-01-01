@@ -129,7 +129,8 @@ function judge(kind){
   var it=cur.item,x=cur.x,y=cur.y;
   if(kind===it.kind){
     combo++;bestCombo=Math.max(bestCombo,combo);correct++;
-    var pts=10+Math.min(20,combo*2);score+=pts;
+    var speed=Math.max(0,(cur.limit-cur.age)/cur.limit);
+    var pts=Math.round((10+Math.pow(combo,1.5))*(1+speed));score+=pts;
     floater('+'+pts,x,y,'#1a7f4b');burst(x,y,it.col,12);
     catMood=1;catMoodT=0.6;
     if(window.JumiSFX)JumiSFX.play(it.kind===2?'meow-happy':'pop');
@@ -251,7 +252,7 @@ function loop(ts){
   if(state==='playing')requestAnimationFrame(loop);
 }
 function verdict(){
-  if(litter===0&&score>=500)return '街道乾淨到發亮。散場模範生，焗米頒罐頭。';
+  if(litter===0&&score>=3000)return '街道乾淨到發亮。散場模範生，焗米頒罐頭。';
   if(litter<=5)return '差不多乾淨。明年煙火看完，記得回頭看一眼地上。';
   if(litter<=10)return '滿地都是。清潔隊員看到你會嘆氣。';
   return '你剛剛是把整個信義區丟在地上嗎？重丟一次。';
@@ -260,7 +261,11 @@ function finish(){
   if(state==='done')return;
   state='done';cur=null;draw();
   document.getElementById('ovBig').innerHTML='丟完 '+score+' 分'+(beat?'（朋友 '+beat+' 分'+(score>beat?'，你贏':'，你輸')+'）':'');
-  document.getElementById('ovSmall').textContent='丟對 '+correct+' 件、分錯或落地 '+wrong+' 件、滿地 '+litter+' 件、最長連對 ×'+bestCombo+'。'+verdict();
+  var tiers=[1000,3000,8000,20000],nextTier=null;
+  for(var ti=0;ti<tiers.length;ti++)if(score<tiers[ti]){nextTier=tiers[ti];break}
+  var nextLine=nextTier?('差 '+(nextTier-score)+' 分到下一階 '+nextTier+' 分，連對越長、按越快，下一件越值錢。')
+    :'已衝破最高階 20000 分，連對還能再往上疊，沒有封頂。';
+  document.getElementById('ovSmall').innerHTML='丟對 '+correct+' 件、分錯或落地 '+wrong+' 件、滿地 '+litter+' 件、最長連對 ×'+bestCombo+'。'+verdict()+'<br>'+nextLine;
   document.getElementById('startBtn').textContent='再丟一次';
   document.getElementById('overlay').style.display='flex';
   document.getElementById('shareRow').style.display='flex';
@@ -290,7 +295,7 @@ document.addEventListener('keydown',function(e){
 document.getElementById('shareBtn').addEventListener('click',function(){
   var sc=window.__result?window.__result.score:0;
   var url=location.origin+location.pathname+'?seed='+seed+'&beat='+sc+'&utm_source=share&utm_medium=challenge&utm_campaign=20270101-trash';
-  var text='煙火看完我丟垃圾丟了 '+sc+' 分，街道'+(window.__result&&window.__result.litter===0?'乾淨到發亮':'還剩 '+window.__result.litter+' 件在地上')+'。同一批垃圾，你分得比我好嗎？未開罐頭別丟。 '+url;
+  var text='煙火看完我丟垃圾丟了 '+sc+' 分，最長連對 ×'+(window.__result?window.__result.bestCombo:0)+'，街道'+(window.__result&&window.__result.litter===0?'乾淨到發亮':'還剩 '+window.__result.litter+' 件在地上')+'。同一批垃圾，你分得比我好嗎？未開罐頭別丟。 '+url;
   if(navigator.share)navigator.share({text:text,url:url}).catch(function(){});
   else if(navigator.clipboard)navigator.clipboard.writeText(text).then(function(){document.getElementById('shareBtn').textContent='連結複製好了，丟出去';});
 });
