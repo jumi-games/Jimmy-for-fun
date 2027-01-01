@@ -45,6 +45,8 @@ h1 .hot{color:var(--jumi-accent)}
   overflow:hidden;box-shadow:5px 5px 0 rgba(0,0,0,.5);background:#241407}
 #stage{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #stage:active{cursor:grabbing}
+#heightChip{position:absolute;top:10px;left:58px;background:rgba(29,19,11,.82);border:2px solid var(--jumi-outline);
+  border-radius:999px;padding:3px 12px;font-weight:900;font-size:.85rem;pointer-events:none;display:none}
 #windChip{position:absolute;bottom:12px;left:10px;background:rgba(29,19,11,.82);border:2px solid var(--jumi-outline);
   border-radius:999px;padding:3px 12px;font-weight:900;font-size:.85rem;pointer-events:none}
 #timeChip{position:absolute;top:10px;right:10px;background:var(--jumi-accent);color:var(--jumi-on-accent);
@@ -86,6 +88,7 @@ h1 .hot{color:var(--jumi-accent)}
   </div>
   <div id="stageWrap">
     <canvas id="stage" aria-label="焗米坐在夜市攤位上，可以摸她、拖她、丟罐頭給她接"></canvas>
+    <div id="heightChip">高度 0.0 米</div>
     <div id="windChip">風 · 靜</div>
     <div id="timeChip">45</div>
     <div id="overlay"><div id="card">
@@ -163,6 +166,11 @@ var can=null, throwIdx=0, wind=0, golden=0;
 var score=0,cans=0,combo=0,bestCombo=0,love=parseInt(localStorage.getItem('touch-jumi-love')||'0',10)||0;
 var mode='free', timeLeft=0, pointer={x:50000,y:40000,down:false};
 var bursts=[], bubbleTimer=0;
+/* Camera: camTop is the world y at the top of the screen (negative =
+   looking up into the sky), camZoom is milli-zoom (1000 = home).
+   Both are stepped every frame by the same Blood spring as her
+   squash, so the follow is engine work, not a CSS trick. */
+var cam={top:0,topV:0,zoom:1000,zoomV:0};
 var bubble=document.getElementById('bubble');
 function say(t,hold){bubble.textContent=t;bubbleTimer=hold||2600;}
 function nextThrow(){var s=eng.spawn(seed,throwIdx);wind=s[0];golden=s[1];updateWind();}
@@ -218,7 +226,8 @@ function resize(){var r=cv.parentElement.getBoundingClientRect();
 window.addEventListener('resize',resize);
 var bgImg=new Image();bgImg.src='../../assets/bg-night-market-alley.webp';
 var catImg=new Image();catImg.src='../../assets/jumi-sit-trim.webp';
-function sx(x){return x/100000*W;} function sy(y){return y/100000*H;}
+function sx(x){var z=cam.zoom/1000;return W/2+(x-50000)/100000*W*z;}
+function sy(y){return (y-cam.top)/100000*H*(cam.zoom/1000);}
 var COUNTER=86000, MOUTH_Y=54000;
 
 function burst(x,y,kind,n){
@@ -226,7 +235,7 @@ function burst(x,y,kind,n){
 }
 function drawCan(x,y,rot,gold,scale){
   ctx.save();ctx.translate(sx(x),sy(y));ctx.rotate(rot);ctx.scale(scale,scale);
-  var w=W*0.085,h=w*1.18;
+  var w=W*0.085*(cam.zoom/1000),h=w*1.18;
   ctx.fillStyle=gold?'#f7b731':'#e8e2d4';
   ctx.strokeStyle='#3a2410';ctx.lineWidth=2.5;
   ctx.beginPath();ctx.roundRect(-w/2,-h/2,w,h,5);ctx.fill();ctx.stroke();
@@ -240,16 +249,78 @@ function drawCan(x,y,rot,gold,scale){
 function draw(now){
   ctx.setTransform(DPR,0,0,DPR,0,0);
   ctx.clearRect(0,0,W,H);
+  /* sky deepens as the camera climbs; stars/clouds live in world
+     space above the stall so height is something you pass, not a
+     blank pan */
+  var climb=clamp(-cam.top/90000,0,1);
+  var sky=ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,climb>0.03?'#101a3a':'#241407');
+  sky.addColorStop(0.55,'#2a1a0c');sky.addColorStop(1,'#241407');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  if(climb>0.02){
+    ctx.save();ctx.globalAlpha=Math.min(1,climb*1.6);
+    for(var si=0;si<70;si++){
+      var starX=((si*137)%100)/100*W;
+      var starY=sy(-((si*7919)%170000)-4000)*0.92+((si*31)%40);
+      if(starY<-4||starY>H+4)continue;
+      ctx.fillStyle=si%5?'rgba(255,240,210,.85)':'rgba(255,190,110,.95)';
+      ctx.beginPath();ctx.arc(starX,starY,si%7?1.3:2.2,0,7);ctx.fill();
+    }
+    /* moon, far above the lanterns */
+    var moonX=W*0.82,moonY=sy(-128000);
+    if(moonY>-70&&moonY<H+70){
+      var mg=ctx.createRadialGradient(moonX,moonY,4,moonX,moonY,64);
+      mg.addColorStop(0,'rgba(255,244,200,.8)');mg.addColorStop(1,'rgba(255,244,200,0)');
+      ctx.fillStyle=mg;ctx.beginPath();ctx.arc(moonX,moonY,64,0,7);ctx.fill();
+      ctx.fillStyle='#fff3cf';ctx.beginPath();ctx.arc(moonX,moonY,26,0,7);ctx.fill();
+      ctx.fillStyle='rgba(220,190,140,.5)';
+      ctx.beginPath();ctx.arc(moonX-8,moonY-5,5,0,7);ctx.fill();
+      ctx.beginPath();ctx.arc(moonX+9,moonY+8,4,0,7);ctx.fill();
+    }
+    /* clouds drift past at world heights, slower than the world */
+    for(var ci=0;ci<9;ci++){
+      var cloudWorldY=-18000-ci*19000;
+      var cloudY=(cloudWorldY-cam.top*0.72)/100000*H*(cam.zoom/1000);
+      if(cloudY<-50||cloudY>H+50)continue;
+      var cloudX=(((ci*37)%80)+8)/100*W+Math.sin(now/2400+ci)*10+wind/26000*14;
+      ctx.fillStyle='rgba(205,220,255,.13)';
+      ctx.beginPath();
+      ctx.ellipse(cloudX,cloudY,46,10,0,0,7);
+      ctx.ellipse(cloudX-28,cloudY+5,30,8,0,0,7);
+      ctx.ellipse(cloudX+30,cloudY+5,34,9,0,0,7);
+      ctx.fill();
+    }
+    /* height markers: named lines she flies past */
+    var marks=[[20000,'屋頂'],[45000,'燈籠上'],[75000,'雲邊'],[110000,'月亮附近']];
+    ctx.font='900 12px sans-serif';ctx.textAlign='left';
+    marks.forEach(function(m){
+      var my=sy(COUNTER-m[0]);
+      if(my<8||my>H-8)return;
+      ctx.strokeStyle='rgba(255,233,196,.35)';ctx.lineWidth=1.5;ctx.setLineDash([5,7]);
+      ctx.beginPath();ctx.moveTo(8,my);ctx.lineTo(W-8,my);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle='rgba(255,233,196,.85)';ctx.fillText(m[1],12,my-5);
+    });
+    ctx.restore();
+  }
   if(bgImg.complete&&bgImg.naturalWidth){
-    var s=Math.max(W/bgImg.naturalWidth,H/bgImg.naturalHeight);
-    ctx.drawImage(bgImg,(W-bgImg.naturalWidth*s)/2,(H-bgImg.naturalHeight*s)/2,
+    var s=Math.max(W/bgImg.naturalWidth,H/bgImg.naturalHeight)*1.18;
+    /* background parallaxes at 35% of camera travel and sinks away
+       as we climb, so the stall visibly drops below */
+    var bgY=(H-bgImg.naturalHeight*s)/2-cam.top/100000*H*0.35;
+    ctx.globalAlpha=1-climb*0.55;
+    ctx.drawImage(bgImg,(W-bgImg.naturalWidth*s)/2,bgY,
       bgImg.naturalWidth*s,bgImg.naturalHeight*s);
-    ctx.fillStyle='rgba(24,12,4,.45)';ctx.fillRect(0,0,W,H);
-  }else{ctx.fillStyle='#2a1a0c';ctx.fillRect(0,0,W,H);}
+    ctx.globalAlpha=1;
+    if(climb>0.02){var fade=ctx.createLinearGradient(0,bgY,0,bgY+150);
+      fade.addColorStop(0,'rgba(16,26,58,'+Math.min(.92,climb)+')');
+      fade.addColorStop(1,'rgba(16,26,58,0)');
+      ctx.fillStyle=fade;ctx.fillRect(0,bgY,W,150);}
+    ctx.fillStyle='rgba(24,12,4,'+(0.45-climb*0.18)+')';ctx.fillRect(0,0,W,H);
+  }
   /* lanterns sway with the same wind that bends the can */
   var sway=wind/26000*0.35+Math.sin(now/900)*0.04;
   for(var i=0;i<4;i++){
-    var lx=W*(0.14+i*0.24),ly=8,len=H*0.10+((i%2)*H*0.035);
+    var lx=sx(14000+i*24000),ly=sy(800),len=(H*0.10+((i%2)*H*0.035))*(cam.zoom/1000);
     var ex=lx+Math.sin(sway)*len,ey=ly+Math.cos(sway)*len;
     ctx.strokeStyle='rgba(255,230,190,.7)';ctx.lineWidth=1.6;
     ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(ex,ey);ctx.stroke();
@@ -258,9 +329,9 @@ function draw(now){
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(ex,ey+14,44,0,7);ctx.fill();
     ctx.fillStyle=i%2?'#d84f35':'#f28c13';
     ctx.strokeStyle='#3a2410';ctx.lineWidth=2;
-    ctx.beginPath();ctx.ellipse(ex,ey+14,15,18,sway*0.6,0,7);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.ellipse(ex,ey+14*(cam.zoom/1000),15*(cam.zoom/1000),18*(cam.zoom/1000),sway*0.6,0,7);ctx.fill();ctx.stroke();
     ctx.fillStyle='#ffe9c4';ctx.font='900 13px serif';ctx.textAlign='center';
-    ctx.fillText('焗',ex,ey+19);
+    ctx.fillText('焗',ex,ey+19*(cam.zoom/1000));
   }
   /* counter */
   var cy=sy(COUNTER);
@@ -280,11 +351,14 @@ function draw(now){
     drawCan(can.x,can.y,can.rot,can.golden,1);
   }
   /* cat shadow + cat (real photo cutout, whole-body transform only) */
-  var catH=H*0.44,catW=catH*0.57;
-  var groundY=cy, leapPx=sy(cat.leap), airPx=sy(cat.y);
+  var catH=H*0.44*(cam.zoom/1000),catW=catH*0.57;
+  var groundY=cy;
+  /* heights are deltas, not world points: convert without camTop,
+     or she teleports up by exactly the camera travel */
+  var leapPx=cat.leap/100000*H*(cam.zoom/1000), airPx=cat.y/100000*H*(cam.zoom/1000);
   var cx=sx(cat.x), baseY=groundY-leapPx-airPx;
   ctx.fillStyle='rgba(0,0,0,.4)';
-  ctx.beginPath();ctx.ellipse(cx,groundY+8,catW*0.42*(1-Math.min(.5,(leapPx+airPx)/300)),10,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(cx,groundY+8*(cam.zoom/1000),catW*0.42*(1-Math.min(.5,(leapPx+airPx)/300)),10*(cam.zoom/1000),0,0,7);ctx.fill();
   if(catImg.complete&&catImg.naturalWidth){
     ctx.save();ctx.translate(cx,baseY);ctx.rotate(cat.tilt);
     var sq=cat.squash/1000;
@@ -300,7 +374,7 @@ function draw(now){
       var p=eng.particle(b.seed,j,t);
       var alpha=1-t/1100;
       ctx.globalAlpha=alpha;
-      ctx.font=(b.kind==='heart'?19:15)+'px sans-serif';ctx.textAlign='center';ctx.fillStyle=b.kind==='heart'?'#ff7d9c':'#ffb35c';
+      ctx.font=Math.round((b.kind==='heart'?19:15)*(0.55+0.45*cam.zoom/1000))+'px sans-serif';ctx.textAlign='center';ctx.fillStyle=b.kind==='heart'?'#ff7d9c':'#ffb35c';
       ctx.fillText(b.kind==='heart'?'♥':(j%3?'✦':'魚'),
         sx(b.x+p[0]),sy(b.y+p[1]));
     }
@@ -369,7 +443,9 @@ function step(now){
     var mouthX=cat.x,mouthY=MOUTH_Y-cat.leap-cat.y;
     var dx=can.x-mouthX,dy=can.y-mouthY,dist=Math.sqrt(dx*dx+dy*dy);
     if(can.vy>-20000&&dist<21000&&cat.leap<4000)cat.leapV=62000;
-    if(dist<12500){catchCan(dist<5500);}
+    /* only on the way down: a hard flick must fly its full arc
+       past her mouth, not get intercepted on the rise */
+    if(dist<12500&&can.vy>-15000){catchCan(dist<5500);}
     else if(can.vy>0&&can.y>COUNTER-1500){missCan();}
     else if(can.x<-6000||can.x>106000){missCan();}
   }
@@ -378,6 +454,40 @@ function step(now){
     document.getElementById('timeChip').textContent=Math.ceil(Math.max(0,timeLeft));
     if(timeLeft<=0)finishChallenge();
   }
+  /* camera follow: focus the highest flying thing (can or her),
+     pan up + pull back so she and the stall stay in frame as long
+     as physics allows; home again when nothing flies. Frozen while
+     a finger is down so touch mapping never shifts mid-drag. */
+  if(!pointer.down){
+    var focusY=null,focusVy=0;
+    if(can){focusY=can.y;focusVy=can.vy;}
+    if(cat.air){var catMid=COUNTER-cat.y-22000;
+      if(focusY===null||catMid<focusY){focusY=catMid;focusVy=-cat.vy;}}
+    /* lead the flight: aim where it will be in ~180ms, or a fast
+       fling outruns the spring and leaves the top of the frame */
+    if(focusY!==null)focusY+=focusVy*0.18;
+    var topWant=0,zoomWant=1000;
+    if(focusY!==null&&focusY<62000){
+      var engage=clamp((62000-focusY)/26000,0,1);
+      engage=engage*engage*(3-2*engage);
+      var altitude=clamp((62000-focusY)/90000,0,1);
+      zoomWant=1000-engage*(175+175*altitude);
+      topWant=engage*(focusY-0.40*100000/(zoomWant/1000));
+      topWant=clamp(topWant,-165000,0);
+    }
+    var ct=eng.spring(cam.top,cam.topV,topWant,150,24,dt);
+    cam.top=clamp(ct[0],-175000,6000);cam.topV=ct[1];
+    var cz=eng.spring(cam.zoom,cam.zoomV,zoomWant,150,24,dt);
+    cam.zoom=clamp(cz[0],540,1040);cam.zoomV=cz[1];
+    if(Math.abs(cam.top)<60&&Math.abs(cam.topV)<900&&topWant===0){cam.top=0;cam.topV=0;}
+    if(Math.abs(cam.zoom-1000)<12&&Math.abs(cam.zoomV)<60&&zoomWant===1000){cam.zoom=1000;cam.zoomV=0;}
+  }
+  var heightChip=document.getElementById('heightChip');
+  if(cam.top<-5000){
+    var focusAlt=can?COUNTER-can.y:(cat.air?cat.y:0);
+    heightChip.style.display='block';
+    heightChip.textContent='高度 '+Math.max(0,focusAlt/10000).toFixed(1)+' 米';
+  }else heightChip.style.display='none';
   if(bubbleTimer>0){bubbleTimer-=dt;}
   else if(now>idleAt&&mode==='free'){say(idleLines[Math.floor(Math.random()*idleLines.length)]);idleAt=now+11000;}
   draw(now);
@@ -402,7 +512,7 @@ function missCan(){
 }
 function throwCan(vx,vy){
   if(can||mode==='done')return;
-  can={x:50000,y:93500,vx:clamp(vx,-82000,82000),vy:clamp(vy,-158000,-42000),
+  can={x:50000,y:93500,vx:clamp(vx,-82000,82000),vy:clamp(vy,-178000,-42000),
     rot:0,golden:golden,trail:[]};
   tone(420,.09,'sine',.1,760);
   say(golden?'金罐頭來了！':'來了來了！',1400);
@@ -411,8 +521,11 @@ function throwCan(vx,vy){
 /* ===== touch: pet / grab her / flick a can ===== */
 var dragMode=null,aim=null,dragStart=null,lastPtr=null,rubAcc=0,petSquashAt=0;
 function toStage(e){var r=cv.getBoundingClientRect();
-  return {x:(e.clientX-r.left)/r.width*100000,y:(e.clientY-r.top)/r.height*100000,
-          px:e.clientX-r.left,py:e.clientY-r.top};}
+  var px=e.clientX-r.left,py=e.clientY-r.top,z=cam.zoom/1000;
+  /* exact inverse of sx/sy: a flick means the same throw whether
+     the camera is home or up in the sky */
+  return {x:50000+(px-r.width/2)/z/r.width*100000,
+          y:cam.top+py/r.height*100000/z,px:px,py:py};}
 function onCat(p){return Math.abs(p.x-cat.x)<19000&&p.y>COUNTER-48000-cat.leap-cat.y&&p.y<COUNTER+4000;}
 cv.addEventListener('pointerdown',function(e){
   startAudio();cv.setPointerCapture(e.pointerId);
@@ -440,7 +553,7 @@ cv.addEventListener('pointermove',function(e){
     cat.squash=1120;
   }else if(dragMode==='aim'&&aim){
     aim.vx=clamp(lastPtr.vx*0.5,-78000,78000);
-    aim.vy=clamp(lastPtr.vy*1.25,-158000,-42000);
+    aim.vy=clamp(lastPtr.vy*1.25,-178000,-42000);
   }
   lastPtr.x=p.x;lastPtr.y=p.y;lastPtr.t=now;
 });
@@ -452,7 +565,8 @@ function endPointer(e){
       say(love%10===0?'好感 ♥ '+love+'。你很會摸。':'呼嚕呼嚕。',2000);}
     rubAcc=0;
   }else if(dragMode==='grab'){
-    cat.air=true;cat.squash=1180;cat.squashV=0;meow();
+    cat.air=true;cat.vy=clamp(cat.vy,-225000,225000);cat.vx=clamp(cat.vx,-160000,160000);
+    cat.squash=1180;cat.squashV=0;meow();
     say('飛——喵！',1600);
   }else if(dragMode==='aim'&&aim){
     var flick=Math.hypot(lastPtr.vx,lastPtr.vy);
@@ -522,7 +636,13 @@ document.getElementById('shareBtn').onclick=function(){
 resize();requestAnimationFrame(step);
 window.__touchJumi={get engine(){return engineName;},get calls(){return engCalls;},
   state:function(){return {score:score,cans:cans,combo:combo,love:love,mode:mode,
-    catX:Math.round(cat.x),can:!!can,wind:wind,golden:golden};},
+    catX:Math.round(cat.x),can:!!can,wind:wind,golden:golden,
+    canY:can?Math.round(can.y):null,canVy:can?Math.round(can.vy):null,
+    camTop:Math.round(cam.top),camZoom:Math.round(cam.zoom),
+    canScreenY:can?Math.round(sy(can.y)/H*1000)/1000:null,
+    catY:Math.round(cat.y),catVy:Math.round(cat.vy),
+    catScreenX:Math.round(sx(cat.x)/W*1000)/1000,
+    catScreenY:Math.round(sy(COUNTER-cat.y-cat.leap)/H*1000)/1000};},
   throwCan:throwCan,startChallenge:startChallenge};
 })();
 </script>
