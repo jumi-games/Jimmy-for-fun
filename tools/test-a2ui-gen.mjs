@@ -583,7 +583,7 @@ t('genQuotaLimits: env can only lower', (() => {
 // a2ui 必須自己給單位/語言正確的 card，mobile/core 轉送在 test-share-card 守。
 {
   const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
-  const cardOk = (h) => h.includes('card:{lines:cardLines')
+  const cardOk = (h) => h.includes('const card={lines:cardLines')
     && h.includes('I saved ${score}/10 cats') && h.includes('我救回 ${score}/10 隻')
     && h.includes('SAME BOARD') && h.includes('Woke them at ${score} desks') && h.includes('I scored ${score} pts');
   t('a2ui share card lines are unit+language correct', cardOk(html));
@@ -593,7 +593,7 @@ t('genQuotaLimits: env can only lower', (() => {
   t('a2ui inline script parses', parses(html));
   t('negative: syntax-broken inline script is caught', !parses(html.replace('const cardLines', 'if(1) const cardLines')));
   t('negative: dropping a2ui card lines is caught',
-    !cardOk(html.replace('card:{lines:cardLines', 'card:null /*')));
+    !cardOk(html.replace('const card={lines:cardLines', 'const card=null /*')));
 }
 // 分享回流歸因（2026-12-29）：舊寫法把進站 utm 原樣複製進外送連結，
 // 從 Bluesky/Dev.to/Threads 進來的人分享給朋友，朋友連結仍掛原渠道，

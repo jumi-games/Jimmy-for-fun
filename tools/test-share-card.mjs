@@ -47,6 +47,38 @@ ok('share text empty text is just url', C._shareText('', challengeUrl) === chall
 // 行為守衛綁住 share() 本體：payload 的 text 必須走 shareText，退回 opts.text 原樣就紅
 ok('share payload text goes through shareText', /text:\s*shareText\(opts\.text,\s*opts\.url\)/.test(src));
 
+// 預渲染圖卡同步分享（2027-01-01）：opts.file 就緒時 navigator.share 必須在
+// share() 回傳前就被呼叫（click handler 同步 tick），不經 draw/toBlob 的
+// Promise 鏈吃 user activation。拿掉預渲染路徑（突變）此守衛必須紅。
+function loadCard(srcText) {
+  const calls = [];
+  const w = { console, Promise, Date, Math, JSON, Object, URL,
+    document: { readyState: 'loading', addEventListener() {}, title: 'T',
+      currentScript: { src: 'https://x/assets/share-card.js' } },
+    navigator: {
+      canShare: () => true,
+      share: (p) => { calls.push(p); return Promise.resolve(); },
+    } };
+  w.window = w;
+  vm.createContext(w);
+  vm.runInContext(srcText, w);
+  return { C: w.JumiCard, calls };
+}
+{
+  const fakeFile = { name: 'jumi-challenge.png', type: 'image/png', size: 123 };
+  const { C: C2, calls } = loadCard(src);
+  const p = C2.share({ file: fakeFile, text: '我 619 分，換你', url: challengeUrl, title: 'T' });
+  ok('prerendered file: navigator.share called synchronously', calls.length === 1);
+  ok('prerendered payload carries file + full url in text',
+    calls[0].files[0] === fakeFile && calls[0].text.includes(challengeUrl) && calls[0].url === challengeUrl);
+  ok('prerendered share resolves shared', (await p) === 'shared');
+  const mutated = src.replace('if (opts.file) {', 'if (false) {');
+  assert(mutated !== src, 'mutation anchor exists');
+  const m = loadCard(mutated);
+  m.C.share({ file: fakeFile, text: '我 619 分，換你', url: challengeUrl });
+  ok('negative: dropping prerender path breaks sync share', m.calls.length === 0);
+}
+
 // 全站接線：core + mobile 都自動帶圖，copy 不帶
 const core = readFileSync(new URL('../assets/jumi-core.js', import.meta.url), 'utf8');
 const mobile = readFileSync(new URL('../assets/mobile.js', import.meta.url), 'utf8');
@@ -65,6 +97,16 @@ const enCard = C.derive({ text: 'I only saved 0/10.', score: 0, campaign: 'a2ui-
   dare: 'Loser buys cans · Winner passes it on' });
 ok('english caller card has no CJK anywhere',
   !/[\u3400-\u9fff]/.test(JSON.stringify(enCard)) && enCard.lines[0].includes('0/10 cats'));
+// 預渲染 plumbing：core/mobile 收 cardFile 轉 file 給圖卡引擎，未就緒
+// （cardFile:null）同步退純文字；a2ui 結算當下預渲染、點擊傳 cardFile
+ok('core forwards prerendered cardFile', core.includes('cardOpts.file = opts.cardFile') &&
+  core.includes("hasOwnProperty.call(opts, 'cardFile')"));
+ok('mobile forwards prerendered cardFile', mobile.includes('cardOpts.file=opts.cardFile') &&
+  mobile.includes("hasOwnProperty.call(opts,'cardFile')"));
+const a2ui = readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+ok('a2ui prerenders card at finish and passes cardFile',
+  a2ui.includes('JumiCard.file({') && a2ui.includes('prerenderCard(5)') &&
+  a2ui.includes('card,cardFile,'));
 const arena = readFileSync(new URL('../arena/index.html', import.meta.url), 'utf8');
 ok('arena uses engine, no old polite card', arena.includes('JumiCard.file') && !arena.includes('function drawCard'));
 ok('arena absence taunt', arena.includes('連路過都不敢'));

@@ -250,21 +250,34 @@
     if (text.indexOf(url) >= 0) return text;
     return text ? text + ' ' + url : url;
   }
-  /* 只負責帶圖分享；計數由呼叫端（core/mobile 唯一送出點）處理 */
+  /* 只負責帶圖分享；計數由呼叫端（core/mobile 唯一送出點）處理。
+     opts.file＝結算時預渲染好的圖卡 File（2027-01-01）：有它就必須在
+     click handler 同步 tick 內呼叫 navigator.share，中間不准有任何
+     await/Promise 鏈——Safari 等瀏覽器要求 share 在 user activation 內，
+     點擊後才 draw 1080x1350 + toBlob（實測 93–154ms）可能讓 activation
+     過期，NotAllowedError 後連 clipboard 都可能被擋。沒給 file 的舊呼叫
+     照舊點擊後現畫（向後相容）。 */
   function share(opts) {
     opts = opts || {};
     if (!global.navigator || !navigator.share || !navigator.canShare) {
       return Promise.resolve('unsupported');
     }
-    return file(opts).then(function (f) {
+    function go(f) {
       if (!f || !navigator.canShare({ files: [f] })) return 'unsupported';
       var payload = { files: [f], title: opts.title || document.title, text: shareText(opts.text, opts.url) };
       if (opts.url) payload.url = opts.url;
-      return navigator.share(payload).then(function () { return 'shared'; })
-        .catch(function (e) {
-          return (e && e.name === 'AbortError') ? 'cancelled' : 'failed';
-        });
-    });
+      try {
+        return navigator.share(payload).then(function () { return 'shared'; })
+          .catch(function (e) {
+            return (e && e.name === 'AbortError') ? 'cancelled' : 'failed';
+          });
+      } catch (e) { return 'failed'; }
+    }
+    if (opts.file) {
+      var r = go(opts.file); /* 同步呼叫 navigator.share，不經 Promise 鏈 */
+      return (r && r.then) ? r : Promise.resolve(r);
+    }
+    return file(opts).then(go);
   }
 
   global.JumiCard = { derive: derive, draw: draw, file: file, share: share, _assetUrl: assetUrl, _shareText: shareText };

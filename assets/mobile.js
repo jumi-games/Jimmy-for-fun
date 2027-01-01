@@ -359,19 +359,38 @@
       if(opts.card&&typeof opts.card==='object')
         ['lines','stamp','kicker','dare','game','quote'].forEach(function(k){
           if(opts.card[k]!=null)cardOpts[k]=opts.card[k];});
+      /* 預渲染圖卡（2027-01-01，與 jumi-core.js 同介面）：opts.cardFile 是
+         結算時先畫好的 File，點擊當下同步 tick 內呼叫 navigator.share，
+         不讓 draw+toBlob 吃掉 user activation（Safari 會 NotAllowedError）。
+         cardFile 明確傳 null＝未就緒：不假裝帶圖、不等現畫，同步退純文字
+         share（activation 優先，同一局連結仍在 text+url）。不傳的舊呼叫不變。 */
+      if(opts.cardFile)cardOpts.file=opts.cardFile;
+      var plainShare=function(){
+        try{
+          return navigator.share({title:opts.title||document.title,text:text,url:url})
+          .then(function(){return trackShare(opts,'shared');})
+          .catch(function(e){
+            if(e&&e.name==='AbortError')return 'cancelled'; /* 使用者自己取消，不送事件 */
+            return copyText(text.indexOf(url)>=0?text:text+' '+url)
+              .then(function(ok){return trackShare(opts,ok?'copied':'failed');});
+          });
+        }catch(e){
+          return copyText(text.indexOf(url)>=0?text:text+' '+url)
+            .then(function(ok){return trackShare(opts,ok?'copied':'failed');});
+        }
+      };
+      if(Object.prototype.hasOwnProperty.call(opts,'cardFile')&&
+         (!wantCard||!opts.cardFile||
+          (navigator.canShare&&!navigator.canShare({files:[opts.cardFile]})))){
+        return plainShare(); /* 同步呼叫，不經 Promise 鏈 */
+      }
       var attempt=wantCard
         ?window.JumiCard.share(cardOpts)
         :Promise.resolve('unsupported');
       return attempt.then(function(r){
         if(r==='shared')return trackShare(opts,'shared');
         if(r==='cancelled')return 'cancelled';
-        return navigator.share({title:opts.title||document.title,text:text,url:url})
-        .then(function(){return trackShare(opts,'shared');})
-        .catch(function(e){
-          if(e&&e.name==='AbortError')return 'cancelled'; /* 使用者自己取消，不送事件 */
-          return copyText(text.indexOf(url)>=0?text:text+' '+url)
-            .then(function(ok){return trackShare(opts,ok?'copied':'failed');});
-        });
+        return plainShare();
       });
     }
     return copyText(text.indexOf(url)>=0?text:text+' '+url)

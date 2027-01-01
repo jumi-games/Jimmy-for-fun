@@ -1104,9 +1104,6 @@ function finish(win,score,grade,detail){
     舊寫法手刻 clipboard、點下去先送後端白名單外的 a2ui_share_copied，
     複製失敗也宣稱成功，share 數字永遠是 0）。取消/失敗照實顯示，不灌水。 */
  $("#copy").disabled=false;$("#copy").textContent=L("傳給朋友互坑（同一局）","Trap a friend (same board)");
- $("#copy").onclick=async()=>{
-  const btn=$("#copy");btn.disabled=true;
-  let r="failed";
   /* 圖卡點名句自己給：預設推導把救貓隻數/翻格數寫成「我 N 分」，
       英文版整張圖卡還是中文（朋友三秒看不懂，分享就死在圖上）。 */
   const cardLines=cur.channel==="herd"?[L(`我救回 ${score}/10 隻`,`I saved ${score}/10 cats`),L("換你救","Your turn")]
@@ -1118,14 +1115,32 @@ function finish(win,score,grade,detail){
     :cur.channel==="scoop"?[L(`撈衣 ${score} 分`,`Laundry: ${score} pts`),L("換你撈","Scoop the towels?")]
     :win?[L(`${score} 秒翻完辦公室`,`Cleared in ${score}s`),L("換你翻","Your turn")]
     :[L(`翻 ${score} 格就被抓`,`Woke them at ${score} desks`),L("換你推","Your turn")];
+ const card={lines:cardLines,game:L("一句話做遊戲","One Sentence Game"),
+  kicker:L("戰書 · 同一局","SAME BOARD"),
+  stamp:win?L("敢點才算數","Beat that"):L("輸了別裝沒看到","No hiding"),
+  dare:L("輸的人請罐頭 · 贏的人傳給下一個","Loser buys cans · Winner passes it on"),
+  quote:ch};
+ /* 結算當下就預渲染圖卡 File（2027-01-01）：以前點擊後才 draw 1080x1350
+    +toBlob（實測 93–154ms）才呼叫 navigator.share，Safari 的 user
+    activation 可能先過期→NotAllowedError→退 clipboard 也被擋。預渲染好
+    點擊時同步 tick 內直接 share；還沒好就傳 cardFile:null，JumiShare
+    同步退純文字（activation 優先，不假裝帶圖）。圖卡引擎是 mobile.js
+    非同步載的，結算時若還沒到就短暫重試幾次。 */
+ let cardFile=null;
+ const prerenderCard=tries=>{
+  if(window.JumiCard&&JumiCard.file){
+   JumiCard.file({text:ch,title:L("一句話做遊戲｜焗米","One Sentence Becomes a Game | Jumi"),score,
+    campaign:utm.get("utm_campaign"),url:link,...card})
+    .then(f=>{cardFile=f}).catch(()=>{});
+  }else if(tries>0)setTimeout(()=>prerenderCard(tries-1),400)};
+ prerenderCard(5);
+ $("#copy").onclick=async()=>{
+  const btn=$("#copy");btn.disabled=true;
+  let r="failed";
   try{
    if(window.JumiShare&&JumiShare.share)
     r=await JumiShare.share({text:ch,url:link,title:L("一句話做遊戲｜焗米","One Sentence Becomes a Game | Jumi"),score,
-     card:{lines:cardLines,game:L("一句話做遊戲","One Sentence Game"),
-      kicker:L("戰書 · 同一局","SAME BOARD"),
-      stamp:win?L("敢點才算數","Beat that"):L("輸了別裝沒看到","No hiding"),
-      dare:L("輸的人請罐頭 · 贏的人傳給下一個","Loser buys cans · Winner passes it on"),
-      quote:ch},
+     card,cardFile,
      medium:EN?"a2ui-en-share":"a2ui-share",campaign:utm.get("utm_campaign")});
    else{/* JumiShare 沒載到時的備援同樣要降級：跨源 iframe（itch 嵌入）writeText
       被 permissions-policy 擋，execCommand 還能複製（2026-12-30 實測） */

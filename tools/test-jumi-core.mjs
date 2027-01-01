@@ -93,6 +93,41 @@ function makeEnv({ pathname = '/games/catch/', search = '', share, clipboard, st
   ok('copy()', (await core.copy('x')) === true);
 }
 
+// 預渲染圖卡（2027-01-01）：cardFile 就緒→同步把 file 交給圖卡引擎
+// （引擎同步呼叫 navigator.share，守衛在 test-share-card）；
+// cardFile:null（未就緒）→同步純文字 share，不等現畫吃 activation
+{
+  const fakeFile = { name: 'jumi-challenge.png', type: 'image/png' };
+  let cardOpts = null, nativeCalls = 0;
+  const { win, core } = makeEnv({ share: async () => { nativeCalls++; } });
+  win.navigator.canShare = () => true;
+  win.JumiCard = { share: (o) => { cardOpts = o; return Promise.resolve('shared'); } };
+  const p = core.share({ text: 'hi', url: 'https://x/a2ui/?seed=1', cardFile: fakeFile });
+  ok('cardFile ready: card engine called synchronously with file',
+    !!cardOpts && cardOpts.file === fakeFile && nativeCalls === 0);
+  ok('cardFile ready: resolves shared', (await p) === 'shared');
+}
+{
+  let shared = null;
+  const { win, core } = makeEnv({ share: (o) => { shared = o; return Promise.resolve(); } });
+  win.navigator.canShare = () => true;
+  win.JumiCard = { share: () => Promise.resolve('shared') };
+  const p = core.share({ text: 'hi', url: 'https://x/a2ui/?seed=1', cardFile: null });
+  ok('cardFile null: plain share called synchronously, no card wait',
+    !!shared && shared.text === 'hi' && shared.url.includes('seed=1'));
+  ok('cardFile null: resolves shared', (await p) === 'shared');
+}
+{
+  // 取消不送 share_clicked：trackShare 只在 shared/copied 送
+  const abort = Object.assign(new Error('cancel'), { name: 'AbortError' });
+  let tracked = 0;
+  const { win, core } = makeEnv({ share: async () => { throw abort; } });
+  win.navigator.canShare = () => true;
+  win.JumiPlay = { shareClicked: () => { tracked++; } };
+  ok('cardFile null + abort: cancelled, no share_clicked',
+    (await core.share({ text: 'hi', cardFile: null })) === 'cancelled' && tracked === 0);
+}
+
 // 重複 include 不重定義
 {
   const { win, core } = makeEnv();

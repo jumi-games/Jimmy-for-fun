@@ -198,20 +198,40 @@
       if (opts.card && typeof opts.card === 'object')
         ['lines','stamp','kicker','dare','game','quote'].forEach(function (k) {
           if (opts.card[k] != null) cardOpts[k] = opts.card[k]; });
+      /* 預渲染圖卡（2027-01-01）：呼叫端結算時先畫好 File 傳 opts.cardFile，
+         點擊當下 JumiCard.share 同步 tick 內呼叫 navigator.share，不吃
+         user activation。cardFile 明確傳 null＝預渲染未就緒/失敗：不假裝
+         帶圖、也不等現畫（activation 優先），同步退純文字 share，同一局
+         連結照樣在 text+url 裡。不傳 cardFile 的舊呼叫行為完全不變。 */
+      if (opts.cardFile) cardOpts.file = opts.cardFile;
+      var plainShare = function () {
+        try {
+          return navigator.share({ title: opts.title || document.title, text: text, url: url })
+          .then(function () { return trackShare(opts, 'shared'); })
+          .catch(function (e) {
+            if (e && e.name === 'AbortError') return 'cancelled'; /* 自己取消：不送事件 */
+            return copy(copyText).then(function (ok) {
+              return trackShare(opts, ok ? 'copied' : 'failed');
+            });
+          });
+        } catch (e) {
+          return copy(copyText).then(function (ok) {
+            return trackShare(opts, ok ? 'copied' : 'failed');
+          });
+        }
+      };
+      if (Object.prototype.hasOwnProperty.call(opts, 'cardFile') &&
+          (!wantCard || !opts.cardFile ||
+           (navigator.canShare && !navigator.canShare({ files: [opts.cardFile] })))) {
+        return plainShare(); /* 同步呼叫，不經 Promise 鏈 */
+      }
       var cardAttempt = wantCard
         ? global.JumiCard.share(cardOpts)
         : Promise.resolve('unsupported');
       return cardAttempt.then(function (r) {
         if (r === 'shared') return trackShare(opts, 'shared');
         if (r === 'cancelled') return 'cancelled';
-        return navigator.share({ title: opts.title || document.title, text: text, url: url })
-        .then(function () { return trackShare(opts, 'shared'); })
-        .catch(function (e) {
-          if (e && e.name === 'AbortError') return 'cancelled'; /* 自己取消：不送事件 */
-          return copy(copyText).then(function (ok) {
-            return trackShare(opts, ok ? 'copied' : 'failed');
-          });
-        });
+        return plainShare();
       });
     }
     return copy(copyText).then(function (ok) {
