@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>泳道套圈貓｜鴨子在漂、水流在推，圈套得住嗎</title>
 <meta name="author" content="焗米">
-<meta name="description" content="夜市套圈搬進游泳池：五條泳道的鴨子被水流推著漂，你丟的圈也被水流帶偏。近道鴨慢分低，遠道金鴨 100 分還會潛水。12 個圈衝 300 分。">
+<meta name="description" content="夜市套圈搬進游泳池：五條泳道的鴨子被水流推著漂，你丟的圈也被水流帶偏。近道鴨慢分低，遠道金鴨 100 分還會潛水。12 個圈，越套正中心分數越高，連中再倍增。">
 <link rel="icon" href="../../assets/favicon.png">
 <meta property="og:title" content="泳道套圈貓">
 <meta property="og:description" content="金鴨 100 分，但它會潛水、水流還推你的圈。同一個連結，朋友套同一池鴨子。">
@@ -58,7 +58,7 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:pointer}
  <div class="top"><div><h1>泳道套圈貓</h1><div class="sub">夜市套圈搬進游泳池，鴨子在漂、水流在推。</div></div>
  <button id="muteBtn" aria-label="音效開關">♪</button></div>
 <div id="hud">
- <div class="hudbox" id="scoreBox"><div class="lab">分數 / 目標 300</div><div class="val" id="scoreVal">0</div></div>
+ <div class="hudbox" id="scoreBox"><div class="lab">分數</div><div class="val" id="scoreVal">0</div></div>
  <div class="hudbox"><div class="lab">剩下的圈</div><div class="val" id="ringVal">○ × 12</div></div>
  <div class="hudbox"><div class="lab">套中鴨子</div><div class="val" id="duckVal">0 隻</div></div>
 </div>
@@ -81,7 +81,7 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:pointer}
   <div>中道鴨<br>40 分</div>
   <div>金鴨<br>100 分・會潛水</div>
  </div>
- <p><b>按住</b>蓄力（力道決定丟多遠）、<b>拖動</b>瞄準、<b>放開</b>丟圈，12 個圈衝 <b>300 分</b>。<br>鴨子往左漂，水流把圈往右推——要提前量。<br>金鴨最貴，但它會潛水，潛下去就套不到了。</p>
+ <p><b>按住</b>蓄力（力道決定丟多遠）、<b>拖動</b>瞄準、<b>放開</b>丟圈，12 個圈，<b>套越正中心分數越高</b>，連續套中倍率一直漲。<br>鴨子往左漂，水流把圈往右推——要提前量。<br>金鴨最貴，但它會潛水，潛下去就套不到了。</p>
  <button class="btn" id="startBtn">拿圈，開套</button>
  <p style="font-size:13px;opacity:.88">同一個連結，朋友套同一池鴨子。</p>
 <div class="panelScene"><div class="duckRow">近 15 · 25 · 40 · 65 · 金 100</div></div>
@@ -112,18 +112,19 @@ function sound(kind){if(muted)return;try{JumiSFX.play(kind)}catch(e){}}
 function meow(kind){if(muted)return;try{JumiMeow.play(kind)}catch(e){}}
 $('muteBtn').textContent=muted?'×':'♪';
 $('muteBtn').onclick=()=>{muted=!muted;localStorage.setItem('pool-ring-muted',muted?'1':'0');$('muteBtn').textContent=muted?'×':'♪';};
-/* CORE（與 sim.mjs 同常數）：近道安全贏不了、全貪金鴨被潛水吃掉、懂取捨最高。
-   sim4000：閒置 0／亂丟 42.6／只丟近道 179.7（0% 勝）／全貪金鴨 184.6／懂取捨 320.9，WIN=300 */
+/* CORE（與 sim.mjs 同常數）：precision 上限引擎。拆 300 截斷，12 圈打完結算；
+   得分=道分×(0.4+1.6·exp(-2.2·(誤差/半徑)²))×(1+0.3×連中前數)，正中心兩倍起跳、連鎖不封頂。
+   sim4000 新手/高手中位差距見 sim.mjs 輸出與 ceiling 證據。 */
 const LANES=[
  {y:428,v:22,cur:8,score:15,r:36,c:'#e8dcc0',deep:'#c9b48c',accent:'#2c5a56',name:'近道鴨'},
  {y:358,v:34,cur:18,score:25,r:34,c:'#e3cf9e',deep:'#c2a15e',accent:'#a8503c',name:'二道鴨'},
  {y:288,v:50,cur:32,score:40,r:32,c:'#dcb45e',deep:'#b98a34',accent:'#33586e',name:'中道鴨'},
  {y:218,v:72,cur:52,score:65,r:30,c:'#cf9250',deep:'#a96f33',accent:'#6e4a5e',name:'四道鴨'},
  {y:148,v:102,cur:80,score:100,r:28,c:'#d9ae3e',deep:'#b3862a',accent:'#8c3b2e',name:'金鴨'}];
-const RINGS=12,WIN=300,W=390,H=600,DIVE_CYCLE=5.5,DIVE_LEN=2.5;
+const RINGS=12,W=390,H=600,DIVE_CYCLE=5.5,DIVE_LEN=2.5;
 function rng(s){let x=s>>>0;return()=>{x=(x*1664525+1013904223)>>>0;return x/4294967296}}
 const cv=$('cv'),ctx=cv.getContext('2d');
-let ducks,ring,parts,pops,ripples,trail,score,ringsLeft,caught,goldCaught,aimX,power,powerDir,charging,running,over,elapsed,lastT,catState,catT,combo,shakeT,freezeUntil;
+let ducks,ring,parts,pops,ripples,trail,score,ringsLeft,caught,goldCaught,aimX,power,powerDir,charging,running,over,elapsed,lastT,catState,catT,combo,bestCombo,bestErr,shakeT,freezeUntil;
 const cat=(window.JumiSprite)?JumiSprite.create({pose:'stand'}):null;
 /* 攤位遮陽棚下緣：jumi-cloth verlet 真布料，不再是右上吊床 */
 let cloth=null;
@@ -132,7 +133,7 @@ function goldUnder(){return (elapsed%DIVE_CYCLE)>DIVE_CYCLE-DIVE_LEN;}
 function reset(newSeed){
  seed=newSeed;const rand=rng(seed);
  ducks=LANES.map((l,i)=>({lane:i,x:50+rand()*(W-100),wob:rand()*6.28,ringed:0}));
- ring=null;parts=[];pops=[];ripples=[];trail=[];score=0;ringsLeft=RINGS;caught=0;goldCaught=0;combo=0;
+ ring=null;parts=[];pops=[];ripples=[];trail=[];score=0;ringsLeft=RINGS;caught=0;goldCaught=0;combo=0;bestCombo=0;bestErr=null;
  aimX=W/2;power=0;powerDir=1;charging=false;running=true;over=false;elapsed=0;catState='idle';catT=0;shakeT=0;freezeUntil=0;
  $('endPanel').classList.add('hidden');$('startPanel').classList.add('hidden');
  $('hint').textContent='按住蓄力、放開丟圈！水流會把圈往右推。';
@@ -160,19 +161,24 @@ function throwRing(){
 function landRing(){
  const l=LANES[ring.lane];
  const landX=ring.tx+l.cur*ring.dur;
- let best=null;
+ let best=null,bestDist=1e9;
  ducks.forEach((d,i)=>{
    if(i===4&&goldUnder())return;
    const dist=Math.hypot(landX-d.x,ring.ty-LANES[i].y);
-   if(dist<=LANES[i].r&&(!best||LANES[i].score>LANES[best].score))best=i;
+   if(dist<=LANES[i].r&&(!best||LANES[i].score>LANES[best].score)){best=i;bestDist=dist;}
  });
  splash(landX,ring.ty,best!==null?22:14,best===4?'#ffe45c':'#e8dcc0');
  if(best!==null){
-   const gain=LANES[best].score;score+=gain;caught++;combo++;
+   const err=bestDist/LANES[best].r;
+   const precision=Math.exp(-2.2*err*err);
+   const mult=1+0.3*combo;
+   const gain=Math.round(LANES[best].score*(0.4+1.6*precision)*mult);
+   score+=gain;caught++;combo++;bestCombo=Math.max(bestCombo,combo);
+   if(bestErr===null||bestDist<bestErr)bestErr=bestDist;
    if(best===4)goldCaught++;
    ducks[best].ringed=1.35;
    pops.push({x:landX,y:ring.ty-42,t:1.05,text:'+'+gain,c:best===4?'#d9ae3e':'#f0e3c4',big:best===4});
-   $('hint').textContent=best===4?'金鴨套中了 +100！':`套中${LANES[best].name} +${gain}`+(combo>=3?`・連中 ×${combo}`:'');
+   $('hint').textContent=`套中${LANES[best].name} +${gain}・離圈心 ${bestDist.toFixed(1)} 公分`+(combo>=2?`・連中 ×${combo} 倍率 ${mult.toFixed(1)}`:'')+(bestDist<6?'・正中心！':'');
    catState='celebrate';catT=.7;shakeT=reduced?0:(best===4?.32:.16);
    if(!reduced)freezeUntil=performance.now()+(best===4?75:38);
    sound('score');if(best===4){meow('happy');/* 紙屑改由水花/跳字承擔，不用數位彩紙 */}
@@ -183,8 +189,7 @@ function landRing(){
    catState='hurt';catT=.55;sound('splash');
  }
  ring=null;render(best!==null);
- if(score>=WIN)finish(true);
- else if(ringsLeft<=0)finish(false);
+ if(ringsLeft<=0)finish();
 }
 function tick(now){
  if(!running)return;
@@ -619,13 +624,18 @@ cv.addEventListener('pointerdown',e=>{if(!running||over||ring)return;aimX=pointe
 cv.addEventListener('pointermove',e=>{aimX=pointerX(e);});
 cv.addEventListener('pointerup',e=>{aimX=pointerX(e);if(charging)throwRing();});
 cv.addEventListener('pointercancel',()=>{charging=false;power=0;catState='idle';});
-function finish(win){
+const TIERS=[[3400,'金鴨剋星'],[2200,'套圈宗師'],[1300,'夜市高手'],[700,'套圈熟手'],[300,'鴨子認得你'],[120,'鴨子瞄你一眼'],[0,'水花製造機']];
+function finish(){
  if(over)return;over=true;running=false;render();draw(.016);
- $('endTitle').innerHTML=win?'套滿 300 分！<br>金鴨都怕你':'圈丟完了<br>鴨子游走了';
- const txt=`${score} 分・套中 ${caught} 隻鴨子（金鴨 ${goldCaught} 隻）。${win?'你套得到金鴨嗎？':'金鴨潛水時別丟，換你試。'}`;
+ const tier=TIERS.find(t=>score>=t[0]);
+ const next=TIERS.filter(t=>t[0]>score).pop();
+ $('endTitle').innerHTML=`${score} 分<br>${tier[1]}`;
+ const errTxt=bestErr===null?'一隻都沒套中':`最準一圈離圈心 ${bestErr.toFixed(1)} 公分`;
+ const nextTxt=next?`差 ${next[0]-score} 分到「${next[1]}」`:'已經最高階，換朋友來追';
+ const txt=`${score} 分・${tier[1]}・套中 ${caught} 隻（金鴨 ${goldCaught} 隻）・最長連中 ×${bestCombo}・${errTxt}・${nextTxt}。你套得比我準嗎？`;
  $('shareText').textContent=txt;
  $('endPanel').classList.remove('hidden');
- if(win)meow('happy');else meow('hungry');
+ if(score>=700)meow('happy');else meow('hungry');
  /* 不用數位彩紙 */
 }
 $('shareBtn').onclick=async()=>{
@@ -643,9 +653,9 @@ $('againBtn').onclick=()=>reset(seed);
 $('startBtn').onclick=()=>{sound('pop');reset(seed);};
 /* 首屏先畫一幀盤面 */
 ducks=LANES.map((l,i)=>({lane:i,x:[300,90,240,140,300][i],wob:0,ringed:i===2?1:0}));
-ring=null;parts=[];pops=[];ripples=[];trail=[];score=0;ringsLeft=RINGS;caught=0;goldCaught=0;aimX=W/2;power=0;charging=false;
+ring=null;parts=[];pops=[];ripples=[];trail=[];score=0;ringsLeft=RINGS;caught=0;goldCaught=0;combo=0;bestCombo=0;bestErr=null;aimX=W/2;power=0;charging=false;
 running=false;over=false;elapsed=1.2;catState='idle';catT=0;shakeT=0;freezeUntil=0;render();
 draw(.016);
-window.__game={get state(){return{score,ringsLeft,caught,goldCaught,over,aimX,power,goldUnder:goldUnder(),ducks:ducks.map(d=>({lane:d.lane,x:d.x}))}},reset,throwRing,
+window.__game={get state(){return{score,ringsLeft,caught,goldCaught,combo,bestCombo,bestErr,over,aimX,power,goldUnder:goldUnder(),ducks:ducks.map(d=>({lane:d.lane,x:d.x}))}},reset,throwRing,
  setAim:(x,p)=>{aimX=x;power=p;charging=true;}};
 </script><script src="../../assets/mobile.js" defer></script></body></html>
