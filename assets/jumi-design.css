@@ -36,6 +36,9 @@
   --jumi-space-5:24px;--jumi-space-6:32px;--jumi-space-7:48px;
   /* 形狀 */
   --jumi-r-card:18px;--jumi-r-pill:999px;
+  /* 巢狀圓角公式（2027-01-01 Aron Master UI）：外圓角 = 內圓角 + 間距。
+     同數字內外角落縫會變寬。卡片內距 8 的內層面板用 inner，勿再寫 18。 */
+  --jumi-r-card-inner:calc(var(--jumi-r-card) - var(--jumi-space-2)); /* 18-8=10 */
   /* 控制列幾何（2026-12-31 使用者判 UI inconsistent：filter input 高 44.8、
      dropdown/chip 48，圓角 input/select 999、chip 未選 14 選中 999。
      病因是每頁自刻 padding 湊高度、圓角各寫各的。定案：同一列的
@@ -56,7 +59,7 @@
   /* 動畫：Telegram 按壓參數 */
   --jumi-ease:cubic-bezier(.23,1,.32,1);
   --jumi-ease-pop:cubic-bezier(.34,1.56,.64,1);
-  --jumi-press-in:60ms;--jumi-press-out:350ms;
+  --jumi-press-in:60ms;--jumi-press-out:260ms; /* 放開彈回：350 太拖（Aron 退場要快），260 保 overshoot 不黏手 */
   /* motion transitions（2026-12-31 學 Material 3）：過渡漸變要有編舞，不是各屬性各跑各的。
      emphasized = 容器變形/共享軸；enter = emphasized-decelerate（進場減速）；
      exit = emphasized-accelerate（退場加速）。時長：select 240、fade-through 90+210=300、
@@ -127,7 +130,9 @@
   text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px;text-decoration-color:var(--jumi-accent);padding-inline:8px}
 @media(hover:hover) and (pointer:fine){.jumi-btn2--text:hover{transform:none;box-shadow:none;background:var(--jumi-surface-3)}}
 .jumi-btn2--text:active{transform:scale(.97);box-shadow:none}
-.jumi-btn2:disabled,.jumi-btn2[aria-disabled="true"]{opacity:.45;pointer-events:none}
+.jumi-btn2:disabled,.jumi-btn2[aria-disabled="true"]{background:var(--jumi-surface-3);color:var(--jumi-on-surface-2);
+  border-color:rgba(58,36,16,.4);box-shadow:2px 2px 0 rgba(58,36,16,.35);cursor:not-allowed;pointer-events:none}
+/* disabled 不准整顆 opacity 淡掉（2027-01-01 Aron：關閉態比面板暗就看不見）：換安靜填色＋次要字，形狀描邊還在，一眼認得出是關著的。 */
 /* 篩選 chip（.chip 為既有頁別名）：學 Material 3 Expressive 選中打勾、
    Telegram 單選填色一眼認。未選安靜（淡描邊、無陰影），
    選中填墨棕＋橘勾＋硬陰影；勾用寬度展開動畫，鄰居被推開是回饋不是 bug。
@@ -166,7 +171,8 @@
 .jumi-chip[aria-selected="true"]::before,.chip[aria-selected="true"]::before,
 .jumi-chip[aria-current="true"]::before,.chip[aria-current="true"]::before{
   width:1.15em;opacity:1;transform:scale(1)}
-.jumi-chip:disabled,.chip:disabled{opacity:.45;pointer-events:none}
+.jumi-chip:disabled,.chip:disabled{background:var(--jumi-surface-3);color:var(--jumi-on-surface-2);
+  border-color:rgba(58,36,16,.4);cursor:not-allowed;pointer-events:none}
 /* 選中瞬間的 pop（JS 加 .jumi-pop 後移除；與 container transform 同起點同收尾，
    overshoot 寫在 keyframe 裡、曲線用 enter，不再跟 transition transform 打架） */
 @keyframes jumi-chip-pop{0%{transform:scale(.94,.92)}45%{transform:scale(1.05,1.04)}100%{transform:scale(1)}}
