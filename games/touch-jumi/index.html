@@ -367,21 +367,6 @@ function draw(now){
       ctx.beginPath();ctx.arc(moonX-8,moonY-5,5,0,7);ctx.fill();
       ctx.beginPath();ctx.arc(moonX+9,moonY+8,4,0,7);ctx.fill();
     }
-    /* clouds: soft radial blobs at true world heights, no edges */
-    for(var ci=0;ci<9;ci++){
-      var cloudY=sy(-18000-ci*19000);
-      if(cloudY<-70||cloudY>H+70)continue;
-      var cloudX=(((ci*37)%80)+8)/100*W+Math.sin(now/2400+ci)*10+wind/26000*14;
-      for(var cb=0;cb<3;cb++){
-        var bx2=cloudX+(cb-1)*34,br=44-cb*7;
-        var cg=ctx.createRadialGradient(bx2,cloudY,2,bx2,cloudY,br);
-        cg.addColorStop(0,'rgba(205,220,255,.10)');
-        cg.addColorStop(1,'rgba(205,220,255,0)');
-        ctx.fillStyle=cg;
-        ctx.save();ctx.translate(bx2,cloudY);ctx.scale(1,.38);
-        ctx.beginPath();ctx.arc(0,0,br,0,7);ctx.fill();ctx.restore();
-      }
-    }
     ctx.restore();
   }
   if(bgImg.complete&&bgImg.naturalWidth){
@@ -401,6 +386,25 @@ function draw(now){
       ctx.fillStyle=fade;ctx.fillRect(0,bgY-30,W,240);}
     ctx.fillStyle='rgba(24,12,4,'+(0.60-climb*0.22)+')';ctx.fillRect(0,0,W,H);
   }
+  if(climb>0.02){
+    ctx.save();ctx.globalAlpha=Math.min(1,climb*1.6);
+    /* clouds: soft radial blobs at true world heights, no edges */
+    for(var ci=0;ci<9;ci++){
+      var cloudY=sy(-18000-ci*19000);
+      if(cloudY<-70||cloudY>H+70)continue;
+      var cloudX=(((ci*37)%80)+8)/100*W+Math.sin(now/2400+ci)*10+wind/26000*14;
+      for(var cb=0;cb<3;cb++){
+        var bx2=cloudX+(cb-1)*34,br=44-cb*7;
+        var cg=ctx.createRadialGradient(bx2,cloudY,2,bx2,cloudY,br);
+        cg.addColorStop(0,'rgba(205,220,255,.17)');
+        cg.addColorStop(1,'rgba(205,220,255,0)');
+        ctx.fillStyle=cg;
+        ctx.save();ctx.translate(bx2,cloudY);ctx.scale(1,.38);
+        ctx.beginPath();ctx.arc(0,0,br,0,7);ctx.fill();ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
   /* shooting star only: drawn scenery bands read as fake against
      the photo, so height layers stay in the chip/marks, not in
      silhouette cutouts */
@@ -418,30 +422,17 @@ function draw(now){
      back row gives the string depth against the alley photo */
   var sway=wind/26000*0.35+Math.sin(now/900)*0.04;
   var zL=cam.zoom/1000;
-  /* back row: dim lanterns on their own wire, short drops */
-  var backWireY=sy(-2600);
-  ctx.strokeStyle='rgba(24,14,6,.5)';ctx.lineWidth=1.4;
-  ctx.beginPath();ctx.moveTo(-6,backWireY-14*zL);
-  ctx.quadraticCurveTo(W/2,backWireY+6*zL,W+6,backWireY-14*zL);ctx.stroke();
+  /* lanterns glow without wires: foreground strings kept landing at
+     the wrong height against the photo, so the line is gone and the
+     sway + glow carry the wind */
   for(var bi=0;bi<5;bi++){
-    var bx=sx(8000+bi*21000),blen=16*zL;
+    var bx=sx(8000+bi*21000),by=sy(5600);
     var bsway=sway*0.8+Math.sin(now/1100+bi*1.7)*0.03;
-    var bex=bx+Math.sin(bsway)*blen,bey=backWireY+Math.cos(bsway)*blen;
-    ctx.strokeStyle='rgba(24,14,6,.55)';ctx.lineWidth=1.2;
-    ctx.beginPath();ctx.moveTo(bx,backWireY-2*zL);ctx.lineTo(bex,bey-11*zL);ctx.stroke();
-    drawLantern(bex,bey,9.5*zL,bi%2===0,bsway*0.55,0.45);
+    drawLantern(bx+Math.sin(bsway)*10*zL,by,9.5*zL,bi%2===0,bsway*0.55,0.45);
   }
-  /* front row: one wire, lanterns hang just below it */
-  var wireY=sy(800);
-  ctx.strokeStyle='rgba(24,14,6,.65)';ctx.lineWidth=1.8;
-  ctx.beginPath();ctx.moveTo(-6,wireY-16*zL);
-  ctx.quadraticCurveTo(W/2,wireY+10*zL,W+6,wireY-16*zL);ctx.stroke();
   for(var i=0;i<4;i++){
-    var lx=sx(14000+i*24000),len=22*zL;
-    var ex=lx+Math.sin(sway)*len,ey=wireY+Math.cos(sway)*len;
-    ctx.strokeStyle='rgba(24,14,6,.7)';ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.moveTo(lx,wireY-3*zL);ctx.lineTo(ex,ey-17*zL);ctx.stroke();
-    drawLantern(ex,ey,15.5*zL,i%2===1,sway*0.6,1);
+    var lx=sx(14000+i*24000),ly=sy(3400);
+    drawLantern(lx+Math.sin(sway)*12*zL,ly,15.5*zL,i%2===1,sway*0.6,1);
   }
   /* counter: a wooden stall top in perspective, warm pool of
      lantern light in the middle, plank front below */
