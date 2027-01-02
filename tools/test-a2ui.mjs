@@ -912,6 +912,39 @@ t('per-IP daily share limit 429 at 31st', limited);
     !recipientOk(html.replace('`Lost ${dead} ·', '`陣亡 ${dead} ·')));
 }
 
+// --- 輸局結算跟死法走守衛（2027-01-02）：真 UI 打輸局抓到四處自打自己 --
+// remember 寄出 12/12 標題講信還在桌上、chain 時間到講被罐頭埋住、
+// scoop 淹水死（紙網剩 23）正文講紙網破大洞、charge 三支全滿 410/420
+// 講沒電關機。輸家分享句必須講真死法，不然沒人想傳一張假結算。
+{
+  const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  const loserOk = (h) =>
+    h.includes('loseTitle:L("12 封全寄出了，分數被吃掉了。"')
+    && h.includes('All 12 sent. The points got eaten.')
+    && h.includes('kind==="time"')
+    && h.includes('loseTitle:L("時間到，罐頭還沒爆開。"')
+    && h.includes('loseTitle:L("分數到了，連鎖沒到。"')
+    && h.includes('w==="flood"')
+    && h.includes('攤位淹成小池塘，紙網還活著')
+    && h.includes('紙網被毛巾撕破了')
+    && h.includes('脫水結束還差一點')
+    && h.includes('loseTitle:L("三支全滿，分數差一點。"')
+    && h.includes('All three full. Points short.')
+    && h.includes('loseTitle:L("差一點，煙火看了一半。"')
+    && !h.includes('插頭還在地上跑。下次針進綠區再停');
+  t('loser settlement copy follows cause of death (remember/chain/scoop/charge/wind, ZH+EN)', loserOk(html));
+  t('loser guard red if remember all-sent override removed (negative)',
+    !loserOk(html.replace('12 封全寄出了，分數被吃掉了', '打烊了，信還在桌上')));
+  t('loser guard red if chain time-up kind dropped (negative)',
+    !loserOk(html.replace('kind==="time"', 'kind==="gone"')));
+  t('loser guard red if scoop flood copy reverts to torn net (negative)',
+    !loserOk(html.replace('攤位淹成小池塘，紙網還活著', '紙網破了一個大洞')));
+  t('loser guard red if charge full-but-short override removed (negative)',
+    !loserOk(html.replace('三支全滿，分數差一點', '手機沒電關機了')));
+  t('loser guard red if wind close-lose override removed (negative)',
+    !loserOk(html.replace('差一點，煙火看了一半', '被煙燻到流淚了')));
+}
+
 console.log(`\n${pass} pass, ${fail} fail`);
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);

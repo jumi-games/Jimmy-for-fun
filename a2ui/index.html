@@ -1807,8 +1807,25 @@ function playChain(p){
   msg(L(`<b>貪連鎖開始！</b>鎖定 ${locked} 分不動，之後的收益進貪池、倍率 x1.6^層。疊出 2 連鎖升一層，隨時可收手，堆到頂池全失。`,
    `<b>Greed chain!</b> ${locked} locked. New gains feed the pool at x1.6^tier. Land a 2-chain to raise the tier. Bank anytime; stack out loses the pool.`));
   spawn()}
- function endGame(win,why){
+ function endGame(win,why,kind){
   if(state.done)return;
+  /* 時間到輸局沒被埋：結算標題/挑戰句不准講被埋（2027-01-02 真局 40 分
+     時間到，標題寫被罐頭埋住了，跟同一張卡的「時間到」自打自己）。
+     這裡的 cur 是掉落中的罐頭對，覆寫走 p（=== 全域 cur，deriveVariant
+     每局重置 end/cat，不殘留）。 */
+  if(!win&&kind==="time"){
+   if(score>=p.quota){p.end={...p.end,
+     loseTitle:L("分數到了，連鎖沒到。","Points done. No chain."),
+     loseText:L("急著爆，沒疊出 2 連鎖，不算過。","Popped too early. No 2-chain, no pass."),
+     challengeLose:s=>L(`我罐頭爆了 ${s} 分但沒疊出 2 連鎖，不算過。同一串罐頭換你，忍住疊連鎖。`,
+      `I popped ${s} points of cans with no 2-chain — does not count. Same cans. Hold out for the chain.`)};
+    p.cat={...p.cat,lose:L("分數到了喵，連鎖沒到喵。","Points done, meow. No chain.")}}
+   else{p.end={...p.end,
+     loseTitle:L("時間到，罐頭還沒爆開。","Time up. The cans never blew."),
+     loseText:L("罐頭疊得好好的，就是分數沒到。","The cans are still standing. The points are not there."),
+     challengeLose:s=>L(`我罐頭連鎖只拿 ${s} 分，時間到還沒爆開。同一串罐頭換你，忍住不要急著爆。`,
+      `I only scored ${s} stacking cans — time ran out before the pop. Same cans. Do not pop too early.`)};
+    p.cat={...p.cat,lose:L("時間到了喵，罐頭還站著喵。","Time up, meow. The cans are still standing.")}}}
   const cc=$("#chainchoice");if(cc)cc.style.display="none";
   const next=p.medals.find(t=>score<t);
   finish(win,score,L(`${score} 分 · 最高 ${maxChain} 連鎖 · 貪連鎖 ${greedTier} 層${pool?` · 貪池 ${pool}`:""} · ${next?`差 ${next-score} 分到下一階`:"已到頂階"}`,
@@ -1857,7 +1874,7 @@ function playChain(p){
    if(phase==="choice"){bankNow();return}
    if(phase==="greed"){const lost=Math.ceil(pool/2);pool-=lost;score=locked+pool;state.pool=pool;state.score=score;
     endGame(true,L(`時間到，貪池砍半剩 ${pool}。`,`Time up. Greed pool halved to ${pool}.`));return}
-   const w=score>=p.quota&&maxChain>=2;endGame(w,w?"":score>=p.quota?L("分數到了，但沒有 2 連鎖——急著爆不算過。","Points done, but no 2-chain. Popping early does not count."):L("時間到，分數沒到。","Time up. Points short."));return}
+   const w=score>=p.quota&&maxChain>=2;endGame(w,w?"":score>=p.quota?L("疊出 2 連鎖才算過，急著爆沒用。","Only a 2-chain counts. Popping early does not."):L("忍住疊到四罐同味再爆，連鎖才有分。","Hold out for four of a flavor — chains are where the points are."),"time");return}
   if(cur&&!resolving&&phase!=="choice"){
    fallAcc+=dt;const interval=Math.max(.12,(Math.max(.3,.62-elapsed*.005))*(phase==="greed"?(.88**greedTier):1));
    if(fallAcc>interval){fallAcc=0;
@@ -2142,11 +2159,19 @@ function playRemember(p){
  function end(){
   if(state.done)return;
   const final=Math.max(0,Math.round(score)),win=final>=p.quota;
+  /* 12 封全寄出但分數被偷看/點錯吃掉：標題不准講信還在桌上
+     （2027-01-02 真局寄出 12/12 拿 617 分，同一張卡自打自己）。 */
+  if(!win&&shipped>=12){p.end={...p.end,
+    loseTitle:L("12 封全寄出了，分數被吃掉了。","All 12 sent. The points got eaten."),
+    loseText:L("信全寄出去了，偷看跟點錯把分數吃光。","Every letter went out. Peeks and wrong taps ate the points."),
+    challengeLose:s=>L(`我 12 封信全寄出只拿 ${s} 分，偷看跟點錯把分數吃光。同一桌信換你，背不住別偷看。`,
+     `I sent all 12 letters for only ${s} points — peeks and wrong taps ate them. Same table. No peeking.`)};
+   p.cat={...p.cat,lose:L("全寄出了喵，分數被偷看吃掉了喵。","All sent, meow. The peeks ate the points.")}}
   finish(win,final,
    L(`${final} 分 · 寄出 ${shipped}/12 封 · 偷看 ${peeks} 次 · 目標 ${p.quota} 分`,
      `${final} points · sent ${shipped}/12 · peeked ${peeks} times · target ${p.quota}`),
    win?"":shipped<12?L("信還在桌上瞪你。先背金信跟四個角，偷看留到最後。","Letters still stare at you. Memorize the gold one and the corners first; save peeks for last.")
-    :L("寄完了，但偷看跟點錯把分數吃掉了。","All sent, but peeks and wrong taps ate the score."));}
+    :L("下次先背金信跟四個角，偷看留到最後。","Memorize the gold one and the corners first; save peeks for last."));}
  function tap(i){
   if(phase!=="play"||lock||Date.now()<peekUntil||sent.has(i)||state.done)return;
   state.actions.push("tap"+i);
@@ -2470,6 +2495,14 @@ function playWind(p){
  function endGame(){
   if(phase==="over")return;phase="over";state.actions.push("over");
   const final=Math.round(clearSec*10),win=final>=p.quota;
+  /* 看清一半才輸：結算不准講整晚只看到煙（detail 已分站錯邊/差一點，
+     標題與挑戰句跟著分）。 */
+  if(!win&&clearSec>=10){p.end={...p.end,
+    loseTitle:L("差一點，煙火看了一半。","So close. Half the fireworks."),
+    loseText:L("煙火看了一半，另一半被煙吃掉。","Half the fireworks seen. Smoke ate the other half."),
+    challengeLose:s=>L(`我躲煙拿了 ${s} 分，煙火只看一半。同一場風換你，陣風來之前先換邊。`,
+     `I dodged smoke for ${s} points and saw half the fireworks. Same wind. Switch sides before the gust.`)};
+   p.cat={...p.cat,lose:L("看了一半喵，差一點喵。","Half seen, meow. So close.")}}
   sync();draw();
   finish(win,final,
    L(`${final} 分 · 看清 ${clearSec.toFixed(1)} 秒 · 咳了 ${coughs} 次 · 目標 ${p.quota} 分`,
@@ -2740,15 +2773,23 @@ function playCharge(p){
   if(full&&!greed)score+=attemptsLeft*50;
   if(greed)score+=pool;
   const win=full&&score>=p.quota;
-  const b=$("#chgstop");b.disabled=true;b.textContent=win?L("充滿了！","All full!"):L("沒電了…","Dead battery...");
+  /* 三支全滿但分數差一點：標題/貓/挑戰句不准講沒電關機（2027-01-02
+     真局全滿 410/420，同一張卡 detail 寫三支都滿了）。 */
+  if(!win&&full){p.end={...p.end,
+    loseTitle:L("三支全滿，分數差一點。","All three full. Points short."),
+    loseText:L("手機全滿了，就是停得不夠準。","Every phone is full. The stops were not precise enough."),
+    challengeLose:s=>L(`我停針充電拿了 ${s} 分，三支全滿還是差一點。同一條充電線換你，停金心才有連鎖。`,
+     `I scored ${s} stopping the charging needle — all three full and still short. Same cable. Gold-center stops build the chain.`)};
+   p.cat={...p.cat,lose:L("全滿了喵，分數差一點喵。","All full, meow. Points just short.")}}
+  const b=$("#chgstop");b.disabled=true;b.textContent=full?L("三支全滿！","All full!"):L("沒電了…","Dead battery...");
   hud();draw();
   finish(win,score,
    L(`${score} 分 · 充滿 ${phones.filter(k=>k>=100).length}/3 支 · 最準誤差 ${bestErr===null?"--":bestErr.toFixed(2)} · 精度分 ${precBonus}${greed?` · 貪充池 ${pool}`:""} · 最高連鎖 ×${maxCombo} · 目標 ${p.quota} 分 · ${p.medals.find(t=>score<t)?`差 ${p.medals.find(t=>score<t)-score} 分到下一階`:"已到頂階"}`,
      `${score} points · ${phones.filter(k=>k>=100).length}/3 phones full · best error ${bestErr===null?"--":bestErr.toFixed(2)} · precision ${precBonus}${greed?` · pool ${pool}`:""} · best chain ×${maxCombo} · target ${p.quota} · ${p.medals.find(t=>score<t)?(p.medals.find(t=>score<t)-score)+" to next tier":"top tier"}`),
-   win?"":!full?L("插頭還在地上跑。下次針進綠區再停，慢穩座綠區寬，先用它。",
-     "The plug is still running around the floor. Wait for the green — the slow seat has a wider green zone.")
-    :L("三支都滿了，分數差一點。停金心有連鎖，別只停綠區邊邊。",
-     "All three full, just short on points. Gold-center stops build the chain — do not settle for the green edge."))}
+   win?"":!full?L("下次針進綠區再停，慢穩座綠區寬，先用它。",
+     "Wait for the green — the slow seat has a wider green zone.")
+    :L("停金心有連鎖，別只停綠區邊邊。",
+     "Gold-center stops build the chain — do not settle for the green edge."))}
  function draw(){
   const g=ctx.createLinearGradient(0,0,0,H);
   g.addColorStop(0,"#22335c");g.addColorStop(.62,"#1d2a4a");g.addColorStop(1,"#141f38");
@@ -2968,9 +3009,20 @@ function playScoop(p){
     challengeWin:s=>L(`我脫水撈衣拿了 ${s} 分，紙網撈到破掉。同一批衣服換你，毛巾最貴也最撕網。`,
      `I scored ${s} scooping laundry and tore the paper net doing it. Same load. Towels pay most and tear the net.`)};
    cur.cat={...cur.cat,win:L("紙網破了喵，分數先到喵。","Net tore, meow, but the score got there first.")}}
-  if(!win&&w==="net"){cur.end={...cur.end,loseTitle:L("紙網破大洞了。","The paper net tore open.")};
+  /* 輸局正文/挑戰句跟死法走：淹水死紙網還活著，不准講破大洞
+     （2027-01-02 真局淹 6/6、紙網剩 23，正文寫紙網破了一個大洞）；
+     網破死不准講攤位淹水，時間到不准兩樣都講。 */
+  if(!win&&w==="flood"){cur.end={...cur.end,
+    loseText:L("衣服一件件落地，攤位淹成小池塘，紙網還活著。","Laundry landed piece by piece. The stall is a pond; the net survived.")}}
+  if(!win&&w==="net"){cur.end={...cur.end,loseTitle:L("紙網破大洞了。","The paper net tore open."),
+    loseText:L("濕毛巾撈太兇，紙網撕成兩半，衣服還在飛。","Too many wet towels. The net tore in half while laundry kept flying."),
+    challengeLose:s=>L(`我脫水撈衣只拿 ${s} 分，紙網被毛巾撕破了。同一批衣服換你，毛巾最貴也最撕網。`,
+     `I only scored ${s} scooping laundry — the towels tore my paper net. Same load. Towels pay most and tear the net.`)};
    cur.cat={...cur.cat,lose:L("紙網破了喵，毛巾糊臉了。","The net tore, meow. Towel in the face.")}}
-  if(!win&&w==="time"){cur.end={...cur.end,loseTitle:L("脫水結束了。","The spin cycle ended.")};
+  if(!win&&w==="time"){cur.end={...cur.end,loseTitle:L("脫水結束了。","The spin cycle ended."),
+    loseText:L("脫水停了，分數差一點，紙網還活著。","The spin stopped, points short, net still alive."),
+    challengeLose:s=>L(`我脫水撈衣只拿 ${s} 分，脫水結束還差一點。同一批衣服換你，連續接輕衣服有連鎖。`,
+     `I only scored ${s} scooping laundry — the spin ended just short. Same load. Catch light laundry in a row for the streak.`)};
    cur.cat={...cur.cat,lose:L("差一點喵。","So close, meow.")}}
   hud();draw();
   finish(win,score,
