@@ -34,6 +34,8 @@ Gemini Apps 內建 Lyria 可生成音樂並下載 MP3、每首有 AI 浮水印�
 | lyria-theme-garbage-truck.mp3 | 61.8s | 主題曲垃圾車致敬版《橘貓與垃圾車》（原創旋律、不抄既有曲），Gemini Lyria 3 生成 2026-12-30，授權待確認（AI 生成） | 一鍵追垃圾車（首次按下後播放）、首頁 footer 試聽 |
 | lyria-short-loop-noisy.mp3 | 15.0s loop | 短影音配樂「吵」《橘貓討罐音樂》（Lyria 全曲 62.8s 剪 5–20s＋頭尾淡入淡出），Gemini Lyria 3 生成 2026-12-30，授權待確認（AI 生成） | 首頁 footer 試聽（短影音素材） |
 | lyria-short-loop-hungry.mp3 | 15.0s loop | 短影音配樂「餓」《餓貓 Lo-fi 循環曲》（Lyria 全曲 62.7s 剪 10–25s＋頭尾淡入淡出），Gemini Lyria 3 生成 2026-12-30，授權待確認（AI 生成） | 首頁 footer 試聽（短影音素材） |
+| lyria-short-loop-cuddle.mp3 | 15.0s loop | 短影音配樂「蹭人」《Sleeping on the Bottom Shelf》（Lyria 全曲 65.3s 剪 10–25s＋頭尾淡入淡出），Gemini Lyria 3 生成 2027-01-02，授權待確認（AI 生成） | 首頁 footer 試聽（短影音素材） |
+| lyria-purr-healing-long.mp3 | 180.0s | 呼嚕療癒長版《Weight of a Sleeping Cat》（合成呼嚕感低頻底，非真錄音），Gemini Lyria 3 生成 2027-01-02，授權待確認（AI 生成） | 首頁 footer 試聽 |
 | theme-jumi-night-market.mp3 | 43.6s | 主題曲：夜市五聲音階＋合成喵呼應，吵餓貓 | 待接首頁/MV |
 | bgm-cheerful-loop.mp3 | 15.0s loop | 輕快 | 畫線餵焗米 |
 | bgm-tense-loop.mp3 | 13.7s loop | 緊張追逐 | 待接（競速/防守類） |
