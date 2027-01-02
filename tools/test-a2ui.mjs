@@ -945,6 +945,24 @@ t('per-IP daily share limit 429 at 31st', limited);
     !loserOk(html.replace('差一點，煙火看了一半', '被煙燻到流淚了')));
 }
 
+// --- 宣判首字不被全螢幕鈕遮守衛（2027-01-02 judge 保留意見）---
+// 全螢幕鈕 fixed left:10 top:124 48x48（右緣 x=58）；宣判框原左緣 360 寬
+// x=30、390 寬 x=32，結算捲到同高時首字被壓（實測重疊 969~1248px²）。
+// 修法：≤899px 宣判框 margin-left:32px（左緣 x≥62>58，任何捲動都不重疊）
+// ＋文字靠左。拿掉任一條守衛要紅。
+{
+  const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  const verdictClearOk = (h) =>
+    h.includes('@media (max-width:899px){#verdict{margin-left:32px;text-align:left}}');
+  t('verdict box clears fixed fullscreen button (margin-left 32px, left-aligned, <=899px)', verdictClearOk(html));
+  t('verdict guard red if margin removed (negative)',
+    !verdictClearOk(html.replace('#verdict{margin-left:32px;', '#verdict{')));
+  t('verdict guard red if margin shrinks below button edge (negative)',
+    !verdictClearOk(html.replace('margin-left:32px', 'margin-left:8px')));
+  t('verdict guard red if left-align dropped (negative)',
+    !verdictClearOk(html.replace(';text-align:left}}', '}}')));
+}
+
 console.log(`\n${pass} pass, ${fail} fail`);
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);
