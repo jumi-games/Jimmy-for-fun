@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>焗米夜市地圖 — 點一隻貓，跟牠逛夜市</title>
+<meta name="description" content="等角像素夜市：點一隻市民貓跟牠走，攤位開門、燈籠亮起，白天黃昏夜市三種光。">
+<style>
+:root{--ink:#2b1a12;--paper:#fff6e8;--orange:#f28c28}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#1d1420;font-family:system-ui,"Noto Sans TC",sans-serif}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;image-rendering:pixelated}
+.bar{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px;align-items:center;pointer-events:none;z-index:2}
+.card{pointer-events:auto;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:14px;box-shadow:3px 3px 0 var(--ink);padding:8px 12px}
+h1{font-size:17px;margin:0;white-space:nowrap}
+.hint{font-size:12px;opacity:.75;white-space:nowrap}
+.spacer{flex:1}
+button{pointer-events:auto;font:inherit;font-weight:700;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:14px;box-shadow:3px 3px 0 var(--ink);min-height:48px;padding:0 14px;cursor:pointer;transition:transform .06s}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+button[aria-pressed="true"]{background:var(--orange);color:#fff}
+.foot{position:fixed;left:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:2;font-size:12px}
+.foot a{color:var(--ink)}
+#followTag{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:2;display:none}
+@media(max-width:560px){.hint{display:none}h1{font-size:15px}button{padding:0 10px}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="焗米夜市地圖，點一隻貓跟牠逛"></canvas>
+<div class="bar">
+  <div class="card"><h1>🏮 焗米夜市地圖</h1><div class="hint">點一隻貓跟牠走 · 拖曳逛街 · 點河面有漣漪</div></div>
+  <div class="spacer"></div>
+  <button id="moodBtn" aria-label="切換白天黃昏夜市">🌆 黃昏</button>
+  <button id="soundBtn" aria-pressed="false" aria-label="夜市聲音開關">🔇</button>
+</div>
+<button id="followTag">跟著牠 · 點我放開</button>
+<div class="card foot">靈感與零件研究自 <a href="https://github.com/DanisFabric/pixel-city-atlas" rel="noopener">Pixel City Atlas</a>（MIT），本頁為焗米原創實作 · <a href="/">回攤位</a></div>
+<script>
+"use strict";
+// Original isometric night-market diorama by Jumi.
+// Ideas studied from Pixel City Atlas (MIT): 2:1 iso projection, depth-sorted
+// actors, route nodes [seconds,a,b] with waits, tap-to-follow citizens,
+// day/dusk/night relighting of one scene, door enter/exit routines.
+const cv=document.getElementById('view'),ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR}
+addEventListener('resize',resize);resize();
+
+// deterministic rng so the street is the same every visit
+let seed=20270102;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+const pick=a=>a[Math.floor(rnd()*a.length)];
+
+const MOODS=[
+ {name:'☀️ 白天',sky:['#bfe3f2','#eaf6ee'],ground:'#9db98a',road:'#8d8578',walk:'#cbbfa5',river:'#5fa8c9',amb:0,win:.15},
+ {name:'🌆 黃昏',sky:['#3a2b52','#c96f4a'],ground:'#5d6b52',road:'#5a5049',walk:'#8a7a63',river:'#3d6f96',amb:.55,win:.8},
+ {name:'🏮 夜市',sky:['#141126','#2b1e3e'],ground:'#39443a',road:'#3c3630',walk:'#5f5546',river:'#274b6e',amb:1,win:1}
+];
+let mood=1;
+const cam={x:0,y:330,zoom:1,tx:0,ty:330};
+let follow=null;
+const proj=(a,b,z=0)=>[(a-b)*cam.zoom+W/2-cam.x*cam.zoom,((a+b)/2-z)*cam.zoom+H/2-cam.y*cam.zoom];
+const S=v=>v*cam.zoom;
+function poly(pts,fill){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
+function shade(hex,k){const n=parseInt(hex.slice(1),16);let r=n>>16&255,g=n>>8&255,b=n&255;
+ r=Math.max(0,Math.min(255,r*k));g=Math.max(0,Math.min(255,g*k));b=Math.max(0,Math.min(255,b*k));
+ return `rgb(${r|0},${g|0},${b|0})`}
+function box(a,b,w,d,h,top,left,right){
+ poly([proj(a,b+h*0,h),proj(a+w,b,h),proj(a+w,b+d,h),proj(a,b+d,h)],top);
+ poly([proj(a,b+d,0),proj(a+w,b+d,0),proj(a+w,b+d,h),proj(a,b+d,h)],left);
+ poly([proj(a+w,b,0),proj(a+w,b+d,0),proj(a+w,b+d,h),proj(a+w,b,h)],right);
+}
+function rectAt(a,b,z,w,h,fill,side=0){ // small quad on a facade
+ const p=side? [proj(a,b,z),proj(a,b+w,z),proj(a,b+w,z+h),proj(a,b,z+h)]
+              : [proj(a,b,z),proj(a+w,b,z),proj(a+w,b,z+h),proj(a,b,z+h)];
+ poly(p,fill);
+}
+
+// ---- street plan (world units, a/b ground axes) ----
+const stalls=[];
+const stallDefs=[
+ {a:60,b:120,name:'罐罐',c:'#e86a4e'},{a:210,b:60,name:'珍奶',c:'#d98cb3'},
+ {a:360,b:0,name:'烤玉米',c:'#e8b64e'},{a:120,b:430,name:'雞排',c:'#c9553e'},
+ {a:300,b:370,name:'地瓜球',c:'#e0913d'},{a:470,b:310,name:'臭豆腐',c:'#9db36a'},
+ {a:520,b:60,name:'撈金魚',c:'#5fa8c9'},{a:640,b:200,name:'彈珠台',c:'#8a6fc9'}
+];
+for(const s of stallDefs)stalls.push({...s,w:110,d:80,h:64,door:0,phase:rnd()*20});
+const houses=[];
+for(let i=0;i<14;i++){const back=i<7;houses.push({a:back?-60+i*130:40+(i-7)*130,b:back?-150:560,w:100,d:90,h:110+rnd()*130,c:pick(['#c9a689','#b7c4c9','#d9b8a3','#a8b89a','#cbb7d9']),winSeed:rnd()*99})}
+const lamps=[];
+for(let i=0;i<9;i++)lamps.push({a:40+i*95,b:i%2?330:210});
+const trees=[];for(let i=0;i<16;i++)trees.push({a:rnd()*820-40,b:rnd()<.5?-40+rnd()*60:520+rnd()*60,s:.8+rnd()*.7});
+
+// ---- citizens: route nodes [seconds,a,b], repeated point = wait ----
+const catColors=['#f2a541','#e8e0d0','#8a8f98','#4a4038','#d97b4f','#f6f0e6','#b08968'];
+const cats=[];
+function makeRoute(i){
+ const s=stalls[i%stalls.length],s2=stalls[(i+3)%stalls.length];
+ const lane=265+(i%3)*28;
+ return [[0,-80,lane],[7,s.a+55,s.b+105],[11,s.a+55,s.b+105],[15,s.a+55,lane],
+         [22,s2.a+55,s2.b+105],[26,s2.a+55,s2.b+105],[30,880,lane],[38,-80,lane]];
+}
+for(let i=0;i<12;i++)cats.push({id:i,name:['阿橘','小夜','罐罐','阿珠','黑糖','麻糬','豆花','阿財','小葵','布丁','芋圓','阿福'][i],
+ color:catColors[i%catColors.length],route:makeRoute(i),off:i*3.7,carry:false,x:0,y:0,sx:0,sy:0,inside:0});
+function sampleRoute(nodes,t){
+ const total=nodes[nodes.length-1][0];t=((t%total)+total)%total;
+ for(let i=1;i<nodes.length;i++){const [t0,a,b]=nodes[i-1],[t1,u,v]=nodes[i];
+  if(t<t1){const k=(t-t0)/(t1-t0);return{a:a+(u-a)*k,b:b+(v-b)*k,wait:a===u&&b===v,seg:i}}}
+ return{a:nodes[0][1],b:nodes[0][2],wait:false,seg:0};
+}
+
+const ripples=[];
+let t0=performance.now(),paused=false;
+function drawCat(c,t){
+ const bob=c.wait?0:Math.abs(Math.sin(t*9+c.id))*3;
+ const [x,y]=proj(c.a,c.b,0);c.sx=x;c.sy=y-S(16);
+ const u=S(1),dir=c.dir||1;
+ ctx.save();ctx.translate(x,y-bob*u);
+ // contact shadow
+ ctx.fillStyle='rgba(20,12,20,.35)';ctx.beginPath();ctx.ellipse(0,bob*u,S(17),S(6),0,0,7);ctx.fill();
+ const body=c.color,dark=shade(body.startsWith('#')?body:'#f2a541',.72);
+ // tail
+ ctx.strokeStyle=dark;ctx.lineWidth=S(5);ctx.lineCap='round';ctx.beginPath();
+ ctx.moveTo(-dir*S(15),-S(12));ctx.quadraticCurveTo(-dir*S(26),-S(22)+Math.sin(t*3+c.id)*S(3),-dir*S(22),-S(34));ctx.stroke();
+ // body + head (pixel-block style)
+ ctx.fillStyle=body;
+ ctx.fillRect(-S(16),-S(24),S(32),S(17));           // body
+ ctx.fillRect(dir*S(8)-S(9),-S(40),S(18),S(17));    // head
+ ctx.fillRect(dir*S(8)-S(9),-S(47),S(6),S(8));      // ear
+ ctx.fillRect(dir*S(8)+S(3),-S(47),S(6),S(8));      // ear
+ ctx.fillStyle=dark;
+ ctx.fillRect(-S(13),-S(8),S(7),S(8));ctx.fillRect(S(6),-S(8),S(7),S(8)); // legs
+ if(c.color==='#f2a541'||c.color==='#d97b4f'){ctx.fillRect(-S(4),-S(24),S(5),S(17));ctx.fillRect(S(6),-S(24),S(5),S(17))} // stripes
+ // cloudy eyes, unequal (Jumi citizens all share the family look)
+ ctx.fillStyle='#e9e4d2';ctx.fillRect(dir*S(8)-S(6),-S(33),S(4),S(5));ctx.fillRect(dir*S(8)+S(3),-S(33),S(4),S(4));
+ ctx.fillStyle='#3a2a20';ctx.fillRect(dir*S(8)-S(5),-S(32),S(2),S(3));ctx.fillRect(dir*S(8)+S(4),-S(32),S(2),S(2));
+ if(c.carry){ctx.fillStyle='#c9553e';ctx.fillRect(dir*S(16),-S(20),S(11),S(13));
+  ctx.fillStyle='#f6e3c2';ctx.fillRect(dir*S(16),-S(16),S(11),S(5))}
+ ctx.restore();
+ if(follow===c){ctx.strokeStyle='#f28c28';ctx.lineWidth=3;ctx.setLineDash([6,5]);
+  ctx.beginPath();ctx.ellipse(x,y-S(4),S(30),S(13),0,0,7);ctx.stroke();ctx.setLineDash([])}
+}
+function drawStall(s,t){
+ const m=MOODS[mood];
+ const mk=[1,.85,.66][mood];box(s.a,s.b,s.w,s.d,s.h,shade(s.c,1.05*mk),shade(s.c,.82*mk),shade(s.c,.6*mk));
+ // striped awning (orange-white stall signature)
+ for(let i=0;i<6;i++){const a=s.a-8+i*21;
+  poly([proj(a,s.b+s.d+16,s.h+6),proj(a+21,s.b+s.d+16,s.h+6),proj(a+21,s.b+s.d-14,s.h+26),proj(a,s.b+s.d-14,s.h+26)],i%2?'#fff3df':'#f28c28')}
+ // counter + sign
+ rectAt(s.a+8,s.b+s.d,6,s.w-16,22,'#7a5230');
+ const glow=m.amb;
+ ctx.save();const [sx,sy]=proj(s.a+s.w/2,s.b+s.d,s.h+34);
+ if(glow>0){const g=ctx.createRadialGradient(sx,sy,2,sx,sy,S(70));g.addColorStop(0,`rgba(255,180,80,${.5*glow})`);g.addColorStop(1,'rgba(255,180,80,0)');ctx.fillStyle=g;ctx.fillRect(sx-S(70),sy-S(70),S(140),S(140))}
+ ctx.font=`700 ${Math.max(11,S(17))}px system-ui,"Noto Sans TC",sans-serif`;ctx.textAlign='center';
+ ctx.lineWidth=4;ctx.strokeStyle='#2b1a12';ctx.strokeText(s.name,sx,sy);ctx.fillStyle='#ffe9c4';ctx.fillText(s.name,sx,sy);ctx.restore();
+ // door: opens when a customer waits in front
+ const open=s.door; // 0..1 animated in tick
+ rectAt(s.a+42,s.b+s.d,0,26,44,'#3a2618');
+ if(open<1)rectAt(s.a+42+open*20,s.b+s.d,0,26*(1-open)+2,44,shade(s.c,.5));
+ // goods dots on counter
+ for(let i=0;i<5;i++)rectAt(s.a+14+i*19,s.b+s.d+2,28,10,10,pickGoods(s,i));
+}
+const goodsCache={};function pickGoods(s,i){const k=s.name+i;if(!goodsCache[k])goodsCache[k]=['#e86a4e','#f2c14e','#9db36a','#d98cb3','#5fa8c9'][(s.name.length+i)%5];return goodsCache[k]}
+function drawHouse(hs){
+ const m=MOODS[mood];
+ const mk=[1,.82,.58][mood];box(hs.a,hs.b,hs.w,hs.d,hs.h,shade(hs.c,1.08*mk),shade(hs.c,.85*mk),shade(hs.c,.62*mk));
+ let n=0;for(let f=0;f<Math.floor(hs.h/34);f++)for(let i=0;i<3;i++){n++;
+  const lit=((Math.sin(hs.winSeed+n*7.3)+1)/2)<m.win;
+  rectAt(hs.a+12+i*30,hs.b+hs.d,18+f*34,16,20,lit?'#ffd98a':'#4a5568')}
+}
+function drawLamp(l,t){
+ const m=MOODS[mood],[x,y]=proj(l.a,l.b,0);
+ ctx.strokeStyle='#3a2f2a';ctx.lineWidth=S(4);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-S(58));ctx.stroke();
+ const sway=Math.sin(t*1.4+l.a)*S(3);
+ if(m.amb>0){const g=ctx.createRadialGradient(x+sway,y-S(64),2,x+sway,y-S(64),S(64));
+  g.addColorStop(0,`rgba(255,170,70,${.55*m.amb})`);g.addColorStop(1,'rgba(255,170,70,0)');
+  ctx.fillStyle=g;ctx.fillRect(x-S(64),y-S(128),S(128),S(128))}
+ ctx.fillStyle=m.amb>0?'#ffb84e':'#d9c9a8';
+ ctx.beginPath();ctx.ellipse(x+sway,y-S(64),S(11),S(14),0,0,7);ctx.fill();
+ ctx.fillStyle='#c9553e';ctx.fillRect(x+sway-S(5),y-S(80),S(10),S(4));ctx.fillRect(x+sway-S(5),y-S(50),S(10),S(4));
+}
+function frame(now){
+ requestAnimationFrame(frame);
+ const t=paused?frame.t||0:(now-t0)/1000;frame.t=t;
+ const m=MOODS[mood];
+ // camera
+ if(follow){cam.tx=follow.a-follow.b;cam.ty=(follow.a+follow.b)/2-30}
+ cam.x+=(cam.tx-cam.x)*.06;cam.y+=(cam.ty-cam.y)*.06;
+ // sky
+ const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,m.sky[0]);sky.addColorStop(1,m.sky[1]);
+ ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ if(mood===2){ctx.fillStyle='rgba(255,244,214,.9)';for(let i=0;i<60;i++){const x=(i*173)%W,y=(i*97)%(H*.4);ctx.fillRect(x,y,2,2)}
+  ctx.beginPath();ctx.arc(W-90,80,26,0,7);ctx.fillStyle='#f6e8c8';ctx.fill()}
+ // ground, road, river
+ poly([proj(-260,-260),proj(1060,-260),proj(1060,760),proj(-260,760)],m.ground);
+ poly([proj(-260,215),proj(1060,215),proj(1060,395),proj(-260,395)],m.road);
+ poly([proj(-260,195),proj(1060,195),proj(1060,215),proj(-260,215)],m.walk);
+ poly([proj(-260,395),proj(1060,395),proj(1060,415),proj(-260,415)],m.walk);
+ for(let i=0;i<14;i++)poly([proj(-200+i*95,300),proj(-150+i*95,300),proj(-150+i*95,308),proj(-200+i*95,308)],'rgba(255,240,200,.55)');
+ poly([proj(-260,660),proj(1060,660),proj(1060,900),proj(-260,900)],m.river);
+ // lantern reflections on river
+ if(m.amb>0)for(const l of lamps){const [x]=proj(l.a,720);ctx.fillStyle=`rgba(255,170,80,${.25*m.amb})`;
+  for(let i=0;i<4;i++)ctx.fillRect(x-S(14)+Math.sin(t*2+i+l.a)*S(4),proj(l.a,690+i*36)[1],S(28-i*4),S(3))}
+ for(const r of ripples){const k=(t-r.t)/1.6;if(k>1)continue;const [x,y]=proj(r.a,r.b);
+  ctx.strokeStyle=`rgba(255,255,255,${.6*(1-k)})`;ctx.lineWidth=2;
+  ctx.beginPath();ctx.ellipse(x,y,S(10+k*46),S(5+k*20),0,0,7);ctx.stroke()}
+ // update citizens + doors
+ for(const s of stalls)s.doorTarget=0;
+ for(const c of cats){const p=sampleRoute(c.route,t+c.off);
+  c.dir=p.a>=c.a?1:-1;c.a=p.a;c.b=p.b;c.wait=p.wait;
+  c.carry=p.seg>=3&&p.seg<=5;
+  if(p.wait)for(const s of stalls)if(Math.abs(c.a-(s.a+55))<8&&Math.abs(c.b-(s.b+105))<8)s.doorTarget=1;}
+ for(const s of stalls)s.door+=((s.doorTarget||0)-s.door)*.08;
+ // depth-sorted draw list
+ const draw=[];
+ for(const hs of houses)draw.push({d:hs.a+hs.b+hs.d,f:()=>drawHouse(hs)});
+ for(const s of stalls)draw.push({d:s.a+s.b+s.d,f:()=>drawStall(s,t)});
+ for(const tr of trees)draw.push({d:tr.a+tr.b,f:()=>{const [x,y]=proj(tr.a,tr.b);
+   ctx.fillStyle='#5a4030';ctx.fillRect(x-S(3),y-S(26*tr.s),S(6),S(26*tr.s));
+   ctx.fillStyle=mood===0?'#6fa05a':'#46684a';
+   ctx.beginPath();ctx.arc(x,y-S(44*tr.s),S(24*tr.s),0,7);ctx.arc(x-S(16*tr.s),y-S(32*tr.s),S(16*tr.s),0,7);ctx.arc(x+S(16*tr.s),y-S(32*tr.s),S(16*tr.s),0,7);ctx.fill()}});
+ for(const l of lamps)draw.push({d:l.a+l.b+1,f:()=>drawLamp(l,t)});
+ for(const c of cats)draw.push({d:c.a+c.b+2,f:()=>drawCat(c,t)});
+ draw.sort((p,q)=>p.d-q.d).forEach(o=>o.f());
+}
+requestAnimationFrame(frame);
+
+// ---- interaction: tap cat = follow, drag = pan, wheel/pinch = zoom, tap river = ripple ----
+let drag=null,pinch=0;
+const followTag=document.getElementById('followTag');
+function setFollow(c){follow=c;followTag.style.display=c?'block':'none';
+ if(c)followTag.textContent=`跟著${c.name}逛 · 點我放開`}
+followTag.onclick=()=>setFollow(null);
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,moved:false};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ if(Math.abs(dx)+Math.abs(dy)>6)drag.moved=true;
+ if(drag.moved){setFollow(null);cam.tx-=dx/cam.zoom;cam.ty-=dy/cam.zoom;drag.x=e.clientX;drag.y=e.clientY}});
+cv.addEventListener('pointerup',e=>{if(drag&&!drag.moved){
+  let best=null,bd=56;
+  for(const c of cats){const d=Math.hypot(c.sx-e.clientX,c.sy-e.clientY);if(d<bd){bd=d;best=c}}
+  if(best)setFollow(best);
+  else{ // inverse-project tap; river band makes ripples
+    const px=(e.clientX-W/2)/cam.zoom+cam.x,py=(e.clientY-H/2)/cam.zoom+cam.y;
+    const a=(px+2*py)/2,b=(2*py-px)/2;
+    if(b>660&&b<900)ripples.push({a,b,t:frame.t||0});
+  }}drag=null});
+cv.addEventListener('wheel',e=>{e.preventDefault();cam.zoom=Math.max(.45,Math.min(2.4,cam.zoom*(e.deltaY<0?1.1:.9)))},{passive:false});
+cv.addEventListener('touchmove',e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+ if(pinch)cam.zoom=Math.max(.45,Math.min(2.4,cam.zoom*d/pinch));pinch=d}},{passive:true});
+cv.addEventListener('touchend',()=>pinch=0);
+
+const moodBtn=document.getElementById('moodBtn');
+moodBtn.onclick=()=>{mood=(mood+1)%3;moodBtn.textContent=MOODS[mood].name};
+// tiny synth night-market loop (pluck + soft noise), off by default
+let audio=null;
+document.getElementById('soundBtn').onclick=e=>{
+ const btn=e.currentTarget;
+ if(audio){audio.ctx.close();audio=null;btn.textContent='🔇';btn.setAttribute('aria-pressed','false');return}
+ const AC=new (window.AudioContext||window.webkitAudioContext)();
+ const master=AC.createGain();master.gain.value=.16;master.connect(AC.destination);
+ const notes=[523.25,587.33,659.25,783.99,880];
+ let step=0;const iv=setInterval(()=>{const o=AC.createOscillator(),g=AC.createGain();
+  o.type='triangle';o.frequency.value=notes[(step*2+((step/4)|0))%notes.length];
+  g.gain.setValueAtTime(.5,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.5);
+  o.connect(g);g.connect(master);o.start();o.stop(AC.currentTime+.55);step++},420);
+ audio={ctx:AC,iv};btn.textContent='🔊';btn.setAttribute('aria-pressed','true');
+};
+// test hooks
+window.__nightMarket={cats,stalls,setMood:i=>{mood=i},followCat:i=>setFollow(cats[i]),state:()=>({mood,follow:follow?.name||null,cam:{...cam}})};
+</script>
+</body>
+</html>
