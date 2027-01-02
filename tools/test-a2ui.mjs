@@ -963,6 +963,44 @@ t('per-IP daily share limit 429 at 31st', limited);
     !verdictClearOk(html.replace(';text-align:left}}', '}}')));
 }
 
+// --- 負分口徑守衛（2027-01-02）：charge 全紅 -280，排行榜不准寫 0 ---
+// 親玩實測：結算主分/宣判/挑戰句都是 -280，排行榜訊息「這局 0 分」
+// 且上傳 payload 0——parseScore 無條件 clamp + 後端拒負分，同一張卡
+// 兩個口徑。修法：leaderboard opt-in allowNegative（預設 clamp 不變，
+// 其他遊戲不回歸）、a2ui 開啟、後端只放行 a2ui-charge 理論下限 -400。
+{
+  const html = fs.readFileSync(new URL('../a2ui/index.html', import.meta.url), 'utf8');
+  const board = fs.readFileSync(new URL('../assets/leaderboard.js', import.meta.url), 'utf8');
+  const negOk = (h, b) => {
+    const i = h.indexOf('JumiBoard.init({');
+    const init = i >= 0 ? h.slice(i, i + 600) : '';
+    return init.includes('allowNegative:true')
+      && b.includes('function parseScore(raw, allowNegative)')
+      && b.includes('return allowNegative ? r : Math.max(0, r);')
+      && b.includes('return allowNegative ? n : Math.max(0, n);')
+      && b.includes('parseScore(opts.score(), opts.allowNegative)')
+      && b.includes('parseScore(el.textContent, opts.allowNegative)');
+  };
+  t('negative score: a2ui opt-in + leaderboard keeps sign only when opted in', negOk(html, board));
+  t('negative guard red if a2ui opt-in removed (negative)',
+    !negOk(html.replace('allowNegative:true,', ''), board));
+  t('negative guard red if parseScore clamps again (negative)',
+    !negOk(html, board.replace('return allowNegative ? r : Math.max(0, r);', 'return Math.max(0, r);')));
+  t('negative guard red if scoreEl path clamps again (negative)',
+    !negOk(html, board.replace('parseScore(el.textContent, opts.allowNegative)', 'parseScore(el.textContent)')));
+  const { validateSubmission } = await import('../functions/_lib/validate.js');
+  t('server accepts charge -280 (all-red real game)',
+    validateSubmission({ game: 'a2ui-charge', name: 'QA', score: -280 }).ok);
+  t('server accepts charge floor -400, rejects -401',
+    validateSubmission({ game: 'a2ui-charge', name: 'QA', score: -400 }).ok
+    && !validateSubmission({ game: 'a2ui-charge', name: 'QA', score: -401 }).ok);
+  t('server still rejects negative for non-charge games',
+    !validateSubmission({ game: 'a2ui-wind', name: 'QA', score: -1 }).ok
+    && !validateSubmission({ game: 'hook', name: 'QA', score: -1 }).ok);
+  t('server still rejects charge over cap',
+    !validateSubmission({ game: 'a2ui-charge', name: 'QA', score: 20001 }).ok);
+}
+
 console.log(`\n${pass} pass, ${fail} fail`);
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);

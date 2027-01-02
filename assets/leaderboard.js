@@ -20,6 +20,10 @@
  *            鈕劫走挑戰閉環。預設 false，其他遊戲行為不變
  *   listOnly true 時只顯示 top10 清單、不顯示上傳區（每日挑戰開始畫面用），
  *            載入後立即抓榜
+ *   allowNegative true 時負分照實顯示/上傳，不 clamp 成 0（一句話停針
+ *            充電紅區倒扣、整局可負分，結算主分 -280 排行榜寫 0 是說謊；
+ *            2027-01-02）。預設 false，其他遊戲分數下限 0 的行為不變；
+ *            後端只放行有理論下限的遊戲（validate.js FLOORS）
  *
  * 行為：
  *   - 監看 mount 顯示/隱藏（MutationObserver）：結算畫面一出現就快照當局分數、
@@ -64,13 +68,18 @@
     document.head.appendChild(st);
   }
 
-  function parseScore(raw) {
-    if (typeof raw === 'number') return isFinite(raw) ? Math.max(0, Math.round(raw)) : null;
+  function parseScore(raw, allowNegative) {
+    if (typeof raw === 'number') {
+      if (!isFinite(raw)) return null;
+      var r = Math.round(raw);
+      return allowNegative ? r : Math.max(0, r);
+    }
     if (raw == null) return null;
     var m = String(raw).replace(/,/g, '').match(/-?\d+(\.\d+)?/);
     if (!m) return null;
     var n = Math.round(parseFloat(m[0]));
-    return isFinite(n) ? Math.max(0, n) : null;
+    if (!isFinite(n)) return null;
+    return allowNegative ? n : Math.max(0, n);
   }
 
   function savedNick() {
@@ -193,11 +202,11 @@
 
     function readScore() {
       try {
-        if (typeof opts.score === 'function') return parseScore(opts.score());
+        if (typeof opts.score === 'function') return parseScore(opts.score(), opts.allowNegative);
       } catch (e) { /* 落到 scoreEl 備援 */ }
       if (opts.scoreEl) {
         var el = document.querySelector(opts.scoreEl);
-        if (el) return parseScore(el.textContent);
+        if (el) return parseScore(el.textContent, opts.allowNegative);
       }
       return null;
     }

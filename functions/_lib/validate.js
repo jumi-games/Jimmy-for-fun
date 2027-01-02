@@ -168,15 +168,24 @@ export function validateName(raw) {
   return { ok: true, name };
 }
 
-export function validateScore(raw, cap) {
+// 分數下限（預設 0）：只有玩法本身會倒扣到負分的遊戲才開負下限，
+// 且下限照理論最差局算、留小餘裕。一句話停針充電紅區 -40/次、
+// attempts 上限 8（applyLevel num 6..8）→ 理論最差 -320，取 -400。
+// 結算主分 -280 排行榜卻寫 0 分是說謊（2027-01-02 實測），負分照實上榜，
+// 排名 ORDER BY score DESC 自然墊底，不污染榜首。
+export const SCORE_FLOORS = {
+  'a2ui-charge': -400,
+};
+
+export function validateScore(raw, cap, floor = 0) {
   if (typeof cap !== 'number' || !Number.isFinite(cap)) {
     return { ok: false, error: 'unknown_game', message: '不認識的遊戲，喵。' };
   }
   if (typeof raw !== 'number' || !Number.isFinite(raw) || !Number.isInteger(raw)) {
     return { ok: false, error: 'invalid_score', message: '分數格式不對，喵。' };
   }
-  if (raw < 0) {
-    return { ok: false, error: 'invalid_score', message: '分數不能是負的，喵。' };
+  if (raw < floor) {
+    return { ok: false, error: 'invalid_score', message: floor < 0 ? '分數低得不合理，焗米不相信，喵。' : '分數不能是負的，喵。' };
   }
   if (raw > cap) {
     return { ok: false, error: 'score_too_high', message: '這個分數太誇張了，焗米不相信，喵。' };
@@ -192,7 +201,7 @@ export function validateSubmission(body) {
   if (!g.ok) return g;
   const n = validateName(body.name);
   if (!n.ok) return n;
-  const s = validateScore(body.score, g.cap);
+  const s = validateScore(body.score, g.cap, SCORE_FLOORS[g.game] || 0);
   if (!s.ok) return s;
   return { ok: true, game: g.game, name: n.name, score: s.score };
 }
